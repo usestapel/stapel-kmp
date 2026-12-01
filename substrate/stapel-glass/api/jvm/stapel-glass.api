@@ -1,0 +1,40 @@
+public final class stapel/glass/GlassBackdrop {
+	public static final field $stable I
+}
+
+public final class stapel/glass/GlassKt {
+	public static final fun getGlassSupport ()Lstapel/glass/GlassSupport;
+	public static final fun glass (Landroidx/compose/ui/Modifier;Lstapel/glass/GlassBackdrop;Lstapel/glass/GlassStyle;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun glassBackdrop (Landroidx/compose/ui/Modifier;Lstapel/glass/GlassBackdrop;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun rememberGlassBackdrop (Landroidx/compose/runtime/Composer;I)Lstapel/glass/GlassBackdrop;
+}
+
+public final class stapel/glass/GlassLens {
+	public static final field $stable I
+	public synthetic fun <init> (FFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBevel-D9Ej5fM ()F
+	public final fun getDisplacement-D9Ej5fM ()F
+}
+
+public final class stapel/glass/GlassStyle {
+	public static final field $stable I
+	public synthetic fun <init> (FJJFLstapel/glass/GlassLens;JFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FJJFLstapel/glass/GlassLens;JFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBlur-D9Ej5fM ()F
+	public final fun getBorder-0d7_KjU ()J
+	public final fun getCornerRadius-D9Ej5fM ()F
+	public final fun getFallback-0d7_KjU ()J
+	public final fun getLens ()Lstapel/glass/GlassLens;
+	public final fun getMagnification ()F
+	public final fun getTint-0d7_KjU ()J
+}
+
+public final class stapel/glass/GlassSupport : java/lang/Enum {
+	public static final field Blur Lstapel/glass/GlassSupport;
+	public static final field Full Lstapel/glass/GlassSupport;
+	public static final field None Lstapel/glass/GlassSupport;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/glass/GlassSupport;
+	public static fun values ()[Lstapel/glass/GlassSupport;
+}
+

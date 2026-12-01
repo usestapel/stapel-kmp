@@ -127,6 +127,11 @@
       "family": "substrate",
       "released": false
     },
+    "stapel-glass": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
     "stapel-i18n": {
       "version": "0.0.1",
       "family": "substrate",

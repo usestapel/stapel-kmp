@@ -1,0 +1,62 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-glass>
+final enum class stapel.glass/GlassSupport : kotlin/Enum<stapel.glass/GlassSupport> { // stapel.glass/GlassSupport|null[0]
+    enum entry Blur // stapel.glass/GlassSupport.Blur|null[0]
+    enum entry Full // stapel.glass/GlassSupport.Full|null[0]
+    enum entry None // stapel.glass/GlassSupport.None|null[0]
+
+    final val entries // stapel.glass/GlassSupport.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.glass/GlassSupport> // stapel.glass/GlassSupport.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.glass/GlassSupport // stapel.glass/GlassSupport.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.glass/GlassSupport> // stapel.glass/GlassSupport.values|values#static(){}[0]
+}
+
+final class stapel.glass/GlassBackdrop // stapel.glass/GlassBackdrop|null[0]
+
+final class stapel.glass/GlassLens { // stapel.glass/GlassLens|null[0]
+    constructor <init>(androidx.compose.ui.unit/Dp, androidx.compose.ui.unit/Dp) // stapel.glass/GlassLens.<init>|<init>(androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp){}[0]
+
+    final val bevel // stapel.glass/GlassLens.bevel|{}bevel[0]
+        final fun <get-bevel>(): androidx.compose.ui.unit/Dp // stapel.glass/GlassLens.bevel.<get-bevel>|<get-bevel>(){}[0]
+    final val displacement // stapel.glass/GlassLens.displacement|{}displacement[0]
+        final fun <get-displacement>(): androidx.compose.ui.unit/Dp // stapel.glass/GlassLens.displacement.<get-displacement>|<get-displacement>(){}[0]
+}
+
+final class stapel.glass/GlassStyle { // stapel.glass/GlassStyle|null[0]
+    constructor <init>(androidx.compose.ui.unit/Dp, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.unit/Dp = ..., stapel.glass/GlassLens? = ..., androidx.compose.ui.graphics/Color = ..., kotlin/Float = ...) // stapel.glass/GlassStyle.<init>|<init>(androidx.compose.ui.unit.Dp;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.unit.Dp;stapel.glass.GlassLens?;androidx.compose.ui.graphics.Color;kotlin.Float){}[0]
+
+    final val blur // stapel.glass/GlassStyle.blur|{}blur[0]
+        final fun <get-blur>(): androidx.compose.ui.unit/Dp // stapel.glass/GlassStyle.blur.<get-blur>|<get-blur>(){}[0]
+    final val border // stapel.glass/GlassStyle.border|{}border[0]
+        final fun <get-border>(): androidx.compose.ui.graphics/Color // stapel.glass/GlassStyle.border.<get-border>|<get-border>(){}[0]
+    final val cornerRadius // stapel.glass/GlassStyle.cornerRadius|{}cornerRadius[0]
+        final fun <get-cornerRadius>(): androidx.compose.ui.unit/Dp // stapel.glass/GlassStyle.cornerRadius.<get-cornerRadius>|<get-cornerRadius>(){}[0]
+    final val fallback // stapel.glass/GlassStyle.fallback|{}fallback[0]
+        final fun <get-fallback>(): androidx.compose.ui.graphics/Color // stapel.glass/GlassStyle.fallback.<get-fallback>|<get-fallback>(){}[0]
+    final val lens // stapel.glass/GlassStyle.lens|{}lens[0]
+        final fun <get-lens>(): stapel.glass/GlassLens? // stapel.glass/GlassStyle.lens.<get-lens>|<get-lens>(){}[0]
+    final val magnification // stapel.glass/GlassStyle.magnification|{}magnification[0]
+        final fun <get-magnification>(): kotlin/Float // stapel.glass/GlassStyle.magnification.<get-magnification>|<get-magnification>(){}[0]
+    final val tint // stapel.glass/GlassStyle.tint|{}tint[0]
+        final fun <get-tint>(): androidx.compose.ui.graphics/Color // stapel.glass/GlassStyle.tint.<get-tint>|<get-tint>(){}[0]
+}
+
+final val stapel.glass/glassSupport // stapel.glass/glassSupport|{}glassSupport[0]
+    final fun <get-glassSupport>(): stapel.glass/GlassSupport // stapel.glass/glassSupport.<get-glassSupport>|<get-glassSupport>(){}[0]
+final val stapel.glass/stapel_glass_GlassBackdrop$stableprop // stapel.glass/stapel_glass_GlassBackdrop$stableprop|#static{}stapel_glass_GlassBackdrop$stableprop[0]
+final val stapel.glass/stapel_glass_GlassLens$stableprop // stapel.glass/stapel_glass_GlassLens$stableprop|#static{}stapel_glass_GlassLens$stableprop[0]
+final val stapel.glass/stapel_glass_GlassStyle$stableprop // stapel.glass/stapel_glass_GlassStyle$stableprop|#static{}stapel_glass_GlassStyle$stableprop[0]
+
+final fun (androidx.compose.ui/Modifier).stapel.glass/glass(stapel.glass/GlassBackdrop, stapel.glass/GlassStyle, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // stapel.glass/glass|glass@androidx.compose.ui.Modifier(stapel.glass.GlassBackdrop;stapel.glass.GlassStyle;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun (androidx.compose.ui/Modifier).stapel.glass/glassBackdrop(stapel.glass/GlassBackdrop, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // stapel.glass/glassBackdrop|glassBackdrop@androidx.compose.ui.Modifier(stapel.glass.GlassBackdrop;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.glass/rememberGlassBackdrop(androidx.compose.runtime/Composer?, kotlin/Int): stapel.glass/GlassBackdrop // stapel.glass/rememberGlassBackdrop|rememberGlassBackdrop(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.glass/stapel_glass_GlassBackdrop$stableprop_getter(): kotlin/Int // stapel.glass/stapel_glass_GlassBackdrop$stableprop_getter|stapel_glass_GlassBackdrop$stableprop_getter(){}[0]
+final fun stapel.glass/stapel_glass_GlassLens$stableprop_getter(): kotlin/Int // stapel.glass/stapel_glass_GlassLens$stableprop_getter|stapel_glass_GlassLens$stableprop_getter(){}[0]
+final fun stapel.glass/stapel_glass_GlassStyle$stableprop_getter(): kotlin/Int // stapel.glass/stapel_glass_GlassStyle$stableprop_getter|stapel_glass_GlassStyle$stableprop_getter(){}[0]
