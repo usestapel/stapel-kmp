@@ -1,0 +1,424 @@
+package stapel.realtime
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import stapel.network.RefreshVerdict
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.time.Instant
+
+internal class DefaultRealtimeClient(
+    private val deps: RealtimeDependencies,
+    private val config: RealtimeConfig,
+) : RealtimeClient {
+    /** One thread of the scope's dispatcher: every piece of mutable state below is confined to it. */
+    private val confined: CoroutineDispatcher =
+        (deps.scope.coroutineContext[ContinuationInterceptor] as? CoroutineDispatcher)?.limitedParallelism(1)
+            ?: error("the realtime scope needs a CoroutineDispatcher")
+
+    private val serial: CoroutineScope =
+        CoroutineScope(deps.scope.coroutineContext + SupervisorJob(deps.scope.coroutineContext[Job]) + confined)
+
+    /** Touched only on [serial]. */
+    private val subs = LinkedHashMap<String, Sub>()
+
+    /** Stream keys with a live subscription; updated atomically so a duplicate is refused synchronously. */
+    private val names = MutableStateFlow<Set<String>?>(emptySet())
+    private val _state = MutableStateFlow(RealtimeState())
+    override val state: StateFlow<RealtimeState> = _state.asStateFlow()
+
+    private var disposed = false
+    private var everConnected = false
+    private var firstAttemptAt: Instant? = null
+    private var downSince: Instant? = null
+    private var refusedAt: Instant? = null
+    private var refreshesInFlight = 0
+    private var watch: Job? = null
+
+    override fun subscribe(
+        stream: String,
+        url: String,
+        lastSeq: () -> Long,
+        onFrame: suspend (RealtimeFrame) -> Unit,
+    ): RealtimeSubscription {
+        while (true) {
+            val current = names.value
+            check(current != null) { "the realtime client is closed" }
+            check(stream !in current) { "stream $stream already has a subscription" }
+            if (names.compareAndSet(current, current + stream)) break
+        }
+        val sub = Sub(stream, url, lastSeq, onFrame)
+        serial.launch {
+            if (disposed) return@launch
+            subs[stream] = sub
+            sub.job = launch { sub.run() }
+        }
+        return sub
+    }
+
+    override fun reconnect() {
+        serial.launch {
+            if (disposed) return@launch
+            for (sub in subs.values) {
+                if (sub.opened) continue
+                sub.attempt = 0
+                sub.refreshArmed = true
+                sub.wake.trySend(Unit)
+            }
+        }
+    }
+
+    override fun close() {
+        if (names.getAndUpdate { null } == null) return
+        serial.launch {
+            disposed = true
+            val all = subs.values.toList()
+            subs.clear()
+            all.forEach { it.shutdown() }
+            watch?.cancel()
+            publish()
+        }
+    }
+
+    // ---- aggregate state ---------------------------------------------------------------------------------
+
+    private fun now(): Instant = deps.clock.now()
+
+    private fun publish() {
+        if (disposed) {
+            _state.value = RealtimeState(connection = ConnectionState.Closed, everConnected = everConnected)
+            return
+        }
+        val all = subs.values
+        val connected = all.any { it.opened }
+        val reconnecting = all.any { !it.opened && it.status.value.state == StreamState.Reconnecting }
+        val connecting = all.any { !it.opened && it.status.value.state == StreamState.Connecting }
+        val refused = all.firstOrNull { it.status.value.state == StreamState.Refused }?.status?.value
+        val attempt = all.maxOfOrNull { it.attempt } ?: 0
+        var connection = when {
+            connected -> ConnectionState.Open
+            reconnecting -> ConnectionState.Reconnecting
+            connecting -> ConnectionState.Connecting
+            refused != null -> ConnectionState.Refused
+            else -> ConnectionState.Idle
+        }
+        if (refreshesInFlight > 0 && connection != ConnectionState.Refused) connection = ConnectionState.Reconnecting
+        val at = now()
+        if (connected) downSince = null else if (downSince == null && all.isNotEmpty()) downSince = at
+        if (connection == ConnectionState.Refused) refusedAt = refusedAt ?: at else refusedAt = null
+        val degradation = when {
+            connection == ConnectionState.Refused -> RealtimeDegradation(
+                RealtimeDegradation.Kind.Refused,
+                refusedAt ?: at,
+                attempt,
+                refused?.reason ?: refused?.refusal?.name,
+            )
+            connected || all.isEmpty() -> null
+            !everConnected -> firstAttemptAt?.let { first ->
+                if (attempt >= config.neverConnectedAttempts || at - first >= config.neverConnectedAfter) {
+                    RealtimeDegradation(RealtimeDegradation.Kind.NeverConnected, first, attempt)
+                } else {
+                    null
+                }
+            }
+            else -> downSince?.takeIf { at - it >= config.reconnectingLongAfter }
+                ?.let { RealtimeDegradation(RealtimeDegradation.Kind.ReconnectingLong, it, attempt) }
+        }
+        _state.value = RealtimeState(
+            connection = connection,
+            refreshing = refreshesInFlight > 0,
+            everConnected = everConnected,
+            attempt = attempt,
+            refusal = if (connection == ConnectionState.Refused) refused?.refusal else null,
+            reason = if (connection == ConnectionState.Refused) refused?.reason else null,
+            degradation = degradation,
+        )
+        armWatch(connected, connection, degradation, at)
+    }
+
+    /** Silence produces no event, so the next threshold is scheduled explicitly. */
+    private fun armWatch(connected: Boolean, connection: ConnectionState, degradation: RealtimeDegradation?, at: Instant) {
+        watch?.cancel()
+        watch = null
+        if (connected || connection == ConnectionState.Refused || degradation != null || subs.isEmpty()) return
+        val deadline = if (everConnected) {
+            downSince?.plus(config.reconnectingLongAfter)
+        } else {
+            firstAttemptAt?.plus(config.neverConnectedAfter)
+        } ?: return
+        val wait = deadline - at
+        if (!wait.isPositive()) return
+        watch = serial.launch {
+            delay(wait)
+            publish()
+        }
+    }
+
+    // ---- one stream ----------------------------------------------------------------------------------------
+
+    private sealed interface Outcome {
+        class Retry(val reason: String?) : Outcome
+        class Refuse(val refusal: RealtimeRefusal, val reason: String?) : Outcome
+        class Unauthenticated(val failedToken: String?, val handshake: Boolean) : Outcome
+    }
+
+    private inner class Sub(
+        override val stream: String,
+        private val url: String,
+        private val lastSeq: () -> Long,
+        private val onFrame: suspend (RealtimeFrame) -> Unit,
+    ) : RealtimeSubscription {
+        private val statusState = MutableStateFlow(StreamStatus(stream))
+        var job: Job? = null
+        var socket: RealtimeSocket? = null
+        var opened = false
+        var everOpened = false
+        var attempt = 0
+        var refreshArmed = true
+        var cursor = 0L
+        var kickReason: String? = null
+        val wake = Channel<Unit>(Channel.CONFLATED)
+        private var closed = false
+        private var closing = false
+
+        override val status: StateFlow<StreamStatus> get() = statusState
+
+        fun setStatus(transform: (StreamStatus) -> StreamStatus) {
+            statusState.value = transform(statusState.value).copy(cursor = cursor)
+        }
+
+        fun resumeCursor(): Long {
+            cursor = maxOf(cursor, lastSeq())
+            return cursor
+        }
+
+        suspend fun run() {
+            while (true) {
+                setStatus {
+                    it.copy(state = if (everOpened) StreamState.Reconnecting else StreamState.Connecting, attempt = attempt)
+                }
+                if (firstAttemptAt == null) firstAttemptAt = now()
+                publish()
+                val token = deps.authenticator.accessToken()
+                val headers = if (token != null) mapOf("Authorization" to "Bearer $token") else emptyMap()
+                val outcome = when (val opened = deps.transport.open(SocketRequest(url, headers))) {
+                    is SocketOpen.Opened -> session(opened.socket, token)
+                    is SocketOpen.Rejected ->
+                        if (opened.status == 401 || opened.status == 403) {
+                            Outcome.Unauthenticated(token, handshake = true)
+                        } else {
+                            Outcome.Retry("http_${opened.status}")
+                        }
+                    is SocketOpen.Failed -> Outcome.Retry(null)
+                }
+                when (outcome) {
+                    is Outcome.Retry -> backoff(outcome.reason)
+                    is Outcome.Refuse -> refuseAndWait(outcome.refusal, outcome.reason)
+                    is Outcome.Unauthenticated -> reauthenticate(outcome)
+                }
+            }
+        }
+
+        private suspend fun backoff(reason: String?) {
+            attempt += 1
+            setStatus { it.copy(state = StreamState.Reconnecting, attempt = attempt, reason = reason) }
+            publish()
+            val woken = withTimeoutOrNull(config.backoff.delay(attempt, deps.random)) { wake.receive() }
+            if (woken != null) attempt = 0
+        }
+
+        private suspend fun refuseAndWait(refusal: RealtimeRefusal, reason: String?) {
+            setStatus { it.copy(state = StreamState.Refused, refusal = refusal, reason = reason) }
+            publish()
+            wake.receive()
+            kickReason = null
+            setStatus { it.copy(refusal = null, reason = null) }
+        }
+
+        private suspend fun reauthenticate(outcome: Outcome.Unauthenticated) {
+            if (!refreshArmed) {
+                // A refresh was already spent and the server refused again without a `welcome` between.
+                refuseAndWait(if (outcome.handshake) RealtimeRefusal.HandshakeRefused else RealtimeRefusal.Session, null)
+                return
+            }
+            refreshArmed = false
+            refreshesInFlight += 1
+            setStatus { it.copy(state = StreamState.Reconnecting) }
+            publish()
+            val verdict = try {
+                deps.authenticator.refresh(outcome.failedToken)
+            } finally {
+                refreshesInFlight -= 1
+            }
+            when (verdict) {
+                // One immediate retry with the fresh credential: no backoff, a person is looking at the screen.
+                is RefreshVerdict.Refreshed -> publish()
+                // No verdict (network, 5xx): not evidence the credential is dead. Back off and keep it armed.
+                RefreshVerdict.Unavailable -> {
+                    refreshArmed = true
+                    backoff(null)
+                }
+                RefreshVerdict.SessionEnded, RefreshVerdict.NoSession -> refuseAndWait(RealtimeRefusal.Session, null)
+            }
+        }
+
+        private suspend fun session(socket: RealtimeSocket, token: String?): Outcome {
+            this.socket = socket
+            opened = true
+            everOpened = true
+            everConnected = true
+            try {
+                // `hello` is the subscribe: the server re-runs authorize() on every one.
+                socket.send(RealtimeWire.hello(stream, resumeCursor()))
+                publish()
+                val silence = config.heartbeatInterval + config.heartbeatTimeout
+                while (true) {
+                    val event = withTimeoutOrNull(silence) { socket.receive() }
+                        ?: return Outcome.Retry("heartbeat_silence")
+                    when (event) {
+                        is SocketEvent.Closed -> return closeOutcome(event, token)
+                        is SocketEvent.Text -> {
+                            val frame = RealtimeWire.decode(event.text) ?: continue
+                            if (!deliver(socket, frame)) return Outcome.Retry("subscriber_failed")
+                        }
+                    }
+                }
+            } finally {
+                this.socket = null
+                opened = false
+                withContext(NonCancellable) { socket.close() }
+            }
+        }
+
+        private fun closeOutcome(event: SocketEvent.Closed, token: String?): Outcome {
+            kickReason?.let { return Outcome.Refuse(RealtimeRefusal.Revoked, it) }
+            return when (CloseCodes.disposition(event.code)) {
+                CloseDisposition.Terminal -> Outcome.Refuse(
+                    when (event.code) {
+                        CloseCodes.STREAM_UNKNOWN -> RealtimeRefusal.StreamUnknown
+                        CloseCodes.REVOKED -> RealtimeRefusal.Revoked
+                        else -> RealtimeRefusal.Forbidden
+                    },
+                    event.reason,
+                )
+                CloseDisposition.Reauthenticate -> Outcome.Unauthenticated(token, handshake = false)
+                CloseDisposition.Reconnect -> Outcome.Retry(event.reason)
+            }
+        }
+
+        /** Returns false when the subscriber failed to take a frame (it is then replayed on a new socket). */
+        private suspend fun deliver(socket: RealtimeSocket, frame: RealtimeFrame): Boolean {
+            when (frame.type) {
+                RealtimeProtocol.PING -> {
+                    socket.send(RealtimeWire.pong(frame.stream ?: stream))
+                    return true
+                }
+                RealtimeProtocol.PONG -> return true
+            }
+            // Socket-per-stream: a frame for another stream is not ours.
+            if (frame.stream != null && frame.stream != stream) return true
+            val seq = frame.envelopeSeq
+            val journal = seq != null && !frame.signal
+            if (journal && seq <= cursor) return true // replay/live overlap
+            when (frame.type) {
+                RealtimeProtocol.WELCOME -> {
+                    // The backoff resets here, not on open: an accepted-then-refused handshake proved nothing.
+                    attempt = 0
+                    refreshArmed = true
+                    val ephemeral = (frame.payload["ephemeral"] as? JsonPrimitive)?.booleanOrNull == true
+                    setStatus {
+                        it.copy(
+                            state = if (ephemeral) StreamState.Live else StreamState.Replaying,
+                            attempt = 0,
+                            refusal = null,
+                            reason = null,
+                            gap = null,
+                            serverSeq = readLong(frame.payload["server_seq"]),
+                        )
+                    }
+                    publish()
+                }
+                RealtimeProtocol.REPLAY ->
+                    if (statusState.value.state != StreamState.Replaying) setStatus { it.copy(state = StreamState.Replaying) }
+                RealtimeProtocol.REPLAY_DONE -> {
+                    setStatus { it.copy(state = StreamState.Live, serverSeq = readLong(frame.payload["up_to_seq"]) ?: it.serverSeq) }
+                    publish()
+                }
+                RealtimeProtocol.RESYNC -> {
+                    setStatus {
+                        it.copy(
+                            state = StreamState.Resync,
+                            gap = readLong(frame.payload["gap"]),
+                            serverSeq = readLong(frame.payload["server_seq"]),
+                        )
+                    }
+                    publish()
+                }
+                RealtimeProtocol.KICK -> {
+                    // The reason arrives before the close (4410); the close carries none.
+                    val reason = (frame.payload["reason"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+                    kickReason = reason ?: "access_revoked"
+                }
+            }
+            try {
+                onFrame(frame)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return false
+            }
+            if (journal) {
+                cursor = seq
+                setStatus { it }
+            }
+            return true
+        }
+
+        override suspend fun send(type: String, payload: JsonObject): Boolean = withContext(confined) {
+            val open = socket?.takeIf { opened } ?: return@withContext false
+            open.send(RealtimeWire.encode(type, payload, stream))
+        }
+
+        override suspend fun resubscribe(): Boolean = withContext(confined) {
+            val open = socket?.takeIf { opened } ?: return@withContext false
+            open.send(RealtimeWire.hello(stream, resumeCursor()))
+        }
+
+        override fun close() {
+            if (closing) return
+            closing = true
+            // The key is released now, so the same stream can be subscribed again at once (a screen
+            // reopened); the old socket is torn down on the confined thread before the new one connects.
+            names.update { it?.minus(stream) }
+            serial.launch {
+                if (subs[stream] === this@Sub) subs.remove(stream)
+                shutdown()
+                publish()
+            }
+        }
+
+        fun shutdown() {
+            if (closed) return
+            closed = true
+            job?.cancel()
+            statusState.value = statusState.value.copy(state = StreamState.Closed)
+        }
+    }
+
+}

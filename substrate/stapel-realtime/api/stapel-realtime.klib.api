@@ -1,0 +1,424 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-realtime>
+final enum class stapel.realtime/CloseDisposition : kotlin/Enum<stapel.realtime/CloseDisposition> { // stapel.realtime/CloseDisposition|null[0]
+    enum entry Reauthenticate // stapel.realtime/CloseDisposition.Reauthenticate|null[0]
+    enum entry Reconnect // stapel.realtime/CloseDisposition.Reconnect|null[0]
+    enum entry Terminal // stapel.realtime/CloseDisposition.Terminal|null[0]
+
+    final val entries // stapel.realtime/CloseDisposition.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.realtime/CloseDisposition> // stapel.realtime/CloseDisposition.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.realtime/CloseDisposition // stapel.realtime/CloseDisposition.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.realtime/CloseDisposition> // stapel.realtime/CloseDisposition.values|values#static(){}[0]
+}
+
+final enum class stapel.realtime/ConnectionState : kotlin/Enum<stapel.realtime/ConnectionState> { // stapel.realtime/ConnectionState|null[0]
+    enum entry Closed // stapel.realtime/ConnectionState.Closed|null[0]
+    enum entry Connecting // stapel.realtime/ConnectionState.Connecting|null[0]
+    enum entry Idle // stapel.realtime/ConnectionState.Idle|null[0]
+    enum entry Open // stapel.realtime/ConnectionState.Open|null[0]
+    enum entry Reconnecting // stapel.realtime/ConnectionState.Reconnecting|null[0]
+    enum entry Refused // stapel.realtime/ConnectionState.Refused|null[0]
+
+    final val entries // stapel.realtime/ConnectionState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.realtime/ConnectionState> // stapel.realtime/ConnectionState.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.realtime/ConnectionState // stapel.realtime/ConnectionState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.realtime/ConnectionState> // stapel.realtime/ConnectionState.values|values#static(){}[0]
+}
+
+final enum class stapel.realtime/RealtimeRefusal : kotlin/Enum<stapel.realtime/RealtimeRefusal> { // stapel.realtime/RealtimeRefusal|null[0]
+    enum entry Forbidden // stapel.realtime/RealtimeRefusal.Forbidden|null[0]
+    enum entry HandshakeRefused // stapel.realtime/RealtimeRefusal.HandshakeRefused|null[0]
+    enum entry Revoked // stapel.realtime/RealtimeRefusal.Revoked|null[0]
+    enum entry Session // stapel.realtime/RealtimeRefusal.Session|null[0]
+    enum entry StreamUnknown // stapel.realtime/RealtimeRefusal.StreamUnknown|null[0]
+
+    final val entries // stapel.realtime/RealtimeRefusal.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.realtime/RealtimeRefusal> // stapel.realtime/RealtimeRefusal.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.realtime/RealtimeRefusal // stapel.realtime/RealtimeRefusal.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.realtime/RealtimeRefusal> // stapel.realtime/RealtimeRefusal.values|values#static(){}[0]
+}
+
+final enum class stapel.realtime/StreamState : kotlin/Enum<stapel.realtime/StreamState> { // stapel.realtime/StreamState|null[0]
+    enum entry Closed // stapel.realtime/StreamState.Closed|null[0]
+    enum entry Connecting // stapel.realtime/StreamState.Connecting|null[0]
+    enum entry Idle // stapel.realtime/StreamState.Idle|null[0]
+    enum entry Live // stapel.realtime/StreamState.Live|null[0]
+    enum entry Reconnecting // stapel.realtime/StreamState.Reconnecting|null[0]
+    enum entry Refused // stapel.realtime/StreamState.Refused|null[0]
+    enum entry Replaying // stapel.realtime/StreamState.Replaying|null[0]
+    enum entry Resync // stapel.realtime/StreamState.Resync|null[0]
+
+    final val entries // stapel.realtime/StreamState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.realtime/StreamState> // stapel.realtime/StreamState.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.realtime/StreamState // stapel.realtime/StreamState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.realtime/StreamState> // stapel.realtime/StreamState.values|values#static(){}[0]
+}
+
+abstract interface stapel.realtime/RealtimeClient { // stapel.realtime/RealtimeClient|null[0]
+    abstract val state // stapel.realtime/RealtimeClient.state|{}state[0]
+        abstract fun <get-state>(): kotlinx.coroutines.flow/StateFlow<stapel.realtime/RealtimeState> // stapel.realtime/RealtimeClient.state.<get-state>|<get-state>(){}[0]
+
+    abstract fun close() // stapel.realtime/RealtimeClient.close|close(){}[0]
+    abstract fun reconnect() // stapel.realtime/RealtimeClient.reconnect|reconnect(){}[0]
+    abstract fun subscribe(kotlin/String, kotlin/String, kotlin/Function0<kotlin/Long> = ..., kotlin.coroutines/SuspendFunction1<stapel.realtime/RealtimeFrame, kotlin/Unit>): stapel.realtime/RealtimeSubscription // stapel.realtime/RealtimeClient.subscribe|subscribe(kotlin.String;kotlin.String;kotlin.Function0<kotlin.Long>;kotlin.coroutines.SuspendFunction1<stapel.realtime.RealtimeFrame,kotlin.Unit>){}[0]
+}
+
+abstract interface stapel.realtime/RealtimeSocket { // stapel.realtime/RealtimeSocket|null[0]
+    abstract suspend fun close() // stapel.realtime/RealtimeSocket.close|close(){}[0]
+    abstract suspend fun receive(): stapel.realtime/SocketEvent // stapel.realtime/RealtimeSocket.receive|receive(){}[0]
+    abstract suspend fun send(kotlin/String): kotlin/Boolean // stapel.realtime/RealtimeSocket.send|send(kotlin.String){}[0]
+}
+
+abstract interface stapel.realtime/RealtimeSubscription { // stapel.realtime/RealtimeSubscription|null[0]
+    abstract val status // stapel.realtime/RealtimeSubscription.status|{}status[0]
+        abstract fun <get-status>(): kotlinx.coroutines.flow/StateFlow<stapel.realtime/StreamStatus> // stapel.realtime/RealtimeSubscription.status.<get-status>|<get-status>(){}[0]
+    abstract val stream // stapel.realtime/RealtimeSubscription.stream|{}stream[0]
+        abstract fun <get-stream>(): kotlin/String // stapel.realtime/RealtimeSubscription.stream.<get-stream>|<get-stream>(){}[0]
+
+    abstract fun close() // stapel.realtime/RealtimeSubscription.close|close(){}[0]
+    abstract suspend fun resubscribe(): kotlin/Boolean // stapel.realtime/RealtimeSubscription.resubscribe|resubscribe(){}[0]
+    abstract suspend fun send(kotlin/String, kotlinx.serialization.json/JsonObject = ...): kotlin/Boolean // stapel.realtime/RealtimeSubscription.send|send(kotlin.String;kotlinx.serialization.json.JsonObject){}[0]
+}
+
+abstract interface stapel.realtime/RealtimeTransport { // stapel.realtime/RealtimeTransport|null[0]
+    abstract suspend fun open(stapel.realtime/SocketRequest): stapel.realtime/SocketOpen // stapel.realtime/RealtimeTransport.open|open(stapel.realtime.SocketRequest){}[0]
+}
+
+sealed interface stapel.realtime/SocketEvent { // stapel.realtime/SocketEvent|null[0]
+    final class Closed : stapel.realtime/SocketEvent { // stapel.realtime/SocketEvent.Closed|null[0]
+        constructor <init>(kotlin/Int?, kotlin/String?) // stapel.realtime/SocketEvent.Closed.<init>|<init>(kotlin.Int?;kotlin.String?){}[0]
+
+        final val code // stapel.realtime/SocketEvent.Closed.code|{}code[0]
+            final fun <get-code>(): kotlin/Int? // stapel.realtime/SocketEvent.Closed.code.<get-code>|<get-code>(){}[0]
+        final val reason // stapel.realtime/SocketEvent.Closed.reason|{}reason[0]
+            final fun <get-reason>(): kotlin/String? // stapel.realtime/SocketEvent.Closed.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): kotlin/Int? // stapel.realtime/SocketEvent.Closed.component1|component1(){}[0]
+        final fun component2(): kotlin/String? // stapel.realtime/SocketEvent.Closed.component2|component2(){}[0]
+        final fun copy(kotlin/Int? = ..., kotlin/String? = ...): stapel.realtime/SocketEvent.Closed // stapel.realtime/SocketEvent.Closed.copy|copy(kotlin.Int?;kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.realtime/SocketEvent.Closed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.realtime/SocketEvent.Closed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.realtime/SocketEvent.Closed.toString|toString(){}[0]
+    }
+
+    final class Text : stapel.realtime/SocketEvent { // stapel.realtime/SocketEvent.Text|null[0]
+        constructor <init>(kotlin/String) // stapel.realtime/SocketEvent.Text.<init>|<init>(kotlin.String){}[0]
+
+        final val text // stapel.realtime/SocketEvent.Text.text|{}text[0]
+            final fun <get-text>(): kotlin/String // stapel.realtime/SocketEvent.Text.text.<get-text>|<get-text>(){}[0]
+    }
+}
+
+sealed interface stapel.realtime/SocketOpen { // stapel.realtime/SocketOpen|null[0]
+    final class Failed : stapel.realtime/SocketOpen { // stapel.realtime/SocketOpen.Failed|null[0]
+        constructor <init>(kotlin/String?) // stapel.realtime/SocketOpen.Failed.<init>|<init>(kotlin.String?){}[0]
+
+        final val message // stapel.realtime/SocketOpen.Failed.message|{}message[0]
+            final fun <get-message>(): kotlin/String? // stapel.realtime/SocketOpen.Failed.message.<get-message>|<get-message>(){}[0]
+
+        final fun component1(): kotlin/String? // stapel.realtime/SocketOpen.Failed.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): stapel.realtime/SocketOpen.Failed // stapel.realtime/SocketOpen.Failed.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.realtime/SocketOpen.Failed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.realtime/SocketOpen.Failed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.realtime/SocketOpen.Failed.toString|toString(){}[0]
+    }
+
+    final class Opened : stapel.realtime/SocketOpen { // stapel.realtime/SocketOpen.Opened|null[0]
+        constructor <init>(stapel.realtime/RealtimeSocket) // stapel.realtime/SocketOpen.Opened.<init>|<init>(stapel.realtime.RealtimeSocket){}[0]
+
+        final val socket // stapel.realtime/SocketOpen.Opened.socket|{}socket[0]
+            final fun <get-socket>(): stapel.realtime/RealtimeSocket // stapel.realtime/SocketOpen.Opened.socket.<get-socket>|<get-socket>(){}[0]
+    }
+
+    final class Rejected : stapel.realtime/SocketOpen { // stapel.realtime/SocketOpen.Rejected|null[0]
+        constructor <init>(kotlin/Int) // stapel.realtime/SocketOpen.Rejected.<init>|<init>(kotlin.Int){}[0]
+
+        final val status // stapel.realtime/SocketOpen.Rejected.status|{}status[0]
+            final fun <get-status>(): kotlin/Int // stapel.realtime/SocketOpen.Rejected.status.<get-status>|<get-status>(){}[0]
+
+        final fun component1(): kotlin/Int // stapel.realtime/SocketOpen.Rejected.component1|component1(){}[0]
+        final fun copy(kotlin/Int = ...): stapel.realtime/SocketOpen.Rejected // stapel.realtime/SocketOpen.Rejected.copy|copy(kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.realtime/SocketOpen.Rejected.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.realtime/SocketOpen.Rejected.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.realtime/SocketOpen.Rejected.toString|toString(){}[0]
+    }
+}
+
+final class stapel.realtime/BackoffPolicy { // stapel.realtime/BackoffPolicy|null[0]
+    constructor <init>(kotlin.time/Duration = ..., kotlin.time/Duration = ...) // stapel.realtime/BackoffPolicy.<init>|<init>(kotlin.time.Duration;kotlin.time.Duration){}[0]
+
+    final val base // stapel.realtime/BackoffPolicy.base|{}base[0]
+        final fun <get-base>(): kotlin.time/Duration // stapel.realtime/BackoffPolicy.base.<get-base>|<get-base>(){}[0]
+    final val max // stapel.realtime/BackoffPolicy.max|{}max[0]
+        final fun <get-max>(): kotlin.time/Duration // stapel.realtime/BackoffPolicy.max.<get-max>|<get-max>(){}[0]
+
+    final fun component1(): kotlin.time/Duration // stapel.realtime/BackoffPolicy.component1|component1(){}[0]
+    final fun component2(): kotlin.time/Duration // stapel.realtime/BackoffPolicy.component2|component2(){}[0]
+    final fun copy(kotlin.time/Duration = ..., kotlin.time/Duration = ...): stapel.realtime/BackoffPolicy // stapel.realtime/BackoffPolicy.copy|copy(kotlin.time.Duration;kotlin.time.Duration){}[0]
+    final fun delay(kotlin/Int, kotlin.random/Random): kotlin.time/Duration // stapel.realtime/BackoffPolicy.delay|delay(kotlin.Int;kotlin.random.Random){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.realtime/BackoffPolicy.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.realtime/BackoffPolicy.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.realtime/BackoffPolicy.toString|toString(){}[0]
+}
+
+final class stapel.realtime/KtorRealtimeTransport : stapel.realtime/RealtimeTransport { // stapel.realtime/KtorRealtimeTransport|null[0]
+    constructor <init>(io.ktor.client/HttpClient) // stapel.realtime/KtorRealtimeTransport.<init>|<init>(io.ktor.client.HttpClient){}[0]
+
+    final suspend fun open(stapel.realtime/SocketRequest): stapel.realtime/SocketOpen // stapel.realtime/KtorRealtimeTransport.open|open(stapel.realtime.SocketRequest){}[0]
+}
+
+final class stapel.realtime/RealtimeConfig { // stapel.realtime/RealtimeConfig|null[0]
+    constructor <init>(kotlin.time/Duration = ..., kotlin.time/Duration = ..., stapel.realtime/BackoffPolicy = ..., kotlin/Int = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ...) // stapel.realtime/RealtimeConfig.<init>|<init>(kotlin.time.Duration;kotlin.time.Duration;stapel.realtime.BackoffPolicy;kotlin.Int;kotlin.time.Duration;kotlin.time.Duration){}[0]
+
+    final val backoff // stapel.realtime/RealtimeConfig.backoff|{}backoff[0]
+        final fun <get-backoff>(): stapel.realtime/BackoffPolicy // stapel.realtime/RealtimeConfig.backoff.<get-backoff>|<get-backoff>(){}[0]
+    final val heartbeatInterval // stapel.realtime/RealtimeConfig.heartbeatInterval|{}heartbeatInterval[0]
+        final fun <get-heartbeatInterval>(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.heartbeatInterval.<get-heartbeatInterval>|<get-heartbeatInterval>(){}[0]
+    final val heartbeatTimeout // stapel.realtime/RealtimeConfig.heartbeatTimeout|{}heartbeatTimeout[0]
+        final fun <get-heartbeatTimeout>(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.heartbeatTimeout.<get-heartbeatTimeout>|<get-heartbeatTimeout>(){}[0]
+    final val neverConnectedAfter // stapel.realtime/RealtimeConfig.neverConnectedAfter|{}neverConnectedAfter[0]
+        final fun <get-neverConnectedAfter>(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.neverConnectedAfter.<get-neverConnectedAfter>|<get-neverConnectedAfter>(){}[0]
+    final val neverConnectedAttempts // stapel.realtime/RealtimeConfig.neverConnectedAttempts|{}neverConnectedAttempts[0]
+        final fun <get-neverConnectedAttempts>(): kotlin/Int // stapel.realtime/RealtimeConfig.neverConnectedAttempts.<get-neverConnectedAttempts>|<get-neverConnectedAttempts>(){}[0]
+    final val reconnectingLongAfter // stapel.realtime/RealtimeConfig.reconnectingLongAfter|{}reconnectingLongAfter[0]
+        final fun <get-reconnectingLongAfter>(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.reconnectingLongAfter.<get-reconnectingLongAfter>|<get-reconnectingLongAfter>(){}[0]
+
+    final fun component1(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.component1|component1(){}[0]
+    final fun component2(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.component2|component2(){}[0]
+    final fun component3(): stapel.realtime/BackoffPolicy // stapel.realtime/RealtimeConfig.component3|component3(){}[0]
+    final fun component4(): kotlin/Int // stapel.realtime/RealtimeConfig.component4|component4(){}[0]
+    final fun component5(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.component5|component5(){}[0]
+    final fun component6(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.component6|component6(){}[0]
+    final fun copy(kotlin.time/Duration = ..., kotlin.time/Duration = ..., stapel.realtime/BackoffPolicy = ..., kotlin/Int = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ...): stapel.realtime/RealtimeConfig // stapel.realtime/RealtimeConfig.copy|copy(kotlin.time.Duration;kotlin.time.Duration;stapel.realtime.BackoffPolicy;kotlin.Int;kotlin.time.Duration;kotlin.time.Duration){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.realtime/RealtimeConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.realtime/RealtimeConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.realtime/RealtimeConfig.toString|toString(){}[0]
+}
+
+final class stapel.realtime/RealtimeDegradation { // stapel.realtime/RealtimeDegradation|null[0]
+    constructor <init>(stapel.realtime/RealtimeDegradation.Kind, kotlin.time/Instant, kotlin/Int, kotlin/String? = ...) // stapel.realtime/RealtimeDegradation.<init>|<init>(stapel.realtime.RealtimeDegradation.Kind;kotlin.time.Instant;kotlin.Int;kotlin.String?){}[0]
+
+    final val attempts // stapel.realtime/RealtimeDegradation.attempts|{}attempts[0]
+        final fun <get-attempts>(): kotlin/Int // stapel.realtime/RealtimeDegradation.attempts.<get-attempts>|<get-attempts>(){}[0]
+    final val kind // stapel.realtime/RealtimeDegradation.kind|{}kind[0]
+        final fun <get-kind>(): stapel.realtime/RealtimeDegradation.Kind // stapel.realtime/RealtimeDegradation.kind.<get-kind>|<get-kind>(){}[0]
+    final val reason // stapel.realtime/RealtimeDegradation.reason|{}reason[0]
+        final fun <get-reason>(): kotlin/String? // stapel.realtime/RealtimeDegradation.reason.<get-reason>|<get-reason>(){}[0]
+    final val since // stapel.realtime/RealtimeDegradation.since|{}since[0]
+        final fun <get-since>(): kotlin.time/Instant // stapel.realtime/RealtimeDegradation.since.<get-since>|<get-since>(){}[0]
+
+    final fun component1(): stapel.realtime/RealtimeDegradation.Kind // stapel.realtime/RealtimeDegradation.component1|component1(){}[0]
+    final fun component2(): kotlin.time/Instant // stapel.realtime/RealtimeDegradation.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // stapel.realtime/RealtimeDegradation.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // stapel.realtime/RealtimeDegradation.component4|component4(){}[0]
+    final fun copy(stapel.realtime/RealtimeDegradation.Kind = ..., kotlin.time/Instant = ..., kotlin/Int = ..., kotlin/String? = ...): stapel.realtime/RealtimeDegradation // stapel.realtime/RealtimeDegradation.copy|copy(stapel.realtime.RealtimeDegradation.Kind;kotlin.time.Instant;kotlin.Int;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.realtime/RealtimeDegradation.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.realtime/RealtimeDegradation.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.realtime/RealtimeDegradation.toString|toString(){}[0]
+
+    final enum class Kind : kotlin/Enum<stapel.realtime/RealtimeDegradation.Kind> { // stapel.realtime/RealtimeDegradation.Kind|null[0]
+        enum entry NeverConnected // stapel.realtime/RealtimeDegradation.Kind.NeverConnected|null[0]
+        enum entry ReconnectingLong // stapel.realtime/RealtimeDegradation.Kind.ReconnectingLong|null[0]
+        enum entry Refused // stapel.realtime/RealtimeDegradation.Kind.Refused|null[0]
+
+        final val entries // stapel.realtime/RealtimeDegradation.Kind.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.realtime/RealtimeDegradation.Kind> // stapel.realtime/RealtimeDegradation.Kind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): stapel.realtime/RealtimeDegradation.Kind // stapel.realtime/RealtimeDegradation.Kind.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<stapel.realtime/RealtimeDegradation.Kind> // stapel.realtime/RealtimeDegradation.Kind.values|values#static(){}[0]
+    }
+}
+
+final class stapel.realtime/RealtimeDependencies { // stapel.realtime/RealtimeDependencies|null[0]
+    constructor <init>(stapel.realtime/RealtimeTransport, stapel.network/RequestAuthenticator, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, kotlin.random/Random) // stapel.realtime/RealtimeDependencies.<init>|<init>(stapel.realtime.RealtimeTransport;stapel.network.RequestAuthenticator;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;kotlin.random.Random){}[0]
+
+    final val authenticator // stapel.realtime/RealtimeDependencies.authenticator|{}authenticator[0]
+        final fun <get-authenticator>(): stapel.network/RequestAuthenticator // stapel.realtime/RealtimeDependencies.authenticator.<get-authenticator>|<get-authenticator>(){}[0]
+    final val clock // stapel.realtime/RealtimeDependencies.clock|{}clock[0]
+        final fun <get-clock>(): kotlin.time/Clock // stapel.realtime/RealtimeDependencies.clock.<get-clock>|<get-clock>(){}[0]
+    final val random // stapel.realtime/RealtimeDependencies.random|{}random[0]
+        final fun <get-random>(): kotlin.random/Random // stapel.realtime/RealtimeDependencies.random.<get-random>|<get-random>(){}[0]
+    final val scope // stapel.realtime/RealtimeDependencies.scope|{}scope[0]
+        final fun <get-scope>(): kotlinx.coroutines/CoroutineScope // stapel.realtime/RealtimeDependencies.scope.<get-scope>|<get-scope>(){}[0]
+    final val transport // stapel.realtime/RealtimeDependencies.transport|{}transport[0]
+        final fun <get-transport>(): stapel.realtime/RealtimeTransport // stapel.realtime/RealtimeDependencies.transport.<get-transport>|<get-transport>(){}[0]
+}
+
+final class stapel.realtime/RealtimeFrame { // stapel.realtime/RealtimeFrame|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlinx.serialization.json/JsonObject, kotlin/Long?) // stapel.realtime/RealtimeFrame.<init>|<init>(kotlin.String;kotlin.String?;kotlinx.serialization.json.JsonObject;kotlin.Long?){}[0]
+
+    final val envelopeSeq // stapel.realtime/RealtimeFrame.envelopeSeq|{}envelopeSeq[0]
+        final fun <get-envelopeSeq>(): kotlin/Long? // stapel.realtime/RealtimeFrame.envelopeSeq.<get-envelopeSeq>|<get-envelopeSeq>(){}[0]
+    final val journal // stapel.realtime/RealtimeFrame.journal|{}journal[0]
+        final fun <get-journal>(): kotlin/Boolean // stapel.realtime/RealtimeFrame.journal.<get-journal>|<get-journal>(){}[0]
+    final val payload // stapel.realtime/RealtimeFrame.payload|{}payload[0]
+        final fun <get-payload>(): kotlinx.serialization.json/JsonObject // stapel.realtime/RealtimeFrame.payload.<get-payload>|<get-payload>(){}[0]
+    final val payloadSeq // stapel.realtime/RealtimeFrame.payloadSeq|{}payloadSeq[0]
+        final fun <get-payloadSeq>(): kotlin/Long? // stapel.realtime/RealtimeFrame.payloadSeq.<get-payloadSeq>|<get-payloadSeq>(){}[0]
+    final val signal // stapel.realtime/RealtimeFrame.signal|{}signal[0]
+        final fun <get-signal>(): kotlin/Boolean // stapel.realtime/RealtimeFrame.signal.<get-signal>|<get-signal>(){}[0]
+    final val stream // stapel.realtime/RealtimeFrame.stream|{}stream[0]
+        final fun <get-stream>(): kotlin/String? // stapel.realtime/RealtimeFrame.stream.<get-stream>|<get-stream>(){}[0]
+    final val type // stapel.realtime/RealtimeFrame.type|{}type[0]
+        final fun <get-type>(): kotlin/String // stapel.realtime/RealtimeFrame.type.<get-type>|<get-type>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.realtime/RealtimeFrame.toString|toString(){}[0]
+}
+
+final class stapel.realtime/RealtimeState { // stapel.realtime/RealtimeState|null[0]
+    constructor <init>(stapel.realtime/ConnectionState = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Int = ..., stapel.realtime/RealtimeRefusal? = ..., kotlin/String? = ..., stapel.realtime/RealtimeDegradation? = ...) // stapel.realtime/RealtimeState.<init>|<init>(stapel.realtime.ConnectionState;kotlin.Boolean;kotlin.Boolean;kotlin.Int;stapel.realtime.RealtimeRefusal?;kotlin.String?;stapel.realtime.RealtimeDegradation?){}[0]
+
+    final val attempt // stapel.realtime/RealtimeState.attempt|{}attempt[0]
+        final fun <get-attempt>(): kotlin/Int // stapel.realtime/RealtimeState.attempt.<get-attempt>|<get-attempt>(){}[0]
+    final val connection // stapel.realtime/RealtimeState.connection|{}connection[0]
+        final fun <get-connection>(): stapel.realtime/ConnectionState // stapel.realtime/RealtimeState.connection.<get-connection>|<get-connection>(){}[0]
+    final val degradation // stapel.realtime/RealtimeState.degradation|{}degradation[0]
+        final fun <get-degradation>(): stapel.realtime/RealtimeDegradation? // stapel.realtime/RealtimeState.degradation.<get-degradation>|<get-degradation>(){}[0]
+    final val everConnected // stapel.realtime/RealtimeState.everConnected|{}everConnected[0]
+        final fun <get-everConnected>(): kotlin/Boolean // stapel.realtime/RealtimeState.everConnected.<get-everConnected>|<get-everConnected>(){}[0]
+    final val reason // stapel.realtime/RealtimeState.reason|{}reason[0]
+        final fun <get-reason>(): kotlin/String? // stapel.realtime/RealtimeState.reason.<get-reason>|<get-reason>(){}[0]
+    final val refreshing // stapel.realtime/RealtimeState.refreshing|{}refreshing[0]
+        final fun <get-refreshing>(): kotlin/Boolean // stapel.realtime/RealtimeState.refreshing.<get-refreshing>|<get-refreshing>(){}[0]
+    final val refusal // stapel.realtime/RealtimeState.refusal|{}refusal[0]
+        final fun <get-refusal>(): stapel.realtime/RealtimeRefusal? // stapel.realtime/RealtimeState.refusal.<get-refusal>|<get-refusal>(){}[0]
+
+    final fun component1(): stapel.realtime/ConnectionState // stapel.realtime/RealtimeState.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // stapel.realtime/RealtimeState.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // stapel.realtime/RealtimeState.component3|component3(){}[0]
+    final fun component4(): kotlin/Int // stapel.realtime/RealtimeState.component4|component4(){}[0]
+    final fun component5(): stapel.realtime/RealtimeRefusal? // stapel.realtime/RealtimeState.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // stapel.realtime/RealtimeState.component6|component6(){}[0]
+    final fun component7(): stapel.realtime/RealtimeDegradation? // stapel.realtime/RealtimeState.component7|component7(){}[0]
+    final fun copy(stapel.realtime/ConnectionState = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Int = ..., stapel.realtime/RealtimeRefusal? = ..., kotlin/String? = ..., stapel.realtime/RealtimeDegradation? = ...): stapel.realtime/RealtimeState // stapel.realtime/RealtimeState.copy|copy(stapel.realtime.ConnectionState;kotlin.Boolean;kotlin.Boolean;kotlin.Int;stapel.realtime.RealtimeRefusal?;kotlin.String?;stapel.realtime.RealtimeDegradation?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.realtime/RealtimeState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.realtime/RealtimeState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.realtime/RealtimeState.toString|toString(){}[0]
+}
+
+final class stapel.realtime/SocketRequest { // stapel.realtime/SocketRequest|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>) // stapel.realtime/SocketRequest.<init>|<init>(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+
+    final val headers // stapel.realtime/SocketRequest.headers|{}headers[0]
+        final fun <get-headers>(): kotlin.collections/Map<kotlin/String, kotlin/String> // stapel.realtime/SocketRequest.headers.<get-headers>|<get-headers>(){}[0]
+    final val url // stapel.realtime/SocketRequest.url|{}url[0]
+        final fun <get-url>(): kotlin/String // stapel.realtime/SocketRequest.url.<get-url>|<get-url>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.realtime/SocketRequest.toString|toString(){}[0]
+}
+
+final class stapel.realtime/StreamStatus { // stapel.realtime/StreamStatus|null[0]
+    constructor <init>(kotlin/String, stapel.realtime/StreamState = ..., stapel.realtime/RealtimeRefusal? = ..., kotlin/String? = ..., kotlin/Int = ..., kotlin/Long = ..., kotlin/Long? = ..., kotlin/Long? = ...) // stapel.realtime/StreamStatus.<init>|<init>(kotlin.String;stapel.realtime.StreamState;stapel.realtime.RealtimeRefusal?;kotlin.String?;kotlin.Int;kotlin.Long;kotlin.Long?;kotlin.Long?){}[0]
+
+    final val attempt // stapel.realtime/StreamStatus.attempt|{}attempt[0]
+        final fun <get-attempt>(): kotlin/Int // stapel.realtime/StreamStatus.attempt.<get-attempt>|<get-attempt>(){}[0]
+    final val cursor // stapel.realtime/StreamStatus.cursor|{}cursor[0]
+        final fun <get-cursor>(): kotlin/Long // stapel.realtime/StreamStatus.cursor.<get-cursor>|<get-cursor>(){}[0]
+    final val gap // stapel.realtime/StreamStatus.gap|{}gap[0]
+        final fun <get-gap>(): kotlin/Long? // stapel.realtime/StreamStatus.gap.<get-gap>|<get-gap>(){}[0]
+    final val reason // stapel.realtime/StreamStatus.reason|{}reason[0]
+        final fun <get-reason>(): kotlin/String? // stapel.realtime/StreamStatus.reason.<get-reason>|<get-reason>(){}[0]
+    final val refusal // stapel.realtime/StreamStatus.refusal|{}refusal[0]
+        final fun <get-refusal>(): stapel.realtime/RealtimeRefusal? // stapel.realtime/StreamStatus.refusal.<get-refusal>|<get-refusal>(){}[0]
+    final val serverSeq // stapel.realtime/StreamStatus.serverSeq|{}serverSeq[0]
+        final fun <get-serverSeq>(): kotlin/Long? // stapel.realtime/StreamStatus.serverSeq.<get-serverSeq>|<get-serverSeq>(){}[0]
+    final val state // stapel.realtime/StreamStatus.state|{}state[0]
+        final fun <get-state>(): stapel.realtime/StreamState // stapel.realtime/StreamStatus.state.<get-state>|<get-state>(){}[0]
+    final val stream // stapel.realtime/StreamStatus.stream|{}stream[0]
+        final fun <get-stream>(): kotlin/String // stapel.realtime/StreamStatus.stream.<get-stream>|<get-stream>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.realtime/StreamStatus.component1|component1(){}[0]
+    final fun component2(): stapel.realtime/StreamState // stapel.realtime/StreamStatus.component2|component2(){}[0]
+    final fun component3(): stapel.realtime/RealtimeRefusal? // stapel.realtime/StreamStatus.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // stapel.realtime/StreamStatus.component4|component4(){}[0]
+    final fun component5(): kotlin/Int // stapel.realtime/StreamStatus.component5|component5(){}[0]
+    final fun component6(): kotlin/Long // stapel.realtime/StreamStatus.component6|component6(){}[0]
+    final fun component7(): kotlin/Long? // stapel.realtime/StreamStatus.component7|component7(){}[0]
+    final fun component8(): kotlin/Long? // stapel.realtime/StreamStatus.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., stapel.realtime/StreamState = ..., stapel.realtime/RealtimeRefusal? = ..., kotlin/String? = ..., kotlin/Int = ..., kotlin/Long = ..., kotlin/Long? = ..., kotlin/Long? = ...): stapel.realtime/StreamStatus // stapel.realtime/StreamStatus.copy|copy(kotlin.String;stapel.realtime.StreamState;stapel.realtime.RealtimeRefusal?;kotlin.String?;kotlin.Int;kotlin.Long;kotlin.Long?;kotlin.Long?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.realtime/StreamStatus.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.realtime/StreamStatus.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.realtime/StreamStatus.toString|toString(){}[0]
+}
+
+final object stapel.realtime/CloseCodes { // stapel.realtime/CloseCodes|null[0]
+    final const val DATA_HOME_UNAVAILABLE // stapel.realtime/CloseCodes.DATA_HOME_UNAVAILABLE|{}DATA_HOME_UNAVAILABLE[0]
+        final fun <get-DATA_HOME_UNAVAILABLE>(): kotlin/Int // stapel.realtime/CloseCodes.DATA_HOME_UNAVAILABLE.<get-DATA_HOME_UNAVAILABLE>|<get-DATA_HOME_UNAVAILABLE>(){}[0]
+    final const val FORBIDDEN // stapel.realtime/CloseCodes.FORBIDDEN|{}FORBIDDEN[0]
+        final fun <get-FORBIDDEN>(): kotlin/Int // stapel.realtime/CloseCodes.FORBIDDEN.<get-FORBIDDEN>|<get-FORBIDDEN>(){}[0]
+    final const val HEARTBEAT_TIMEOUT // stapel.realtime/CloseCodes.HEARTBEAT_TIMEOUT|{}HEARTBEAT_TIMEOUT[0]
+        final fun <get-HEARTBEAT_TIMEOUT>(): kotlin/Int // stapel.realtime/CloseCodes.HEARTBEAT_TIMEOUT.<get-HEARTBEAT_TIMEOUT>|<get-HEARTBEAT_TIMEOUT>(){}[0]
+    final const val OVERFLOW // stapel.realtime/CloseCodes.OVERFLOW|{}OVERFLOW[0]
+        final fun <get-OVERFLOW>(): kotlin/Int // stapel.realtime/CloseCodes.OVERFLOW.<get-OVERFLOW>|<get-OVERFLOW>(){}[0]
+    final const val PROTOCOL_ERROR // stapel.realtime/CloseCodes.PROTOCOL_ERROR|{}PROTOCOL_ERROR[0]
+        final fun <get-PROTOCOL_ERROR>(): kotlin/Int // stapel.realtime/CloseCodes.PROTOCOL_ERROR.<get-PROTOCOL_ERROR>|<get-PROTOCOL_ERROR>(){}[0]
+    final const val REVOKED // stapel.realtime/CloseCodes.REVOKED|{}REVOKED[0]
+        final fun <get-REVOKED>(): kotlin/Int // stapel.realtime/CloseCodes.REVOKED.<get-REVOKED>|<get-REVOKED>(){}[0]
+    final const val STREAM_UNKNOWN // stapel.realtime/CloseCodes.STREAM_UNKNOWN|{}STREAM_UNKNOWN[0]
+        final fun <get-STREAM_UNKNOWN>(): kotlin/Int // stapel.realtime/CloseCodes.STREAM_UNKNOWN.<get-STREAM_UNKNOWN>|<get-STREAM_UNKNOWN>(){}[0]
+    final const val UNAUTHENTICATED // stapel.realtime/CloseCodes.UNAUTHENTICATED|{}UNAUTHENTICATED[0]
+        final fun <get-UNAUTHENTICATED>(): kotlin/Int // stapel.realtime/CloseCodes.UNAUTHENTICATED.<get-UNAUTHENTICATED>|<get-UNAUTHENTICATED>(){}[0]
+
+    final val TERMINAL // stapel.realtime/CloseCodes.TERMINAL|{}TERMINAL[0]
+        final fun <get-TERMINAL>(): kotlin.collections/Set<kotlin/Int> // stapel.realtime/CloseCodes.TERMINAL.<get-TERMINAL>|<get-TERMINAL>(){}[0]
+
+    final fun disposition(kotlin/Int?): stapel.realtime/CloseDisposition // stapel.realtime/CloseCodes.disposition|disposition(kotlin.Int?){}[0]
+}
+
+final object stapel.realtime/RealtimeProtocol { // stapel.realtime/RealtimeProtocol|null[0]
+    final const val EPHEMERAL // stapel.realtime/RealtimeProtocol.EPHEMERAL|{}EPHEMERAL[0]
+        final fun <get-EPHEMERAL>(): kotlin/String // stapel.realtime/RealtimeProtocol.EPHEMERAL.<get-EPHEMERAL>|<get-EPHEMERAL>(){}[0]
+    final const val ERROR // stapel.realtime/RealtimeProtocol.ERROR|{}ERROR[0]
+        final fun <get-ERROR>(): kotlin/String // stapel.realtime/RealtimeProtocol.ERROR.<get-ERROR>|<get-ERROR>(){}[0]
+    final const val ERROR_BAD_ENVELOPE // stapel.realtime/RealtimeProtocol.ERROR_BAD_ENVELOPE|{}ERROR_BAD_ENVELOPE[0]
+        final fun <get-ERROR_BAD_ENVELOPE>(): kotlin/String // stapel.realtime/RealtimeProtocol.ERROR_BAD_ENVELOPE.<get-ERROR_BAD_ENVELOPE>|<get-ERROR_BAD_ENVELOPE>(){}[0]
+    final const val ERROR_BAD_TYPE // stapel.realtime/RealtimeProtocol.ERROR_BAD_TYPE|{}ERROR_BAD_TYPE[0]
+        final fun <get-ERROR_BAD_TYPE>(): kotlin/String // stapel.realtime/RealtimeProtocol.ERROR_BAD_TYPE.<get-ERROR_BAD_TYPE>|<get-ERROR_BAD_TYPE>(){}[0]
+    final const val ERROR_UNAUTHORIZED // stapel.realtime/RealtimeProtocol.ERROR_UNAUTHORIZED|{}ERROR_UNAUTHORIZED[0]
+        final fun <get-ERROR_UNAUTHORIZED>(): kotlin/String // stapel.realtime/RealtimeProtocol.ERROR_UNAUTHORIZED.<get-ERROR_UNAUTHORIZED>|<get-ERROR_UNAUTHORIZED>(){}[0]
+    final const val HELLO // stapel.realtime/RealtimeProtocol.HELLO|{}HELLO[0]
+        final fun <get-HELLO>(): kotlin/String // stapel.realtime/RealtimeProtocol.HELLO.<get-HELLO>|<get-HELLO>(){}[0]
+    final const val KICK // stapel.realtime/RealtimeProtocol.KICK|{}KICK[0]
+        final fun <get-KICK>(): kotlin/String // stapel.realtime/RealtimeProtocol.KICK.<get-KICK>|<get-KICK>(){}[0]
+    final const val LIVE // stapel.realtime/RealtimeProtocol.LIVE|{}LIVE[0]
+        final fun <get-LIVE>(): kotlin/String // stapel.realtime/RealtimeProtocol.LIVE.<get-LIVE>|<get-LIVE>(){}[0]
+    final const val PING // stapel.realtime/RealtimeProtocol.PING|{}PING[0]
+        final fun <get-PING>(): kotlin/String // stapel.realtime/RealtimeProtocol.PING.<get-PING>|<get-PING>(){}[0]
+    final const val PONG // stapel.realtime/RealtimeProtocol.PONG|{}PONG[0]
+        final fun <get-PONG>(): kotlin/String // stapel.realtime/RealtimeProtocol.PONG.<get-PONG>|<get-PONG>(){}[0]
+    final const val REPLAY // stapel.realtime/RealtimeProtocol.REPLAY|{}REPLAY[0]
+        final fun <get-REPLAY>(): kotlin/String // stapel.realtime/RealtimeProtocol.REPLAY.<get-REPLAY>|<get-REPLAY>(){}[0]
+    final const val REPLAY_DONE // stapel.realtime/RealtimeProtocol.REPLAY_DONE|{}REPLAY_DONE[0]
+        final fun <get-REPLAY_DONE>(): kotlin/String // stapel.realtime/RealtimeProtocol.REPLAY_DONE.<get-REPLAY_DONE>|<get-REPLAY_DONE>(){}[0]
+    final const val RESYNC // stapel.realtime/RealtimeProtocol.RESYNC|{}RESYNC[0]
+        final fun <get-RESYNC>(): kotlin/String // stapel.realtime/RealtimeProtocol.RESYNC.<get-RESYNC>|<get-RESYNC>(){}[0]
+    final const val WELCOME // stapel.realtime/RealtimeProtocol.WELCOME|{}WELCOME[0]
+        final fun <get-WELCOME>(): kotlin/String // stapel.realtime/RealtimeProtocol.WELCOME.<get-WELCOME>|<get-WELCOME>(){}[0]
+    final const val WIRE_VERSION // stapel.realtime/RealtimeProtocol.WIRE_VERSION|{}WIRE_VERSION[0]
+        final fun <get-WIRE_VERSION>(): kotlin/Int // stapel.realtime/RealtimeProtocol.WIRE_VERSION.<get-WIRE_VERSION>|<get-WIRE_VERSION>(){}[0]
+
+    final val PROTOCOL_FRAME_TYPES // stapel.realtime/RealtimeProtocol.PROTOCOL_FRAME_TYPES|{}PROTOCOL_FRAME_TYPES[0]
+        final fun <get-PROTOCOL_FRAME_TYPES>(): kotlin.collections/Set<kotlin/String> // stapel.realtime/RealtimeProtocol.PROTOCOL_FRAME_TYPES.<get-PROTOCOL_FRAME_TYPES>|<get-PROTOCOL_FRAME_TYPES>(){}[0]
+}
+
+final object stapel.realtime/RealtimeWire { // stapel.realtime/RealtimeWire|null[0]
+    final fun decode(kotlin/String): stapel.realtime/RealtimeFrame? // stapel.realtime/RealtimeWire.decode|decode(kotlin.String){}[0]
+    final fun encode(kotlin/String, kotlinx.serialization.json/JsonObject = ..., kotlin/String? = ...): kotlin/String // stapel.realtime/RealtimeWire.encode|encode(kotlin.String;kotlinx.serialization.json.JsonObject;kotlin.String?){}[0]
+    final fun hello(kotlin/String, kotlin/Long): kotlin/String // stapel.realtime/RealtimeWire.hello|hello(kotlin.String;kotlin.Long){}[0]
+    final fun pong(kotlin/String?): kotlin/String // stapel.realtime/RealtimeWire.pong|pong(kotlin.String?){}[0]
+}
+
+final fun stapel.realtime.di/realtimeModule(stapel.realtime/RealtimeConfig = ...): org.koin.core.module/Module // stapel.realtime.di/realtimeModule|realtimeModule(stapel.realtime.RealtimeConfig){}[0]
+final fun stapel.realtime/RealtimeClient(stapel.realtime/RealtimeDependencies, stapel.realtime/RealtimeConfig = ...): stapel.realtime/RealtimeClient // stapel.realtime/RealtimeClient|RealtimeClient(stapel.realtime.RealtimeDependencies;stapel.realtime.RealtimeConfig){}[0]
+final fun stapel.realtime/platformRealtimeTransport(): stapel.realtime/RealtimeTransport // stapel.realtime/platformRealtimeTransport|platformRealtimeTransport(){}[0]
+final fun stapel.realtime/socketUrl(kotlin/String, kotlin/String): kotlin/String // stapel.realtime/socketUrl|socketUrl(kotlin.String;kotlin.String){}[0]

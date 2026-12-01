@@ -1,0 +1,109 @@
+package stapel.chat
+
+import kotlinx.coroutines.test.TestScope
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import stapel.cache.ManagedStapelCache
+import stapel.cache.StapelCache
+import stapel.cache.StapelCacheConfig
+import stapel.chat.api.ChatApiClient
+import stapel.chat.api.model.ConversationResponse
+import stapel.chat.api.model.MessageResponse
+import stapel.chat.api.model.PaginatedMessageResponseList
+import stapel.chat.api.model.ParticipantResponse
+import stapel.network.RefreshVerdict
+import stapel.network.RequestAuthenticator
+import stapel.realtime.RealtimeClient
+import stapel.realtime.RealtimeDependencies
+import stapel.realtime.testing.FakeRealtimeServer
+import stapel.result.ErrorCode
+import stapel.result.ErrorEnvelope
+import stapel.result.ErrorParams
+import stapel.runtime.IdGenerator
+import stapel.testing.FakeAnswer
+import stapel.testing.FakeApiTransport
+import stapel.testing.virtualTimeClock
+import stapel.wire.PageCursor
+import stapel.wire.WireJson
+import kotlin.random.Random
+import kotlin.time.Instant
+
+internal object Ops {
+    const val GET = "chat_api_v1_conversations_retrieve"
+    const val LIST = "chat_api_v1_conversations_list"
+    const val HISTORY = "chat_api_v1_conversations_messages_list"
+    const val SEND = "chat_api_v1_conversations_messages_create"
+    const val EDIT = "chat_api_v1_conversations_messages_partial_update"
+    const val DELETE = "chat_api_v1_conversations_messages_destroy"
+    const val READ = "chat_api_v1_conversations_read_create"
+    const val ACTIVITY = "chat_api_v1_conversations_activity_create"
+}
+
+internal const val CONV = "c1"
+internal const val ME = "u1"
+internal const val PEER = "u2"
+internal const val STREAM = "chat:conv:c1"
+internal val T0: Instant = Instant.parse("2026-08-24T10:00:00Z")
+
+internal fun participant(userId: String, read: Int = 0, online: Boolean = false): ParticipantResponse =
+    ParticipantResponse(userId = userId, role = "member", lastReadSeq = read, lastDeliveredSeq = read, online = online)
+
+internal fun conversation(lastSeq: Int = 0, myRead: Int = 0, peerRead: Int = 0): ConversationResponse = ConversationResponse(
+    id = CONV, kind = "direct", scopeKey = "s", supportStatus = "", lastSeq = lastSeq, unreadCount = 0,
+    createdAt = T0, updatedAt = T0, streamKey = STREAM, socketPath = "/ws/chat/$CONV",
+    participants = listOf(participant(ME, myRead), participant(PEER, peerRead)),
+)
+
+internal fun rest(seq: Int, revSeq: Int = seq, sender: String = PEER, body: String = "m$seq", clientMsgId: String? = null, deleted: Boolean = false) =
+    MessageResponse(
+        id = "m$seq", conversationId = CONV, seq = seq, revSeq = revSeq, kind = "text", body = if (deleted) "" else body,
+        createdAt = T0, senderId = sender, clientMsgId = clientMsgId, deleted = deleted, attachments = emptyList(),
+    )
+
+internal fun page(vararg items: MessageResponse, older: String? = null) = PaginatedMessageResponseList(
+    items = items.toList(), nextAnchor = older?.let(::PageCursor), hasNext = older != null, hasPrev = false, count = items.size,
+)
+
+/** The socket payload exactly as `realtime.message_payload` writes it (`message_id`, not `id`). */
+internal fun wire(seq: Long, revSeq: Long = seq, sender: String? = PEER, body: String = "m$seq", clientMsgId: String? = null, deleted: Boolean = false, id: String = "m$seq") =
+    JsonObject(
+        mapOf(
+            "message_id" to JsonPrimitive(id), "conversation_id" to JsonPrimitive(CONV),
+            "sender_id" to (sender?.let(::JsonPrimitive) ?: JsonNull), "seq" to JsonPrimitive(seq), "rev_seq" to JsonPrimitive(revSeq),
+            "kind" to JsonPrimitive("text"), "body" to JsonPrimitive(if (deleted) "" else body), "reply_to" to JsonNull,
+            "attachments" to JsonArray(emptyList()), "client_msg_id" to (clientMsgId?.let(::JsonPrimitive) ?: JsonNull),
+            "edited" to JsonPrimitive(revSeq != seq && !deleted), "edited_at" to JsonNull,
+            "deleted" to JsonPrimitive(deleted), "deleted_at" to if (deleted) JsonPrimitive("2026-08-24T10:05:00Z") else JsonNull,
+            "created_at" to JsonPrimitive("2026-08-24T10:00:00Z"),
+        ),
+    )
+
+internal fun refusal(code: String, status: Int): FakeAnswer =
+    FakeAnswer.Refusal(ErrorEnvelope(ErrorCode(code), status, ErrorParams(emptyMap()), serverText = code))
+
+private object Auth : RequestAuthenticator {
+    override suspend fun accessToken(): String = "tok"
+    override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.Unavailable
+}
+
+/** The library over a scripted REST transport, a scripted socket server and a memory cache. */
+internal class Fixture(scope: TestScope, val viewer: String? = ME) {
+    val api = FakeApiTransport()
+    val server = FakeRealtimeServer()
+    val clock = scope.virtualTimeClock()
+    val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock))
+    val realtime = RealtimeClient(RealtimeDependencies(server, Auth, scope.backgroundScope, clock, Random(3)))
+    private var nextId = 0
+    val chat = StapelChat(
+        ChatDependencies(ChatApiClient(api), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }),
+        ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }),
+    )
+
+    suspend fun signIn() {
+        cache.setAccount(viewer)
+    }
+
+    fun calls(op: String) = api.calls.filter { it.first == op }.map { it.second }
+}

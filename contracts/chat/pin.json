@@ -1,0 +1,25 @@
+{
+    "files": {
+        "capabilities.json": {
+            "sha256": "d64be84485fb719858bd800239915b6a441d8dbd458335708bd5ed12833b77c3",
+            "source": "docs/capabilities.json"
+        },
+        "errors.json": {
+            "sha256": "1b145fde1e423bca388784795e25ab23879dc9072beeffa4231ed3a743423f2b",
+            "source": "docs/errors.json"
+        },
+        "flows.json": {
+            "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "source": "docs/flows.json"
+        },
+        "schema.json": {
+            "sha256": "4cdc6b13f9b349bee867f7f328813837c74bb89788dc3bc21e268af623a90570",
+            "source": "docs/schema.v2.json"
+        }
+    },
+    "module": "stapel-chat",
+    "ref": "888dd911b3c6baea67c734481f65f71eb8faeec1",
+    "repo": "https://github.com/usestapel/stapel-chat",
+    "tag": "v0.13.0",
+    "version": "0.13.0"
+}

@@ -1,0 +1,40 @@
+public final class stapel/realtime/testing/FakeConnection {
+	public final fun accept ()Lstapel/realtime/testing/FakeConnection;
+	public final fun awaitFrame (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun awaitHello (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun close (Ljava/lang/Integer;Ljava/lang/String;)V
+	public static synthetic fun close$default (Lstapel/realtime/testing/FakeConnection;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun fail ()V
+	public final fun getBearer ()Ljava/lang/String;
+	public final fun getClosedByClient ()Z
+	public final fun getRequest ()Lstapel/realtime/SocketRequest;
+	public final fun getSent ()Ljava/util/List;
+	public final fun pendingFrame ()Lstapel/realtime/RealtimeFrame;
+	public final fun push (Ljava/lang/String;)V
+	public final fun reject (I)V
+	public static synthetic fun reject$default (Lstapel/realtime/testing/FakeConnection;IILjava/lang/Object;)V
+}
+
+public final class stapel/realtime/testing/FakeRealtimeServer : stapel/realtime/RealtimeTransport {
+	public fun <init> ()V
+	public final fun getConnections ()Ljava/util/List;
+	public final fun nextConnection (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun open (Lstapel/realtime/SocketRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun pendingConnection ()Lstapel/realtime/testing/FakeConnection;
+}
+
+public final class stapel/realtime/testing/ServerFrames {
+	public static final field INSTANCE Lstapel/realtime/testing/ServerFrames;
+	public final fun error (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun error$default (Lstapel/realtime/testing/ServerFrames;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun kick (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun live (Ljava/lang/String;JLkotlinx/serialization/json/JsonObject;)Ljava/lang/String;
+	public final fun ping (Ljava/lang/String;)Ljava/lang/String;
+	public final fun replay (Ljava/lang/String;JLkotlinx/serialization/json/JsonObject;)Ljava/lang/String;
+	public final fun replayDone (Ljava/lang/String;J)Ljava/lang/String;
+	public final fun resync (Ljava/lang/String;JJJ)Ljava/lang/String;
+	public final fun signal (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Ljava/lang/String;
+	public final fun welcome (Ljava/lang/String;J)Ljava/lang/String;
+	public final fun welcomeEphemeral (Ljava/lang/String;)Ljava/lang/String;
+}
+

@@ -1,0 +1,52 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-realtime-testing>
+final class stapel.realtime.testing/FakeConnection { // stapel.realtime.testing/FakeConnection|null[0]
+    final val bearer // stapel.realtime.testing/FakeConnection.bearer|{}bearer[0]
+        final fun <get-bearer>(): kotlin/String? // stapel.realtime.testing/FakeConnection.bearer.<get-bearer>|<get-bearer>(){}[0]
+    final val request // stapel.realtime.testing/FakeConnection.request|{}request[0]
+        final fun <get-request>(): stapel.realtime/SocketRequest // stapel.realtime.testing/FakeConnection.request.<get-request>|<get-request>(){}[0]
+    final val sent // stapel.realtime.testing/FakeConnection.sent|{}sent[0]
+        final fun <get-sent>(): kotlin.collections/List<kotlin/String> // stapel.realtime.testing/FakeConnection.sent.<get-sent>|<get-sent>(){}[0]
+
+    final var closedByClient // stapel.realtime.testing/FakeConnection.closedByClient|{}closedByClient[0]
+        final fun <get-closedByClient>(): kotlin/Boolean // stapel.realtime.testing/FakeConnection.closedByClient.<get-closedByClient>|<get-closedByClient>(){}[0]
+
+    final fun accept(): stapel.realtime.testing/FakeConnection // stapel.realtime.testing/FakeConnection.accept|accept(){}[0]
+    final fun close(kotlin/Int?, kotlin/String? = ...) // stapel.realtime.testing/FakeConnection.close|close(kotlin.Int?;kotlin.String?){}[0]
+    final fun fail() // stapel.realtime.testing/FakeConnection.fail|fail(){}[0]
+    final fun pendingFrame(): stapel.realtime/RealtimeFrame? // stapel.realtime.testing/FakeConnection.pendingFrame|pendingFrame(){}[0]
+    final fun push(kotlin/String) // stapel.realtime.testing/FakeConnection.push|push(kotlin.String){}[0]
+    final fun reject(kotlin/Int = ...) // stapel.realtime.testing/FakeConnection.reject|reject(kotlin.Int){}[0]
+    final suspend fun awaitFrame(): stapel.realtime/RealtimeFrame // stapel.realtime.testing/FakeConnection.awaitFrame|awaitFrame(){}[0]
+    final suspend fun awaitHello(): kotlin/Long // stapel.realtime.testing/FakeConnection.awaitHello|awaitHello(){}[0]
+}
+
+final class stapel.realtime.testing/FakeRealtimeServer : stapel.realtime/RealtimeTransport { // stapel.realtime.testing/FakeRealtimeServer|null[0]
+    constructor <init>() // stapel.realtime.testing/FakeRealtimeServer.<init>|<init>(){}[0]
+
+    final val connections // stapel.realtime.testing/FakeRealtimeServer.connections|{}connections[0]
+        final fun <get-connections>(): kotlin.collections/List<stapel.realtime.testing/FakeConnection> // stapel.realtime.testing/FakeRealtimeServer.connections.<get-connections>|<get-connections>(){}[0]
+
+    final fun pendingConnection(): stapel.realtime.testing/FakeConnection? // stapel.realtime.testing/FakeRealtimeServer.pendingConnection|pendingConnection(){}[0]
+    final suspend fun nextConnection(): stapel.realtime.testing/FakeConnection // stapel.realtime.testing/FakeRealtimeServer.nextConnection|nextConnection(){}[0]
+    final suspend fun open(stapel.realtime/SocketRequest): stapel.realtime/SocketOpen // stapel.realtime.testing/FakeRealtimeServer.open|open(stapel.realtime.SocketRequest){}[0]
+}
+
+final object stapel.realtime.testing/ServerFrames { // stapel.realtime.testing/ServerFrames|null[0]
+    final fun error(kotlin/String, kotlin/String, kotlin/String = ...): kotlin/String // stapel.realtime.testing/ServerFrames.error|error(kotlin.String;kotlin.String;kotlin.String){}[0]
+    final fun kick(kotlin/String, kotlin/String): kotlin/String // stapel.realtime.testing/ServerFrames.kick|kick(kotlin.String;kotlin.String){}[0]
+    final fun live(kotlin/String, kotlin/Long, kotlinx.serialization.json/JsonObject): kotlin/String // stapel.realtime.testing/ServerFrames.live|live(kotlin.String;kotlin.Long;kotlinx.serialization.json.JsonObject){}[0]
+    final fun ping(kotlin/String): kotlin/String // stapel.realtime.testing/ServerFrames.ping|ping(kotlin.String){}[0]
+    final fun replay(kotlin/String, kotlin/Long, kotlinx.serialization.json/JsonObject): kotlin/String // stapel.realtime.testing/ServerFrames.replay|replay(kotlin.String;kotlin.Long;kotlinx.serialization.json.JsonObject){}[0]
+    final fun replayDone(kotlin/String, kotlin/Long): kotlin/String // stapel.realtime.testing/ServerFrames.replayDone|replayDone(kotlin.String;kotlin.Long){}[0]
+    final fun resync(kotlin/String, kotlin/Long, kotlin/Long, kotlin/Long): kotlin/String // stapel.realtime.testing/ServerFrames.resync|resync(kotlin.String;kotlin.Long;kotlin.Long;kotlin.Long){}[0]
+    final fun signal(kotlin/String, kotlin/String, kotlinx.serialization.json/JsonObject): kotlin/String // stapel.realtime.testing/ServerFrames.signal|signal(kotlin.String;kotlin.String;kotlinx.serialization.json.JsonObject){}[0]
+    final fun welcome(kotlin/String, kotlin/Long): kotlin/String // stapel.realtime.testing/ServerFrames.welcome|welcome(kotlin.String;kotlin.Long){}[0]
+    final fun welcomeEphemeral(kotlin/String): kotlin/String // stapel.realtime.testing/ServerFrames.welcomeEphemeral|welcomeEphemeral(kotlin.String){}[0]
+}

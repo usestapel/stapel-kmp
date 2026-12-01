@@ -1,0 +1,112 @@
+package stapel.chat
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import stapel.chat.api.model.ConversationResponse
+import stapel.chat.api.model.LastMessageResponse
+import stapel.chat.internal.ChatSpecs
+import stapel.chat.internal.ChatWire
+import stapel.chat.internal.InboxSignal
+import stapel.chat.model.ChatMessage
+import stapel.realtime.RealtimeFrame
+import stapel.realtime.RealtimeProtocol
+import stapel.realtime.RealtimeSubscription
+import stapel.realtime.StreamStatus
+import stapel.realtime.socketUrl
+import stapel.result.map
+import stapel.result.state.Resource
+
+/**
+ * The conversation list: the newest page from REST through the cache, kept current by the viewer's
+ * ephemeral inbox stream (`chat:user:<id>`).
+ *
+ * Rules: a `chat.inbox` signal for a row on the page moves it to the top with the new last line and, for
+ * someone else's new message, one more unread; anything the signal cannot say exactly (an edit, a
+ * tombstone, a row not on the page, a cleared history) refetches instead of guessing; every (re)`welcome`
+ * of the inbox stream refetches, because a signal missed while away is owed by nobody.
+ */
+public class ChatInbox internal constructor(private val chat: StapelChat) {
+    private val deps = chat.deps
+    private var subscription: RealtimeSubscription? = null
+    private val _stream = MutableStateFlow<StreamStatus?>(null)
+
+    /** The inbox socket's status, or null before [start]. */
+    public val stream: StateFlow<StreamStatus?> = _stream.asStateFlow()
+
+    /** The first page of conversations, newest activity first. Collecting it fetches per the cache policy. */
+    public val conversations: Flow<Resource<List<ConversationResponse>>> =
+        deps.cache.observe(ChatSpecs.conversations) {
+            deps.api.listConversations(limit = chat.config.pageSize).map { it.items }
+        }
+
+    /** Opens the inbox stream for the signed-in viewer. Idempotent; does nothing while signed out. */
+    public fun start() {
+        if (subscription != null) return
+        val viewer = chat.config.viewer() ?: return
+        val sub = deps.realtime.subscribe(
+            stream = ChatWire.userStream(viewer),
+            url = socketUrl(chat.config.socketBaseUrl(), chat.config.inboxPath),
+            onFrame = ::onFrame,
+        )
+        subscription = sub
+        deps.scope.launch { sub.status.collect { _stream.value = it } }
+    }
+
+    /** Closes the inbox stream (sign-out). */
+    public fun stop() {
+        subscription?.close()
+        subscription = null
+        _stream.value = null
+    }
+
+    /** Refetches the list. */
+    public suspend fun refresh() {
+        deps.cache.invalidate(ChatSpecs.conversationsPattern)
+    }
+
+    private suspend fun onFrame(frame: RealtimeFrame) {
+        when (frame.type) {
+            RealtimeProtocol.WELCOME, ChatWire.SIGNAL_CLEARED -> refresh()
+            ChatWire.SIGNAL_INBOX -> {
+                val signal = ChatWire.decode(frame.payload, InboxSignal.serializer()) ?: return refresh()
+                val message = signal.message?.let(ChatWire::message)
+                if (message == null || message.edited || message.deleted) return refresh()
+                var found = false
+                deps.cache.update(ChatSpecs.conversations) { rows ->
+                    val row = rows.firstOrNull { it.id == signal.conversationId } ?: return@update rows
+                    found = true
+                    listOf(applyInbox(row, message, chat.config.viewer())) + rows.filterNot { it.id == row.id }
+                }
+                if (!found) refresh()
+            }
+        }
+    }
+}
+
+/** A row after one new message, as the backend would draw it (`last_message`, `unread_count`). */
+internal fun applyInbox(row: ConversationResponse, message: ChatMessage, viewer: String?): ConversationResponse {
+    if (row.lastMessage != null && row.lastMessage.seq.toLong() >= message.seq) return row
+    val authoredByOther = message.kind != "system" && message.senderId != null && message.senderId != viewer
+    val types = message.attachments.map { it.type }.distinct()
+    val preview = message.body.takeIf { message.kind == "text" && it.isNotBlank() }?.lineSequence()?.first()?.take(PREVIEW_MAX)
+    return row.copy(
+        lastSeq = maxOf(row.lastSeq, message.revSeq.toInt()),
+        unreadCount = row.unreadCount + if (authoredByOther) 1 else 0,
+        updatedAt = message.createdAt,
+        lastMessage = LastMessageResponse(
+            seq = message.seq.toInt(),
+            kind = message.kind,
+            createdAt = message.createdAt,
+            senderId = message.senderId,
+            bodyPreview = preview,
+            previewReason = if (preview == null && message.attachments.isNotEmpty()) "attachment" else null,
+            attachmentTypes = types,
+            attachmentCount = message.attachments.size,
+        ),
+    )
+}
+
+private const val PREVIEW_MAX = 140

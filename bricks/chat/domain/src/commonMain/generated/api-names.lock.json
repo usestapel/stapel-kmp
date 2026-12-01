@@ -1,0 +1,41 @@
+{
+    "operations": {
+        "chat_api_v1_conversations_activity_create": "conversationsActivity",
+        "chat_api_v1_conversations_clear_create": "conversationsClear",
+        "chat_api_v1_conversations_create": "createConversations",
+        "chat_api_v1_conversations_destroy": "deleteConversations",
+        "chat_api_v1_conversations_list": "listConversations",
+        "chat_api_v1_conversations_messages_attachments_retrieve": "getConversationsMessagesAttachments",
+        "chat_api_v1_conversations_messages_create": "createConversationsMessages",
+        "chat_api_v1_conversations_messages_destroy": "deleteConversationsMessages",
+        "chat_api_v1_conversations_messages_list": "listConversationsMessages",
+        "chat_api_v1_conversations_messages_partial_update": "patchConversationsMessages",
+        "chat_api_v1_conversations_read_create": "conversationsRead",
+        "chat_api_v1_conversations_rejoin_create": "conversationsRejoin",
+        "chat_api_v1_conversations_retrieve": "getConversations",
+        "chat_api_v1_support_conversations_assign_create": "supportConversationsAssign",
+        "chat_api_v1_support_conversations_reopen_create": "supportConversationsReopen",
+        "chat_api_v1_support_conversations_resolve_create": "supportConversationsResolve",
+        "chat_api_v1_support_queue_list": "listSupportQueue"
+    },
+    "types": {
+        "#/paths/~1chat~1api~1v1~1conversations/get/parameters/direction": "ListConversationsDirection",
+        "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1messages/get/parameters/direction": "ListConversationsMessagesDirection",
+        "#/paths/~1chat~1api~1v1~1support~1queue/get/parameters/direction": "ListSupportQueueDirection",
+        "ActivityRequest": "ActivityRequest",
+        "ActivityResponse": "ActivityResponse",
+        "AttachmentResponse": "AttachmentResponse",
+        "ConversationResponse": "ConversationResponse",
+        "CreateConversationRequest": "CreateConversationRequest",
+        "LastMessageResponse": "LastMessageResponse",
+        "MarkReadRequest": "MarkReadRequest",
+        "MarkReadResponse": "MarkReadResponse",
+        "MessageResponse": "MessageResponse",
+        "PaginatedConversationResponseList": "PaginatedConversationResponseList",
+        "PaginatedMessageResponseList": "PaginatedMessageResponseList",
+        "ParticipantResponse": "ParticipantResponse",
+        "PatchedEditMessageRequest": "PatchedEditMessageRequest",
+        "SendMessageRequest": "SendMessageRequest",
+        "SubjectResponse": "SubjectResponse"
+    }
+}

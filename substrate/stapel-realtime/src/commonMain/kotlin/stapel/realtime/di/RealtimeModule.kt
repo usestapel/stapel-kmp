@@ -1,0 +1,36 @@
+package stapel.realtime.di
+
+import kotlinx.coroutines.CoroutineScope
+import org.koin.core.module.Module
+import org.koin.dsl.module
+import stapel.di.StapelQualifiers
+import stapel.network.RequestAuthenticator
+import stapel.realtime.RealtimeClient
+import stapel.realtime.RealtimeConfig
+import stapel.realtime.RealtimeDependencies
+import stapel.realtime.RealtimeTransport
+import stapel.realtime.platformRealtimeTransport
+import kotlin.random.Random
+import kotlin.time.Clock
+
+/**
+ * Binds the platform [RealtimeTransport] (unless the app bound one) and one [RealtimeClient] on the app
+ * scope, authenticated by the bound [RequestAuthenticator] (`sessionModule()`), or anonymous without one.
+ * Needs `runtimeModule()`.
+ */
+public fun realtimeModule(config: RealtimeConfig = RealtimeConfig()): Module = module {
+    single<RealtimeTransport> { platformRealtimeTransport() }
+    single<RealtimeClient> {
+        val clock = get<Clock>()
+        RealtimeClient(
+            RealtimeDependencies(
+                transport = get(),
+                authenticator = getOrNull<RequestAuthenticator>() ?: RequestAuthenticator.None,
+                scope = get<CoroutineScope>(StapelQualifiers.AppScope),
+                clock = clock,
+                random = Random(clock.now().toEpochMilliseconds()),
+            ),
+            config,
+        )
+    }
+}

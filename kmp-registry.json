@@ -112,6 +112,11 @@
       "family": "brick-domain",
       "released": false
     },
+    "stapel-chat": {
+      "version": "0.0.1",
+      "family": "brick-domain",
+      "released": false
+    },
     "stapel-codegen-gradle-plugin": {
       "version": "0.0.1",
       "family": "gradle-plugin",
@@ -218,6 +223,16 @@
       "released": false
     },
     "stapel-push-testing": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-realtime": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-realtime-testing": {
       "version": "0.0.1",
       "family": "substrate",
       "released": false

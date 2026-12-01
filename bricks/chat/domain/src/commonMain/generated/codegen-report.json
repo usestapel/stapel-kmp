@@ -1,0 +1,145 @@
+{
+    "brick": "chat",
+    "contract": {
+        "module": "stapel-chat",
+        "profile": 2,
+        "ref": "888dd911b3c6baea67c734481f65f71eb8faeec1",
+        "schema_sha256": "4cdc6b13f9b349bee867f7f328813837c74bb89788dc3bc21e268af623a90570",
+        "version": "0.13.0"
+    },
+    "counts": {
+        "W-DOC-PARAM": 18,
+        "W-DOC-PROPERTY": 3,
+        "W-DOC-TYPE": 3,
+        "W-UNTYPED-UNION": 1
+    },
+    "diagnostics": [
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_conversations_destroy has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}/delete/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_conversations_retrieve has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}/get/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_conversations_activity_create has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1activity/post/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_conversations_clear_create has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1clear/post/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_conversations_messages_list has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1messages/get/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_conversations_messages_create has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1messages/post/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_conversations_messages_destroy has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1messages~1{message_id}/delete/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter message_id of chat_api_v1_conversations_messages_destroy has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1messages~1{message_id}/delete/parameters/message_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_conversations_messages_partial_update has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1messages~1{message_id}/patch/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter message_id of chat_api_v1_conversations_messages_partial_update has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1messages~1{message_id}/patch/parameters/message_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_conversations_messages_attachments_retrieve has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1messages~1{message_id}~1attachments~1{index}/get/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter index of chat_api_v1_conversations_messages_attachments_retrieve has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1messages~1{message_id}~1attachments~1{index}/get/parameters/index"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter message_id of chat_api_v1_conversations_messages_attachments_retrieve has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1messages~1{message_id}~1attachments~1{index}/get/parameters/message_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_conversations_read_create has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1read/post/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_conversations_rejoin_create has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1rejoin/post/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_support_conversations_assign_create has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1support~1conversations~1{conversation_id}~1assign/post/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_support_conversations_reopen_create has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1support~1conversations~1{conversation_id}~1reopen/post/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter conversation_id of chat_api_v1_support_conversations_resolve_create has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1support~1conversations~1{conversation_id}~1resolve/post/parameters/conversation_id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedConversationResponseList.items has no description",
+            "pointer": "#/components/schemas/PaginatedConversationResponseList/properties/items"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedMessageResponseList.items has no description",
+            "pointer": "#/components/schemas/PaginatedMessageResponseList/properties/items"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SendMessageRequest.attachments has no description",
+            "pointer": "#/components/schemas/SendMessageRequest/properties/attachments"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListConversationsDirection has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations/get/parameters/direction"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListConversationsMessagesDirection has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1conversations~1{conversation_id}~1messages/get/parameters/direction"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListSupportQueueDirection has no description",
+            "pointer": "#/paths/~1chat~1api~1v1~1support~1queue/get/parameters/direction"
+        },
+        {
+            "code": "W-UNTYPED-UNION",
+            "message": "heterogeneous oneOf [object, string] is mapped to JsonElement",
+            "pointer": "#/components/schemas/SendMessageRequest/properties/attachments/items"
+        }
+    ],
+    "operations": 17,
+    "types": 18
+}

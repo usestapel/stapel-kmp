@@ -1,0 +1,292 @@
+package stapel.realtime
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.json.JsonObject
+import stapel.network.RequestAuthenticator
+import kotlin.random.Random
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+/**
+ * The realtime runtime: owns every socket the app has open, resumes each stream by its envelope cursor,
+ * answers the heartbeat, and turns close codes into the three answers a client may give (retry, refresh the
+ * credential once, or stop).
+ *
+ * Rules it keeps (each has a test in this module):
+ *
+ * 1. Every (re)connect opens with `hello{last_seq}` carrying the highest envelope seq the stream holds,
+ *    read fresh from the subscriber at connect time (the consumer may have advanced over REST meanwhile).
+ * 2. Journal frames at or below the cursor are dropped (the replay/live overlap is invisible); a signal that
+ *    carries a `seq` is delivered but never moves the cursor. The cursor moves only after the subscriber
+ *    took the frame; a subscriber that throws gets the frame replayed on a fresh socket.
+ * 3. A server `ping` is answered with a `pong` at once; silence longer than heartbeat + timeout drops the
+ *    socket and reconnects.
+ * 4. `resync` is a state, not an error: the subscriber re-hydrates over REST and calls
+ *    [RealtimeSubscription.resubscribe].
+ * 5. 4403/4404/4410 stop the stream ([StreamState.Refused]); 4401 (or a refused upgrade, HTTP 401/403) spends
+ *    one single-flight refresh of the credential and reconnects at once; a second one without a `welcome`
+ *    in between refuses. A refresh without a verdict backs off and keeps the refresh armed.
+ * 6. Everything else reconnects with full-jitter backoff and no attempt budget; the backoff resets on
+ *    `welcome`, not on the socket opening.
+ * 7. Silence is named: [RealtimeState.degradation] says `NeverConnected` (this client never had an open
+ *    socket), `ReconnectingLong` (it had one and has been down long), or `Refused`.
+ *
+ * Credential channel: the `Authorization: Bearer <token>` handshake header (core's channel 1), from the
+ * session's [RequestAuthenticator]. A native client can set a header, it is never ambient (so the
+ * backend's origin gate, which guards the cookie only, does not apply), it stays out of URLs and access
+ * logs, and it needs no subprotocol echo.
+ *
+ * Topology: one socket per stream, the shipped v1 server's shape (chat rows carry their own
+ * `socket_path`). A stream has at most one subscription at a time.
+ */
+public interface RealtimeClient {
+    /** The aggregate state a shell indicator renders. */
+    public val state: StateFlow<RealtimeState>
+
+    /**
+     * Subscribes to [stream] at [url] (absolute `ws://`/`wss://`). Nothing connects before this call.
+     *
+     * @param lastSeq the highest envelope seq the subscriber holds, asked at every connect (never a
+     *   payload seq).
+     * @param onFrame receives every frame of the stream except heartbeats, in order; the cursor moves
+     *   after it returns.
+     * @throws IllegalStateException when [stream] already has a subscription or the client is closed.
+     */
+    public fun subscribe(
+        stream: String,
+        url: String,
+        lastSeq: () -> Long = { 0L },
+        onFrame: suspend (RealtimeFrame) -> Unit,
+    ): RealtimeSubscription
+
+    /** Try again now: clears refusals and cuts backoffs short. Open streams are left alone. */
+    public fun reconnect()
+
+    /** Tears every socket and subscription down; the client cannot be reused. Idempotent. */
+    public fun close()
+}
+
+/** One stream's subscription. */
+public interface RealtimeSubscription {
+    /** The stream key. */
+    public val stream: String
+
+    /** This stream's state. */
+    public val status: StateFlow<StreamStatus>
+
+    /**
+     * Sends a client frame on this stream's socket (`hello`/`ping`/`pong` are the protocol's; a module may
+     * accept its own, as chat accepts `send`, `read`, `activity`). Returns false when no socket is open.
+     */
+    public suspend fun send(type: String, payload: JsonObject = JsonObject(emptyMap())): Boolean
+
+    /** Sends a fresh `hello` with the subscriber's current cursor (after re-hydrating on `resync`). */
+    public suspend fun resubscribe(): Boolean
+
+    /** Drops this subscription and closes its socket. Idempotent. */
+    public fun close()
+}
+
+/** Aggregate connection state. */
+public enum class ConnectionState {
+    /** Nothing subscribed. */
+    Idle,
+
+    /** The first connect of a stream is under way. */
+    Connecting,
+
+    /** At least one socket is open. */
+    Open,
+
+    /** Down and retrying (or refreshing the credential). */
+    Reconnecting,
+
+    /** A stream was refused and will not come back on its own. */
+    Refused,
+
+    /** The client was closed. */
+    Closed,
+}
+
+/** A stream's state. */
+public enum class StreamState {
+    /** Not started. */
+    Idle,
+
+    /** First connect under way. */
+    Connecting,
+
+    /** Accepted; catching up on the journal. */
+    Replaying,
+
+    /** Current. */
+    Live,
+
+    /** Down and retrying. */
+    Reconnecting,
+
+    /** The gap exceeds the server's replay window: re-hydrate over REST, then resubscribe. */
+    Resync,
+
+    /** Refused; see [StreamStatus.refusal]. */
+    Refused,
+
+    /** Closed by the subscriber or the client. */
+    Closed,
+}
+
+/** Why a stream will not come back on its own. */
+public enum class RealtimeRefusal {
+    /** The credential is dead (4401 after a refresh, or the session ended). The person signs in again. */
+    Session,
+
+    /**
+     * The server refused the upgrade itself (HTTP 401/403 before `accept`), again after a refreshed
+     * credential: a first-connect `authorize()` refusal, or a credential the server will not take.
+     */
+    HandshakeRefused,
+
+    /** `authorize()` said no on an accepted socket (4403). */
+    Forbidden,
+
+    /** The URL names no servable stream (4404). */
+    StreamUnknown,
+
+    /** Rights withdrawn mid-socket (`kick`, 4410). */
+    Revoked,
+}
+
+/**
+ * One stream's status.
+ *
+ * @property stream the stream key.
+ * @property state the stream's state.
+ * @property refusal set only in [StreamState.Refused].
+ * @property reason the server's own words when it gave any (a `kick` reason, a close reason).
+ * @property attempt consecutive failed connects since the last `welcome`.
+ * @property cursor the resume cursor (envelope seq) when this status was published.
+ * @property gap how far behind the replay window the stream fell; set only in [StreamState.Resync].
+ * @property serverSeq the server's tip from `welcome`, `replay_done` or `resync`.
+ */
+public data class StreamStatus(
+    val stream: String,
+    val state: StreamState = StreamState.Idle,
+    val refusal: RealtimeRefusal? = null,
+    val reason: String? = null,
+    val attempt: Int = 0,
+    val cursor: Long = 0L,
+    val gap: Long? = null,
+    val serverSeq: Long? = null,
+)
+
+/**
+ * The aggregate state.
+ *
+ * @property connection what a shell indicator renders; never [ConnectionState.Idle] while [refreshing].
+ * @property refreshing a credential refresh for a 4401 is in flight.
+ * @property everConnected this client has had an open socket at least once.
+ * @property attempt the highest consecutive-failure count across streams.
+ * @property refusal the first refused stream's refusal, when [connection] is [ConnectionState.Refused].
+ * @property reason that stream's reason.
+ * @property degradation the named silence, or null while nothing is wrong or nothing is subscribed.
+ */
+public data class RealtimeState(
+    val connection: ConnectionState = ConnectionState.Idle,
+    val refreshing: Boolean = false,
+    val everConnected: Boolean = false,
+    val attempt: Int = 0,
+    val refusal: RealtimeRefusal? = null,
+    val reason: String? = null,
+    val degradation: RealtimeDegradation? = null,
+)
+
+/**
+ * "Live updates are not working, and this is the honest name for it." A UI renders the [kind]; it must not
+ * render all three as one spinner.
+ *
+ * @property kind which silence.
+ * @property since when it began on the client's clock.
+ * @property attempts consecutive failed connects behind it.
+ * @property reason the server's words, or the refusal's name.
+ */
+public data class RealtimeDegradation(
+    val kind: Kind,
+    val since: Instant,
+    val attempts: Int,
+    val reason: String? = null,
+) {
+    /** The three kinds of degradation. */
+    public enum class Kind {
+        /** This client never had an open socket: the deployment may never have worked here. */
+        NeverConnected,
+
+        /** It worked, then went away and stayed away. */
+        ReconnectingLong,
+
+        /** The server gave a verdict; retrying will not change it. */
+        Refused,
+    }
+}
+
+/**
+ * Tunables; the defaults mirror the backend's (`HEARTBEAT_S` 25, `HEARTBEAT_TIMEOUT_S` 10) and the web
+ * client's degradation thresholds.
+ *
+ * @property heartbeatInterval the server's ping interval.
+ * @property heartbeatTimeout the grace on top of it before silence drops the socket.
+ * @property backoff reconnect timing.
+ * @property neverConnectedAttempts failed connects before a never-opened client is named.
+ * @property neverConnectedAfter time since the first attempt before a never-opened client is named.
+ * @property reconnectingLongAfter time down, after having been open, before it is named.
+ */
+public data class RealtimeConfig(
+    val heartbeatInterval: Duration = 25.seconds,
+    val heartbeatTimeout: Duration = 10.seconds,
+    val backoff: BackoffPolicy = BackoffPolicy(),
+    val neverConnectedAttempts: Int = 3,
+    val neverConnectedAfter: Duration = 30.seconds,
+    val reconnectingLongAfter: Duration = 60.seconds,
+)
+
+/**
+ * Collaborators of a [RealtimeClient].
+ *
+ * @property transport opens sockets ([platformRealtimeTransport] in an app).
+ * @property authenticator the session's authenticator: the bearer for the handshake and the single-flight
+ *   refresh for 4401 (`SessionManager.authenticator`; [RequestAuthenticator.None] without sessions).
+ * @property scope the application scope; the client's work runs confined to one thread of its dispatcher.
+ * @property clock time source for the degradation timestamps.
+ * @property random jitter source for the backoff.
+ */
+public class RealtimeDependencies(
+    public val transport: RealtimeTransport,
+    public val authenticator: RequestAuthenticator,
+    public val scope: CoroutineScope,
+    public val clock: Clock,
+    public val random: Random,
+)
+
+/** Creates a realtime client. Plain function: usable without a DI container. */
+public fun RealtimeClient(deps: RealtimeDependencies, config: RealtimeConfig = RealtimeConfig()): RealtimeClient =
+    DefaultRealtimeClient(deps, config)
+
+/**
+ * The socket URL beside an HTTP base URL: `https://host/api` + `/ws/chat/7` → `wss://host/ws/chat/7`.
+ * [path] is the module's (chat rows carry `socket_path`); an absolute `ws(s)://` [path] is returned as is.
+ */
+public fun socketUrl(httpBaseUrl: String, path: String): String {
+    if (path.startsWith("ws://") || path.startsWith("wss://")) return path
+    val schemeEnd = httpBaseUrl.indexOf("://")
+    require(schemeEnd > 0) { "not an absolute URL: $httpBaseUrl" }
+    val scheme = when (httpBaseUrl.substring(0, schemeEnd).lowercase()) {
+        "http" -> "ws"
+        "https" -> "wss"
+        else -> throw IllegalArgumentException("not an http(s) URL: $httpBaseUrl")
+    }
+    val rest = httpBaseUrl.substring(schemeEnd + 3)
+    val authority = rest.substringBefore('/').substringBefore('?').substringBefore('#')
+    return "$scheme://$authority/${path.trimStart('/')}"
+}

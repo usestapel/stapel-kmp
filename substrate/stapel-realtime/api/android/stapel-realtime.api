@@ -1,0 +1,340 @@
+public final class stapel/realtime/BackoffPolicy {
+	public fun <init> ()V
+	public synthetic fun <init> (JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UwyO8pc ()J
+	public final fun component2-UwyO8pc ()J
+	public final fun copy-QTBD994 (JJ)Lstapel/realtime/BackoffPolicy;
+	public static synthetic fun copy-QTBD994$default (Lstapel/realtime/BackoffPolicy;JJILjava/lang/Object;)Lstapel/realtime/BackoffPolicy;
+	public final fun delay-3nIYWDw (ILkotlin/random/Random;)J
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBase-UwyO8pc ()J
+	public final fun getMax-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/realtime/CloseCodes {
+	public static final field DATA_HOME_UNAVAILABLE I
+	public static final field FORBIDDEN I
+	public static final field HEARTBEAT_TIMEOUT I
+	public static final field INSTANCE Lstapel/realtime/CloseCodes;
+	public static final field OVERFLOW I
+	public static final field PROTOCOL_ERROR I
+	public static final field REVOKED I
+	public static final field STREAM_UNKNOWN I
+	public static final field UNAUTHENTICATED I
+	public final fun disposition (Ljava/lang/Integer;)Lstapel/realtime/CloseDisposition;
+	public final fun getTERMINAL ()Ljava/util/Set;
+}
+
+public final class stapel/realtime/CloseDisposition : java/lang/Enum {
+	public static final field Reauthenticate Lstapel/realtime/CloseDisposition;
+	public static final field Reconnect Lstapel/realtime/CloseDisposition;
+	public static final field Terminal Lstapel/realtime/CloseDisposition;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/realtime/CloseDisposition;
+	public static fun values ()[Lstapel/realtime/CloseDisposition;
+}
+
+public final class stapel/realtime/ConnectionState : java/lang/Enum {
+	public static final field Closed Lstapel/realtime/ConnectionState;
+	public static final field Connecting Lstapel/realtime/ConnectionState;
+	public static final field Idle Lstapel/realtime/ConnectionState;
+	public static final field Open Lstapel/realtime/ConnectionState;
+	public static final field Reconnecting Lstapel/realtime/ConnectionState;
+	public static final field Refused Lstapel/realtime/ConnectionState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/realtime/ConnectionState;
+	public static fun values ()[Lstapel/realtime/ConnectionState;
+}
+
+public final class stapel/realtime/KtorRealtimeTransport : stapel/realtime/RealtimeTransport {
+	public fun <init> (Lio/ktor/client/HttpClient;)V
+	public fun open (Lstapel/realtime/SocketRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/realtime/PlatformRealtimeTransport_okhttpKt {
+	public static final fun platformRealtimeTransport ()Lstapel/realtime/RealtimeTransport;
+}
+
+public abstract interface class stapel/realtime/RealtimeClient {
+	public abstract fun close ()V
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun reconnect ()V
+	public abstract fun subscribe (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;)Lstapel/realtime/RealtimeSubscription;
+	public static synthetic fun subscribe$default (Lstapel/realtime/RealtimeClient;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lstapel/realtime/RealtimeSubscription;
+}
+
+public final class stapel/realtime/RealtimeClient$DefaultImpls {
+	public static synthetic fun subscribe$default (Lstapel/realtime/RealtimeClient;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lstapel/realtime/RealtimeSubscription;
+}
+
+public final class stapel/realtime/RealtimeClientKt {
+	public static final fun RealtimeClient (Lstapel/realtime/RealtimeDependencies;Lstapel/realtime/RealtimeConfig;)Lstapel/realtime/RealtimeClient;
+	public static synthetic fun RealtimeClient$default (Lstapel/realtime/RealtimeDependencies;Lstapel/realtime/RealtimeConfig;ILjava/lang/Object;)Lstapel/realtime/RealtimeClient;
+	public static final fun socketUrl (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class stapel/realtime/RealtimeConfig {
+	public fun <init> ()V
+	public synthetic fun <init> (JJLstapel/realtime/BackoffPolicy;IJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLstapel/realtime/BackoffPolicy;IJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UwyO8pc ()J
+	public final fun component2-UwyO8pc ()J
+	public final fun component3 ()Lstapel/realtime/BackoffPolicy;
+	public final fun component4 ()I
+	public final fun component5-UwyO8pc ()J
+	public final fun component6-UwyO8pc ()J
+	public final fun copy-NXUiELE (JJLstapel/realtime/BackoffPolicy;IJJ)Lstapel/realtime/RealtimeConfig;
+	public static synthetic fun copy-NXUiELE$default (Lstapel/realtime/RealtimeConfig;JJLstapel/realtime/BackoffPolicy;IJJILjava/lang/Object;)Lstapel/realtime/RealtimeConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackoff ()Lstapel/realtime/BackoffPolicy;
+	public final fun getHeartbeatInterval-UwyO8pc ()J
+	public final fun getHeartbeatTimeout-UwyO8pc ()J
+	public final fun getNeverConnectedAfter-UwyO8pc ()J
+	public final fun getNeverConnectedAttempts ()I
+	public final fun getReconnectingLongAfter-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/realtime/RealtimeDegradation {
+	public fun <init> (Lstapel/realtime/RealtimeDegradation$Kind;Lkotlin/time/Instant;ILjava/lang/String;)V
+	public synthetic fun <init> (Lstapel/realtime/RealtimeDegradation$Kind;Lkotlin/time/Instant;ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/realtime/RealtimeDegradation$Kind;
+	public final fun component2 ()Lkotlin/time/Instant;
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Lstapel/realtime/RealtimeDegradation$Kind;Lkotlin/time/Instant;ILjava/lang/String;)Lstapel/realtime/RealtimeDegradation;
+	public static synthetic fun copy$default (Lstapel/realtime/RealtimeDegradation;Lstapel/realtime/RealtimeDegradation$Kind;Lkotlin/time/Instant;ILjava/lang/String;ILjava/lang/Object;)Lstapel/realtime/RealtimeDegradation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempts ()I
+	public final fun getKind ()Lstapel/realtime/RealtimeDegradation$Kind;
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getSince ()Lkotlin/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/realtime/RealtimeDegradation$Kind : java/lang/Enum {
+	public static final field NeverConnected Lstapel/realtime/RealtimeDegradation$Kind;
+	public static final field ReconnectingLong Lstapel/realtime/RealtimeDegradation$Kind;
+	public static final field Refused Lstapel/realtime/RealtimeDegradation$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/realtime/RealtimeDegradation$Kind;
+	public static fun values ()[Lstapel/realtime/RealtimeDegradation$Kind;
+}
+
+public final class stapel/realtime/RealtimeDependencies {
+	public fun <init> (Lstapel/realtime/RealtimeTransport;Lstapel/network/RequestAuthenticator;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lkotlin/random/Random;)V
+	public final fun getAuthenticator ()Lstapel/network/RequestAuthenticator;
+	public final fun getClock ()Lkotlin/time/Clock;
+	public final fun getRandom ()Lkotlin/random/Random;
+	public final fun getScope ()Lkotlinx/coroutines/CoroutineScope;
+	public final fun getTransport ()Lstapel/realtime/RealtimeTransport;
+}
+
+public final class stapel/realtime/RealtimeFrame {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/Long;)V
+	public final fun getEnvelopeSeq ()Ljava/lang/Long;
+	public final fun getJournal ()Z
+	public final fun getPayload ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getPayloadSeq ()Ljava/lang/Long;
+	public final fun getSignal ()Z
+	public final fun getStream ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/realtime/RealtimeProtocol {
+	public static final field EPHEMERAL Ljava/lang/String;
+	public static final field ERROR Ljava/lang/String;
+	public static final field ERROR_BAD_ENVELOPE Ljava/lang/String;
+	public static final field ERROR_BAD_TYPE Ljava/lang/String;
+	public static final field ERROR_UNAUTHORIZED Ljava/lang/String;
+	public static final field HELLO Ljava/lang/String;
+	public static final field INSTANCE Lstapel/realtime/RealtimeProtocol;
+	public static final field KICK Ljava/lang/String;
+	public static final field LIVE Ljava/lang/String;
+	public static final field PING Ljava/lang/String;
+	public static final field PONG Ljava/lang/String;
+	public static final field REPLAY Ljava/lang/String;
+	public static final field REPLAY_DONE Ljava/lang/String;
+	public static final field RESYNC Ljava/lang/String;
+	public static final field WELCOME Ljava/lang/String;
+	public static final field WIRE_VERSION I
+	public final fun getPROTOCOL_FRAME_TYPES ()Ljava/util/Set;
+}
+
+public final class stapel/realtime/RealtimeRefusal : java/lang/Enum {
+	public static final field Forbidden Lstapel/realtime/RealtimeRefusal;
+	public static final field HandshakeRefused Lstapel/realtime/RealtimeRefusal;
+	public static final field Revoked Lstapel/realtime/RealtimeRefusal;
+	public static final field Session Lstapel/realtime/RealtimeRefusal;
+	public static final field StreamUnknown Lstapel/realtime/RealtimeRefusal;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/realtime/RealtimeRefusal;
+	public static fun values ()[Lstapel/realtime/RealtimeRefusal;
+}
+
+public abstract interface class stapel/realtime/RealtimeSocket {
+	public abstract fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun receive (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun send (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/realtime/RealtimeState {
+	public fun <init> ()V
+	public fun <init> (Lstapel/realtime/ConnectionState;ZZILstapel/realtime/RealtimeRefusal;Ljava/lang/String;Lstapel/realtime/RealtimeDegradation;)V
+	public synthetic fun <init> (Lstapel/realtime/ConnectionState;ZZILstapel/realtime/RealtimeRefusal;Ljava/lang/String;Lstapel/realtime/RealtimeDegradation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/realtime/ConnectionState;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()I
+	public final fun component5 ()Lstapel/realtime/RealtimeRefusal;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Lstapel/realtime/RealtimeDegradation;
+	public final fun copy (Lstapel/realtime/ConnectionState;ZZILstapel/realtime/RealtimeRefusal;Ljava/lang/String;Lstapel/realtime/RealtimeDegradation;)Lstapel/realtime/RealtimeState;
+	public static synthetic fun copy$default (Lstapel/realtime/RealtimeState;Lstapel/realtime/ConnectionState;ZZILstapel/realtime/RealtimeRefusal;Ljava/lang/String;Lstapel/realtime/RealtimeDegradation;ILjava/lang/Object;)Lstapel/realtime/RealtimeState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempt ()I
+	public final fun getConnection ()Lstapel/realtime/ConnectionState;
+	public final fun getDegradation ()Lstapel/realtime/RealtimeDegradation;
+	public final fun getEverConnected ()Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getRefreshing ()Z
+	public final fun getRefusal ()Lstapel/realtime/RealtimeRefusal;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/realtime/RealtimeSubscription {
+	public abstract fun close ()V
+	public abstract fun getStatus ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getStream ()Ljava/lang/String;
+	public abstract fun resubscribe (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun send (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun send$default (Lstapel/realtime/RealtimeSubscription;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class stapel/realtime/RealtimeSubscription$DefaultImpls {
+	public static synthetic fun send$default (Lstapel/realtime/RealtimeSubscription;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public abstract interface class stapel/realtime/RealtimeTransport {
+	public abstract fun open (Lstapel/realtime/SocketRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/realtime/RealtimeWire {
+	public static final field INSTANCE Lstapel/realtime/RealtimeWire;
+	public final fun decode (Ljava/lang/String;)Lstapel/realtime/RealtimeFrame;
+	public final fun encode (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun encode$default (Lstapel/realtime/RealtimeWire;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun hello (Ljava/lang/String;J)Ljava/lang/String;
+	public final fun pong (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public abstract interface class stapel/realtime/SocketEvent {
+}
+
+public final class stapel/realtime/SocketEvent$Closed : stapel/realtime/SocketEvent {
+	public fun <init> (Ljava/lang/Integer;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/Integer;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/Integer;Ljava/lang/String;)Lstapel/realtime/SocketEvent$Closed;
+	public static synthetic fun copy$default (Lstapel/realtime/SocketEvent$Closed;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Lstapel/realtime/SocketEvent$Closed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/Integer;
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/realtime/SocketEvent$Text : stapel/realtime/SocketEvent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getText ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/realtime/SocketOpen {
+}
+
+public final class stapel/realtime/SocketOpen$Failed : stapel/realtime/SocketOpen {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/realtime/SocketOpen$Failed;
+	public static synthetic fun copy$default (Lstapel/realtime/SocketOpen$Failed;Ljava/lang/String;ILjava/lang/Object;)Lstapel/realtime/SocketOpen$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/realtime/SocketOpen$Opened : stapel/realtime/SocketOpen {
+	public fun <init> (Lstapel/realtime/RealtimeSocket;)V
+	public final fun getSocket ()Lstapel/realtime/RealtimeSocket;
+}
+
+public final class stapel/realtime/SocketOpen$Rejected : stapel/realtime/SocketOpen {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstapel/realtime/SocketOpen$Rejected;
+	public static synthetic fun copy$default (Lstapel/realtime/SocketOpen$Rejected;IILjava/lang/Object;)Lstapel/realtime/SocketOpen$Rejected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/realtime/SocketRequest {
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
+	public final fun getHeaders ()Ljava/util/Map;
+	public final fun getUrl ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/realtime/StreamState : java/lang/Enum {
+	public static final field Closed Lstapel/realtime/StreamState;
+	public static final field Connecting Lstapel/realtime/StreamState;
+	public static final field Idle Lstapel/realtime/StreamState;
+	public static final field Live Lstapel/realtime/StreamState;
+	public static final field Reconnecting Lstapel/realtime/StreamState;
+	public static final field Refused Lstapel/realtime/StreamState;
+	public static final field Replaying Lstapel/realtime/StreamState;
+	public static final field Resync Lstapel/realtime/StreamState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/realtime/StreamState;
+	public static fun values ()[Lstapel/realtime/StreamState;
+}
+
+public final class stapel/realtime/StreamStatus {
+	public fun <init> (Ljava/lang/String;Lstapel/realtime/StreamState;Lstapel/realtime/RealtimeRefusal;Ljava/lang/String;IJLjava/lang/Long;Ljava/lang/Long;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/realtime/StreamState;Lstapel/realtime/RealtimeRefusal;Ljava/lang/String;IJLjava/lang/Long;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/realtime/StreamState;
+	public final fun component3 ()Lstapel/realtime/RealtimeRefusal;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()I
+	public final fun component6 ()J
+	public final fun component7 ()Ljava/lang/Long;
+	public final fun component8 ()Ljava/lang/Long;
+	public final fun copy (Ljava/lang/String;Lstapel/realtime/StreamState;Lstapel/realtime/RealtimeRefusal;Ljava/lang/String;IJLjava/lang/Long;Ljava/lang/Long;)Lstapel/realtime/StreamStatus;
+	public static synthetic fun copy$default (Lstapel/realtime/StreamStatus;Ljava/lang/String;Lstapel/realtime/StreamState;Lstapel/realtime/RealtimeRefusal;Ljava/lang/String;IJLjava/lang/Long;Ljava/lang/Long;ILjava/lang/Object;)Lstapel/realtime/StreamStatus;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempt ()I
+	public final fun getCursor ()J
+	public final fun getGap ()Ljava/lang/Long;
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getRefusal ()Lstapel/realtime/RealtimeRefusal;
+	public final fun getServerSeq ()Ljava/lang/Long;
+	public final fun getState ()Lstapel/realtime/StreamState;
+	public final fun getStream ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/realtime/di/RealtimeModuleKt {
+	public static final fun realtimeModule (Lstapel/realtime/RealtimeConfig;)Lorg/koin/core/module/Module;
+	public static synthetic fun realtimeModule$default (Lstapel/realtime/RealtimeConfig;ILjava/lang/Object;)Lorg/koin/core/module/Module;
+}
+
