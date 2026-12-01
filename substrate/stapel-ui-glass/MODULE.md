@@ -3,7 +3,10 @@
 - **Provides:** `GlassSkin` (`StapelSkin by FoundationSkin`), `GlassChrome` (its `SkinChrome`, returned
   for `SkinChromeKey`), `LocalGlassBackdrop`, `GlassDefaults`.
 - **No Material** (not on `gradle/material-allowed.txt`); colours only from `StapelTheme.colors`.
-- **Glass is chrome, never content.** Slots overridden: `NavigationBar`, `IconButton`. Rows, cards,
+- **Glass is chrome, never content.** Slots overridden: `NavigationBar`, `IconButton` (glass), and the
+  shapes of two controls: `Toggle` (a switch is a pill track with a sliding thumb; checkbox and radio are
+  the foundation's) and `Tabs` (a width-sharing segmented control is one pill with a sliding tinted
+  thumb; underlined, scrolling and icon tabs are the foundation's). Rows, cards,
   sheets, dialogs and fields are the foundation bodies. A new glass slot must also draw its opaque
   form: no backdrop (`LocalGlassBackdrop` null), inside the captured content, or no platform support.
 - **One capture per host:** `GlassChrome.Host` remembers one `GlassBackdrop`, provides it, and hands the
@@ -16,6 +19,6 @@
   It appears only with full glass support; under reduce motion the tap flourish is skipped.
 - **Proven by:** `GlassSkinTest` — the skin contract (`assertSkinContract(GlassSkin)`), island width
   and tap, long-press drag selecting on release, pixels of the island over striped content.
-- **Not here yet:** a glass top bar, text field, tabs and switch; a separate action island beside the
+- **Not here yet:** a glass top bar and text field; a separate action island beside the
   tabs (`NavigationSpec` has no field for it); a navigation rail (the foundation rail is used);
   screenshot baselines (the gallery records Material 3 and Foundation only).

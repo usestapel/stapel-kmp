@@ -12,6 +12,23 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.text.style.TextAlign
+import stapel.ui.StapelText
+import stapel.ui.skin.TabsSpec
+import stapel.ui.skin.TabsVariant
+import stapel.ui.skin.ToggleKind
+import stapel.ui.skin.ToggleSpec
+import stapel.ui.skin.stapelToggle
+import stapel.ui.skin.stapelTouchTarget
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -103,6 +120,15 @@ public object GlassDefaults {
 
     /** Diameter of a round glass button. */
     public val ButtonSize: Dp = 44.dp
+
+    /** Track of a switch. */
+    public val SwitchWidth: Dp = 52.dp
+
+    /** Height of a switch track. */
+    public val SwitchHeight: Dp = 32.dp
+
+    /** Least height of a segmented control. */
+    public val SegmentedHeight: Dp = 46.dp
 }
 
 /** Floating chrome over one captured content area. */
@@ -274,6 +300,102 @@ public object GlassSkin : StapelSkin by FoundationSkin {
         }
     }
 
+    /** A switch is a pill track with a white thumb that slides; a checkbox and a radio are the foundation's. */
+    @Composable
+    override fun Toggle(spec: ToggleSpec, modifier: Modifier) {
+        if (spec.kind != ToggleKind.Switch) return FoundationSkin.Toggle(spec, modifier)
+        val colors = StapelTheme.colors
+        val interaction = remember { MutableInteractionSource() }
+        val error = spec.error
+        val on by animateFloatAsState(if (spec.checked) 1f else 0f, if (LocalStapelReduceMotion.current) tween(0) else spring(stiffness = Spring.StiffnessMedium))
+        val track: @Composable () -> Unit = {
+            Box(
+                Modifier
+                    .size(GlassDefaults.SwitchWidth, GlassDefaults.SwitchHeight)
+                    .background(lerp(colors.border, if (spec.enabled) colors.brand else colors.textSubtle, on), CircleShape)
+                    .padding(SWITCH_INSET),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                val travel = GlassDefaults.SwitchWidth - GlassDefaults.SwitchHeight
+                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                Box(
+                    Modifier
+                        .offset { IntOffset((travel.toPx() * on * if (rtl) -1f else 1f).roundToInt(), 0) }
+                        .size(GlassDefaults.SwitchHeight - SWITCH_INSET * 2)
+                        .background(colors.textOnAccent, CircleShape),
+                )
+            }
+        }
+        Row(
+            modifier = modifier
+                .stapelTouchTarget()
+                .stapelToggle(spec.kind, spec.checked, spec.indeterminate, spec.enabled, interaction, spec.onCheckedChange)
+                .stapelFocusRing(interaction)
+                .semantics { if (error != null) error(error) }
+                .optionalTestTag(spec.testTag),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3),
+        ) {
+            if (!spec.controlAtEnd) track()
+            Column(Modifier.weight(1f, fill = spec.controlAtEnd)) {
+                StapelText(spec.label, color = if (spec.enabled) colors.text else colors.textSubtle)
+                spec.supporting?.let { StapelText(it, style = StapelTheme.type.bodySmall, color = colors.textMuted) }
+                error?.let { StapelText(it, style = StapelTheme.type.caption, color = colors.error, modifier = Modifier.semantics { hideFromAccessibility() }) }
+            }
+            if (spec.controlAtEnd) track()
+        }
+    }
+
+    /**
+     * A segmented control that shares the width is one pill with a tinted thumb sliding to the selected
+     * segment; labels stay neutral. Underlined, scrolling and icon tabs are the foundation's.
+     */
+    @Composable
+    override fun Tabs(spec: TabsSpec, modifier: Modifier) {
+        if (spec.variant != TabsVariant.Segmented || spec.scrollable || spec.icons != null || spec.items.isEmpty()) return FoundationSkin.Tabs(spec, modifier)
+        val colors = StapelTheme.colors
+        val dark = StapelTheme.mode == ThemeMode.Dark
+        val n = spec.items.size
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val slide by animateFloatAsState(
+            spec.selectedIndex.coerceIn(0, n - 1).toFloat(),
+            if (LocalStapelReduceMotion.current) tween(0) else spring(stiffness = Spring.StiffnessMediumLow),
+        )
+        BoxWithConstraints(
+            modifier.fillMaxWidth().heightIn(min = GlassDefaults.SegmentedHeight).background(colors.surfaceSunken, CircleShape).selectableGroup().optionalTestTag(spec.testTag),
+        ) {
+            val segment = maxWidth / n
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .wrapContentWidth(Alignment.Start)
+                    .offset(x = segment * (if (rtl) -slide else slide))
+                    .width(segment)
+                    .padding(SEGMENT_INSET)
+                    .background(colors.brand.copy(alpha = if (dark) 0.55f else 0.18f), CircleShape),
+            )
+            Row(Modifier.fillMaxWidth().heightIn(min = GlassDefaults.SegmentedHeight), verticalAlignment = Alignment.CenterVertically) {
+                spec.items.forEachIndexed { index, label ->
+                    val selected = index == spec.selectedIndex
+                    val interaction = remember { MutableInteractionSource() }
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = GlassDefaults.SegmentedHeight)
+                            .stapelTouchTarget()
+                            .clip(CircleShape)
+                            .selectable(selected = selected, interactionSource = interaction, indication = null, role = Role.Tab) { spec.onSelect(index) }
+                            .stapelFocusRing(interaction, CircleShape)
+                            .padding(horizontal = StapelTheme.spacing.s2, vertical = StapelTheme.spacing.s1),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        StapelText(label, style = StapelTheme.type.label, color = if (selected) colors.text else colors.textMuted, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        }
+    }
+
     @Composable
     private fun IconsRow(items: List<NavigationItemSpec>, selectedId: String?, accent: Boolean, modifier: Modifier, onSelect: (Int) -> Unit) {
         val colors = StapelTheme.colors
@@ -334,4 +456,6 @@ private const val HALO_SQUEEZE = 41.5f / 44f
 private const val LENS_OUT_MS = 130
 private const val LENS_VISIBLE = 0.001f
 private val ISLAND_END_PADDING = 8.dp
+private val SWITCH_INSET = 4.dp
+private val SEGMENT_INSET = 4.dp
 private val FULL_RADIUS = 1000.dp

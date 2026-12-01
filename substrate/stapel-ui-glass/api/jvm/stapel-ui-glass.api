@@ -14,6 +14,9 @@ public final class stapel/ui/glass/GlassDefaults {
 	public final fun getButtonSize-D9Ej5fM ()F
 	public final fun getItemWidth-D9Ej5fM ()F
 	public final fun getMagnifierSize-D9Ej5fM ()F
+	public final fun getSegmentedHeight-D9Ej5fM ()F
+	public final fun getSwitchHeight-D9Ej5fM ()F
+	public final fun getSwitchWidth-D9Ej5fM ()F
 }
 
 public final class stapel/ui/glass/GlassSkin : stapel/ui/skin/StapelSkin {

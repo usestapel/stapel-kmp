@@ -27,6 +27,12 @@ final object stapel.ui.glass/GlassDefaults { // stapel.ui.glass/GlassDefaults|nu
         final fun <get-ItemWidth>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.ItemWidth.<get-ItemWidth>|<get-ItemWidth>(){}[0]
     final val MagnifierSize // stapel.ui.glass/GlassDefaults.MagnifierSize|{}MagnifierSize[0]
         final fun <get-MagnifierSize>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.MagnifierSize.<get-MagnifierSize>|<get-MagnifierSize>(){}[0]
+    final val SegmentedHeight // stapel.ui.glass/GlassDefaults.SegmentedHeight|{}SegmentedHeight[0]
+        final fun <get-SegmentedHeight>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.SegmentedHeight.<get-SegmentedHeight>|<get-SegmentedHeight>(){}[0]
+    final val SwitchHeight // stapel.ui.glass/GlassDefaults.SwitchHeight|{}SwitchHeight[0]
+        final fun <get-SwitchHeight>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.SwitchHeight.<get-SwitchHeight>|<get-SwitchHeight>(){}[0]
+    final val SwitchWidth // stapel.ui.glass/GlassDefaults.SwitchWidth|{}SwitchWidth[0]
+        final fun <get-SwitchWidth>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.SwitchWidth.<get-SwitchWidth>|<get-SwitchWidth>(){}[0]
 }
 
 final object stapel.ui.glass/GlassSkin : stapel.ui.skin/StapelSkin { // stapel.ui.glass/GlassSkin|null[0]
