@@ -9,9 +9,11 @@
   default theme and every preset in both modes (`MappingTest`, 81 pairs per mode).
 - **Slots:** every slot is a Material 3 component (`Switch` / `TriStateCheckbox` / `RadioButton` in a
   row that owns the interaction, `PrimaryTabRow` / `PrimaryScrollableTabRow` / segmented buttons,
-  `FilterChip` / `InputChip`, `Badge`, `NavigationBarItem` / `NavigationRail`, `PullToRefreshBox`) except
+  `FilterChip` / `InputChip`, `Badge`, `NavigationBarItem` / `NavigationRail`) except
   where Material 3 has none: CodeField, Avatar and ChipGroup are the token-styled foundation bodies
   (the group's chips are Material chips); Stepper is built from `OutlinedIconButton`s; Menu is `DropdownMenu`.
+  PullToRefresh is stapel-ui's shared gesture (`PullRefreshSlot`) with a Material text button as the
+  pointer control: Material's own indicator floats over content that does not move.
 - **Large text:** Material's `NavigationBar` and `TopAppBar` containers have fixed heights; the skin uses
   their items inside a container that grows instead (`assertSlotsSurviveLargeText`,
   `assertTopBarSurvivesLargeText`).

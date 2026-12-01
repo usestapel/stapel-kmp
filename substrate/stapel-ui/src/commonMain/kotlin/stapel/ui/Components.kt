@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.OutputTransformation
@@ -22,6 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
@@ -548,6 +552,10 @@ public val LARGE_TITLE_COLLAPSE_DISTANCE: Dp = 96.dp
  *   [title] goes to that chrome, [actions] stay as a row above the content, and [navigation] (back) is
  *   the outer chrome's;
  * - pull-to-refresh around the content when [refresh] is given;
+ * - with [topBarBehavior] `HideOnScroll`, the bar lies over the content and the content pushes it off the
+ *   screen ([CollapsingBarState]). The page's own scroll joins it; with `scrollable = false` the content
+ *   must scroll itself and join through [stapelCollapsingBar] and [stapelPageBarInset] (`LoadList` does).
+ *   A large title, or a page hosted under an outer chrome, keeps the bar it has;
  * - the snackbar host over the content when [snackbars] is given (above the bottom bar and the keyboard).
  *
  * @param edgeToEdge content opts out of the gutter (media, lists that bleed).
@@ -568,6 +576,7 @@ public fun StapelPage(
     refresh: PullToRefreshSpec? = null,
     snackbars: StapelSnackbarHostState? = null,
     insets: WindowInsets = WindowInsets.safeDrawing,
+    topBarBehavior: TopBarBehavior = TopBarBehavior.Pinned,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val gutter = if (edgeToEdge) 0.dp else StapelTheme.layout.pageGutter
@@ -598,9 +607,23 @@ public fun StapelPage(
     val nested = outer != null && topBar == null && title != null
     // A page that draws its bar from `title` names the screens inside it: their StapelScreenTitle goes to the bar.
     val ownTitle = if (!nested && topBar == null && title != null) remember { StapelChromeTitle() } else null
+    val hiding = topBarBehavior == TopBarBehavior.HideOnScroll && !collapsing && !nested && (topBar != null || title != null)
+    val hidingBar = if (hiding) rememberCollapsingBarState() else null
+    val titleBar: @Composable () -> Unit = {
+        if (title != null) {
+            StapelTheme.skin.TopBar(
+                TopBarSpec(
+                    ownTitle?.current ?: title, navigation, actions, STAPEL_PAGE_TOP_BAR_TAG, subtitle,
+                    if (collapsing) (collapsed / distance).coerceIn(0f, 1f) else null,
+                ),
+                Modifier,
+            )
+        }
+    }
     Box(modifier.fillMaxSize().background(StapelTheme.colors.surface).windowInsetsPadding(insets)) {
         Column(Modifier.fillMaxSize()) {
             when {
+                hiding -> Unit
                 topBar != null -> topBar()
                 nested -> {
                     StapelScreenTitle(title)
@@ -611,21 +634,25 @@ public fun StapelPage(
                         ) { actions.forEach { StapelTheme.skin.IconButton(it, Modifier) } }
                     }
                 }
-                title != null -> StapelTheme.skin.TopBar(
-                    TopBarSpec(
-                        ownTitle?.current ?: title, navigation, actions, STAPEL_PAGE_TOP_BAR_TAG, subtitle,
-                        if (collapsing) (collapsed / distance).coerceIn(0f, 1f) else null,
-                    ),
-                    Modifier,
-                )
+                else -> titleBar()
             }
             val body: @Composable () -> Unit = {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    val scroll = rememberScrollState()
                     Column(
                         modifier = Modifier
                             .then(measure.maxWidthDp?.let { Modifier.widthIn(max = it.dp) } ?: Modifier)
                             .fillMaxWidth()
-                            .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                            .then(
+                                if (scrollable) {
+                                    Modifier
+                                        .stapelCollapsingBar({ scroll.value <= scroll.viewportSize }, scroll::scrollBy)
+                                        .verticalScroll(scroll)
+                                        .padding(top = stapelPageBarInset())
+                                } else {
+                                    Modifier
+                                },
+                            )
                             .testTag(STAPEL_PAGE_CONTENT_TAG)
                             .padding(horizontal = gutter),
                         verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4),
@@ -638,8 +665,18 @@ public fun StapelPage(
                     }
                 }
             }
-            Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(connection)) {
-                if (refresh != null) StapelTheme.skin.PullToRefresh(refresh, Modifier.fillMaxSize(), body) else body()
+            Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(connection).then(if (hiding) Modifier.clipToBounds() else Modifier)) {
+                CompositionLocalProvider(LocalStapelCollapsingBar provides hidingBar) {
+                    if (refresh != null) StapelTheme.skin.PullToRefresh(refresh, Modifier.fillMaxSize(), body) else body()
+                }
+                if (hidingBar != null) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { hidingBar.heightPx = it.height.toFloat() }
+                            .graphicsLayer { translationY = -hidingBar.offsetPx },
+                    ) { if (topBar != null) topBar() else titleBar() }
+                }
                 if (snackbars != null) {
                     StapelSnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).padding(horizontal = gutter))
                 }

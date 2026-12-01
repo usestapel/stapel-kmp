@@ -67,6 +67,22 @@
   `insets` parameter for tests and special hosts), the gutter, the top bar from `title` (with
   `largeTitle` collapsing on scroll via `TopBarSpec.collapsedFraction`), pull-to-refresh (`refresh`) and
   the snackbar host (`snackbars`) above the bottom bar.
+- **Pull-to-refresh is one gesture for every skin** (`PullRefresh.kt`): `PullRefreshSlot` implements the
+  whole slot (state, layout, accessibility action, named progress node, pointer control); a skin passes
+  only its ring and its pointer control. The content slides down, the ring sits in the gap; 1:1 to
+  1.4 × 72 dp, then the square root of the travel; the refresh starts at 72 dp under the finger; one
+  clamped spring for every settle. Only a refresh started here (a pull, or the pointer control through
+  `PullRefreshState.start`) opens the gap: a `refreshing` that began elsewhere stays quiet and is only a
+  named progress node. A spinner never outlives its load (closes when `refreshing` drops; 1.5 s grace
+  when no load was seen; one minute at most). Under reduce motion the ring does not turn.
+- **A hiding top bar** (`CollapsingBar.kt`): `StapelPage(topBarBehavior = HideOnScroll)` lays the bar
+  over the content and provides `LocalStapelCollapsingBar`; the content pushes the bar off 1:1 by what it
+  actually scrolled, a fully hidden bar absorbs slow scroll back (`REVEAL_CREDIT`) but returns on a swipe
+  or near the top, and an idle scroll snaps to the nearer edge by scrolling the content. The page's own
+  scroll and `LoadList` join it; any other self-scrolling content uses `Modifier.stapelCollapsingBar` and
+  pads its top by `stapelPageBarInset()`. The pull-to-refresh strip sits under the bar. Not combined
+  with `largeTitle` or a page under an outer chrome title (the bar stays as it is there). The bar's
+  children do not fade yet (`CollapsingBarState.contentAlpha` is there; `TopBarSpec` has no field for it).
 - **Menu is for actions, never values:** the `Menu` slot is an action menu at its anchor (overflow,
   row actions; `StapelOverflowMenu` is the "more" button with its own state); picking a value stays
   `Select` + `PickerSheet`. A tap runs the item and closes the menu; the pane has a dismiss action.

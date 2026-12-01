@@ -5,6 +5,27 @@ public final class stapel/ui/AsyncImageKt {
 	public static final fun StapelAvatar (Ljava/lang/String;Lstapel/image/StapelImage;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/ui/skin/AvatarSize;Lstapel/ui/StapelIcon;Lstapel/ui/skin/BadgeSpec;Lstapel/ui/skin/BadgePlacement;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class stapel/ui/CollapsingBarKt {
+	public static final fun getLocalStapelCollapsingBar ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun rememberCollapsingBarState (Landroidx/compose/runtime/Composer;I)Lstapel/ui/CollapsingBarState;
+	public static final fun stapelCollapsingBar (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun stapelPageBarInset (Landroidx/compose/runtime/Composer;I)F
+}
+
+public final class stapel/ui/CollapsingBarState {
+	public static final field $stable I
+	public static final field Companion Lstapel/ui/CollapsingBarState$Companion;
+	public final fun getContentAlpha ()F
+	public final fun getHeightPx ()F
+	public final fun getOffsetPx ()F
+	public final fun reveal ()V
+}
+
+public final class stapel/ui/CollapsingBarState$Companion {
+	public final fun getFAST_STEP-D9Ej5fM ()F
+	public final fun getREVEAL_CREDIT-D9Ej5fM ()F
+}
+
 public final class stapel/ui/ComponentColors {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/ui/ComponentColors;
@@ -32,7 +53,7 @@ public final class stapel/ui/ComponentsKt {
 	public static final fun StapelNavigationBar (Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelNavigationRail (Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelOverflowMenu (Ljava/util/List;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLjava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
-	public static final fun StapelPage (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lstapel/ui/PaneMeasure;ZZLjava/lang/String;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;Ljava/util/List;ZLstapel/ui/skin/PullToRefreshSpec;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun StapelPage (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lstapel/ui/PaneMeasure;ZZLjava/lang/String;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;Ljava/util/List;ZLstapel/ui/skin/PullToRefreshSpec;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/foundation/layout/WindowInsets;Lstapel/ui/TopBarBehavior;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun StapelPagerIndicator (IILjava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelProgress (Lstapel/ui/skin/ProgressKind;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/Float;Ljava/lang/String;Lstapel/ui/skin/SkeletonShape;ILandroidx/compose/runtime/Composer;II)V
 	public static final fun StapelPullToRefresh (ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
@@ -148,6 +169,36 @@ public final class stapel/ui/PickersKt {
 	public static final fun StapelSelect (Ljava/lang/String;Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLstapel/ui/StapelIcon;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;III)V
 	public static final fun getPICKER_LIST_MAX_HEIGHT ()F
 	public static final fun pickerMatches (Ljava/lang/String;Ljava/lang/String;)Z
+}
+
+public final class stapel/ui/PullRefreshDefaults {
+	public static final field $stable I
+	public static final field FRICTION_CUTOFF_MULTIPLIER F
+	public static final field INSTANCE Lstapel/ui/PullRefreshDefaults;
+	public static final field SPIN_PERIOD_MS F
+	public static final field SPIN_POP_MS F
+	public static final field SPRING_DAMPING_RATIO F
+	public static final field SPRING_STIFFNESS F
+	public final fun getRefreshHeight-D9Ej5fM ()F
+	public final fun getRingRadius-D9Ej5fM ()F
+	public final fun getRingStroke-D9Ej5fM ()F
+}
+
+public final class stapel/ui/PullRefreshKt {
+	public static final fun PullRefreshLayout (Lstapel/ui/PullRefreshState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun PullRefreshRing-eaDK9VM (Lstapel/ui/PullRefreshState;Landroidx/compose/ui/Modifier;JJLandroidx/compose/runtime/Composer;II)V
+	public static final fun PullRefreshSlot (Lstapel/ui/skin/PullToRefreshSpec;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberPullRefreshState (ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Lstapel/ui/PullRefreshState;
+}
+
+public final class stapel/ui/PullRefreshState {
+	public static final field $stable I
+	public final fun getNestedScrollConnection ()Landroidx/compose/ui/input/nestedscroll/NestedScrollConnection;
+	public final fun getOffsetPx ()F
+	public final fun getSpinElapsedMs ()F
+	public final fun getSpinning ()Z
+	public final fun getThresholdPx ()F
+	public final fun start ()V
 }
 
 public final class stapel/ui/ScreenTitleKt {
@@ -528,6 +579,14 @@ public abstract interface class stapel/ui/ThemePreferenceStore {
 	public abstract fun set (Lstapel/ui/ThemePreference;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class stapel/ui/TopBarBehavior : java/lang/Enum {
+	public static final field HideOnScroll Lstapel/ui/TopBarBehavior;
+	public static final field Pinned Lstapel/ui/TopBarBehavior;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/ui/TopBarBehavior;
+	public static fun values ()[Lstapel/ui/TopBarBehavior;
+}
+
 public final class stapel/ui/skin/AvatarSize : java/lang/Enum {
 	public static final field Large Lstapel/ui/skin/AvatarSize;
 	public static final field Medium Lstapel/ui/skin/AvatarSize;
@@ -762,7 +821,6 @@ public final class stapel/ui/skin/FoundationSkinKt {
 	public static final field LARGE_TITLE_TAG_SUFFIX Ljava/lang/String;
 	public static final field SHIMMER_PERIOD_MS I
 	public static final field TOP_BAR_TITLE_MAX_LINES I
-	public static final fun getPULL_REFRESH_THRESHOLD ()F
 	public static final fun getTOP_BAR_TITLE_MIN_SIZE ()J
 	public static final fun optionalTestTag (Landroidx/compose/ui/Modifier;Ljava/lang/String;)Landroidx/compose/ui/Modifier;
 	public static final fun shimmerBrush (Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/graphics/Brush;

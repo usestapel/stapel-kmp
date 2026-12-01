@@ -49,9 +49,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabIndicatorScope
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TriStateCheckbox
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -73,6 +70,7 @@ import stapel.ui.skin.ListItemAccessory
 import stapel.ui.skin.ListItemMedia
 import stapel.ui.skin.NavigationItemSpec
 import stapel.ui.skin.NavigationSpec
+import stapel.ui.PullRefreshSlot
 import stapel.ui.skin.PullToRefreshSpec
 import stapel.ui.skin.TabsSpec
 import stapel.ui.skin.TabsVariant
@@ -1079,40 +1077,20 @@ public object Material3Skin : StapelSkin {
         if (badge != null) Badge(badge, Modifier, icon) else icon()
     }
 
-    /** Material `PullToRefreshBox` with a named progress indicator, the refresh as an accessibility action, and a pointer button. */
+    /** The shared pull-to-refresh gesture (Material has none that moves the content); the pointer control is a Material text button. */
     @Composable
     override fun PullToRefresh(spec: PullToRefreshSpec, modifier: Modifier, content: @Composable () -> Unit) {
         val c = StapelTheme.colors
-        val state = rememberPullToRefreshState()
-        PullToRefreshBox(
-            isRefreshing = spec.refreshing,
-            onRefresh = spec.onRefresh,
-            modifier = modifier.refreshAction(spec).optionalTestTag(spec.testTag),
-            state = state,
-            indicator = {
-                PullToRefreshDefaults.Indicator(
-                    state = state,
-                    isRefreshing = spec.refreshing,
-                    modifier = Modifier.align(Alignment.TopCenter).semantics {
-                        if (spec.refreshing) {
-                            progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-                            contentDescription = spec.label
-                        }
-                    },
-                    containerColor = c.surfaceRaised,
-                    color = c.brand,
-                )
-            },
-        ) {
-            Column {
-                if (!spec.refreshing && StapelTheme.layout.input == StapelInput.Pointer) {
-                    TextButton(spec.onRefresh, colors = ButtonDefaults.textButtonColors(contentColor = c.link)) {
-                        Icon(vector(StapelIconIds.Refresh), null, Modifier.size(18.dp))
-                        Text(spec.label, modifier = Modifier.padding(start = StapelTheme.spacing.s2))
-                    }
+        PullRefreshSlot(
+            spec = spec,
+            modifier = modifier,
+            pointerControl = { onClick ->
+                TextButton(onClick, colors = ButtonDefaults.textButtonColors(contentColor = c.link)) {
+                    Icon(vector(StapelIconIds.Refresh), null, Modifier.size(18.dp))
+                    Text(spec.label, modifier = Modifier.padding(start = StapelTheme.spacing.s2))
                 }
-                content()
-            }
-        }
+            },
+            content = content,
+        )
     }
 }

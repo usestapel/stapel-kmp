@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.layout
 import stapel.ui.LocalStapelReduceMotion
+import stapel.ui.PullRefreshSlot
 import kotlin.math.roundToInt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
@@ -1187,46 +1188,14 @@ public object FoundationSkin : StapelSkin {
 
     @Composable
     override fun PullToRefresh(spec: PullToRefreshSpec, modifier: Modifier, content: @Composable () -> Unit) {
-        val density = LocalDensity.current
-        val threshold = with(density) { PULL_REFRESH_THRESHOLD.toPx() }
-        val current by rememberUpdatedState(spec)
-        var pull by remember { mutableFloatStateOf(0f) }
-        val connection = remember {
-            object : NestedScrollConnection {
-                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    if (pull > 0f && available.y < 0f) {
-                        val used = maxOf(available.y, -pull)
-                        pull += used
-                        return Offset(0f, used)
-                    }
-                    return Offset.Zero
-                }
-
-                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                    if (source == NestedScrollSource.UserInput && available.y > 0f && !current.refreshing) {
-                        pull += available.y * PULL_RESISTANCE
-                        return Offset(0f, available.y)
-                    }
-                    return Offset.Zero
-                }
-
-                override suspend fun onPreFling(available: Velocity): Velocity {
-                    val fire = pull >= threshold && !current.refreshing
-                    pull = 0f
-                    if (fire) current.onRefresh()
-                    return Velocity.Zero
-                }
-            }
-        }
-        Column(modifier.refreshAction(spec).nestedScroll(connection).optionalTestTag(spec.testTag)) {
-            when {
-                spec.refreshing -> Progress(ProgressSpec(ProgressKind.Linear, label = spec.label), Modifier)
-                pull > 0f -> Progress(ProgressSpec(ProgressKind.Linear, fraction = (pull / threshold).coerceIn(0f, 1f)), Modifier.semantics { hideFromAccessibility() })
-                StapelTheme.layout.input == StapelInput.Pointer ->
-                    Button(ButtonSpec(spec.label, spec.onRefresh, variant = ButtonVariant.Text, size = ControlSize.Small, leadingIcon = StapelIconIds.Refresh), Modifier)
-            }
-            content()
-        }
+        PullRefreshSlot(
+            spec = spec,
+            modifier = modifier,
+            pointerControl = { onClick ->
+                Button(ButtonSpec(spec.label, onClick, variant = ButtonVariant.Text, size = ControlSize.Small, leadingIcon = StapelIconIds.Refresh), Modifier)
+            },
+            content = content,
+        )
     }
 }
 
@@ -1267,12 +1236,6 @@ public fun shimmerBrush(): Brush {
 public const val SHIMMER_PERIOD_MS: Int = 1200
 
 private const val SHIMMER_SPAN: Float = 600f
-
-/** How far content must be pulled (after resistance) to start a refresh. */
-public val PULL_REFRESH_THRESHOLD: Dp = 64.dp
-
-/** Share of the finger's travel that moves the pull indicator. */
-private const val PULL_RESISTANCE: Float = 0.5f
 
 /** The status glyph of [tone]. */
 public fun toneIcon(tone: StapelTone): StapelIcon = when (tone) {

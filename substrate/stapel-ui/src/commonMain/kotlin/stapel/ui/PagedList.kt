@@ -1,5 +1,10 @@
 package stapel.ui
 
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,7 +62,8 @@ public fun StapelListStatus(
  * [onLoadMore] is called when the last visible row comes within [prefetchDistance] rows of the end
  * and [PagingState.canLoadMore] holds — also when the first page does not fill the screen; the
  * machine ignores calls it cannot serve. The list scrolls itself: do not put it inside a
- * `StapelPage(scrollable = true)`.
+ * `StapelPage(scrollable = true)`. Under a page whose bar hides on scroll it joins that bar and keeps
+ * the bar's height clear at its top.
  *
  * @param key a row's stable key (keeps scroll position and state across pages and refreshes).
  * @param showEnd draw the "that's everything" row once the end is reached (not on an empty list).
@@ -79,11 +85,12 @@ public fun <T> LoadList(
     testTag: String? = null,
     item: @Composable LazyItemScope.(T) -> Unit,
 ) {
+    val barInset = stapelPageBarInset()
     when (val content = state.content) {
-        is Resource.Loading -> Box(modifier.fillMaxSize().optionalTag(testTag), contentAlignment = Alignment.Center) {
+        is Resource.Loading -> Box(modifier.fillMaxSize().padding(top = barInset).optionalTag(testTag), contentAlignment = Alignment.Center) {
             StapelProgress(label = stapelString(CoreUiStrings.Loading))
         }
-        is Resource.Failed -> Box(modifier.fillMaxSize().optionalTag(testTag), contentAlignment = Alignment.TopCenter) {
+        is Resource.Failed -> Box(modifier.fillMaxSize().padding(top = barInset).optionalTag(testTag), contentAlignment = Alignment.TopCenter) {
             ErrorState(content.error, Modifier.fillMaxWidth(), onRetry = onRetry)
         }
         is Resource.Ready -> {
@@ -99,7 +106,22 @@ public fun <T> LoadList(
             val freshness = content.freshness
             val rows = content.data
             val body: @Composable () -> Unit = {
-                LazyColumn(Modifier.fillMaxSize().optionalTag(testTag), state = listState, contentPadding = contentPadding) {
+                val direction = LocalLayoutDirection.current
+                val padding = if (barInset == 0.dp) {
+                    contentPadding
+                } else {
+                    PaddingValues(
+                        start = contentPadding.calculateStartPadding(direction),
+                        top = contentPadding.calculateTopPadding() + barInset,
+                        end = contentPadding.calculateEndPadding(direction),
+                        bottom = contentPadding.calculateBottomPadding(),
+                    )
+                }
+                LazyColumn(
+                    Modifier.fillMaxSize().stapelCollapsingBar({ listState.firstVisibleItemIndex < 2 }, listState::scrollBy).optionalTag(testTag),
+                    state = listState,
+                    contentPadding = padding,
+                ) {
                     val showStale = freshness.refreshError != null || (freshness.stale && !freshness.refreshing)
                     if (showStale) {
                         item(key = "stapel.loadlist.stale", contentType = "stapel.loadlist.status") {

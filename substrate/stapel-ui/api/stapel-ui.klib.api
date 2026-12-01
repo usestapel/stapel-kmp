@@ -312,6 +312,17 @@ final enum class stapel.ui/ThemePreference : kotlin/Enum<stapel.ui/ThemePreferen
     final fun values(): kotlin/Array<stapel.ui/ThemePreference> // stapel.ui/ThemePreference.values|values#static(){}[0]
 }
 
+final enum class stapel.ui/TopBarBehavior : kotlin/Enum<stapel.ui/TopBarBehavior> { // stapel.ui/TopBarBehavior|null[0]
+    enum entry HideOnScroll // stapel.ui/TopBarBehavior.HideOnScroll|null[0]
+    enum entry Pinned // stapel.ui/TopBarBehavior.Pinned|null[0]
+
+    final val entries // stapel.ui/TopBarBehavior.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.ui/TopBarBehavior> // stapel.ui/TopBarBehavior.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.ui/TopBarBehavior // stapel.ui/TopBarBehavior.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.ui/TopBarBehavior> // stapel.ui/TopBarBehavior.values|values#static(){}[0]
+}
+
 abstract fun interface stapel.ui/StapelIconSet { // stapel.ui/StapelIconSet|null[0]
     abstract fun resolve(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui.graphics.vector/ImageVector? // stapel.ui/StapelIconSet.resolve|resolve(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
@@ -1044,6 +1055,25 @@ final class stapel.ui.skin/TopBarSpec { // stapel.ui.skin/TopBarSpec|null[0]
         final fun <get-title>(): kotlin/String // stapel.ui.skin/TopBarSpec.title.<get-title>|<get-title>(){}[0]
 }
 
+final class stapel.ui/CollapsingBarState { // stapel.ui/CollapsingBarState|null[0]
+    final val contentAlpha // stapel.ui/CollapsingBarState.contentAlpha|{}contentAlpha[0]
+        final fun <get-contentAlpha>(): kotlin/Float // stapel.ui/CollapsingBarState.contentAlpha.<get-contentAlpha>|<get-contentAlpha>(){}[0]
+
+    final var heightPx // stapel.ui/CollapsingBarState.heightPx|{}heightPx[0]
+        final fun <get-heightPx>(): kotlin/Float // stapel.ui/CollapsingBarState.heightPx.<get-heightPx>|<get-heightPx>(){}[0]
+    final var offsetPx // stapel.ui/CollapsingBarState.offsetPx|{}offsetPx[0]
+        final fun <get-offsetPx>(): kotlin/Float // stapel.ui/CollapsingBarState.offsetPx.<get-offsetPx>|<get-offsetPx>(){}[0]
+
+    final fun reveal() // stapel.ui/CollapsingBarState.reveal|reveal(){}[0]
+
+    final object Companion { // stapel.ui/CollapsingBarState.Companion|null[0]
+        final val FAST_STEP // stapel.ui/CollapsingBarState.Companion.FAST_STEP|{}FAST_STEP[0]
+            final fun <get-FAST_STEP>(): androidx.compose.ui.unit/Dp // stapel.ui/CollapsingBarState.Companion.FAST_STEP.<get-FAST_STEP>|<get-FAST_STEP>(){}[0]
+        final val REVEAL_CREDIT // stapel.ui/CollapsingBarState.Companion.REVEAL_CREDIT|{}REVEAL_CREDIT[0]
+            final fun <get-REVEAL_CREDIT>(): androidx.compose.ui.unit/Dp // stapel.ui/CollapsingBarState.Companion.REVEAL_CREDIT.<get-REVEAL_CREDIT>|<get-REVEAL_CREDIT>(){}[0]
+    }
+}
+
 final class stapel.ui/ContainerColors { // stapel.ui/ContainerColors|null[0]
     constructor <init>(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color = ...) // stapel.ui/ContainerColors.<init>|<init>(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color){}[0]
 
@@ -1062,6 +1092,22 @@ final class stapel.ui/InMemoryThemePreferenceStore : stapel.ui/ThemePreferenceSt
         final fun <get-preference>(): kotlinx.coroutines.flow/StateFlow<stapel.ui/ThemePreference> // stapel.ui/InMemoryThemePreferenceStore.preference.<get-preference>|<get-preference>(){}[0]
 
     final suspend fun set(stapel.ui/ThemePreference) // stapel.ui/InMemoryThemePreferenceStore.set|set(stapel.ui.ThemePreference){}[0]
+}
+
+final class stapel.ui/PullRefreshState { // stapel.ui/PullRefreshState|null[0]
+    final val nestedScrollConnection // stapel.ui/PullRefreshState.nestedScrollConnection|{}nestedScrollConnection[0]
+        final fun <get-nestedScrollConnection>(): androidx.compose.ui.input.nestedscroll/NestedScrollConnection // stapel.ui/PullRefreshState.nestedScrollConnection.<get-nestedScrollConnection>|<get-nestedScrollConnection>(){}[0]
+    final val thresholdPx // stapel.ui/PullRefreshState.thresholdPx|{}thresholdPx[0]
+        final fun <get-thresholdPx>(): kotlin/Float // stapel.ui/PullRefreshState.thresholdPx.<get-thresholdPx>|<get-thresholdPx>(){}[0]
+
+    final var offsetPx // stapel.ui/PullRefreshState.offsetPx|{}offsetPx[0]
+        final fun <get-offsetPx>(): kotlin/Float // stapel.ui/PullRefreshState.offsetPx.<get-offsetPx>|<get-offsetPx>(){}[0]
+    final var spinElapsedMs // stapel.ui/PullRefreshState.spinElapsedMs|{}spinElapsedMs[0]
+        final fun <get-spinElapsedMs>(): kotlin/Float // stapel.ui/PullRefreshState.spinElapsedMs.<get-spinElapsedMs>|<get-spinElapsedMs>(){}[0]
+    final var spinning // stapel.ui/PullRefreshState.spinning|{}spinning[0]
+        final fun <get-spinning>(): kotlin/Boolean // stapel.ui/PullRefreshState.spinning.<get-spinning>|<get-spinning>(){}[0]
+
+    final fun start() // stapel.ui/PullRefreshState.start|start(){}[0]
 }
 
 final class stapel.ui/StapelChromeTitle { // stapel.ui/StapelChromeTitle|null[0]
@@ -1342,6 +1388,26 @@ final object stapel.ui/NoStapelImages : stapel.ui/StapelImages { // stapel.ui/No
     final fun painter(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui.graphics.painter/Painter? // stapel.ui/NoStapelImages.painter|painter(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
+final object stapel.ui/PullRefreshDefaults { // stapel.ui/PullRefreshDefaults|null[0]
+    final const val FRICTION_CUTOFF_MULTIPLIER // stapel.ui/PullRefreshDefaults.FRICTION_CUTOFF_MULTIPLIER|{}FRICTION_CUTOFF_MULTIPLIER[0]
+        final fun <get-FRICTION_CUTOFF_MULTIPLIER>(): kotlin/Float // stapel.ui/PullRefreshDefaults.FRICTION_CUTOFF_MULTIPLIER.<get-FRICTION_CUTOFF_MULTIPLIER>|<get-FRICTION_CUTOFF_MULTIPLIER>(){}[0]
+    final const val SPIN_PERIOD_MS // stapel.ui/PullRefreshDefaults.SPIN_PERIOD_MS|{}SPIN_PERIOD_MS[0]
+        final fun <get-SPIN_PERIOD_MS>(): kotlin/Float // stapel.ui/PullRefreshDefaults.SPIN_PERIOD_MS.<get-SPIN_PERIOD_MS>|<get-SPIN_PERIOD_MS>(){}[0]
+    final const val SPIN_POP_MS // stapel.ui/PullRefreshDefaults.SPIN_POP_MS|{}SPIN_POP_MS[0]
+        final fun <get-SPIN_POP_MS>(): kotlin/Float // stapel.ui/PullRefreshDefaults.SPIN_POP_MS.<get-SPIN_POP_MS>|<get-SPIN_POP_MS>(){}[0]
+    final const val SPRING_DAMPING_RATIO // stapel.ui/PullRefreshDefaults.SPRING_DAMPING_RATIO|{}SPRING_DAMPING_RATIO[0]
+        final fun <get-SPRING_DAMPING_RATIO>(): kotlin/Float // stapel.ui/PullRefreshDefaults.SPRING_DAMPING_RATIO.<get-SPRING_DAMPING_RATIO>|<get-SPRING_DAMPING_RATIO>(){}[0]
+    final const val SPRING_STIFFNESS // stapel.ui/PullRefreshDefaults.SPRING_STIFFNESS|{}SPRING_STIFFNESS[0]
+        final fun <get-SPRING_STIFFNESS>(): kotlin/Float // stapel.ui/PullRefreshDefaults.SPRING_STIFFNESS.<get-SPRING_STIFFNESS>|<get-SPRING_STIFFNESS>(){}[0]
+
+    final val RefreshHeight // stapel.ui/PullRefreshDefaults.RefreshHeight|{}RefreshHeight[0]
+        final fun <get-RefreshHeight>(): androidx.compose.ui.unit/Dp // stapel.ui/PullRefreshDefaults.RefreshHeight.<get-RefreshHeight>|<get-RefreshHeight>(){}[0]
+    final val RingRadius // stapel.ui/PullRefreshDefaults.RingRadius|{}RingRadius[0]
+        final fun <get-RingRadius>(): androidx.compose.ui.unit/Dp // stapel.ui/PullRefreshDefaults.RingRadius.<get-RingRadius>|<get-RingRadius>(){}[0]
+    final val RingStroke // stapel.ui/PullRefreshDefaults.RingStroke|{}RingStroke[0]
+        final fun <get-RingStroke>(): androidx.compose.ui.unit/Dp // stapel.ui/PullRefreshDefaults.RingStroke.<get-RingStroke>|<get-RingStroke>(){}[0]
+}
+
 final object stapel.ui/StapelIconIds { // stapel.ui/StapelIconIds|null[0]
     final val AlertCircle // stapel.ui/StapelIconIds.AlertCircle|{}AlertCircle[0]
         final fun <get-AlertCircle>(): stapel.ui/StapelIcon // stapel.ui/StapelIconIds.AlertCircle.<get-AlertCircle>|<get-AlertCircle>(){}[0]
@@ -1459,8 +1525,6 @@ final const val stapel.ui/STAPEL_PAGE_CONTENT_TAG // stapel.ui/STAPEL_PAGE_CONTE
 final const val stapel.ui/STAPEL_PAGE_TOP_BAR_TAG // stapel.ui/STAPEL_PAGE_TOP_BAR_TAG|{}STAPEL_PAGE_TOP_BAR_TAG[0]
     final fun <get-STAPEL_PAGE_TOP_BAR_TAG>(): kotlin/String // stapel.ui/STAPEL_PAGE_TOP_BAR_TAG.<get-STAPEL_PAGE_TOP_BAR_TAG>|<get-STAPEL_PAGE_TOP_BAR_TAG>(){}[0]
 
-final val stapel.ui.skin/PULL_REFRESH_THRESHOLD // stapel.ui.skin/PULL_REFRESH_THRESHOLD|{}PULL_REFRESH_THRESHOLD[0]
-    final fun <get-PULL_REFRESH_THRESHOLD>(): androidx.compose.ui.unit/Dp // stapel.ui.skin/PULL_REFRESH_THRESHOLD.<get-PULL_REFRESH_THRESHOLD>|<get-PULL_REFRESH_THRESHOLD>(){}[0]
 final val stapel.ui.skin/StapelSkinSlots // stapel.ui.skin/StapelSkinSlots|{}StapelSkinSlots[0]
     final fun <get-StapelSkinSlots>(): kotlin.collections/List<kotlin/String> // stapel.ui.skin/StapelSkinSlots.<get-StapelSkinSlots>|<get-StapelSkinSlots>(){}[0]
 final val stapel.ui.skin/TOP_BAR_TITLE_MIN_SIZE // stapel.ui.skin/TOP_BAR_TITLE_MIN_SIZE|{}TOP_BAR_TITLE_MIN_SIZE[0]
@@ -1518,6 +1582,8 @@ final val stapel.ui/LARGE_TITLE_COLLAPSE_DISTANCE // stapel.ui/LARGE_TITLE_COLLA
     final fun <get-LARGE_TITLE_COLLAPSE_DISTANCE>(): androidx.compose.ui.unit/Dp // stapel.ui/LARGE_TITLE_COLLAPSE_DISTANCE.<get-LARGE_TITLE_COLLAPSE_DISTANCE>|<get-LARGE_TITLE_COLLAPSE_DISTANCE>(){}[0]
 final val stapel.ui/LocalStapelChromeTitle // stapel.ui/LocalStapelChromeTitle|{}LocalStapelChromeTitle[0]
     final fun <get-LocalStapelChromeTitle>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/StapelChromeTitle?> // stapel.ui/LocalStapelChromeTitle.<get-LocalStapelChromeTitle>|<get-LocalStapelChromeTitle>(){}[0]
+final val stapel.ui/LocalStapelCollapsingBar // stapel.ui/LocalStapelCollapsingBar|{}LocalStapelCollapsingBar[0]
+    final fun <get-LocalStapelCollapsingBar>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/CollapsingBarState?> // stapel.ui/LocalStapelCollapsingBar.<get-LocalStapelCollapsingBar>|<get-LocalStapelCollapsingBar>(){}[0]
 final val stapel.ui/LocalStapelContentColor // stapel.ui/LocalStapelContentColor|{}LocalStapelContentColor[0]
     final fun <get-LocalStapelContentColor>(): androidx.compose.runtime/ProvidableCompositionLocal<androidx.compose.ui.graphics/Color> // stapel.ui/LocalStapelContentColor.<get-LocalStapelContentColor>|<get-LocalStapelContentColor>(){}[0]
 final val stapel.ui/LocalStapelErrorText // stapel.ui/LocalStapelErrorText|{}LocalStapelErrorText[0]
@@ -1536,10 +1602,13 @@ final val stapel.ui/StapelIcons // stapel.ui/StapelIcons|{}StapelIcons[0]
     final fun <get-StapelIcons>(): stapel.ui/StapelIconSet // stapel.ui/StapelIcons.<get-StapelIcons>|<get-StapelIcons>(){}[0]
 final val stapel.ui/TYPE_STEP_NAMES // stapel.ui/TYPE_STEP_NAMES|{}TYPE_STEP_NAMES[0]
     final fun <get-TYPE_STEP_NAMES>(): kotlin.collections/List<kotlin/String> // stapel.ui/TYPE_STEP_NAMES.<get-TYPE_STEP_NAMES>|<get-TYPE_STEP_NAMES>(){}[0]
+final val stapel.ui/stapel_ui_CollapsingBarState$stableprop // stapel.ui/stapel_ui_CollapsingBarState$stableprop|#static{}stapel_ui_CollapsingBarState$stableprop[0]
 final val stapel.ui/stapel_ui_ComponentColors$stableprop // stapel.ui/stapel_ui_ComponentColors$stableprop|#static{}stapel_ui_ComponentColors$stableprop[0]
 final val stapel.ui/stapel_ui_ContainerColors$stableprop // stapel.ui/stapel_ui_ContainerColors$stableprop|#static{}stapel_ui_ContainerColors$stableprop[0]
 final val stapel.ui/stapel_ui_InMemoryThemePreferenceStore$stableprop // stapel.ui/stapel_ui_InMemoryThemePreferenceStore$stableprop|#static{}stapel_ui_InMemoryThemePreferenceStore$stableprop[0]
 final val stapel.ui/stapel_ui_NoStapelImages$stableprop // stapel.ui/stapel_ui_NoStapelImages$stableprop|#static{}stapel_ui_NoStapelImages$stableprop[0]
+final val stapel.ui/stapel_ui_PullRefreshDefaults$stableprop // stapel.ui/stapel_ui_PullRefreshDefaults$stableprop|#static{}stapel_ui_PullRefreshDefaults$stableprop[0]
+final val stapel.ui/stapel_ui_PullRefreshState$stableprop // stapel.ui/stapel_ui_PullRefreshState$stableprop|#static{}stapel_ui_PullRefreshState$stableprop[0]
 final val stapel.ui/stapel_ui_SectionHeaderAction_Avatar$stableprop // stapel.ui/stapel_ui_SectionHeaderAction_Avatar$stableprop|#static{}stapel_ui_SectionHeaderAction_Avatar$stableprop[0]
 final val stapel.ui/stapel_ui_SectionHeaderAction_Badge$stableprop // stapel.ui/stapel_ui_SectionHeaderAction_Badge$stableprop|#static{}stapel_ui_SectionHeaderAction_Badge$stableprop[0]
 final val stapel.ui/stapel_ui_SectionHeaderAction_Chip$stableprop // stapel.ui/stapel_ui_SectionHeaderAction_Chip$stableprop|#static{}stapel_ui_SectionHeaderAction_Chip$stableprop[0]
@@ -1569,6 +1638,7 @@ final fun (androidx.compose.ui/Modifier).stapel.ui.skin/refreshAction(stapel.ui.
 final fun (androidx.compose.ui/Modifier).stapel.ui.skin/stapelShadow(stapel.tokens/Shadow?, androidx.compose.ui.graphics/Shape, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // stapel.ui.skin/stapelShadow|stapelShadow@androidx.compose.ui.Modifier(stapel.tokens.Shadow?;androidx.compose.ui.graphics.Shape;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui.skin/stapelToggle(stapel.ui.skin/ToggleKind, kotlin/Boolean, kotlin/Boolean, kotlin/Boolean, androidx.compose.foundation.interaction/MutableInteractionSource?, kotlin/Function1<kotlin/Boolean, kotlin/Unit>): androidx.compose.ui/Modifier // stapel.ui.skin/stapelToggle|stapelToggle@androidx.compose.ui.Modifier(stapel.ui.skin.ToggleKind;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;androidx.compose.foundation.interaction.MutableInteractionSource?;kotlin.Function1<kotlin.Boolean,kotlin.Unit>){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui.skin/stapelTouchTarget(androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // stapel.ui.skin/stapelTouchTarget|stapelTouchTarget@androidx.compose.ui.Modifier(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun (androidx.compose.ui/Modifier).stapel.ui/stapelCollapsingBar(kotlin/Function0<kotlin/Boolean>, kotlin.coroutines/SuspendFunction1<kotlin/Float, kotlin/Float>, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // stapel.ui/stapelCollapsingBar|stapelCollapsingBar@androidx.compose.ui.Modifier(kotlin.Function0<kotlin.Boolean>;kotlin.coroutines.SuspendFunction1<kotlin.Float,kotlin.Float>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui/stapelFocusRing(androidx.compose.foundation.interaction/MutableInteractionSource, androidx.compose.ui.graphics/Shape?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.ui/Modifier // stapel.ui/stapelFocusRing|stapelFocusRing@androidx.compose.ui.Modifier(androidx.compose.foundation.interaction.MutableInteractionSource;androidx.compose.ui.graphics.Shape?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun (stapel.tokens/Argb).stapel.ui/toColor(): androidx.compose.ui.graphics/Color // stapel.ui/toColor|toColor@stapel.tokens.Argb(){}[0]
 final fun (stapel.ui.skin/StepperSpec).stapel.ui.skin/stepperValue(kotlin/Int): kotlin/Int // stapel.ui.skin/stepperValue|stepperValue@stapel.ui.skin.StepperSpec(kotlin.Int){}[0]
@@ -1623,6 +1693,9 @@ final fun stapel.ui.skin/toneIcon(stapel.ui/StapelTone): stapel.ui/StapelIcon //
 final fun stapel.ui/ConfirmDialog(kotlin/String, kotlin/String?, kotlin/String?, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>, kotlin/String?, kotlin/Boolean, kotlin/Boolean, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/ConfirmDialog|ConfirmDialog(kotlin.String;kotlin.String?;kotlin.String?;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>;kotlin.String?;kotlin.Boolean;kotlin.Boolean;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/EmptyState(kotlin/String, androidx.compose.ui/Modifier?, kotlin/String?, stapel.ui/StapelIcon?, stapel.ui.skin/ButtonSpec?, kotlin/String?, stapel.ui.skin/ButtonSpec?, stapel.ui/StatusSize?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/EmptyState|EmptyState(kotlin.String;androidx.compose.ui.Modifier?;kotlin.String?;stapel.ui.StapelIcon?;stapel.ui.skin.ButtonSpec?;kotlin.String?;stapel.ui.skin.ButtonSpec?;stapel.ui.StatusSize?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/ErrorState(stapel.result/StapelError, androidx.compose.ui/Modifier?, kotlin/Function0<kotlin/Unit>?, kotlin/Function0<kotlin/Unit>?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/ErrorState|ErrorState(stapel.result.StapelError;androidx.compose.ui.Modifier?;kotlin.Function0<kotlin.Unit>?;kotlin.Function0<kotlin.Unit>?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.ui/PullRefreshLayout(stapel.ui/PullRefreshState, androidx.compose.ui/Modifier?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/PullRefreshLayout|PullRefreshLayout(stapel.ui.PullRefreshState;androidx.compose.ui.Modifier?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.ui/PullRefreshRing(stapel.ui/PullRefreshState, androidx.compose.ui/Modifier?, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/PullRefreshRing|PullRefreshRing(stapel.ui.PullRefreshState;androidx.compose.ui.Modifier?;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.ui/PullRefreshSlot(stapel.ui.skin/PullToRefreshSpec, androidx.compose.ui/Modifier, kotlin/Function3<kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, kotlin/Function3<stapel.ui/PullRefreshState, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/PullRefreshSlot|PullRefreshSlot(stapel.ui.skin.PullToRefreshSpec;androidx.compose.ui.Modifier;kotlin.Function3<kotlin.Function0<kotlin.Unit>,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;kotlin.Function3<stapel.ui.PullRefreshState,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/SectionHeader(kotlin/String, androidx.compose.ui/Modifier?, stapel.ui/SectionHeaderSize?, kotlin/String?, kotlin/String?, stapel.ui/SectionHeaderAction?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/SectionHeader|SectionHeader(kotlin.String;androidx.compose.ui.Modifier?;stapel.ui.SectionHeaderSize?;kotlin.String?;kotlin.String?;stapel.ui.SectionHeaderAction?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/StapelAsyncImage(stapel.image/StapelImage, kotlin/String?, androidx.compose.ui/Modifier?, stapel.image/Fit?, kotlin/Float?, kotlin/String?, kotlin/Function3<stapel.image/ImageError, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelAsyncImage|StapelAsyncImage(stapel.image.StapelImage;kotlin.String?;androidx.compose.ui.Modifier?;stapel.image.Fit?;kotlin.Float?;kotlin.String?;kotlin.Function3<stapel.image.ImageError,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/StapelAvatar(kotlin/String, androidx.compose.ui/Modifier?, kotlin/String?, stapel.ui.skin/AvatarSize?, stapel.ui/StapelIcon?, kotlin/String?, stapel.ui.skin/BadgeSpec?, stapel.ui.skin/BadgePlacement?, kotlin/Function0<kotlin/Unit>?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelAvatar|StapelAvatar(kotlin.String;androidx.compose.ui.Modifier?;kotlin.String?;stapel.ui.skin.AvatarSize?;stapel.ui.StapelIcon?;kotlin.String?;stapel.ui.skin.BadgeSpec?;stapel.ui.skin.BadgePlacement?;kotlin.Function0<kotlin.Unit>?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -1644,7 +1717,7 @@ final fun stapel.ui/StapelMenu(kotlin/Boolean, kotlin/Function0<kotlin/Unit>, ko
 final fun stapel.ui/StapelNavigationBar(kotlin.collections/List<stapel.ui.skin/NavigationItemSpec>, kotlin/String?, kotlin/Function1<kotlin/String, kotlin/Unit>, androidx.compose.ui/Modifier?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelNavigationBar|StapelNavigationBar(kotlin.collections.List<stapel.ui.skin.NavigationItemSpec>;kotlin.String?;kotlin.Function1<kotlin.String,kotlin.Unit>;androidx.compose.ui.Modifier?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/StapelNavigationRail(kotlin.collections/List<stapel.ui.skin/NavigationItemSpec>, kotlin/String?, kotlin/Function1<kotlin/String, kotlin/Unit>, androidx.compose.ui/Modifier?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelNavigationRail|StapelNavigationRail(kotlin.collections.List<stapel.ui.skin.NavigationItemSpec>;kotlin.String?;kotlin.Function1<kotlin.String,kotlin.Unit>;androidx.compose.ui.Modifier?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/StapelOverflowMenu(kotlin.collections/List<stapel.ui.skin/MenuItemSpec>, kotlin/String, androidx.compose.ui/Modifier?, kotlin/Boolean, kotlin/String?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelOverflowMenu|StapelOverflowMenu(kotlin.collections.List<stapel.ui.skin.MenuItemSpec>;kotlin.String;androidx.compose.ui.Modifier?;kotlin.Boolean;kotlin.String?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
-final fun stapel.ui/StapelPage(androidx.compose.ui/Modifier?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, stapel.ui/PaneMeasure?, kotlin/Boolean, kotlin/Boolean, kotlin/String?, kotlin/String?, stapel.ui.skin/IconButtonSpec?, kotlin.collections/List<stapel.ui.skin/IconButtonSpec>?, kotlin/Boolean, stapel.ui.skin/PullToRefreshSpec?, stapel.ui/StapelSnackbarHostState?, androidx.compose.foundation.layout/WindowInsets?, kotlin/Function3<androidx.compose.foundation.layout/ColumnScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int) // stapel.ui/StapelPage|StapelPage(androidx.compose.ui.Modifier?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;stapel.ui.PaneMeasure?;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.String?;stapel.ui.skin.IconButtonSpec?;kotlin.collections.List<stapel.ui.skin.IconButtonSpec>?;kotlin.Boolean;stapel.ui.skin.PullToRefreshSpec?;stapel.ui.StapelSnackbarHostState?;androidx.compose.foundation.layout.WindowInsets?;kotlin.Function3<androidx.compose.foundation.layout.ColumnScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.ui/StapelPage(androidx.compose.ui/Modifier?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, stapel.ui/PaneMeasure?, kotlin/Boolean, kotlin/Boolean, kotlin/String?, kotlin/String?, stapel.ui.skin/IconButtonSpec?, kotlin.collections/List<stapel.ui.skin/IconButtonSpec>?, kotlin/Boolean, stapel.ui.skin/PullToRefreshSpec?, stapel.ui/StapelSnackbarHostState?, androidx.compose.foundation.layout/WindowInsets?, stapel.ui/TopBarBehavior?, kotlin/Function3<androidx.compose.foundation.layout/ColumnScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int) // stapel.ui/StapelPage|StapelPage(androidx.compose.ui.Modifier?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;stapel.ui.PaneMeasure?;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.String?;stapel.ui.skin.IconButtonSpec?;kotlin.collections.List<stapel.ui.skin.IconButtonSpec>?;kotlin.Boolean;stapel.ui.skin.PullToRefreshSpec?;stapel.ui.StapelSnackbarHostState?;androidx.compose.foundation.layout.WindowInsets?;stapel.ui.TopBarBehavior?;kotlin.Function3<androidx.compose.foundation.layout.ColumnScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/StapelPagerIndicator(kotlin/Int, kotlin/Int, kotlin/String, androidx.compose.ui/Modifier?, kotlin/Function1<kotlin/Int, kotlin/Unit>?, kotlin/Function1<kotlin/Int, kotlin/String>?, kotlin/Int, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelPagerIndicator|StapelPagerIndicator(kotlin.Int;kotlin.Int;kotlin.String;androidx.compose.ui.Modifier?;kotlin.Function1<kotlin.Int,kotlin.Unit>?;kotlin.Function1<kotlin.Int,kotlin.String>?;kotlin.Int;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/StapelProgress(stapel.ui.skin/ProgressKind?, androidx.compose.ui/Modifier?, kotlin/String?, kotlin/Float?, kotlin/String?, stapel.ui.skin/SkeletonShape?, kotlin/Int, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelProgress|StapelProgress(stapel.ui.skin.ProgressKind?;androidx.compose.ui.Modifier?;kotlin.String?;kotlin.Float?;kotlin.String?;stapel.ui.skin.SkeletonShape?;kotlin.Int;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/StapelPullToRefresh(kotlin/Boolean, kotlin/Function0<kotlin/Unit>, kotlin/String?, androidx.compose.ui/Modifier?, kotlin/String?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelPullToRefresh|StapelPullToRefresh(kotlin.Boolean;kotlin.Function0<kotlin.Unit>;kotlin.String?;androidx.compose.ui.Modifier?;kotlin.String?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -1666,17 +1739,23 @@ final fun stapel.ui/avatarInitials(kotlin/String): kotlin/String // stapel.ui/av
 final fun stapel.ui/currentWindowWidth(androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui.unit/Dp // stapel.ui/currentWindowWidth|currentWindowWidth(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.ui/layoutDirectionOf(kotlin/String): androidx.compose.ui.unit/LayoutDirection // stapel.ui/layoutDirectionOf|layoutDirectionOf(kotlin.String){}[0]
 final fun stapel.ui/pickerMatches(kotlin/String, kotlin/String): kotlin/Boolean // stapel.ui/pickerMatches|pickerMatches(kotlin.String;kotlin.String){}[0]
+final fun stapel.ui/rememberCollapsingBarState(androidx.compose.runtime/Composer?, kotlin/Int): stapel.ui/CollapsingBarState // stapel.ui/rememberCollapsingBarState|rememberCollapsingBarState(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.ui/rememberPullRefreshState(kotlin/Boolean, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): stapel.ui/PullRefreshState // stapel.ui/rememberPullRefreshState|rememberPullRefreshState(kotlin.Boolean;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.ui/rememberStapelLayout(stapel.tokens/StapelTokens, androidx.compose.ui.unit/Dp, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): stapel.ui/StapelLayout // stapel.ui/rememberStapelLayout|rememberStapelLayout(stapel.tokens.StapelTokens;androidx.compose.ui.unit.Dp;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/rememberThemeMode(stapel.ui/ThemePreferenceStore, androidx.compose.runtime/Composer?, kotlin/Int): stapel.tokens/ThemeMode // stapel.ui/rememberThemeMode|rememberThemeMode(stapel.ui.ThemePreferenceStore;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.ui/responsiveScales(stapel.tokens/StapelTokens, stapel.ui/StapelSizeClass): kotlin/Pair<kotlin.collections/List<stapel.tokens/TypeStep>, kotlin.collections/List<kotlin/Float>> // stapel.ui/responsiveScales|responsiveScales(stapel.tokens.StapelTokens;stapel.ui.StapelSizeClass){}[0]
 final fun stapel.ui/stapelIconVector(stapel.ui/StapelIcon, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui.graphics.vector/ImageVector // stapel.ui/stapelIconVector|stapelIconVector(stapel.ui.StapelIcon;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.ui/stapelLayout(stapel.tokens/StapelTokens, androidx.compose.ui.unit/Dp, stapel.ui/StapelInput = ..., androidx.compose.ui.unit/Dp = ...): stapel.ui/StapelLayout // stapel.ui/stapelLayout|stapelLayout(stapel.tokens.StapelTokens;androidx.compose.ui.unit.Dp;stapel.ui.StapelInput;androidx.compose.ui.unit.Dp){}[0]
+final fun stapel.ui/stapelPageBarInset(androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui.unit/Dp // stapel.ui/stapelPageBarInset|stapelPageBarInset(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.ui/stapelPlural(stapel.i18n/PluralKey, kotlin/Long, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>..., androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // stapel.ui/stapelPlural|stapelPlural(stapel.i18n.PluralKey;kotlin.Long;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>...;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.ui/stapelString(stapel.i18n/StringKey, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>..., androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // stapel.ui/stapelString|stapelString(stapel.i18n.StringKey;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>...;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.ui/stapel_ui_CollapsingBarState$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_CollapsingBarState$stableprop_getter|stapel_ui_CollapsingBarState$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_ComponentColors$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_ComponentColors$stableprop_getter|stapel_ui_ComponentColors$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_ContainerColors$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_ContainerColors$stableprop_getter|stapel_ui_ContainerColors$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_InMemoryThemePreferenceStore$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_InMemoryThemePreferenceStore$stableprop_getter|stapel_ui_InMemoryThemePreferenceStore$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_NoStapelImages$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_NoStapelImages$stableprop_getter|stapel_ui_NoStapelImages$stableprop_getter(){}[0]
+final fun stapel.ui/stapel_ui_PullRefreshDefaults$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_PullRefreshDefaults$stableprop_getter|stapel_ui_PullRefreshDefaults$stableprop_getter(){}[0]
+final fun stapel.ui/stapel_ui_PullRefreshState$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_PullRefreshState$stableprop_getter|stapel_ui_PullRefreshState$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_SectionHeaderAction_Avatar$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_SectionHeaderAction_Avatar$stableprop_getter|stapel_ui_SectionHeaderAction_Avatar$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_SectionHeaderAction_Badge$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_SectionHeaderAction_Badge$stableprop_getter|stapel_ui_SectionHeaderAction_Badge$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_SectionHeaderAction_Chip$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_SectionHeaderAction_Chip$stableprop_getter|stapel_ui_SectionHeaderAction_Chip$stableprop_getter(){}[0]
