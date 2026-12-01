@@ -332,6 +332,13 @@ abstract fun interface stapel.ui/StapelImages { // stapel.ui/StapelImages|null[0
     open fun load(stapel.image/ImageRequest, androidx.compose.runtime/Composer?, kotlin/Int): stapel.ui/StapelImageState // stapel.ui/StapelImages.load|load(stapel.image.ImageRequest;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
+abstract interface stapel.ui.skin/SkinChrome { // stapel.ui.skin/SkinChrome|null[0]
+    abstract val floatingNavigation // stapel.ui.skin/SkinChrome.floatingNavigation|{}floatingNavigation[0]
+        abstract fun <get-floatingNavigation>(): kotlin/Boolean // stapel.ui.skin/SkinChrome.floatingNavigation.<get-floatingNavigation>|<get-floatingNavigation>(){}[0]
+
+    abstract fun Host(kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.skin/SkinChrome.Host|Host(kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
 abstract interface stapel.ui.skin/StapelSkin { // stapel.ui.skin/StapelSkin|null[0]
     abstract fun Banner(stapel.ui.skin/BannerSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.skin/StapelSkin.Banner|Banner(stapel.ui.skin.BannerSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     abstract fun Button(stapel.ui.skin/ButtonSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.skin/StapelSkin.Button|Button(stapel.ui.skin.ButtonSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
@@ -1348,6 +1355,13 @@ final class stapel.ui/StapelTypography { // stapel.ui/StapelTypography|null[0]
         final fun <get-xxxl>(): androidx.compose.ui.text/TextStyle // stapel.ui/StapelTypography.xxxl.<get-xxxl>|<get-xxxl>(){}[0]
 }
 
+final object stapel.ui.skin/DockedChrome : stapel.ui.skin/SkinChrome { // stapel.ui.skin/DockedChrome|null[0]
+    final val floatingNavigation // stapel.ui.skin/DockedChrome.floatingNavigation|{}floatingNavigation[0]
+        final fun <get-floatingNavigation>(): kotlin/Boolean // stapel.ui.skin/DockedChrome.floatingNavigation.<get-floatingNavigation>|<get-floatingNavigation>(){}[0]
+
+    final fun Host(kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.skin/DockedChrome.Host|Host(kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
 final object stapel.ui.skin/FoundationSkin : stapel.ui.skin/StapelSkin { // stapel.ui.skin/FoundationSkin|null[0]
     final fun Avatar(stapel.ui.skin/AvatarSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.skin/FoundationSkin.Avatar|Avatar(stapel.ui.skin.AvatarSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final fun Badge(stapel.ui.skin/BadgeSpec, androidx.compose.ui/Modifier, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.skin/FoundationSkin.Badge|Badge(stapel.ui.skin.BadgeSpec;androidx.compose.ui.Modifier;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
@@ -1525,6 +1539,10 @@ final const val stapel.ui/STAPEL_PAGE_CONTENT_TAG // stapel.ui/STAPEL_PAGE_CONTE
 final const val stapel.ui/STAPEL_PAGE_TOP_BAR_TAG // stapel.ui/STAPEL_PAGE_TOP_BAR_TAG|{}STAPEL_PAGE_TOP_BAR_TAG[0]
     final fun <get-STAPEL_PAGE_TOP_BAR_TAG>(): kotlin/String // stapel.ui/STAPEL_PAGE_TOP_BAR_TAG.<get-STAPEL_PAGE_TOP_BAR_TAG>|<get-STAPEL_PAGE_TOP_BAR_TAG>(){}[0]
 
+final val stapel.ui.skin/LocalStapelBottomChromeInset // stapel.ui.skin/LocalStapelBottomChromeInset|{}LocalStapelBottomChromeInset[0]
+    final fun <get-LocalStapelBottomChromeInset>(): androidx.compose.runtime/ProvidableCompositionLocal<androidx.compose.ui.unit/Dp> // stapel.ui.skin/LocalStapelBottomChromeInset.<get-LocalStapelBottomChromeInset>|<get-LocalStapelBottomChromeInset>(){}[0]
+final val stapel.ui.skin/SkinChromeKey // stapel.ui.skin/SkinChromeKey|{}SkinChromeKey[0]
+    final fun <get-SkinChromeKey>(): stapel.ui.skin/SkinExtensionKey<stapel.ui.skin/SkinChrome> // stapel.ui.skin/SkinChromeKey.<get-SkinChromeKey>|<get-SkinChromeKey>(){}[0]
 final val stapel.ui.skin/StapelSkinSlots // stapel.ui.skin/StapelSkinSlots|{}StapelSkinSlots[0]
     final fun <get-StapelSkinSlots>(): kotlin.collections/List<kotlin/String> // stapel.ui.skin/StapelSkinSlots.<get-StapelSkinSlots>|<get-StapelSkinSlots>(){}[0]
 final val stapel.ui.skin/TOP_BAR_TITLE_MIN_SIZE // stapel.ui.skin/TOP_BAR_TITLE_MIN_SIZE|{}TOP_BAR_TITLE_MIN_SIZE[0]
@@ -1547,6 +1565,7 @@ final val stapel.ui.skin/stapel_ui_skin_ChipGroupSpec$stableprop // stapel.ui.sk
 final val stapel.ui.skin/stapel_ui_skin_ChipSpec$stableprop // stapel.ui.skin/stapel_ui_skin_ChipSpec$stableprop|#static{}stapel_ui_skin_ChipSpec$stableprop[0]
 final val stapel.ui.skin/stapel_ui_skin_CodeFieldSpec$stableprop // stapel.ui.skin/stapel_ui_skin_CodeFieldSpec$stableprop|#static{}stapel_ui_skin_CodeFieldSpec$stableprop[0]
 final val stapel.ui.skin/stapel_ui_skin_DialogSpec$stableprop // stapel.ui.skin/stapel_ui_skin_DialogSpec$stableprop|#static{}stapel_ui_skin_DialogSpec$stableprop[0]
+final val stapel.ui.skin/stapel_ui_skin_DockedChrome$stableprop // stapel.ui.skin/stapel_ui_skin_DockedChrome$stableprop|#static{}stapel_ui_skin_DockedChrome$stableprop[0]
 final val stapel.ui.skin/stapel_ui_skin_FoundationSkin$stableprop // stapel.ui.skin/stapel_ui_skin_FoundationSkin$stableprop|#static{}stapel_ui_skin_FoundationSkin$stableprop[0]
 final val stapel.ui.skin/stapel_ui_skin_IconButtonSpec$stableprop // stapel.ui.skin/stapel_ui_skin_IconButtonSpec$stableprop|#static{}stapel_ui_skin_IconButtonSpec$stableprop[0]
 final val stapel.ui.skin/stapel_ui_skin_ListItemAccessory_Badge$stableprop // stapel.ui.skin/stapel_ui_skin_ListItemAccessory_Badge$stableprop|#static{}stapel_ui_skin_ListItemAccessory_Badge$stableprop[0]
@@ -1661,6 +1680,7 @@ final fun stapel.ui.skin/stapel_ui_skin_ChipGroupSpec$stableprop_getter(): kotli
 final fun stapel.ui.skin/stapel_ui_skin_ChipSpec$stableprop_getter(): kotlin/Int // stapel.ui.skin/stapel_ui_skin_ChipSpec$stableprop_getter|stapel_ui_skin_ChipSpec$stableprop_getter(){}[0]
 final fun stapel.ui.skin/stapel_ui_skin_CodeFieldSpec$stableprop_getter(): kotlin/Int // stapel.ui.skin/stapel_ui_skin_CodeFieldSpec$stableprop_getter|stapel_ui_skin_CodeFieldSpec$stableprop_getter(){}[0]
 final fun stapel.ui.skin/stapel_ui_skin_DialogSpec$stableprop_getter(): kotlin/Int // stapel.ui.skin/stapel_ui_skin_DialogSpec$stableprop_getter|stapel_ui_skin_DialogSpec$stableprop_getter(){}[0]
+final fun stapel.ui.skin/stapel_ui_skin_DockedChrome$stableprop_getter(): kotlin/Int // stapel.ui.skin/stapel_ui_skin_DockedChrome$stableprop_getter|stapel_ui_skin_DockedChrome$stableprop_getter(){}[0]
 final fun stapel.ui.skin/stapel_ui_skin_FoundationSkin$stableprop_getter(): kotlin/Int // stapel.ui.skin/stapel_ui_skin_FoundationSkin$stableprop_getter|stapel_ui_skin_FoundationSkin$stableprop_getter(){}[0]
 final fun stapel.ui.skin/stapel_ui_skin_IconButtonSpec$stableprop_getter(): kotlin/Int // stapel.ui.skin/stapel_ui_skin_IconButtonSpec$stableprop_getter|stapel_ui_skin_IconButtonSpec$stableprop_getter(){}[0]
 final fun stapel.ui.skin/stapel_ui_skin_ListItemAccessory_Badge$stableprop_getter(): kotlin/Int // stapel.ui.skin/stapel_ui_skin_ListItemAccessory_Badge$stableprop_getter|stapel_ui_skin_ListItemAccessory_Badge$stableprop_getter(){}[0]

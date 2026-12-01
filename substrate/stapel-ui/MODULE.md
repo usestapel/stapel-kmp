@@ -83,6 +83,12 @@
   pads its top by `stapelPageBarInset()`. The pull-to-refresh strip sits under the bar. Not combined
   with `largeTitle` or a page under an outer chrome title (the bar stays as it is there). The bar's
   children do not fade yet (`CollapsingBarState.contentAlpha` is there; `TopBarSpec` has no field for it).
+- **Chrome seam** (`skin/Chrome.kt`): a host of chrome asks the skin for its `SkinChrome`
+  (`StapelTheme.skin.extension(SkinChromeKey)`; `DockedChrome` by default). `floatingNavigation` makes the
+  host lay the bar over the content and publish the room it covers as `LocalStapelBottomChromeInset`;
+  `Host` lets the skin capture the content area its chrome floats over. `StapelPage` keeps that room
+  clear inside its scroll (plain padding when it does not scroll; an edge-to-edge, non-scrolling page
+  leaves it to its content) and `LoadList` adds it to its content padding.
 - **Menu is for actions, never values:** the `Menu` slot is an action menu at its anchor (overflow,
   row actions; `StapelOverflowMenu` is the "more" button with its own state); picking a value stays
   `Select` + `PickerSheet`. A tap runs the item and closes the menu; the pane has a dismiss action.

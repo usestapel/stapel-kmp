@@ -18,8 +18,8 @@ public final class stapel/glass/GlassLens {
 
 public final class stapel/glass/GlassStyle {
 	public static final field $stable I
-	public synthetic fun <init> (FJJFLstapel/glass/GlassLens;JFILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (FJJFLstapel/glass/GlassLens;JFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FJJFLstapel/glass/GlassLens;JFJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FJJFLstapel/glass/GlassLens;JFJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getBlur-D9Ej5fM ()F
 	public final fun getBorder-0d7_KjU ()J
 	public final fun getCornerRadius-D9Ej5fM ()F
@@ -27,6 +27,7 @@ public final class stapel/glass/GlassStyle {
 	public final fun getLens ()Lstapel/glass/GlassLens;
 	public final fun getMagnification ()F
 	public final fun getTint-0d7_KjU ()J
+	public final fun getUnderlay-0d7_KjU ()J
 }
 
 public final class stapel/glass/GlassSupport : java/lang/Enum {

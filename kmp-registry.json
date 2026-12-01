@@ -267,6 +267,11 @@
       "family": "substrate",
       "released": false
     },
+    "stapel-ui-glass": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
     "stapel-ui-material3": {
       "version": "0.0.1",
       "family": "substrate",

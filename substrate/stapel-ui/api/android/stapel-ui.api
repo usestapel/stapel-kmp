@@ -738,6 +738,11 @@ public final class stapel/ui/skin/ChipSpec {
 	public final fun getTone ()Lstapel/ui/StapelTone;
 }
 
+public final class stapel/ui/skin/ChromeKt {
+	public static final fun getLocalStapelBottomChromeInset ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getSkinChromeKey ()Lstapel/ui/skin/SkinExtensionKey;
+}
+
 public final class stapel/ui/skin/CodeFieldSpec {
 	public static final field $stable I
 	public fun <init> (Landroidx/compose/foundation/text/input/TextFieldState;ILjava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;)V
@@ -772,6 +777,13 @@ public final class stapel/ui/skin/DialogSpec {
 	public final fun getSurface ()Lstapel/ui/DialogSurface;
 	public final fun getTestTag ()Ljava/lang/String;
 	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class stapel/ui/skin/DockedChrome : stapel/ui/skin/SkinChrome {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/ui/skin/DockedChrome;
+	public fun Host (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public fun getFloatingNavigation ()Z
 }
 
 public final class stapel/ui/skin/ElevationStep : java/lang/Enum {
@@ -1053,6 +1065,11 @@ public final class stapel/ui/skin/SkeletonShape : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstapel/ui/skin/SkeletonShape;
 	public static fun values ()[Lstapel/ui/skin/SkeletonShape;
+}
+
+public abstract interface class stapel/ui/skin/SkinChrome {
+	public abstract fun Host (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun getFloatingNavigation ()Z
 }
 
 public final class stapel/ui/skin/SkinExtensionKey {

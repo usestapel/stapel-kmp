@@ -30,7 +30,7 @@ final class stapel.glass/GlassLens { // stapel.glass/GlassLens|null[0]
 }
 
 final class stapel.glass/GlassStyle { // stapel.glass/GlassStyle|null[0]
-    constructor <init>(androidx.compose.ui.unit/Dp, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.unit/Dp = ..., stapel.glass/GlassLens? = ..., androidx.compose.ui.graphics/Color = ..., kotlin/Float = ...) // stapel.glass/GlassStyle.<init>|<init>(androidx.compose.ui.unit.Dp;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.unit.Dp;stapel.glass.GlassLens?;androidx.compose.ui.graphics.Color;kotlin.Float){}[0]
+    constructor <init>(androidx.compose.ui.unit/Dp, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.unit/Dp = ..., stapel.glass/GlassLens? = ..., androidx.compose.ui.graphics/Color = ..., kotlin/Float = ..., androidx.compose.ui.graphics/Color = ...) // stapel.glass/GlassStyle.<init>|<init>(androidx.compose.ui.unit.Dp;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.unit.Dp;stapel.glass.GlassLens?;androidx.compose.ui.graphics.Color;kotlin.Float;androidx.compose.ui.graphics.Color){}[0]
 
     final val blur // stapel.glass/GlassStyle.blur|{}blur[0]
         final fun <get-blur>(): androidx.compose.ui.unit/Dp // stapel.glass/GlassStyle.blur.<get-blur>|<get-blur>(){}[0]
@@ -46,6 +46,8 @@ final class stapel.glass/GlassStyle { // stapel.glass/GlassStyle|null[0]
         final fun <get-magnification>(): kotlin/Float // stapel.glass/GlassStyle.magnification.<get-magnification>|<get-magnification>(){}[0]
     final val tint // stapel.glass/GlassStyle.tint|{}tint[0]
         final fun <get-tint>(): androidx.compose.ui.graphics/Color // stapel.glass/GlassStyle.tint.<get-tint>|<get-tint>(){}[0]
+    final val underlay // stapel.glass/GlassStyle.underlay|{}underlay[0]
+        final fun <get-underlay>(): androidx.compose.ui.graphics/Color // stapel.glass/GlassStyle.underlay.<get-underlay>|<get-underlay>(){}[0]
 }
 
 final val stapel.glass/glassSupport // stapel.glass/glassSupport|{}glassSupport[0]

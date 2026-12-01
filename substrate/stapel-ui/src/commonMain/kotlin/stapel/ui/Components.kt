@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import stapel.i18n.CoreUiStrings
 import stapel.ui.skin.AvatarSize
+import stapel.ui.skin.LocalStapelBottomChromeInset
 import stapel.ui.skin.PagerIndicatorSpec
 import stapel.ui.skin.SelectSpec
 import stapel.ui.skin.SkeletonShape
@@ -558,6 +559,10 @@ public val LARGE_TITLE_COLLAPSE_DISTANCE: Dp = 96.dp
  *   A large title, or a page hosted under an outer chrome, keeps the bar it has;
  * - the snackbar host over the content when [snackbars] is given (above the bottom bar and the keyboard).
  *
+ * Under floating bottom chrome ([LocalStapelBottomChromeInset]) the page keeps that room clear: inside
+ * its own scroll (the content passes under the chrome), or as plain padding when `scrollable = false`.
+ * An [edgeToEdge] page that does not scroll leaves the room to its content (`LoadList` takes it).
+ *
  * @param edgeToEdge content opts out of the gutter (media, lists that bleed).
  */
 @Composable
@@ -639,6 +644,7 @@ public fun StapelPage(
             val body: @Composable () -> Unit = {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     val scroll = rememberScrollState()
+                    val chromeInset = LocalStapelBottomChromeInset.current
                     Column(
                         modifier = Modifier
                             .then(measure.maxWidthDp?.let { Modifier.widthIn(max = it.dp) } ?: Modifier)
@@ -648,7 +654,9 @@ public fun StapelPage(
                                     Modifier
                                         .stapelCollapsingBar({ scroll.value <= scroll.viewportSize }, scroll::scrollBy)
                                         .verticalScroll(scroll)
-                                        .padding(top = stapelPageBarInset())
+                                        .padding(top = stapelPageBarInset(), bottom = chromeInset)
+                                } else if (!edgeToEdge) {
+                                    Modifier.padding(bottom = chromeInset)
                                 } else {
                                     Modifier
                                 },
@@ -657,10 +665,14 @@ public fun StapelPage(
                             .padding(horizontal = gutter),
                         verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4),
                     ) {
-                        if (ownTitle != null) {
-                            CompositionLocalProvider(LocalStapelChromeTitle provides ownTitle) { content() }
-                        } else {
-                            content()
+                        // The room is taken here unless the content is left to take it (edge to edge, scrolling itself).
+                        val left = if (scrollable || !edgeToEdge) 0.dp else chromeInset
+                        CompositionLocalProvider(LocalStapelBottomChromeInset provides left) {
+                            if (ownTitle != null) {
+                                CompositionLocalProvider(LocalStapelChromeTitle provides ownTitle) { content() }
+                            } else {
+                                content()
+                            }
                         }
                     }
                 }

@@ -1,0 +1,70 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-ui-glass>
+final object stapel.ui.glass/GlassChrome : stapel.ui.skin/SkinChrome { // stapel.ui.glass/GlassChrome|null[0]
+    final val floatingNavigation // stapel.ui.glass/GlassChrome.floatingNavigation|{}floatingNavigation[0]
+        final fun <get-floatingNavigation>(): kotlin/Boolean // stapel.ui.glass/GlassChrome.floatingNavigation.<get-floatingNavigation>|<get-floatingNavigation>(){}[0]
+
+    final fun Host(kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassChrome.Host|Host(kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final object stapel.ui.glass/GlassDefaults { // stapel.ui.glass/GlassDefaults|null[0]
+    final const val MAGNIFICATION // stapel.ui.glass/GlassDefaults.MAGNIFICATION|{}MAGNIFICATION[0]
+        final fun <get-MAGNIFICATION>(): kotlin/Float // stapel.ui.glass/GlassDefaults.MAGNIFICATION.<get-MAGNIFICATION>|<get-MAGNIFICATION>(){}[0]
+
+    final val BarHeight // stapel.ui.glass/GlassDefaults.BarHeight|{}BarHeight[0]
+        final fun <get-BarHeight>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.BarHeight.<get-BarHeight>|<get-BarHeight>(){}[0]
+    final val BarMargin // stapel.ui.glass/GlassDefaults.BarMargin|{}BarMargin[0]
+        final fun <get-BarMargin>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.BarMargin.<get-BarMargin>|<get-BarMargin>(){}[0]
+    final val ButtonSize // stapel.ui.glass/GlassDefaults.ButtonSize|{}ButtonSize[0]
+        final fun <get-ButtonSize>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.ButtonSize.<get-ButtonSize>|<get-ButtonSize>(){}[0]
+    final val ItemWidth // stapel.ui.glass/GlassDefaults.ItemWidth|{}ItemWidth[0]
+        final fun <get-ItemWidth>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.ItemWidth.<get-ItemWidth>|<get-ItemWidth>(){}[0]
+    final val MagnifierSize // stapel.ui.glass/GlassDefaults.MagnifierSize|{}MagnifierSize[0]
+        final fun <get-MagnifierSize>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.MagnifierSize.<get-MagnifierSize>|<get-MagnifierSize>(){}[0]
+}
+
+final object stapel.ui.glass/GlassSkin : stapel.ui.skin/StapelSkin { // stapel.ui.glass/GlassSkin|null[0]
+    final fun <#A1: kotlin/Any> extension(stapel.ui.skin/SkinExtensionKey<#A1>): #A1 // stapel.ui.glass/GlassSkin.extension|extension(stapel.ui.skin.SkinExtensionKey<0:0>){0§<kotlin.Any>}[0]
+    final fun Avatar(stapel.ui.skin/AvatarSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Avatar|Avatar(stapel.ui.skin.AvatarSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Badge(stapel.ui.skin/BadgeSpec, androidx.compose.ui/Modifier, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Badge|Badge(stapel.ui.skin.BadgeSpec;androidx.compose.ui.Modifier;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Banner(stapel.ui.skin/BannerSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Banner|Banner(stapel.ui.skin.BannerSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Button(stapel.ui.skin/ButtonSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Button|Button(stapel.ui.skin.ButtonSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Chip(stapel.ui.skin/ChipSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Chip|Chip(stapel.ui.skin.ChipSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun ChipGroup(stapel.ui.skin/ChipGroupSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.ChipGroup|ChipGroup(stapel.ui.skin.ChipGroupSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun CodeField(stapel.ui.skin/CodeFieldSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.CodeField|CodeField(stapel.ui.skin.CodeFieldSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Dialog(stapel.ui.skin/DialogSpec, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Dialog|Dialog(stapel.ui.skin.DialogSpec;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Divider(androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Divider|Divider(androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun IconButton(stapel.ui.skin/IconButtonSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.IconButton|IconButton(stapel.ui.skin.IconButtonSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun ListItem(stapel.ui.skin/ListItemSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.ListItem|ListItem(stapel.ui.skin.ListItemSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun ListStatus(stapel.ui.skin/ListStatusSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.ListStatus|ListStatus(stapel.ui.skin.ListStatusSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Menu(stapel.ui.skin/MenuSpec, androidx.compose.ui/Modifier, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Menu|Menu(stapel.ui.skin.MenuSpec;androidx.compose.ui.Modifier;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun NavigationBar(stapel.ui.skin/NavigationSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.NavigationBar|NavigationBar(stapel.ui.skin.NavigationSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun NavigationRail(stapel.ui.skin/NavigationSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.NavigationRail|NavigationRail(stapel.ui.skin.NavigationSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun PagerIndicator(stapel.ui.skin/PagerIndicatorSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.PagerIndicator|PagerIndicator(stapel.ui.skin.PagerIndicatorSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Progress(stapel.ui.skin/ProgressSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Progress|Progress(stapel.ui.skin.ProgressSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun PullToRefresh(stapel.ui.skin/PullToRefreshSpec, androidx.compose.ui/Modifier, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.PullToRefresh|PullToRefresh(stapel.ui.skin.PullToRefreshSpec;androidx.compose.ui.Modifier;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Select(stapel.ui.skin/SelectSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Select|Select(stapel.ui.skin.SelectSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Snackbar(stapel.ui.skin/SnackbarSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Snackbar|Snackbar(stapel.ui.skin.SnackbarSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Stepper(stapel.ui.skin/StepperSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Stepper|Stepper(stapel.ui.skin.StepperSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Surface(stapel.ui.skin/SurfaceSpec, androidx.compose.ui/Modifier, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Surface|Surface(stapel.ui.skin.SurfaceSpec;androidx.compose.ui.Modifier;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Tabs(stapel.ui.skin/TabsSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Tabs|Tabs(stapel.ui.skin.TabsSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun TextField(stapel.ui.skin/TextFieldSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.TextField|TextField(stapel.ui.skin.TextFieldSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Toggle(stapel.ui.skin/ToggleSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.Toggle|Toggle(stapel.ui.skin.ToggleSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun TopBar(stapel.ui.skin/TopBarSpec, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassSkin.TopBar|TopBar(stapel.ui.skin.TopBarSpec;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final val stapel.ui.glass/LocalGlassBackdrop // stapel.ui.glass/LocalGlassBackdrop|{}LocalGlassBackdrop[0]
+    final fun <get-LocalGlassBackdrop>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.glass/GlassBackdrop?> // stapel.ui.glass/LocalGlassBackdrop.<get-LocalGlassBackdrop>|<get-LocalGlassBackdrop>(){}[0]
+final val stapel.ui.glass/stapel_ui_glass_GlassChrome$stableprop // stapel.ui.glass/stapel_ui_glass_GlassChrome$stableprop|#static{}stapel_ui_glass_GlassChrome$stableprop[0]
+final val stapel.ui.glass/stapel_ui_glass_GlassDefaults$stableprop // stapel.ui.glass/stapel_ui_glass_GlassDefaults$stableprop|#static{}stapel_ui_glass_GlassDefaults$stableprop[0]
+final val stapel.ui.glass/stapel_ui_glass_GlassSkin$stableprop // stapel.ui.glass/stapel_ui_glass_GlassSkin$stableprop|#static{}stapel_ui_glass_GlassSkin$stableprop[0]
+
+final fun stapel.ui.glass/stapel_ui_glass_GlassChrome$stableprop_getter(): kotlin/Int // stapel.ui.glass/stapel_ui_glass_GlassChrome$stableprop_getter|stapel_ui_glass_GlassChrome$stableprop_getter(){}[0]
+final fun stapel.ui.glass/stapel_ui_glass_GlassDefaults$stableprop_getter(): kotlin/Int // stapel.ui.glass/stapel_ui_glass_GlassDefaults$stableprop_getter|stapel_ui_glass_GlassDefaults$stableprop_getter(){}[0]
+final fun stapel.ui.glass/stapel_ui_glass_GlassSkin$stableprop_getter(): kotlin/Int // stapel.ui.glass/stapel_ui_glass_GlassSkin$stableprop_getter|stapel_ui_glass_GlassSkin$stableprop_getter(){}[0]

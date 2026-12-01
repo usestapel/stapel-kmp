@@ -60,6 +60,7 @@ public class GlassLens(
  * @property lens edge refraction, or null.
  * @property border a hairline around the shape, or [Color.Unspecified] for none.
  * @property magnification scale of the backdrop about the centre (a magnifier is above 1).
+ * @property underlay an opaque fill under the sampled backdrop, for a backdrop with transparent parts; [Color.Unspecified] for none.
  */
 @Immutable
 public class GlassStyle(
@@ -70,6 +71,7 @@ public class GlassStyle(
     public val lens: GlassLens? = null,
     public val border: Color = Color.Unspecified,
     public val magnification: Float = 1f,
+    public val underlay: Color = Color.Unspecified,
 )
 
 /**
@@ -134,6 +136,7 @@ public fun Modifier.glass(backdrop: GlassBackdrop, style: GlassStyle): Modifier 
                 layer.renderEffect = glassEffect(size, radius, style.blur.toPx(), style.lens?.takeIf { glassSupport == GlassSupport.Full }?.let { it.bevel.toPx() to it.displacement.toPx() })
                 layer.clip = true
                 layer.setRoundRectOutline(Offset.Zero, size, radius)
+                if (style.underlay != Color.Unspecified) drawRoundRect(style.underlay, cornerRadius = corner)
                 drawLayer(layer)
                 drawRoundRect(style.tint, cornerRadius = corner)
             }

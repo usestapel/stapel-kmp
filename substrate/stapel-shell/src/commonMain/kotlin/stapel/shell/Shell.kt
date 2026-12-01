@@ -31,7 +31,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import stapel.ui.skin.LocalStapelBottomChromeInset
+import stapel.ui.skin.SkinChromeKey
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -187,22 +191,23 @@ public fun StapelShell(
                         TopBar(navigator, config, embedFilter, Modifier.windowInsetsPadding(windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)), chromeTitle)
                     }
                     Refusal(navigator)
-                    Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(contentConsumes).testTag(ShellTags.Content)) {
-                        CompositionLocalProvider(LocalStapelChromeTitle provides chromeTitle.takeIf { titled }) {
-                            StapelNavHost(
-                                navigator = navigator,
-                                contributions = config.contributions,
-                                capabilities = config.capabilities,
-                                overlay = ShellOverlay,
-                                unavailable = { d, missing -> UnavailableScreen(d, missing) },
-                                waiting = { WaitScreen() },
-                                section = { SectionScreen(it.id) },
-                                width = width,
-                                detailPlaceholder = { DetailPlaceholder() },
-                            )
-                        }
+                    val skinChrome = StapelTheme.skin.extension(SkinChromeKey)
+                    val floating = chrome == Chrome.BottomBar && skinChrome.floatingNavigation
+                    val host: @Composable (Modifier) -> Unit = { contentArea ->
+                        StapelNavHost(
+                            navigator = navigator,
+                            contributions = config.contributions,
+                            capabilities = config.capabilities,
+                            overlay = ShellOverlay,
+                            unavailable = { d, missing -> UnavailableScreen(d, missing) },
+                            waiting = { WaitScreen() },
+                            section = { SectionScreen(it.id) },
+                            width = width,
+                            detailPlaceholder = { DetailPlaceholder() },
+                            modifier = contentArea,
+                        )
                     }
-                    if (chrome == Chrome.BottomBar) {
+                    val bottomBar: @Composable () -> Unit = {
                         EmbedSlot(Slots.Bottombar, navigator, config.contributions, filter = embedFilter)
                         val (bar, overflow) = splitTabs(state.tabs, config.policy.maxTabs.coerceAtLeast(2))
                         val selected = state.selectedTab?.let { if (it in overflow) MORE_ID else it.value }
@@ -213,6 +218,25 @@ public fun StapelShell(
                             StapelTheme.skin.NavigationBar(spec, Modifier.testTag(ShellTags.BottomBar))
                         }
                     }
+                    Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(contentConsumes).testTag(ShellTags.Content)) {
+                        CompositionLocalProvider(LocalStapelChromeTitle provides chromeTitle.takeIf { titled }) {
+                            if (floating) {
+                                // The bar lies over the content; the room it covers is the content's to keep clear.
+                                var covered by remember { mutableStateOf(0.dp) }
+                                val density = LocalDensity.current
+                                skinChrome.Host { contentArea ->
+                                    CompositionLocalProvider(LocalStapelBottomChromeInset provides covered) { host(contentArea.fillMaxSize()) }
+                                    Column(
+                                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { covered = with(density) { it.height.toDp() } },
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) { bottomBar() }
+                                }
+                            } else {
+                                host(Modifier)
+                            }
+                        }
+                    }
+                    if (chrome == Chrome.BottomBar && !floating) bottomBar()
                 }
             }
             if (moreOpen && chrome == Chrome.BottomBar) {
