@@ -5,9 +5,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.launch
+import stapel.image.edit.ImageEditRenderer
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.mvi.compose.LocalPresenterFactory
@@ -73,21 +72,20 @@ private fun ScreenScope.open(id: DestinationId) {
     navigator.navigate(route)
 }
 
-/** `profiles.settings` bound to [profiles]: its sections are the destinations installed under it. */
+/**
+ * `profiles.settings` bound to [profiles]: its sections are the destinations installed under it. With a
+ * [renderer] (the app's `ImageEditRenderer`) a picked avatar is cropped square first ([AvatarCropOverlay]);
+ * without one it is uploaded as it was picked.
+ */
 @Composable
-public fun ScreenScope.ProfileSettings(profiles: StapelProfiles, picker: AvatarPicker?) {
+public fun ScreenScope.ProfileSettings(profiles: StapelProfiles, picker: AvatarPicker?, renderer: ImageEditRenderer? = null) {
     ProvideProfilesPresenters(profiles) {
         val presenter = rememberPresenter<ProfileSettingsPresenter>()
         val state by presenter.collectState()
-        val scope = rememberCoroutineScope()
         val sections = remember(destination) { destination.settingsSections() }
-        LocalProfilesScreens.current.Settings(
-            state,
-            sections,
-            presenter::dispatch,
-            { open(it) },
-            picker?.let { p -> { scope.launch { p.pick()?.let { presenter.dispatch(ProfileSettingsIntent.SetAvatar(it)) } } } },
-        )
+        AvatarChange(picker, renderer, { presenter.dispatch(ProfileSettingsIntent.SetAvatar(it)) }) { onPick ->
+            LocalProfilesScreens.current.Settings(state, sections, presenter::dispatch, { open(it) }, onPick)
+        }
     }
 }
 

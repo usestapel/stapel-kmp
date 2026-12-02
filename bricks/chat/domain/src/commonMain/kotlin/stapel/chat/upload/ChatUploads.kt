@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import stapel.image.ImageSource
+import stapel.image.edit.ImageEdit
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.wire.FilePart
@@ -21,12 +22,37 @@ import stapel.wire.MediaUploader
 /**
  * A picture the person picked for the composer.
  *
- * @property source the picked file.
+ * @property source the file to upload.
  * @property picture what to draw until the server's picture exists.
+ * @property edited set when [source] is an edited export: the pristine pick and the edit applied to it.
+ *   Re-opening the editor starts from [PictureEdit.original] with [PictureEdit.edit], never from
+ *   [source] (which is flattened).
  */
-public class PictureToSend(public val source: ImageSource, public val picture: LocalPicture = LocalPicture()) {
+public class PictureToSend(
+    public val source: ImageSource,
+    public val picture: LocalPicture = LocalPicture(),
+    public val edited: PictureEdit? = null,
+) {
+    /** The pristine pick: [PictureEdit.original] of an edited picture, else this picture. */
+    public val pristine: PictureToSend get() = edited?.original ?: this
+
     /** Debug form. */
-    override fun toString(): String = "PictureToSend($source)"
+    override fun toString(): String = if (edited == null) "PictureToSend($source)" else "PictureToSend($source, edited from ${edited.original.source})"
+}
+
+/**
+ * How an edited picture was made: [original] (the pristine pick, never itself edited) with [edit].
+ *
+ * @property original the picked file as it was picked.
+ * @property edit the edit (stapel-image's shared format); never empty.
+ */
+public class PictureEdit(public val original: PictureToSend, public val edit: ImageEdit) {
+    init {
+        require(original.edited == null) { "PictureEdit: the original must be the pristine pick, not an edited picture" }
+    }
+
+    /** Debug form. */
+    override fun toString(): String = "PictureEdit(${original.source}, $edit)"
 }
 
 /**
@@ -81,8 +107,16 @@ public sealed interface StagePhase {
  * @property fileName the picked name.
  * @property picture what to draw.
  * @property phase where its upload stands.
+ * @property picked the picture being uploaded, with its pristine original when it is an edit; null when
+ *   the queue does not keep it (then the picture cannot be re-edited).
  */
-public data class StagedPicture(val id: Long, val fileName: String, val picture: LocalPicture, val phase: StagePhase) {
+public data class StagedPicture(
+    val id: Long,
+    val fileName: String,
+    val picture: LocalPicture,
+    val phase: StagePhase,
+    val picked: PictureToSend? = null,
+) {
     /** The attachment a send carries for it (`{key, type}` of the pinned send contract), or null until done. */
     public val attachment: JsonObject?
         get() = (phase as? StagePhase.Done)?.let { JsonObject(mapOf("key" to JsonPrimitive(it.key), "type" to JsonPrimitive(it.type))) }
@@ -107,6 +141,17 @@ public interface ChatUploads {
 
     /** Stops a picture's upload and takes it out. */
     public fun remove(id: Long)
+
+    /**
+     * Puts [picture] in place of staged picture [id] (its pixels changed: an edit) and uploads it from
+     * the start; nothing when [id] is not staged. The default removes [id] and stages [picture] at the
+     * end; [MediaUploaderQueue] keeps the place and the id.
+     */
+    public fun replace(id: Long, picture: PictureToSend) {
+        if (items.value.none { it.id == id }) return
+        remove(id)
+        add(listOf(picture))
+    }
 
     /** Empties the queue (after a send); running uploads are stopped. */
     public fun clear()
@@ -151,9 +196,19 @@ public class MediaUploaderQueue(
         for (picture in pictures) {
             val id = nextId++
             sources[id] = picture
-            state.update { it + StagedPicture(id, picture.source.fileName, picture.picture, StagePhase.Preparing) }
+            state.update { it + StagedPicture(id, picture.source.fileName, picture.picture, StagePhase.Preparing, picture) }
             start(id, picture)
         }
+    }
+
+    override fun replace(id: Long, picture: PictureToSend) {
+        if (id !in sources) return
+        runners.remove(id)?.cancel()
+        sources[id] = picture
+        state.update { list ->
+            list.map { if (it.id == id) StagedPicture(id, picture.source.fileName, picture.picture, StagePhase.Preparing, picture) else it }
+        }
+        start(id, picture)
     }
 
     override fun retry(id: Long) {
@@ -182,10 +237,14 @@ public class MediaUploaderQueue(
             slots.withPermit {
                 val source = picture.source
                 val file = FilePart(source.fileName, source.contentType, source.size, source.open)
-                val result = uploader.upload(purpose, file) { sent, total -> publish(id, StagePhase.Uploading(sent, total)) }
+                // A replaced picture's late progress never lands on its successor.
+                fun report(phase: StagePhase) {
+                    if (sources[id] === picture) publish(id, phase)
+                }
+                val result = uploader.upload(purpose, file) { sent, total -> report(StagePhase.Uploading(sent, total)) }
                 when (result) {
-                    is StapelResult.Ok -> publish(id, StagePhase.Done(result.value.ref, pictureAttachmentType(source.contentType)))
-                    is StapelResult.Err -> publish(id, StagePhase.Failed(result.error, retryable(result.error)))
+                    is StapelResult.Ok -> report(StagePhase.Done(result.value.ref, pictureAttachmentType(source.contentType)))
+                    is StapelResult.Err -> report(StagePhase.Failed(result.error, retryable(result.error)))
                 }
             }
         }

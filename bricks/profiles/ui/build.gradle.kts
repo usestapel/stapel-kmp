@@ -17,6 +17,8 @@ kotlin {
             api(projects.stapelUi)
             api(projects.stapelNavigationCompose)
             api(projects.stapelMviCompose)
+            // The avatar crop before upload (optional at run time: shown only when the app binds an ImageEditRenderer).
+            api(projects.stapelImageEditor)
         }
         getByName("skikoTest").dependencies {
             // Tests render every screen with both shipped skins; test classpaths are not dependency edges.

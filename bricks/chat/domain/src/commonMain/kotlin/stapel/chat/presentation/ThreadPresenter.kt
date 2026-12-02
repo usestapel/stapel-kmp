@@ -13,6 +13,7 @@ import stapel.chat.upload.ChatUploads
 import stapel.chat.upload.ChatUploadsFactory
 import stapel.chat.upload.LocalPicture
 import stapel.chat.upload.PictureToSend
+import stapel.chat.upload.StagePhase
 import stapel.chat.upload.StagedPicture
 import stapel.chat.upload.isSettled
 import stapel.mvi.Presenter
@@ -68,6 +69,10 @@ public sealed interface ThreadItem {
  * @property localVoices what this device recorded for the voice messages it sent, by `client_msg_id`:
  *   the committed bubble (which echoes that id) shows the recorder's own duration and waveform until
  *   the server's exist.
+ * @property sendQueued a send is waiting for the staged pictures to be stored
+ *   ([ThreadIntent.AttachAndSend]): it goes, with the composer's text at that moment, once every staged
+ *   picture is stored. A failed upload, a removed picture, an edit or a manual send drops the wait (the
+ *   draft stays).
  */
 public data class ThreadViewState(
     val thread: ThreadState,
@@ -84,6 +89,7 @@ public data class ThreadViewState(
     val canRecord: Boolean = false,
     val voiceDraft: RecordedAudio? = null,
     val localVoices: Map<String, OutboxVoice> = emptyMap(),
+    val sendQueued: Boolean = false,
 ) {
     /**
      * Whether [ThreadIntent.Send] does something: an edit needs text; a new message needs text or
@@ -125,6 +131,33 @@ public sealed interface ThreadIntent {
         /** The pictures, in the order picked. */
         val pictures: List<PictureToSend>,
     ) : ThreadIntent
+
+    /**
+     * Stage [pictures] and send as soon as every staged picture is stored (a picture confirmed in the
+     * preview is sent, reference behaviour): the send carries the composer's text and reply target as
+     * they are then, and every staged picture. Ignored when nothing can be attached.
+     */
+    public class AttachAndSend(
+        /** The pictures, in order. */
+        public val pictures: List<PictureToSend>,
+    ) : ThreadIntent {
+        /** Debug form. */
+        override fun toString(): String = "AttachAndSend($pictures)"
+    }
+
+    /**
+     * Put [picture] in place of staged picture [id] (an edit changed its pixels): its upload restarts.
+     * Ignored when nothing can be attached.
+     */
+    public class ReplaceUpload(
+        /** The staged picture's [StagedPicture.id]. */
+        public val id: Long,
+        /** The new picture. */
+        public val picture: PictureToSend,
+    ) : ThreadIntent {
+        /** Debug form. */
+        override fun toString(): String = "ReplaceUpload($id, $picture)"
+    }
 
     /** Upload a failed staged picture again. */
     public data class RetryUpload(
@@ -252,7 +285,14 @@ public class ThreadPresenter(
             }
         }
         launch { chat.realtimeState.collect { realtime -> reduce { copy(realtime = realtime) } } }
-        queue?.let { q -> launch { q.items.collect { staged -> reduce { copy(staged = staged) } } } }
+        queue?.let { q ->
+            launch {
+                q.items.collect { staged ->
+                    reduce { copy(staged = staged) }
+                    if (state.value.sendQueued) settleQueuedSend()
+                }
+            }
+        }
     }
 
     override suspend fun handle(intent: ThreadIntent) {
@@ -261,25 +301,7 @@ public class ThreadPresenter(
                 reduce { copy(composer = intent.text) }
                 if (intent.text.isNotBlank()) launch("activity") { thread.setActivity("typing") }
             }
-            ThreadIntent.Send -> {
-                val current = state.value
-                if (!current.canSend) return
-                val text = current.composer.trim()
-                val editing = current.editing
-                if (editing != null) {
-                    reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null, canRecord = chat.canSendVoice) }
-                    draftBeforeEdit = ""
-                    launch { thread.edit(editing, text).report() }
-                    return
-                }
-                val replyTo = current.replyTo
-                val pictures = current.staged
-                val attachments = pictures.mapNotNull { it.attachment }
-                val local = pictures.mapNotNull { p -> (p.phase as? stapel.chat.upload.StagePhase.Done)?.let { it.key to p.picture } }
-                reduce { copy(composer = "", replyTo = null, localPictures = localPictures + local) }
-                queue?.clear()
-                launch { thread.send(text, replyTo = replyTo, attachments = attachments) }
-            }
+            ThreadIntent.Send -> send()
             is ThreadIntent.SendVoice -> {
                 val current = state.value
                 if (!current.canRecord) {
@@ -311,8 +333,21 @@ public class ThreadPresenter(
             is ThreadIntent.Attach -> {
                 if (state.value.canAttach && intent.pictures.isNotEmpty()) queue?.add(intent.pictures)
             }
+            is ThreadIntent.AttachAndSend -> {
+                val q = queue ?: return
+                if (!state.value.canAttach || intent.pictures.isEmpty()) return
+                // The queue's next list (with these pictures) decides: see settleQueuedSend.
+                reduce { copy(sendQueued = true) }
+                q.add(intent.pictures)
+            }
+            is ThreadIntent.ReplaceUpload -> {
+                if (state.value.canAttach) queue?.replace(intent.id, intent.picture)
+            }
             is ThreadIntent.RetryUpload -> queue?.retry(intent.id)
-            is ThreadIntent.RemoveUpload -> queue?.remove(intent.id)
+            is ThreadIntent.RemoveUpload -> {
+                reduce { copy(sendQueued = false) }
+                queue?.remove(intent.id)
+            }
             is ThreadIntent.ReplyTo -> {
                 if (state.value.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null, canRecord = chat.canSendVoice) }
                 reduce { copy(replyTo = intent.messageId) }
@@ -327,7 +362,7 @@ public class ThreadPresenter(
                 }
                 val message = current.thread.messages.firstOrNull { it.id == id && it.senderId == chat.viewer } ?: return
                 if (current.editing == null) draftBeforeEdit = current.composer
-                reduce { copy(composer = message.body, editing = id, replyTo = null, canAttach = false, canRecord = false) }
+                reduce { copy(composer = message.body, editing = id, replyTo = null, canAttach = false, canRecord = false, sendQueued = false) }
             }
             ThreadIntent.LoadOlder -> launch("older") { thread.loadOlder().report() }
             is ThreadIntent.Retry -> launch { thread.retry(intent.clientMsgId) }
@@ -339,6 +374,38 @@ public class ThreadPresenter(
                 thread.markDelivered(intent.uptoSeq)
                 thread.markRead(intent.uptoSeq)
             }
+        }
+    }
+
+    /** The composer's send: saves the edit in progress, or posts the text and the staged pictures. */
+    private fun send() {
+        val current = state.value
+        if (!current.canSend) return
+        val text = current.composer.trim()
+        val editing = current.editing
+        if (editing != null) {
+            reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null, canRecord = chat.canSendVoice, sendQueued = false) }
+            draftBeforeEdit = ""
+            launch { thread.edit(editing, text).report() }
+            return
+        }
+        val replyTo = current.replyTo
+        val pictures = current.staged
+        val attachments = pictures.mapNotNull { it.attachment }
+        val local = pictures.mapNotNull { p -> (p.phase as? StagePhase.Done)?.let { it.key to p.picture } }
+        reduce { copy(composer = "", replyTo = null, localPictures = localPictures + local, sendQueued = false) }
+        queue?.clear()
+        launch { thread.send(text, replyTo = replyTo, attachments = attachments) }
+    }
+
+    /** A queued send goes once everything staged is stored; a failure or an empty composer drops it. */
+    private fun settleQueuedSend() {
+        val current = state.value
+        when {
+            !current.sendQueued -> Unit
+            current.staged.any { it.phase is StagePhase.Failed } -> reduce { copy(sendQueued = false) }
+            current.staged.isEmpty() && current.composer.isBlank() -> reduce { copy(sendQueued = false) }
+            current.canSend -> send()
         }
     }
 

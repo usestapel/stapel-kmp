@@ -17,6 +17,13 @@ import stapel.chat.upload.MediaUploaderQueue
 import stapel.chat.upload.PictureToSend
 import stapel.chat.upload.StagePhase
 import stapel.image.ImageSource
+import stapel.image.PixelSize
+import stapel.image.edit.EditRect
+import stapel.image.edit.ImageEdit
+import stapel.chat.upload.PictureEdit
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import stapel.mvi.PresenterContext
 import stapel.result.StapelError
 import stapel.result.StapelResult
@@ -180,5 +187,108 @@ class UploadsTest {
         runCurrent()
         val sent = fx.calls(Ops.SEND).single().body as SendMessageRequest
         assertEquals(1, sent.attachments?.size)
+    }
+
+    @Test
+    fun attachAndSendSendsTheCaptionOnceThePictureIsStored() = runTest {
+        val uploader = ScriptedUploader()
+        val (fx, presenter) = open(uploader)
+        fx.signIn()
+        runCurrent()
+        presenter.dispatch(ThreadIntent.ComposerChanged("the receipt"))
+        presenter.dispatch(ThreadIntent.ReplyTo("m1"))
+        presenter.dispatch(ThreadIntent.AttachAndSend(listOf(picked("a.jpg"))))
+        runCurrent()
+        assertTrue(presenter.state.value.sendQueued)
+        assertEquals(0, fx.calls(Ops.SEND).size, "nothing goes before the picture is stored")
+        assertEquals("the receipt", presenter.state.value.composer)
+        uploader.answer("a.jpg").complete(stored("a"))
+        runCurrent()
+        val sent = fx.calls(Ops.SEND).single().body as SendMessageRequest
+        assertEquals("the receipt", sent.body)
+        assertEquals("m1", sent.replyTo)
+        assertEquals(listOf("image/a"), sent.attachments.orEmpty().map { (it as JsonObject).getValue("key").jsonPrimitive.content })
+        val state = presenter.state.value
+        assertFalse(state.sendQueued)
+        assertEquals("", state.composer)
+        assertEquals(emptyList(), state.staged)
+    }
+
+    @Test
+    fun aQueuedSendIsDroppedByAFailureOrARemovalAndTheDraftStays() = runTest {
+        val uploader = ScriptedUploader()
+        val (fx, presenter) = open(uploader)
+        fx.signIn()
+        runCurrent()
+        presenter.dispatch(ThreadIntent.ComposerChanged("draft"))
+        presenter.dispatch(ThreadIntent.AttachAndSend(listOf(picked("a.jpg"))))
+        runCurrent()
+        uploader.answer("a.jpg").complete(StapelResult.Err(TransportFailure.Offline()))
+        runCurrent()
+        assertFalse(presenter.state.value.sendQueued, "a failed upload drops the queued send")
+        presenter.dispatch(ThreadIntent.RetryUpload(presenter.state.value.staged.single().id))
+        runCurrent()
+        uploader.answer("a.jpg").complete(stored("a"))
+        runCurrent()
+        assertEquals(0, fx.calls(Ops.SEND).size, "a retry after the failure does not send by itself")
+        assertEquals("draft", presenter.state.value.composer)
+
+        presenter.dispatch(ThreadIntent.AttachAndSend(listOf(picked("b.jpg"))))
+        runCurrent()
+        presenter.dispatch(ThreadIntent.RemoveUpload(presenter.state.value.staged.last().id))
+        runCurrent()
+        assertFalse(presenter.state.value.sendQueued, "removing a picture drops the queued send")
+        assertEquals(0, fx.calls(Ops.SEND).size, "the remaining stored picture is not sent unasked")
+    }
+
+    @Test
+    fun aReplacedPictureRestartsItsUploadInItsPlaceAndKeepsItsOriginal() = runTest {
+        val uploader = ScriptedUploader()
+        val (fx, presenter) = open(uploader)
+        fx.signIn()
+        runCurrent()
+        val a = picked("a.jpg")
+        presenter.dispatch(ThreadIntent.Attach(listOf(a, picked("b.jpg"))))
+        runCurrent()
+        uploader.answer("a.jpg").complete(stored("a"))
+        uploader.answer("b.jpg").complete(stored("b"))
+        runCurrent()
+        val first = presenter.state.value.staged.first()
+        assertSame(a, first.picked, "the queue keeps what it uploads")
+        assertTrue(presenter.state.value.canSend)
+
+        val edit = ImageEdit(PixelSize(4, 3), crop = EditRect(0f, 0f, 3f, 3f))
+        val edited = PictureToSend(
+            ImageSource("a-edited.jpg", "image/jpeg", 2) { Buffer().apply { write(byteArrayOf(9, 9)) } },
+            LocalPicture("data:image/jpeg;base64,AA==", 3, 3),
+            PictureEdit(a, edit),
+        )
+        presenter.dispatch(ThreadIntent.ReplaceUpload(first.id, edited))
+        runCurrent()
+        val replaced = presenter.state.value.staged
+        assertEquals(listOf(first.id, replaced[1].id), replaced.map { it.id }, "same id, same place")
+        assertEquals(listOf("a-edited.jpg", "b.jpg"), replaced.map { it.fileName })
+        assertIs<StagePhase.Uploading>(replaced.first().phase, "the edited bytes upload from the start")
+        assertFalse(presenter.state.value.canSend, "the send waits for the new upload")
+        assertEquals(listOf("a.jpg", "b.jpg", "a-edited.jpg"), uploader.calls)
+        assertSame(a, assertNotNull(replaced.first().picked).pristine, "the pristine pick travels with the edit")
+        assertEquals(edit, replaced.first().picked?.edited?.edit)
+
+        uploader.answer("a-edited.jpg").complete(stored("e"))
+        runCurrent()
+        presenter.dispatch(ThreadIntent.Send)
+        runCurrent()
+        val sent = fx.calls(Ops.SEND).single().body as SendMessageRequest
+        assertEquals(listOf("image/e", "image/b"), sent.attachments.orEmpty().map { (it as JsonObject).getValue("key").jsonPrimitive.content })
+    }
+
+    @Test
+    fun anEditIsAlwaysOfThePristinePick() {
+        val a = picked("a.jpg")
+        val edit = ImageEdit(PixelSize(4, 3), crop = EditRect(0f, 0f, 3f, 3f))
+        val once = PictureToSend(a.source, a.picture, PictureEdit(a, edit))
+        assertFailsWith<IllegalArgumentException> { PictureEdit(once, edit) }
+        assertSame(a, once.pristine)
+        assertSame(a, a.pristine)
     }
 }

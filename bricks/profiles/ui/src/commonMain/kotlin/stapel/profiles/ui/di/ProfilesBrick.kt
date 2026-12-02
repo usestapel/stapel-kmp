@@ -6,6 +6,8 @@ import org.koin.core.module.Module
 import stapel.app.di.BrickContext
 import stapel.app.di.StapelBrick
 import stapel.i18n.I18nBundle
+import stapel.image.edit.ImageEditRenderer
+import stapel.image.editor.ImageEditorBundle
 import stapel.mvi.compose.PresenterFactory
 import stapel.navigation.compose.NavContribution
 import stapel.profiles.StapelProfiles
@@ -39,7 +41,8 @@ import stapel.result.text.ErrorCatalog
  * @param avatarUpload which uploader the domain binds: by default the app's `MediaUploader` (install
  *   stapel-cdn's with `modules(cdnModule())`); without one, no avatar change is offered.
  * @param picker the app's picture picker — the one wiring point for avatar upload; null = no avatar
- *   change is offered.
+ *   change is offered. With an `ImageEditRenderer` in the graph (stapel-image-codec's
+ *   `imageCodecModule()`) the picked picture is cropped square before it is uploaded.
  * @param screens the screen table (replace single screens by delegation to [DefaultProfilesScreens]).
  */
 public class ProfilesBrick(
@@ -50,8 +53,8 @@ public class ProfilesBrick(
     /** `profiles`, the backend library key. */
     override val key: String = "profiles"
 
-    /** [ProfilesUiBundle] (en, ru). */
-    override val strings: List<I18nBundle> = listOf(ProfilesUiBundle)
+    /** [ProfilesUiBundle] and the picture editor's [ImageEditorBundle] (en, ru). */
+    override val strings: List<I18nBundle> = listOf(ProfilesUiBundle, ImageEditorBundle)
 
     /** The contract's English texts and the Russian catalog ([profilesErrorCatalogs]). */
     override val errorCatalogs: List<ErrorCatalog> = profilesErrorCatalogs()
@@ -64,7 +67,11 @@ public class ProfilesBrick(
         fun profiles(): StapelProfiles = context.koin.get()
         return profilesNavContribution(
             version = StapelBuildInfo.VERSION,
-            settings = { CompositionLocalProvider(LocalProfilesScreens provides screens) { ProfileSettings(remember(context) { profiles() }, picker) } },
+            settings = {
+                CompositionLocalProvider(LocalProfilesScreens provides screens) {
+                    ProfileSettings(remember(context) { profiles() }, picker, remember(context) { context.koin.getOrNull<ImageEditRenderer>() })
+                }
+            },
             language = { CompositionLocalProvider(LocalProfilesScreens provides screens) { ProfileLanguage(remember(context) { profiles() }) } },
             notifications = { CompositionLocalProvider(LocalProfilesScreens provides screens) { ProfileNotifications(remember(context) { profiles() }) } },
             contacts = { CompositionLocalProvider(LocalProfilesScreens provides screens) { ProfileContacts(remember(context) { profiles() }) } },

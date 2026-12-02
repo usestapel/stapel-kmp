@@ -151,8 +151,31 @@ private class StoreOwner : ViewModelStoreOwner {
  * scripted REST transport (every conversation answers [history]) and a socket server that never
  * answers (the threads stay "connecting", which is fine here).
  */
+/** A media service that stores every file at once, as `image/<name>`. */
+private class InstantUploader : stapel.wire.MediaUploader {
+    val files = mutableListOf<String>()
+
+    override suspend fun upload(
+        purpose: stapel.wire.MediaPurpose,
+        file: stapel.wire.FilePart,
+        onProgress: ((sent: Long, total: Long?) -> Unit)?,
+    ): stapel.result.StapelResult<stapel.wire.StoredMedia, stapel.result.StapelError> {
+        files += file.fileName
+        return stapel.result.StapelResult.Ok(stapel.wire.StoredMedia("image/${file.fileName}", "cdn"))
+    }
+}
+
+/** A picker that answers one picture at once. */
+private object OnePick : stapel.ui.StapelImagePicker {
+    override val available: Boolean get() = true
+
+    @Composable
+    override fun rememberLauncher(max: Int, onPicked: (List<stapel.ui.PickedImage>) -> Unit): () -> Unit =
+        { onPicked(listOf(stapel.ui.PickedImage(pickedFile("p.jpg"), "file:///p.jpg", 400, 300))) }
+}
+
 @OptIn(ExperimentalTestApi::class)
-private class ChatHost(private val test: ComposeUiTest) {
+private class ChatHost(private val test: ComposeUiTest, private val pictures: Boolean = false, private val overlayHost: Boolean = false) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     val api = FakeApiTransport()
     private val cache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope, clock = Clock.System))
@@ -164,7 +187,10 @@ private class ChatHost(private val test: ComposeUiTest) {
     )
     var width by mutableStateOf(WidthClass.Phone)
     val players = FakePlayers()
-    private val contribution = chatNavContribution("0") { route -> ChatConversations(chat, route) }
+    val uploader = InstantUploader()
+    val renderer = FakeRenderer()
+    private val uploads = stapel.chat.upload.ChatUploadsFactory { scope -> stapel.chat.upload.MediaUploaderQueue(uploader, scope) }
+    private val contribution = chatNavContribution("0") { route -> ChatConversations(chat, route, if (pictures) uploads else null) }
     lateinit var navigator: StapelNavigator
     private var back: DirectNavigationEventInput? = null
     private val strings = StapelStrings { initialLocale = "en"; register(CoreUiBundle); register(ChatUiBundle) }
@@ -181,6 +207,7 @@ private class ChatHost(private val test: ComposeUiTest) {
         }
         api.on("chat_api_v1_conversations_read_create") { FakeAnswer.Value(stapel.chat.api.model.MarkReadResponse(updated = true, delivered = true)) }
         api.on("chat_api_v1_conversations_activity_create") { FakeAnswer.Failure(stapel.result.TransportFailure.Offline()) }
+        api.on("chat_api_v1_conversations_messages_create") { FakeAnswer.Failure(stapel.result.TransportFailure.Offline()) }
         scope.launch { cache.setAccount(ME) }
     }
 
@@ -194,12 +221,18 @@ private class ChatHost(private val test: ComposeUiTest) {
                 LocalChatClock provides ChatClock(NOW, TimeZone.UTC),
                 LocalStapelImages provides Gray,
                 LocalChatAudio provides ChatAudio(players = players),
+                LocalChatImageEditRenderer provides renderer.takeIf { pictures },
+                stapel.ui.LocalStapelImagePicker provides if (pictures) OnePick else stapel.ui.StapelImagePicker.None,
             ) {
                 StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = layout) {
                     val n = rememberStapelNavigator(listOf(contribution), policy, auth, deepLinks)
                     navigator = n
                     val dispatcher = LocalNavigationEventDispatcherOwner.current!!.navigationEventDispatcher
                     if (back == null) back = DirectNavigationEventInput().also { dispatcher.addInput(it) }
+                    val window: @Composable (@Composable () -> Unit) -> Unit = { inner ->
+                        if (overlayHost) stapel.ui.StapelOverlayHost(Modifier.testTag("window")) { inner() } else Box(Modifier.testTag("window")) { inner() }
+                    }
+                    window {
                     Box(Modifier.size(if (width == WidthClass.Phone) 390.dp else 1000.dp, 760.dp)) {
                         StapelNavHost(
                             navigator = n,
@@ -210,6 +243,7 @@ private class ChatHost(private val test: ComposeUiTest) {
                             windowWidth = 1000.dp,
                             detailPlaceholder = { BasicText("pick a conversation", Modifier.testTag("placeholder")) },
                         )
+                    }
                     }
                 }
             }
@@ -249,6 +283,13 @@ private class ChatHost(private val test: ComposeUiTest) {
         test.waitForIdle()
     }
 
+    /** The click action of [tag], once it exists. */
+    fun tap(tag: String) {
+        test.waitUntil(timeoutMillis = 5_000) { exists(tag) }
+        node(tag).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        test.waitForIdle()
+    }
+
     /** A finger drag from the centre of [tag] by [dx] in ten steps. */
     fun swipe(tag: String, dx: Dp) {
         node(tag).performTouchInput {
@@ -269,8 +310,8 @@ class PanesTest {
         host?.close()
     }
 
-    private fun ComposeUiTest.chat(width: WidthClass, deepLinks: DeepLinkConfig? = null): ChatHost =
-        ChatHost(this).also { host = it; it.width = width; it.start(deepLinks) }
+    private fun ComposeUiTest.chat(width: WidthClass, deepLinks: DeepLinkConfig? = null, pictures: Boolean = false, overlayHost: Boolean = false): ChatHost =
+        ChatHost(this, pictures, overlayHost).also { host = it; it.width = width; it.start(deepLinks) }
 
     @Test
     fun onATabletTheThreadOpensBesideTheListWhichKeepsItsFixedWidth() = runComposeUiTest {
@@ -463,5 +504,60 @@ class PanesTest {
         waitForIdle()
         assertEquals(0.5f, h.progress(ChatTestTags.voiceWave(id)), "the position survived")
         assertEquals(1, h.players.created.size, "one player for the message, kept while it was off screen")
+    }
+
+    @Test
+    fun thePicturePreviewCoversTheWholeWindowAtTabletWidth() = runComposeUiTest {
+        val h = chat(WidthClass.Tablet, pictures = true, overlayHost = true)
+        h.open("c2")
+        h.tap(ChatTestTags.ATTACH)
+        h.node(ChatTestTags.PICTURE_CONFIRM).assertIsDisplayed()
+        val window = h.node("window").getUnclippedBoundsInRoot()
+        val preview = h.node(ChatTestTags.PICTURE_CONFIRM).getUnclippedBoundsInRoot()
+        assertEquals(window, preview, "both panes and the chrome are under the preview")
+        val list = h.node(ChatTestTags.LIST).getUnclippedBoundsInRoot()
+        assertTrue(preview.left <= list.left && preview.top <= list.top, "the list pane is covered too")
+        assertTrue(preview.right >= 1000.dp && preview.bottom >= 760.dp, "the thread pane and the bars are covered: $preview")
+    }
+
+    @Test
+    fun theCaptionTravelsWithAConfirmedPicture() = runComposeUiTest {
+        val h = chat(WidthClass.Phone, pictures = true)
+        h.open("c2")
+        h.node(ChatTestTags.COMPOSER).performTextInput("the receipt")
+        h.tap(ChatTestTags.ATTACH)
+        h.tap(stapel.image.editor.ImageConfirmTags.PRIMARY)
+        val send = "chat_api_v1_conversations_messages_create"
+        waitUntil(timeoutMillis = 5_000) { h.api.calls.any { it.first == send } }
+        val body = h.api.calls.last { it.first == send }.second.body as stapel.chat.api.model.SendMessageRequest
+        assertEquals("the receipt", body.body, "the composer's text is the caption")
+        assertEquals(1, body.attachments?.size)
+        assertEquals(listOf("p.jpg"), h.uploader.files, "the unedited pick is uploaded as it was picked")
+    }
+
+    @Test
+    fun platformBackClosesThePreviewFirstAndTheGesturesWorkAgainAfter() = runComposeUiTest {
+        val h = chat(WidthClass.Phone, pictures = true, overlayHost = true)
+        h.open("c2")
+        h.tap(ChatTestTags.ATTACH)
+        h.tap(stapel.image.editor.ImageConfirmTags.CROP)
+        h.tap("stapel.image_editor.rotate.right")
+        h.systemBack()
+        assertTrue(h.exists(ChatTestTags.PICTURE_CONFIRM), "back with an unsaved edit asks before discarding: the editor stays")
+        assertEquals(listOf<Any>(ChatRoute(), ChatRoute("c2")), h.routes())
+        h.tap(stapel.image.editor.ImageEditorTags.DONE)
+        h.swipe(ChatTestTags.PICTURE_CONFIRM, 140.dp)
+        assertTrue(h.exists(ChatTestTags.PICTURE_CONFIRM), "the host's swipe back is off under the preview")
+        assertEquals(listOf<Any>(ChatRoute(), ChatRoute("c2")), h.routes())
+        h.systemBack()
+        assertTrue(!h.exists(ChatTestTags.PICTURE_CONFIRM), "platform back closes the preview")
+        assertEquals(listOf<Any>(ChatRoute(), ChatRoute("c2")), h.routes(), "and only the preview")
+        assertTrue(h.uploader.files.isEmpty(), "nothing was staged")
+
+        val bubble = ChatTestTags.bubble("c2-m${LONG - 2}")
+        h.swipe(bubble, (-80).dp)
+        waitUntil(timeoutMillis = 3_000) { h.exists(ChatTestTags.REPLY_STRIP) }
+        h.swipe(bubble, 140.dp)
+        assertEquals(listOf<Any>(ChatRoute()), h.routes(), "with the preview closed the swipe goes back again")
     }
 }

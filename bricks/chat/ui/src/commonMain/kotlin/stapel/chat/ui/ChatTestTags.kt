@@ -65,6 +65,9 @@ public object ChatTestTags {
     /** The full-screen viewer of the thread's pictures. */
     public const val VIEWER: String = "chat.viewer"
 
+    /** The picture preview before sending (crop, draw, send) or of a staged picture. */
+    public const val PICTURE_CONFIRM: String = "chat.picture_confirm"
+
     /** The composer's row: the pill (or what covers it while recording) and the voice button. */
     public const val COMPOSER_ROW: String = "chat.composer.row"
 
@@ -103,6 +106,9 @@ public object ChatTestTags {
 
     /** A failed staged picture's retry. */
     public fun stagedRetry(id: Long): String = "chat.composer.staged.$id.retry"
+
+    /** A staged picture's picture (tappable when it can be re-edited). */
+    public fun stagedOpen(id: Long): String = "chat.composer.staged.$id.open"
 
     /** A staged picture's remove button. */
     public fun stagedRemove(id: Long): String = "chat.composer.staged.$id.remove"

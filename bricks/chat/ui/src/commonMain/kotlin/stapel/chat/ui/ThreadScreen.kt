@@ -68,6 +68,7 @@ import stapel.ui.StapelBadge
 import stapel.ui.StapelBanner
 import stapel.ui.StapelIconIds
 import stapel.ui.LocalStapelImagePicker
+import stapel.ui.PickedImage
 import stapel.ui.StapelMediaViewer
 import stapel.ui.StapelPage
 import stapel.ui.StapelProgress
@@ -108,6 +109,16 @@ private const val QUOTE_JUMP_MAX_PAGES = 30
  * [ThreadIntent.Viewed]; asks [ThreadIntent.LoadOlder] near the top; a tapped quote scrolls to its
  * message (paging older history up to 30 pages) and flashes it.
  *
+ * Pictures: with the app's picker ([LocalStapelImagePicker]) and an upload queue the attach button
+ * opens the picker. With an [ImageEditRenderer][stapel.image.edit.ImageEditRenderer]
+ * ([LocalChatImageEditRenderer]) one picked picture opens the preview ([pictureConfirm]: the picture
+ * large, crop, draw, cancel, send) over the whole window, and confirming stages it and sends the
+ * composer with its text ([ThreadIntent.AttachAndSend]); several are staged as thumbnails, and tapping one
+ * opens the same preview on its pristine pick with its stored edit (a changed edit is
+ * [ThreadIntent.ReplaceUpload], an unchanged one changes nothing). Without a renderer every pick is staged
+ * ([ThreadIntent.Attach]) and thumbnails are not tappable. The host's swipe back is off while the preview
+ * is open; platform back closes the editor (asking first when there are changes), then the preview.
+ *
  * Voice messages ([LocalChatAudio]): with a recorder that is [stapel.audio.AudioRecorder.available] and
  * [ThreadViewState.canRecord], the voice button takes the send button's place while the composer is
  * empty ([ChatVoiceState] says how it behaves); a finished recording is sent as
@@ -123,6 +134,7 @@ public fun ThreadScreen(
     snackbars: StapelSnackbarHostState? = null,
     listState: LazyListState = rememberLazyListState(),
     voice: ChatVoiceState = rememberChatVoiceState(),
+    pictureConfirm: ChatPictureConfirmState = rememberChatPictureConfirmState(),
 ) {
     val clock = LocalChatClock.current
     val thread = state.thread
@@ -134,8 +146,11 @@ public fun ThreadScreen(
     val title = conversationTitle(conversation, state.viewer)
     val navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it) }
     val avatar = conversationAvatar(conversation, state.viewer, AvatarSize.Medium, ChatTestTags.HEADER_AVATAR)
-    val viewerOpen = viewing != null
+    val renderer = LocalChatImageEditRenderer.current
+    val confirmOpen = renderer != null && pictureConfirm.isOpen
+    val viewerOpen = viewing != null || confirmOpen
     val reportViewer = LocalChatViewerShown.current
+    val screenScope = rememberCoroutineScope()
     DisposableEffect(viewerOpen, reportViewer) {
         reportViewer(viewerOpen)
         onDispose { if (viewerOpen) reportViewer(false) }
@@ -161,7 +176,9 @@ public fun ThreadScreen(
                     !thread.shown -> Box(Modifier.fillMaxSize().background(palette.background), contentAlignment = Alignment.Center) {
                         StapelProgress(label = stapelString(ChatStrings.ThreadLoading))
                     }
-                    else -> CompositionLocalProvider(LocalOpenPicture provides { id -> viewing = id }) { ThreadBody(state, onIntent, listState, voice) }
+                    else -> CompositionLocalProvider(LocalOpenPicture provides { id -> viewing = id }) {
+                        ThreadBody(state, onIntent, listState, voice, pictureConfirm.takeIf { renderer != null })
+                    }
                 }
             }
         }
@@ -177,6 +194,7 @@ public fun ThreadScreen(
                 testTag = ChatTestTags.VIEWER,
             )
         }
+        if (renderer != null) PictureConfirm(pictureConfirm, renderer, screenScope, onIntent)
     }
 }
 
@@ -187,7 +205,7 @@ private fun viewerPosition(): (Int, Int) -> String {
 }
 
 @Composable
-private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit, listState: LazyListState, voice: ChatVoiceState) {
+private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit, listState: LazyListState, voice: ChatVoiceState, confirm: ChatPictureConfirmState?) {
     val audio = LocalChatAudio.current
     val playback = rememberVoicePlayback(audio.players)
     val latestIntent by rememberUpdatedState(onIntent)
@@ -202,11 +220,17 @@ private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit,
     } else {
         null
     }
-    CompositionLocalProvider(LocalVoicePlayback provides playback) { ThreadContent(state, onIntent, listState, composerVoice) }
+    CompositionLocalProvider(LocalVoicePlayback provides playback) { ThreadContent(state, onIntent, listState, composerVoice, confirm) }
 }
 
 @Composable
-private fun ThreadContent(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit, listState: LazyListState, composerVoice: ComposerVoice?) {
+private fun ThreadContent(
+    state: ThreadViewState,
+    onIntent: (ThreadIntent) -> Unit,
+    listState: LazyListState,
+    composerVoice: ComposerVoice?,
+    confirm: ChatPictureConfirmState?,
+) {
     val skin = chatSkin()
     val palette = skin.palette()
     val clock = LocalChatClock.current
@@ -308,7 +332,15 @@ private fun ThreadContent(state: ThreadViewState, onIntent: (ThreadIntent) -> Un
         else -> null
     }
     val picker = LocalStapelImagePicker.current
-    val attach = picker.rememberLauncher(MAX_PICK) { picked -> if (picked.isNotEmpty()) onIntent(ThreadIntent.Attach(picked.map { it.toPictureToSend() })) }
+    // One picture opens the preview (when the app can edit pictures); several are staged as they are.
+    val picked: (List<PickedImage>) -> Unit = { pictures ->
+        when {
+            pictures.isEmpty() -> Unit
+            pictures.size == 1 && confirm != null -> confirm.openPicked(pictures.single().toPictureToSend())
+            else -> onIntent(ThreadIntent.Attach(pictures.map { it.toPictureToSend() }))
+        }
+    }
+    val attach = picker.rememberLauncher(MAX_PICK, picked)
     val canPick = picker.available && state.canAttach
     // The composer is measured first and the list is laid out under it in the same pass: its bottom
     // padding is a function of this frame's composer, never of a height remembered from an earlier one.
@@ -326,7 +358,8 @@ private fun ThreadContent(state: ThreadViewState, onIntent: (ThreadIntent) -> Un
                     onAttach = if (canPick) attach else null,
                     onRetry = { onIntent(ThreadIntent.RetryUpload(it)) },
                     onRemove = { onIntent(ThreadIntent.RemoveUpload(it)) },
-                    onPaste = if (canPick) ({ scope.launch { picker.fromClipboard().takeIf { it.isNotEmpty() }?.let { onIntent(ThreadIntent.Attach(it.map { p -> p.toPictureToSend() })) } } }) else null,
+                    onPaste = if (canPick) ({ scope.launch { picked(picker.fromClipboard()) } }) else null,
+                    onOpen = confirm?.takeIf { state.canAttach }?.let { c -> { staged -> c.openStaged(staged) } },
                 ),
                 canSend = state.canSend,
                 voice = composerVoice,

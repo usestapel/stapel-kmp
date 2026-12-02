@@ -17,6 +17,9 @@ kotlin {
             api(projects.stapelUi)
             api(projects.stapelNavigationCompose)
             api(projects.stapelMviCompose)
+            // The picture preview before sending and the editor on a staged picture (optional at run time:
+            // shown only when the app binds an ImageEditRenderer).
+            api(projects.stapelImageEditor)
             implementation(libs.kotlinx.datetime)
         }
         getByName("skikoTest").dependencies {

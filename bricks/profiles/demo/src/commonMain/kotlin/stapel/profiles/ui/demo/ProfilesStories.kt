@@ -1,7 +1,27 @@
 package stapel.profiles.ui.demo
 
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import kotlinx.io.Buffer
+import stapel.image.DownscalePolicy
+import stapel.image.ImageSource
+import stapel.image.KeepReason
+import stapel.image.PixelSize
+import stapel.image.PreparedImage
+import stapel.image.edit.ImageEdit
+import stapel.image.edit.ImageEditRenderer
+import stapel.image.edit.WorkingCopy
+import stapel.image.editor.EditablePicture
+import stapel.image.editor.ImageEditorBundle
+import stapel.profiles.ui.AvatarCropOverlay
 import stapel.navigation.DestinationId
 import stapel.navigation.NavIcons
 import stapel.profiles.error.ProfilesError
@@ -58,6 +78,13 @@ private val ready = ProfileSettingsState(profile = me, loading = false, canUploa
 private val profilesStories: List<Story> = listOf(
     profiles("settings.ready", "Settings", "Settings", "Settings", ru) {
         ProfileSettingsScreen(ready, sections, { event(it.toString()) }, { event("open $it") }, { event("pick avatar") })
+    },
+    profiles("settings.avatar_crop", "Settings, a new avatar being cropped", "Settings", "Settings", ru) {
+        val picture = remember { EditablePicture(ImageSource("me.jpg", "image/jpeg", 0) { Buffer() }, portrait(), PixelSize(1200, 1600)) }
+        Box {
+            ProfileSettingsScreen(ready, sections, { event(it.toString()) }, { event("open $it") }, { event("pick avatar") })
+            AvatarCropOverlay(picture, StoryRenderer, { event("upload ${it.fileName}") }, { event("cancel") })
+        }
     },
     profiles("settings.loading", "Settings, loading", "Settings", "Settings") {
         ProfileSettingsScreen(ProfileSettingsState(), sections, { event(it.toString()) }, { event("open $it") }, null)
@@ -126,9 +153,28 @@ private val profilesStories: List<Story> = listOf(
     },
 )
 
+/** Stories decode nothing and export nothing: the picture is drawn in code and handed over decoded. */
+private object StoryRenderer : ImageEditRenderer {
+    override suspend fun workingCopy(source: ImageSource, maxLongEdge: Int): WorkingCopy? = null
+
+    override suspend fun render(source: ImageSource, edit: ImageEdit, policy: DownscalePolicy): PreparedImage = PreparedImage.kept(source, KeepReason.Unedited)
+}
+
+/** A portrait photo of a person against a wall, drawn in code (deterministic pixels, no decoding). */
+private fun portrait(): ImageBitmap {
+    val bitmap = ImageBitmap(300, 400)
+    val canvas = Canvas(bitmap)
+    canvas.drawRect(Rect(0f, 0f, 300f, 400f), Paint().apply { color = Color(0xFF90A4AE) })
+    canvas.drawRect(Rect(0f, 300f, 300f, 400f), Paint().apply { color = Color(0xFF607D8B) })
+    canvas.drawCircle(Offset(150f, 280f), 110f, Paint().apply { color = Color(0xFF3949AB) })
+    canvas.drawCircle(Offset(150f, 150f), 62f, Paint().apply { color = Color(0xFFFFCC80) })
+    canvas.drawRect(Rect(88f, 82f, 212f, 118f), Paint().apply { color = Color(0xFF5D4037) })
+    return bitmap
+}
+
 /** What every profiles story needs around it: the profiles strings and error texts, en and ru. */
 val profilesStoryEnvironment: StoryEnvironment = StoryEnvironment(
-    bundles = listOf(ProfilesUiBundle),
+    bundles = listOf(ProfilesUiBundle, ImageEditorBundle),
     locales = listOf("en", "ru"),
     provide = { content -> CompositionLocalProvider(LocalStapelErrorText provides ErrorTextResolver(profilesErrorCatalogs())) { content() } },
 )

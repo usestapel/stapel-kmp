@@ -17,6 +17,9 @@ public object ProfilesUiStrings {
     /** "Your avatar" — the avatar's accessible name on the settings screen. */
     public val AvatarLabel: StringKey = StringKey("profiles.ui.avatar.label")
 
+    /** "Set as avatar" — the primary action of the avatar crop. */
+    public val AvatarSave: StringKey = StringKey("profiles.ui.avatar.save")
+
     /** "Use the device language". */
     public val LanguageDevice: StringKey = StringKey("profiles.ui.language.device")
 
@@ -39,6 +42,7 @@ public object ProfilesUiStrings {
 private val MOBILE_EN: Map<String, String> = mapOf(
     "profiles.ui.settings.sections" to "More",
     "profiles.ui.avatar.label" to "Your avatar",
+    "profiles.ui.avatar.save" to "Set as avatar",
     "profiles.ui.language.device" to "Use the device language",
     "profiles.ui.language.auto_translate" to "Translate content in other languages",
     "profiles.ui.cancel" to "Cancel",
@@ -51,6 +55,7 @@ private val MOBILE_EN: Map<String, String> = mapOf(
 private val MOBILE_RU: Map<String, String> = mapOf(
     "profiles.ui.settings.sections" to "Ещё",
     "profiles.ui.avatar.label" to "Ваш аватар",
+    "profiles.ui.avatar.save" to "Сделать аватаром",
     "profiles.ui.language.device" to "Как на устройстве",
     "profiles.ui.language.auto_translate" to "Переводить содержимое на других языках",
     "profiles.ui.cancel" to "Отмена",

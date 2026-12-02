@@ -38,6 +38,34 @@ class ChatStoriesTest {
     }
 
     @Test
+    fun thePictureStoriesShowThePreviewAndTheEditorOnTheirFirstFrame() = runComposeUiTest {
+        // Effect-free first frames: the pictures are handed over decoded, nothing waits on a load.
+        var current by mutableStateOf<stapel.showcase.Story?>(null)
+        setContent {
+            val strings = remember { StapelStrings { initialLocale = "en"; register(CoreUiBundle); storyCatalog.environment.bundles.forEach { register(it) } } }
+            val layout = stapelLayout(StapelDefaultTokens, 390.dp, input = StapelInput.Touch, platformTouchFloor = 44.dp)
+            StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = layout) {
+                current?.let { story -> storyCatalog.environment.provide { StoryCanvas(story) } }
+            }
+        }
+        mainClock.autoAdvance = false
+        val shows = listOf(
+            "thread.picture_confirm" to stapel.image.editor.ImageConfirmTags.PRIMARY,
+            "thread.picture_reedit" to stapel.image.editor.ImageEditorTags.DONE,
+        )
+        for ((id, tag) in shows) {
+            current = null
+            mainClock.advanceTimeByFrame()
+            current = storyCatalog.stories.single { it.id == id }
+            mainClock.advanceTimeByFrame()
+            assertTrue(
+                onAllNodes(androidx.compose.ui.test.hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+                "$id shows $tag on its first frame",
+            )
+        }
+    }
+
+    @Test
     fun everyStoryRendersWithBothSkinsInBothLocalesWithNoUnresolvedKey() = runComposeUiTest {
         val stories = storyCatalog.stories
         var index by mutableStateOf(0)
@@ -60,7 +88,9 @@ class ChatStoriesTest {
             index = i
             waitForIdle()
             onNodeWithTag("story").assertExists("story ${stories[i].id} (material=$m, $l)")
-            assertTrue(onAllNodes(hasText("chat.", substring = true)).fetchSemanticsNodes().isEmpty(), "unresolved key in ${stories[i].id} ($l)")
+            for (prefix in listOf("chat.", "stapel.image_editor.", "stapel.ui.")) {
+                assertTrue(onAllNodes(hasText(prefix, substring = true)).fetchSemanticsNodes().isEmpty(), "unresolved $prefix key in ${stories[i].id} ($l)")
+            }
         }
     }
 }

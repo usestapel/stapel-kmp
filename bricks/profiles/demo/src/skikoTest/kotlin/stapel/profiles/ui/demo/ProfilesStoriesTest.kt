@@ -60,7 +60,9 @@ class ProfilesStoriesTest {
             index = i
             waitForIdle()
             onNodeWithTag("story").assertExists("story ${stories[i].id} (material=$m, $l)")
-            assertTrue(onAllNodes(hasText("profiles.", substring = true)).fetchSemanticsNodes().isEmpty(), "unresolved key in ${stories[i].id} ($l)")
+            for (prefix in listOf("profiles.", "stapel.image_editor.", "stapel.ui.")) {
+                assertTrue(onAllNodes(hasText(prefix, substring = true)).fetchSemanticsNodes().isEmpty(), "unresolved $prefix key in ${stories[i].id} ($l)")
+            }
         }
     }
 }

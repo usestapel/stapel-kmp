@@ -1,3 +1,7 @@
+public final class stapel/profiles/ui/AvatarCropKt {
+	public static final fun AvatarCropOverlay (Lstapel/image/editor/EditablePicture;Lstapel/image/edit/ImageEditRenderer;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+}
+
 public abstract interface class stapel/profiles/ui/AvatarPicker {
 	public abstract fun pick (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -63,7 +67,7 @@ public final class stapel/profiles/ui/ProfilesBindingsKt {
 	public static final fun ProfileContacts (Lstapel/profiles/StapelProfiles;Landroidx/compose/runtime/Composer;I)V
 	public static final fun ProfileLanguage (Lstapel/profiles/StapelProfiles;Landroidx/compose/runtime/Composer;I)V
 	public static final fun ProfileNotifications (Lstapel/profiles/StapelProfiles;Landroidx/compose/runtime/Composer;I)V
-	public static final fun ProfileSettings (Lstapel/navigation/compose/ScreenScope;Lstapel/profiles/StapelProfiles;Lstapel/profiles/ui/AvatarPicker;Landroidx/compose/runtime/Composer;I)V
+	public static final fun ProfileSettings (Lstapel/navigation/compose/ScreenScope;Lstapel/profiles/StapelProfiles;Lstapel/profiles/ui/AvatarPicker;Lstapel/image/edit/ImageEditRenderer;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ProvideProfilesPresenters (Lstapel/profiles/StapelProfiles;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun PublicProfile (Lstapel/navigation/compose/ScreenScope;Lstapel/profiles/StapelProfiles;Lstapel/profiles/ui/PublicProfileRoute;Landroidx/compose/runtime/Composer;I)V
 	public static final fun settingsSections (Lstapel/navigation/ResolvedDestination;)Ljava/util/List;
@@ -260,6 +264,7 @@ public final class stapel/profiles/ui/ProfilesTestTags {
 	public static final field AUTO_TRANSLATE Ljava/lang/String;
 	public static final field AVATAR Ljava/lang/String;
 	public static final field AVATAR_CHANGE Ljava/lang/String;
+	public static final field AVATAR_CROP Ljava/lang/String;
 	public static final field CONNECTIONS Ljava/lang/String;
 	public static final field CONTACTS Ljava/lang/String;
 	public static final field CONTACT_ADD Ljava/lang/String;
@@ -287,6 +292,7 @@ public final class stapel/profiles/ui/ProfilesUiStrings {
 	public static final field INSTANCE Lstapel/profiles/ui/ProfilesUiStrings;
 	public final fun getAutoTranslate-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAvatarLabel-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAvatarSave-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getCancel-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getLanguageDevice-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPublicFollowers-J4f0JxU ()Ljava/lang/String;

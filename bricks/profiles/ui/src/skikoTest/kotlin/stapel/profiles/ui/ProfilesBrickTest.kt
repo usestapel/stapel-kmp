@@ -59,6 +59,8 @@ class ProfilesBrickTest {
                 app.contributions.single().manifest.destinations.map { it.id.value },
             )
             assertTrue(app.strings.t(ProfilesStrings.NavSettings) != ProfilesStrings.NavSettings.key, "the profiles bundle is registered")
+            val crop = stapel.image.editor.ImageEditorStrings.Crop
+            assertTrue(app.strings.t(crop) != crop.key, "the picture editor's bundle is registered")
             assertTrue(app.contributions.single().manifest.destinations.single { it.id == ProfilesNavIds.Public }.pageSlots.contains(ProfilesNavIds.PageActions))
         }
         app(ProfilesBrick(avatarUpload = AvatarUpload.Off)).use { app ->

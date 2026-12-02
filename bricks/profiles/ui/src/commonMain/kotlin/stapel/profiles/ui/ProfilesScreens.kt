@@ -131,6 +131,9 @@ public object ProfilesTestTags {
     /** "Change avatar". */
     public const val AVATAR_CHANGE: String = "profiles.settings.avatar.change"
 
+    /** The avatar crop over the window. */
+    public const val AVATAR_CROP: String = "profiles.settings.avatar.crop"
+
     /** The display name field. */
     public const val DISPLAY_NAME: String = "profiles.settings.display_name"
 

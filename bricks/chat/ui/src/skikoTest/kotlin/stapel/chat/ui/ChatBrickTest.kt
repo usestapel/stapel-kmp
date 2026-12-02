@@ -38,6 +38,8 @@ class ChatBrickTest {
             assertEquals(listOf(CHAT_UI_ARTIFACT), app.contributions.map { it.manifest.artifact })
             assertEquals(listOf("chat.conversations"), app.contributions.single().manifest.destinations.map { it.id.value })
             assertTrue(app.strings.t(ChatStrings.NavConversations) != ChatStrings.NavConversations.key, "the chat bundle is registered")
+            val crop = stapel.image.editor.ImageEditorStrings.Crop
+            assertTrue(app.strings.t(crop) != crop.key, "the picture editor's bundle is registered")
         }
     }
 

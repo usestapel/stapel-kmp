@@ -30,7 +30,7 @@
   `composerIdle` (in the send button's place while empty; when filled it replaces the built-in voice
   button), `attachment` (every attachment that is not `image`/`gif`/`audio`: video, documents), `onOpenImage` (a full-screen viewer), `systemText`
   (words for system markers). Nothing is drawn for an empty slot; an attachment nobody renders is the
-  neutral "Attachment" line. Video and the image editor are not here.
+  neutral "Attachment" line. Video is not here (the picture editor is, below).
 - **Pictures:** the attach button (paper clip, `ChatTestTags.ATTACH`) is drawn only when
   `LocalStapelImagePicker` is available and the presenter can attach (an upload queue is wired, no edit
   in progress) and `composerLeading` is empty (the app's slot wins); never a dead button. Picked
@@ -47,6 +47,27 @@
   local ones) at that picture — a window overlay: under the app shell it covers the whole window (both
   panes, the bars, the rail), hosted bare it covers the thread screen; `onOpenImage` replaces it for
   committed pictures.
+- **Preview and editing before a picture goes** (`stapel-image-editor`, optional at run time): only when
+  `LocalChatImageEditRenderer` holds an `ImageEditRenderer` (`ChatBrick` provides the graph's, bound by
+  stapel-image-codec's `imageCodecModule()`; `getOrNull`, the same optional-seam shape as the recorder and
+  the uploader). Without one nothing changes: every pick is `ThreadIntent.Attach`, thumbnails are not
+  buttons, no preview exists. With one: a pick of exactly one picture (the attach button or a paste) opens
+  the preview (`ImageConfirmOverlay`: the picture large, back, crop, draw, cancel, "Send"); confirming is
+  `ThreadIntent.AttachAndSend` — the picture (the pristine pick for an empty edit, else the export with
+  `PictureEdit(pristine, edit)` and a 512-px inline `data:` preview of the export for the thumbnail and the
+  pending bubble) is staged and the composer is sent with its text once every staged picture is stored
+  (reference behaviour: a confirmed picture is sent). Several pictures are staged as before. A staged
+  thumbnail the queue keeps (`StagedPicture.picked`) is a button ("Edit photo") opening the same preview
+  ("Done") on the pristine pick with its stored edit, never on the flattened export; a changed edit is
+  `ThreadIntent.ReplaceUpload` (the upload restarts in place), an unchanged confirm (same edit, or still
+  empty) sends nothing. Cancel or back stages nothing. The preview is a `StapelOverlay` (whole window under
+  the shell's host, the thread screen bare) with no back of its own: platform back reaches the editor
+  (discard confirmation when changed) and the preview's own handler; the screen reports it like the viewer,
+  so the host's swipe back is off while it is open. Hoisted as `ChatPictureConfirmState`
+  (`ThreadScreen(pictureConfirm = …)`; `openPicked` / `openStaged` take an already decoded
+  `EditablePicture`, which is how stories keep the first frame effect-free). A file the device cannot
+  decode skips the preview (a fresh pick is sent as it is). The caption is the composer's text: the preview
+  has no caption field of its own.
 - **Voice messages** (`ChatAudio`, `LocalChatAudio`; `ChatBrick` binds the graph's `AudioRecorder` /
   `AudioPlayers` from stapel-audio-platform's `audioModule()`, `maxVoiceDuration`, `onOpenSettings`).
   The voice button (`ChatTestTags.MIC`, 42.5 dp, outside the pill at the end) shows while the composer
@@ -125,10 +146,20 @@
 - **Descriptor:** `stapel.chat.ui.di.ChatBrick(people, slots, realtime, pageSize, screens)`:
   `realtimeModule` (unless `realtime = null`) and `chatModule`, the destination, strings, error texts
   and presenter factory; no session of its own. `nav-manifest.json` is exported from it.
-- **Strings:** `ChatUiBundle` (en, ru): the web pair's keys and sentences (`ChatStrings`) plus mobile-only
+- **Strings:** `ChatBrick` registers `ChatUiBundle` and the editor's `ImageEditorBundle` (an app wiring the
+  screens by hand registers both). `ChatUiBundle` (en, ru): the web pair's keys and sentences (`ChatStrings`) plus mobile-only
   keys under `chat.ui.*` (`ChatUiStrings`). The web's "never connected" sentence promises polling and is
   not used. Error texts: the contract's English only (a Russian catalog is not shipped yet).
 - **Clipboard:** "Copy" writes through `LocalClipboardManager` (deprecated, the only common text path).
+- **Tested (pictures):** `PictureEditTest` with a fake renderer — no renderer: a pick is staged at once and
+  a thumbnail is not a button; one pick opens the preview and "Send" stages the untouched pick; an edited
+  pick goes as the export carrying its original and edit; cancel stages nothing; several picks are staged
+  without the preview; a thumbnail re-opens the pristine pick with its stored edit, an unchanged confirm
+  replaces nothing and a further turn replaces it with the edit applied to the pristine pick. `PanesTest` —
+  the preview covers the whole window (both panes) at tablet width under an overlay host; the caption
+  travels with the confirmed picture over the real presenter; back with an unsaved edit keeps the editor,
+  swipe back is off under the preview, platform back closes only the preview, and reply swipe and swipe back
+  work again after.
 - **Tested:** the voice rules above (`VoiceTest` with fake recorder and players: no recorder or no
   `canRecord` → no button; press-release sends; a slide cancels and stays cancelled; a short slide still
   sends; right to left mirrors the cancel; lock then the button sends; lock then Cancel discards; too

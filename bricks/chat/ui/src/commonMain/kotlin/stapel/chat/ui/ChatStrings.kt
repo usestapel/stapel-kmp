@@ -202,6 +202,9 @@ public object ChatUiStrings {
     /** "Upload again" — a failed staged picture's retry. */
     public val AttachRetry: StringKey = StringKey("chat.ui.attach.retry")
 
+    /** "Edit photo" — a staged picture's click action (opens the preview with crop and drawing). */
+    public val AttachEdit: StringKey = StringKey("chat.ui.attach.edit")
+
     /** "Preparing photo…" — a staged picture before its bytes go. */
     public val AttachPreparing: StringKey = StringKey("chat.ui.attach.preparing")
 
@@ -375,6 +378,7 @@ private val MOBILE_EN: Map<String, String> = mapOf(
     "chat.ui.attach" to "Attach photos",
     "chat.ui.attach.remove" to "Remove photo",
     "chat.ui.attach.retry" to "Upload again",
+    "chat.ui.attach.edit" to "Edit photo",
     "chat.ui.attach.preparing" to "Preparing photo…",
     "chat.ui.attach.uploading" to "Uploading, {percent}%",
     "chat.ui.attach.ready" to "Ready to send",
@@ -434,6 +438,7 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.attach" to "Прикрепить фото",
     "chat.ui.attach.remove" to "Убрать фото",
     "chat.ui.attach.retry" to "Загрузить снова",
+    "chat.ui.attach.edit" to "Редактировать фото",
     "chat.ui.attach.preparing" to "Готовим фото…",
     "chat.ui.attach.uploading" to "Загрузка, {percent}%",
     "chat.ui.attach.ready" to "Готово к отправке",

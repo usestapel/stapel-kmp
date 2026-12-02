@@ -36,6 +36,7 @@ import stapel.chat.upload.LocalPicture
 import stapel.chat.upload.PictureToSend
 import stapel.chat.upload.StagePhase
 import stapel.chat.upload.StagedPicture
+import stapel.image.PreviewKind
 import stapel.image.StapelImage
 import stapel.ui.PickedImage
 import stapel.ui.skin.ProgressKind
@@ -51,9 +52,18 @@ internal const val MAX_PICK: Int = 10
 /** A picked picture as the chat's upload queue takes it. */
 internal fun PickedImage.toPictureToSend(): PictureToSend = PictureToSend(source, LocalPicture(preview, width, height))
 
-/** A picture this device holds (staged, or sent and not yet confirmed) as an image descriptor for the image seam. */
-internal fun LocalPicture.toStapelImage(): StapelImage =
-    StapelImage(source = "local", url = preview.orEmpty(), width = width, height = height, aspect = aspect, kind = "image")
+/**
+ * A picture this device holds (staged, or sent and not yet confirmed) as an image descriptor for the image
+ * seam. An inline `data:image/…` preview (an edited picture) is also the placeholder, drawn sharp on the
+ * first frame without waiting for the loader.
+ */
+internal fun LocalPicture.toStapelImage(): StapelImage {
+    val inline = preview?.takeIf { it.startsWith("data:image/") }
+    return StapelImage(
+        source = "local", url = preview.orEmpty(), width = width, height = height, aspect = aspect, kind = "image",
+        previewB64 = inline, previewKind = inline?.let { PreviewKind.Poster },
+    )
+}
 
 /** The `key` of a send attachment (`{key, type}`; a bare string is the contract's older form). */
 internal fun attachmentKey(element: JsonElement): String? = when (element) {
@@ -119,14 +129,26 @@ internal fun AttachButton(onClick: () -> Unit) {
     ) { ChatGlyph(ChatIconIds.Attach, colors.textMuted, size = 22.dp) }
 }
 
-/** The staged pictures above the composer: thumbnails with their phase, retry when failed, remove always. */
+/**
+ * The staged pictures above the composer: thumbnails with their phase, retry when failed, remove always;
+ * with [onOpen] a thumbnail the queue keeps ([StagedPicture.picked]) opens the preview to crop or draw.
+ */
 @Composable
-internal fun StagedStrip(staged: List<StagedPicture>, onRetry: (Long) -> Unit, onRemove: (Long) -> Unit, modifier: Modifier = Modifier) {
+internal fun StagedStrip(
+    staged: List<StagedPicture>,
+    onRetry: (Long) -> Unit,
+    onRemove: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    onOpen: ((StagedPicture) -> Unit)? = null,
+) {
     Row(
         modifier.horizontalScroll(rememberScrollState()).testTag(ChatTestTags.STAGED),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        staged.forEach { StagedThumb(it, { onRetry(it.id) }, { onRemove(it.id) }) }
+        staged.forEach { picture ->
+            val open = onOpen?.takeIf { picture.picked != null }?.let { { it(picture) } }
+            StagedThumb(picture, { onRetry(picture.id) }, { onRemove(picture.id) }, open)
+        }
     }
 }
 
@@ -134,7 +156,7 @@ internal fun StagedStrip(staged: List<StagedPicture>, onRetry: (Long) -> Unit, o
 internal val StagedSize: Dp = 64.dp
 
 @Composable
-private fun StagedThumb(picture: StagedPicture, onRetry: () -> Unit, onRemove: () -> Unit) {
+private fun StagedThumb(picture: StagedPicture, onRetry: () -> Unit, onRemove: () -> Unit, onOpen: (() -> Unit)?) {
     val palette = chatSkin().palette()
     val colors = StapelTheme.colors
     val shape = RoundedCornerShape(12.dp)
@@ -154,9 +176,11 @@ private fun StagedThumb(picture: StagedPicture, onRetry: () -> Unit, onRemove: (
             }
             .testTag(ChatTestTags.staged(picture.id)),
     ) {
+        val edit = stapelString(ChatUiStrings.AttachEdit)
         Box(
             Modifier.fillMaxSize().clip(shape).background(colors.surfaceSunken)
-                .then(if (failed) Modifier.border(2.dp, palette.failed, shape) else Modifier),
+                .then(if (failed) Modifier.border(2.dp, palette.failed, shape) else Modifier)
+                .then(if (onOpen != null) Modifier.clickable(role = Role.Button, onClickLabel = edit, onClick = onOpen).testTag(ChatTestTags.stagedOpen(picture.id)) else Modifier),
         ) {
             if (picture.picture.preview != null) {
                 StapelAsyncImage(picture.picture.toStapelImage(), null, Modifier.fillMaxSize(), aspectRatio = 1f)

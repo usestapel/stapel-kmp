@@ -125,6 +125,18 @@ stored key, so the pending bubble shows it until the committed row brings the se
 (`UploadsTest`: no queue → nothing attaches, the send waits for every upload and keeps the order, a
 failed upload keeps the draft, a refusal is not retried, a removed picture leaves the send).
 
+`AttachAndSend` stages pictures and queues a send (`ThreadViewState.sendQueued`): it goes as soon as every
+staged picture is stored, with the composer's text and reply target as they are then (the picture preview's
+"Send"). A failed upload, a removed picture, starting an edit or a manual send drops the queued send; the
+draft stays. `ReplaceUpload` puts an edited picture in place of a staged one (`ChatUploads.replace`:
+`MediaUploaderQueue` keeps the id and the place, restarts the upload and drops the replaced upload's late
+progress; the interface default removes and re-adds at the end). An edited picture carries its pristine pick
+and the edit (`PictureToSend.edited` = `PictureEdit(original, edit)`, `pristine`), and the queue exposes what it
+uploads (`StagedPicture.picked`), so the UI re-opens the editor on the original, never on the flattened export
+(`UploadsTest`: the queued send carries the caption and reply once stored; a failure or a removal drops it
+and nothing is sent unasked; a replacement keeps id and place, uploads the new bytes and the send carries the
+new reference; an edit is always of the pristine pick).
+
 ## Voice messages (`ThreadPresenter`, the outbox)
 
 A finished recording (`stapel.audio.RecordedAudio`) is sent with `ThreadIntent.SendVoice`: the outbox

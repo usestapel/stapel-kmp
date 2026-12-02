@@ -111,6 +111,17 @@ public final class stapel/chat/ui/ChatPerson {
 	public final fun getName ()Ljava/lang/String;
 }
 
+public final class stapel/chat/ui/ChatPictureConfirmState {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun close ()V
+	public final fun isOpen ()Z
+	public final fun openPicked (Lstapel/chat/upload/PictureToSend;Lstapel/image/editor/EditablePicture;)V
+	public static synthetic fun openPicked$default (Lstapel/chat/ui/ChatPictureConfirmState;Lstapel/chat/upload/PictureToSend;Lstapel/image/editor/EditablePicture;ILjava/lang/Object;)V
+	public final fun openStaged (Lstapel/chat/upload/StagedPicture;Lstapel/image/editor/EditablePicture;Lstapel/image/editor/EditorMode;)Z
+	public static synthetic fun openStaged$default (Lstapel/chat/ui/ChatPictureConfirmState;Lstapel/chat/upload/StagedPicture;Lstapel/image/editor/EditablePicture;Lstapel/image/editor/EditorMode;ILjava/lang/Object;)Z
+}
+
 public final class stapel/chat/ui/ChatPresenterFactory : stapel/mvi/compose/PresenterFactory {
 	public static final field $stable I
 	public fun <init> (Lstapel/chat/StapelChat;Lstapel/mvi/compose/PresenterFactory;Lstapel/chat/upload/ChatUploadsFactory;)V
@@ -236,6 +247,7 @@ public final class stapel/chat/ui/ChatTestTags {
 	public static final field PENDING_DISCARD Ljava/lang/String;
 	public static final field PENDING_MENU Ljava/lang/String;
 	public static final field PENDING_RETRY Ljava/lang/String;
+	public static final field PICTURE_CONFIRM Ljava/lang/String;
 	public static final field RECORDING Ljava/lang/String;
 	public static final field RECORDING_CANCEL Ljava/lang/String;
 	public static final field RECORDING_HINT Ljava/lang/String;
@@ -259,6 +271,7 @@ public final class stapel/chat/ui/ChatTestTags {
 	public final fun quote (Ljava/lang/String;)Ljava/lang/String;
 	public final fun row (Ljava/lang/String;)Ljava/lang/String;
 	public final fun staged (J)Ljava/lang/String;
+	public final fun stagedOpen (J)Ljava/lang/String;
 	public final fun stagedRemove (J)Ljava/lang/String;
 	public final fun stagedRetry (J)Ljava/lang/String;
 	public final fun voice (Ljava/lang/String;)Ljava/lang/String;
@@ -289,6 +302,7 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/chat/ui/ChatUiStrings;
 	public final fun getAttach-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachEdit-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAttachFailed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAttachPreparing-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAttachReady-GpgQ0-4 ()Ljava/lang/String;
@@ -383,8 +397,13 @@ public final class stapel/chat/ui/DefaultChatSkin : stapel/chat/ui/ChatSkin {
 	public fun palette (Landroidx/compose/runtime/Composer;I)Lstapel/chat/ui/ChatPalette;
 }
 
+public final class stapel/chat/ui/PictureConfirmKt {
+	public static final fun getLocalChatImageEditRenderer ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun rememberChatPictureConfirmState (Landroidx/compose/runtime/Composer;I)Lstapel/chat/ui/ChatPictureConfirmState;
+}
+
 public final class stapel/chat/ui/ThreadScreenKt {
-	public static final fun ThreadScreen (Lstapel/chat/presentation/ThreadViewState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/foundation/lazy/LazyListState;Lstapel/chat/ui/ChatVoiceState;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ThreadScreen (Lstapel/chat/presentation/ThreadViewState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/foundation/lazy/LazyListState;Lstapel/chat/ui/ChatVoiceState;Lstapel/chat/ui/ChatPictureConfirmState;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class stapel/chat/ui/VoiceHint : java/lang/Enum {

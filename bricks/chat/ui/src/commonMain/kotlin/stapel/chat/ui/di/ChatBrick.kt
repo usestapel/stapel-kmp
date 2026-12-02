@@ -12,6 +12,9 @@ import stapel.audio.AudioRecorder
 import stapel.chat.ui.ChatAudio
 import stapel.chat.ui.ChatConversations
 import stapel.chat.ui.LocalChatAudio
+import stapel.chat.ui.LocalChatImageEditRenderer
+import stapel.image.edit.ImageEditRenderer
+import stapel.image.editor.ImageEditorBundle
 import stapel.chat.upload.ChatUploadsFactory
 import stapel.chat.upload.MediaUploaderQueue
 import stapel.wire.MediaUploader
@@ -58,7 +61,10 @@ import kotlin.time.Clock
  * Voice messages need the app's `AudioRecorder` and `AudioPlayers` (stapel-audio-platform's
  * `audioModule()`) and a `MediaUploader` (stapel-cdn's `cdnModule()`) in the graph; without a recorder
  * no voice button is shown, without players voice bubbles do not play, without an uploader nothing is
- * recorded. Pictures use the bound `ChatUploadsFactory`, else a queue over the `MediaUploader`.
+ * recorded. Pictures use the bound `ChatUploadsFactory`, else a queue over the `MediaUploader`. With an
+ * `ImageEditRenderer` in the graph (stapel-image-codec's `imageCodecModule()`) one picked picture opens
+ * the preview with crop and drawing before it is sent, and a staged picture can be re-edited; without
+ * one, pictures are staged as they are.
  */
 public class ChatBrick(
     private val people: ChatPeople = ChatPeople.None,
@@ -72,8 +78,8 @@ public class ChatBrick(
     /** `chat`, the backend library key. */
     override val key: String = "chat"
 
-    /** [ChatUiBundle] (en, ru). */
-    override val strings: List<I18nBundle> = listOf(ChatUiBundle)
+    /** [ChatUiBundle] and the picture editor's [ImageEditorBundle] (en, ru). */
+    override val strings: List<I18nBundle> = listOf(ChatUiBundle, ImageEditorBundle)
 
     /** The contract's English texts ([chatErrorCatalogs]). */
     override val errorCatalogs: List<ErrorCatalog> = chatErrorCatalogs()
@@ -98,7 +104,9 @@ public class ChatBrick(
             context.koin.getOrNull<ChatUploadsFactory>()
                 ?: context.koin.getOrNull<MediaUploader>()?.let { uploader -> ChatUploadsFactory { scope -> MediaUploaderQueue(uploader, scope) } }
         }
+        val renderer = remember(context) { context.koin.getOrNull<ImageEditRenderer>() }
         CompositionLocalProvider(
+            LocalChatImageEditRenderer provides renderer,
             LocalChatScreens provides screens,
             LocalChatPeople provides people,
             LocalChatThreadSlots provides slots,

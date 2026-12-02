@@ -6,6 +6,7 @@ import stapel.chat.api.error.ChatApiError
 import stapel.chat.model.Activity
 import stapel.chat.presentation.ConversationListState
 import stapel.chat.ui.ChatUiBundle
+import stapel.image.editor.ImageEditorBundle
 import stapel.chat.ui.ConversationListScreen
 import stapel.chat.ui.LocalChatClock
 import stapel.chat.ui.LocalChatPeople
@@ -171,7 +172,7 @@ private object StoryPicker : StapelImagePicker {
 
 /** Pictures picked on this device (`local://`) drawn as a role colour; everything else stays on its preview; a picker is wired. */
 @Composable
-private fun LocalPictures(content: @Composable () -> Unit) {
+internal fun LocalPictures(content: @Composable () -> Unit) {
     val local = ColorPainter(StapelTheme.colors.info)
     val images = object : StapelImages {
         @Composable
@@ -186,7 +187,7 @@ private fun LocalPictures(content: @Composable () -> Unit) {
 
 /** What every chat story needs around it: strings, error texts, names, a fixed clock (UTC), en and ru. */
 val chatStoryEnvironment: StoryEnvironment = StoryEnvironment(
-    bundles = listOf(ChatUiBundle),
+    bundles = listOf(ChatUiBundle, ImageEditorBundle),
     locales = listOf("en", "ru"),
     provide = { content ->
         CompositionLocalProvider(
@@ -199,4 +200,4 @@ val chatStoryEnvironment: StoryEnvironment = StoryEnvironment(
 )
 
 /** The chat catalogue of the showcase gallery. */
-val storyCatalog: StoryCatalog = StoryCatalog("chat", "Chat", chatStories + voiceStories + shellStories, chatStoryEnvironment)
+val storyCatalog: StoryCatalog = StoryCatalog("chat", "Chat", chatStories + pictureStories + voiceStories + shellStories, chatStoryEnvironment)
