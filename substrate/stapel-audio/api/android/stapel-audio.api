@@ -1,0 +1,567 @@
+public abstract interface class stapel/audio/ActiveRecording {
+	public abstract fun cancel (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun stop (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/audio/AudioCoordinator : java/lang/AutoCloseable {
+	public fun <init> (Lstapel/audio/engine/AudioFocus;Lstapel/runtime/AppLifecycle;Lkotlin/coroutines/CoroutineContext;)V
+	public fun close ()V
+	public final fun getBusy ()Z
+}
+
+public abstract interface class stapel/audio/AudioFailure {
+}
+
+public final class stapel/audio/AudioFailure$Busy : stapel/audio/AudioFailure {
+	public static final field INSTANCE Lstapel/audio/AudioFailure$Busy;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/AudioFailure$Http : stapel/audio/AudioFailure {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstapel/audio/AudioFailure$Http;
+	public static synthetic fun copy$default (Lstapel/audio/AudioFailure$Http;IILjava/lang/Object;)Lstapel/audio/AudioFailure$Http;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/AudioFailure$Io : stapel/audio/AudioFailure {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/audio/AudioFailure$Io;
+	public static synthetic fun copy$default (Lstapel/audio/AudioFailure$Io;Ljava/lang/String;ILjava/lang/Object;)Lstapel/audio/AudioFailure$Io;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetail ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/AudioFailure$Network : stapel/audio/AudioFailure {
+	public fun <init> (Lstapel/result/TransportFailure$NoResponse;)V
+	public final fun component1 ()Lstapel/result/TransportFailure$NoResponse;
+	public final fun copy (Lstapel/result/TransportFailure$NoResponse;)Lstapel/audio/AudioFailure$Network;
+	public static synthetic fun copy$default (Lstapel/audio/AudioFailure$Network;Lstapel/result/TransportFailure$NoResponse;ILjava/lang/Object;)Lstapel/audio/AudioFailure$Network;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lstapel/result/TransportFailure$NoResponse;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/AudioFailure$NoInput : stapel/audio/AudioFailure {
+	public static final field INSTANCE Lstapel/audio/AudioFailure$NoInput;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/AudioFailure$NoOutput : stapel/audio/AudioFailure {
+	public static final field INSTANCE Lstapel/audio/AudioFailure$NoOutput;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/AudioFailure$Platform : stapel/audio/AudioFailure {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/audio/AudioFailure$Platform;
+	public static synthetic fun copy$default (Lstapel/audio/AudioFailure$Platform;Ljava/lang/String;ILjava/lang/Object;)Lstapel/audio/AudioFailure$Platform;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetail ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/AudioFailure$TooLarge : stapel/audio/AudioFailure {
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Lstapel/audio/AudioFailure$TooLarge;
+	public static synthetic fun copy$default (Lstapel/audio/AudioFailure$TooLarge;JILjava/lang/Object;)Lstapel/audio/AudioFailure$TooLarge;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLimitBytes ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/AudioFailure$Unsupported : stapel/audio/AudioFailure {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/audio/AudioFailure$Unsupported;
+	public static synthetic fun copy$default (Lstapel/audio/AudioFailure$Unsupported;Ljava/lang/String;ILjava/lang/Object;)Lstapel/audio/AudioFailure$Unsupported;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetail ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/AudioFileFormat : java/lang/Enum {
+	public static final field M4aAac Lstapel/audio/AudioFileFormat;
+	public static final field Wav Lstapel/audio/AudioFileFormat;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getExtension ()Ljava/lang/String;
+	public final fun getMimeType ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/audio/AudioFileFormat;
+	public static fun values ()[Lstapel/audio/AudioFileFormat;
+}
+
+public abstract interface class stapel/audio/AudioPlayer : java/lang/AutoCloseable {
+	public abstract fun close ()V
+	public abstract fun getSpeed ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun pause ()V
+	public abstract fun play (Lstapel/audio/AudioSource;)V
+	public abstract fun seekTo-LRDsOJo (J)V
+	public abstract fun setSpeed (Lstapel/audio/PlaybackSpeed;)V
+	public abstract fun stop ()V
+}
+
+public abstract interface class stapel/audio/AudioPlayers {
+	public static final field Companion Lstapel/audio/AudioPlayers$Companion;
+	public abstract fun create ()Lstapel/audio/AudioPlayer;
+	public abstract fun getAvailable ()Z
+	public abstract fun getSpeedSupported ()Z
+}
+
+public final class stapel/audio/AudioPlayers$Companion {
+	public final fun getNone ()Lstapel/audio/AudioPlayers;
+}
+
+public abstract interface class stapel/audio/AudioRecorder {
+	public static final field Companion Lstapel/audio/AudioRecorder$Companion;
+	public abstract fun getAvailable ()Z
+	public abstract fun getFormat ()Lstapel/audio/AudioFileFormat;
+	public abstract fun permission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun requestPermission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun start (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/audio/AudioRecorder$Companion {
+	public final fun getNone ()Lstapel/audio/AudioRecorder;
+}
+
+public abstract interface class stapel/audio/AudioSource {
+}
+
+public final class stapel/audio/AudioSource$File : stapel/audio/AudioSource {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/audio/AudioSource$File;
+	public static synthetic fun copy$default (Lstapel/audio/AudioSource$File;Ljava/lang/String;ILjava/lang/Object;)Lstapel/audio/AudioSource$File;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/AudioSource$Url : stapel/audio/AudioSource {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/audio/AudioSource$Url;
+	public static synthetic fun copy$default (Lstapel/audio/AudioSource$Url;Ljava/lang/String;ILjava/lang/Object;)Lstapel/audio/AudioSource$Url;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/audio/EndCause {
+}
+
+public final class stapel/audio/EndCause$Cancelled : stapel/audio/EndCause {
+	public static final field INSTANCE Lstapel/audio/EndCause$Cancelled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/EndCause$Interrupted : stapel/audio/EndCause {
+	public fun <init> (Lstapel/audio/Interruption;)V
+	public final fun component1 ()Lstapel/audio/Interruption;
+	public final fun copy (Lstapel/audio/Interruption;)Lstapel/audio/EndCause$Interrupted;
+	public static synthetic fun copy$default (Lstapel/audio/EndCause$Interrupted;Lstapel/audio/Interruption;ILjava/lang/Object;)Lstapel/audio/EndCause$Interrupted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInterruption ()Lstapel/audio/Interruption;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/EndCause$MaxDuration : stapel/audio/EndCause {
+	public static final field INSTANCE Lstapel/audio/EndCause$MaxDuration;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/EndCause$Stopped : stapel/audio/EndCause {
+	public static final field INSTANCE Lstapel/audio/EndCause$Stopped;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/EngineAudioPlayers : stapel/audio/AudioPlayers {
+	public synthetic fun <init> (Lstapel/audio/engine/PlayerEngineFactory;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/AudioCoordinator;Lkotlin/coroutines/CoroutineContext;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/audio/engine/PlayerEngineFactory;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/AudioCoordinator;Lkotlin/coroutines/CoroutineContext;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun create ()Lstapel/audio/AudioPlayer;
+	public fun getAvailable ()Z
+	public fun getSpeedSupported ()Z
+}
+
+public final class stapel/audio/EngineAudioRecorder : java/lang/AutoCloseable, stapel/audio/AudioRecorder {
+	public fun <init> (Lstapel/audio/engine/RecorderEngine;Lstapel/audio/engine/MicrophoneAccess;Lstapel/audio/AudioCoordinator;Ljava/lang/String;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lkotlin/coroutines/CoroutineContext;Lstapel/audio/RecorderConfig;)V
+	public synthetic fun <init> (Lstapel/audio/engine/RecorderEngine;Lstapel/audio/engine/MicrophoneAccess;Lstapel/audio/AudioCoordinator;Ljava/lang/String;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lkotlin/coroutines/CoroutineContext;Lstapel/audio/RecorderConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	public fun getAvailable ()Z
+	public fun getFormat ()Lstapel/audio/AudioFileFormat;
+	public fun permission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun requestPermission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun start (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/audio/Interruption : java/lang/Enum {
+	public static final field Background Lstapel/audio/Interruption;
+	public static final field FocusLost Lstapel/audio/Interruption;
+	public static final field OutputRemoved Lstapel/audio/Interruption;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/audio/Interruption;
+	public static fun values ()[Lstapel/audio/Interruption;
+}
+
+public final class stapel/audio/MicPermission : java/lang/Enum {
+	public static final field CanAsk Lstapel/audio/MicPermission;
+	public static final field DeniedPermanently Lstapel/audio/MicPermission;
+	public static final field Granted Lstapel/audio/MicPermission;
+	public static final field Unsupported Lstapel/audio/MicPermission;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/audio/MicPermission;
+	public static fun values ()[Lstapel/audio/MicPermission;
+}
+
+public final class stapel/audio/PlaybackSpeed : java/lang/Enum {
+	public static final field Normal Lstapel/audio/PlaybackSpeed;
+	public static final field OneAndHalf Lstapel/audio/PlaybackSpeed;
+	public static final field Twice Lstapel/audio/PlaybackSpeed;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getFactor ()F
+	public final fun next ()Lstapel/audio/PlaybackSpeed;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/audio/PlaybackSpeed;
+	public static fun values ()[Lstapel/audio/PlaybackSpeed;
+}
+
+public abstract interface class stapel/audio/PlaybackState {
+}
+
+public final class stapel/audio/PlaybackState$Ended : stapel/audio/PlaybackState {
+	public synthetic fun <init> (Lstapel/audio/AudioSource;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/audio/AudioSource;
+	public final fun component2-UwyO8pc ()J
+	public final fun copy-HG0u8IE (Lstapel/audio/AudioSource;J)Lstapel/audio/PlaybackState$Ended;
+	public static synthetic fun copy-HG0u8IE$default (Lstapel/audio/PlaybackState$Ended;Lstapel/audio/AudioSource;JILjava/lang/Object;)Lstapel/audio/PlaybackState$Ended;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration-UwyO8pc ()J
+	public final fun getSource ()Lstapel/audio/AudioSource;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/PlaybackState$Failed : stapel/audio/PlaybackState {
+	public fun <init> (Lstapel/audio/AudioSource;Lstapel/audio/AudioFailure;)V
+	public final fun component1 ()Lstapel/audio/AudioSource;
+	public final fun component2 ()Lstapel/audio/AudioFailure;
+	public final fun copy (Lstapel/audio/AudioSource;Lstapel/audio/AudioFailure;)Lstapel/audio/PlaybackState$Failed;
+	public static synthetic fun copy$default (Lstapel/audio/PlaybackState$Failed;Lstapel/audio/AudioSource;Lstapel/audio/AudioFailure;ILjava/lang/Object;)Lstapel/audio/PlaybackState$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lstapel/audio/AudioFailure;
+	public final fun getSource ()Lstapel/audio/AudioSource;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/PlaybackState$Idle : stapel/audio/PlaybackState {
+	public static final field INSTANCE Lstapel/audio/PlaybackState$Idle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/PlaybackState$Loading : stapel/audio/PlaybackState {
+	public fun <init> (Lstapel/audio/AudioSource;)V
+	public final fun component1 ()Lstapel/audio/AudioSource;
+	public final fun copy (Lstapel/audio/AudioSource;)Lstapel/audio/PlaybackState$Loading;
+	public static synthetic fun copy$default (Lstapel/audio/PlaybackState$Loading;Lstapel/audio/AudioSource;ILjava/lang/Object;)Lstapel/audio/PlaybackState$Loading;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSource ()Lstapel/audio/AudioSource;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/PlaybackState$Paused : stapel/audio/PlaybackState {
+	public synthetic fun <init> (Lstapel/audio/AudioSource;JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/audio/AudioSource;
+	public final fun component2-UwyO8pc ()J
+	public final fun component3-UwyO8pc ()J
+	public final fun copy-5qebJ5I (Lstapel/audio/AudioSource;JJ)Lstapel/audio/PlaybackState$Paused;
+	public static synthetic fun copy-5qebJ5I$default (Lstapel/audio/PlaybackState$Paused;Lstapel/audio/AudioSource;JJILjava/lang/Object;)Lstapel/audio/PlaybackState$Paused;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration-UwyO8pc ()J
+	public final fun getPosition-UwyO8pc ()J
+	public final fun getSource ()Lstapel/audio/AudioSource;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/PlaybackState$Playing : stapel/audio/PlaybackState {
+	public synthetic fun <init> (Lstapel/audio/AudioSource;JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/audio/AudioSource;
+	public final fun component2-UwyO8pc ()J
+	public final fun component3-UwyO8pc ()J
+	public final fun copy-5qebJ5I (Lstapel/audio/AudioSource;JJ)Lstapel/audio/PlaybackState$Playing;
+	public static synthetic fun copy-5qebJ5I$default (Lstapel/audio/PlaybackState$Playing;Lstapel/audio/AudioSource;JJILjava/lang/Object;)Lstapel/audio/PlaybackState$Playing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration-UwyO8pc ()J
+	public final fun getPosition-UwyO8pc ()J
+	public final fun getSource ()Lstapel/audio/AudioSource;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/RecordedAudio {
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/audio/AudioFileFormat;JJLjava/util/List;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun asFilePart ()Lstapel/wire/FilePart;
+	public final fun delete ()Z
+	public final fun getDuration-UwyO8pc ()J
+	public final fun getFileName ()Ljava/lang/String;
+	public final fun getFormat ()Lstapel/audio/AudioFileFormat;
+	public final fun getLevelInterval-UwyO8pc ()J
+	public final fun getLevels ()Ljava/util/List;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getSizeBytes ()J
+	public fun toString ()Ljava/lang/String;
+	public final fun waveform (I)Ljava/util/List;
+}
+
+public final class stapel/audio/RecorderConfig {
+	public fun <init> ()V
+	public synthetic fun <init> (JLkotlin/time/Duration;JIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLkotlin/time/Duration;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UwyO8pc ()J
+	public final fun component2-FghU774 ()Lkotlin/time/Duration;
+	public final fun component3-UwyO8pc ()J
+	public final fun component4 ()I
+	public final fun copy-fTAGYns (JLkotlin/time/Duration;JI)Lstapel/audio/RecorderConfig;
+	public static synthetic fun copy-fTAGYns$default (Lstapel/audio/RecorderConfig;JLkotlin/time/Duration;JIILjava/lang/Object;)Lstapel/audio/RecorderConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLevelCapacity ()I
+	public final fun getMaxDuration-FghU774 ()Lkotlin/time/Duration;
+	public final fun getMinDuration-UwyO8pc ()J
+	public final fun getSampleInterval-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/audio/RecordingOutcome {
+}
+
+public final class stapel/audio/RecordingOutcome$Discarded : stapel/audio/RecordingOutcome {
+	public static final field INSTANCE Lstapel/audio/RecordingOutcome$Discarded;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/RecordingOutcome$Failed : stapel/audio/RecordingOutcome {
+	public fun <init> (Lstapel/audio/AudioFailure;)V
+	public final fun component1 ()Lstapel/audio/AudioFailure;
+	public final fun copy (Lstapel/audio/AudioFailure;)Lstapel/audio/RecordingOutcome$Failed;
+	public static synthetic fun copy$default (Lstapel/audio/RecordingOutcome$Failed;Lstapel/audio/AudioFailure;ILjava/lang/Object;)Lstapel/audio/RecordingOutcome$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lstapel/audio/AudioFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/RecordingOutcome$Recorded : stapel/audio/RecordingOutcome {
+	public fun <init> (Lstapel/audio/RecordedAudio;)V
+	public final fun getAudio ()Lstapel/audio/RecordedAudio;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/RecordingOutcome$TooShort : stapel/audio/RecordingOutcome {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UwyO8pc ()J
+	public final fun copy-LRDsOJo (J)Lstapel/audio/RecordingOutcome$TooShort;
+	public static synthetic fun copy-LRDsOJo$default (Lstapel/audio/RecordingOutcome$TooShort;JILjava/lang/Object;)Lstapel/audio/RecordingOutcome$TooShort;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/audio/RecordingState {
+}
+
+public final class stapel/audio/RecordingState$Ended : stapel/audio/RecordingState {
+	public fun <init> (Lstapel/audio/RecordingOutcome;Lstapel/audio/EndCause;)V
+	public final fun component1 ()Lstapel/audio/RecordingOutcome;
+	public final fun component2 ()Lstapel/audio/EndCause;
+	public final fun copy (Lstapel/audio/RecordingOutcome;Lstapel/audio/EndCause;)Lstapel/audio/RecordingState$Ended;
+	public static synthetic fun copy$default (Lstapel/audio/RecordingState$Ended;Lstapel/audio/RecordingOutcome;Lstapel/audio/EndCause;ILjava/lang/Object;)Lstapel/audio/RecordingState$Ended;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Lstapel/audio/EndCause;
+	public final fun getOutcome ()Lstapel/audio/RecordingOutcome;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/RecordingState$Running : stapel/audio/RecordingState {
+	public synthetic fun <init> (JFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UwyO8pc ()J
+	public final fun component2 ()F
+	public final fun component3 ()I
+	public final fun copy-KLykuaI (JFI)Lstapel/audio/RecordingState$Running;
+	public static synthetic fun copy-KLykuaI$default (Lstapel/audio/RecordingState$Running;JFIILjava/lang/Object;)Lstapel/audio/RecordingState$Running;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElapsed-UwyO8pc ()J
+	public final fun getLevel ()F
+	public final fun getSamples ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/audio/StartOutcome {
+}
+
+public final class stapel/audio/StartOutcome$Busy : stapel/audio/StartOutcome {
+	public static final field INSTANCE Lstapel/audio/StartOutcome$Busy;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/StartOutcome$Failed : stapel/audio/StartOutcome {
+	public fun <init> (Lstapel/audio/AudioFailure;)V
+	public final fun component1 ()Lstapel/audio/AudioFailure;
+	public final fun copy (Lstapel/audio/AudioFailure;)Lstapel/audio/StartOutcome$Failed;
+	public static synthetic fun copy$default (Lstapel/audio/StartOutcome$Failed;Lstapel/audio/AudioFailure;ILjava/lang/Object;)Lstapel/audio/StartOutcome$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lstapel/audio/AudioFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/StartOutcome$NeedsPermission : stapel/audio/StartOutcome {
+	public fun <init> (Lstapel/audio/MicPermission;)V
+	public final fun component1 ()Lstapel/audio/MicPermission;
+	public final fun copy (Lstapel/audio/MicPermission;)Lstapel/audio/StartOutcome$NeedsPermission;
+	public static synthetic fun copy$default (Lstapel/audio/StartOutcome$NeedsPermission;Lstapel/audio/MicPermission;ILjava/lang/Object;)Lstapel/audio/StartOutcome$NeedsPermission;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPermission ()Lstapel/audio/MicPermission;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/audio/StartOutcome$Started : stapel/audio/StartOutcome {
+	public fun <init> (Lstapel/audio/ActiveRecording;)V
+	public final fun getRecording ()Lstapel/audio/ActiveRecording;
+}
+
+public final class stapel/audio/WaveformKt {
+	public static final fun waveformOf (Ljava/util/List;I)Ljava/util/List;
+	public static final fun waveformOfPcm16 ([SI)Ljava/util/List;
+}
+
+public abstract interface class stapel/audio/engine/AudioFetcher {
+	public static final field Companion Lstapel/audio/engine/AudioFetcher$Companion;
+	public abstract fun fetch (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/audio/engine/AudioFetcher$Companion {
+	public final fun getNone ()Lstapel/audio/engine/AudioFetcher;
+}
+
+public abstract interface class stapel/audio/engine/AudioFocus {
+	public static final field Companion Lstapel/audio/engine/AudioFocus$Companion;
+	public abstract fun acquire (Lstapel/audio/engine/AudioPurpose;Lkotlin/jvm/functions/Function1;)Lstapel/audio/engine/AudioFocusLease;
+}
+
+public final class stapel/audio/engine/AudioFocus$Companion {
+	public final fun getAlways ()Lstapel/audio/engine/AudioFocus;
+}
+
+public abstract interface class stapel/audio/engine/AudioFocusLease {
+	public abstract fun release ()V
+}
+
+public final class stapel/audio/engine/AudioPurpose : java/lang/Enum {
+	public static final field Playback Lstapel/audio/engine/AudioPurpose;
+	public static final field Recording Lstapel/audio/engine/AudioPurpose;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/audio/engine/AudioPurpose;
+	public static fun values ()[Lstapel/audio/engine/AudioPurpose;
+}
+
+public abstract interface class stapel/audio/engine/FetchResult {
+}
+
+public final class stapel/audio/engine/FetchResult$Failed : stapel/audio/engine/FetchResult {
+	public fun <init> (Lstapel/audio/AudioFailure;)V
+	public final fun getFailure ()Lstapel/audio/AudioFailure;
+}
+
+public final class stapel/audio/engine/FetchResult$Fetched : stapel/audio/engine/FetchResult {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getPath ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/audio/engine/MicrophoneAccess {
+	public abstract fun request (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun status (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class stapel/audio/engine/PlayerEngine {
+	public abstract fun getDuration-FghU774 ()Lkotlin/time/Duration;
+	public abstract fun getPosition-UwyO8pc ()J
+	public abstract fun pause ()V
+	public abstract fun play ()V
+	public abstract fun release ()V
+	public abstract fun seekTo-LRDsOJo (J)V
+	public abstract fun setSpeed (F)Z
+}
+
+public abstract interface class stapel/audio/engine/PlayerEngineEvents {
+	public abstract fun completed ()V
+	public abstract fun failed (Lstapel/audio/AudioFailure;)V
+}
+
+public abstract interface class stapel/audio/engine/PlayerEngineFactory {
+	public abstract fun getSpeedSupported ()Z
+	public abstract fun open (Ljava/lang/String;Lstapel/audio/engine/PlayerEngineEvents;)Lstapel/audio/engine/PlayerEngineOpen;
+}
+
+public abstract interface class stapel/audio/engine/PlayerEngineOpen {
+}
+
+public final class stapel/audio/engine/PlayerEngineOpen$Failed : stapel/audio/engine/PlayerEngineOpen {
+	public fun <init> (Lstapel/audio/AudioFailure;)V
+	public final fun getFailure ()Lstapel/audio/AudioFailure;
+}
+
+public final class stapel/audio/engine/PlayerEngineOpen$Opened : stapel/audio/engine/PlayerEngineOpen {
+	public fun <init> (Lstapel/audio/engine/PlayerEngine;)V
+	public final fun getEngine ()Lstapel/audio/engine/PlayerEngine;
+}
+
+public abstract interface class stapel/audio/engine/RecorderEngine {
+	public abstract fun abort ()V
+	public abstract fun getFormat ()Lstapel/audio/AudioFileFormat;
+	public abstract fun level ()F
+	public abstract fun start (Ljava/lang/String;)Lstapel/audio/AudioFailure;
+	public abstract fun stop ()Z
+}
+

@@ -1,0 +1,46 @@
+package stapel.audio.platform.di
+
+import org.koin.core.module.Module
+import org.koin.dsl.module
+import org.koin.dsl.onClose
+import stapel.audio.AudioPlayers
+import stapel.audio.AudioRecorder
+import stapel.audio.RecorderConfig
+import stapel.audio.engine.AudioFetcher
+import stapel.audio.platform.AudioAuth
+import stapel.audio.platform.HttpAudioFetcher
+import stapel.audio.platform.PlatformAudio
+import stapel.audio.platform.audioDirectories
+import stapel.network.HttpTransport
+import stapel.network.RequestAuthenticator
+import stapel.runtime.PlatformContext
+import stapel.runtime.StapelDispatchers
+
+/**
+ * The platform audio's Koin module: binds [PlatformAudio] (closed with the application), its
+ * [AudioRecorder] and [AudioPlayers], and an [HttpAudioFetcher] as the [AudioFetcher] when an
+ * `HttpTransport` is bound (`networkModule()`); without one, players take local files only.
+ *
+ * Needs `runtimeModule()`. The session's bearer goes to [authHosts] only (bare host names: the app's API
+ * and media hosts), through the bound `RequestAuthenticator` (`sessionModule()`); empty = no token.
+ */
+public fun audioModule(authHosts: Set<String> = emptySet(), config: RecorderConfig = RecorderConfig()): Module = module {
+    single<AudioFetcher> {
+        val transport = getOrNull<HttpTransport>() ?: return@single AudioFetcher.None
+        val auth = if (authHosts.isEmpty()) null else AudioAuth(getOrNull<RequestAuthenticator>() ?: RequestAuthenticator.None, authHosts)
+        HttpAudioFetcher(transport, auth, audioDirectories(get<PlatformContext>()).downloads, get<StapelDispatchers>().io)
+    }
+    single<PlatformAudio> {
+        PlatformAudio(
+            platform = get(),
+            lifecycle = get(),
+            clock = get(),
+            ids = get(),
+            dispatchers = get(),
+            fetcher = get(),
+            config = config,
+        )
+    } onClose { it?.close() }
+    single<AudioRecorder> { get<PlatformAudio>().recorder }
+    single<AudioPlayers> { get<PlatformAudio>().players }
+}

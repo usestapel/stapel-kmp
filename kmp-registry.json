@@ -57,6 +57,16 @@
       "family": "substrate",
       "released": false
     },
+    "stapel-audio": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-audio-platform": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
     "stapel-auth": {
       "version": "0.0.1",
       "family": "brick-domain",

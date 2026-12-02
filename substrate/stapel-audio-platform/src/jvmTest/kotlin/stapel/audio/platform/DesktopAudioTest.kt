@@ -1,0 +1,187 @@
+package stapel.audio.platform
+
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
+import org.junit.Assume.assumeTrue
+import stapel.audio.AudioFailure
+import stapel.audio.AudioFileFormat
+import stapel.audio.AudioPlayers
+import stapel.audio.AudioRecorder
+import stapel.audio.AudioSource
+import stapel.audio.MicPermission
+import stapel.audio.PlaybackState
+import stapel.audio.RecordingOutcome
+import stapel.audio.StartOutcome
+import stapel.audio.engine.AudioFetcher
+import stapel.audio.engine.PlayerEngineEvents
+import stapel.audio.engine.PlayerEngineOpen
+import stapel.audio.platform.di.audioModule
+import stapel.di.stapelKoin
+import stapel.runtime.PlatformContext
+import stapel.runtime.StapelDispatchers
+import stapel.runtime.di.runtimeModule
+import stapel.runtime.systemClock
+import stapel.testing.FakeAppLifecycle
+import stapel.testing.FakeTransport
+import stapel.testing.SequentialIdGenerator
+import stapel.testing.TestDispatchers
+import stapel.testing.di.testOverridesModule
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import javax.sound.sampled.AudioSystem
+import javax.sound.sampled.DataLine
+import javax.sound.sampled.TargetDataLine
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+
+/**
+ * The desktop engines on the real `javax.sound.sampled` of the test JVM. A machine with no output mixer
+ * or no capture line skips the tests that need one, with the reason (JUnit assumption), instead of passing.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class DesktopAudioTest {
+    private val noEvents = object : PlayerEngineEvents {
+        override fun completed() = Unit
+
+        override fun failed(failure: AudioFailure) = Unit
+    }
+
+    private fun hasOutput(): Boolean {
+        val probe = ClipPlayerEngines().open(tempFile("probe.wav", sineWav(50)), noEvents)
+        (probe as? PlayerEngineOpen.Opened)?.engine?.release()
+        return probe is PlayerEngineOpen.Opened
+    }
+
+    private fun hasInput(): Boolean = AudioSystem.isLineSupported(DataLine.Info(TargetDataLine::class.java, RECORDING_FORMAT))
+
+    @Test
+    fun theWavHeaderIsCanonical() {
+        val fixture = sineWav(100)
+        assertContentEquals(fixture.copyOf(WAV_HEADER_BYTES), wavHeader((fixture.size - WAV_HEADER_BYTES).toLong()))
+    }
+
+    @Test
+    fun m4aIsUnsupportedOnTheDesktop() {
+        val m4a = tempFile("voice.m4a", byteArrayOf(0, 0, 0, 24) + "ftypM4A ".encodeToByteArray() + ByteArray(64))
+        val opened = ClipPlayerEngines().open(m4a, noEvents)
+        assertEquals(AudioFailure.Unsupported("the desktop JVM cannot decode m4a"), assertIs<PlayerEngineOpen.Failed>(opened).failure)
+        assertEquals(false, ClipPlayerEngines().speedSupported)
+    }
+
+    @Test
+    fun aWavPlaysToTheEndOnAClip() {
+        assumeTrue("no audio output mixer on this machine (AudioSystem.getClip fails)", hasOutput())
+        val done = CountDownLatch(1)
+        val events = object : PlayerEngineEvents {
+            override fun completed() = done.countDown()
+
+            override fun failed(failure: AudioFailure) = error("failed: $failure")
+        }
+        val engine = assertIs<PlayerEngineOpen.Opened>(ClipPlayerEngines().open(tempFile("tone.wav", sineWav(400)), events)).engine
+        assertEquals(400.milliseconds, engine.duration)
+        engine.play()
+        assertTrue(done.await(5, TimeUnit.SECONDS), "the clip reported its end")
+        assertTrue(engine.position >= 390.milliseconds, "position at the end: ${engine.position}")
+        engine.seekTo(100.milliseconds)
+        assertEquals(100.milliseconds, engine.position)
+        engine.release()
+    }
+
+    @Test
+    fun theMicrophoneRecordsAWellFormedWav() {
+        assumeTrue("no capture line for 44.1 kHz 16-bit mono on this machine", hasInput())
+        val engine = WavRecorderEngine()
+        val path = "${tempDir()}/voice.wav"
+        val failure = engine.start(path)
+        assumeTrue("the capture line exists but could not be opened: $failure", failure == null)
+        Thread.sleep(600)
+        val level = engine.level()
+        assertTrue(level in 0f..1f)
+        assertTrue(engine.stop())
+        val bytes = File(path).readBytes()
+        val header = ByteBuffer.wrap(bytes, 0, WAV_HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals("RIFF", String(bytes, 0, 4, Charsets.US_ASCII))
+        assertEquals(bytes.size - 8, header.getInt(4))
+        assertEquals(44_100, header.getInt(24))
+        assertEquals(bytes.size - WAV_HEADER_BYTES, header.getInt(40))
+        val seconds = (bytes.size - WAV_HEADER_BYTES) / 2 / 44_100.0
+        assertTrue(seconds in 0.3..2.0, "about 600 ms of PCM on disk: $seconds s")
+        println("desktop recording: ${bytes.size} bytes, $seconds s, last level $level (silence is possible: the OS may mute an unauthorised process)")
+    }
+
+    @Test
+    fun recordThenPlayBackThroughTheSeam() {
+        assumeTrue("no capture line on this machine", hasInput())
+        assumeTrue("no audio output mixer on this machine", hasOutput())
+        val single = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+        val io = Executors.newCachedThreadPool().asCoroutineDispatcher()
+        val dispatchers = object : StapelDispatchers {
+            override val main = single
+            override val default = single
+            override val io = io
+        }
+        val audio = PlatformAudio(object : PlatformContext {}, FakeAppLifecycle(), systemClock(), SequentialIdGenerator(), dispatchers, AudioFetcher.None, directories = AudioDirectories(tempDir(), tempDir()))
+        try {
+            runBlocking {
+                assertEquals(MicPermission.Granted, audio.recorder.permission())
+                assertEquals(AudioFileFormat.Wav, audio.recorder.format)
+                val started = audio.recorder.start()
+                assumeTrue("the microphone could not be opened: $started", started is StartOutcome.Started)
+                val recording = (started as StartOutcome.Started).recording
+                Thread.sleep(700)
+                val recorded = assertIs<RecordingOutcome.Recorded>(recording.stop()).audio
+                assertTrue(recorded.levels.size in 5..8, "levels every 100 ms: ${recorded.levels}")
+                val player = audio.players.create()
+                player.play(AudioSource.File(recorded.path))
+                val ended = withTimeout(5_000) { player.state.first { it is PlaybackState.Ended || it is PlaybackState.Failed } }
+                assertIs<PlaybackState.Ended>(ended, "the recorded WAV plays back on the desktop")
+                player.close()
+                assertTrue(recorded.delete())
+            }
+        } finally {
+            audio.close()
+            single.close()
+            io.close()
+        }
+    }
+
+    @Test
+    fun theKoinGraphResolves() = runTest {
+        val app = stapelKoin(
+            modules = listOf(runtimeModule(object : PlatformContext {}), audioModule(authHosts = setOf("api.example.test"))),
+            overrides = listOf(
+                testOverridesModule(
+                    appScope = backgroundScope,
+                    dispatchers = TestDispatchers(StandardTestDispatcher(testScheduler)),
+                    transport = FakeTransport(),
+                ),
+            ),
+            global = false,
+        )
+        try {
+            val koin = app.koin
+            val audio = koin.get<PlatformAudio>()
+            assertTrue(koin.get<AudioRecorder>() === audio.recorder)
+            assertTrue(koin.get<AudioPlayers>() === audio.players)
+            assertIs<HttpAudioFetcher>(koin.get<AudioFetcher>())
+            assertTrue(audio.recorder.available)
+            assertTrue(audio.players.available)
+            assertEquals(MicPermission.Granted, audio.recorder.permission())
+        } finally {
+            app.close()
+        }
+    }
+}

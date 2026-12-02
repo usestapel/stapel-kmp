@@ -1,0 +1,249 @@
+package stapel.audio
+
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.buffered
+import kotlinx.io.readByteArray
+import stapel.audio.engine.AudioPurpose
+import stapel.runtime.AppPhase
+import stapel.testing.FakeAppLifecycle
+import stapel.testing.SequentialIdGenerator
+import stapel.testing.virtualTimeClock
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RecorderTest {
+    private class Rig(scope: TestScope, config: RecorderConfig = RecorderConfig(), engine: FakeRecorderEngine = FakeRecorderEngine()) : TestRig {
+        val dispatcher = StandardTestDispatcher(scope.testScheduler)
+        val engine = engine
+        val microphone = FakeMicrophone()
+        val focus = FakeFocus()
+        val lifecycle = FakeAppLifecycle(AppPhase.Foreground)
+        val directory = tempDirectory()
+        val coordinator = AudioCoordinator(focus, lifecycle, dispatcher)
+        val recorder = EngineAudioRecorder(engine, microphone, coordinator, directory, scope.virtualTimeClock(), SequentialIdGenerator(), dispatcher, config)
+        val players = EngineAudioPlayers(FakePlayerFactory(), FakeFetcher(emptyMap()), coordinator, dispatcher)
+        private val created = mutableListOf<AudioPlayer>()
+
+        fun player(): AudioPlayer = players.create().also { created += it }
+
+        override fun close() {
+            created.forEach { it.close() }
+            recorder.close()
+            coordinator.close()
+        }
+    }
+
+    private suspend fun Rig.started(): ActiveRecording = assertIs<StartOutcome.Started>(recorder.start()).recording
+
+    @Test
+    fun withoutPermissionNothingOpens() = audioTest({ Rig(it) }) { rig ->
+        rig.microphone.permission = MicPermission.DeniedPermanently
+        assertEquals(StartOutcome.NeedsPermission(MicPermission.DeniedPermanently), rig.recorder.start())
+        rig.microphone.permission = MicPermission.CanAsk
+        assertEquals(StartOutcome.NeedsPermission(MicPermission.CanAsk), rig.recorder.start())
+        assertEquals(0, rig.microphone.requests, "start never prompts")
+        assertTrue(rig.engine.calls.isEmpty())
+        assertTrue(rig.focus.log.isEmpty())
+    }
+
+    @Test
+    fun theLevelIsSampledEveryHundredMillisecondsOnTheInjectedClock() = audioTest({ Rig(it) }) { rig ->
+        rig.engine.levels.addAll(listOf(0.1f, 0.5f, 2f, Float.NaN, -1f, 0.3f, 0.3f, 0.2f, 0.9f, 0.4f))
+        val recording = rig.started()
+        assertEquals(AudioPurpose.Recording, rig.focus.held)
+        advanceTimeBy(99.milliseconds)
+        runCurrent()
+        assertEquals(RecordingState.Running(0.milliseconds, 0f, 0), recording.state.value, "no sample before 100 ms")
+        advanceTimeBy(1.milliseconds)
+        runCurrent()
+        assertEquals(RecordingState.Running(100.milliseconds, 0.1f, 1), recording.state.value)
+        advanceTimeBy(900.milliseconds)
+        runCurrent()
+        assertEquals(RecordingState.Running(1.seconds, 0.4f, 10), recording.state.value)
+        val audio = assertIs<RecordingOutcome.Recorded>(recording.stop()).audio
+        assertEquals(listOf(0.1f, 0.5f, 1f, 0f, 0f, 0.3f, 0.3f, 0.2f, 0.9f, 0.4f), audio.levels, "levels clamped to 0..1, NaN as 0")
+        assertEquals(100.milliseconds, audio.levelInterval)
+        assertEquals(1.seconds, audio.duration)
+    }
+
+    @Test
+    fun aStoppedRecordingIsAnUploadableFile() = audioTest({ Rig(it) }) { rig ->
+        val recording = rig.started()
+        advanceTimeBy(1500.milliseconds)
+        val outcome = recording.stop()
+        val audio = assertIs<RecordingOutcome.Recorded>(outcome).audio
+        assertEquals(RecordingState.Ended(outcome, EndCause.Stopped), recording.state.value)
+        assertEquals(listOf("start", "stop"), rig.engine.calls)
+        assertTrue(exists(audio.path))
+        assertEquals("${rig.directory}/voice-00000000-0000-4000-8000-000000000001.m4a", audio.path)
+        assertEquals(1500.milliseconds, audio.duration)
+        val part = audio.asFilePart()
+        assertEquals("voice-00000000-0000-4000-8000-000000000001.m4a", part.fileName)
+        assertEquals("audio/mp4", part.contentType)
+        assertEquals(rig.engine.content.size.toLong(), part.size)
+        assertContentEquals(rig.engine.content, part.open().buffered().use { it.readByteArray() }, "the part streams the recorded file")
+        assertNull(rig.focus.held, "the session is given back")
+        assertEquals(listOf("acquire Recording", "release Recording"), rig.focus.log)
+        assertTrue(audio.delete())
+        assertFalse(exists(audio.path))
+    }
+
+    @Test
+    fun underThreeHundredMillisecondsIsTooShortAndLeavesNoFile() = audioTest({ Rig(it) }) { rig ->
+        val recording = rig.started()
+        advanceTimeBy(299.milliseconds)
+        assertEquals(RecordingOutcome.TooShort(299.milliseconds), recording.stop())
+        assertEquals(listOf("start", "abort"), rig.engine.calls)
+        assertFalse(exists(rig.engine.path!!), "the too-short file is deleted")
+        assertNull(rig.focus.held)
+    }
+
+    @Test
+    fun exactlyThreeHundredMillisecondsIsKept() = audioTest({ Rig(it) }) { rig ->
+        val recording = rig.started()
+        advanceTimeBy(300.milliseconds)
+        assertIs<RecordingOutcome.Recorded>(recording.stop())
+    }
+
+    @Test
+    fun cancelDeletesTheFile() = audioTest({ Rig(it) }) { rig ->
+        val recording = rig.started()
+        advanceTimeBy(2.seconds)
+        val path = rig.engine.path!!
+        assertTrue(exists(path))
+        recording.cancel()
+        assertFalse(exists(path))
+        assertEquals(RecordingState.Ended(RecordingOutcome.Discarded, EndCause.Cancelled), recording.state.value)
+        assertEquals(listOf("start", "abort"), rig.engine.calls)
+        assertNull(rig.focus.held)
+    }
+
+    @Test
+    fun anInterruptionFinishesAndKeepsTheRecording() = audioTest({ Rig(it) }) { rig ->
+        val recording = rig.started()
+        advanceTimeBy(800.milliseconds)
+        rig.focus.lose(Interruption.FocusLost)
+        runCurrent()
+        val ended = assertIs<RecordingState.Ended>(recording.state.value)
+        assertEquals(EndCause.Interrupted(Interruption.FocusLost), ended.cause)
+        val audio = assertIs<RecordingOutcome.Recorded>(ended.outcome).audio
+        assertEquals(800.milliseconds, audio.duration)
+        assertTrue(exists(audio.path))
+        assertEquals(ended.outcome, recording.stop(), "a later stop answers the same outcome")
+        recording.cancel()
+        assertFalse(exists(audio.path), "cancel after an interruption still deletes the file")
+        assertEquals(RecordingState.Ended(RecordingOutcome.Discarded, EndCause.Cancelled), recording.state.value)
+    }
+
+    @Test
+    fun goingToTheBackgroundFinishesTheRecording() = audioTest({ Rig(it) }) { rig ->
+        runCurrent()
+        val recording = rig.started()
+        advanceTimeBy(100.milliseconds)
+        runCurrent()
+        rig.lifecycle.set(AppPhase.Background)
+        runCurrent()
+        val ended = assertIs<RecordingState.Ended>(recording.state.value)
+        assertEquals(EndCause.Interrupted(Interruption.Background), ended.cause)
+        assertEquals(RecordingOutcome.TooShort(100.milliseconds), ended.outcome, "too short stays too short")
+    }
+
+    @Test
+    fun theTimeLimitEndsTheRecording() = audioTest({ Rig(it, RecorderConfig(maxDuration = 2.seconds)) }) { rig ->
+        val recording = rig.started()
+        advanceTimeBy(2.seconds)
+        runCurrent()
+        val ended = assertIs<RecordingState.Ended>(recording.state.value)
+        assertEquals(EndCause.MaxDuration, ended.cause)
+        assertEquals(2.seconds, assertIs<RecordingOutcome.Recorded>(ended.outcome).audio.duration)
+    }
+
+    @Test
+    fun theLevelTraceStaysBoundedOverALongRecording() = audioTest({ Rig(it, RecorderConfig(levelCapacity = 8, maxDuration = null)) }) { rig ->
+        val recording = rig.started()
+        advanceTimeBy(60.seconds)
+        runCurrent()
+        val audio = assertIs<RecordingOutcome.Recorded>(recording.stop()).audio
+        assertTrue(audio.levels.size in 4..8, "600 samples held in ${audio.levels.size} values")
+        assertEquals(12_800.milliseconds, audio.levelInterval, "100 ms doubled seven times: 600 samples over 8 slots")
+        assertTrue(audio.levelInterval * audio.levels.size >= 60.seconds, "the trace covers the whole recording")
+    }
+
+    @Test
+    fun oneRecordingAtATime() = audioTest({ Rig(it) }) { rig ->
+        val recording = rig.started()
+        assertEquals(StartOutcome.Busy, rig.recorder.start())
+        advanceTimeBy(1.seconds)
+        assertIs<RecordingOutcome.Recorded>(recording.stop())
+        val second = rig.started()
+        second.cancel()
+    }
+
+    @Test
+    fun aFailedStartLeavesNothingBehind() = audioTest({ Rig(it, engine = FakeRecorderEngine(startFailure = AudioFailure.NoInput)) }) { rig ->
+        assertEquals(StartOutcome.Failed(AudioFailure.NoInput), rig.recorder.start())
+        assertEquals(listOf("start", "abort"), rig.engine.calls)
+        assertFalse(exists(rig.engine.path!!))
+        assertNull(rig.focus.held)
+    }
+
+    @Test
+    fun aRefusedSessionIsBusy() = audioTest({ Rig(it) }) { rig ->
+        rig.focus.refuse = true
+        assertEquals(StartOutcome.Failed(AudioFailure.Busy), rig.recorder.start())
+        assertTrue(rig.engine.calls.isEmpty())
+    }
+
+    @Test
+    fun anUnusableFileIsAFailureAndDeleted() = audioTest({ Rig(it, engine = FakeRecorderEngine(stopSucceeds = false)) }) { rig ->
+        val recording = rig.started()
+        advanceTimeBy(1.seconds)
+        assertIs<RecordingOutcome.Failed>(recording.stop())
+        assertFalse(exists(rig.engine.path!!))
+    }
+
+    @Test
+    fun recordingPausesThePlayerAndHoldsPlaybackOff() = audioTest({ Rig(it) }) { rig ->
+        val file = "${rig.directory}/message.m4a"
+        writeFile(file, byteArrayOf(1, 2, 3))
+        val player = rig.player()
+        player.play(AudioSource.File(file))
+        runCurrent()
+        assertIs<PlaybackState.Playing>(player.state.value)
+        val recording = rig.started()
+        assertIs<PlaybackState.Paused>(player.state.value, "a recording pauses the sounding player")
+        player.play(AudioSource.File(file))
+        runCurrent()
+        assertIs<PlaybackState.Paused>(player.state.value, "no playback while recording")
+        assertEquals(AudioPurpose.Recording, rig.focus.held)
+        advanceTimeBy(1.seconds)
+        recording.cancel()
+        player.play(AudioSource.File(file))
+        runCurrent()
+        assertIs<PlaybackState.Playing>(player.state.value)
+        player.close()
+        runCurrent()
+    }
+
+    @Test
+    fun noneIsNotAvailable() = runTest {
+        assertFalse(AudioRecorder.None.available)
+        assertNull(AudioRecorder.None.format)
+        assertEquals(MicPermission.Unsupported, AudioRecorder.None.permission())
+        assertEquals(MicPermission.Unsupported, AudioRecorder.None.requestPermission())
+        assertIs<StartOutcome.Failed>(AudioRecorder.None.start())
+    }
+}

@@ -1,0 +1,56 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-audio-platform>
+final class stapel.audio.platform/AudioAuth { // stapel.audio.platform/AudioAuth|null[0]
+    constructor <init>(stapel.network/RequestAuthenticator, kotlin.collections/Set<kotlin/String>) // stapel.audio.platform/AudioAuth.<init>|<init>(stapel.network.RequestAuthenticator;kotlin.collections.Set<kotlin.String>){}[0]
+
+    final val authenticator // stapel.audio.platform/AudioAuth.authenticator|{}authenticator[0]
+        final fun <get-authenticator>(): stapel.network/RequestAuthenticator // stapel.audio.platform/AudioAuth.authenticator.<get-authenticator>|<get-authenticator>(){}[0]
+    final val hosts // stapel.audio.platform/AudioAuth.hosts|{}hosts[0]
+        final fun <get-hosts>(): kotlin.collections/Set<kotlin/String> // stapel.audio.platform/AudioAuth.hosts.<get-hosts>|<get-hosts>(){}[0]
+
+    final fun authorizes(kotlin/String): kotlin/Boolean // stapel.audio.platform/AudioAuth.authorizes|authorizes(kotlin.String){}[0]
+    final fun toString(): kotlin/String // stapel.audio.platform/AudioAuth.toString|toString(){}[0]
+}
+
+final class stapel.audio.platform/AudioDirectories { // stapel.audio.platform/AudioDirectories|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // stapel.audio.platform/AudioDirectories.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val downloads // stapel.audio.platform/AudioDirectories.downloads|{}downloads[0]
+        final fun <get-downloads>(): kotlin/String // stapel.audio.platform/AudioDirectories.downloads.<get-downloads>|<get-downloads>(){}[0]
+    final val recordings // stapel.audio.platform/AudioDirectories.recordings|{}recordings[0]
+        final fun <get-recordings>(): kotlin/String // stapel.audio.platform/AudioDirectories.recordings.<get-recordings>|<get-recordings>(){}[0]
+}
+
+final class stapel.audio.platform/HttpAudioFetcher : stapel.audio.engine/AudioFetcher { // stapel.audio.platform/HttpAudioFetcher|null[0]
+    constructor <init>(stapel.network/HttpTransport, stapel.audio.platform/AudioAuth?, kotlin/String, kotlin.coroutines/CoroutineContext, kotlin/Long = ..., kotlin/Int = ...) // stapel.audio.platform/HttpAudioFetcher.<init>|<init>(stapel.network.HttpTransport;stapel.audio.platform.AudioAuth?;kotlin.String;kotlin.coroutines.CoroutineContext;kotlin.Long;kotlin.Int){}[0]
+
+    final suspend fun clear() // stapel.audio.platform/HttpAudioFetcher.clear|clear(){}[0]
+    final suspend fun fetch(kotlin/String): stapel.audio.engine/FetchResult // stapel.audio.platform/HttpAudioFetcher.fetch|fetch(kotlin.String){}[0]
+
+    final object Companion { // stapel.audio.platform/HttpAudioFetcher.Companion|null[0]
+        final const val DEFAULT_MAX_BYTES // stapel.audio.platform/HttpAudioFetcher.Companion.DEFAULT_MAX_BYTES|{}DEFAULT_MAX_BYTES[0]
+            final fun <get-DEFAULT_MAX_BYTES>(): kotlin/Long // stapel.audio.platform/HttpAudioFetcher.Companion.DEFAULT_MAX_BYTES.<get-DEFAULT_MAX_BYTES>|<get-DEFAULT_MAX_BYTES>(){}[0]
+    }
+}
+
+final class stapel.audio.platform/PlatformAudio : kotlin/AutoCloseable { // stapel.audio.platform/PlatformAudio|null[0]
+    constructor <init>(stapel.runtime/PlatformContext, stapel.runtime/AppLifecycle, kotlin.time/Clock, stapel.runtime/IdGenerator, stapel.runtime/StapelDispatchers, stapel.audio.engine/AudioFetcher = ..., stapel.audio/RecorderConfig = ..., stapel.audio.platform/AudioDirectories = ...) // stapel.audio.platform/PlatformAudio.<init>|<init>(stapel.runtime.PlatformContext;stapel.runtime.AppLifecycle;kotlin.time.Clock;stapel.runtime.IdGenerator;stapel.runtime.StapelDispatchers;stapel.audio.engine.AudioFetcher;stapel.audio.RecorderConfig;stapel.audio.platform.AudioDirectories){}[0]
+
+    final val coordinator // stapel.audio.platform/PlatformAudio.coordinator|{}coordinator[0]
+        final fun <get-coordinator>(): stapel.audio/AudioCoordinator // stapel.audio.platform/PlatformAudio.coordinator.<get-coordinator>|<get-coordinator>(){}[0]
+    final val players // stapel.audio.platform/PlatformAudio.players|{}players[0]
+        final fun <get-players>(): stapel.audio/AudioPlayers // stapel.audio.platform/PlatformAudio.players.<get-players>|<get-players>(){}[0]
+    final val recorder // stapel.audio.platform/PlatformAudio.recorder|{}recorder[0]
+        final fun <get-recorder>(): stapel.audio/AudioRecorder // stapel.audio.platform/PlatformAudio.recorder.<get-recorder>|<get-recorder>(){}[0]
+
+    final fun close() // stapel.audio.platform/PlatformAudio.close|close(){}[0]
+}
+
+final fun stapel.audio.platform.di/audioModule(kotlin.collections/Set<kotlin/String> = ..., stapel.audio/RecorderConfig = ...): org.koin.core.module/Module // stapel.audio.platform.di/audioModule|audioModule(kotlin.collections.Set<kotlin.String>;stapel.audio.RecorderConfig){}[0]
+final fun stapel.audio.platform/audioDirectories(stapel.runtime/PlatformContext): stapel.audio.platform/AudioDirectories // stapel.audio.platform/audioDirectories|audioDirectories(stapel.runtime.PlatformContext){}[0]
