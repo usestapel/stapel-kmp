@@ -3,6 +3,7 @@ package stapel.shell
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -48,6 +49,8 @@ import stapel.navigation.NavState
 import stapel.navigation.Presentation
 import stapel.navigation.ResolvedDestination
 import stapel.navigation.StapelNavigator
+import stapel.navigation.WidthClass
+import stapel.navigation.panes
 import stapel.navigation.compose.EmbedSlot
 import stapel.navigation.compose.LocalNavigator
 import stapel.navigation.compose.OverlayHost
@@ -151,7 +154,12 @@ public fun StapelShell(
         val size = StapelTheme.layout.sizeClass
         val width = size.toWidthClass()
         val rendered = slotsRendered(config.template, size)
-        val chrome = if (state.tabHostActive && state.root.isEmpty() && state.overlays.isEmpty()) chromeFor(config.template, size) else Chrome.None
+        // One stack, split by width: in two panes the list side keeps the primary navigation while a
+        // drilled screen is open beside it; only a cover, dialog or sheet over both panes hides it.
+        val panes = state.panes(navigator.nav, twoPane = width != WidthClass.Phone)
+        val chromeShown = state.tabHostActive &&
+            if (panes.twoPane) panes.above.isEmpty() else state.root.isEmpty() && state.overlays.isEmpty()
+        val chrome = if (chromeShown) chromeFor(config.template, size) else Chrome.None
         val embedFilter: (EmbedSpec) -> Boolean = { spec ->
             spec.slot in rendered && spec.id in config.slots.filled[spec.slot].orEmpty() && (spec.widths == null || width in spec.widths!!)
         }
@@ -170,7 +178,9 @@ public fun StapelShell(
             else -> WindowInsets(0, 0, 0, 0)
         }
 
-        Box(modifier.fillMaxSize().background(StapelTheme.colors.surface)) {
+        BoxWithConstraints(modifier.fillMaxSize().background(StapelTheme.colors.surface)) {
+            // The shell fills the window: its width picks the list pane's width (PaneMetrics).
+            val windowWidth = maxWidth
             Row(Modifier.fillMaxSize()) {
                 when (chrome) {
                     Chrome.Rail -> Column(Modifier.fillMaxHeight().windowInsetsPadding(side).testTag(ShellTags.Rail)) {
@@ -188,7 +198,7 @@ public fun StapelShell(
                     // a top-bar-center embed takes the title's place; then the screen draws its own heading.
                     val titled = topBarShown && navigator.nav.embeds.none { it.slot == Slots.TopbarCenter && embedFilter(it) }
                     if (topBarShown) {
-                        TopBar(navigator, config, embedFilter, Modifier.windowInsetsPadding(windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)), chromeTitle)
+                        TopBar(navigator, config, embedFilter, panes.showsBack, Modifier.windowInsetsPadding(windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)), chromeTitle)
                     }
                     Refusal(navigator)
                     val skinChrome = StapelTheme.skin.extension(SkinChromeKey)
@@ -204,6 +214,7 @@ public fun StapelShell(
                             section = { SectionScreen(it.id) },
                             width = width,
                             detailPlaceholder = { DetailPlaceholder() },
+                            windowWidth = windowWidth,
                             modifier = contentArea,
                         )
                     }
@@ -294,12 +305,18 @@ private fun topBarShown(navigator: StapelNavigator, state: NavState): Boolean {
 }
 
 @Composable
-private fun TopBar(navigator: StapelNavigator, config: ShellConfig, filter: (EmbedSpec) -> Boolean, modifier: Modifier, title: StapelChromeTitle) {
+private fun TopBar(
+    navigator: StapelNavigator,
+    config: ShellConfig,
+    filter: (EmbedSpec) -> Boolean,
+    canGoBack: Boolean,
+    modifier: Modifier,
+    title: StapelChromeTitle,
+) {
     val state by navigator.state.collectAsState()
     val top = state.top ?: return
     val destination = navigator.nav.destinationOf(top.route) ?: return
     val label = LocalShellLabel.current
-    val canGoBack = state.visible.size > 1
     val hasCenter = navigator.nav.embeds.any { it.slot == Slots.TopbarCenter && filter(it) }
     Row(
         Modifier.fillMaxWidth().background(StapelTheme.colors.surfaceRaised).then(modifier).testTag(ShellTags.TopBar).padding(horizontal = 4.dp),

@@ -2,14 +2,28 @@ package stapel.shell
 
 import stapel.navigation.DestinationId
 import stapel.navigation.EmbedSurface
+import stapel.navigation.PaneMetrics
 import stapel.navigation.SlotId
 import stapel.navigation.compose.navContribution
+import stapel.tokens.StapelDefaultTokens
 import stapel.ui.StapelSizeClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ShellModelTest {
+    /** The list pane's width for a window [w] dp wide, by the same token breakpoints the shell reads. */
+    private fun listPane(w: Float): Int? =
+        PaneMetrics.listPaneWidthDp(StapelSizeClass.of(w, StapelDefaultTokens.breakpoints).toWidthClass(), w)
+
+    @Test
+    fun twoPanesFromTheTabletBreakpointWithAFixedListWidth() {
+        assertEquals(null, listPane(767f), "below breakpoints.tablet: one pane")
+        assertEquals(350, listPane(768f))
+        assertEquals(350, listPane(1100f))
+        assertEquals(450, listPane(1101f))
+    }
+
     @Test
     fun chromeByTemplateAndWidth() {
         assertEquals(Chrome.BottomBar, chromeFor(ShellTemplate.AdaptiveTabs, StapelSizeClass.Phone))

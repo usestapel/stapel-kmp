@@ -17,3 +17,12 @@ val navigator = rememberStapelNavigator(listOf(AuthNav, ChatNav), policy, authSo
 StapelNavHost(navigator, listOf(AuthNav, ChatNav),
     unavailable = { d, missing -> Placeholder(d, missing) }, waiting = { Splash() })
 ```
+
+Two panes from the tablet breakpoint: tabs (and `pane = PaneRole.List` screens) stay narrow on the
+left, every screen drilled into from them opens on the right with its own back stack. A list
+highlights the open row from the pane layout; on a phone a horizontal swipe goes back:
+
+```kotlin
+val open = LocalPaneLayout.current.selected?.route as? ThreadRoute   // null on a phone
+DisableSwipeBack()                                                    // inside a ScreenScope, e.g. a canvas
+```

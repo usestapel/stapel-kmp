@@ -579,6 +579,32 @@ final class stapel.navigation/NavStateCodec { // stapel.navigation/NavStateCodec
     final fun encode(stapel.navigation/NavState): kotlin/String // stapel.navigation/NavStateCodec.encode|encode(stapel.navigation.NavState){}[0]
 }
 
+final class stapel.navigation/PaneLayout { // stapel.navigation/PaneLayout|null[0]
+    constructor <init>(kotlin/Boolean, kotlin.collections/List<stapel.navigation/StackEntry>, kotlin.collections/List<stapel.navigation/StackEntry>, kotlin.collections/List<stapel.navigation/StackEntry>) // stapel.navigation/PaneLayout.<init>|<init>(kotlin.Boolean;kotlin.collections.List<stapel.navigation.StackEntry>;kotlin.collections.List<stapel.navigation.StackEntry>;kotlin.collections.List<stapel.navigation.StackEntry>){}[0]
+
+    final val above // stapel.navigation/PaneLayout.above|{}above[0]
+        final fun <get-above>(): kotlin.collections/List<stapel.navigation/StackEntry> // stapel.navigation/PaneLayout.above.<get-above>|<get-above>(){}[0]
+    final val detail // stapel.navigation/PaneLayout.detail|{}detail[0]
+        final fun <get-detail>(): kotlin.collections/List<stapel.navigation/StackEntry> // stapel.navigation/PaneLayout.detail.<get-detail>|<get-detail>(){}[0]
+    final val list // stapel.navigation/PaneLayout.list|{}list[0]
+        final fun <get-list>(): kotlin.collections/List<stapel.navigation/StackEntry> // stapel.navigation/PaneLayout.list.<get-list>|<get-list>(){}[0]
+    final val selected // stapel.navigation/PaneLayout.selected|{}selected[0]
+        final fun <get-selected>(): stapel.navigation/StackEntry? // stapel.navigation/PaneLayout.selected.<get-selected>|<get-selected>(){}[0]
+    final val showsBack // stapel.navigation/PaneLayout.showsBack|{}showsBack[0]
+        final fun <get-showsBack>(): kotlin/Boolean // stapel.navigation/PaneLayout.showsBack.<get-showsBack>|<get-showsBack>(){}[0]
+    final val twoPane // stapel.navigation/PaneLayout.twoPane|{}twoPane[0]
+        final fun <get-twoPane>(): kotlin/Boolean // stapel.navigation/PaneLayout.twoPane.<get-twoPane>|<get-twoPane>(){}[0]
+
+    final fun component1(): kotlin/Boolean // stapel.navigation/PaneLayout.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<stapel.navigation/StackEntry> // stapel.navigation/PaneLayout.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<stapel.navigation/StackEntry> // stapel.navigation/PaneLayout.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<stapel.navigation/StackEntry> // stapel.navigation/PaneLayout.component4|component4(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin.collections/List<stapel.navigation/StackEntry> = ..., kotlin.collections/List<stapel.navigation/StackEntry> = ..., kotlin.collections/List<stapel.navigation/StackEntry> = ...): stapel.navigation/PaneLayout // stapel.navigation/PaneLayout.copy|copy(kotlin.Boolean;kotlin.collections.List<stapel.navigation.StackEntry>;kotlin.collections.List<stapel.navigation.StackEntry>;kotlin.collections.List<stapel.navigation.StackEntry>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.navigation/PaneLayout.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.navigation/PaneLayout.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.navigation/PaneLayout.toString|toString(){}[0]
+}
+
 final class stapel.navigation/PathPattern { // stapel.navigation/PathPattern|null[0]
     constructor <init>(kotlin/String) // stapel.navigation/PathPattern.<init>|<init>(kotlin.String){}[0]
 
@@ -886,6 +912,17 @@ final object stapel.navigation/NavIcons { // stapel.navigation/NavIcons|null[0]
         final fun <get-all>(): kotlin.collections/Set<stapel.navigation/NavIcon> // stapel.navigation/NavIcons.all.<get-all>|<get-all>(){}[0]
 }
 
+final object stapel.navigation/PaneMetrics { // stapel.navigation/PaneMetrics|null[0]
+    final const val ListPaneWidthDp // stapel.navigation/PaneMetrics.ListPaneWidthDp|{}ListPaneWidthDp[0]
+        final fun <get-ListPaneWidthDp>(): kotlin/Int // stapel.navigation/PaneMetrics.ListPaneWidthDp.<get-ListPaneWidthDp>|<get-ListPaneWidthDp>(){}[0]
+    final const val WideListPaneWidthDp // stapel.navigation/PaneMetrics.WideListPaneWidthDp|{}WideListPaneWidthDp[0]
+        final fun <get-WideListPaneWidthDp>(): kotlin/Int // stapel.navigation/PaneMetrics.WideListPaneWidthDp.<get-WideListPaneWidthDp>|<get-WideListPaneWidthDp>(){}[0]
+    final const val WideWindowAboveDp // stapel.navigation/PaneMetrics.WideWindowAboveDp|{}WideWindowAboveDp[0]
+        final fun <get-WideWindowAboveDp>(): kotlin/Int // stapel.navigation/PaneMetrics.WideWindowAboveDp.<get-WideWindowAboveDp>|<get-WideWindowAboveDp>(){}[0]
+
+    final fun listPaneWidthDp(stapel.navigation/WidthClass, kotlin/Float): kotlin/Int? // stapel.navigation/PaneMetrics.listPaneWidthDp|listPaneWidthDp(stapel.navigation.WidthClass;kotlin.Float){}[0]
+}
+
 final const val stapel.navigation/REASON_NOT_A_TAB // stapel.navigation/REASON_NOT_A_TAB|{}REASON_NOT_A_TAB[0]
     final fun <get-REASON_NOT_A_TAB>(): kotlin/String // stapel.navigation/REASON_NOT_A_TAB.<get-REASON_NOT_A_TAB>|<get-REASON_NOT_A_TAB>(){}[0]
 final const val stapel.navigation/REASON_NO_MANDATE // stapel.navigation/REASON_NO_MANDATE|{}REASON_NO_MANDATE[0]
@@ -901,7 +938,9 @@ final val stapel.navigation/MOBILE_ONLY_ENTRY_FIELDS // stapel.navigation/MOBILE
     final fun <get-MOBILE_ONLY_ENTRY_FIELDS>(): kotlin.collections/Set<kotlin/String> // stapel.navigation/MOBILE_ONLY_ENTRY_FIELDS.<get-MOBILE_ONLY_ENTRY_FIELDS>|<get-MOBILE_ONLY_ENTRY_FIELDS>(){}[0]
 
 final fun (stapel.navigation/NavManifest).stapel.navigation/toJson(): kotlin/String // stapel.navigation/toJson|toJson@stapel.navigation.NavManifest(){}[0]
+final fun (stapel.navigation/NavState).stapel.navigation/panes(stapel.navigation/ResolvedNav, kotlin/Boolean): stapel.navigation/PaneLayout // stapel.navigation/panes|panes@stapel.navigation.NavState(stapel.navigation.ResolvedNav;kotlin.Boolean){}[0]
 final fun (stapel.navigation/Surface?).stapel.navigation/orDerivedFrom(kotlin/Boolean): stapel.navigation/Surface // stapel.navigation/orDerivedFrom|orDerivedFrom@stapel.navigation.Surface?(kotlin.Boolean){}[0]
 final fun stapel.navigation/initialNavState(stapel.navigation/ResolvedNav, stapel.navigation/NavPolicy, stapel.navigation/NavAuthState): stapel.navigation/NavState // stapel.navigation/initialNavState|initialNavState(stapel.navigation.ResolvedNav;stapel.navigation.NavPolicy;stapel.navigation.NavAuthState){}[0]
+final fun stapel.navigation/paneLayout(kotlin.collections/List<stapel.navigation/StackEntry>, stapel.navigation/StackEntry?, stapel.navigation/ResolvedNav, kotlin/Boolean): stapel.navigation/PaneLayout // stapel.navigation/paneLayout|paneLayout(kotlin.collections.List<stapel.navigation.StackEntry>;stapel.navigation.StackEntry?;stapel.navigation.ResolvedNav;kotlin.Boolean){}[0]
 final fun stapel.navigation/reduceNav(stapel.navigation/NavState, stapel.navigation/NavCommand, stapel.navigation/ResolvedNav, stapel.navigation/NavPolicy, stapel.navigation/RouteGuard = ...): stapel.navigation/NavReduction // stapel.navigation/reduceNav|reduceNav(stapel.navigation.NavState;stapel.navigation.NavCommand;stapel.navigation.ResolvedNav;stapel.navigation.NavPolicy;stapel.navigation.RouteGuard){}[0]
 final fun stapel.navigation/resolveNav(kotlin.collections/List<stapel.navigation/NavManifest>, stapel.navigation/NavOverrides = ..., kotlin/String = ..., kotlin.collections/Set<stapel.navigation/NavIcon> = ..., kotlin.collections/Set<stapel.navigation/DestinationId>? = ...): stapel.navigation/ResolvedNav // stapel.navigation/resolveNav|resolveNav(kotlin.collections.List<stapel.navigation.NavManifest>;stapel.navigation.NavOverrides;kotlin.String;kotlin.collections.Set<stapel.navigation.NavIcon>;kotlin.collections.Set<stapel.navigation.DestinationId>?){}[0]

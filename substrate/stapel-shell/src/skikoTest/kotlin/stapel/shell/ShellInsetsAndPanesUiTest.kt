@@ -17,6 +17,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
@@ -50,6 +53,7 @@ import kotlin.test.assertTrue
 @Serializable data object InsetOtherRoute : Route
 @Serializable data object InboxListRoute : Route
 @Serializable data class InboxItemRoute(val id: String) : Route
+@Serializable data class DrillRoute(val n: Int) : Route
 
 /** Fake system insets: distinct per side, so a side applied twice or not at all shows in the bounds. */
 private val FAKE = WindowInsets(left = 10.dp, top = 24.dp, right = 12.dp, bottom = 16.dp)
@@ -63,6 +67,11 @@ private val contribution = navContribution("test:insets-ui", "0") {
     }
     destination<InsetHomeRoute>(id = "i.home", path = "home", labelKey = "i.home", icon = NavIcons.Home, codec = PathCodec.constant(InsetHomeRoute), order = 1) { page() }
     destination<InsetOtherRoute>(id = "i.other", path = "other", labelKey = "i.other", icon = NavIcons.Bell, codec = PathCodec.constant(InsetOtherRoute), order = 2) { page() }
+    destination<DrillRoute>(
+        id = "i.drill", path = "/drill/:n", labelKey = "i.drill", icon = NavIcons.Apps,
+        codec = PathCodec({ p, _ -> p["n"]?.toIntOrNull()?.let(::DrillRoute) }, { RouteAddress(path = mapOf("n" to it.n.toString())) }),
+        menuVisibleDefault = false,
+    ) { BasicText("drill ${it.n}", Modifier.testTag("drill-${it.n}")) }
     destination<InboxListRoute>(
         id = "i.inbox", path = "inbox", labelKey = "i.inbox", icon = NavIcons.Message, codec = PathCodec.constant(InboxListRoute),
         menuVisibleDefault = false, pane = PaneRole.List,
@@ -148,7 +157,9 @@ class ShellInsetsAndPanesUiTest {
             assertNear(h.bounds(ShellTags.Content).right - 12.dp, top.right, "top bar clear of the end inset beside the $tag")
             val content = h.bounds(ShellTags.Content)
             val inner = h.bounds("inner")
-            assertEquals(DpRect(content.left, content.top, content.right, inner.bottom), inner, "$tag: top and sides consumed")
+            // Two panes: the tab root sits in the fixed-width list pane, the empty detail pane beside it.
+            assertEquals(DpRect(content.left, content.top, content.left + 350.dp, inner.bottom), inner, "$tag: top and sides consumed")
+            onNodeWithTag(ShellTags.DetailPlaceholder).assertIsDisplayed()
             assertNear(content.bottom - 16.dp, inner.bottom, "$tag: no bar below, so the screen keeps the bottom inset")
         }
     }
@@ -186,5 +197,33 @@ class ShellInsetsAndPanesUiTest {
         runOnIdle { h.navigator.back() }
         waitForIdle()
         onNodeWithTag("inbox-list").assertIsDisplayed()
+    }
+    private fun ComposeUiTest.backArrows() = onAllNodesWithContentDescription("shell.nav.back").fetchSemanticsNodes().size
+
+    @Test
+    fun inTwoPanesTheNavigationStaysAndTheFirstDetailScreenHasNoBackArrow() = runComposeUiTest {
+        val h = InsetsHarness(this)
+        h.start()
+        h.at(900.dp)
+        runOnIdle { h.navigator.navigate(DrillRoute(1)) }
+        waitForIdle()
+        onNodeWithTag("drill-1").assertIsDisplayed()
+        onNodeWithTag("inner").assertIsDisplayed() // the tab beside it
+        onNodeWithTag(ShellTags.Rail).assertIsDisplayed() // the list side keeps the primary navigation
+        assertEquals(0, backArrows(), "the first detail screen: the list is right there")
+        runOnIdle { h.navigator.navigate(DrillRoute(2)) }
+        waitForIdle()
+        assertEquals(1, backArrows(), "a screen pushed inside the detail pane goes back in it")
+        onNodeWithContentDescription("shell.nav.back").performClick()
+        waitForIdle()
+        onNodeWithTag("drill-1").assertIsDisplayed()
+        // Crossing to a phone: the drilled screen is pushed over the list and shows back.
+        h.at(390.dp)
+        onNodeWithTag("drill-1").assertIsDisplayed()
+        assertEquals(0, onAllNodesWithTag("inner").fetchSemanticsNodes().size, "the list is under it")
+        assertEquals(1, backArrows(), "on a phone every drilled screen shows back")
+        h.at(900.dp)
+        assertEquals(0, backArrows())
+        onNodeWithTag(ShellTags.Rail).assertIsDisplayed()
     }
 }

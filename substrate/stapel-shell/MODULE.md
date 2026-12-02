@@ -28,13 +28,20 @@
   bar shows a title), else the destination's label (`ShellTags.Title`). With a `topbar.center` embed the
   bar shows no title and screens draw their own heading. One chrome title serves the whole host: in
   two-pane list-detail the bar shows the most recently composed pane's title (the detail).
-- **Panes:** the shell passes its width class to `StapelNavHost`; list-detail is two-pane from
-  `Tablet` up with `ShellTags.DetailPlaceholder` (label key `shell.detail.empty`) in an empty
-  detail pane.
+- **Panes:** the shell passes its width class and its own width (it fills the window) to
+  `StapelNavHost`; from `Tablet` up the tab root (plus `PaneRole.List` screens above it) sits in the
+  fixed-width list pane (`PaneMetrics`) and drilled screens open in the detail pane beside it, with
+  `ShellTags.DetailPlaceholder` (label key `shell.detail.empty`) while it is empty. The primary
+  navigation (rail / drawer by the template table) stays while a detail is open; only a cover,
+  dialog or sheet over both panes hides it. The top bar's back arrow follows `PaneLayout.showsBack`:
+  none on the first detail screen, one when the detail pane has its own screen to return to, every
+  drilled screen on a phone. The list side keeps the per-width chrome of `shell-templates.json`
+  (rail at tablet, drawer at desktop), not the phone's bottom bar.
 - **Not here yet:** screenshot baselines of the three chromes (needs the UI brigade's screenshot
   harness); the skin's bar / rail colour does not extend under the system bars (the padded area
-  shows the shell surface); proof that the iOS edge-swipe gesture itself reaches the back channel —
-  the UI tests inject back through the same navigationevent dispatcher, the gesture recognizer is
-  left to the sample app's XCUITest.
+  shows the shell surface); a top bar per pane (one bar serves both panes and names the detail); proof
+  that the iOS edge-swipe recognizer fires on a device — stapel-navigation-compose's MODULE.md
+  lists what is proven (the in-app swipe and injected back through the same dispatcher, on the iOS
+  simulator too) and what is left to an app's XCUITest.
 - **Do not:** add Material (dependency gate); add horizontal padding around page content
   (`StapelPage` owns the gutter).

@@ -1,15 +1,22 @@
 package stapel.navigation.compose
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.serializer
@@ -45,12 +52,19 @@ import kotlin.reflect.KClass
 @Serializable data object OrderPayRoute : stapel.navigation.Route
 @Serializable data object MailRoute : stapel.navigation.Route
 @Serializable data class MailItemRoute(val id: String) : stapel.navigation.Route
+@Serializable data object CanvasRoute : stapel.navigation.Route
 
 val HOME = DestinationId("t.home")
 val PROFILE = DestinationId("t.profile")
 val PICKED = ResultKey("t.picked", String.serializer())
 val ORDER = FlowId("t.order")
 val ORDERED = ResultKey("t.ordered", String.serializer())
+
+/** Plain `remember` births of detail screens: the same number after a width flip = not recreated. */
+var detailBirths: Int = 0
+
+/** Horizontal travel the swipe-to-reply row consumed (it drags in either direction). */
+var replyDrag: Float = 0f
 
 /** How often each presenter's scope ended (cleared), by presenter state: "cleared exactly once". */
 val presenterClears: MutableMap<String, Int> = HashMap()
@@ -87,6 +101,7 @@ val testContribution: NavContribution = navContribution("test:app-ui", "0") {
             BasicText("home", Modifier.testTag("screen-home"))
             BasicText("open 7", Modifier.testTag("open-7").clickable { navigator.navigate(DetailRoute("7")) })
             Counter("home")
+            BasicText("selected ${LocalPaneLayout.current.selected?.route}", Modifier.testTag("home-selected"))
         }
     }
     destination<ProfileRoute>(
@@ -106,8 +121,15 @@ val testContribution: NavContribution = navContribution("test:app-ui", "0") {
         var picked by rememberSaveable { androidx.compose.runtime.mutableStateOf("none") }
         ResultEffect(PICKED) { picked = it }
         ResultEffect(ORDERED) { picked = "order $it" }
+        val born = remember { ++detailBirths }
         Column {
             BasicText("detail ${presenter.state.value}", Modifier.testTag("screen-detail"))
+            BasicText("born $born", Modifier.testTag("detail-born"))
+            BasicText(
+                "reply",
+                Modifier.fillMaxWidth().height(48.dp).testTag("reply-row")
+                    .draggable(rememberDraggableState { replyDrag += it }, Orientation.Horizontal),
+            )
             BasicText("picked $picked", Modifier.testTag("picked"))
             Counter("detail")
         }
@@ -178,6 +200,13 @@ val testContribution: NavContribution = navContribution("test:app-ui", "0") {
             BasicText("mail ${route.id}", Modifier.testTag("mail-item"))
             Counter("item")
         }
+    }
+    destination<CanvasRoute>(
+        id = "t.canvas", path = "/canvas", labelKey = "canvas", icon = NavIcons.Apps, codec = PathCodec.constant(CanvasRoute),
+        menuVisibleDefault = false,
+    ) {
+        DisableSwipeBack()
+        BasicText("canvas", Modifier.testTag("canvas"))
     }
     embed(id = "t.profile_action", slot = SlotId("page.actions"), order = 1, scope = PROFILE) {
         BasicText("edit profile", Modifier.testTag("embed-action"))

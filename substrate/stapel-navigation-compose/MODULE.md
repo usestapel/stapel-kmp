@@ -3,7 +3,8 @@
 - **Provides:** `NavContribution` / `navContribution { destination<R>(…); embed(…) }` /
   `overriding`, `ScreenScope` (navigator, destination, entry, `PageSlot`), `EmbedScope`,
   `EmbedSlot` (chrome slots, for the shell), `LocalNavigator`, `rememberStapelNavigator`,
-  `StapelNavHost`, `OverlayHost` + `DefaultOverlay`, `ResultEffect`, `NavBackInterceptor`.
+  `StapelNavHost`, `OverlayHost` + `DefaultOverlay`, `ResultEffect`, `NavBackInterceptor`,
+  `LocalPaneLayout` (the current two-pane split, for selection), `DisableSwipeBack`.
 - **Seams:** `OverlayHost` (the shell draws sheets with its skin), `unavailable` / `waiting` slots
   of the host, `NavContribution.overriding` (replace one screen of an installed library).
 - **Invariants:** the engine is hidden (`EngineHiddenTest` reads the committed ABI dumps); every
@@ -16,14 +17,35 @@
   JetBrains `navigation3-ui` 1.2.0 `NavDisplay` is generic over `T : Any`, no `NavKey` needed);
   dialogs use the library's `DialogSceneStrategy`, sheets our own `OverlayScene`, list-detail our
   own `Scene` (stable `Scene`/`SceneStrategy` API of `navigation3-ui` 1.2.0, no opt-in; the
-  Material `adaptive-navigation3` list-detail strategy is not used — this module is Material-free). Falling back to
-  `navigation-compose` means rewriting `engine/` only.
-- **List-detail:** `StapelNavHost(width = …)`; from `WidthClass.Tablet` up a `PaneRole.List` entry is
-  drawn beside the `PaneRole.Detail` entry directly above it (or beside `detailPlaceholder`). The
-  stack is identical in both layouts, so back, deep links and entry state agree and survive a width
-  change (UI tests on jvm and the iOS simulator). The list-detail scene exists at every width and
-  its key ignores the width: crossing the breakpoint re-lays the same scene out instead of switching
-  scenes (measured: switching scenes on a width change while the stack stays put left the display
+  Material `adaptive-navigation3` list-detail strategy is not used — this module is Ma- **Two panes:** `StapelNavHost(width = …, windowWidth = …)`; from `WidthClass.Tablet` up the shown
+  stack is drawn by the pure split (`NavState.panes`, stapel-navigation): the list part's top in a
+  fixed-width list pane on the start side (`PaneMetrics`: 350 dp, 450 dp above a 1100 dp window),
+  the detail part's top beside it, or `detailPlaceholder`; a cover/dialog/sheet over both. One
+  scene (`PaneScene`) exists at every width and its key ignores the width: crossing the breakpoint
+  re-lays the same scene out instead of switching scenes (measured: switching scenes on a width
+  change while the stack stays put left the display blank after a later back, intermittently; the
+  inversion "scene only when wide" fails the flip tests). Entry content is movable inside the engine
+  (measured: Navigation 3 1.2.0's scene setup decorator wraps entries in `movableContentOf`), so a
+  flip keeps presenters, saved state and plain `remember` state (UI test counts births across six
+  flips and checks the `NavState` instance is untouched). `LocalPaneLayout.current.selected` names
+  the entry open in the detail pane, for the list to highlight.
+- **Swipe back (phone):** a horizontal drag from anywhere on a screen with one below it goes back
+  after 96 dp of travel start → end (mirrored in RTL), only while |dx| > 1.5·|dy|. It is observed in
+  the final pointer pass without consuming: a child that consumed the drag (a horizontal scroller,
+  a swipe-to-reply, a vertical list) wins for the rest of the gesture. It fires through the
+  navigationevent dispatcher (a `DirectNavigationEventInput` of the host), the same channel as
+  platform back, so `NavBackInterceptor` and sheets see it first. Off in two panes, over a dialog or
+  sheet, at a tab root; per host `swipeBack = false`, per screen `DisableSwipeBack()`. The rules are
+  unit-tested without Compose (`SwipeBackTracker`, `swipeBackArmed`) and driven by touch injection in
+  the UI tests (jvm and the iOS simulator).
+- **iOS edge swipe:** Compose Multiplatform 1.12.2's iOS host feeds its own edge-pan recognizer
+  (`UIKitBackGestureRecognizer` / `CMPScreenEdgePanGestureRecognizer`) into a `UIKitNavigationEventInput`
+  of the same dispatcher (seen in the `ui-uikit` klib symbols), so it ends in the handlers the UI
+  tests exercise through `DirectNavigationEventInput`. Not proven here: the recognizer itself firing
+  on a device, and how it shares a touch with the in-app swipe (both end in one back; a double back
+  is not expected because UIKit cancels the touches it recognizes, unverified). That needs an
+  XCUITest in an app.
+le the stack stays put left the display
   blank after a later back, intermittently).
 - **Flows:** `Navigator.finishFlow(WithResult)` drops every entry of the flow; the shared owner is
   cleared once, when the last entry of the flow leaves every stack (UI test counts the clears).

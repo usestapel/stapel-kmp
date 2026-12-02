@@ -17,6 +17,13 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -68,6 +75,9 @@ private class Harness(private val test: ComposeUiTest, private val auth: NavAuth
     private var alive by mutableStateOf(true)
     var capabilities: Set<CapabilityKey> = emptySet()
     var width by mutableStateOf(WidthClass.Phone)
+    var windowWidth by mutableStateOf(900.dp)
+    var swipeBack by mutableStateOf(true)
+    var rtl = false
     lateinit var navigator: StapelNavigator
     private var back: DirectNavigationEventInput? = null
 
@@ -79,6 +89,7 @@ private class Harness(private val test: ComposeUiTest, private val auth: NavAuth
                     LocalViewModelStoreOwner provides storeOwner,
                     LocalLifecycleOwner provides lifecycle,
                     LocalPresenterFactory provides factory,
+                    LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                 ) { App(deepLinks) }
             }
         }
@@ -99,6 +110,8 @@ private class Harness(private val test: ComposeUiTest, private val auth: NavAuth
             waiting = { BasicText("waiting", Modifier.testTag("waiting")) },
             width = width,
             detailPlaceholder = { BasicText("pick a message", Modifier.testTag("detail-placeholder")) },
+            windowWidth = windowWidth,
+            swipeBack = swipeBack,
         )
     }
 
@@ -131,6 +144,23 @@ private class Harness(private val test: ComposeUiTest, private val auth: NavAuth
     }
 
     fun shows(tag: String) = test.onNodeWithTag(tag).assertIsDisplayed()
+
+    /** A finger drag from the centre of [tag] by ([dx], [dy]) in ten steps, then lifted. */
+    fun swipe(tag: String, dx: Dp, dy: Dp = 0.dp) {
+        test.onNodeWithTag(tag).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(dx.toPx() / 10, dy.toPx() / 10)) }
+            up()
+        }
+        test.waitForIdle()
+    }
+
+    fun open(route: stapel.navigation.Route) {
+        test.runOnIdle { navigator.navigate(route) }
+        test.waitForIdle()
+    }
+
+    fun routes(): List<stapel.navigation.Route> = navigator.state.value.visible.map { it.route }
 }
 
 @OptIn(ExperimentalTestApi::class)
@@ -396,7 +426,148 @@ class FlowAndPaneUiTest {
         h.systemBack()
         h.shows("detail-placeholder")
     }
+
+    @Test
+    fun aDrilledScreenOpensInTheDetailPaneBesideTheTabWithTheListPaneAtItsFixedWidth() = runComposeUiTest {
+        val h = Harness(this)
+        h.width = WidthClass.Tablet
+        h.start()
+        h.shows("detail-placeholder")
+        h.open(DetailRoute("7"))
+        h.shows("screen-home")
+        h.shows("screen-detail")
+        val home = onNodeWithTag("screen-home").getUnclippedBoundsInRoot()
+        val detail = onNodeWithTag("screen-detail").getUnclippedBoundsInRoot()
+        assertTrue(home.right <= detail.left, "the tab beside the drilled screen")
+        assertEquals(350.dp, detail.left, "list pane 350 dp up to a 1100 dp window")
+        h.windowWidth = 1101.dp
+        waitForIdle()
+        assertEquals(450.dp, onNodeWithTag("screen-detail").getUnclippedBoundsInRoot().left, "450 dp above 1100")
+        h.windowWidth = 1100.dp
+        waitForIdle()
+        assertEquals(350.dp, onNodeWithTag("screen-detail").getUnclippedBoundsInRoot().left)
+    }
+
+    @Test
+    fun theListKnowsWhatIsOpenBesideIt() = runComposeUiTest {
+        val h = Harness(this)
+        h.width = WidthClass.Tablet
+        h.start()
+        onNodeWithTag("home-selected").assertTextEquals("selected null")
+        h.open(DetailRoute("7"))
+        onNodeWithTag("home-selected").assertTextEquals("selected ${DetailRoute("7")}")
+        h.systemBack()
+        onNodeWithTag("home-selected").assertTextEquals("selected null")
+        h.shows("detail-placeholder")
+    }
+
+    @Test
+    fun crossingTheBreakpointRepeatedlyKeepsTheOpenScreenItsPresenterAndItsPlainRememberedState() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        h.open(DetailRoute("7"))
+        onNodeWithTag("detail-count").performClick()
+        val born = onNodeWithTag("detail-born").fetchText()
+        val presenter = h.factory.created.single()
+        val stack = h.navigator.state.value
+        repeat(6) { i ->
+            h.width = if (i % 2 == 0) WidthClass.Tablet else WidthClass.Phone
+            waitForIdle()
+            h.shows("screen-detail")
+            if (h.width == WidthClass.Tablet) h.shows("screen-home") else onNodeWithTag("screen-home").assertDoesNotExist()
+            onNodeWithTag("detail-count").assertTextEquals("detail:1")
+            onNodeWithTag("detail-born").assertTextEquals(born)
+        }
+        assertSame(presenter, h.factory.created.single(), "one presenter through every flip")
+        assertSame(stack, h.navigator.state.value, "a flip changes no navigation state")
+    }
+
+    @Test
+    fun aSwipeFromAnywhereGoesBackOnAPhone() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        h.open(DetailRoute("7"))
+        h.swipe("screen-detail", 60.dp)
+        assertEquals(listOf(HomeRoute, DetailRoute("7")), h.routes(), "below the 96 dp trigger")
+        h.swipe("screen-detail", -140.dp)
+        assertEquals(listOf(HomeRoute, DetailRoute("7")), h.routes(), "the other direction is not back")
+        h.swipe("screen-detail", 120.dp, 100.dp)
+        assertEquals(listOf(HomeRoute, DetailRoute("7")), h.routes(), "not clearly horizontal")
+        h.swipe("screen-detail", 120.dp)
+        assertEquals(listOf<stapel.navigation.Route>(HomeRoute), h.routes())
+        h.shows("screen-home")
+    }
+
+    @Test
+    fun aChildThatConsumesTheDragWinsOverTheSwipe() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        h.open(DetailRoute("7"))
+        replyDrag = 0f
+        h.swipe("reply-row", 140.dp)
+        assertTrue(replyDrag > 0f, "the row got its drag")
+        assertEquals(listOf(HomeRoute, DetailRoute("7")), h.routes(), "and the screen stayed")
+    }
+
+    @Test
+    fun theSwipeMirrorsInRtl() = runComposeUiTest {
+        val h = Harness(this)
+        h.rtl = true
+        h.start()
+        h.open(DetailRoute("7"))
+        h.swipe("screen-detail", 120.dp)
+        assertEquals(listOf(HomeRoute, DetailRoute("7")), h.routes(), "left to right is forward in RTL")
+        h.swipe("screen-detail", -120.dp)
+        assertEquals(listOf<stapel.navigation.Route>(HomeRoute), h.routes())
+    }
+
+    @Test
+    fun theSwipeIsPhoneOnlyAndCanBeTurnedOff() = runComposeUiTest {
+        val h = Harness(this)
+        h.width = WidthClass.Tablet
+        h.start()
+        h.open(DetailRoute("7"))
+        h.open(PickerRoute)
+        h.swipe("pick-blue", 120.dp)
+        assertEquals(listOf(HomeRoute, DetailRoute("7"), PickerRoute), h.routes(), "two panes: no swipe back")
+        h.width = WidthClass.Phone
+        h.swipeBack = false
+        waitForIdle()
+        h.swipe("pick-blue", 120.dp)
+        assertEquals(listOf(HomeRoute, DetailRoute("7"), PickerRoute), h.routes(), "turned off on the host")
+        h.swipeBack = true
+        waitForIdle()
+        h.swipe("pick-blue", 120.dp)
+        assertEquals(listOf(HomeRoute, DetailRoute("7")), h.routes())
+    }
+
+    @Test
+    fun theSwipeGoesThroughThePlatformBackChannel() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        h.open(WizardRoute)
+        onNodeWithTag("wizard").performClick()
+        onNodeWithTag("wizard").assertTextEquals("step 2")
+        h.swipe("wizard", 120.dp)
+        onNodeWithTag("wizard").assertTextEquals("step 1") // the screen's NavBackInterceptor took it, as it takes platform back
+        h.swipe("wizard", 120.dp)
+        assertEquals(listOf<stapel.navigation.Route>(HomeRoute), h.routes())
+    }
+
+    @Test
+    fun aScreenOptsOutOfTheSwipe() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        h.open(CanvasRoute)
+        h.swipe("canvas", 120.dp)
+        assertEquals(listOf(HomeRoute, CanvasRoute), h.routes())
+        h.systemBack()
+        assertEquals(listOf<stapel.navigation.Route>(HomeRoute), h.routes(), "platform back is unaffected")
+    }
 }
 
 @OptIn(ExperimentalTestApi::class)
 private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertDoesNotExistCompat() = assertDoesNotExist()
+
+private fun androidx.compose.ui.test.SemanticsNodeInteraction.fetchText(): String =
+    fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text }

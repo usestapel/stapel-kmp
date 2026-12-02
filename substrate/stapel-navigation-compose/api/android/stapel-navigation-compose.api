@@ -11,7 +11,7 @@ public abstract interface class stapel/navigation/compose/EmbedScope {
 }
 
 public final class stapel/navigation/compose/HostKt {
-	public static final fun StapelNavHost (Lstapel/navigation/StapelNavigator;Ljava/util/List;Landroidx/compose/ui/Modifier;Ljava/util/Set;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lstapel/navigation/WidthClass;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun StapelNavHost-gKLzdoI (Lstapel/navigation/StapelNavigator;Ljava/util/List;Landroidx/compose/ui/Modifier;Ljava/util/Set;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lstapel/navigation/WidthClass;Lkotlin/jvm/functions/Function2;FZLandroidx/compose/runtime/Composer;III)V
 	public static final fun getDefaultOverlay ()Lkotlin/jvm/functions/Function5;
 	public static final fun rememberStapelNavigator (Ljava/util/List;Lstapel/navigation/NavPolicy;Lstapel/navigation/NavAuthSource;Lstapel/navigation/DeepLinkConfig;Lstapel/navigation/NavOverrides;Landroidx/compose/runtime/Composer;II)Lstapel/navigation/StapelNavigator;
 }
@@ -33,6 +33,7 @@ public final class stapel/navigation/compose/ScopesKt {
 	public static final fun NavBackInterceptor (ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public static final fun ResultEffect (Lstapel/navigation/ResultKey;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
 	public static final fun getLocalNavigator ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalPaneLayout ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public abstract interface class stapel/navigation/compose/ScreenScope {
@@ -40,5 +41,9 @@ public abstract interface class stapel/navigation/compose/ScreenScope {
 	public abstract fun getDestination ()Lstapel/navigation/ResolvedDestination;
 	public abstract fun getEntry ()Lstapel/navigation/StackEntry;
 	public abstract fun getNavigator ()Lstapel/navigation/Navigator;
+}
+
+public final class stapel/navigation/compose/SwipeBackKt {
+	public static final fun DisableSwipeBack (Lstapel/navigation/compose/ScreenScope;ZLandroidx/compose/runtime/Composer;II)V
 }
 

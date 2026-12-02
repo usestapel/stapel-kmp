@@ -19,7 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import stapel.navigation.CapabilityKey
 import stapel.navigation.DeepLinkConfig
 import stapel.navigation.DeepLinkResolver
@@ -28,6 +33,7 @@ import stapel.navigation.NavAuthSource
 import stapel.navigation.NavOverrides
 import stapel.navigation.NavPolicy
 import stapel.navigation.NavStateCodec
+import stapel.navigation.PaneMetrics
 import stapel.navigation.Presentation
 import stapel.navigation.ResolvedDestination
 import stapel.navigation.StapelNavigator
@@ -102,10 +108,18 @@ public fun rememberStapelNavigator(
  * @param section draws a container root (`account.root`, `admin.root`): by default its children as
  *   plain rows; the shell supplies a skinned section screen.
  * @param width the window's width class (the shell passes the token breakpoint's). From
- *   [WidthClass.Tablet] up, a `PaneRole.List` destination is drawn beside the `PaneRole.Detail`
- *   destination opened from it; on a phone each is a full screen. The stack is the same either way,
- *   so back, deep links and entry state behave alike and survive a width change.
- * @param detailPlaceholder fills the detail pane while a list is shown without a detail (wide only).
+ *   [WidthClass.Tablet] up the shown stack is drawn in two panes (see `PaneLayout`): the tab root
+ *   and the `PaneRole.List` destinations above it in a fixed-width list pane on the start side
+ *   ([PaneMetrics]), what was drilled into from there in the detail pane beside it, with its own
+ *   back stack; a cover, dialog or sheet over both. On a phone each is a full screen. The stack is
+ *   the same either way, so back, deep links and entry state behave alike and survive a width
+ *   change without any migration.
+ * @param detailPlaceholder fills the detail pane while it is empty (wide only).
+ * @param windowWidth the window's width, which picks the list pane's width ([PaneMetrics]);
+ *   unspecified = the platform window's.
+ * @param swipeBack on a phone, a horizontal swipe from anywhere on a screen that has one below it
+ *   goes back (start → end, mirrored in RTL), through the same back channel as platform back.
+ *   False turns it off for the whole host; a screen opts out with `DisableSwipeBack`.
  */
 @Composable
 public fun StapelNavHost(
@@ -119,8 +133,16 @@ public fun StapelNavHost(
     section: @Composable (destination: ResolvedDestination) -> Unit = { DefaultSection(navigator, it) },
     width: WidthClass = WidthClass.Phone,
     detailPlaceholder: @Composable () -> Unit = {},
+    windowWidth: Dp = Dp.Unspecified,
+    swipeBack: Boolean = true,
 ) {
-    NavEngine(navigator, contributions, modifier, capabilities, overlay, unavailable, waiting, section, width != WidthClass.Phone, detailPlaceholder)
+    val window = if (windowWidth.isSpecified) {
+        windowWidth
+    } else {
+        with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    }
+    val listPaneWidth = PaneMetrics.listPaneWidthDp(width, window.value)?.dp
+    NavEngine(navigator, contributions, modifier, capabilities, overlay, unavailable, waiting, section, width, listPaneWidth, detailPlaceholder, swipeBack)
 }
 
 /** Unskinned section screen: one row per child, opening it. */

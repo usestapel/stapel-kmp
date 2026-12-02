@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -15,6 +17,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.viewmodel.ViewModelStoreProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
@@ -28,11 +33,16 @@ import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import stapel.navigation.CapabilityKey
 import stapel.navigation.EmbedSpec
 import stapel.navigation.NavState
 import stapel.navigation.Navigator
-import stapel.navigation.PaneRole
+import stapel.navigation.WidthClass
+import stapel.navigation.paneLayout
+import stapel.navigation.panes
 import stapel.navigation.Presentation
 import stapel.navigation.ResolvedDestination
 import stapel.navigation.ResolvedNav
@@ -43,15 +53,20 @@ import stapel.navigation.StapelNavigator
 import stapel.navigation.compose.EmbedContent
 import stapel.navigation.compose.EmbedScopeImpl
 import stapel.navigation.compose.LocalNavigator
+import stapel.navigation.compose.LocalPaneLayout
+import stapel.navigation.compose.LocalSwipeBackOptOuts
 import stapel.navigation.compose.NavBackInterceptor
 import stapel.navigation.compose.NavContribution
 import stapel.navigation.compose.OverlayHost
 import stapel.navigation.compose.ScreenContent
 import stapel.navigation.compose.ScreenScope
+import stapel.navigation.compose.SwipeBackOptOuts
+import stapel.navigation.compose.swipeBack
+import stapel.navigation.compose.swipeBackArmed
 import stapel.navigation.compose.visibleTo
 
 private const val SHEET = "stapel.presentation.sheet"
-private const val PANE = "stapel.pane"
+private const val ENTRY = "stapel.entry"
 
 /** Owner key of an entry: its flow when it has one, else its uid. */
 internal fun ownerKey(nav: ResolvedNav, entry: StackEntry): String =
@@ -70,8 +85,10 @@ internal fun NavEngine(
     unavailable: @Composable (ResolvedDestination, Set<CapabilityKey>) -> Unit,
     waiting: @Composable () -> Unit,
     section: @Composable (ResolvedDestination) -> Unit,
-    twoPane: Boolean,
+    width: WidthClass,
+    listPaneWidth: Dp?,
     detailPlaceholder: @Composable () -> Unit,
+    swipeBackEnabled: Boolean,
 ) {
     val state by navigator.state.collectAsState()
     val nav = navigator.nav
@@ -81,7 +98,23 @@ internal fun NavEngine(
     val stores = rememberViewModelStoreProvider(key = "stapel.navigation.entries")
     ReleaseLeftEntries(navigator, saveable, stores)
 
-    CompositionLocalProvider(LocalNavigator provides navigator) {
+    // The panes are a pure image of the one stack: a width change re-splits it, it never moves an entry.
+    val panes = state.panes(nav, twoPane = listPaneWidth != null)
+    val optOuts = remember { SwipeBackOptOuts() }
+    val requestBack = rememberBackChannel(navigator)
+    val armed = rememberUpdatedState {
+        val top = state.top
+        swipeBackArmed(
+            width = width,
+            hostEnabled = swipeBackEnabled,
+            topOptedOut = top != null && optOuts.contains(top.uid),
+            top = top?.let { nav.destinationOf(it.route)?.presentation },
+            canGoBack = state.visible.size > 1,
+        )
+    }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+    CompositionLocalProvider(LocalNavigator provides navigator, LocalPaneLayout provides panes, LocalSwipeBackOptOuts provides optOuts) {
         val visible = state.visible
         if (visible.isEmpty()) {
             waiting()
@@ -89,18 +122,44 @@ internal fun NavEngine(
         }
         val decorator = remember(saveable, stores) { entryDecorator(nav, saveable, stores) }
         val placeholder by rememberUpdatedState(detailPlaceholder)
-        val wide = rememberUpdatedState(twoPane)
+        val listWidth = rememberUpdatedState(listPaneWidth)
+        val tabRoot = rememberUpdatedState(state.selectedStack.firstOrNull())
         val strategies = remember(overlay) {
-            listOf(DialogSceneStrategy<StackEntry>(), SheetSceneStrategy(overlay), ListDetailSceneStrategy(wide) { placeholder() }, SinglePaneSceneStrategy())
+            listOf(DialogSceneStrategy<StackEntry>(), SheetSceneStrategy(overlay), PaneSceneStrategy(nav, tabRoot, listWidth) { placeholder() }, SinglePaneSceneStrategy())
         }
         NavDisplay(
             backStack = visible,
-            modifier = modifier,
+            modifier = modifier.swipeBack(rtl, armed = { armed.value() }, onBack = requestBack),
             onBack = { navigator.back() },
             entryDecorators = listOf(decorator),
             sceneStrategies = strategies,
             entryProvider = { entry -> navEntry(entry, nav, navigator, screens, embeds, capabilities, unavailable, section) },
         )
+    }
+}
+
+/**
+ * The platform back channel (navigationevent): a back requested here reaches the same handlers as
+ * Android back, the iOS edge swipe and desktop Esc — a screen's [NavBackInterceptor], a sheet, then
+ * the display's pop. Without a dispatcher (a bare test host) it pops the navigator directly.
+ */
+@Composable
+private fun rememberBackChannel(navigator: StapelNavigator): () -> Unit {
+    val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+    val input = remember(dispatcher) { DirectNavigationEventInput() }
+    DisposableEffect(dispatcher, input) {
+        dispatcher?.addInput(input)
+        onDispose { dispatcher?.removeInput(input) }
+    }
+    return remember(dispatcher, input, navigator) {
+        {
+            if (dispatcher != null) {
+                input.backStarted(NavigationEvent())
+                input.backCompleted()
+            } else {
+                navigator.back()
+            }
+        }
     }
 }
 
@@ -151,12 +210,12 @@ private fun navEntry(
     val destination = nav.destinationOf(entry.route)
     val metadata = buildMap<String, Any> {
         put(OWNER_KEY, ownerKey(nav, entry))
+        put(ENTRY, entry)
         when (destination?.presentation) {
             Presentation.Dialog -> putAll(DialogSceneStrategy.dialog())
             Presentation.Sheet -> put(SHEET, Presentation.Sheet)
             else -> Unit
         }
-        destination?.spec?.pane?.takeIf { it != PaneRole.Single }?.let { put(PANE, it) }
     }
     return NavEntry(key = entry, contentKey = entry.uid, metadata = metadata) {
         val scope = ScreenScopeImpl(navigator, destination!!, entry, nav, embeds)
@@ -226,52 +285,57 @@ private class SheetScene(
 }
 
 /**
- * List-detail from `PaneRole`: a list entry and the detail entry right above it (or the list alone)
- * form one scene at every width. Wide ([twoPane]) it draws both side by side, or the list beside
- * [placeholder]; narrow it draws only the top one. The scene's key does not depend on the width, so
- * crossing the breakpoint re-lays the same scene out in place — no scene transition, and every
- * entry keeps its state. Back and deep links need nothing of their own: the stack is the same in
- * both layouts (back pops the detail; a link's synthetic stack, list then detail, fills both panes).
+ * Two panes from the pure split ([paneLayout]): the top of the list part and the top of the detail
+ * part (or the list alone) form one scene whenever the shown stack has a list part and nothing
+ * drawn over it — at every width. Wide ([listWidth] non-null) it draws the list in a fixed-width
+ * pane beside the detail (or [placeholder]); narrow it draws only the top one. The scene's key does
+ * not depend on the width, so crossing the breakpoint re-lays the same scene out in place: no scene
+ * transition, no state change. The engine keeps each entry's content movable (measured: Navigation 3
+ * 1.2.0's scene setup decorator wraps entries in `movableContentOf`), so moving between a pane and
+ * the full screen keeps even plain `remember` state (UI test counts the births). Back and deep links need nothing of their own:
+ * popping the one stack pops the detail first, then clears it, then reaches the list.
  */
-private class ListDetailSceneStrategy(private val twoPane: State<Boolean>, private val placeholder: @Composable () -> Unit) : SceneStrategy<StackEntry> {
+private class PaneSceneStrategy(
+    private val nav: ResolvedNav,
+    private val tabRoot: State<StackEntry?>,
+    private val listWidth: State<Dp?>,
+    private val placeholder: @Composable () -> Unit,
+) : SceneStrategy<StackEntry> {
     override fun SceneStrategyScope<StackEntry>.calculateScene(entries: List<NavEntry<StackEntry>>): Scene<StackEntry>? {
-        val last = entries.lastOrNull() ?: return null
-        return when (last.metadata[PANE]) {
-            PaneRole.List -> ListDetailScene(last, null, entries.dropLast(1), twoPane, placeholder)
-            PaneRole.Detail -> {
-                val list = entries.getOrNull(entries.size - 2)?.takeIf { it.metadata[PANE] == PaneRole.List } ?: return null
-                ListDetailScene(list, last, entries.dropLast(1), twoPane, placeholder)
-            }
-            else -> null
-        }
+        if (entries.isEmpty()) return null
+        val split = paneLayout(entries.map { it.metadata[ENTRY] as StackEntry }, tabRoot.value, nav, twoPane = true)
+        if (!split.twoPane || split.above.isNotEmpty()) return null
+        val list = entries[split.list.size - 1]
+        val detail = if (split.detail.isEmpty()) null else entries.last()
+        return PaneScene(list, detail, entries.dropLast(1), listWidth, placeholder)
     }
 }
 
-private class ListDetailScene(
+private class PaneScene(
     private val list: NavEntry<StackEntry>,
     private val detail: NavEntry<StackEntry>?,
     override val previousEntries: List<NavEntry<StackEntry>>,
-    private val twoPane: State<Boolean>,
+    private val listWidth: State<Dp?>,
     private val placeholder: @Composable () -> Unit,
 ) : Scene<StackEntry> {
-    // Keyed by both entries: the scene for "list alone" (what back returns to) differs from "list + detail".
-    override val key: Any = "list-detail:" + list.contentKey + ":" + detail?.contentKey
+    // Keyed by both tops: the scene for "list alone" (what back returns to) differs from "list + detail".
+    override val key: Any = "panes:" + list.contentKey + ":" + detail?.contentKey
     override val entries: List<NavEntry<StackEntry>> = listOfNotNull(list, detail)
     override val content: @Composable () -> Unit = {
-        if (twoPane.value) {
+        val draw: @Composable (NavEntry<StackEntry>) -> Unit = { e -> e.Content() }
+        val width = listWidth.value
+        if (width != null) {
             Row(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(LIST_WEIGHT).fillMaxHeight()) { list.Content() }
-                Box(Modifier.weight(1f - LIST_WEIGHT).fillMaxHeight()) { if (detail != null) detail.Content() else placeholder() }
+                Box(Modifier.width(width).fillMaxHeight()) { draw(list) }
+                Box(Modifier.weight(1f).fillMaxHeight()) { if (detail != null) draw(detail) else placeholder() }
             }
         } else {
-            Box(Modifier.fillMaxSize()) { (detail ?: list).Content() }
+            Box(Modifier.fillMaxSize()) { draw(detail ?: list) }
         }
     }
 
     override fun equals(other: Any?): Boolean =
-        other is ListDetailScene && other.list == list && other.detail == detail && other.previousEntries == previousEntries
+        other is PaneScene && other.list == list && other.detail == detail && other.previousEntries == previousEntries
 
     override fun hashCode(): Int = (list.hashCode() * 31 + detail.hashCode()) * 31 + previousEntries.hashCode()
 }
-
-private const val LIST_WEIGHT = 0.4f

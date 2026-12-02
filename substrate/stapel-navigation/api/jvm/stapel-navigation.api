@@ -520,6 +520,33 @@ public final class stapel/navigation/Navigator$DefaultImpls {
 	public static synthetic fun navigate$default (Lstapel/navigation/Navigator;Lstapel/navigation/Route;ZILjava/lang/Object;)V
 }
 
+public final class stapel/navigation/PaneLayout {
+	public fun <init> (ZLjava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (ZLjava/util/List;Ljava/util/List;Ljava/util/List;)Lstapel/navigation/PaneLayout;
+	public static synthetic fun copy$default (Lstapel/navigation/PaneLayout;ZLjava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstapel/navigation/PaneLayout;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAbove ()Ljava/util/List;
+	public final fun getDetail ()Ljava/util/List;
+	public final fun getList ()Ljava/util/List;
+	public final fun getSelected ()Lstapel/navigation/StackEntry;
+	public final fun getShowsBack ()Z
+	public final fun getTwoPane ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/navigation/PaneMetrics {
+	public static final field INSTANCE Lstapel/navigation/PaneMetrics;
+	public static final field ListPaneWidthDp I
+	public static final field WideListPaneWidthDp I
+	public static final field WideWindowAboveDp I
+	public final fun listPaneWidthDp (Lstapel/navigation/WidthClass;F)Ljava/lang/Integer;
+}
+
 public final class stapel/navigation/PaneRole : java/lang/Enum {
 	public static final field Detail Lstapel/navigation/PaneRole;
 	public static final field List Lstapel/navigation/PaneRole;
@@ -527,6 +554,11 @@ public final class stapel/navigation/PaneRole : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstapel/navigation/PaneRole;
 	public static fun values ()[Lstapel/navigation/PaneRole;
+}
+
+public final class stapel/navigation/PanesKt {
+	public static final fun paneLayout (Ljava/util/List;Lstapel/navigation/StackEntry;Lstapel/navigation/ResolvedNav;Z)Lstapel/navigation/PaneLayout;
+	public static final fun panes (Lstapel/navigation/NavState;Lstapel/navigation/ResolvedNav;Z)Lstapel/navigation/PaneLayout;
 }
 
 public final class stapel/navigation/PathCodec {

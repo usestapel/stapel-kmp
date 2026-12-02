@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -18,6 +19,7 @@ import stapel.navigation.EmbedSpec
 import stapel.navigation.EmbedSurface
 import stapel.navigation.NavAuthState
 import stapel.navigation.Navigator
+import stapel.navigation.PaneLayout
 import stapel.navigation.ResolvedDestination
 import stapel.navigation.ResultKey
 import stapel.navigation.Route
@@ -62,6 +64,18 @@ public interface EmbedScope {
 public val LocalNavigator: ProvidableCompositionLocal<Navigator> = staticCompositionLocalOf {
     error("No Navigator: content must be inside StapelNavHost (or provide LocalNavigator in a test).")
 }
+
+/**
+ * How [StapelNavHost] currently splits the shown stack between the list and detail panes (a phone
+ * gets `twoPane = false`). A list screen highlights the row open beside it from
+ * [PaneLayout.selected]:
+ *
+ * ```kotlin
+ * val open = LocalPaneLayout.current.selected?.route as? ThreadRoute
+ * ```
+ */
+public val LocalPaneLayout: ProvidableCompositionLocal<PaneLayout> =
+    compositionLocalOf { PaneLayout(twoPane = false, list = emptyList(), detail = emptyList(), above = emptyList()) }
 
 /**
  * Renders the embeds contributed to the chrome slot [slot] that the current auth state may see,

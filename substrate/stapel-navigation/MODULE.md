@@ -5,7 +5,8 @@
   synthetic stacks), `NavState` + `NavStateCodec`, `reduceNav` / `initialNavState`, `DefaultRouteGuard`,
   `DeepLinkResolver`, `ExternalUris`, `Navigator` / `StapelNavigator`, `ResultKey`,
   `NavCommand.FinishFlow` / `Navigator.finishFlow(WithResult)`, `DestinationSpec.aliases`,
-  `MOBILE_ONLY_ENTRY_FIELDS`.
+  `MOBILE_ONLY_ENTRY_FIELDS`, the two-pane split (`PaneLayout`, `paneLayout`, `NavState.panes`,
+  `PaneMetrics`).
 - **Seams:** `NavAuthSource` (the app adapts its session; navigation knows no auth library),
   `RouteGuard` (replace the default matrix), `NavPolicy` (the app names its sign-in and home
   destinations), `NavOverrides` (project overrides by id), `Navigator` (tests record calls).
@@ -41,6 +42,24 @@
   `"/gallery"` is `/gallery/c/:id`; under a start page with the empty path `""` it is `/c/:id`).
   The planner concatenates with `/`, which gives `//` for those two shapes; no registry entry
   uses them, so the shared fixtures are unaffected.
+- **Two panes (list-detail).** `NavState.panes(nav, twoPane)` is a pure, stateless image of the one
+  stack: the selected tab's root plus the `PaneRole.List` destinations directly above it form the
+  list pane; what was drilled into from there (up to the first non-`Screen` entry) is the detail
+  pane's own stack; a cover, dialog or sheet and everything above it is drawn over both. The same
+  state gives the same split at every width, so crossing the breakpoint is not a state change: no
+  migration, no debounce, nothing to thrash. Back needs no command of its own — popping the top
+  pops the detail stack, then clears the detail, then acts on the list. `PaneLayout.showsBack`:
+  in two panes a detail screen shows back only when the detail stack is deeper than one (with the
+  detail empty, the list's own depth decides); on a phone every screen above the first does.
+  `PaneLayout.selected` is the detail root (the row the list highlights), null on a phone. Without
+  a tab host only leading `PaneRole.List` entries form a list (the sign-in screen is never split).
+  Switching tabs swaps the detail with that tab's own drilled stack (drilled screens live on the
+  tab's stack); re-selecting the tab clears it.
+- **Pane widths** (`PaneMetrics`): whether there are two panes is the token breakpoint's call
+  (`WidthClass.Tablet` up, tablet = 768 dp, the web's). The list pane is 350 dp, 450 dp in a window
+  wider than 1100 dp; the detail takes the rest. These are layout constants kept in this one place
+  until the token source declares a list-pane width (the proper home, shared with the web); do not
+  add a Kotlin-only token for them.
 - **Do not:** add Compose, lifecycle or Koin here (dependency-direction gate); depend on another brick
   — name foreign parents by id string; mutate `NavState` outside `reduceNav`; collect
   `ExternalUris.incoming` or a result flow from two places.
