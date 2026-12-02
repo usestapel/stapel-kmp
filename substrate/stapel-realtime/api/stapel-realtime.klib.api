@@ -64,6 +64,17 @@ final enum class stapel.realtime/StreamState : kotlin/Enum<stapel.realtime/Strea
     final fun values(): kotlin/Array<stapel.realtime/StreamState> // stapel.realtime/StreamState.values|values#static(){}[0]
 }
 
+abstract fun interface stapel.realtime/CredentialExpiry { // stapel.realtime/CredentialExpiry|null[0]
+    abstract fun expiresAt(kotlin/String): kotlin.time/Instant? // stapel.realtime/CredentialExpiry.expiresAt|expiresAt(kotlin.String){}[0]
+
+    final object Companion { // stapel.realtime/CredentialExpiry.Companion|null[0]
+        final val Jwt // stapel.realtime/CredentialExpiry.Companion.Jwt|{}Jwt[0]
+            final fun <get-Jwt>(): stapel.realtime/CredentialExpiry // stapel.realtime/CredentialExpiry.Companion.Jwt.<get-Jwt>|<get-Jwt>(){}[0]
+        final val None // stapel.realtime/CredentialExpiry.Companion.None|{}None[0]
+            final fun <get-None>(): stapel.realtime/CredentialExpiry // stapel.realtime/CredentialExpiry.Companion.None.<get-None>|<get-None>(){}[0]
+    }
+}
+
 abstract interface stapel.realtime/RealtimeClient { // stapel.realtime/RealtimeClient|null[0]
     abstract val state // stapel.realtime/RealtimeClient.state|{}state[0]
         abstract fun <get-state>(): kotlinx.coroutines.flow/StateFlow<stapel.realtime/RealtimeState> // stapel.realtime/RealtimeClient.state.<get-state>|<get-state>(){}[0]
@@ -178,7 +189,7 @@ final class stapel.realtime/KtorRealtimeTransport : stapel.realtime/RealtimeTran
 }
 
 final class stapel.realtime/RealtimeConfig { // stapel.realtime/RealtimeConfig|null[0]
-    constructor <init>(kotlin.time/Duration = ..., kotlin.time/Duration = ..., stapel.realtime/BackoffPolicy = ..., kotlin/Int = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ...) // stapel.realtime/RealtimeConfig.<init>|<init>(kotlin.time.Duration;kotlin.time.Duration;stapel.realtime.BackoffPolicy;kotlin.Int;kotlin.time.Duration;kotlin.time.Duration){}[0]
+    constructor <init>(kotlin.time/Duration = ..., kotlin.time/Duration = ..., stapel.realtime/BackoffPolicy = ..., kotlin/Int = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ...) // stapel.realtime/RealtimeConfig.<init>|<init>(kotlin.time.Duration;kotlin.time.Duration;stapel.realtime.BackoffPolicy;kotlin.Int;kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration){}[0]
 
     final val backoff // stapel.realtime/RealtimeConfig.backoff|{}backoff[0]
         final fun <get-backoff>(): stapel.realtime/BackoffPolicy // stapel.realtime/RealtimeConfig.backoff.<get-backoff>|<get-backoff>(){}[0]
@@ -192,6 +203,8 @@ final class stapel.realtime/RealtimeConfig { // stapel.realtime/RealtimeConfig|n
         final fun <get-neverConnectedAttempts>(): kotlin/Int // stapel.realtime/RealtimeConfig.neverConnectedAttempts.<get-neverConnectedAttempts>|<get-neverConnectedAttempts>(){}[0]
     final val reconnectingLongAfter // stapel.realtime/RealtimeConfig.reconnectingLongAfter|{}reconnectingLongAfter[0]
         final fun <get-reconnectingLongAfter>(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.reconnectingLongAfter.<get-reconnectingLongAfter>|<get-reconnectingLongAfter>(){}[0]
+    final val renewBeforeExpiry // stapel.realtime/RealtimeConfig.renewBeforeExpiry|{}renewBeforeExpiry[0]
+        final fun <get-renewBeforeExpiry>(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.renewBeforeExpiry.<get-renewBeforeExpiry>|<get-renewBeforeExpiry>(){}[0]
 
     final fun component1(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.component1|component1(){}[0]
     final fun component2(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.component2|component2(){}[0]
@@ -199,7 +212,8 @@ final class stapel.realtime/RealtimeConfig { // stapel.realtime/RealtimeConfig|n
     final fun component4(): kotlin/Int // stapel.realtime/RealtimeConfig.component4|component4(){}[0]
     final fun component5(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.component5|component5(){}[0]
     final fun component6(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.component6|component6(){}[0]
-    final fun copy(kotlin.time/Duration = ..., kotlin.time/Duration = ..., stapel.realtime/BackoffPolicy = ..., kotlin/Int = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ...): stapel.realtime/RealtimeConfig // stapel.realtime/RealtimeConfig.copy|copy(kotlin.time.Duration;kotlin.time.Duration;stapel.realtime.BackoffPolicy;kotlin.Int;kotlin.time.Duration;kotlin.time.Duration){}[0]
+    final fun component7(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.component7|component7(){}[0]
+    final fun copy(kotlin.time/Duration = ..., kotlin.time/Duration = ..., stapel.realtime/BackoffPolicy = ..., kotlin/Int = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ...): stapel.realtime/RealtimeConfig // stapel.realtime/RealtimeConfig.copy|copy(kotlin.time.Duration;kotlin.time.Duration;stapel.realtime.BackoffPolicy;kotlin.Int;kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.realtime/RealtimeConfig.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.realtime/RealtimeConfig.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.realtime/RealtimeConfig.toString|toString(){}[0]
@@ -240,12 +254,14 @@ final class stapel.realtime/RealtimeDegradation { // stapel.realtime/RealtimeDeg
 }
 
 final class stapel.realtime/RealtimeDependencies { // stapel.realtime/RealtimeDependencies|null[0]
-    constructor <init>(stapel.realtime/RealtimeTransport, stapel.network/RequestAuthenticator, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, kotlin.random/Random) // stapel.realtime/RealtimeDependencies.<init>|<init>(stapel.realtime.RealtimeTransport;stapel.network.RequestAuthenticator;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;kotlin.random.Random){}[0]
+    constructor <init>(stapel.realtime/RealtimeTransport, stapel.network/RequestAuthenticator, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, kotlin.random/Random, stapel.realtime/CredentialExpiry = ...) // stapel.realtime/RealtimeDependencies.<init>|<init>(stapel.realtime.RealtimeTransport;stapel.network.RequestAuthenticator;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;kotlin.random.Random;stapel.realtime.CredentialExpiry){}[0]
 
     final val authenticator // stapel.realtime/RealtimeDependencies.authenticator|{}authenticator[0]
         final fun <get-authenticator>(): stapel.network/RequestAuthenticator // stapel.realtime/RealtimeDependencies.authenticator.<get-authenticator>|<get-authenticator>(){}[0]
     final val clock // stapel.realtime/RealtimeDependencies.clock|{}clock[0]
         final fun <get-clock>(): kotlin.time/Clock // stapel.realtime/RealtimeDependencies.clock.<get-clock>|<get-clock>(){}[0]
+    final val credentialExpiry // stapel.realtime/RealtimeDependencies.credentialExpiry|{}credentialExpiry[0]
+        final fun <get-credentialExpiry>(): stapel.realtime/CredentialExpiry // stapel.realtime/RealtimeDependencies.credentialExpiry.<get-credentialExpiry>|<get-credentialExpiry>(){}[0]
     final val random // stapel.realtime/RealtimeDependencies.random|{}random[0]
         final fun <get-random>(): kotlin.random/Random // stapel.realtime/RealtimeDependencies.random.<get-random>|<get-random>(){}[0]
     final val scope // stapel.realtime/RealtimeDependencies.scope|{}scope[0]

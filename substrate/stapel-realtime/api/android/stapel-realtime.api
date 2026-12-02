@@ -49,6 +49,16 @@ public final class stapel/realtime/ConnectionState : java/lang/Enum {
 	public static fun values ()[Lstapel/realtime/ConnectionState;
 }
 
+public abstract interface class stapel/realtime/CredentialExpiry {
+	public static final field Companion Lstapel/realtime/CredentialExpiry$Companion;
+	public abstract fun expiresAt (Ljava/lang/String;)Lkotlin/time/Instant;
+}
+
+public final class stapel/realtime/CredentialExpiry$Companion {
+	public final fun getJwt ()Lstapel/realtime/CredentialExpiry;
+	public final fun getNone ()Lstapel/realtime/CredentialExpiry;
+}
+
 public final class stapel/realtime/KtorRealtimeTransport : stapel/realtime/RealtimeTransport {
 	public fun <init> (Lio/ktor/client/HttpClient;)V
 	public fun open (Lstapel/realtime/SocketRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -78,16 +88,17 @@ public final class stapel/realtime/RealtimeClientKt {
 
 public final class stapel/realtime/RealtimeConfig {
 	public fun <init> ()V
-	public synthetic fun <init> (JJLstapel/realtime/BackoffPolicy;IJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (JJLstapel/realtime/BackoffPolicy;IJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLstapel/realtime/BackoffPolicy;IJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLstapel/realtime/BackoffPolicy;IJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-UwyO8pc ()J
 	public final fun component2-UwyO8pc ()J
 	public final fun component3 ()Lstapel/realtime/BackoffPolicy;
 	public final fun component4 ()I
 	public final fun component5-UwyO8pc ()J
 	public final fun component6-UwyO8pc ()J
-	public final fun copy-NXUiELE (JJLstapel/realtime/BackoffPolicy;IJJ)Lstapel/realtime/RealtimeConfig;
-	public static synthetic fun copy-NXUiELE$default (Lstapel/realtime/RealtimeConfig;JJLstapel/realtime/BackoffPolicy;IJJILjava/lang/Object;)Lstapel/realtime/RealtimeConfig;
+	public final fun component7-UwyO8pc ()J
+	public final fun copy-84J5lAA (JJLstapel/realtime/BackoffPolicy;IJJJ)Lstapel/realtime/RealtimeConfig;
+	public static synthetic fun copy-84J5lAA$default (Lstapel/realtime/RealtimeConfig;JJLstapel/realtime/BackoffPolicy;IJJJILjava/lang/Object;)Lstapel/realtime/RealtimeConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBackoff ()Lstapel/realtime/BackoffPolicy;
 	public final fun getHeartbeatInterval-UwyO8pc ()J
@@ -95,6 +106,7 @@ public final class stapel/realtime/RealtimeConfig {
 	public final fun getNeverConnectedAfter-UwyO8pc ()J
 	public final fun getNeverConnectedAttempts ()I
 	public final fun getReconnectingLongAfter-UwyO8pc ()J
+	public final fun getRenewBeforeExpiry-UwyO8pc ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -127,9 +139,11 @@ public final class stapel/realtime/RealtimeDegradation$Kind : java/lang/Enum {
 }
 
 public final class stapel/realtime/RealtimeDependencies {
-	public fun <init> (Lstapel/realtime/RealtimeTransport;Lstapel/network/RequestAuthenticator;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lkotlin/random/Random;)V
+	public fun <init> (Lstapel/realtime/RealtimeTransport;Lstapel/network/RequestAuthenticator;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lkotlin/random/Random;Lstapel/realtime/CredentialExpiry;)V
+	public synthetic fun <init> (Lstapel/realtime/RealtimeTransport;Lstapel/network/RequestAuthenticator;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lkotlin/random/Random;Lstapel/realtime/CredentialExpiry;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAuthenticator ()Lstapel/network/RequestAuthenticator;
 	public final fun getClock ()Lkotlin/time/Clock;
+	public final fun getCredentialExpiry ()Lstapel/realtime/CredentialExpiry;
 	public final fun getRandom ()Lkotlin/random/Random;
 	public final fun getScope ()Lkotlinx/coroutines/CoroutineScope;
 	public final fun getTransport ()Lstapel/realtime/RealtimeTransport;

@@ -33,6 +33,11 @@ import kotlin.time.Instant
  *    `welcome`, not on the socket opening.
  * 7. Silence is named: [RealtimeState.degradation] says `NeverConnected` (this client never had an open
  *    socket), `ReconnectingLong` (it had one and has been down long), or `Refused`.
+ * 8. Renewal ahead of expiry: an open socket whose credential expires ([CredentialExpiry]) asks the
+ *    authenticator for a refresh [RealtimeConfig.renewBeforeExpiry] before that moment (at most a quarter
+ *    of the time it had left when the socket opened) and, given a new credential, reconnects with it and
+ *    `hello{cursor}`; the stream stays `Live` through the swap. No verdict, or the same credential, leaves
+ *    the socket as it is: the server's 4401 then takes rule 5's path.
  *
  * Credential channel: the `Authorization: Bearer <token>` handshake header (core's channel 1), from the
  * session's [RequestAuthenticator]. A native client can set a header, it is never ambient (so the
@@ -241,6 +246,9 @@ public data class RealtimeDegradation(
  * @property neverConnectedAttempts failed connects before a never-opened client is named.
  * @property neverConnectedAfter time since the first attempt before a never-opened client is named.
  * @property reconnectingLongAfter time down, after having been open, before it is named.
+ * @property renewBeforeExpiry how long before the socket's credential expires it is renewed (rule 8),
+ *   capped at a quarter of the time the credential had left when the socket opened; [Duration.ZERO]
+ *   turns renewal off.
  */
 public data class RealtimeConfig(
     val heartbeatInterval: Duration = 25.seconds,
@@ -249,6 +257,7 @@ public data class RealtimeConfig(
     val neverConnectedAttempts: Int = 3,
     val neverConnectedAfter: Duration = 30.seconds,
     val reconnectingLongAfter: Duration = 60.seconds,
+    val renewBeforeExpiry: Duration = 30.seconds,
 )
 
 /**
@@ -260,6 +269,8 @@ public data class RealtimeConfig(
  * @property scope the application scope; the client's work runs confined to one thread of its dispatcher.
  * @property clock time source for the degradation timestamps.
  * @property random jitter source for the backoff.
+ * @property credentialExpiry when a bearer the socket was opened with expires ([CredentialExpiry.Jwt]
+ *   reads its `exp`), for renewal ahead of the server's 4401; [CredentialExpiry.None] turns it off.
  */
 public class RealtimeDependencies(
     public val transport: RealtimeTransport,
@@ -267,6 +278,7 @@ public class RealtimeDependencies(
     public val scope: CoroutineScope,
     public val clock: Clock,
     public val random: Random,
+    public val credentialExpiry: CredentialExpiry = CredentialExpiry.Jwt,
 )
 
 /** Creates a realtime client. Plain function: usable without a DI container. */

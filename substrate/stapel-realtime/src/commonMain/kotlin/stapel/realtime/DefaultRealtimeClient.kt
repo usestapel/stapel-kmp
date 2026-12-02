@@ -7,6 +7,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -106,9 +108,10 @@ internal class DefaultRealtimeClient(
             return
         }
         val all = subs.values
-        val connected = all.any { it.opened }
-        val reconnecting = all.any { !it.opened && it.status.value.state == StreamState.Reconnecting }
-        val connecting = all.any { !it.opened && it.status.value.state == StreamState.Connecting }
+        // A stream renewing its credential is between two sockets on purpose: it counts as connected.
+        val connected = all.any { it.opened || it.renewing }
+        val reconnecting = all.any { !it.opened && !it.renewing && it.status.value.state == StreamState.Reconnecting }
+        val connecting = all.any { !it.opened && !it.renewing && it.status.value.state == StreamState.Connecting }
         val refused = all.firstOrNull { it.status.value.state == StreamState.Refused }?.status?.value
         val attempt = all.maxOfOrNull { it.attempt } ?: 0
         var connection = when {
@@ -176,6 +179,9 @@ internal class DefaultRealtimeClient(
         class Retry(val reason: String?) : Outcome
         class Refuse(val refusal: RealtimeRefusal, val reason: String?) : Outcome
         class Unauthenticated(val failedToken: String?, val handshake: Boolean) : Outcome
+
+        /** The credential was renewed ahead of its expiry: reconnect at once with the new one. */
+        object Renew : Outcome
     }
 
     private inner class Sub(
@@ -193,6 +199,9 @@ internal class DefaultRealtimeClient(
         var refreshArmed = true
         var cursor = 0L
         var kickReason: String? = null
+
+        /** Between the socket left for a renewed credential and the next one's catch-up (rule 8). */
+        var renewing = false
         val wake = Channel<Unit>(Channel.CONFLATED)
         private var closed = false
         private var closing = false
@@ -210,8 +219,10 @@ internal class DefaultRealtimeClient(
 
         suspend fun run() {
             while (true) {
-                setStatus {
-                    it.copy(state = if (everOpened) StreamState.Reconnecting else StreamState.Connecting, attempt = attempt)
+                if (!renewing) {
+                    setStatus {
+                        it.copy(state = if (everOpened) StreamState.Reconnecting else StreamState.Connecting, attempt = attempt)
+                    }
                 }
                 if (firstAttemptAt == null) firstAttemptAt = now()
                 publish()
@@ -227,10 +238,12 @@ internal class DefaultRealtimeClient(
                         }
                     is SocketOpen.Failed -> Outcome.Retry(null)
                 }
+                renewing = outcome === Outcome.Renew
                 when (outcome) {
                     is Outcome.Retry -> backoff(outcome.reason)
                     is Outcome.Refuse -> refuseAndWait(outcome.refusal, outcome.reason)
                     is Outcome.Unauthenticated -> reauthenticate(outcome)
+                    Outcome.Renew -> Unit
                 }
             }
         }
@@ -287,16 +300,21 @@ internal class DefaultRealtimeClient(
                 // `hello` is the subscribe: the server re-runs authorize() on every one.
                 socket.send(RealtimeWire.hello(stream, resumeCursor()))
                 publish()
-                val silence = config.heartbeatInterval + config.heartbeatTimeout
-                while (true) {
-                    val event = withTimeoutOrNull(silence) { socket.receive() }
-                        ?: return Outcome.Retry("heartbeat_silence")
-                    when (event) {
-                        is SocketEvent.Closed -> return closeOutcome(event, token)
-                        is SocketEvent.Text -> {
-                            val frame = RealtimeWire.decode(event.text) ?: continue
-                            if (!deliver(socket, frame)) return Outcome.Retry("subscriber_failed")
+                return coroutineScope {
+                    // The socket is read by its own coroutine: a timer below never cancels a pending
+                    // platform receive (NSURLSessionWebSocketTask drops the message of a cancelled one).
+                    val inbound = Channel<SocketEvent>(Channel.UNLIMITED)
+                    val pump = launch {
+                        while (true) {
+                            val event = socket.receive()
+                            inbound.send(event)
+                            if (event is SocketEvent.Closed) break
                         }
+                    }
+                    try {
+                        converse(socket, token, inbound)
+                    } finally {
+                        pump.cancel()
                     }
                 }
             } finally {
@@ -304,6 +322,51 @@ internal class DefaultRealtimeClient(
                 opened = false
                 withContext(NonCancellable) { socket.close() }
             }
+        }
+
+        private suspend fun converse(socket: RealtimeSocket, token: String?, inbound: ReceiveChannel<SocketEvent>): Outcome {
+            val silence = config.heartbeatInterval + config.heartbeatTimeout
+            var renewAt = renewalDeadline(token)
+            var heardAt = now()
+            while (true) {
+                val renewIn = renewAt?.let { it - now() }
+                if (token != null && renewIn != null && !renewIn.isPositive()) {
+                    renewAt = null
+                    if (renewed(token)) return Outcome.Renew
+                    continue
+                }
+                val quietLeft = silence - (now() - heardAt)
+                if (!quietLeft.isPositive()) return Outcome.Retry("heartbeat_silence")
+                val wait = if (renewIn != null) minOf(renewIn, quietLeft) else quietLeft
+                val event = withTimeoutOrNull(wait) { inbound.receive() } ?: continue
+                heardAt = now()
+                when (event) {
+                    is SocketEvent.Closed -> return closeOutcome(event, token)
+                    is SocketEvent.Text -> {
+                        val frame = RealtimeWire.decode(event.text) ?: continue
+                        if (!deliver(socket, frame)) return Outcome.Retry("subscriber_failed")
+                    }
+                }
+            }
+        }
+
+        /**
+         * When to renew a socket opened with [token]: [RealtimeConfig.renewBeforeExpiry] before its expiry,
+         * capped at [RENEW_SHARE] of the time it has left now; null when renewal is off, the expiry is unknown
+         * or already past (the server refuses such a socket; rule 5 handles it).
+         */
+        private fun renewalDeadline(token: String?): Instant? {
+            if (token == null || !config.renewBeforeExpiry.isPositive()) return null
+            val expiry = deps.credentialExpiry.expiresAt(token) ?: return null
+            val left = expiry - now()
+            if (!left.isPositive()) return null
+            return expiry - minOf(config.renewBeforeExpiry, left * RENEW_SHARE)
+        }
+
+        /** Asks the single-flight refresh for a credential other than [token]; false leaves the socket as it is. */
+        private suspend fun renewed(token: String): Boolean {
+            val fresh = (deps.authenticator.refresh(token) as? RefreshVerdict.Refreshed)?.accessToken ?: return false
+            return fresh != token
         }
 
         private fun closeOutcome(event: SocketEvent.Closed, token: String?): Outcome {
@@ -342,9 +405,12 @@ internal class DefaultRealtimeClient(
                     attempt = 0
                     refreshArmed = true
                     val ephemeral = (frame.payload["ephemeral"] as? JsonPrimitive)?.booleanOrNull == true
+                    // A renewal's catch-up is the few frames of the swap: the stream stays Live through it.
+                    val keepLive = ephemeral || renewing
+                    if (ephemeral) renewing = false
                     setStatus {
                         it.copy(
-                            state = if (ephemeral) StreamState.Live else StreamState.Replaying,
+                            state = if (keepLive) StreamState.Live else StreamState.Replaying,
                             attempt = 0,
                             refusal = null,
                             reason = null,
@@ -355,12 +421,14 @@ internal class DefaultRealtimeClient(
                     publish()
                 }
                 RealtimeProtocol.REPLAY ->
-                    if (statusState.value.state != StreamState.Replaying) setStatus { it.copy(state = StreamState.Replaying) }
+                    if (!renewing && statusState.value.state != StreamState.Replaying) setStatus { it.copy(state = StreamState.Replaying) }
                 RealtimeProtocol.REPLAY_DONE -> {
+                    renewing = false
                     setStatus { it.copy(state = StreamState.Live, serverSeq = readLong(frame.payload["up_to_seq"]) ?: it.serverSeq) }
                     publish()
                 }
                 RealtimeProtocol.RESYNC -> {
+                    renewing = false
                     setStatus {
                         it.copy(
                             state = StreamState.Resync,
@@ -421,4 +489,8 @@ internal class DefaultRealtimeClient(
         }
     }
 
+    private companion object {
+        /** The largest share of a credential's remaining life spent before renewing it (rule 8). */
+        const val RENEW_SHARE: Double = 0.25
+    }
 }

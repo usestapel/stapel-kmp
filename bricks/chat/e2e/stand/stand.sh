@@ -12,19 +12,22 @@
 # Two instances of the same project, each with its own SQLite file:
 #   main   127.0.0.1:${CHAT_STAND_PORT:-18781}  replay window 5 (MAX_REPLAY), server heartbeat 25 s
 #   short  127.0.0.1:${CHAT_SHORT_PORT:-18782}  the same plus a 5-second access token and a 2-second
-#                                               heartbeat (an accepted socket is closed 4401 at expiry)
+#                                               heartbeat (an accepted socket is closed 4401 at the first
+#                                               tick after its token's exp)
 #
 # Then: ./gradlew :stapel-chat-e2e:jvmTest :stapel-chat-e2e:iosSimulatorArm64Test \
 #           -Pstapel.e2e.baseUrl=http://127.0.0.1:18781/ -Pstapel.e2e.shortBaseUrl=http://127.0.0.1:18782/
 set -euo pipefail
 
 TOOLS_VERSION="0.89.1"
-# The backends the suite proves: the pinned contracts' versions (contracts/chat/pin.json,
-# contracts/auth/pin.json) and the core the chat contract was generated under (stapel-realtime resolves
-# to its only release that stapel-chat admits, 0.2.3; versions.txt records what ran).
-CHAT_VERSION="0.14.1"
+# The backends the suite proves (versions.txt records what ran): stapel-chat 0.15.1, the first release
+# whose sockets close 4401 when their token expires, with the floors it declares (stapel-core 0.100.0,
+# stapel-realtime 0.2.4); stapel-auth stays on the pinned auth contract (contracts/auth/pin.json), whose
+# release admits core 0.100 (>=0.99.5,<1.0).
+CHAT_VERSION="0.15.1"
 AUTH_VERSION="0.54.1"
-CORE_VERSION="0.99.8"
+CORE_VERSION="0.100.0"
+REALTIME_VERSION="0.2.4"
 PYTHON="${CHAT_PYTHON:-python3.12}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 STAND="$(cd "$HERE/.." && pwd)/build/stand"
@@ -49,17 +52,20 @@ scaffold() {
             --modules auth chat --auth-model public --auth-kinds email \
             --posture prototype --no-git --output-dir . >"$STAND/scaffold.log" 2>&1)
     fi
-    if [[ ! -x "$PROJECT/.venv/bin/daphne" ]]; then
-        log "installing (stapel-chat $CHAT_VERSION, stapel-auth $AUTH_VERSION, stapel-core $CORE_VERSION)"
+    local wanted="chat=$CHAT_VERSION auth=$AUTH_VERSION core=$CORE_VERSION realtime=$REALTIME_VERSION"
+    if [[ ! -x "$PROJECT/.venv/bin/daphne" || "$(cat "$STAND/installed.txt" 2>/dev/null)" != "$wanted" ]]; then
+        log "installing ($wanted)"
         # The scaffold's registry may cap a library below the pinned contract: the stand moves the lines
         # it proves to exact versions and changes nothing else.
         sed -E -i '' \
             -e "s/^stapel-chat(\[[a-z,]+\])?[<>=!~].*/stapel-chat\1==$CHAT_VERSION/" \
             -e "s/^stapel-auth(\[[a-z,]+\])?[<>=!~].*/stapel-auth\1==$AUTH_VERSION/" \
             -e "s/^stapel-core(\[[a-z,]+\])?[<>=!~].*/stapel-core\1==$CORE_VERSION/" \
+            -e "s/^stapel-realtime(\[[a-z,]+\])?[<>=!~].*/stapel-realtime\1==$REALTIME_VERSION/" \
             "$PROJECT/requirements.txt"
-        "$PYTHON" -m venv "$PROJECT/.venv"
+        [[ -x "$PROJECT/.venv/bin/python" ]] || "$PYTHON" -m venv "$PROJECT/.venv"
         "$PROJECT/.venv/bin/pip" install -q -r "$PROJECT/requirements.txt" >"$STAND/pip.log" 2>&1
+        echo "$wanted" >"$STAND/installed.txt"
     fi
     cp "$HERE/e2e_settings.py" "$HERE/e2e_short_settings.py" "$PROJECT/"
 }

@@ -10,7 +10,8 @@ both and invents no frame, field or code.
 |---|---|---|
 | `RealtimeTransport` | opens one socket: `open(SocketRequest) → Opened / Rejected(status) / Failed` | `platformRealtimeTransport()` (Ktor + OkHttp; `NSURLSessionWebSocketTask` on iOS); `KtorRealtimeTransport(client)` for an app-owned `HttpClient` (not over Ktor's Darwin engine: it loses a refused upgrade's status) |
 | `RequestAuthenticator` (`stapel-network`) | the bearer for the handshake, and the single-flight refresh after a 4401 | `SessionManager.authenticator`; `RequestAuthenticator.None` without sessions |
-| `RealtimeConfig` | heartbeat interval/timeout, `BackoffPolicy`, degradation thresholds | backend defaults (25 s / 10 s), 1 s → 30 s backoff |
+| `RealtimeConfig` | heartbeat interval/timeout, `BackoffPolicy`, degradation thresholds, `renewBeforeExpiry` | backend defaults (25 s / 10 s), 1 s → 30 s backoff, renew 30 s before `exp` |
+| `CredentialExpiry` | when the bearer a socket was opened with expires (`RealtimeDependencies.credentialExpiry`; a bound one in `realtimeModule()`) | `CredentialExpiry.Jwt` (the unverified `exp` claim); `None` turns renewal off |
 | `Clock`, `Random` | degradation timestamps, backoff jitter | injected (G-R1) |
 
 ## Credential channel (decision)
@@ -23,6 +24,31 @@ app; it is not in a URL, so it never lands in access logs (`?token=` is refused 
 needs no `Sec-WebSocket-Protocol` echo from the server. The token is read fresh at every connect
 (`accessToken()` refreshes proactively when it is about to expire). Cookie storage is off in the Ktor
 client. Nothing in this module ever reads a token from a frame.
+
+## Renewal before expiry (decision)
+
+The backend closes an accepted socket with 4401 at the first heartbeat check after the token's `exp`
+and closes, without processing it, on any frame sent after `exp` (a `read` marker sent then is lost);
+there is no in-band refresh and no leeway. Waiting for the cut costs a reconnect and drops what was
+written in between, so an open socket is renewed ahead of it: [`CredentialExpiry`] says when its bearer
+expires, and `renewBeforeExpiry` (30 s, capped at a quarter of the time the bearer had left when the socket
+opened, so a 5-second token is renewed in its last ~1.2 s) before that the client calls
+`RequestAuthenticator.refresh(<the socket's token>)` — the session's single-flight refresh, which rotates
+only when that token is still current (compare before rotating) and otherwise answers the current one
+without a network call. A different token reconnects at once and hellos with the cursor; the stream stays
+`Live` and the aggregate `Open` through the swap (`StreamStatus` does not flash `Replaying` for the
+catch-up). No verdict, or the same token, keeps the socket: the server's 4401 then takes the reactive path.
+
+Why a realtime-side seam and not a session call: `stapel-realtime` and `stapel-session` share rank 4
+(`gradle/substrate-ranks.properties`), so neither may depend on the other; `RequestAuthenticator`
+(stapel-network, rank 3) already carries both the bearer and the single-flight refresh, and the only
+missing fact — when the bearer expires — is a property of the bearer itself. `CredentialExpiry.Jwt` reads
+its `exp` the way `stapel-session`'s `jwtExpiry` does (no signature check: the client only schedules with
+it); an app with opaque tokens binds its own `CredentialExpiry`, or gets the reactive path alone.
+
+The socket is read by its own coroutine into a channel: the renewal and silence timers wait on the
+channel, never on a platform `receive()` (cancelling `NSURLSessionWebSocketTask`'s pending receive drops
+the message it was about to deliver).
 
 ## Invariants (each has a test in `RealtimeClientTest` / `WireTest`)
 
@@ -47,6 +73,10 @@ client. Nothing in this module ever reads a token from a frame.
    opening), `ReconnectingLong` (60 s down after having been open, on a timer, not on an event),
    `Refused`. `refreshing` is true while a 4401 refresh is in flight and the connection is then never
    `Idle`.
+10. Renewal: an open socket whose bearer has a known expiry asks for a refresh `renewBeforeExpiry` (≤ ¼ of
+   the time left) before it; a new credential reconnects at once, stays `Live`, resumes from the cursor;
+   no verdict or the same credential keeps the socket (`aSocketIsRenewedBefore…`,
+   `aRenewalWithoutAVerdict…`, `noRenewalWithoutAKnownExpiry…`).
 
 ## Topology
 
@@ -64,7 +94,19 @@ repository) fans frames out itself. Multiplexing waits for a server that routes 
 - Sessions: this module does not watch the session. The owner of a subscription closes it on sign-out
   (a socket left open is refused with `Session` at its next 4401 anyway).
 
-## Proven against a live server (`bricks/chat/e2e`, stapel-chat 0.13.0 / stapel-realtime 0.2.3, daphne)
+## What the backend does not enforce mid-socket (not worked around here)
+
+Logout, a revoked refresh token or a ban before `exp` is enforced only at the handshake: an accepted
+socket lives on until its token's `exp` (at most one access-token lifetime, plus up to one heartbeat-check
+spacing — `max(HEARTBEAT_S, HEARTBEAT_TIMEOUT_S)`, 25 s with the defaults). The client does not try to
+compensate (it cannot see a ban); the owner of a subscription closes it on sign-out, and renewal then
+fails with `SessionEnded`, so the next 4401 ends the stream `Refused(Session)`. Delegated (read-only)
+tokens are refused on sockets.
+
+## Proven against a live server (`bricks/chat/e2e`, daphne)
+
+Re-proven on stapel-chat 0.15.1 / stapel-realtime 0.2.4 / stapel-core 0.100.x (first proven on 0.13.0 /
+0.2.3).
 
 On OkHttp (JVM) and on `NSURLSessionWebSocketTask` (iOS simulator): the bearer header is accepted; a
 missing, garbage, expired or non-participant credential and an unknown stream are all refused before
@@ -76,6 +118,13 @@ answers `resync`. iOS uses `NSURLSessionWebSocketTask` directly: Ktor's Darwin e
 upgrade as a bare `NSURLErrorBadServerResponse` (`Failed`), and an expired token would then be retried
 with backoff forever instead of refreshed (`DarwinHandshakeTest`).
 
-Not yet observable: a 4401 close on an ACCEPTED socket. The backend's heartbeat checks
-`stapel_claims["exp"]`, but stapel-core 0.99.5's validated claims carry no `exp`, so the server never sends
-it (pinned by `serverDoesNotYetCloseAnAcceptedSocketWhoseTokenExpired`); the client half is unit-tested.
+Token expiry on an accepted socket (stapel-chat 0.15.1, the short instance: 5-second token, heartbeat 2 s /
+pong window 10 s): the server closes 4401 at its first check after `exp` — measured 8.0 s after `exp` on a
+listening socket, consistent with checks spaced alternately `HEARTBEAT_S` and `HEARTBEAT_TIMEOUT_S` apart
+(stapel-realtime 0.2.4's loop sleeps the full pong window before re-checking), so the worst case is
+`max(HEARTBEAT_S, HEARTBEAT_TIMEOUT_S)`; a `send` frame after `exp` closes 4401 and is not stored; the
+expired token's reconnect is refused (HTTP 403). With renewal off the client refreshes once, reconnects
+with `hello{last seen seq}` and is `Live` again with the message sent meanwhile exactly once
+(`aCutExpiredSocketRefreshes…`); with renewal on, one thread outlived four 5-second tokens with no server
+close and the stream never left `Live` (`withRenewalAnOpenThreadOutlives…`). Engine facts per platform are
+in `bricks/chat/e2e/README.md`.

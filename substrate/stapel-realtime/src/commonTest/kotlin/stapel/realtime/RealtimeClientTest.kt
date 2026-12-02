@@ -2,7 +2,9 @@ package stapel.realtime
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -20,7 +22,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 private const val STREAM = "chat:conv:7"
 private const val URL = "wss://host.test/ws/chat/7"
@@ -42,19 +46,32 @@ private class ScriptedAuth(var token: String? = "t1") : RequestAuthenticator {
     }
 }
 
+/** An unsigned JWT-shaped bearer expiring at [exp] (the client never verifies a signature). */
+private fun jwt(exp: Instant, nonce: String = ""): String {
+    val b64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
+    val header = b64.encode("""{"alg":"none"}""".encodeToByteArray())
+    val claims = b64.encode("""{"exp":${exp.epochSeconds},"n":"$nonce"}""".encodeToByteArray())
+    return "$header.$claims.sig"
+}
+
 private fun payload(seq: Long, id: String = "m$seq"): JsonObject =
     JsonObject(mapOf("message_id" to JsonPrimitive(id), "seq" to JsonPrimitive(seq)))
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RealtimeClientTest {
-    private class Rig(scope: TestScope, val auth: ScriptedAuth = ScriptedAuth()) {
+    private class Rig(
+        scope: TestScope,
+        val auth: ScriptedAuth = ScriptedAuth(),
+        config: RealtimeConfig = RealtimeConfig(),
+        expiry: CredentialExpiry = CredentialExpiry.Jwt,
+    ) {
         val server = FakeRealtimeServer()
         val frames = mutableListOf<RealtimeFrame>()
         var held = 0L
         var failNext = false
         val client = RealtimeClient(
-            RealtimeDependencies(server, auth, scope.backgroundScope, scope.virtualTimeClock(), Random(7)),
-            RealtimeConfig(),
+            RealtimeDependencies(server, auth, scope.backgroundScope, scope.virtualTimeClock(), Random(7), expiry),
+            config,
         )
 
         fun subscribe(): RealtimeSubscription = client.subscribe(STREAM, URL, lastSeq = { held }) { frame ->
@@ -388,5 +405,154 @@ class RealtimeClientTest {
         runCurrent()
         assertTrue(c.closedByClient)
         assertEquals(StreamState.Closed, sub.status.value.state)
+    }
+
+    // ---- rule 8: renewal ahead of the credential's expiry ------------------------------------------------
+
+    @Test
+    fun theJwtExpiryIsReadFromItsExpClaimAndAnythingElseIsUnknown() = runTest {
+        val at = Instant.fromEpochSeconds(1_900_000_000)
+        assertEquals(at, CredentialExpiry.Jwt.expiresAt(jwt(at)))
+        assertNull(CredentialExpiry.Jwt.expiresAt("t1"))
+        assertNull(CredentialExpiry.Jwt.expiresAt("a.%%%.c"))
+        assertNull(CredentialExpiry.Jwt.expiresAt("a.${Base64.UrlSafe.encode("{\"exp\":\"soon\"}".encodeToByteArray())}.c"))
+        assertNull(CredentialExpiry.None.expiresAt(jwt(at)))
+    }
+
+    @Test
+    fun aSocketIsRenewedBeforeItsCredentialExpiresAndStaysLiveThroughSeveralLifetimes() = runTest {
+        val t0 = virtualTimeClock().now()
+        // Each credential lives 100 s from its issue; the lead is min(30 s, a quarter of what is left).
+        val first = jwt(t0 + 100.seconds, "1")
+        val second = jwt(t0 + 175.seconds + 100.seconds, "2")
+        val third = jwt(t0 + 175.seconds + 70.seconds + 100.seconds, "3")
+        val auth = ScriptedAuth(first).apply {
+            verdicts += RefreshVerdict.Refreshed(second)
+            verdicts += RefreshVerdict.Refreshed(third)
+        }
+        val rig = Rig(this, auth)
+        val sub = rig.subscribe()
+        val streamStates = mutableListOf<StreamState>()
+        val connections = mutableListOf<ConnectionState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { sub.status.collect { streamStates += it.state } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { rig.client.state.collect { connections += it.connection } }
+
+        val c1 = rig.server.nextConnection().accept()
+        c1.awaitHello()
+        c1.welcome(3)
+        c1.push(ServerFrames.replayDone(STREAM, 3))
+        runCurrent()
+        assertEquals(StreamState.Live, sub.status.value.state)
+        val liveFrom = streamStates.size - 1
+
+        // A server ping every 20 s keeps the heartbeat honest while the clock runs.
+        advanceTimeBy(20.seconds); c1.push(ServerFrames.ping(STREAM))
+        advanceTimeBy(20.seconds); c1.push(ServerFrames.ping(STREAM))
+        advanceTimeBy(20.seconds); c1.push(ServerFrames.ping(STREAM))
+        c1.push(ServerFrames.live(STREAM, 4, payload(4)))
+        advanceTimeBy(14.seconds) // t0 + 74 s: one second before the renewal point (100 − min(30, 25))
+        runCurrent()
+        assertEquals(emptyList<String?>(), auth.refreshes, "renewed too early")
+        assertNull(rig.server.pendingConnection())
+
+        advanceTimeBy(2.seconds) // t0 + 76 s
+        val c2 = rig.server.nextConnection()
+        assertEquals(listOf<String?>(first), auth.refreshes, "the renewal asked the single-flight refresh with the held credential")
+        assertTrue(c1.closedByClient, "the old socket was let go")
+        assertEquals(second, c2.bearer)
+        c2.accept()
+        assertEquals(4L, c2.awaitHello(), "the renewed socket resumes from the cursor")
+        c2.welcome(4)
+        c2.push(ServerFrames.live(STREAM, 5, payload(5)))
+        c2.push(ServerFrames.replayDone(STREAM, 5))
+        runCurrent()
+
+        // The second credential had 199 s left when its socket opened (t0 + 76 s → t0 + 275 s): lead 30 s.
+        repeat(8) { advanceTimeBy(20.seconds); c2.push(ServerFrames.ping(STREAM)) } // t0 + 236 s
+        runCurrent()
+        assertEquals(1, auth.refreshes.size)
+        advanceTimeBy(10.seconds) // t0 + 246 s > 245 s
+        val c3 = rig.server.nextConnection()
+        assertEquals(third, c3.bearer)
+        assertEquals(5L, c3.accept().awaitHello())
+        c3.welcome(5)
+        c3.push(ServerFrames.replayDone(STREAM, 5))
+        runCurrent()
+
+        assertEquals(listOf(4L, 5L), rig.frames.filter { it.journal && !it.signal }.map { it.envelopeSeq }, "every frame once")
+        assertEquals(listOf(StreamState.Live), streamStates.drop(liveFrom).distinct(), "the stream never left Live")
+        val afterOpen = connections.dropWhile { it != ConnectionState.Open }
+        assertEquals(listOf(ConnectionState.Open), afterOpen.distinct(), "the aggregate never said reconnecting")
+        assertNull(c3.pendingFrame()?.takeIf { it.type != "pong" })
+    }
+
+    @Test
+    fun aRenewalWithoutAVerdictKeepsTheSocketAndTheServers4401IsStillAnswered() = runTest {
+        val t0 = virtualTimeClock().now()
+        val first = jwt(t0 + 100.seconds, "1")
+        val second = jwt(t0 + 300.seconds, "2")
+        val auth = ScriptedAuth(first).apply {
+            verdicts += RefreshVerdict.Unavailable
+            verdicts += RefreshVerdict.Refreshed(second)
+        }
+        val rig = Rig(this, auth)
+        val sub = rig.subscribe()
+        val c1 = rig.server.nextConnection().accept()
+        c1.awaitHello()
+        c1.welcome(1)
+        c1.push(ServerFrames.replayDone(STREAM, 1))
+        repeat(4) { advanceTimeBy(19.seconds); c1.push(ServerFrames.ping(STREAM)) } // t0 + 76 s
+        runCurrent()
+        assertEquals(listOf<String?>(first), auth.refreshes, "the renewal was asked for")
+        assertEquals(false, c1.closedByClient, "no verdict: the socket is kept")
+        assertNull(rig.server.pendingConnection())
+        assertEquals(StreamState.Live, sub.status.value.state)
+
+        advanceTimeBy(24.seconds) // past exp: the server cuts it
+        c1.close(CloseCodes.UNAUTHENTICATED)
+        val c2 = rig.server.nextConnection()
+        assertEquals(listOf<String?>(first, first), auth.refreshes, "the reactive path refreshed once more")
+        assertEquals(second, c2.bearer)
+    }
+
+    @Test
+    fun aRenewalAnsweredWithTheSameCredentialKeepsTheSocket() = runTest {
+        val t0 = virtualTimeClock().now()
+        val only = jwt(t0 + 100.seconds)
+        val auth = ScriptedAuth(only).apply { verdicts += RefreshVerdict.Refreshed(only) }
+        val rig = Rig(this, auth)
+        rig.subscribe()
+        val c1 = rig.server.nextConnection().accept()
+        c1.awaitHello()
+        c1.welcome(1)
+        repeat(4) { advanceTimeBy(19.seconds); c1.push(ServerFrames.ping(STREAM)) } // t0 + 76 s
+        runCurrent()
+        assertEquals(listOf<String?>(only), auth.refreshes)
+        assertEquals(false, c1.closedByClient, "reconnecting with the same credential would gain nothing")
+        assertNull(rig.server.pendingConnection())
+    }
+
+    @Test
+    fun noRenewalWithoutAKnownExpiryOrWhenItIsTurnedOff() = runTest {
+        val t0 = virtualTimeClock().now()
+        val rigs = listOf(
+            Rig(this, ScriptedAuth("opaque")),
+            Rig(this, ScriptedAuth(jwt(t0 + 60.seconds)), expiry = CredentialExpiry.None),
+            Rig(this, ScriptedAuth(jwt(t0 + 60.seconds)), config = RealtimeConfig(renewBeforeExpiry = kotlin.time.Duration.ZERO)),
+        )
+        val connections = rigs.map { rig ->
+            rig.subscribe()
+            rig.server.nextConnection().accept().also { it.awaitHello(); it.welcome() }
+        }
+        repeat(10) {
+            advanceTimeBy(20.seconds)
+            connections.forEach { it.push(ServerFrames.ping(STREAM)) }
+        }
+        runCurrent()
+        rigs.forEachIndexed { i, rig ->
+            assertEquals(emptyList<String?>(), rig.auth.refreshes, "rig $i")
+            assertNull(rig.server.pendingConnection(), "rig $i")
+            rig.client.close()
+        }
     }
 }

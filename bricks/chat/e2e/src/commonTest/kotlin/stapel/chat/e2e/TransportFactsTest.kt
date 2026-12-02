@@ -1,16 +1,19 @@
 package stapel.chat.e2e
 
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import stapel.chat.api.model.SendMessageRequest
 import stapel.chat.api.wire.ChatWire
 import stapel.chat.api.wire.ClientSendPayload
 import stapel.chat.api.wire.ErrorSendPayload
 import stapel.chat.api.wire.MessagePayload
 import stapel.realtime.CloseCodes
+import stapel.realtime.CredentialExpiry
 import stapel.realtime.RealtimeClient
 import stapel.realtime.RealtimeDependencies
 import stapel.realtime.RealtimeFrame
@@ -32,6 +35,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -206,30 +210,159 @@ class TransportFactsTest {
     }
 
     /**
-     * The backend half of "4401 on an accepted socket when the token expires": stapel-realtime's heartbeat
-     * reads `scope["stapel_claims"]["exp"]`, but stapel-core 0.99.5's `jwt_provider.validate_token` returns
-     * the user claims without `exp`/`iat`, so the check never fires and an accepted socket outlives its
-     * token. This test pins what the server does today; when it starts closing 4401, it fails and must be
-     * turned into the positive assertion (the client's 4401 path is unit-tested in stapel-realtime).
+     * stapel-chat 0.15.1 (stapel-realtime 0.2.4, stapel-core 0.100): an accepted socket is closed 4401 at
+     * the first heartbeat tick after its token's `exp` (the short instance ticks every 2 s); a frame sent
+     * after `exp` closes 4401 and is not processed; a reconnect with the expired token is refused before
+     * accept. Measures the delay between `exp` and the close each engine reports.
      */
     @Test
-    fun serverDoesNotYetCloseAnAcceptedSocketWhoseTokenExpired() = e2e {
+    fun anAcceptedSocketIsClosed4401AfterItsTokenExpires() = e2e {
         val short = Stand.shortBaseUrl ?: run {
             fact("SKIPPED: -Pstapel.e2e.shortBaseUrl not given")
             return@e2e
         }
         withDevices(2, baseUrl = short) { (a, b) ->
             val conv = a.directWith(b)
-            val socket = assertIs<SocketOpen.Opened>(open(url(short, conv.socketPath!!), a.accessToken())).socket
+            val target = url(short, conv.socketPath!!)
+
+            // A socket that only listens: cut at a tick after exp.
+            val token = a.accessToken()
+            val exp = assertNotNull(CredentialExpiry.Jwt.expiresAt(token), "the access token carries exp")
+            val socket = assertIs<SocketOpen.Opened>(open(target, token)).socket
             socket.send(RealtimeWire.hello(conv.streamKey!!, 0))
-            // Token 5 s, heartbeat every 2 s + 10 s pong window: an expiry close would land by ~14 s.
             val (frames, closed) = socket.readUntil(20.seconds) { false }
+            val closedAt = Clock.System.now()
             socket.close()
-            fact("accepted socket past its 5 s token: frames ${frames.map { it.type }}; close $closed")
-            assertTrue(frames.count { it.type == "ping" } >= 2, "the server heartbeat ran")
-            assertEquals(null, closed, "the server now closes on expiry: flip this test to assert 4401")
+            fact("listening socket, token exp $exp: close $closed at exp${signed(closedAt - exp)}; frames ${frames.map { it.type }}")
+            assertEquals(CloseCodes.UNAUTHENTICATED, closed?.code, "close code a server-initiated 4401 surfaces as on $ENGINE")
+            assertTrue(closedAt >= exp, "closed before exp")
+            // The server checks exp after each sleep of its heartbeat loop: HEARTBEAT_S (2 s), then the pong
+            // window HEARTBEAT_TIMEOUT_S (10 s), in turn; the first check after exp closes, so at most 10 s here
+            // (25 s with the defaults 25 / 10).
+            assertTrue(closedAt - exp < 11.seconds, "closed ${closedAt - exp} after exp; the checks are at most 10 s apart")
+
+            // The reconnect with the expired token is refused before accept.
+            val again = open(target, token)
+            fact("reconnect with the expired token: $again")
+            assertEquals(SocketOpen.Rejected(403), again)
+
+            // A frame sent after exp is not processed: the send is never stored.
+            val bToken = b.accessToken()
+            val bExp = assertNotNull(CredentialExpiry.Jwt.expiresAt(bToken))
+            val writer = assertIs<SocketOpen.Opened>(open(target, bToken)).socket
+            writer.send(RealtimeWire.hello(conv.streamKey!!, 0))
+            writer.readUntil(10.seconds) { it.type == ChatWire.ServerFrames.REPLAY_DONE }
+            val wait = bExp - Clock.System.now() + 100.milliseconds
+            if (wait.isPositive()) kotlinx.coroutines.delay(wait)
+            val late = kotlin.uuid.Uuid.random().toString()
+            val sentAfterExp = writer.send(
+                RealtimeWire.encode(
+                    ChatWire.ClientFrames.SEND,
+                    strict.encodeToJsonElement(ClientSendPayload.serializer(), ClientSendPayload(body = "after exp", clientMsgId = late)).jsonObject,
+                    conv.streamKey,
+                ),
+            )
+            val (answer, lateClose) = writer.readUntil(10.seconds) { false }
+            writer.close()
+            val history = a.api.listConversationsMessages(conv.id).ok("history").items
+            fact("send frame after exp (written=$sentAfterExp): frames ${answer.map { it.type }}, close $lateClose; stored=${history.any { it.clientMsgId == late }}")
+            assertEquals(CloseCodes.UNAUTHENTICATED, lateClose?.code)
+            assertTrue(answer.none { it.type == ChatWire.ServerFrames.LIVE }, "a frame after exp was processed")
+            assertTrue(history.none { it.clientMsgId == late }, "a send after exp was stored")
         }
     }
+
+    /**
+     * Renewal off (the reactive path alone): the server cuts the thread's socket with 4401, the client
+     * spends one refresh through the session, reconnects with `hello{cursor}` and is Live again; a message
+     * the other person sends while it is cut arrives exactly once.
+     */
+    @Test
+    fun aCutExpiredSocketRefreshesReconnectsAndLosesNoMessage() = e2e {
+        val short = Stand.shortBaseUrl ?: run {
+            fact("SKIPPED: -Pstapel.e2e.shortBaseUrl not given")
+            return@e2e
+        }
+        withDevices(2, baseUrl = short, renewal = false) { (a, b) ->
+            val conv = a.directWith(b)
+            val target = url(short, conv.socketPath!!)
+            val tb = b.chat.thread(conv.id)
+            tb.open().ok("open")
+            tb.state.await { it.stream?.state == StreamState.Live }
+            a.post(conv.id, "before the cut")
+            val held = tb.state.await { s -> s.messages.any { it.body == "before the cut" } }.messages.maxOf { it.revSeq }
+
+            val cut = b.sockets.seen.await(15.seconds) { seen -> seen.any { it is Seen.Closed } }.filterIsInstance<Seen.Closed>().first()
+            val cutAt = Clock.System.now()
+            a.post(conv.id, "while cut")
+            val back = tb.state.await { s -> s.stream?.state == StreamState.Live && s.messages.any { it.body == "while cut" } }
+            val hellos = b.sockets.seen.value.filterIsInstance<Seen.Sent>().filter { it.url == target }
+                .mapNotNull { RealtimeWire.decode(it.text) }.filter { it.type == "hello" }
+                .map { it.payload["last_seq"]?.jsonPrimitive?.content?.toLong() }
+            val opens = b.sockets.seen.value.count { it is Seen.Opened && it.url == target }
+            fact(
+                "reactive: cut $cut, refreshes=${b.socketAuth.refreshes}, opens=$opens, hellos=$hellos (held $held), " +
+                    "Live again ${Clock.System.now() - cutAt} after the cut",
+            )
+            assertEquals(CloseCodes.UNAUTHENTICATED, cut.code, "the cut's close code on $ENGINE")
+            assertEquals(1, b.socketAuth.refreshes, "one refresh for the 4401")
+            assertEquals(2, opens)
+            assertEquals(held, hellos.last(), "the reconnect said hello with the last seen seq")
+            assertEquals(1, back.messages.count { it.body == "while cut" }, "the message sent while cut arrives exactly once")
+            assertEquals(1, back.messages.count { it.body == "before the cut" })
+            tb.close()
+        }
+    }
+
+    /**
+     * Renewal on (the default): the thread's socket is renewed ahead of every 5-second token for four
+     * lifetimes; the server never closes it with 4401, the stream never leaves Live, and every message the
+     * other person sends meanwhile arrives exactly once.
+     */
+    @Test
+    fun withRenewalAnOpenThreadOutlivesSeveralTokensWithoutA4401() = e2e {
+        val short = Stand.shortBaseUrl ?: run {
+            fact("SKIPPED: -Pstapel.e2e.shortBaseUrl not given")
+            return@e2e
+        }
+        withDevices(2, baseUrl = short) { (a, b) ->
+            val conv = a.directWith(b)
+            val target = url(short, conv.socketPath!!)
+            val tb = b.chat.thread(conv.id)
+            tb.open().ok("open")
+            tb.state.await { it.stream?.state == StreamState.Live }
+            val states = mutableListOf<StreamState?>()
+            val watcher = b.scope.launch { tb.state.collect { s -> if (states.lastOrNull() != s.stream?.state) states += s.stream?.state } }
+            val started = Clock.System.now()
+            val bodies = (1..8).map { "renewal $it" }
+            for (body in bodies) {
+                kotlinx.coroutines.delay(2500.milliseconds)
+                a.post(conv.id, body)
+            }
+            val done = tb.state.await { s -> bodies.all { body -> s.messages.any { it.body == body } } }
+            kotlinx.coroutines.delay(1.seconds)
+            watcher.cancel()
+            val seen = b.sockets.seen.value.filter { it.url == target }
+            val closes = seen.filterIsInstance<Seen.Closed>()
+            val opens = seen.count { it is Seen.Opened }
+            fact(
+                "renewal over ${Clock.System.now() - started}: opens=$opens, refreshes=${b.socketAuth.refreshes}, " +
+                    "server closes $closes, stream states $states",
+            )
+            assertTrue(closes.none { it.code == CloseCodes.UNAUTHENTICATED }, "the server cut a socket with 4401: $closes")
+            assertTrue(opens >= 5, "four lifetimes need at least four renewals, saw ${opens - 1}")
+            assertEquals(listOf<StreamState?>(StreamState.Live), states.distinct(), "the stream left Live")
+            bodies.forEach { body -> assertEquals(1, done.messages.count { it.body == body }, "'$body' exactly once") }
+            tb.close()
+        }
+    }
+
+    private suspend fun Device.post(conversationId: String, body: String) {
+        api.createConversationsMessages(conversationId, SendMessageRequest(body = body, clientMsgId = kotlin.uuid.Uuid.random().toString()))
+            .ok("$name: send '$body'")
+    }
+
+    private fun signed(d: Duration): String = if (d.isNegative()) " $d" else " +$d"
 
     @Test
     fun wireShapesDecodeAsDeclared() = e2e {

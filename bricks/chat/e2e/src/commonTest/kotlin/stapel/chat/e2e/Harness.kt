@@ -38,6 +38,7 @@ import stapel.mvi.PresenterContext
 import stapel.network.NetworkDependencies
 import stapel.network.RequestAuthenticator
 import stapel.network.StapelTransport
+import stapel.realtime.CredentialExpiry
 import stapel.realtime.RealtimeClient
 import stapel.realtime.RealtimeDependencies
 import stapel.realtime.RealtimeSocket
@@ -71,7 +72,7 @@ internal object Stand {
     /** Main instance: replay window 5. */
     val baseUrl: String = E2E_BASE_URL.ifEmpty { error("run with -Pstapel.e2e.baseUrl=<stand url>") }
 
-    /** Short instance: 5-second access token, 2-second heartbeat; null when not given. */
+    /** Short instance: 5-second access token, 2-second heartbeat (closes 4401 after `exp`); null when not given. */
     val shortBaseUrl: String? = E2E_SHORT_BASE_URL.ifEmpty { null }
 
     /** stapel-auth's mock OTP code (prototype posture). */
@@ -112,6 +113,9 @@ internal sealed interface Seen {
     data class Failed(override val url: String, val message: String?) : Seen
     data class Text(override val url: String, val text: String) : Seen
     data class Closed(override val url: String, val code: Int?, val reason: String?) : Seen
+
+    /** A frame this client sent. */
+    data class Sent(override val url: String, val text: String) : Seen
 }
 
 /** Wraps the platform transport and records every handshake outcome and every inbound event, in order. */
@@ -141,7 +145,10 @@ internal class RecordingTransport(private val inner: RealtimeTransport = platfor
                     return event
                 }
 
-                override suspend fun send(text: String): Boolean = socket.send(text)
+                override suspend fun send(text: String): Boolean {
+                    add(Seen.Sent(request.url, text))
+                    return socket.send(text)
+                }
 
                 override suspend fun close() = socket.close()
             },
@@ -182,15 +189,30 @@ internal class StaleFirstAuthenticator(private val stale: String, private val se
     }
 }
 
+/** The session's authenticator, counting the refreshes the realtime client asks for. */
+internal class CountingAuthenticator(private val inner: RequestAuthenticator) : RequestAuthenticator {
+    var refreshes: Int = 0
+        private set
+
+    override suspend fun accessToken(): String? = inner.accessToken()
+
+    override suspend fun refresh(failedToken: String?): stapel.network.RefreshVerdict {
+        refreshes += 1
+        return inner.refresh(failedToken)
+    }
+}
+
 /**
  * One app installation against the stand: the pipeline over the platform engine, a session manager with
  * an in-memory vault, the cache bound to the session, the auth façade (sign-in by the mock e-mail code),
- * the realtime client over the platform WebSocket transport (recorded) and the chat library.
+ * the realtime client over the platform WebSocket transport (recorded) and the chat library. [renewal]
+ * off leaves the realtime client to the server's 4401 (no renewal ahead of the token's `exp`).
  */
 internal class Device(
     val name: String,
     val baseUrl: String = Stand.baseUrl,
     pageSize: Int = 50,
+    renewal: Boolean = true,
 ) : AutoCloseable {
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val environment = StapelEnvironment.single(
@@ -220,8 +242,16 @@ internal class Device(
     private val binding = CacheSessionBinding(cache, sessions, scope)
     val auth = StapelAuth(AuthApiClient(transport), sessions, cache, scope, AuthConfig())
     val sockets = RecordingTransport()
+    val socketAuth = CountingAuthenticator(sessions.authenticator)
     val realtime: RealtimeClient = RealtimeClient(
-        RealtimeDependencies(sockets, sessions.authenticator, scope, Clock.System, Random(Clock.System.now().toEpochMilliseconds())),
+        RealtimeDependencies(
+            sockets,
+            socketAuth,
+            scope,
+            Clock.System,
+            Random(Clock.System.now().toEpochMilliseconds()),
+            if (renewal) CredentialExpiry.Jwt else CredentialExpiry.None,
+        ),
     )
     val api: ChatApi = ChatApiClient(transport)
     var userId: String? = null
@@ -265,9 +295,10 @@ internal suspend fun withDevices(
     count: Int,
     baseUrl: String = Stand.baseUrl,
     pageSize: Int = 50,
+    renewal: Boolean = true,
     block: suspend (List<Device>) -> Unit,
 ) {
-    val devices = (1..count).map { Device("device-$it", baseUrl, pageSize) }
+    val devices = (1..count).map { Device("device-$it", baseUrl, pageSize, renewal) }
     try {
         devices.forEach { it.signIn() }
         block(devices)
