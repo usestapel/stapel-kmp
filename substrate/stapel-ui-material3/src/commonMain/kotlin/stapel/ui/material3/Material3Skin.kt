@@ -150,7 +150,10 @@ import stapel.ui.skin.ButtonSpec
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.CodeFieldSpec
 import stapel.ui.skin.ControlSize
+import stapel.ui.skin.DialogActions
+import stapel.ui.skin.DialogHeroHeader
 import stapel.ui.skin.DialogSpec
+import stapel.ui.skin.hasHero
 import stapel.ui.skin.ElevationStep
 import stapel.ui.skin.FoundationSkin
 import stapel.ui.skin.IconButtonSpec
@@ -389,7 +392,11 @@ public object Material3Skin : StapelSkin {
                     contentColor = c.text,
                 ) {
                     Column(Modifier.padding(StapelTheme.spacing.s5), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4)) {
-                        if (spec.title != null || spec.dismissible) {
+                        if (spec.hasHero) {
+                            DialogHeroHeader(spec, close = { IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss), it) }) { title, align, m ->
+                                Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = align, modifier = m.semantics { heading() })
+                            }
+                        } else if (spec.title != null || spec.dismissible) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.weight(1f)) {
                                     spec.title?.let { Text(it, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }) }
@@ -401,6 +408,7 @@ public object Material3Skin : StapelSkin {
                         spec.footer?.let { f ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2, Alignment.End)) { f() }
                         }
+                        DialogActions(spec) { action, m -> Button(action, m) }
                     }
                 }
             }

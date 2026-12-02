@@ -5,7 +5,7 @@
   (`ImageConfirmOverlay` → `EditedPicture`), `EditedPicturePreview`, picture loading (`EditablePicture`,
   `rememberEditablePicture`, `PictureLoad`), the shared Compose drawing (`drawEdited`, `drawMarks`,
   `rememberMarkTextMeasurer`), `EditHistory`, `EditorViewport`, the copy (`ImageEditorBundle`,
-  `ImageEditorStrings`, en + ru), the glyphs (`ImageEditorIcons`, `ImageEditorIconIds`) and test tags.
+  `ImageEditorStrings`, en + ru), the icon ids (`ImageEditorIconIds`, ids of stapel-ui's default set) and test tags.
 - **Model and format are stapel-image's** (`stapel.image.edit`: `ImageEdit`, the geometry, the JSON format,
   the plan). This module only edits values of it; everything a web port must agree on lives there.
 - **Preview = export:** the canvas and the overlay draw the working copy through `sourceToFrame` and the
@@ -25,9 +25,9 @@
 - **Skin:** every control is a slot — `IconButton` (tools, undo / redo / reset, crop tools, back, crop and
   draw in the overlay), `Button` (done, cancel, the primary action), `Dialog` + `TextField` (text),
   `ConfirmDialog` (discard), `Banner` (marks outside the crop, export failure). Swatches and thickness
-  dots are this module's (radio buttons with names). Glyphs resolve through the theme's icon set first
-  (`WithEditorIcons` nests a theme with the same skin, tokens, mode, fonts, layout and motion), so a
-  project set wins.
+  dots are this module's (radio buttons with names). Glyphs are ids of stapel-ui's default set (`StapelIconIds`:
+  pencil, arrow-up-right, line, square, type, undo, redo, rotate, flip, crop, rotate-reset); the module
+  draws none of its own, so a project icon set restyles them by id.
 - **Accessibility:** every control has a name (tools, colours and thicknesses as selected radio
   buttons); the canvas is named and states its mode; platform back closes the editor (asking first when
   there are changes) and then the overlay. Right to left mirrors the chrome; the picture and the

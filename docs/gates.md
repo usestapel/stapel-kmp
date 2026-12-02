@@ -60,9 +60,18 @@ the gallery, the screenshot baselines and the docs export.
 
 - `./gradlew :showcase:gallery:recordScreenshots [-Pstapel.showcase.catalogs=ui]`
   (macOS) renders every story × state × skin × mode at the pinned policy
-  (phone frame 390 dp, density 1, `en`, UTC, reduced motion, default preset,
-  fixed frame time, the platform's system font) into `<module>/snapshots/`;
-  unchanged pixels keep their file, stale files are removed. A state declared
+  (phone frame 390 dp unless the state sets its own `width` —
+  `StoryState(width = 1024.dp)` for a two-pane tablet state —, density 1, `en`,
+  UTC, reduced motion, default preset, the platform's system font) into
+  `<module>/snapshots/`; unchanged pixels keep their file, stale files are
+  removed. A picture is taken only once the scene has settled
+  (`renderSettled`): every coroutine of the composition (effects,
+  `LaunchedEffect`, the recomposer) runs on a frame-driven dispatcher on the
+  UI thread, between frames — frame 0 at time 0, then frames at a fixed frame
+  time (1 s), the queued work (due delays included) run to completion before
+  each frame — until a frame leaves no invalidation and no queued work, at most
+  20 frames. The height is measured the same way (content height, at most
+  4000 px) unless the story fixes `CanvasOptions(height)`. A state declared
   `StoryState(…, rtl = true, locale = "ar")` is recorded right to left in that
   locale (the RTL baselines: top bar, list item, search field, code field,
   banner, chip, stepper, menu, navigation bar; auth sign-in, code entry,
@@ -201,9 +210,42 @@ availability check with a working iOS 15 path: Swift `if #available(iOS N, *)` /
 `@available`, Kotlin/Native an OS version check
 (`NSProcessInfo.processInfo.isOperatingSystemAtLeastVersion`) or
 `respondsToSelector` with a fallback. Swift enforces it at compile time against
-the deployment target (an unguarded newer API is an error). Kotlin/Native does
-not: the platform klibs carry no `introduced` versions, so an unguarded call
-compiles and fails at run time on an older iOS. Reviewed by hand (audit
+the deployment target (an unguarded newer API is an error, and a guarded newer
+class is weak-linked). Kotlin/Native does not: the platform klibs carry no
+`introduced` versions, so an unguarded call compiles and fails at run time on
+an older iOS.
+
+The guard covers **methods only**. Kotlin/Native imports every Objective-C
+*class* it references as a strong (non-weak) undefined symbol, so a class
+introduced after the floor breaks the launch on an older iOS even when every
+use sits behind a version check: the dynamic linker cannot bind
+`_OBJC_CLASS_$_<Class>` and stops before any Kotlin code runs. Only methods
+(and properties) of classes that exist at the floor can be guarded; a newer
+class must not be referenced from Kotlin at all — reach it through the app
+shell's Swift (which weak-links it under `#available`) or by name at run time
+(`NSClassFromString`, then messages through a floor-era type). Verified
+2026-12-02 with a minimal program (Kotlin/Native 2.4.21, `konanc -target
+ios_simulator_arm64`, `osVersionMin` 15.0, `AVAudioApplication` — iOS 17 —
+used only inside `isOperatingSystemAtLeastVersion(17.0)`): the binary's
+`LC_BUILD_VERSION` says `minos 15.0`, and `nm -m` lists
+`(undefined) external _OBJC_CLASS_$_AVAudioApplication (from AVFAudio)` —
+external, not `weak external`; every class import of the test binaries reads
+the same way (e.g. `stapel-permissions-platform`'s `AVAudioSession`,
+`CBManager`). That a strong missing symbol aborts the launch is the dynamic
+linker's documented behaviour, not executed here (no iOS 15/16 runtime, see
+below).
+
+**What `checkIosBinaries` could add (described, not implemented).** The same
+`nm -m` over the binaries it already reads lists every non-weak undefined
+`_OBJC_CLASS_$_<Class>`; the check would fail any class whose introduction is
+above `IOS_FLOOR`. What it lacks is that table: Xcode 27 ships only the current
+iOS SDK, whose `.tbd` stubs list symbols without versions, and the iOS 15 SDK
+is not installable with the toolchains in use. The table would come from the
+current SDK's headers (`API_AVAILABLE(ios(N))` / `NS_CLASS_AVAILABLE_IOS(N)` on
+each `@interface`), generated into a committed file per Xcode update, with an
+inversion fixture (an object file importing a post-floor class must fail, a
+floor-era class must pass). Until then the rule is reviewed by hand: grep
+`iosMain` for platform classes and check each class's availability. Reviewed by hand (audit
 2026-11-20: every platform call in `iosMain` and the sample's Swift shell is
 iOS ≤ 12 API; none needs a guard) and executed by the `sample-oldest-ios` job.
 

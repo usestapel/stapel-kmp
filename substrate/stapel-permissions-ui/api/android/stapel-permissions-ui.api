@@ -1,5 +1,5 @@
 public final class stapel/permissions/ui/PermissionIconsKt {
-	public static final fun getPermissionIcons ()Lstapel/ui/StapelIconSet;
+	public static final fun getPermissionKindIcons ()Ljava/util/Map;
 }
 
 public final class stapel/permissions/ui/PermissionPromptTags {
@@ -13,8 +13,8 @@ public final class stapel/permissions/ui/PermissionPromptTags {
 
 public final class stapel/permissions/ui/PermissionsHostKt {
 	public static final fun HoldPermissionPrompts (Lstapel/permissions/Permissions;ZLandroidx/compose/runtime/Composer;I)V
-	public static final fun PermissionPromptDialog (Lstapel/permissions/PermissionScenario;Lstapel/permissions/PromptStep;Lkotlin/jvm/functions/Function1;Lstapel/ui/StapelIconSet;Landroidx/compose/runtime/Composer;II)V
-	public static final fun StapelPermissionsHost (Lstapel/permissions/Permissions;Lstapel/ui/StapelIconSet;Landroidx/compose/runtime/Composer;II)V
+	public static final fun PermissionPromptDialog (Lstapel/permissions/PermissionScenario;Lstapel/permissions/PromptStep;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public static final fun StapelPermissionsHost (Lstapel/permissions/Permissions;Landroidx/compose/runtime/Composer;I)V
 }
 
 public final class stapel/permissions/ui/StringsKt {

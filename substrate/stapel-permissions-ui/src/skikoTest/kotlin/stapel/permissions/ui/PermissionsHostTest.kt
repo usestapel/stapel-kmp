@@ -7,6 +7,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.unit.width
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -41,6 +48,8 @@ import stapel.tokens.StapelDefaultTokens
 import stapel.tokens.ThemeMode
 import stapel.ui.LocalStapelStrings
 import stapel.ui.StapelInput
+import stapel.ui.StapelIcon
+import stapel.ui.StapelIconIdsDrawn
 import stapel.ui.StapelTheme
 import stapel.ui.skin.FoundationSkin
 import stapel.ui.stapelLayout
@@ -117,6 +126,29 @@ class PermissionsHostTest {
         assertEquals(1, platform.requests)
         waitForIdle()
         assertTrue(onAllNodesWithTag(PermissionPromptTags.PROMPT).fetchSemanticsNodes().isEmpty(), "closed after the answer")
+    }
+
+    @Test
+    fun thePromptUsesTheDialogSlotsHeroTitleAndActions() = runComposeUiTest {
+        val permissions = host(ScriptedPlatform(PermissionStatus.CanAsk))
+        launch { permissions.request(voice) }
+        // The title is the dialog's own title: the pane is named by it and it is the heading.
+        onNodeWithTag(PermissionPromptTags.PROMPT).assert(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Allow the microphone?"))
+        onNode(hasText("Allow the microphone?") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).assertIsDisplayed()
+        val pane = onNodeWithTag(PermissionPromptTags.PROMPT).getUnclippedBoundsInRoot()
+        val icon = onNodeWithTag(PermissionPromptTags.ICON).getUnclippedBoundsInRoot()
+        val title = onNodeWithText("Allow the microphone?").getUnclippedBoundsInRoot()
+        val close = onNodeWithContentDescription("Close").getUnclippedBoundsInRoot()
+        assertTrue(icon.bottom <= title.top, "the icon is the hero above the title")
+        assertTrue(close.top < icon.bottom, "the dismiss affordance shares the header with the hero, not a row of its own")
+        val paneCentre = (pane.left + pane.right) / 2
+        assertTrue(kotlin.math.abs(((icon.left + icon.right) / 2 - paneCentre).value) < 1f, "the hero is centred")
+        // A phone's sheet: the two actions are full width, the main one on top.
+        val primary = onNodeWithTag(PermissionPromptTags.PRIMARY).getUnclippedBoundsInRoot()
+        val secondary = onNodeWithTag(PermissionPromptTags.SECONDARY).getUnclippedBoundsInRoot()
+        assertTrue(primary.bottom <= secondary.top, "the main action is on top")
+        assertEquals(primary.width, secondary.width, "both actions share the width")
+        assertTrue(primary.width >= pane.width * 0.8f, "the actions fill the sheet's width (${primary.width} of ${pane.width})")
     }
 
     @Test
@@ -226,12 +258,15 @@ class PermissionsHostTest {
                 for (key in listOf(keys.title, keys.rationale, keys.primary, keys.secondary)) assertTrue(key in DEFAULT_KEYS_EN, key)
             }
         }
-        val resolved = mutableMapOf<String, Boolean>()
+        val resolved = mutableMapOf<String, StapelIcon>()
         setContent {
-            for (id in predefinedIds()) resolved[id] = PermissionIcons.resolve(id) != null
+            Themed { for (id in predefinedIds()) resolved[id] = promptIcon(id) }
         }
         waitForIdle()
-        assertEquals(predefinedIds().associateWith { true }, resolved)
-        assertTrue(PERMISSION_GLYPH_IDS.containsAll(predefinedIds() - setOf("notifications", "notifications.provisional")))
+        assertEquals(predefinedIds(), PermissionKindIcons.keys, "every predefined kind maps to a default-set icon")
+        for ((id, icon) in resolved) {
+            assertTrue(icon.id in StapelIconIdsDrawn, "'$id' shows '${icon.id}', a glyph of the default set (never the unknown square)")
+            assertTrue(icon != GENERIC_ICON, "'$id' has its own glyph, not the generic shield")
+        }
     }
 }

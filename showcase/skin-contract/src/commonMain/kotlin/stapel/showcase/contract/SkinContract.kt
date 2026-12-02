@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -85,9 +86,13 @@ import stapel.ui.skin.AvatarSpec
 import stapel.ui.skin.BadgeSpec
 import stapel.ui.skin.BannerSpec
 import stapel.ui.skin.ButtonSpec
+import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.ChipKind
 import stapel.ui.skin.ChipSpec
 import stapel.ui.skin.CodeFieldSpec
+import stapel.ui.skin.DialogActionsLayout
+import stapel.ui.skin.DialogHeaderAlignment
+import stapel.ui.skin.DialogIcon
 import stapel.ui.skin.DialogSpec
 import stapel.ui.skin.IconButtonSpec
 import stapel.ui.skin.ListItemSpec
@@ -212,6 +217,20 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
             s.Dialog(
                 DialogSpec({ hits.hit("locked.dismiss") }, DialogSurface.Sheet, accessibleName = "Locked sheet", dismissLabel = "Close locked", dismissible = false),
             ) { StapelText("Locked body") }
+            s.Dialog(
+                DialogSpec(
+                    { hits.hit("hero.dismiss") }, DialogSurface.Modal, title = "Hero title", dismissLabel = "Close hero", testTag = "c.dialog.hero",
+                    icon = DialogIcon(StapelIconIds.Bell, testTag = "c.dialog.icon"), headerAlignment = DialogHeaderAlignment.Center,
+                    actions = listOf(ButtonSpec("Main action", { hits.hit("hero.main") }, testTag = "c.dialog.main"), ButtonSpec("Other action", { hits.hit("hero.other") }, ButtonVariant.Secondary, testTag = "c.dialog.other")),
+                ),
+            ) { StapelText("Hero body") }
+            s.Dialog(
+                DialogSpec(
+                    { hits.hit("stacked.dismiss") }, DialogSurface.Sheet, title = "Stacked title", dismissLabel = "Close stacked", testTag = "c.dialog.stacked",
+                    actions = listOf(ButtonSpec("Sheet main", { hits.hit("stacked.main") }, testTag = "c.dialog.stacked.main"), ButtonSpec("Sheet other", { hits.hit("stacked.other") }, ButtonVariant.Text, testTag = "c.dialog.stacked.other")),
+                    actionsLayout = DialogActionsLayout.Stacked,
+                ),
+            ) { StapelText("Stacked body") }
             return@CompositionLocalProvider
         }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -585,6 +604,47 @@ public fun ComposeUiTest.assertSkinContract(
     settle()
     assertEquals(1, hits["dialog.dismiss"], "Dialog: dismissal calls onDismiss")
     assertEquals(0, hits["locked.dismiss"], "Dialog: a locked dialog is never dismissed")
+    assertDialogParts(hits)
+}
+
+/** The data-driven parts of the Dialog slot: hero glyph, centred header, actions in a row or stacked. */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.assertDialogParts(hits: Hits) {
+    val pane = onNodeWithTag("c.dialog.hero").getUnclippedBoundsInRoot()
+    val title = onNodeWithText("Hero title", useUnmergedTree = true).getUnclippedBoundsInRoot()
+    duty("Dialog.icon") {
+        val icon = onNodeWithTag("c.dialog.icon", useUnmergedTree = true)
+        icon.assertExists()
+        check(icon.fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription).isNullOrEmpty()) { "the hero glyph is decorative (no accessible name)" }
+        val b = icon.getUnclippedBoundsInRoot()
+        check(b.bottom <= title.top) { "the hero glyph sits above the title (glyph bottom ${b.bottom}, title top ${title.top})" }
+        onNode(hasText("Hero title") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading), useUnmergedTree = true).assertExists()
+    }
+    duty("Dialog.headerAlignment") {
+        val centre = (pane.left + pane.right) / 2
+        val icon = onNodeWithTag("c.dialog.icon", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        check(kotlin.math.abs(((icon.left + icon.right) / 2 - centre).value) <= 1.5f) { "Center: the glyph is centred over the pane" }
+        val drawnCentre = (title.left + title.right) / 2
+        check(kotlin.math.abs((drawnCentre - centre).value) <= 1.5f) { "Center: the title is centred over the pane ($drawnCentre vs $centre)" }
+    }
+    duty("Dialog.actions") {
+        val main = onNodeWithTag("c.dialog.main").getUnclippedBoundsInRoot()
+        val other = onNodeWithTag("c.dialog.other").getUnclippedBoundsInRoot()
+        check(kotlin.math.abs((main.top - other.top).value) <= 1f) { "End: the actions share one row" }
+        check(main.left >= other.right) { "End: the main (first) action is last, at the end" }
+        check(main.right >= pane.right - 64.dp) { "End: the row is aligned to the end" }
+        onNodeWithTag("c.dialog.main").tap()
+        onNodeWithTag("c.dialog.other").tap()
+        settle()
+        assertEquals(1, hits["hero.main"], "Dialog: an action runs its onClick")
+        assertEquals(1, hits["hero.other"], "Dialog: an action runs its onClick")
+        val sheet = onNodeWithTag("c.dialog.stacked").getUnclippedBoundsInRoot()
+        val top = onNodeWithTag("c.dialog.stacked.main").getUnclippedBoundsInRoot()
+        val below = onNodeWithTag("c.dialog.stacked.other").getUnclippedBoundsInRoot()
+        check(top.bottom <= below.top) { "Stacked: the main (first) action is on top" }
+        check(kotlin.math.abs((top.right - top.left - (below.right - below.left)).value) <= 1f) { "Stacked: the actions share one width" }
+        check(top.right - top.left >= (sheet.right - sheet.left) * 0.8f) { "Stacked: the actions fill the pane's width" }
+    }
 }
 
 /** Scrolls [node] into the window and taps it with a real pointer event (a disabled node must ignore it). */

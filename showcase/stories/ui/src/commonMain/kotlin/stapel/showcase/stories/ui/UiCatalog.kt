@@ -27,7 +27,10 @@ import stapel.ui.SectionHeader
 import stapel.ui.SectionHeaderAction
 import stapel.ui.SectionHeaderSize
 import stapel.ui.StapelButton
+import stapel.ui.StapelIcon
 import stapel.ui.StapelIconIds
+import stapel.ui.StapelIconIdsDrawn
+import stapel.ui.StapelIconView
 import stapel.ui.StapelListItem
 import stapel.ui.StapelSurface
 import stapel.ui.StapelText
@@ -100,6 +103,24 @@ private val gutter = Story(
     }
 }
 
+private val icons = Story(
+    "icons", "Icons", "Foundations", StoryKind.Foundation,
+    description = "Every glyph of the default icon set (StapelIconIds) at 24 dp, with its id.",
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        StapelIconIdsDrawn.sorted().chunked(4).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                row.forEach { id ->
+                    Column(Modifier.width(88.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                        StapelIconView(StapelIcon(id), null, size = 24.dp)
+                        StapelText(id, style = StapelTheme.type.caption, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
 private val headerSize = Knob.enumOf("size", "Size", SectionHeaderSize.Medium)
 private val headerLink = Knob.Flag("link", "Link action", true)
 
@@ -164,6 +185,6 @@ private val rows = Story(
 val storyCatalog: StoryCatalog = StoryCatalog(
     id = "ui",
     title = "Stapel UI",
-    stories = listOf(colorRoles, typeScale, spacing, gutter) + slotStories + listOf(sectionHeader, statusPage, emptyState, adaptiveGrid, rows, loadList, imagesStory, mediaViewerStory),
+    stories = listOf(colorRoles, typeScale, spacing, gutter, icons) + slotStories + listOf(sectionHeader, statusPage, emptyState, adaptiveGrid, rows, loadList, imagesStory, mediaViewerStory),
     environment = StoryEnvironment(locales = listOf("en", "ru", "es")),
 )

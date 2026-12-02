@@ -72,6 +72,9 @@ import stapel.ui.skin.MenuItemSpec
 import stapel.ui.skin.MenuSpec
 import stapel.ui.skin.StepperSpec
 import stapel.ui.skin.ControlSize
+import stapel.ui.skin.DialogActionsLayout
+import stapel.ui.skin.DialogHeaderAlignment
+import stapel.ui.skin.DialogIcon
 import stapel.ui.skin.DialogSpec
 import stapel.ui.skin.ElevationStep
 import stapel.ui.skin.IconButtonSpec
@@ -173,6 +176,9 @@ public fun StapelCodeField(
  * A dialog through the skin; the surface (sheet on a phone, modal otherwise) comes from the layout.
  *
  * @param dismissLabel the accessible label of the dismiss affordance (i18n copy).
+ * @param icon a hero glyph above the title.
+ * @param headerAlignment where the glyph and the title sit.
+ * @param actions the buttons, the main action first, laid out by [actionsLayout].
  */
 @Composable
 public fun StapelDialog(
@@ -183,10 +189,17 @@ public fun StapelDialog(
     dismissible: Boolean = true,
     footer: (@Composable () -> Unit)? = null,
     testTag: String? = null,
+    icon: DialogIcon? = null,
+    headerAlignment: DialogHeaderAlignment = DialogHeaderAlignment.Start,
+    actions: List<ButtonSpec> = emptyList(),
+    actionsLayout: DialogActionsLayout = DialogActionsLayout.End,
     content: @Composable () -> Unit,
 ) {
     StapelTheme.skin.Dialog(
-        DialogSpec(onDismiss, StapelTheme.layout.dialogSurface, title, accessibleName, dismissLabel, dismissible, footer, testTag),
+        DialogSpec(
+            onDismiss, StapelTheme.layout.dialogSurface, title, accessibleName, dismissLabel, dismissible, footer, testTag,
+            icon, headerAlignment, actions, actionsLayout,
+        ),
         content,
     )
 }

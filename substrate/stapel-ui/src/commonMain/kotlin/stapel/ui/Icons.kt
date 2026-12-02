@@ -124,11 +124,99 @@ public object StapelIconIds {
     /** A device / session. */
     public val Device: StapelIcon = StapelIcon("device")
 
+    /** A conversation / chat (a speech bubble). */
+    public val Message: StapelIcon = StapelIcon("message")
+
+    /** Apps / a catalogue of sections (a two by two grid). */
+    public val Apps: StapelIcon = StapelIcon("apps")
+
+    /** Microphone (voice, recording). */
+    public val Microphone: StapelIcon = StapelIcon("microphone")
+
+    /** Camera. */
+    public val Camera: StapelIcon = StapelIcon("camera")
+
+    /** A picture / photos. */
+    public val Image: StapelIcon = StapelIcon("image")
+
+    /** A place / location (a map pin). */
+    public val MapPin: StapelIcon = StapelIcon("map-pin")
+
+    /** People / contacts. */
+    public val Users: StapelIcon = StapelIcon("users")
+
+    /** Calendar / a date. */
+    public val Calendar: StapelIcon = StapelIcon("calendar")
+
+    /** Bluetooth. */
+    public val Bluetooth: StapelIcon = StapelIcon("bluetooth")
+
+    /** Activity / motion (a pulse line). */
+    public val Activity: StapelIcon = StapelIcon("activity")
+
+    /** Target / tracking. */
+    public val Target: StapelIcon = StapelIcon("target")
+
+    /** Attach (a paper clip). */
+    public val Paperclip: StapelIcon = StapelIcon("paperclip")
+
+    /** Send / upload (an arrow up). */
+    public val ArrowUp: StapelIcon = StapelIcon("arrow-up")
+
+    /** Play (a solid triangle pointing to the end). */
+    public val Play: StapelIcon = StapelIcon("play", autoMirror = true)
+
+    /** Pause (two solid bars). */
+    public val Pause: StapelIcon = StapelIcon("pause")
+
+    /** Delete (a bin). */
+    public val Delete: StapelIcon = StapelIcon("delete")
+
+    /** Edit / freehand drawing (a pencil). */
+    public val Pencil: StapelIcon = StapelIcon("pencil")
+
+    /** An arrow pointing up and to the end (an arrow tool, an external link). */
+    public val ArrowUpRight: StapelIcon = StapelIcon("arrow-up-right")
+
+    /** A straight line (a line tool). */
+    public val Line: StapelIcon = StapelIcon("line")
+
+    /** A rectangle outline (a shape tool). */
+    public val Square: StapelIcon = StapelIcon("square")
+
+    /** Text (a type tool). */
+    public val Type: StapelIcon = StapelIcon("type")
+
+    /** Undo. */
+    public val Undo: StapelIcon = StapelIcon("undo", autoMirror = true)
+
+    /** Redo. */
+    public val Redo: StapelIcon = StapelIcon("redo", autoMirror = true)
+
+    /** Rotate counter-clockwise (the direction is the picture's, never mirrored). */
+    public val RotateCcw: StapelIcon = StapelIcon("rotate-ccw")
+
+    /** Rotate clockwise (never mirrored). */
+    public val RotateCw: StapelIcon = StapelIcon("rotate-cw")
+
+    /** Back to the original (a circular arrow). */
+    public val RotateReset: StapelIcon = StapelIcon("rotate-reset")
+
+    /** Flip left to right. */
+    public val FlipHorizontal: StapelIcon = StapelIcon("flip-horizontal")
+
+    /** Flip top to bottom. */
+    public val FlipVertical: StapelIcon = StapelIcon("flip-vertical")
+
+    /** Crop. */
+    public val Crop: StapelIcon = StapelIcon("crop")
+
     /** The generic square drawn for an id no set knows. */
     public val Unknown: StapelIcon = StapelIcon("unknown")
 }
 
-// 24 x 24 stroke glyphs (stroke 1.75, round caps), drawn for this set. They are vector drawables in
+// 24 x 24 stroke glyphs (stroke 1.75, round caps and joins, square corners), drawn for this set; the
+// transport glyphs (play, pause) are solid, the convention for media controls. They are vector drawables in
 // `composeResources/drawable/stapel_icon_<id with underscores>.xml` (Compose Multiplatform resources,
 // packaged with the library for every target).
 private val DRAWN: List<String> = listOf(
@@ -160,6 +248,35 @@ private val DRAWN: List<String> = listOf(
     "minus",
     "shield-check",
     "device",
+    "message",
+    "apps",
+    "microphone",
+    "camera",
+    "image",
+    "map-pin",
+    "users",
+    "calendar",
+    "bluetooth",
+    "activity",
+    "target",
+    "paperclip",
+    "arrow-up",
+    "play",
+    "pause",
+    "delete",
+    "pencil",
+    "arrow-up-right",
+    "line",
+    "square",
+    "type",
+    "undo",
+    "redo",
+    "rotate-ccw",
+    "rotate-cw",
+    "rotate-reset",
+    "flip-horizontal",
+    "flip-vertical",
+    "crop",
     "unknown",
 )
 

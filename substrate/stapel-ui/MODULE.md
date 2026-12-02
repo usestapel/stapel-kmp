@@ -95,7 +95,10 @@
   internal `Res`), the standard carrier for drawables and fonts; strings stay on our own engine
   (`stapel-i18n`). `StapelIconSet.resolve` is composable so a set can load from resources. Proven by a
   consumer build against the staged artifact (jvm and iOS simulator draw the glyph; the Android AAR
-  carries `assets/composeResources/…`). An unknown id draws a square.
+  carries `assets/composeResources/…`). An unknown id draws a square. One style: 24-unit grid, stroke
+  1.75, round caps and joins, square corners; the transport glyphs (`play`, `pause`) are solid. Modules
+  use these ids instead of drawing their own (permissions-ui and image-editor do); `IconIdsTest` (jvm,
+  reflection over `StapelIconIds`) fails when an id has no glyph or no bundled drawable. Story: `ui/icons`.
 - **Select is a sheet, never a dropdown:** the `Select` slot draws the field; `PickerSheet` (single /
   multiple, search folding case and accents, a lazy list) is the picker; `StapelSelect` /
   `StapelMultiSelect` pair them.
@@ -127,6 +130,12 @@
   `Host` lets the skin capture the content area its chrome floats over. `StapelPage` keeps that room
   clear inside its scroll (plain padding when it does not scroll; an edge-to-edge, non-scrolling page
   leaves it to its content) and `LoadList` adds it to its content padding.
+- **Dialog parts are data:** `DialogSpec.icon` (`DialogIcon`: glyph, tone, decorative), `headerAlignment`
+  (`Start` / `Center`), `actions` (`ButtonSpec`s, main first) laid out by `actionsLayout` (`End` row, main
+  last / `Stacked` full width, main on top). The layout lives once in `skin/DialogParts.kt`
+  (`DialogHeroHeader`, `DialogIconDisc`, `DialogActions`, `drawnActions`); a skin passes its title text
+  and buttons. Unset, a dialog draws exactly as before (unchanged baselines). Contract duties
+  `Dialog.icon`, `Dialog.headerAlignment`, `Dialog.actions`, each with inversion skins in `FoundationSkinTest`.
 - **Menu is for actions, never values:** the `Menu` slot is an action menu at its anchor (overflow,
   row actions; `StapelOverflowMenu` is the "more" button with its own state); picking a value stays
   `Select` + `PickerSheet`. A tap runs the item and closes the menu; the pane has a dismiss action.

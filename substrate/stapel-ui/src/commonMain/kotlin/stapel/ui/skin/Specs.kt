@@ -192,9 +192,45 @@ public class CodeFieldSpec(
 )
 
 /**
+ * A dialog's hero glyph: decorative (the title says what the dialog is about), drawn on a soft disc
+ * above the title.
+ */
+@Immutable
+public class DialogIcon(
+    /** The glyph. */
+    public val icon: StapelIcon,
+    /** Null: the brand accent (`brand` on `brand-subtle`); a status tone: its base on its tinted background. */
+    public val tone: StapelTone? = null,
+    /** Test tag of the glyph's disc. */
+    public val testTag: String? = null,
+)
+
+/** Where a dialog's header (hero glyph and title) sits. */
+public enum class DialogHeaderAlignment {
+    /** At the start, the title beside the dismiss affordance (the default). */
+    Start,
+
+    /** Centred over the pane (a hero dialog: a prompt, a result); the dismiss affordance stays at the top end. */
+    Center,
+}
+
+/** How a dialog lays out [DialogSpec.actions]. */
+public enum class DialogActionsLayout {
+    /** One row aligned to the end, the main action last (at the end). */
+    End,
+
+    /** A column of full-width buttons, the main action first (on top): a phone sheet's prompt. */
+    Stacked,
+}
+
+/**
  * A dialog. Duties: content composed while shown; pane title from [title] or [accessibleName]; every
  * dismissal calls [onDismiss]; `dismissible = false` draws no dismiss affordance and refuses back and
- * outside taps.
+ * outside taps. With [icon] its glyph is drawn above the title, decorative (no accessible name of its
+ * own). [headerAlignment] `Center` centres the glyph and the title over the pane. [actions] are drawn
+ * through the skin's `Button` after the content, laid out by [actionsLayout]: `End` — one row at the
+ * end, the first action (the main one) last; `Stacked` — full-width buttons, the first action on top.
+ * With none of these set the dialog is drawn exactly as before they existed.
  */
 @Immutable
 public class DialogSpec(
@@ -210,10 +246,18 @@ public class DialogSpec(
     public val dismissLabel: String,
     /** False: no dismiss affordance, back and outside taps refused. */
     public val dismissible: Boolean = true,
-    /** Actions row. */
+    /** Actions row (free-form; prefer [actions], which a skin can lay out). */
     public val footer: (@Composable () -> Unit)? = null,
     /** Test tag of the dialog pane. */
     public val testTag: String? = null,
+    /** The hero glyph above the title; null: none. */
+    public val icon: DialogIcon? = null,
+    /** Where the glyph and the title sit. */
+    public val headerAlignment: DialogHeaderAlignment = DialogHeaderAlignment.Start,
+    /** The dialog's buttons, the main action first. */
+    public val actions: List<ButtonSpec> = emptyList(),
+    /** How [actions] are laid out. */
+    public val actionsLayout: DialogActionsLayout = DialogActionsLayout.End,
 )
 
 /** An inline message (the `ErrorAlert` anatomy): polite live region. */

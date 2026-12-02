@@ -101,10 +101,6 @@ public final class stapel/image/editor/EditorViewport {
 public final class stapel/image/editor/EditorViewport$Companion {
 }
 
-public final class stapel/image/editor/IconsKt {
-	public static final fun getImageEditorIcons ()Lstapel/ui/StapelIconSet;
-}
-
 public final class stapel/image/editor/ImageConfirmTags {
 	public static final field $stable I
 	public static final field ANNOTATE Ljava/lang/String;

@@ -25,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,24 +60,18 @@ import stapel.image.edit.ImageEdit
 import stapel.image.edit.cropHandleAt
 import stapel.image.edit.grabRadius
 import stapel.ui.ConfirmDialog
-import stapel.ui.LocalStapelReduceMotion
-import stapel.ui.LocalStapelStrings
 import stapel.ui.StapelBanner
 import stapel.ui.StapelButton
 import stapel.ui.StapelDialog
-import stapel.ui.StapelFontResolver
-import stapel.ui.StapelFonts
 import stapel.ui.StapelIcon
 import stapel.ui.StapelIconButton
 import stapel.ui.StapelIconIds
 import stapel.ui.StapelTextField
 import stapel.ui.StapelTheme
 import stapel.ui.StapelTone
-import stapel.ui.orElse
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.TextFieldKind
 import stapel.ui.stapelString
-import stapel.tokens.FontFamilies
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -125,72 +118,43 @@ public fun ImageEditor(
     onDone: (ImageEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    WithEditorIcons {
-        val colors = StapelTheme.colors
-        val backdrop = if (colors.text.luminance() < colors.surface.luminance()) colors.text else colors.surface
-        val cancel = { if (state.hasChanges) state.confirmingDiscard = true else onCancel() }
-        if (LocalNavigationEventDispatcherOwner.current != null) {
-            val back = rememberNavigationEventState(NavigationEventInfo.None)
-            NavigationBackHandler(state = back, isBackEnabled = true, onBackCompleted = { cancel() })
-        }
-        Column(
-            modifier
-                .fillMaxSize()
-                .background(colors.surface)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
-        ) {
-            TopBar(state, cancel, onDone)
-            Box(Modifier.weight(1f).fillMaxWidth().background(backdrop)) {
-                EditorCanvas(picture, state, Modifier.fillMaxSize())
-            }
-            if (state.mode == EditorMode.Crop && state.marksOutside) {
-                StapelBanner(StapelTone.Warning, editorString(ImageEditorStrings.MarksOutside), Modifier.fillMaxWidth().padding(8.dp))
-            }
-            if (state.mode == EditorMode.Draw) DrawBar(state) else CropBar(state)
-        }
-        state.textAt?.let { TextDialog(state) }
-        if (state.confirmingDiscard) {
-            ConfirmDialog(
-                title = editorString(ImageEditorStrings.DiscardTitle),
-                message = editorString(ImageEditorStrings.DiscardMessage),
-                confirmLabel = editorString(ImageEditorStrings.Discard),
-                cancelLabel = editorString(ImageEditorStrings.KeepEditing),
-                danger = true,
-                onConfirm = {
-                    state.confirmingDiscard = false
-                    onCancel()
-                },
-                onDismiss = { state.confirmingDiscard = false },
-            )
-        }
+    val colors = StapelTheme.colors
+    val backdrop = if (colors.text.luminance() < colors.surface.luminance()) colors.text else colors.surface
+    val cancel = { if (state.hasChanges) state.confirmingDiscard = true else onCancel() }
+    if (LocalNavigationEventDispatcherOwner.current != null) {
+        val back = rememberNavigationEventState(NavigationEventInfo.None)
+        NavigationBackHandler(state = back, isBackEnabled = true, onBackCompleted = { cancel() })
     }
-}
-
-/** The theme's icon set first, the editor's glyphs for the ids it does not draw. */
-@Composable
-internal fun WithEditorIcons(content: @Composable () -> Unit) {
-    val theme = StapelTheme
-    val type = theme.type
-    val fonts = remember(type.sans, type.mono) {
-        val resolved = StapelFonts(type.sans, type.mono)
-        object : StapelFontResolver {
-            @Composable
-            override fun resolve(families: FontFamilies): StapelFonts = resolved
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(colors.surface)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        TopBar(state, cancel, onDone)
+        Box(Modifier.weight(1f).fillMaxWidth().background(backdrop)) {
+            EditorCanvas(picture, state, Modifier.fillMaxSize())
         }
+        if (state.mode == EditorMode.Crop && state.marksOutside) {
+            StapelBanner(StapelTone.Warning, editorString(ImageEditorStrings.MarksOutside), Modifier.fillMaxWidth().padding(8.dp))
+        }
+        if (state.mode == EditorMode.Draw) DrawBar(state) else CropBar(state)
     }
-    val themeIcons = theme.icons
-    val icons = remember(themeIcons) { themeIcons.orElse(ImageEditorIcons) }
-    StapelTheme(
-        skin = theme.skin,
-        tokens = theme.tokens,
-        mode = theme.mode,
-        fonts = fonts,
-        icons = icons,
-        strings = LocalStapelStrings.current,
-        layout = theme.layout,
-        reduceMotion = LocalStapelReduceMotion.current,
-        content = content,
-    )
+    state.textAt?.let { TextDialog(state) }
+    if (state.confirmingDiscard) {
+        ConfirmDialog(
+            title = editorString(ImageEditorStrings.DiscardTitle),
+            message = editorString(ImageEditorStrings.DiscardMessage),
+            confirmLabel = editorString(ImageEditorStrings.Discard),
+            cancelLabel = editorString(ImageEditorStrings.KeepEditing),
+            danger = true,
+            onConfirm = {
+                state.confirmingDiscard = false
+                onCancel()
+            },
+            onDismiss = { state.confirmingDiscard = false },
+        )
+    }
 }
 
 @Composable

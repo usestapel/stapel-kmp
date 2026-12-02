@@ -369,8 +369,6 @@ final object stapel.image.editor/ImageEditorTags { // stapel.image.editor/ImageE
 
 final val stapel.image.editor/ImageEditorBundle // stapel.image.editor/ImageEditorBundle|{}ImageEditorBundle[0]
     final fun <get-ImageEditorBundle>(): stapel.i18n/I18nBundle // stapel.image.editor/ImageEditorBundle.<get-ImageEditorBundle>|<get-ImageEditorBundle>(){}[0]
-final val stapel.image.editor/ImageEditorIcons // stapel.image.editor/ImageEditorIcons|{}ImageEditorIcons[0]
-    final fun <get-ImageEditorIcons>(): stapel.ui/StapelIconSet // stapel.image.editor/ImageEditorIcons.<get-ImageEditorIcons>|<get-ImageEditorIcons>(){}[0]
 final val stapel.image.editor/stapel_image_editor_EditHistory$stableprop // stapel.image.editor/stapel_image_editor_EditHistory$stableprop|#static{}stapel_image_editor_EditHistory$stableprop[0]
 final val stapel.image.editor/stapel_image_editor_EditablePicture$stableprop // stapel.image.editor/stapel_image_editor_EditablePicture$stableprop|#static{}stapel_image_editor_EditablePicture$stableprop[0]
 final val stapel.image.editor/stapel_image_editor_EditedPicture$stableprop // stapel.image.editor/stapel_image_editor_EditedPicture$stableprop|#static{}stapel_image_editor_EditedPicture$stableprop[0]

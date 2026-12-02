@@ -54,7 +54,7 @@ public final class stapel/ui/ComponentsKt {
 	public static final fun StapelChip (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/ChipKind;ZLkotlin/jvm/functions/Function0;Lstapel/ui/StapelTone;Lstapel/ui/StapelIcon;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZLstapel/ui/skin/ControlSize;Ljava/lang/String;Landroidx/compose/runtime/Composer;III)V
 	public static final fun StapelChipGroup (Ljava/util/List;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/ChipGroupLayout;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelCodeField (Landroidx/compose/foundation/text/input/TextFieldState;ILjava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/runtime/Composer;II)V
-	public static final fun StapelDialog (Lkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun StapelDialog (Lkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Ljava/lang/String;Lstapel/ui/skin/DialogIcon;Lstapel/ui/skin/DialogHeaderAlignment;Ljava/util/List;Lstapel/ui/skin/DialogActionsLayout;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 	public static final fun StapelDivider (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelIconButton (Lstapel/ui/StapelIcon;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLstapel/ui/StapelTone;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelListItem (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ZZLjava/lang/String;Lstapel/ui/skin/ListItemMedia;Lstapel/ui/skin/ListItemValue;Lstapel/ui/skin/ListItemAccessory;IILandroidx/compose/runtime/Composer;III)V
@@ -378,35 +378,64 @@ public final class stapel/ui/StapelIcon {
 public final class stapel/ui/StapelIconIds {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/ui/StapelIconIds;
+	public final fun getActivity ()Lstapel/ui/StapelIcon;
 	public final fun getAlertCircle ()Lstapel/ui/StapelIcon;
 	public final fun getAlertTriangle ()Lstapel/ui/StapelIcon;
+	public final fun getApps ()Lstapel/ui/StapelIcon;
 	public final fun getArrowBack ()Lstapel/ui/StapelIcon;
+	public final fun getArrowUp ()Lstapel/ui/StapelIcon;
+	public final fun getArrowUpRight ()Lstapel/ui/StapelIcon;
 	public final fun getBell ()Lstapel/ui/StapelIcon;
+	public final fun getBluetooth ()Lstapel/ui/StapelIcon;
+	public final fun getCalendar ()Lstapel/ui/StapelIcon;
+	public final fun getCamera ()Lstapel/ui/StapelIcon;
 	public final fun getCheck ()Lstapel/ui/StapelIcon;
 	public final fun getCheckCircle ()Lstapel/ui/StapelIcon;
 	public final fun getChevronDown ()Lstapel/ui/StapelIcon;
 	public final fun getChevronRight ()Lstapel/ui/StapelIcon;
 	public final fun getClose ()Lstapel/ui/StapelIcon;
+	public final fun getCrop ()Lstapel/ui/StapelIcon;
+	public final fun getDelete ()Lstapel/ui/StapelIcon;
 	public final fun getDevice ()Lstapel/ui/StapelIcon;
 	public final fun getEye ()Lstapel/ui/StapelIcon;
 	public final fun getEyeOff ()Lstapel/ui/StapelIcon;
+	public final fun getFlipHorizontal ()Lstapel/ui/StapelIcon;
+	public final fun getFlipVertical ()Lstapel/ui/StapelIcon;
 	public final fun getHome ()Lstapel/ui/StapelIcon;
+	public final fun getImage ()Lstapel/ui/StapelIcon;
 	public final fun getInfo ()Lstapel/ui/StapelIcon;
 	public final fun getKey ()Lstapel/ui/StapelIcon;
+	public final fun getLine ()Lstapel/ui/StapelIcon;
 	public final fun getLock ()Lstapel/ui/StapelIcon;
 	public final fun getLogIn ()Lstapel/ui/StapelIcon;
 	public final fun getLogOut ()Lstapel/ui/StapelIcon;
 	public final fun getMail ()Lstapel/ui/StapelIcon;
+	public final fun getMapPin ()Lstapel/ui/StapelIcon;
+	public final fun getMessage ()Lstapel/ui/StapelIcon;
+	public final fun getMicrophone ()Lstapel/ui/StapelIcon;
 	public final fun getMinus ()Lstapel/ui/StapelIcon;
 	public final fun getMore ()Lstapel/ui/StapelIcon;
+	public final fun getPaperclip ()Lstapel/ui/StapelIcon;
+	public final fun getPause ()Lstapel/ui/StapelIcon;
+	public final fun getPencil ()Lstapel/ui/StapelIcon;
 	public final fun getPhone ()Lstapel/ui/StapelIcon;
+	public final fun getPlay ()Lstapel/ui/StapelIcon;
 	public final fun getPlus ()Lstapel/ui/StapelIcon;
+	public final fun getRedo ()Lstapel/ui/StapelIcon;
 	public final fun getRefresh ()Lstapel/ui/StapelIcon;
+	public final fun getRotateCcw ()Lstapel/ui/StapelIcon;
+	public final fun getRotateCw ()Lstapel/ui/StapelIcon;
+	public final fun getRotateReset ()Lstapel/ui/StapelIcon;
 	public final fun getSearch ()Lstapel/ui/StapelIcon;
 	public final fun getSettings ()Lstapel/ui/StapelIcon;
 	public final fun getShieldCheck ()Lstapel/ui/StapelIcon;
+	public final fun getSquare ()Lstapel/ui/StapelIcon;
+	public final fun getTarget ()Lstapel/ui/StapelIcon;
+	public final fun getType ()Lstapel/ui/StapelIcon;
+	public final fun getUndo ()Lstapel/ui/StapelIcon;
 	public final fun getUnknown ()Lstapel/ui/StapelIcon;
 	public final fun getUser ()Lstapel/ui/StapelIcon;
+	public final fun getUsers ()Lstapel/ui/StapelIcon;
 }
 
 public abstract interface class stapel/ui/StapelIconSet {
@@ -827,14 +856,50 @@ public final class stapel/ui/skin/ControlSize : java/lang/Enum {
 	public static fun values ()[Lstapel/ui/skin/ControlSize;
 }
 
+public final class stapel/ui/skin/DialogActionsLayout : java/lang/Enum {
+	public static final field End Lstapel/ui/skin/DialogActionsLayout;
+	public static final field Stacked Lstapel/ui/skin/DialogActionsLayout;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/ui/skin/DialogActionsLayout;
+	public static fun values ()[Lstapel/ui/skin/DialogActionsLayout;
+}
+
+public final class stapel/ui/skin/DialogHeaderAlignment : java/lang/Enum {
+	public static final field Center Lstapel/ui/skin/DialogHeaderAlignment;
+	public static final field Start Lstapel/ui/skin/DialogHeaderAlignment;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/ui/skin/DialogHeaderAlignment;
+	public static fun values ()[Lstapel/ui/skin/DialogHeaderAlignment;
+}
+
+public final class stapel/ui/skin/DialogIcon {
+	public static final field $stable I
+	public fun <init> (Lstapel/ui/StapelIcon;Lstapel/ui/StapelTone;Ljava/lang/String;)V
+	public synthetic fun <init> (Lstapel/ui/StapelIcon;Lstapel/ui/StapelTone;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getIcon ()Lstapel/ui/StapelIcon;
+	public final fun getTestTag ()Ljava/lang/String;
+	public final fun getTone ()Lstapel/ui/StapelTone;
+}
+
+public final class stapel/ui/skin/DialogPartsKt {
+	public static final fun DialogActions (Lstapel/ui/skin/DialogSpec;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;I)V
+	public static final fun DialogHeroHeader (Lstapel/ui/skin/DialogSpec;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;I)V
+	public static final fun DialogIconDisc (Lstapel/ui/skin/DialogIcon;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getHasHero (Lstapel/ui/skin/DialogSpec;)Z
+}
+
 public final class stapel/ui/skin/DialogSpec {
 	public static final field $stable I
-	public fun <init> (Lkotlin/jvm/functions/Function0;Lstapel/ui/DialogSurface;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Ljava/lang/String;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lstapel/ui/DialogSurface;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function0;Lstapel/ui/DialogSurface;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Ljava/lang/String;Lstapel/ui/skin/DialogIcon;Lstapel/ui/skin/DialogHeaderAlignment;Ljava/util/List;Lstapel/ui/skin/DialogActionsLayout;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lstapel/ui/DialogSurface;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Ljava/lang/String;Lstapel/ui/skin/DialogIcon;Lstapel/ui/skin/DialogHeaderAlignment;Ljava/util/List;Lstapel/ui/skin/DialogActionsLayout;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAccessibleName ()Ljava/lang/String;
+	public final fun getActions ()Ljava/util/List;
+	public final fun getActionsLayout ()Lstapel/ui/skin/DialogActionsLayout;
 	public final fun getDismissLabel ()Ljava/lang/String;
 	public final fun getDismissible ()Z
 	public final fun getFooter ()Lkotlin/jvm/functions/Function2;
+	public final fun getHeaderAlignment ()Lstapel/ui/skin/DialogHeaderAlignment;
+	public final fun getIcon ()Lstapel/ui/skin/DialogIcon;
 	public final fun getOnDismiss ()Lkotlin/jvm/functions/Function0;
 	public final fun getSurface ()Lstapel/ui/DialogSurface;
 	public final fun getTestTag ()Ljava/lang/String;
@@ -1146,6 +1211,7 @@ public final class stapel/ui/skin/SlotSupportKt {
 	public static final fun getAccessibleName (Lstapel/ui/skin/AvatarSpec;)Ljava/lang/String;
 	public static final fun getCanDecrement (Lstapel/ui/skin/StepperSpec;)Z
 	public static final fun getCanIncrement (Lstapel/ui/skin/StepperSpec;)Z
+	public static final fun getDrawnActions (Lstapel/ui/skin/DialogSpec;)Ljava/util/List;
 	public static final fun getInitialsText (Lstapel/ui/skin/AvatarSpec;)Ljava/lang/String;
 	public static final fun getShownValue (Lstapel/ui/skin/StepperSpec;)Ljava/lang/String;
 	public static final fun getText (Lstapel/ui/skin/BadgeSpec;)Ljava/lang/String;

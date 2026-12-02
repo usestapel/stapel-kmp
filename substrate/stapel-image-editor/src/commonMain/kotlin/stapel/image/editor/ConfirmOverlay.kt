@@ -147,56 +147,54 @@ public fun ImageConfirmOverlay(
         )
         return
     }
-    WithEditorIcons {
-        val colors = StapelTheme.colors
-        val backdrop = if (colors.text.luminance() < colors.surface.luminance()) colors.text else colors.surface
-        if (LocalNavigationEventDispatcherOwner.current != null) {
-            val back = rememberNavigationEventState(NavigationEventInfo.None)
-            NavigationBackHandler(state = back, isBackEnabled = !busy, onBackCompleted = { onCancel() })
+    val colors = StapelTheme.colors
+    val backdrop = if (colors.text.luminance() < colors.surface.luminance()) colors.text else colors.surface
+    if (LocalNavigationEventDispatcherOwner.current != null) {
+        val back = rememberNavigationEventState(NavigationEventInfo.None)
+        NavigationBackHandler(state = back, isBackEnabled = !busy, onBackCompleted = { onCancel() })
+    }
+    Column(modifier.fillMaxSize().background(colors.surface).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            StapelIconButton(StapelIconIds.ArrowBack, stapelString(CoreUiStrings.Back), onCancel, enabled = !busy, testTag = ImageConfirmTags.BACK)
+            Spacer(Modifier.weight(1f))
+            StapelIconButton(ImageEditorIconIds.Crop, editorString(ImageEditorStrings.Crop), { editing = EditorMode.Crop }, enabled = !busy, testTag = ImageConfirmTags.CROP)
+            if (options.tools.isNotEmpty()) {
+                StapelIconButton(ImageEditorIconIds.Pencil, editorString(ImageEditorStrings.Annotate), { editing = EditorMode.Draw }, enabled = !busy, testTag = ImageConfirmTags.ANNOTATE)
+            }
         }
-        Column(modifier.fillMaxSize().background(colors.surface).windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                StapelIconButton(StapelIconIds.ArrowBack, stapelString(CoreUiStrings.Back), onCancel, enabled = !busy, testTag = ImageConfirmTags.BACK)
-                Spacer(Modifier.weight(1f))
-                StapelIconButton(ImageEditorIconIds.Crop, editorString(ImageEditorStrings.Crop), { editing = EditorMode.Crop }, enabled = !busy, testTag = ImageConfirmTags.CROP)
-                if (options.tools.isNotEmpty()) {
-                    StapelIconButton(ImageEditorIconIds.Pencil, editorString(ImageEditorStrings.Annotate), { editing = EditorMode.Draw }, enabled = !busy, testTag = ImageConfirmTags.ANNOTATE)
-                }
-            }
-            Box(Modifier.weight(1f).fillMaxWidth().background(backdrop)) {
-                EditedPicturePreview(picture, edit, editorString(ImageEditorStrings.Preview), Modifier.fillMaxSize())
-            }
-            if (failed) {
-                StapelBanner(StapelTone.Error, editorString(ImageEditorStrings.PrepareFailed), Modifier.fillMaxWidth().padding(8.dp))
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StapelButton(stapelString(CoreUiStrings.Cancel), onCancel, variant = ButtonVariant.Text, enabled = !busy)
-                StapelButton(
-                    primaryLabel,
-                    {
-                        busy = true
-                        failed = false
-                        scope.launch {
-                            try {
-                                val prepared = renderer.render(picture.source, edit, policy)
-                                busy = false
-                                onConfirm(EditedPicture(picture.source, edit, prepared))
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (_: Exception) {
-                                busy = false
-                                failed = true
-                            }
+        Box(Modifier.weight(1f).fillMaxWidth().background(backdrop)) {
+            EditedPicturePreview(picture, edit, editorString(ImageEditorStrings.Preview), Modifier.fillMaxSize())
+        }
+        if (failed) {
+            StapelBanner(StapelTone.Error, editorString(ImageEditorStrings.PrepareFailed), Modifier.fillMaxWidth().padding(8.dp))
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StapelButton(stapelString(CoreUiStrings.Cancel), onCancel, variant = ButtonVariant.Text, enabled = !busy)
+            StapelButton(
+                primaryLabel,
+                {
+                    busy = true
+                    failed = false
+                    scope.launch {
+                        try {
+                            val prepared = renderer.render(picture.source, edit, policy)
+                            busy = false
+                            onConfirm(EditedPicture(picture.source, edit, prepared))
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            busy = false
+                            failed = true
                         }
-                    },
-                    loading = busy,
-                    testTag = ImageConfirmTags.PRIMARY,
-                )
-            }
+                    }
+                },
+                loading = busy,
+                testTag = ImageConfirmTags.PRIMARY,
+            )
         }
     }
 }

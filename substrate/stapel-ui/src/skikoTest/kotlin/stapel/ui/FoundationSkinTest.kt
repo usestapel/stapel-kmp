@@ -69,12 +69,59 @@ import stapel.ui.skin.ToggleSpec
 import stapel.ui.skin.ButtonSpec
 import stapel.ui.skin.TabsSpec
 import stapel.ui.skin.TopBarSpec
+import stapel.ui.skin.DialogActionsLayout
+import stapel.ui.skin.DialogHeaderAlignment
+import stapel.ui.skin.DialogIcon
+import stapel.ui.skin.DialogSpec
 import stapel.ui.skin.FoundationSkin
 import stapel.ui.skin.StapelSkin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertTrue
+
+private fun DialogSpec.with(
+    icon: DialogIcon? = this.icon,
+    headerAlignment: DialogHeaderAlignment = this.headerAlignment,
+    actionsLayout: DialogActionsLayout = this.actionsLayout,
+): DialogSpec = DialogSpec(onDismiss, surface, title, accessibleName, dismissLabel, dismissible, footer, testTag, icon, headerAlignment, actions, actionsLayout)
+
+/** Breaks the hero duty: the dialog's glyph is dropped. */
+private object IconlessDialogSkin : StapelSkin by FoundationSkin {
+    @Composable
+    override fun Dialog(spec: DialogSpec, content: @Composable () -> Unit) = FoundationSkin.Dialog(spec.with(icon = null), content)
+}
+
+/** Breaks the centred header: every header sits at the start. */
+private object StartHeaderDialogSkin : StapelSkin by FoundationSkin {
+    @Composable
+    override fun Dialog(spec: DialogSpec, content: @Composable () -> Unit) =
+        FoundationSkin.Dialog(spec.with(headerAlignment = DialogHeaderAlignment.Start), content)
+}
+
+/** Breaks the stacked actions: always one row at the end. */
+private object RowActionsDialogSkin : StapelSkin by FoundationSkin {
+    @Composable
+    override fun Dialog(spec: DialogSpec, content: @Composable () -> Unit) =
+        FoundationSkin.Dialog(spec.with(actionsLayout = DialogActionsLayout.End), content)
+}
+
+/** Breaks the action order: the main action drawn first in the end row. */
+private object MainFirstDialogSkin : StapelSkin by FoundationSkin {
+    @Composable
+    override fun Dialog(spec: DialogSpec, content: @Composable () -> Unit) =
+        FoundationSkin.Dialog(
+            if (spec.actionsLayout == DialogActionsLayout.End) {
+                DialogSpec(
+                    spec.onDismiss, spec.surface, spec.title, spec.accessibleName, spec.dismissLabel, spec.dismissible, spec.footer, spec.testTag,
+                    spec.icon, spec.headerAlignment, spec.actions.asReversed(), spec.actionsLayout,
+                )
+            } else {
+                spec
+            },
+            content,
+        )
+}
 
 /** A skin that breaks one duty: its button runs the action while loading. */
 private object LeakyLoadingSkin : StapelSkin by FoundationSkin {
@@ -527,6 +574,30 @@ class FoundationSkinTest {
     @Test
     fun aSkeletonIgnoringReduceMotionIsCaught() = runComposeUiTest {
         assertDutyBroken("Progress.reduceMotion") { assertSkeletonRespectsReduceMotion(RestlessSkeletonSkin) }
+    }
+
+    @Test
+    fun contractCatchesADialogWithoutItsHeroGlyph() = runComposeUiTest {
+        val e = assertFails { assertSkinContract(IconlessDialogSkin) }
+        assertTrue(e.message.orEmpty().startsWith("skin contract duty Dialog.icon"), e.message)
+    }
+
+    @Test
+    fun contractCatchesADialogIgnoringTheCentredHeader() = runComposeUiTest {
+        val e = assertFails { assertSkinContract(StartHeaderDialogSkin) }
+        assertTrue(e.message.orEmpty().startsWith("skin contract duty Dialog.headerAlignment"), e.message)
+    }
+
+    @Test
+    fun contractCatchesStackedActionsDrawnAsARow() = runComposeUiTest {
+        val e = assertFails { assertSkinContract(RowActionsDialogSkin) }
+        assertTrue(e.message.orEmpty().startsWith("skin contract duty Dialog.actions"), e.message)
+    }
+
+    @Test
+    fun contractCatchesTheMainActionAtTheStart() = runComposeUiTest {
+        val e = assertFails { assertSkinContract(MainFirstDialogSkin) }
+        assertTrue(e.message.orEmpty().startsWith("skin contract duty Dialog.actions"), e.message)
     }
 
     @Test

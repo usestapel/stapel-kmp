@@ -445,7 +445,11 @@ public object FoundationSkin : StapelSkin {
                         .padding(StapelTheme.spacing.s5),
                     verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4),
                 ) {
-                    if (spec.title != null || spec.dismissible) {
+                    if (spec.hasHero) {
+                        DialogHeroHeader(spec, close = { IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss), it) }) { title, align, m ->
+                            StapelText(title, style = StapelTheme.type.title, textAlign = align, modifier = m.semantics { heading() })
+                        }
+                    } else if (spec.title != null || spec.dismissible) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) {
                                 spec.title?.let { StapelText(it, style = StapelTheme.type.title, modifier = Modifier.semantics { heading() }) }
@@ -459,6 +463,7 @@ public object FoundationSkin : StapelSkin {
                     spec.footer?.let { footer ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2, Alignment.End)) { footer() }
                     }
+                    DialogActions(spec) { action, m -> Button(action, m) }
                 }
             }
         }
