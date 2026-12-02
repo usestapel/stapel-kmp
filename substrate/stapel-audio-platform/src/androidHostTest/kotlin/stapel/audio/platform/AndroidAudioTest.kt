@@ -138,8 +138,15 @@ class AndroidAudioTest {
     }
 
     @Test
-    fun thePermissionIsDataAndThePromptIsAskedFromTheResumedActivity() = runBlocking(Dispatchers.Unconfined) {
-        val access = AndroidMicrophoneAccess.forApplication(app)
+    fun thePermissionIsDataAndThePromptIsThePermissionsLayers() = runBlocking(Dispatchers.Unconfined) {
+        val dispatchers = object : stapel.runtime.StapelDispatchers {
+            override val main = Dispatchers.Unconfined
+            override val default = Dispatchers.Unconfined
+            override val io = Dispatchers.Unconfined
+        }
+        // A library's host test does not merge its manifest into the test package: declare what an app's merged manifest has.
+        shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).requestedPermissions = arrayOf(Manifest.permission.RECORD_AUDIO)
+        val access = PermissionsMicrophoneAccess(microphonePermissions(PlatformContext(app), dispatchers))
         shadowOf(app).denyPermissions(Manifest.permission.RECORD_AUDIO)
         assertEquals(MicPermission.CanAsk, access.status(), "never asked")
         assertEquals(MicPermission.CanAsk, access.request(), "no activity on screen: no prompt")
@@ -147,20 +154,24 @@ class AndroidAudioTest {
         val host = Robolectric.buildActivity(Activity::class.java).setup().get()
         val answer = async(start = CoroutineStart.UNDISPATCHED) { access.request() }
         val started = assertNotNull(shadowOf(host).nextStartedActivity)
-        assertEquals(StapelMicPermissionActivity::class.java.name, started.component?.className)
-        val prompt = Robolectric.buildActivity(StapelMicPermissionActivity::class.java, started).create().get()
+        assertEquals("stapel.permissions.platform.StapelPermissionActivity", started.component?.className, "one prompt mechanism: the layer's activity")
+        val prompt = Robolectric.buildActivity(Class.forName(started.component!!.className).asSubclass(Activity::class.java), started).create().get()
         assertEquals(listOf(Manifest.permission.RECORD_AUDIO), shadowOf(prompt).lastRequestedPermission.requestedPermissions.toList())
         shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO)
-        prompt.onRequestPermissionsResult(0x5341, arrayOf(Manifest.permission.RECORD_AUDIO), intArrayOf(0))
+        prompt.onRequestPermissionsResult(0x5350, arrayOf(Manifest.permission.RECORD_AUDIO), intArrayOf(0))
         assertEquals(MicPermission.Granted, answer.await())
 
         shadowOf(app).denyPermissions(Manifest.permission.RECORD_AUDIO)
         assertEquals(MicPermission.CanAsk, access.status(), "revoked in the settings: the app may ask again")
-        val again = async(start = CoroutineStart.UNDISPATCHED) { access.request() }
-        val second = Robolectric.buildActivity(StapelMicPermissionActivity::class.java, assertNotNull(shadowOf(host).nextStartedActivity)).create().get()
-        second.onRequestPermissionsResult(0x5341, arrayOf(Manifest.permission.RECORD_AUDIO), intArrayOf(-1))
-        assertEquals(MicPermission.DeniedPermanently, again.await(), "refused with no rationale: send the user to the settings")
-        assertEquals(MicPermission.DeniedPermanently, access.status(), "remembered")
+        for ((rationale, expected) in listOf(true to MicPermission.CanAsk, false to MicPermission.DeniedPermanently)) {
+            val again = async(start = CoroutineStart.UNDISPATCHED) { access.request() }
+            val next = generateSequence { shadowOf(host).nextStartedActivity }.first { it.component?.className == started.component?.className }
+            val second = Robolectric.buildActivity(Class.forName(next.component!!.className).asSubclass(Activity::class.java), next).create().get()
+            shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO, rationale)
+            second.onRequestPermissionsResult(0x5350, arrayOf(Manifest.permission.RECORD_AUDIO), intArrayOf(-1))
+            assertEquals(expected, again.await(), "refused with rationale=$rationale")
+        }
+        assertEquals(MicPermission.DeniedPermanently, access.status(), "remembered: send the person to the settings")
     }
 
     @Test

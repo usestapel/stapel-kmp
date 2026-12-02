@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Declares no permission on purpose: an app declares the ones it asks for (see MODULE.md, per kind), so
+  using this library never adds, say, ACCESS_FINE_LOCATION to an app's merged manifest. A kind whose
+  permission the app did not declare reads as Misconfigured instead of a prompt that cannot appear.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="stapel.permissions.platform.StapelPermissionActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>

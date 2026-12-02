@@ -29,17 +29,18 @@
   Siri, another app's session) and, during playback, `OldDeviceUnavailable` route changes interrupt;
   released with `setActive(false, NotifyOthersOnDeactivation)` so other apps' audio resumes. Desktop —
   always granted, never lost. Going to the background is `AppLifecycle`'s, handled by the coordinator.
-- **Permission (`MicrophoneAccess`):** Android `RECORD_AUDIO` (merged from this artifact's manifest):
-  the prompt runs in `StapelMicPermissionActivity` (transparent, in the manifest) started from the
-  resumed activity; with none resumed, no prompt. "Don't ask again" is told apart through
-  `shouldShowRequestPermissionRationale` right after a refusal and remembered in private preferences
-  (granted then revoked in the settings → `CanAsk` again). iOS `AVAudioSession.recordPermission` /
-  `requestRecordPermission:` (iOS 8 API, deprecated from 17 but working); a refusal is
-  `DeniedPermanently`. **`AVAudioApplication` (iOS 17) is deliberately not used:** Kotlin/Native imports
-  an Objective-C class as a strong symbol (`nm -m`: `(undefined) external _OBJC_CLASS_$_AVAudioApplication`,
-  not weak), so the binary would fail to load on iOS 15–16 even with the call behind an OS-version
-  check — an availability guard cannot protect a class reference in Kotlin/Native. Desktop: always
-  `Granted` (macOS gates the input per hosting app and delivers silence until allowed).
+- **Permission (`MicrophoneAccess`):** answered by `stapel-permissions` — `PermissionsMicrophoneAccess(SystemPermissions)`
+  maps the layer's status (granted or unsupported → `Granted`, can ask → `CanAsk`, denied or restricted →
+  `DeniedPermanently`, misconfigured → `Unsupported`). `PlatformAudio(…, permissions: SystemPermissions, …)` and
+  `audioModule()` (when `permissionsModule()` binds one) share the app's layer; the constructor without it builds
+  the microphone kind alone over the same store. One prompt mechanism for the whole app: Android's prompt is
+  `stapel-permissions-platform`'s activity (this artifact keeps only `RECORD_AUDIO` in its manifest; its own prompt
+  activity and its private preferences are gone — an install that had recorded "denied for good" there asks once
+  more, and Android answers without a dialog), "never asked" vs "refused for good" is the layer's memory. iOS:
+  the layer's `AVAudioSession.recordPermission` path (iOS 8 API; `AVAudioApplication` is iOS 17 and Kotlin/Native
+  imports classes as strong symbols); a missing `NSMicrophoneUsageDescription` is `Unsupported` instead of a prompt
+  iOS would terminate the app for. Desktop: the layer's `Unsupported(Undetectable)` → `Granted` (macOS gates the
+  input per hosting app and delivers silence until allowed).
 - **iOS floor 15.0:** every symbol this module imports from AVFAudio (`AVAudioSession`, `AVAudioRecorder`,
   `AVAudioPlayer`, the category / mode / notification / key constants, `setCategory:mode:options:error:`,
   `setActive:withOptions:error:`) exists since iOS 10 or earlier; the test binary's AVFAudio imports were
@@ -66,15 +67,15 @@
     prove the encoder settings asked for (source MIC, MPEG_4, AAC, 1 channel, 44 100 Hz, 96 000 bps,
     output path) and the release on stop; focus hints, will-pause-when-ducked, loss → interruption,
     regain ≠ loss, abandon on release, refusal → null, becoming-noisy only while held; the player's
-    duration, seek, completion and open-failure wiring; the permission flow through the prompt activity
-    (granted, revoked → can ask, refused without rationale → denied permanently, no activity → no
-    prompt). They do not prove that a device encodes, decodes or sounds.
+    duration, seek, completion and open-failure wiring; the permission flow through the permissions layer's prompt activity
+    (granted, revoked → can ask, first refusal with rationale → can ask, second refusal → denied permanently,
+    no activity → no prompt). They do not prove that a device encodes, decodes or sounds.
   - iOS simulator: AVAudioPlayer decodes a generated WAV (duration exact, seek, rate) and refuses an
     undecodable `.m4a` as `Unsupported` without crashing; `AVAudioSession` activates both categories.
     **Not proven:** sounding — `AVAudioPlayer.play()` returns false in the simulator's standalone test
     process (no output route for a non-app process), so those tests print `SKIPPED …` and assert the
-    rest; recording — the test process has no `NSMicrophoneUsageDescription` and its permission reads
-    `DeniedPermanently`, so `start()` answers `NeedsPermission` (run with
+    rest; recording — the test process has no `NSMicrophoneUsageDescription`, so the layer answers
+    `Misconfigured` (read here as `Unsupported`, never a prompt) and `start()` answers `NeedsPermission` (run with
     `SIMCTL_CHILD_STAPEL_AUDIO_LIVE_MIC=1` to try it on a simulator with access).
 - **Do not:** add a media library here (ExoPlayer, JavaFX, a codec) without a ruling; read the clock or
   dispatchers (injected); reference an Objective-C class newer than iOS 15 (see above); keep more than

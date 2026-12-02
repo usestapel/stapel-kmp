@@ -15,6 +15,7 @@ import stapel.runtime.AppLifecycle
 import stapel.runtime.IdGenerator
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
+import stapel.permissions.SystemPermissions
 import kotlin.time.Clock
 
 /**
@@ -22,25 +23,65 @@ import kotlin.time.Clock
  * session is held only while something sounds or records). Build one per app — the Koin factory
  * `stapel.audio.platform.di.audioModule()` does — and close it with the app.
  *
- * @param fetcher turns URLs into local files ([HttpAudioFetcher]); [AudioFetcher.None] plays local files only.
- * @param directories where recordings and downloads live; the platform default when omitted.
+ * The microphone permission is answered by `stapel-permissions` (kind `Microphone`): pass the app's
+ * [SystemPermissions] (the secondary constructor) so the recorder and the app's prompts share one
+ * memory of refusals; without it the recorder uses the platform's permissions over the same store.
  */
-public class PlatformAudio(
+public class PlatformAudio private constructor(
     platform: PlatformContext,
     lifecycle: AppLifecycle,
     clock: Clock,
     ids: IdGenerator,
     dispatchers: StapelDispatchers,
-    fetcher: AudioFetcher = AudioFetcher.None,
-    config: RecorderConfig = RecorderConfig(),
-    directories: AudioDirectories = audioDirectories(platform),
+    microphone: MicrophoneAccess,
+    fetcher: AudioFetcher,
+    config: RecorderConfig,
+    directories: AudioDirectories,
 ) : AutoCloseable {
+    /**
+     * The platform audio with its own microphone permissions.
+     *
+     * @param fetcher turns URLs into local files ([HttpAudioFetcher]); [AudioFetcher.None] plays local files only.
+     * @param directories where recordings and downloads live; the platform default when omitted.
+     */
+    public constructor(
+        platform: PlatformContext,
+        lifecycle: AppLifecycle,
+        clock: Clock,
+        ids: IdGenerator,
+        dispatchers: StapelDispatchers,
+        fetcher: AudioFetcher = AudioFetcher.None,
+        config: RecorderConfig = RecorderConfig(),
+        directories: AudioDirectories = audioDirectories(platform),
+    ) : this(
+        platform, lifecycle, clock, ids, dispatchers,
+        PermissionsMicrophoneAccess(microphonePermissions(platform, dispatchers)), fetcher, config, directories,
+    )
+
+    /**
+     * The platform audio whose microphone permission is the app's permissions layer ([permissions]).
+     *
+     * @param fetcher turns URLs into local files ([HttpAudioFetcher]); [AudioFetcher.None] plays local files only.
+     * @param directories where recordings and downloads live; the platform default when omitted.
+     */
+    public constructor(
+        platform: PlatformContext,
+        lifecycle: AppLifecycle,
+        clock: Clock,
+        ids: IdGenerator,
+        dispatchers: StapelDispatchers,
+        permissions: SystemPermissions,
+        fetcher: AudioFetcher = AudioFetcher.None,
+        config: RecorderConfig = RecorderConfig(),
+        directories: AudioDirectories = audioDirectories(platform),
+    ) : this(platform, lifecycle, clock, ids, dispatchers, PermissionsMicrophoneAccess(permissions), fetcher, config, directories)
+
     /** The session owner shared by [recorder] and [players]. */
     public val coordinator: AudioCoordinator = AudioCoordinator(platformAudioFocus(platform), lifecycle, dispatchers.main)
 
     private val engineRecorder = EngineAudioRecorder(
         engine = platformRecorderEngine(platform),
-        microphone = platformMicrophoneAccess(platform),
+        microphone = microphone,
         coordinator = coordinator,
         directory = directories.recordings,
         clock = clock,
@@ -78,7 +119,5 @@ public expect fun audioDirectories(platform: PlatformContext): AudioDirectories
 internal expect fun platformAudioFocus(platform: PlatformContext): AudioFocus
 
 internal expect fun platformRecorderEngine(platform: PlatformContext): RecorderEngine
-
-internal expect fun platformMicrophoneAccess(platform: PlatformContext): MicrophoneAccess
 
 internal expect fun platformPlayerEngines(platform: PlatformContext): PlayerEngineFactory

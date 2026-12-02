@@ -112,10 +112,12 @@ class IosAudioTest {
     }
 
     @Test
-    fun thePermissionIsReadWithoutAPrompt() = runBlocking {
-        val status = IosMicrophoneAccess().status()
-        assertTrue(status != MicPermission.Unsupported)
-        println("iOS microphone permission in the test host: $status")
+    fun withoutAUsageStringTheMicrophoneIsNeverAsked() = runBlocking {
+        // The test executable has no NSMicrophoneUsageDescription: iOS would terminate an app that asks,
+        // so the permissions layer answers Misconfigured and the recorder reads Unsupported, prompt-free.
+        val access = PermissionsMicrophoneAccess(microphonePermissions(object : PlatformContext {}, stapel.runtime.defaultDispatchers()))
+        assertEquals(MicPermission.Unsupported, access.status())
+        assertEquals(MicPermission.Unsupported, access.request())
     }
 
     @Test

@@ -2,9 +2,7 @@ package stapel.audio.platform
 
 import stapel.audio.AudioFailure
 import stapel.audio.AudioFileFormat
-import stapel.audio.MicPermission
 import stapel.audio.engine.AudioFocus
-import stapel.audio.engine.MicrophoneAccess
 import stapel.audio.engine.PlayerEngine
 import stapel.audio.engine.PlayerEngineEvents
 import stapel.audio.engine.PlayerEngineFactory
@@ -37,13 +35,6 @@ public actual fun audioDirectories(platform: PlatformContext): AudioDirectories 
 internal actual fun platformAudioFocus(platform: PlatformContext): AudioFocus = AudioFocus.Always
 
 internal actual fun platformRecorderEngine(platform: PlatformContext): RecorderEngine = WavRecorderEngine()
-
-/** The JVM has no microphone permission of its own (the OS may still silence the input; see MODULE.md). */
-internal actual fun platformMicrophoneAccess(platform: PlatformContext): MicrophoneAccess = object : MicrophoneAccess {
-    override suspend fun status(): MicPermission = MicPermission.Granted
-
-    override suspend fun request(): MicPermission = MicPermission.Granted
-}
 
 internal actual fun platformPlayerEngines(platform: PlatformContext): PlayerEngineFactory = ClipPlayerEngines()
 

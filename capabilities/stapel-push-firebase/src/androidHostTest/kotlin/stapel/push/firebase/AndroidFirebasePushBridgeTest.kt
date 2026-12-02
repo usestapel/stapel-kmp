@@ -16,6 +16,8 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.RemoteMessage
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -224,66 +226,79 @@ class AndroidFirebasePushBridgeTest {
         assertTrue(shadowOf(notifications).allNotifications.isEmpty())
     }
 
+    /** The permissions layer's prompt activity (internal to stapel-permissions-platform). */
+    private val promptActivity = "stapel.permissions.platform.StapelPermissionActivity"
+
+    private fun promptFrom(intent: Intent): Activity =
+        Robolectric.buildActivity(Class.forName(intent.component!!.className).asSubclass(Activity::class.java), intent).create().get()
+
+    private fun layered(): PushProvider {
+        // A library's host test does not merge its manifest into the test package: declare what an app's merged manifest has.
+        shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).requestedPermissions = arrayOf(Manifest.permission.POST_NOTIFICATIONS)
+        return androidFirebasePushProvider(stapel.runtime.PlatformContext(app), Immediate)
+    }
+
     @Test
-    fun thePermissionActivityAsksOnceAndItsGrantReachesTheProvider() = runBlocking {
-        val (bridge, provider) = provider()
+    fun thePromptIsThePermissionsLayersAndItsGrantReachesTheProvider() = runBlocking(Dispatchers.Unconfined) {
+        val provider = layered()
         assertEquals(stapel.push.PushPermission.NotDetermined, provider.permission())
         val host = Robolectric.buildActivity(Activity::class.java).setup().get()
 
-        var answer: String? = null
-        bridge.requestPermission(provisional = false) { answer = it }
+        val answer = async(start = CoroutineStart.UNDISPATCHED) { provider.requestPermission(provisional = false) }
         val started = assertNotNull(shadowOf(host).nextStartedActivity, "the prompt activity was started from the resumed activity")
-        assertEquals(StapelPushPermissionActivity::class.java.name, started.component?.className)
-
-        val prompt = Robolectric.buildActivity(StapelPushPermissionActivity::class.java, started).create().get()
+        assertEquals(promptActivity, started.component?.className, "one prompt mechanism: the layer's activity")
+        val prompt = promptFrom(started)
         val asked = shadowOf(prompt).lastRequestedPermission
         assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), asked.requestedPermissions.toList())
-        assertNull(answer, "no answer before the person answers")
+        assertFalse(answer.isCompleted, "no answer before the person answers")
 
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         prompt.onRequestPermissionsResult(asked.requestCode, asked.requestedPermissions, intArrayOf(PackageManager.PERMISSION_GRANTED))
-        assertEquals("granted", answer)
+        assertEquals(stapel.push.PushPermission.Granted, answer.await())
         assertTrue(prompt.isFinishing, "the prompt activity closes after the answer")
         assertEquals(stapel.push.PushPermission.Granted, provider.permission())
     }
 
     @Test
-    fun aDeniedPromptReadsAsDeniedAndIsNotAskedAgain() = runBlocking {
-        val (bridge, provider) = provider()
+    fun aRefusalForGoodReadsAsDeniedAndIsNotAskedAgain() = runBlocking(Dispatchers.Unconfined) {
+        val provider = layered()
         val host = Robolectric.buildActivity(Activity::class.java).setup().get()
-        var answer: String? = null
-        bridge.requestPermission(provisional = false) { answer = it }
-        val started = assertNotNull(shadowOf(host).nextStartedActivity)
-        val prompt = Robolectric.buildActivity(StapelPushPermissionActivity::class.java, started).create().get()
-        val asked = shadowOf(prompt).lastRequestedPermission
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        prompt.onRequestPermissionsResult(asked.requestCode, asked.requestedPermissions, intArrayOf(PackageManager.PERMISSION_DENIED))
-        assertEquals("denied", answer)
+        for ((rationale, expected) in listOf(true to stapel.push.PushPermission.NotDetermined, false to stapel.push.PushPermission.Denied)) {
+            val answer = async(start = CoroutineStart.UNDISPATCHED) { provider.requestPermission(provisional = false) }
+            val prompt = promptFrom(generateSequence { shadowOf(host).nextStartedActivity }.first { it.component?.className == promptActivity })
+            shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS, rationale)
+            prompt.onRequestPermissionsResult(0x5350, arrayOf(Manifest.permission.POST_NOTIFICATIONS), intArrayOf(PackageManager.PERMISSION_DENIED))
+            assertEquals(expected, answer.await(), "refused, rationale=$rationale")
+        }
         assertEquals(stapel.push.PushPermission.Denied, provider.permission())
-
-        var again: String? = null
-        bridge.requestPermission(provisional = false) { again = it }
-        assertEquals("denied", again, "after one answer the prompt is not shown again: the system settings decide")
-        assertTrue(startedSince(host).none { it.component?.className == StapelPushPermissionActivity::class.java.name })
+        startedSince(host)
+        assertEquals(stapel.push.PushPermission.Denied, provider.requestPermission(provisional = false), "the system settings decide now")
+        assertTrue(startedSince(host).none { it.component?.className == promptActivity })
     }
 
     @Test
-    fun withoutAnActivityOnScreenTheRequestAnswersWithoutAPrompt() = runBlocking {
-        val (bridge, _) = provider()
-        var answer: String? = null
-        bridge.requestPermission(provisional = false) { answer = it }
-        assertEquals("notDetermined", answer)
+    fun withoutAnActivityOnScreenTheRequestAnswersWithoutAPrompt() = runBlocking(Dispatchers.Unconfined) {
+        assertEquals(stapel.push.PushPermission.NotDetermined, layered().requestPermission(provisional = false))
     }
 
     @Test
     @Config(sdk = [32])
-    fun beforeAndroid13NoPromptIsShownAndEnabledNotificationsReadAsGranted() = runBlocking {
-        val (bridge, provider) = provider()
+    fun beforeAndroid13NoPromptIsShownAndEnabledNotificationsReadAsGranted() = runBlocking(Dispatchers.Unconfined) {
+        val provider = layered()
+        val host = Robolectric.buildActivity(Activity::class.java).setup().get()
+        assertEquals(stapel.push.PushPermission.Granted, provider.requestPermission(provisional = false))
+        assertTrue(startedSince(host).none { it.component?.className == promptActivity })
+        assertEquals(stapel.push.PushPermission.Granted, provider.permission())
+    }
+
+    @Test
+    fun theBridgeItselfNeverPrompts() = runBlocking {
+        val (bridge, _) = provider()
         val host = Robolectric.buildActivity(Activity::class.java).setup().get()
         var answer: String? = null
         bridge.requestPermission(provisional = false) { answer = it }
-        assertEquals("granted", answer)
-        assertTrue(startedSince(host).none { it.component?.className == StapelPushPermissionActivity::class.java.name })
-        assertEquals(stapel.push.PushPermission.Granted, provider.permission())
+        assertEquals("denied", answer)
+        assertTrue(startedSince(host).none { it.component?.className == promptActivity })
     }
 }

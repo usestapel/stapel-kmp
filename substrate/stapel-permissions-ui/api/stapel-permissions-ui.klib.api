@@ -1,0 +1,29 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-permissions-ui>
+final object stapel.permissions.ui/PermissionPromptTags { // stapel.permissions.ui/PermissionPromptTags|null[0]
+    final const val ICON // stapel.permissions.ui/PermissionPromptTags.ICON|{}ICON[0]
+        final fun <get-ICON>(): kotlin/String // stapel.permissions.ui/PermissionPromptTags.ICON.<get-ICON>|<get-ICON>(){}[0]
+    final const val PRIMARY // stapel.permissions.ui/PermissionPromptTags.PRIMARY|{}PRIMARY[0]
+        final fun <get-PRIMARY>(): kotlin/String // stapel.permissions.ui/PermissionPromptTags.PRIMARY.<get-PRIMARY>|<get-PRIMARY>(){}[0]
+    final const val PROMPT // stapel.permissions.ui/PermissionPromptTags.PROMPT|{}PROMPT[0]
+        final fun <get-PROMPT>(): kotlin/String // stapel.permissions.ui/PermissionPromptTags.PROMPT.<get-PROMPT>|<get-PROMPT>(){}[0]
+    final const val SECONDARY // stapel.permissions.ui/PermissionPromptTags.SECONDARY|{}SECONDARY[0]
+        final fun <get-SECONDARY>(): kotlin/String // stapel.permissions.ui/PermissionPromptTags.SECONDARY.<get-SECONDARY>|<get-SECONDARY>(){}[0]
+}
+
+final val stapel.permissions.ui/PermissionIcons // stapel.permissions.ui/PermissionIcons|{}PermissionIcons[0]
+    final fun <get-PermissionIcons>(): stapel.ui/StapelIconSet // stapel.permissions.ui/PermissionIcons.<get-PermissionIcons>|<get-PermissionIcons>(){}[0]
+final val stapel.permissions.ui/PermissionsUiBundle // stapel.permissions.ui/PermissionsUiBundle|{}PermissionsUiBundle[0]
+    final fun <get-PermissionsUiBundle>(): stapel.i18n/I18nBundle // stapel.permissions.ui/PermissionsUiBundle.<get-PermissionsUiBundle>|<get-PermissionsUiBundle>(){}[0]
+final val stapel.permissions.ui/stapel_permissions_ui_PermissionPromptTags$stableprop // stapel.permissions.ui/stapel_permissions_ui_PermissionPromptTags$stableprop|#static{}stapel_permissions_ui_PermissionPromptTags$stableprop[0]
+
+final fun stapel.permissions.ui/HoldPermissionPrompts(stapel.permissions/Permissions, kotlin/Boolean, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.permissions.ui/HoldPermissionPrompts|HoldPermissionPrompts(stapel.permissions.Permissions;kotlin.Boolean;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.permissions.ui/PermissionPromptDialog(stapel.permissions/PermissionScenario, stapel.permissions/PromptStep, kotlin/Function1<stapel.permissions/PromptChoice, kotlin/Unit>, stapel.ui/StapelIconSet?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.permissions.ui/PermissionPromptDialog|PermissionPromptDialog(stapel.permissions.PermissionScenario;stapel.permissions.PromptStep;kotlin.Function1<stapel.permissions.PromptChoice,kotlin.Unit>;stapel.ui.StapelIconSet?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.permissions.ui/StapelPermissionsHost(stapel.permissions/Permissions, stapel.ui/StapelIconSet?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.permissions.ui/StapelPermissionsHost|StapelPermissionsHost(stapel.permissions.Permissions;stapel.ui.StapelIconSet?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.permissions.ui/stapel_permissions_ui_PermissionPromptTags$stableprop_getter(): kotlin/Int // stapel.permissions.ui/stapel_permissions_ui_PermissionPromptTags$stableprop_getter|stapel_permissions_ui_PermissionPromptTags$stableprop_getter(){}[0]

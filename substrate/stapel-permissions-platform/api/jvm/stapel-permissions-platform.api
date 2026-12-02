@@ -1,0 +1,38 @@
+public abstract interface class stapel/permissions/platform/PermissionHandler {
+	public abstract fun getKind ()Lstapel/permissions/PermissionKind;
+	public abstract fun request (Lstapel/permissions/SystemAnswer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun status (Lstapel/permissions/SystemAnswer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/permissions/platform/PermissionHandlers {
+	public static final field INSTANCE Lstapel/permissions/platform/PermissionHandlers;
+	public final fun all (Lstapel/runtime/PlatformContext;)Ljava/util/List;
+	public final fun bluetooth (Lstapel/runtime/PlatformContext;)Lstapel/permissions/platform/PermissionHandler;
+	public final fun calendar (Lstapel/runtime/PlatformContext;)Lstapel/permissions/platform/PermissionHandler;
+	public final fun camera (Lstapel/runtime/PlatformContext;)Lstapel/permissions/platform/PermissionHandler;
+	public final fun contacts (Lstapel/runtime/PlatformContext;)Lstapel/permissions/platform/PermissionHandler;
+	public final fun locationAlways (Lstapel/runtime/PlatformContext;)Lstapel/permissions/platform/PermissionHandler;
+	public final fun locationWhenInUse (Lstapel/runtime/PlatformContext;)Lstapel/permissions/platform/PermissionHandler;
+	public final fun microphone (Lstapel/runtime/PlatformContext;)Lstapel/permissions/platform/PermissionHandler;
+	public final fun motion (Lstapel/runtime/PlatformContext;)Lstapel/permissions/platform/PermissionHandler;
+	public final fun notifications (Lstapel/runtime/PlatformContext;)Lstapel/permissions/platform/PermissionHandler;
+	public final fun notificationsProvisional (Lstapel/runtime/PlatformContext;)Lstapel/permissions/platform/PermissionHandler;
+	public final fun photosAdd (Lstapel/runtime/PlatformContext;)Lstapel/permissions/platform/PermissionHandler;
+	public final fun photosPick ()Lstapel/permissions/platform/PermissionHandler;
+	public final fun photosRead (Lstapel/runtime/PlatformContext;)Lstapel/permissions/platform/PermissionHandler;
+	public final fun tracking (Lstapel/runtime/PlatformContext;)Lstapel/permissions/platform/PermissionHandler;
+}
+
+public final class stapel/permissions/platform/PermissionHandlersKt {
+	public static final fun platformPermissions (Lstapel/runtime/PlatformContext;Ljava/util/List;)Lstapel/permissions/PermissionPlatform;
+}
+
+public final class stapel/permissions/platform/Permissions_jvmKt {
+	public static final fun platformPermissionStore (Lstapel/runtime/PlatformContext;Lstapel/runtime/StapelDispatchers;)Lstapel/permissions/PermissionPromptStore;
+}
+
+public final class stapel/permissions/platform/di/PermissionsModuleKt {
+	public static final fun permissionsModule (Lkotlin/jvm/functions/Function1;)Lorg/koin/core/module/Module;
+	public static synthetic fun permissionsModule$default (Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/koin/core/module/Module;
+}
+

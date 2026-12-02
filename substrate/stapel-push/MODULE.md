@@ -10,7 +10,13 @@
 - Model: `PushToken` (redacted `toString`, `fingerprint` = SHA-256 hex, the backend's
   `token_fingerprint`), `PushMessage`, `PushEvent`, `PushPermission`, `ProviderAvailability`,
   `PushError`, `ForegroundPresentation`, `PushChannelSpec`.
-- `di.pushModule(options)`: `PushController` (created at start) and `PushStore`.
+- `di.pushModule(options)`: `PushController` (created at start) and `PushStore`; when a
+  `SystemPermissions` is bound (`permissionsModule()`), the provider is wrapped with `withPermissions`.
+- Permissions layer adapters: `PushProvider.withPermissions(SystemPermissions)` (the provider's
+  notification permission read and asked through `stapel-permissions`, kinds `Notifications` /
+  `NotificationsProvisional`; everything else the provider's; a provider that is not ready keeps its
+  own answers) and `permissionsPushRationale(Permissions, scenario)` (the layer's prompt as the
+  rationale: `enable()` continues only when notifications were granted). Tests: `PushPermissionsTest`.
 
 ## Invariants (each has a test in `PushControllerTest`; the mutations that turn them red are listed in the PR)
 - The OS prompt is never shown at launch; `enable()` runs the rationale first, a declined rationale
@@ -39,4 +45,5 @@
 ## Not covered here
 - The OS permission prompt itself and delivery are platform behaviour: provider artifacts and the
   owner's device checklist.
-- "Open the system settings" for a denied permission is the app's (no API in v0).
+- "Open the system settings" for a denied permission: the permissions layer's refusal step
+  (`PermissionOutcome.SettingsOpened`), not this module.

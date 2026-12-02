@@ -14,6 +14,7 @@ kotlin {
             api(projects.stapelResult)
             api(projects.stapelRuntime)
             api(projects.stapelSession)
+            api(projects.stapelPermissions)
             implementation(projects.stapelDi)
             implementation(libs.kotlinx.coroutines.core)
         }

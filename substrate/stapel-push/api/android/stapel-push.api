@@ -302,6 +302,11 @@ public final class stapel/push/PushPermission : java/lang/Enum {
 	public static fun values ()[Lstapel/push/PushPermission;
 }
 
+public final class stapel/push/PushPermissionsKt {
+	public static final fun permissionsPushRationale (Lstapel/permissions/Permissions;Lstapel/permissions/PermissionScenario;)Lstapel/push/PushRationale;
+	public static final fun withPermissions (Lstapel/push/PushProvider;Lstapel/permissions/SystemPermissions;)Lstapel/push/PushProvider;
+}
+
 public abstract interface class stapel/push/PushProvider {
 	public abstract fun deleteToken (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun ensureChannels (Ljava/util/List;)V

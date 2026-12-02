@@ -563,6 +563,8 @@ final const val stapel.push/PUSH_LOG_TAG // stapel.push/PUSH_LOG_TAG|{}PUSH_LOG_
 final val stapel.push/allowsDelivery // stapel.push/allowsDelivery|@stapel.push.PushPermission{}allowsDelivery[0]
     final fun (stapel.push/PushPermission).<get-allowsDelivery>(): kotlin/Boolean // stapel.push/allowsDelivery.<get-allowsDelivery>|<get-allowsDelivery>@stapel.push.PushPermission(){}[0]
 
+final fun (stapel.push/PushProvider).stapel.push/withPermissions(stapel.permissions/SystemPermissions): stapel.push/PushProvider // stapel.push/withPermissions|withPermissions@stapel.push.PushProvider(stapel.permissions.SystemPermissions){}[0]
 final fun stapel.push.di/pushModule(stapel.push/PushOptions = ...): org.koin.core.module/Module // stapel.push.di/pushModule|pushModule(stapel.push.PushOptions){}[0]
 final fun stapel.push/PushController(stapel.push/PushDependencies, stapel.push/PushOptions = ...): stapel.push/PushController // stapel.push/PushController|PushController(stapel.push.PushDependencies;stapel.push.PushOptions){}[0]
+final fun stapel.push/permissionsPushRationale(stapel.permissions/Permissions, stapel.permissions/PermissionScenario): stapel.push/PushRationale // stapel.push/permissionsPushRationale|permissionsPushRationale(stapel.permissions.Permissions;stapel.permissions.PermissionScenario){}[0]
 final fun stapel.push/platformPushStore(stapel.runtime/PlatformContext, stapel.runtime/StapelDispatchers): stapel.push/PushStore // stapel.push/platformPushStore|platformPushStore(stapel.runtime.PlatformContext;stapel.runtime.StapelDispatchers){}[0]

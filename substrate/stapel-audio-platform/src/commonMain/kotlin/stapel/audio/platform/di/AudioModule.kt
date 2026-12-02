@@ -12,6 +12,7 @@ import stapel.audio.platform.HttpAudioFetcher
 import stapel.audio.platform.PlatformAudio
 import stapel.audio.platform.audioDirectories
 import stapel.network.HttpTransport
+import stapel.permissions.SystemPermissions
 import stapel.network.RequestAuthenticator
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
@@ -21,7 +22,8 @@ import stapel.runtime.StapelDispatchers
  * [AudioRecorder] and [AudioPlayers], and an [HttpAudioFetcher] as the [AudioFetcher] when an
  * `HttpTransport` is bound (`networkModule()`); without one, players take local files only.
  *
- * Needs `runtimeModule()`. The session's bearer goes to [authHosts] only (bare host names: the app's API
+ * Needs `runtimeModule()`. The microphone permission is the bound `SystemPermissions` (`permissionsModule()`)
+ * when there is one, else the platform's own over the same store. The session's bearer goes to [authHosts] only (bare host names: the app's API
  * and media hosts), through the bound `RequestAuthenticator` (`sessionModule()`); empty = no token.
  */
 public fun audioModule(authHosts: Set<String> = emptySet(), config: RecorderConfig = RecorderConfig()): Module = module {
@@ -31,15 +33,12 @@ public fun audioModule(authHosts: Set<String> = emptySet(), config: RecorderConf
         HttpAudioFetcher(transport, auth, audioDirectories(get<PlatformContext>()).downloads, get<StapelDispatchers>().io)
     }
     single<PlatformAudio> {
-        PlatformAudio(
-            platform = get(),
-            lifecycle = get(),
-            clock = get(),
-            ids = get(),
-            dispatchers = get(),
-            fetcher = get(),
-            config = config,
-        )
+        val permissions = getOrNull<SystemPermissions>()
+        if (permissions != null) {
+            PlatformAudio(get(), get(), get(), get(), get(), permissions, fetcher = get(), config = config)
+        } else {
+            PlatformAudio(get(), get(), get(), get(), get(), fetcher = get(), config = config)
+        }
     } onClose { it?.close() }
     single<AudioRecorder> { get<PlatformAudio>().recorder }
     single<AudioPlayers> { get<PlatformAudio>().players }

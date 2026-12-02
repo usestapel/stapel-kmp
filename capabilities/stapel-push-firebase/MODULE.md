@@ -3,10 +3,13 @@
 ## Provides
 - common: `FirebasePushBridge` + `FirebasePushListener` (the Objective-C-exportable bridge,
   `FIREBASE_PUSH_BRIDGE_ABI` = 1), `firebasePushProvider(bridge, platform, dispatchers, logger)`.
-- Android: `androidFirebasePushProvider(platform, …)`, `di.firebasePushModule()`,
-  `handleFirebasePushIntent(intent)`; internal `StapelFirebaseMessagingService` and
-  `StapelPushPermissionActivity` (both declared in this artifact's manifest with `POST_NOTIFICATIONS` and
-  `firebase_messaging_auto_init_enabled=false`).
+- Android: `androidFirebasePushProvider(platform, …)` and `androidFirebasePushProvider(platform, dispatchers,
+  permissions: SystemPermissions, …)`, `di.firebasePushModule()` (uses a bound `SystemPermissions`),
+  `handleFirebasePushIntent(intent)`; internal `StapelFirebaseMessagingService` (declared in this artifact's
+  manifest with `POST_NOTIFICATIONS` and `firebase_messaging_auto_init_enabled=false`). The notification
+  permission is `stapel-permissions`' (`withPermissions`): its prompt activity, its refusal memory. This
+  artifact's own prompt activity and its "asked" preference were removed — one mechanism, not two; the
+  bridge's `requestPermission` never prompts.
 - iOS: `di.firebasePushModule(bridge)`. jvm: `desktopFirebasePushProvider(…)`, `di.firebasePushModule()`.
 
 ## Invariants (tests: `FirebasePushProviderTest` on every target, `DesktopFirebasePushTest`)
@@ -25,9 +28,11 @@
 - A notification arriving while an activity is started is posted on its `group` channel with title
   and body, and its `PendingIntent` round-trips back to an `Opened` message; in the background nothing
   is posted by the app; `Silent` posts nothing.
-- The prompt activity is started from the resumed activity only, asks `POST_NOTIFICATIONS` once, and
-  maps the answer (`granted` / `denied`); after one answer no second prompt; without a resumed activity
-  the request answers `notDetermined` at once; below Android 13 no prompt and enabled reads `granted`.
+- Through the layer: the layer's prompt activity is started from the resumed activity, asks
+  `POST_NOTIFICATIONS`, a grant reaches the provider; a first refusal with rationale reads
+  `NotDetermined`, a second `Denied`, after which no prompt is started; without a resumed activity the
+  request answers `notDetermined` at once; below Android 13 no prompt and enabled reads `granted`; the
+  bridge alone never prompts.
 
 ## What is not proven here (device only)
 - Real FCM: token minting and rotation, delivery by Google Play services, the system's own tray

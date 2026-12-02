@@ -28,9 +28,17 @@ public final class stapel/audio/platform/HttpAudioFetcher : stapel/audio/engine/
 public final class stapel/audio/platform/HttpAudioFetcher$Companion {
 }
 
+public final class stapel/audio/platform/PermissionsMicrophoneAccess : stapel/audio/engine/MicrophoneAccess {
+	public fun <init> (Lstapel/permissions/SystemPermissions;)V
+	public fun request (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun status (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class stapel/audio/platform/PlatformAudio : java/lang/AutoCloseable {
 	public fun <init> (Lstapel/runtime/PlatformContext;Lstapel/runtime/AppLifecycle;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/runtime/StapelDispatchers;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/RecorderConfig;Lstapel/audio/platform/AudioDirectories;)V
 	public synthetic fun <init> (Lstapel/runtime/PlatformContext;Lstapel/runtime/AppLifecycle;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/runtime/StapelDispatchers;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/RecorderConfig;Lstapel/audio/platform/AudioDirectories;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/runtime/PlatformContext;Lstapel/runtime/AppLifecycle;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/runtime/StapelDispatchers;Lstapel/permissions/SystemPermissions;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/RecorderConfig;Lstapel/audio/platform/AudioDirectories;)V
+	public synthetic fun <init> (Lstapel/runtime/PlatformContext;Lstapel/runtime/AppLifecycle;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/runtime/StapelDispatchers;Lstapel/permissions/SystemPermissions;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/RecorderConfig;Lstapel/audio/platform/AudioDirectories;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
 	public final fun getCoordinator ()Lstapel/audio/AudioCoordinator;
 	public final fun getPlayers ()Lstapel/audio/AudioPlayers;

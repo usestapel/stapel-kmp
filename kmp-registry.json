@@ -222,6 +222,21 @@
       "family": "brick-adapter",
       "released": false
     },
+    "stapel-permissions": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-permissions-platform": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-permissions-ui": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
     "stapel-profiles": {
       "version": "0.0.1",
       "family": "brick-domain",

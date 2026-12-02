@@ -1,0 +1,594 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-permissions>
+final enum class stapel.permissions/GrantLimit : kotlin/Enum<stapel.permissions/GrantLimit> { // stapel.permissions/GrantLimit|null[0]
+    enum entry Approximate // stapel.permissions/GrantLimit.Approximate|null[0]
+    enum entry LimitedSelection // stapel.permissions/GrantLimit.LimitedSelection|null[0]
+    enum entry Provisional // stapel.permissions/GrantLimit.Provisional|null[0]
+    enum entry WriteOnly // stapel.permissions/GrantLimit.WriteOnly|null[0]
+
+    final val entries // stapel.permissions/GrantLimit.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.permissions/GrantLimit> // stapel.permissions/GrantLimit.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.permissions/GrantLimit // stapel.permissions/GrantLimit.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.permissions/GrantLimit> // stapel.permissions/GrantLimit.values|values#static(){}[0]
+}
+
+final enum class stapel.permissions/PromptChoice : kotlin/Enum<stapel.permissions/PromptChoice> { // stapel.permissions/PromptChoice|null[0]
+    enum entry Dismiss // stapel.permissions/PromptChoice.Dismiss|null[0]
+    enum entry Primary // stapel.permissions/PromptChoice.Primary|null[0]
+    enum entry Secondary // stapel.permissions/PromptChoice.Secondary|null[0]
+
+    final val entries // stapel.permissions/PromptChoice.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.permissions/PromptChoice> // stapel.permissions/PromptChoice.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.permissions/PromptChoice // stapel.permissions/PromptChoice.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.permissions/PromptChoice> // stapel.permissions/PromptChoice.values|values#static(){}[0]
+}
+
+final enum class stapel.permissions/PromptStep : kotlin/Enum<stapel.permissions/PromptStep> { // stapel.permissions/PromptStep|null[0]
+    enum entry Ask // stapel.permissions/PromptStep.Ask|null[0]
+    enum entry DeniedDestructive // stapel.permissions/PromptStep.DeniedDestructive|null[0]
+    enum entry DeniedSoft // stapel.permissions/PromptStep.DeniedSoft|null[0]
+
+    final val entries // stapel.permissions/PromptStep.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.permissions/PromptStep> // stapel.permissions/PromptStep.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val wire // stapel.permissions/PromptStep.wire|{}wire[0]
+        final fun <get-wire>(): kotlin/String // stapel.permissions/PromptStep.wire.<get-wire>|<get-wire>(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.permissions/PromptStep // stapel.permissions/PromptStep.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.permissions/PromptStep> // stapel.permissions/PromptStep.values|values#static(){}[0]
+}
+
+final enum class stapel.permissions/ScenarioPurpose : kotlin/Enum<stapel.permissions/ScenarioPurpose> { // stapel.permissions/ScenarioPurpose|null[0]
+    enum entry Essential // stapel.permissions/ScenarioPurpose.Essential|null[0]
+    enum entry Opportunistic // stapel.permissions/ScenarioPurpose.Opportunistic|null[0]
+
+    final val entries // stapel.permissions/ScenarioPurpose.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.permissions/ScenarioPurpose> // stapel.permissions/ScenarioPurpose.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.permissions/ScenarioPurpose // stapel.permissions/ScenarioPurpose.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.permissions/ScenarioPurpose> // stapel.permissions/ScenarioPurpose.values|values#static(){}[0]
+}
+
+final enum class stapel.permissions/SystemAnswer : kotlin/Enum<stapel.permissions/SystemAnswer> { // stapel.permissions/SystemAnswer|null[0]
+    enum entry Final // stapel.permissions/SystemAnswer.Final|null[0]
+    enum entry MayAskAgain // stapel.permissions/SystemAnswer.MayAskAgain|null[0]
+
+    final val entries // stapel.permissions/SystemAnswer.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.permissions/SystemAnswer> // stapel.permissions/SystemAnswer.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.permissions/SystemAnswer // stapel.permissions/SystemAnswer.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.permissions/SystemAnswer> // stapel.permissions/SystemAnswer.values|values#static(){}[0]
+}
+
+final enum class stapel.permissions/UnsupportedReason : kotlin/Enum<stapel.permissions/UnsupportedReason> { // stapel.permissions/UnsupportedReason|null[0]
+    enum entry NoSuchPermission // stapel.permissions/UnsupportedReason.NoSuchPermission|null[0]
+    enum entry NotNeeded // stapel.permissions/UnsupportedReason.NotNeeded|null[0]
+    enum entry Undetectable // stapel.permissions/UnsupportedReason.Undetectable|null[0]
+
+    final val entries // stapel.permissions/UnsupportedReason.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.permissions/UnsupportedReason> // stapel.permissions/UnsupportedReason.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.permissions/UnsupportedReason // stapel.permissions/UnsupportedReason.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.permissions/UnsupportedReason> // stapel.permissions/UnsupportedReason.values|values#static(){}[0]
+}
+
+abstract interface stapel.permissions/PermissionPlatform { // stapel.permissions/PermissionPlatform|null[0]
+    abstract suspend fun openSettings(stapel.permissions/PermissionKind): kotlin/Boolean // stapel.permissions/PermissionPlatform.openSettings|openSettings(stapel.permissions.PermissionKind){}[0]
+    abstract suspend fun request(stapel.permissions/PermissionKind, stapel.permissions/SystemAnswer?): stapel.permissions/PermissionRequestResult // stapel.permissions/PermissionPlatform.request|request(stapel.permissions.PermissionKind;stapel.permissions.SystemAnswer?){}[0]
+    abstract suspend fun status(stapel.permissions/PermissionKind, stapel.permissions/SystemAnswer?): stapel.permissions/PermissionStatus // stapel.permissions/PermissionPlatform.status|status(stapel.permissions.PermissionKind;stapel.permissions.SystemAnswer?){}[0]
+
+    final object Companion { // stapel.permissions/PermissionPlatform.Companion|null[0]
+        final val None // stapel.permissions/PermissionPlatform.Companion.None|{}None[0]
+            final fun <get-None>(): stapel.permissions/PermissionPlatform // stapel.permissions/PermissionPlatform.Companion.None.<get-None>|<get-None>(){}[0]
+    }
+}
+
+abstract interface stapel.permissions/PermissionPromptStore { // stapel.permissions/PermissionPromptStore|null[0]
+    abstract suspend fun load(): stapel.permissions/PermissionPromptState // stapel.permissions/PermissionPromptStore.load|load(){}[0]
+    abstract suspend fun save(stapel.permissions/PermissionPromptState) // stapel.permissions/PermissionPromptStore.save|save(stapel.permissions.PermissionPromptState){}[0]
+}
+
+sealed interface stapel.permissions/PermissionDecision { // stapel.permissions/PermissionDecision|null[0]
+    final class Show : stapel.permissions/PermissionDecision { // stapel.permissions/PermissionDecision.Show|null[0]
+        constructor <init>(stapel.permissions/PromptStep) // stapel.permissions/PermissionDecision.Show.<init>|<init>(stapel.permissions.PromptStep){}[0]
+
+        final val step // stapel.permissions/PermissionDecision.Show.step|{}step[0]
+            final fun <get-step>(): stapel.permissions/PromptStep // stapel.permissions/PermissionDecision.Show.step.<get-step>|<get-step>(){}[0]
+
+        final fun component1(): stapel.permissions/PromptStep // stapel.permissions/PermissionDecision.Show.component1|component1(){}[0]
+        final fun copy(stapel.permissions/PromptStep = ...): stapel.permissions/PermissionDecision.Show // stapel.permissions/PermissionDecision.Show.copy|copy(stapel.permissions.PromptStep){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionDecision.Show.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionDecision.Show.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionDecision.Show.toString|toString(){}[0]
+    }
+
+    final class Suppressed : stapel.permissions/PermissionDecision { // stapel.permissions/PermissionDecision.Suppressed|null[0]
+        constructor <init>(stapel.permissions/SuppressReason) // stapel.permissions/PermissionDecision.Suppressed.<init>|<init>(stapel.permissions.SuppressReason){}[0]
+
+        final val reason // stapel.permissions/PermissionDecision.Suppressed.reason|{}reason[0]
+            final fun <get-reason>(): stapel.permissions/SuppressReason // stapel.permissions/PermissionDecision.Suppressed.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): stapel.permissions/SuppressReason // stapel.permissions/PermissionDecision.Suppressed.component1|component1(){}[0]
+        final fun copy(stapel.permissions/SuppressReason = ...): stapel.permissions/PermissionDecision.Suppressed // stapel.permissions/PermissionDecision.Suppressed.copy|copy(stapel.permissions.SuppressReason){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionDecision.Suppressed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionDecision.Suppressed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionDecision.Suppressed.toString|toString(){}[0]
+    }
+
+    final object AskSystem : stapel.permissions/PermissionDecision { // stapel.permissions/PermissionDecision.AskSystem|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionDecision.AskSystem.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionDecision.AskSystem.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionDecision.AskSystem.toString|toString(){}[0]
+    }
+
+    final object Proceed : stapel.permissions/PermissionDecision { // stapel.permissions/PermissionDecision.Proceed|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionDecision.Proceed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionDecision.Proceed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionDecision.Proceed.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.permissions/PermissionOutcome { // stapel.permissions/PermissionOutcome|null[0]
+    final class Denied : stapel.permissions/PermissionOutcome { // stapel.permissions/PermissionOutcome.Denied|null[0]
+        constructor <init>(stapel.permissions/PermissionStatus) // stapel.permissions/PermissionOutcome.Denied.<init>|<init>(stapel.permissions.PermissionStatus){}[0]
+
+        final val status // stapel.permissions/PermissionOutcome.Denied.status|{}status[0]
+            final fun <get-status>(): stapel.permissions/PermissionStatus // stapel.permissions/PermissionOutcome.Denied.status.<get-status>|<get-status>(){}[0]
+
+        final fun component1(): stapel.permissions/PermissionStatus // stapel.permissions/PermissionOutcome.Denied.component1|component1(){}[0]
+        final fun copy(stapel.permissions/PermissionStatus = ...): stapel.permissions/PermissionOutcome.Denied // stapel.permissions/PermissionOutcome.Denied.copy|copy(stapel.permissions.PermissionStatus){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionOutcome.Denied.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionOutcome.Denied.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionOutcome.Denied.toString|toString(){}[0]
+    }
+
+    final class Dismissed : stapel.permissions/PermissionOutcome { // stapel.permissions/PermissionOutcome.Dismissed|null[0]
+        constructor <init>(stapel.permissions/PromptStep, kotlin/Boolean = ...) // stapel.permissions/PermissionOutcome.Dismissed.<init>|<init>(stapel.permissions.PromptStep;kotlin.Boolean){}[0]
+
+        final val never // stapel.permissions/PermissionOutcome.Dismissed.never|{}never[0]
+            final fun <get-never>(): kotlin/Boolean // stapel.permissions/PermissionOutcome.Dismissed.never.<get-never>|<get-never>(){}[0]
+        final val step // stapel.permissions/PermissionOutcome.Dismissed.step|{}step[0]
+            final fun <get-step>(): stapel.permissions/PromptStep // stapel.permissions/PermissionOutcome.Dismissed.step.<get-step>|<get-step>(){}[0]
+
+        final fun component1(): stapel.permissions/PromptStep // stapel.permissions/PermissionOutcome.Dismissed.component1|component1(){}[0]
+        final fun component2(): kotlin/Boolean // stapel.permissions/PermissionOutcome.Dismissed.component2|component2(){}[0]
+        final fun copy(stapel.permissions/PromptStep = ..., kotlin/Boolean = ...): stapel.permissions/PermissionOutcome.Dismissed // stapel.permissions/PermissionOutcome.Dismissed.copy|copy(stapel.permissions.PromptStep;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionOutcome.Dismissed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionOutcome.Dismissed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionOutcome.Dismissed.toString|toString(){}[0]
+    }
+
+    final class Granted : stapel.permissions/PermissionOutcome { // stapel.permissions/PermissionOutcome.Granted|null[0]
+        constructor <init>(stapel.permissions/PermissionStatus) // stapel.permissions/PermissionOutcome.Granted.<init>|<init>(stapel.permissions.PermissionStatus){}[0]
+
+        final val status // stapel.permissions/PermissionOutcome.Granted.status|{}status[0]
+            final fun <get-status>(): stapel.permissions/PermissionStatus // stapel.permissions/PermissionOutcome.Granted.status.<get-status>|<get-status>(){}[0]
+
+        final fun component1(): stapel.permissions/PermissionStatus // stapel.permissions/PermissionOutcome.Granted.component1|component1(){}[0]
+        final fun copy(stapel.permissions/PermissionStatus = ...): stapel.permissions/PermissionOutcome.Granted // stapel.permissions/PermissionOutcome.Granted.copy|copy(stapel.permissions.PermissionStatus){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionOutcome.Granted.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionOutcome.Granted.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionOutcome.Granted.toString|toString(){}[0]
+    }
+
+    final class SettingsOpened : stapel.permissions/PermissionOutcome { // stapel.permissions/PermissionOutcome.SettingsOpened|null[0]
+        constructor <init>(kotlin/Boolean) // stapel.permissions/PermissionOutcome.SettingsOpened.<init>|<init>(kotlin.Boolean){}[0]
+
+        final val opened // stapel.permissions/PermissionOutcome.SettingsOpened.opened|{}opened[0]
+            final fun <get-opened>(): kotlin/Boolean // stapel.permissions/PermissionOutcome.SettingsOpened.opened.<get-opened>|<get-opened>(){}[0]
+
+        final fun component1(): kotlin/Boolean // stapel.permissions/PermissionOutcome.SettingsOpened.component1|component1(){}[0]
+        final fun copy(kotlin/Boolean = ...): stapel.permissions/PermissionOutcome.SettingsOpened // stapel.permissions/PermissionOutcome.SettingsOpened.copy|copy(kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionOutcome.SettingsOpened.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionOutcome.SettingsOpened.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionOutcome.SettingsOpened.toString|toString(){}[0]
+    }
+
+    final class Suppressed : stapel.permissions/PermissionOutcome { // stapel.permissions/PermissionOutcome.Suppressed|null[0]
+        constructor <init>(stapel.permissions/SuppressReason) // stapel.permissions/PermissionOutcome.Suppressed.<init>|<init>(stapel.permissions.SuppressReason){}[0]
+
+        final val reason // stapel.permissions/PermissionOutcome.Suppressed.reason|{}reason[0]
+            final fun <get-reason>(): stapel.permissions/SuppressReason // stapel.permissions/PermissionOutcome.Suppressed.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): stapel.permissions/SuppressReason // stapel.permissions/PermissionOutcome.Suppressed.component1|component1(){}[0]
+        final fun copy(stapel.permissions/SuppressReason = ...): stapel.permissions/PermissionOutcome.Suppressed // stapel.permissions/PermissionOutcome.Suppressed.copy|copy(stapel.permissions.SuppressReason){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionOutcome.Suppressed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionOutcome.Suppressed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionOutcome.Suppressed.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.permissions/PermissionStatus { // stapel.permissions/PermissionStatus|null[0]
+    final class Granted : stapel.permissions/PermissionStatus { // stapel.permissions/PermissionStatus.Granted|null[0]
+        constructor <init>(kotlin.collections/Set<stapel.permissions/GrantLimit> = ...) // stapel.permissions/PermissionStatus.Granted.<init>|<init>(kotlin.collections.Set<stapel.permissions.GrantLimit>){}[0]
+
+        final val limits // stapel.permissions/PermissionStatus.Granted.limits|{}limits[0]
+            final fun <get-limits>(): kotlin.collections/Set<stapel.permissions/GrantLimit> // stapel.permissions/PermissionStatus.Granted.limits.<get-limits>|<get-limits>(){}[0]
+
+        final fun component1(): kotlin.collections/Set<stapel.permissions/GrantLimit> // stapel.permissions/PermissionStatus.Granted.component1|component1(){}[0]
+        final fun copy(kotlin.collections/Set<stapel.permissions/GrantLimit> = ...): stapel.permissions/PermissionStatus.Granted // stapel.permissions/PermissionStatus.Granted.copy|copy(kotlin.collections.Set<stapel.permissions.GrantLimit>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionStatus.Granted.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionStatus.Granted.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionStatus.Granted.toString|toString(){}[0]
+    }
+
+    final class Misconfigured : stapel.permissions/PermissionStatus { // stapel.permissions/PermissionStatus.Misconfigured|null[0]
+        constructor <init>(kotlin.collections/List<kotlin/String>) // stapel.permissions/PermissionStatus.Misconfigured.<init>|<init>(kotlin.collections.List<kotlin.String>){}[0]
+
+        final val missing // stapel.permissions/PermissionStatus.Misconfigured.missing|{}missing[0]
+            final fun <get-missing>(): kotlin.collections/List<kotlin/String> // stapel.permissions/PermissionStatus.Misconfigured.missing.<get-missing>|<get-missing>(){}[0]
+
+        final fun component1(): kotlin.collections/List<kotlin/String> // stapel.permissions/PermissionStatus.Misconfigured.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<kotlin/String> = ...): stapel.permissions/PermissionStatus.Misconfigured // stapel.permissions/PermissionStatus.Misconfigured.copy|copy(kotlin.collections.List<kotlin.String>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionStatus.Misconfigured.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionStatus.Misconfigured.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionStatus.Misconfigured.toString|toString(){}[0]
+    }
+
+    final class Unsupported : stapel.permissions/PermissionStatus { // stapel.permissions/PermissionStatus.Unsupported|null[0]
+        constructor <init>(stapel.permissions/UnsupportedReason) // stapel.permissions/PermissionStatus.Unsupported.<init>|<init>(stapel.permissions.UnsupportedReason){}[0]
+
+        final val reason // stapel.permissions/PermissionStatus.Unsupported.reason|{}reason[0]
+            final fun <get-reason>(): stapel.permissions/UnsupportedReason // stapel.permissions/PermissionStatus.Unsupported.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): stapel.permissions/UnsupportedReason // stapel.permissions/PermissionStatus.Unsupported.component1|component1(){}[0]
+        final fun copy(stapel.permissions/UnsupportedReason = ...): stapel.permissions/PermissionStatus.Unsupported // stapel.permissions/PermissionStatus.Unsupported.copy|copy(stapel.permissions.UnsupportedReason){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionStatus.Unsupported.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionStatus.Unsupported.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionStatus.Unsupported.toString|toString(){}[0]
+    }
+
+    final object CanAsk : stapel.permissions/PermissionStatus { // stapel.permissions/PermissionStatus.CanAsk|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionStatus.CanAsk.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionStatus.CanAsk.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionStatus.CanAsk.toString|toString(){}[0]
+    }
+
+    final object Denied : stapel.permissions/PermissionStatus { // stapel.permissions/PermissionStatus.Denied|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionStatus.Denied.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionStatus.Denied.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionStatus.Denied.toString|toString(){}[0]
+    }
+
+    final object Restricted : stapel.permissions/PermissionStatus { // stapel.permissions/PermissionStatus.Restricted|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionStatus.Restricted.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionStatus.Restricted.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionStatus.Restricted.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.permissions/SuppressReason { // stapel.permissions/SuppressReason|null[0]
+    final class Cooldown : stapel.permissions/SuppressReason { // stapel.permissions/SuppressReason.Cooldown|null[0]
+        constructor <init>(stapel.permissions/PromptStep, kotlin.time/Instant) // stapel.permissions/SuppressReason.Cooldown.<init>|<init>(stapel.permissions.PromptStep;kotlin.time.Instant){}[0]
+
+        final val step // stapel.permissions/SuppressReason.Cooldown.step|{}step[0]
+            final fun <get-step>(): stapel.permissions/PromptStep // stapel.permissions/SuppressReason.Cooldown.step.<get-step>|<get-step>(){}[0]
+        final val until // stapel.permissions/SuppressReason.Cooldown.until|{}until[0]
+            final fun <get-until>(): kotlin.time/Instant // stapel.permissions/SuppressReason.Cooldown.until.<get-until>|<get-until>(){}[0]
+
+        final fun component1(): stapel.permissions/PromptStep // stapel.permissions/SuppressReason.Cooldown.component1|component1(){}[0]
+        final fun component2(): kotlin.time/Instant // stapel.permissions/SuppressReason.Cooldown.component2|component2(){}[0]
+        final fun copy(stapel.permissions/PromptStep = ..., kotlin.time/Instant = ...): stapel.permissions/SuppressReason.Cooldown // stapel.permissions/SuppressReason.Cooldown.copy|copy(stapel.permissions.PromptStep;kotlin.time.Instant){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/SuppressReason.Cooldown.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/SuppressReason.Cooldown.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/SuppressReason.Cooldown.toString|toString(){}[0]
+    }
+
+    final class Misconfigured : stapel.permissions/SuppressReason { // stapel.permissions/SuppressReason.Misconfigured|null[0]
+        constructor <init>(kotlin.collections/List<kotlin/String>) // stapel.permissions/SuppressReason.Misconfigured.<init>|<init>(kotlin.collections.List<kotlin.String>){}[0]
+
+        final val missing // stapel.permissions/SuppressReason.Misconfigured.missing|{}missing[0]
+            final fun <get-missing>(): kotlin.collections/List<kotlin/String> // stapel.permissions/SuppressReason.Misconfigured.missing.<get-missing>|<get-missing>(){}[0]
+
+        final fun component1(): kotlin.collections/List<kotlin/String> // stapel.permissions/SuppressReason.Misconfigured.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<kotlin/String> = ...): stapel.permissions/SuppressReason.Misconfigured // stapel.permissions/SuppressReason.Misconfigured.copy|copy(kotlin.collections.List<kotlin.String>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/SuppressReason.Misconfigured.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/SuppressReason.Misconfigured.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/SuppressReason.Misconfigured.toString|toString(){}[0]
+    }
+
+    final object Busy : stapel.permissions/SuppressReason { // stapel.permissions/SuppressReason.Busy|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/SuppressReason.Busy.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/SuppressReason.Busy.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/SuppressReason.Busy.toString|toString(){}[0]
+    }
+
+    final object MaxAsks : stapel.permissions/SuppressReason { // stapel.permissions/SuppressReason.MaxAsks|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/SuppressReason.MaxAsks.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/SuppressReason.MaxAsks.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/SuppressReason.MaxAsks.toString|toString(){}[0]
+    }
+
+    final object Never : stapel.permissions/SuppressReason { // stapel.permissions/SuppressReason.Never|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/SuppressReason.Never.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/SuppressReason.Never.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/SuppressReason.Never.toString|toString(){}[0]
+    }
+
+    final object NoHost : stapel.permissions/SuppressReason { // stapel.permissions/SuppressReason.NoHost|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/SuppressReason.NoHost.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/SuppressReason.NoHost.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/SuppressReason.NoHost.toString|toString(){}[0]
+    }
+
+    final object Restricted : stapel.permissions/SuppressReason { // stapel.permissions/SuppressReason.Restricted|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/SuppressReason.Restricted.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/SuppressReason.Restricted.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/SuppressReason.Restricted.toString|toString(){}[0]
+    }
+}
+
+final class stapel.permissions/InMemoryPermissionPromptStore : stapel.permissions/PermissionPromptStore { // stapel.permissions/InMemoryPermissionPromptStore|null[0]
+    constructor <init>(stapel.permissions/PermissionPromptState = ...) // stapel.permissions/InMemoryPermissionPromptStore.<init>|<init>(stapel.permissions.PermissionPromptState){}[0]
+
+    final var state // stapel.permissions/InMemoryPermissionPromptStore.state|{}state[0]
+        final fun <get-state>(): stapel.permissions/PermissionPromptState // stapel.permissions/InMemoryPermissionPromptStore.state.<get-state>|<get-state>(){}[0]
+
+    final suspend fun load(): stapel.permissions/PermissionPromptState // stapel.permissions/InMemoryPermissionPromptStore.load|load(){}[0]
+    final suspend fun save(stapel.permissions/PermissionPromptState) // stapel.permissions/InMemoryPermissionPromptStore.save|save(stapel.permissions.PermissionPromptState){}[0]
+}
+
+final class stapel.permissions/PermissionKind { // stapel.permissions/PermissionKind|null[0]
+    constructor <init>(kotlin/String) // stapel.permissions/PermissionKind.<init>|<init>(kotlin.String){}[0]
+
+    final val id // stapel.permissions/PermissionKind.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.permissions/PermissionKind.id.<get-id>|<get-id>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionKind.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.permissions/PermissionKind.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.permissions/PermissionKind.toString|toString(){}[0]
+
+    final object Companion { // stapel.permissions/PermissionKind.Companion|null[0]
+        final val Bluetooth // stapel.permissions/PermissionKind.Companion.Bluetooth|{}Bluetooth[0]
+            final fun <get-Bluetooth>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Bluetooth.<get-Bluetooth>|<get-Bluetooth>(){}[0]
+        final val Calendar // stapel.permissions/PermissionKind.Companion.Calendar|{}Calendar[0]
+            final fun <get-Calendar>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Calendar.<get-Calendar>|<get-Calendar>(){}[0]
+        final val Camera // stapel.permissions/PermissionKind.Companion.Camera|{}Camera[0]
+            final fun <get-Camera>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Camera.<get-Camera>|<get-Camera>(){}[0]
+        final val Contacts // stapel.permissions/PermissionKind.Companion.Contacts|{}Contacts[0]
+            final fun <get-Contacts>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Contacts.<get-Contacts>|<get-Contacts>(){}[0]
+        final val LocationAlways // stapel.permissions/PermissionKind.Companion.LocationAlways|{}LocationAlways[0]
+            final fun <get-LocationAlways>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.LocationAlways.<get-LocationAlways>|<get-LocationAlways>(){}[0]
+        final val LocationWhenInUse // stapel.permissions/PermissionKind.Companion.LocationWhenInUse|{}LocationWhenInUse[0]
+            final fun <get-LocationWhenInUse>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.LocationWhenInUse.<get-LocationWhenInUse>|<get-LocationWhenInUse>(){}[0]
+        final val Microphone // stapel.permissions/PermissionKind.Companion.Microphone|{}Microphone[0]
+            final fun <get-Microphone>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Microphone.<get-Microphone>|<get-Microphone>(){}[0]
+        final val Motion // stapel.permissions/PermissionKind.Companion.Motion|{}Motion[0]
+            final fun <get-Motion>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Motion.<get-Motion>|<get-Motion>(){}[0]
+        final val Notifications // stapel.permissions/PermissionKind.Companion.Notifications|{}Notifications[0]
+            final fun <get-Notifications>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Notifications.<get-Notifications>|<get-Notifications>(){}[0]
+        final val NotificationsProvisional // stapel.permissions/PermissionKind.Companion.NotificationsProvisional|{}NotificationsProvisional[0]
+            final fun <get-NotificationsProvisional>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.NotificationsProvisional.<get-NotificationsProvisional>|<get-NotificationsProvisional>(){}[0]
+        final val PhotosAdd // stapel.permissions/PermissionKind.Companion.PhotosAdd|{}PhotosAdd[0]
+            final fun <get-PhotosAdd>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.PhotosAdd.<get-PhotosAdd>|<get-PhotosAdd>(){}[0]
+        final val PhotosPick // stapel.permissions/PermissionKind.Companion.PhotosPick|{}PhotosPick[0]
+            final fun <get-PhotosPick>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.PhotosPick.<get-PhotosPick>|<get-PhotosPick>(){}[0]
+        final val PhotosRead // stapel.permissions/PermissionKind.Companion.PhotosRead|{}PhotosRead[0]
+            final fun <get-PhotosRead>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.PhotosRead.<get-PhotosRead>|<get-PhotosRead>(){}[0]
+        final val Predefined // stapel.permissions/PermissionKind.Companion.Predefined|{}Predefined[0]
+            final fun <get-Predefined>(): kotlin.collections/List<stapel.permissions/PermissionKind> // stapel.permissions/PermissionKind.Companion.Predefined.<get-Predefined>|<get-Predefined>(){}[0]
+        final val Tracking // stapel.permissions/PermissionKind.Companion.Tracking|{}Tracking[0]
+            final fun <get-Tracking>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Tracking.<get-Tracking>|<get-Tracking>(){}[0]
+    }
+}
+
+final class stapel.permissions/PermissionPrompt { // stapel.permissions/PermissionPrompt|null[0]
+    constructor <init>(stapel.permissions/PermissionScenario, stapel.permissions/PromptStep, stapel.permissions/PermissionStatus) // stapel.permissions/PermissionPrompt.<init>|<init>(stapel.permissions.PermissionScenario;stapel.permissions.PromptStep;stapel.permissions.PermissionStatus){}[0]
+
+    final val scenario // stapel.permissions/PermissionPrompt.scenario|{}scenario[0]
+        final fun <get-scenario>(): stapel.permissions/PermissionScenario // stapel.permissions/PermissionPrompt.scenario.<get-scenario>|<get-scenario>(){}[0]
+    final val secondaryIsDestructive // stapel.permissions/PermissionPrompt.secondaryIsDestructive|{}secondaryIsDestructive[0]
+        final fun <get-secondaryIsDestructive>(): kotlin/Boolean // stapel.permissions/PermissionPrompt.secondaryIsDestructive.<get-secondaryIsDestructive>|<get-secondaryIsDestructive>(){}[0]
+    final val status // stapel.permissions/PermissionPrompt.status|{}status[0]
+        final fun <get-status>(): stapel.permissions/PermissionStatus // stapel.permissions/PermissionPrompt.status.<get-status>|<get-status>(){}[0]
+    final val step // stapel.permissions/PermissionPrompt.step|{}step[0]
+        final fun <get-step>(): stapel.permissions/PromptStep // stapel.permissions/PermissionPrompt.step.<get-step>|<get-step>(){}[0]
+
+    final fun answer(stapel.permissions/PromptChoice) // stapel.permissions/PermissionPrompt.answer|answer(stapel.permissions.PromptChoice){}[0]
+    final fun toString(): kotlin/String // stapel.permissions/PermissionPrompt.toString|toString(){}[0]
+}
+
+final class stapel.permissions/PermissionPromptState { // stapel.permissions/PermissionPromptState|null[0]
+    constructor <init>(kotlin.collections/Map<kotlin/String, stapel.permissions/ScenarioRecord> = ..., kotlin.collections/Map<kotlin/String, stapel.permissions/SystemAnswer> = ...) // stapel.permissions/PermissionPromptState.<init>|<init>(kotlin.collections.Map<kotlin.String,stapel.permissions.ScenarioRecord>;kotlin.collections.Map<kotlin.String,stapel.permissions.SystemAnswer>){}[0]
+
+    final val answers // stapel.permissions/PermissionPromptState.answers|{}answers[0]
+        final fun <get-answers>(): kotlin.collections/Map<kotlin/String, stapel.permissions/SystemAnswer> // stapel.permissions/PermissionPromptState.answers.<get-answers>|<get-answers>(){}[0]
+    final val scenarios // stapel.permissions/PermissionPromptState.scenarios|{}scenarios[0]
+        final fun <get-scenarios>(): kotlin.collections/Map<kotlin/String, stapel.permissions/ScenarioRecord> // stapel.permissions/PermissionPromptState.scenarios.<get-scenarios>|<get-scenarios>(){}[0]
+
+    final fun component1(): kotlin.collections/Map<kotlin/String, stapel.permissions/ScenarioRecord> // stapel.permissions/PermissionPromptState.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Map<kotlin/String, stapel.permissions/SystemAnswer> // stapel.permissions/PermissionPromptState.component2|component2(){}[0]
+    final fun copy(kotlin.collections/Map<kotlin/String, stapel.permissions/ScenarioRecord> = ..., kotlin.collections/Map<kotlin/String, stapel.permissions/SystemAnswer> = ...): stapel.permissions/PermissionPromptState // stapel.permissions/PermissionPromptState.copy|copy(kotlin.collections.Map<kotlin.String,stapel.permissions.ScenarioRecord>;kotlin.collections.Map<kotlin.String,stapel.permissions.SystemAnswer>){}[0]
+    final fun encode(): kotlin/String // stapel.permissions/PermissionPromptState.encode|encode(){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionPromptState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.permissions/PermissionPromptState.hashCode|hashCode(){}[0]
+    final fun of(stapel.permissions/PermissionScenario): stapel.permissions/ScenarioRecord // stapel.permissions/PermissionPromptState.of|of(stapel.permissions.PermissionScenario){}[0]
+    final fun toString(): kotlin/String // stapel.permissions/PermissionPromptState.toString|toString(){}[0]
+    final fun with(stapel.permissions/PermissionScenario, stapel.permissions/ScenarioRecord): stapel.permissions/PermissionPromptState // stapel.permissions/PermissionPromptState.with|with(stapel.permissions.PermissionScenario;stapel.permissions.ScenarioRecord){}[0]
+    final fun withAnswer(stapel.permissions/PermissionKind, stapel.permissions/SystemAnswer?): stapel.permissions/PermissionPromptState // stapel.permissions/PermissionPromptState.withAnswer|withAnswer(stapel.permissions.PermissionKind;stapel.permissions.SystemAnswer?){}[0]
+
+    final object Companion { // stapel.permissions/PermissionPromptState.Companion|null[0]
+        final fun decode(kotlin/String?): stapel.permissions/PermissionPromptState // stapel.permissions/PermissionPromptState.Companion.decode|decode(kotlin.String?){}[0]
+    }
+}
+
+final class stapel.permissions/PermissionRequestResult { // stapel.permissions/PermissionRequestResult|null[0]
+    constructor <init>(stapel.permissions/PermissionStatus, kotlin/Boolean) // stapel.permissions/PermissionRequestResult.<init>|<init>(stapel.permissions.PermissionStatus;kotlin.Boolean){}[0]
+
+    final val prompted // stapel.permissions/PermissionRequestResult.prompted|{}prompted[0]
+        final fun <get-prompted>(): kotlin/Boolean // stapel.permissions/PermissionRequestResult.prompted.<get-prompted>|<get-prompted>(){}[0]
+    final val status // stapel.permissions/PermissionRequestResult.status|{}status[0]
+        final fun <get-status>(): stapel.permissions/PermissionStatus // stapel.permissions/PermissionRequestResult.status.<get-status>|<get-status>(){}[0]
+
+    final fun component1(): stapel.permissions/PermissionStatus // stapel.permissions/PermissionRequestResult.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // stapel.permissions/PermissionRequestResult.component2|component2(){}[0]
+    final fun copy(stapel.permissions/PermissionStatus = ..., kotlin/Boolean = ...): stapel.permissions/PermissionRequestResult // stapel.permissions/PermissionRequestResult.copy|copy(stapel.permissions.PermissionStatus;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionRequestResult.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.permissions/PermissionRequestResult.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.permissions/PermissionRequestResult.toString|toString(){}[0]
+}
+
+final class stapel.permissions/PermissionScenario { // stapel.permissions/PermissionScenario|null[0]
+    constructor <init>(kotlin/String, stapel.permissions/PermissionKind, stapel.permissions/ScenarioPurpose, stapel.permissions/PromptTexts = ..., kotlin/String = ..., stapel.permissions/PromptCooldowns = ..., kotlin/Int? = ..., kotlin/Boolean = ...) // stapel.permissions/PermissionScenario.<init>|<init>(kotlin.String;stapel.permissions.PermissionKind;stapel.permissions.ScenarioPurpose;stapel.permissions.PromptTexts;kotlin.String;stapel.permissions.PromptCooldowns;kotlin.Int?;kotlin.Boolean){}[0]
+
+    final val cooldowns // stapel.permissions/PermissionScenario.cooldowns|{}cooldowns[0]
+        final fun <get-cooldowns>(): stapel.permissions/PromptCooldowns // stapel.permissions/PermissionScenario.cooldowns.<get-cooldowns>|<get-cooldowns>(){}[0]
+    final val explain // stapel.permissions/PermissionScenario.explain|{}explain[0]
+        final fun <get-explain>(): kotlin/Boolean // stapel.permissions/PermissionScenario.explain.<get-explain>|<get-explain>(){}[0]
+    final val icon // stapel.permissions/PermissionScenario.icon|{}icon[0]
+        final fun <get-icon>(): kotlin/String // stapel.permissions/PermissionScenario.icon.<get-icon>|<get-icon>(){}[0]
+    final val id // stapel.permissions/PermissionScenario.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.permissions/PermissionScenario.id.<get-id>|<get-id>(){}[0]
+    final val kind // stapel.permissions/PermissionScenario.kind|{}kind[0]
+        final fun <get-kind>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionScenario.kind.<get-kind>|<get-kind>(){}[0]
+    final val maxAsks // stapel.permissions/PermissionScenario.maxAsks|{}maxAsks[0]
+        final fun <get-maxAsks>(): kotlin/Int? // stapel.permissions/PermissionScenario.maxAsks.<get-maxAsks>|<get-maxAsks>(){}[0]
+    final val purpose // stapel.permissions/PermissionScenario.purpose|{}purpose[0]
+        final fun <get-purpose>(): stapel.permissions/ScenarioPurpose // stapel.permissions/PermissionScenario.purpose.<get-purpose>|<get-purpose>(){}[0]
+    final val texts // stapel.permissions/PermissionScenario.texts|{}texts[0]
+        final fun <get-texts>(): stapel.permissions/PromptTexts // stapel.permissions/PermissionScenario.texts.<get-texts>|<get-texts>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.permissions/PermissionScenario.toString|toString(){}[0]
+}
+
+final class stapel.permissions/Permissions { // stapel.permissions/Permissions|null[0]
+    constructor <init>(stapel.permissions/PermissionPlatform, stapel.permissions/PermissionPromptStore, kotlin.time/Clock) // stapel.permissions/Permissions.<init>|<init>(stapel.permissions.PermissionPlatform;stapel.permissions.PermissionPromptStore;kotlin.time.Clock){}[0]
+    constructor <init>(stapel.permissions/SystemPermissions, kotlin.time/Clock) // stapel.permissions/Permissions.<init>|<init>(stapel.permissions.SystemPermissions;kotlin.time.Clock){}[0]
+
+    final val prompt // stapel.permissions/Permissions.prompt|{}prompt[0]
+        final fun <get-prompt>(): kotlinx.coroutines.flow/StateFlow<stapel.permissions/PermissionPrompt?> // stapel.permissions/Permissions.prompt.<get-prompt>|<get-prompt>(){}[0]
+    final val system // stapel.permissions/Permissions.system|{}system[0]
+        final fun <get-system>(): stapel.permissions/SystemPermissions // stapel.permissions/Permissions.system.<get-system>|<get-system>(){}[0]
+
+    final fun attachHost(): kotlin/AutoCloseable // stapel.permissions/Permissions.attachHost|attachHost(){}[0]
+    final fun hold(): kotlin/AutoCloseable // stapel.permissions/Permissions.hold|hold(){}[0]
+    final suspend fun nudge(stapel.permissions/PermissionScenario): stapel.permissions/PermissionOutcome // stapel.permissions/Permissions.nudge|nudge(stapel.permissions.PermissionScenario){}[0]
+    final suspend fun request(stapel.permissions/PermissionScenario): stapel.permissions/PermissionOutcome // stapel.permissions/Permissions.request|request(stapel.permissions.PermissionScenario){}[0]
+    final suspend fun status(stapel.permissions/PermissionKind): stapel.permissions/PermissionStatus // stapel.permissions/Permissions.status|status(stapel.permissions.PermissionKind){}[0]
+}
+
+final class stapel.permissions/PromptCooldowns { // stapel.permissions/PromptCooldowns|null[0]
+    constructor <init>(kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ...) // stapel.permissions/PromptCooldowns.<init>|<init>(kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration){}[0]
+
+    final val ask // stapel.permissions/PromptCooldowns.ask|{}ask[0]
+        final fun <get-ask>(): kotlin.time/Duration // stapel.permissions/PromptCooldowns.ask.<get-ask>|<get-ask>(){}[0]
+    final val deniedDestructive // stapel.permissions/PromptCooldowns.deniedDestructive|{}deniedDestructive[0]
+        final fun <get-deniedDestructive>(): kotlin.time/Duration // stapel.permissions/PromptCooldowns.deniedDestructive.<get-deniedDestructive>|<get-deniedDestructive>(){}[0]
+    final val deniedSoft // stapel.permissions/PromptCooldowns.deniedSoft|{}deniedSoft[0]
+        final fun <get-deniedSoft>(): kotlin.time/Duration // stapel.permissions/PromptCooldowns.deniedSoft.<get-deniedSoft>|<get-deniedSoft>(){}[0]
+
+    final fun component1(): kotlin.time/Duration // stapel.permissions/PromptCooldowns.component1|component1(){}[0]
+    final fun component2(): kotlin.time/Duration // stapel.permissions/PromptCooldowns.component2|component2(){}[0]
+    final fun component3(): kotlin.time/Duration // stapel.permissions/PromptCooldowns.component3|component3(){}[0]
+    final fun copy(kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ...): stapel.permissions/PromptCooldowns // stapel.permissions/PromptCooldowns.copy|copy(kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PromptCooldowns.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.permissions/PromptCooldowns.hashCode|hashCode(){}[0]
+    final fun of(stapel.permissions/PromptStep): kotlin.time/Duration // stapel.permissions/PromptCooldowns.of|of(stapel.permissions.PromptStep){}[0]
+    final fun toString(): kotlin/String // stapel.permissions/PromptCooldowns.toString|toString(){}[0]
+
+    final object Companion { // stapel.permissions/PromptCooldowns.Companion|null[0]
+        final val DEFAULT_COOLDOWN // stapel.permissions/PromptCooldowns.Companion.DEFAULT_COOLDOWN|{}DEFAULT_COOLDOWN[0]
+            final fun <get-DEFAULT_COOLDOWN>(): kotlin.time/Duration // stapel.permissions/PromptCooldowns.Companion.DEFAULT_COOLDOWN.<get-DEFAULT_COOLDOWN>|<get-DEFAULT_COOLDOWN>(){}[0]
+    }
+}
+
+final class stapel.permissions/PromptTexts { // stapel.permissions/PromptTexts|null[0]
+    constructor <init>(stapel.permissions/StepTexts, stapel.permissions/StepTexts, stapel.permissions/StepTexts) // stapel.permissions/PromptTexts.<init>|<init>(stapel.permissions.StepTexts;stapel.permissions.StepTexts;stapel.permissions.StepTexts){}[0]
+
+    final val ask // stapel.permissions/PromptTexts.ask|{}ask[0]
+        final fun <get-ask>(): stapel.permissions/StepTexts // stapel.permissions/PromptTexts.ask.<get-ask>|<get-ask>(){}[0]
+    final val deniedDestructive // stapel.permissions/PromptTexts.deniedDestructive|{}deniedDestructive[0]
+        final fun <get-deniedDestructive>(): stapel.permissions/StepTexts // stapel.permissions/PromptTexts.deniedDestructive.<get-deniedDestructive>|<get-deniedDestructive>(){}[0]
+    final val deniedSoft // stapel.permissions/PromptTexts.deniedSoft|{}deniedSoft[0]
+        final fun <get-deniedSoft>(): stapel.permissions/StepTexts // stapel.permissions/PromptTexts.deniedSoft.<get-deniedSoft>|<get-deniedSoft>(){}[0]
+
+    final fun component1(): stapel.permissions/StepTexts // stapel.permissions/PromptTexts.component1|component1(){}[0]
+    final fun component2(): stapel.permissions/StepTexts // stapel.permissions/PromptTexts.component2|component2(){}[0]
+    final fun component3(): stapel.permissions/StepTexts // stapel.permissions/PromptTexts.component3|component3(){}[0]
+    final fun copy(stapel.permissions/StepTexts = ..., stapel.permissions/StepTexts = ..., stapel.permissions/StepTexts = ...): stapel.permissions/PromptTexts // stapel.permissions/PromptTexts.copy|copy(stapel.permissions.StepTexts;stapel.permissions.StepTexts;stapel.permissions.StepTexts){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PromptTexts.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.permissions/PromptTexts.hashCode|hashCode(){}[0]
+    final fun of(stapel.permissions/PromptStep): stapel.permissions/StepTexts // stapel.permissions/PromptTexts.of|of(stapel.permissions.PromptStep){}[0]
+    final fun toString(): kotlin/String // stapel.permissions/PromptTexts.toString|toString(){}[0]
+
+    final object Companion { // stapel.permissions/PromptTexts.Companion|null[0]
+        final const val PREFIX // stapel.permissions/PromptTexts.Companion.PREFIX|{}PREFIX[0]
+            final fun <get-PREFIX>(): kotlin/String // stapel.permissions/PromptTexts.Companion.PREFIX.<get-PREFIX>|<get-PREFIX>(){}[0]
+
+        final fun forKind(stapel.permissions/PermissionKind): stapel.permissions/PromptTexts // stapel.permissions/PromptTexts.Companion.forKind|forKind(stapel.permissions.PermissionKind){}[0]
+        final fun keys(kotlin/String): stapel.permissions/PromptTexts // stapel.permissions/PromptTexts.Companion.keys|keys(kotlin.String){}[0]
+    }
+}
+
+final class stapel.permissions/ScenarioRecord { // stapel.permissions/ScenarioRecord|null[0]
+    constructor <init>(kotlin.collections/Map<stapel.permissions/PromptStep, kotlin.time/Instant> = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ...) // stapel.permissions/ScenarioRecord.<init>|<init>(kotlin.collections.Map<stapel.permissions.PromptStep,kotlin.time.Instant>;kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+
+    final val asks // stapel.permissions/ScenarioRecord.asks|{}asks[0]
+        final fun <get-asks>(): kotlin/Int // stapel.permissions/ScenarioRecord.asks.<get-asks>|<get-asks>(){}[0]
+    final val deniedShown // stapel.permissions/ScenarioRecord.deniedShown|{}deniedShown[0]
+        final fun <get-deniedShown>(): kotlin/Int // stapel.permissions/ScenarioRecord.deniedShown.<get-deniedShown>|<get-deniedShown>(){}[0]
+    final val lastDeniedShown // stapel.permissions/ScenarioRecord.lastDeniedShown|{}lastDeniedShown[0]
+        final fun <get-lastDeniedShown>(): kotlin.time/Instant? // stapel.permissions/ScenarioRecord.lastDeniedShown.<get-lastDeniedShown>|<get-lastDeniedShown>(){}[0]
+    final val lastShown // stapel.permissions/ScenarioRecord.lastShown|{}lastShown[0]
+        final fun <get-lastShown>(): kotlin.collections/Map<stapel.permissions/PromptStep, kotlin.time/Instant> // stapel.permissions/ScenarioRecord.lastShown.<get-lastShown>|<get-lastShown>(){}[0]
+    final val never // stapel.permissions/ScenarioRecord.never|{}never[0]
+        final fun <get-never>(): kotlin/Boolean // stapel.permissions/ScenarioRecord.never.<get-never>|<get-never>(){}[0]
+
+    final fun component1(): kotlin.collections/Map<stapel.permissions/PromptStep, kotlin.time/Instant> // stapel.permissions/ScenarioRecord.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // stapel.permissions/ScenarioRecord.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // stapel.permissions/ScenarioRecord.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // stapel.permissions/ScenarioRecord.component4|component4(){}[0]
+    final fun copy(kotlin.collections/Map<stapel.permissions/PromptStep, kotlin.time/Instant> = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ...): stapel.permissions/ScenarioRecord // stapel.permissions/ScenarioRecord.copy|copy(kotlin.collections.Map<stapel.permissions.PromptStep,kotlin.time.Instant>;kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/ScenarioRecord.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.permissions/ScenarioRecord.hashCode|hashCode(){}[0]
+    final fun shown(stapel.permissions/PromptStep, kotlin.time/Instant): stapel.permissions/ScenarioRecord // stapel.permissions/ScenarioRecord.shown|shown(stapel.permissions.PromptStep;kotlin.time.Instant){}[0]
+    final fun toString(): kotlin/String // stapel.permissions/ScenarioRecord.toString|toString(){}[0]
+}
+
+final class stapel.permissions/StepTexts { // stapel.permissions/StepTexts|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String) // stapel.permissions/StepTexts.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final val primary // stapel.permissions/StepTexts.primary|{}primary[0]
+        final fun <get-primary>(): kotlin/String // stapel.permissions/StepTexts.primary.<get-primary>|<get-primary>(){}[0]
+    final val rationale // stapel.permissions/StepTexts.rationale|{}rationale[0]
+        final fun <get-rationale>(): kotlin/String // stapel.permissions/StepTexts.rationale.<get-rationale>|<get-rationale>(){}[0]
+    final val secondary // stapel.permissions/StepTexts.secondary|{}secondary[0]
+        final fun <get-secondary>(): kotlin/String // stapel.permissions/StepTexts.secondary.<get-secondary>|<get-secondary>(){}[0]
+    final val title // stapel.permissions/StepTexts.title|{}title[0]
+        final fun <get-title>(): kotlin/String // stapel.permissions/StepTexts.title.<get-title>|<get-title>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.permissions/StepTexts.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.permissions/StepTexts.component2|component2(){}[0]
+    final fun component3(): kotlin/String // stapel.permissions/StepTexts.component3|component3(){}[0]
+    final fun component4(): kotlin/String // stapel.permissions/StepTexts.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): stapel.permissions/StepTexts // stapel.permissions/StepTexts.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/StepTexts.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.permissions/StepTexts.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.permissions/StepTexts.toString|toString(){}[0]
+}
+
+final class stapel.permissions/SystemPermissions { // stapel.permissions/SystemPermissions|null[0]
+    constructor <init>(stapel.permissions/PermissionPlatform, stapel.permissions/PermissionPromptStore) // stapel.permissions/SystemPermissions.<init>|<init>(stapel.permissions.PermissionPlatform;stapel.permissions.PermissionPromptStore){}[0]
+
+    final val platform // stapel.permissions/SystemPermissions.platform|{}platform[0]
+        final fun <get-platform>(): stapel.permissions/PermissionPlatform // stapel.permissions/SystemPermissions.platform.<get-platform>|<get-platform>(){}[0]
+
+    final suspend fun openSettings(stapel.permissions/PermissionKind): kotlin/Boolean // stapel.permissions/SystemPermissions.openSettings|openSettings(stapel.permissions.PermissionKind){}[0]
+    final suspend fun request(stapel.permissions/PermissionKind): stapel.permissions/PermissionStatus // stapel.permissions/SystemPermissions.request|request(stapel.permissions.PermissionKind){}[0]
+    final suspend fun status(stapel.permissions/PermissionKind): stapel.permissions/PermissionStatus // stapel.permissions/SystemPermissions.status|status(stapel.permissions.PermissionKind){}[0]
+}
+
+final val stapel.permissions/allowsUse // stapel.permissions/allowsUse|@stapel.permissions.PermissionStatus{}allowsUse[0]
+    final fun (stapel.permissions/PermissionStatus).<get-allowsUse>(): kotlin/Boolean // stapel.permissions/allowsUse.<get-allowsUse>|<get-allowsUse>@stapel.permissions.PermissionStatus(){}[0]
+final val stapel.permissions/granted // stapel.permissions/granted|@stapel.permissions.PermissionOutcome{}granted[0]
+    final fun (stapel.permissions/PermissionOutcome).<get-granted>(): kotlin/Boolean // stapel.permissions/granted.<get-granted>|<get-granted>@stapel.permissions.PermissionOutcome(){}[0]
+
+final fun stapel.permissions/decide(stapel.permissions/PermissionScenario, stapel.permissions/PermissionStatus, stapel.permissions/ScenarioRecord, kotlin.time/Instant, kotlin/Boolean = ...): stapel.permissions/PermissionDecision // stapel.permissions/decide|decide(stapel.permissions.PermissionScenario;stapel.permissions.PermissionStatus;stapel.permissions.ScenarioRecord;kotlin.time.Instant;kotlin.Boolean){}[0]
+final fun stapel.permissions/reconcile(stapel.permissions/ScenarioRecord, stapel.permissions/PermissionStatus): stapel.permissions/ScenarioRecord // stapel.permissions/reconcile|reconcile(stapel.permissions.ScenarioRecord;stapel.permissions.PermissionStatus){}[0]

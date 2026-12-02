@@ -1,13 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Recording needs RECORD_AUDIO; the prompt itself is stapel-permissions-platform's activity. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-
-    <application>
-        <activity
-            android:name="stapel.audio.platform.StapelMicPermissionActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-    </application>
 </manifest>

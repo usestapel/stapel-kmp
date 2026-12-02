@@ -1,0 +1,79 @@
+package stapel.push
+
+import kotlinx.coroutines.flow.Flow
+import stapel.permissions.GrantLimit
+import stapel.permissions.PermissionKind
+import stapel.permissions.PermissionScenario
+import stapel.permissions.PermissionStatus
+import stapel.permissions.Permissions
+import stapel.permissions.SystemPermissions
+import stapel.permissions.UnsupportedReason
+import stapel.permissions.granted
+import stapel.result.StapelResult
+
+/**
+ * This provider with its notification permission answered by the permissions layer ([system], kinds
+ * [PermissionKind.Notifications] and [PermissionKind.NotificationsProvisional]): one prompt mechanism
+ * for the whole app instead of the provider's own. Everything else is the provider's. A provider that
+ * is not [ProviderAvailability.Ready] keeps answering as it does. `pushModule()` applies it when a
+ * [SystemPermissions] is bound.
+ */
+public fun PushProvider.withPermissions(system: SystemPermissions): PushProvider =
+    this as? PermissionsPushProvider ?: PermissionsPushProvider(this, system)
+
+/**
+ * A [PushRationale] that is the layer's prompt for [scenario] (a [PermissionKind.Notifications]
+ * scenario): `enable()` shows it (our prompt, then the system's, then the refusal step when due) and
+ * continues only when notifications were granted.
+ */
+public fun permissionsPushRationale(permissions: Permissions, scenario: PermissionScenario): PushRationale {
+    require(scenario.kind == PermissionKind.Notifications) { "scenario '${scenario.id}' asks for ${scenario.kind}, not notifications" }
+    return PushRationale { permissions.request(scenario).granted }
+}
+
+/** The layer's status as push's permission word. */
+internal fun PermissionStatus.toPush(provisional: PermissionStatus? = null): PushPermission = when (this) {
+    is PermissionStatus.Granted -> if (GrantLimit.Provisional in limits) PushPermission.Provisional else PushPermission.Granted
+    PermissionStatus.CanAsk -> {
+        val quiet = provisional as? PermissionStatus.Granted
+        if (quiet != null && GrantLimit.Provisional in quiet.limits) PushPermission.Provisional else PushPermission.NotDetermined
+    }
+    PermissionStatus.Denied, PermissionStatus.Restricted, is PermissionStatus.Misconfigured -> PushPermission.Denied
+    is PermissionStatus.Unsupported -> if (reason == UnsupportedReason.NotNeeded) PushPermission.Granted else PushPermission.Unsupported
+}
+
+private class PermissionsPushProvider(
+    private val delegate: PushProvider,
+    private val system: SystemPermissions,
+) : PushProvider {
+    private val ready get() = delegate.availability == ProviderAvailability.Ready
+
+    override val id: String get() = delegate.id
+    override val availability: ProviderAvailability get() = delegate.availability
+    override val platform: DevicePlatform? get() = delegate.platform
+    override val transactional: Boolean get() = delegate.transactional
+    override val tokens: Flow<PushToken> get() = delegate.tokens
+    override val events: Flow<PushEvent> get() = delegate.events
+
+    override suspend fun permission(): PushPermission {
+        if (!ready) return delegate.permission()
+        val status = system.status(PermissionKind.Notifications)
+        // iOS provisional authorization reads "can ask" for full notifications: ask the quiet kind too.
+        val quiet = if (status == PermissionStatus.CanAsk) system.status(PermissionKind.NotificationsProvisional) else null
+        return status.toPush(quiet)
+    }
+
+    override suspend fun requestPermission(provisional: Boolean): PushPermission {
+        if (!ready) return delegate.requestPermission(provisional)
+        system.request(if (provisional) PermissionKind.NotificationsProvisional else PermissionKind.Notifications)
+        return permission()
+    }
+
+    override suspend fun token(): StapelResult<PushToken, PushError> = delegate.token()
+
+    override suspend fun deleteToken(): StapelResult<Unit, PushError> = delegate.deleteToken()
+
+    override fun setForegroundPresentation(presentation: ForegroundPresentation) = delegate.setForegroundPresentation(presentation)
+
+    override fun ensureChannels(channels: List<PushChannelSpec>) = delegate.ensureChannels(channels)
+}

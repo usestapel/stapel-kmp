@@ -1,5 +1,6 @@
 // stapel-push-firebase: the Firebase Cloud Messaging provider of stapel-push. Android uses FCM directly
-// (firebase-messaging, a messaging service and a permission activity in this artifact's manifest); iOS
+// (firebase-messaging and a messaging service in this artifact's manifest; the notification prompt is
+// stapel-permissions-platform's); iOS
 // declares FirebasePushBridge, implemented in Swift by the app (ios-bridges/firebase/, emitted by the
 // scaffold) — no cinterop, no SwiftPM import, no CocoaPods here (ruling K3); desktop reports unsupported.
 plugins {
@@ -19,6 +20,9 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.firebase.messaging)
+            // The notification prompt is the permissions layer's activity (one mechanism for every permission).
+            api(projects.stapelPermissions)
+            implementation(projects.stapelPermissionsPlatform)
         }
         commonTest.dependencies {
             implementation(projects.stapelPushTesting)

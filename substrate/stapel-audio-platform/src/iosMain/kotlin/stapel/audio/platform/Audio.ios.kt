@@ -8,7 +8,6 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.AVFAudio.AVAudioPlayer
 import platform.AVFAudio.AVAudioPlayerDelegateProtocol
 import platform.AVFAudio.AVAudioRecorder
@@ -20,8 +19,6 @@ import platform.AVFAudio.AVAudioSessionInterruptionNotification
 import platform.AVFAudio.AVAudioSessionInterruptionTypeBegan
 import platform.AVFAudio.AVAudioSessionInterruptionTypeKey
 import platform.AVFAudio.AVAudioSessionModeDefault
-import platform.AVFAudio.AVAudioSessionRecordPermissionDenied
-import platform.AVFAudio.AVAudioSessionRecordPermissionGranted
 import platform.AVFAudio.AVAudioSessionRouteChangeNotification
 import platform.AVFAudio.AVAudioSessionRouteChangeReasonKey
 import platform.AVFAudio.AVAudioSessionRouteChangeReasonOldDeviceUnavailable
@@ -46,18 +43,15 @@ import platform.darwin.NSObject
 import stapel.audio.AudioFailure
 import stapel.audio.AudioFileFormat
 import stapel.audio.Interruption
-import stapel.audio.MicPermission
 import stapel.audio.engine.AudioFocus
 import stapel.audio.engine.AudioFocusLease
 import stapel.audio.engine.AudioPurpose
-import stapel.audio.engine.MicrophoneAccess
 import stapel.audio.engine.PlayerEngine
 import stapel.audio.engine.PlayerEngineEvents
 import stapel.audio.engine.PlayerEngineFactory
 import stapel.audio.engine.PlayerEngineOpen
 import stapel.audio.engine.RecorderEngine
 import stapel.runtime.PlatformContext
-import kotlin.coroutines.resume
 import kotlin.math.pow
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -76,8 +70,6 @@ private fun userDirectory(directory: ULong): String {
 internal actual fun platformAudioFocus(platform: PlatformContext): AudioFocus = IosAudioFocus()
 
 internal actual fun platformRecorderEngine(platform: PlatformContext): RecorderEngine = AvRecorderEngine()
-
-internal actual fun platformMicrophoneAccess(platform: PlatformContext): MicrophoneAccess = IosMicrophoneAccess()
 
 internal actual fun platformPlayerEngines(platform: PlatformContext): PlayerEngineFactory = AvPlayerEngines()
 
@@ -126,33 +118,6 @@ private fun NSNotification?.unsignedValue(key: String?): ULong? = when (val valu
     is NSNumber -> value.unsignedLongLongValue
     is Number -> value.toLong().toULong()
     else -> null
-}
-
-/**
- * The microphone permission through `AVAudioSession` (`recordPermission`, `requestRecordPermission:`),
- * iOS 8 API that still works on every iOS since; deprecated from iOS 17 in favour of
- * `AVAudioApplication`, which is not used: Kotlin/Native links an Objective-C class strongly
- * (`_OBJC_CLASS_$_AVAudioApplication` is a non-weak import), so even a call behind an OS-version check
- * would stop the app from launching on iOS 15 and 16. iOS asks once: a refusal is
- * [MicPermission.DeniedPermanently]. The app's Info.plist must carry `NSMicrophoneUsageDescription`, or
- * iOS terminates the app on the first request.
- */
-internal class IosMicrophoneAccess : MicrophoneAccess {
-    @Suppress("DEPRECATION")
-    override suspend fun status(): MicPermission = when (AVAudioSession.sharedInstance().recordPermission) {
-        AVAudioSessionRecordPermissionGranted -> MicPermission.Granted
-        AVAudioSessionRecordPermissionDenied -> MicPermission.DeniedPermanently
-        else -> MicPermission.CanAsk
-    }
-
-    @Suppress("DEPRECATION")
-    override suspend fun request(): MicPermission {
-        if (status() != MicPermission.CanAsk) return status()
-        suspendCancellableCoroutine { continuation ->
-            AVAudioSession.sharedInstance().requestRecordPermission { _ -> if (continuation.isActive) continuation.resume(Unit) }
-        }
-        return status()
-    }
 }
 
 /**

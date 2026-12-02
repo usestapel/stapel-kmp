@@ -18,17 +18,14 @@ import com.google.firebase.messaging.RemoteMessage
 
 /**
  * The Android half of the Firebase push provider, over FCM. One per process ([FirebasePushRelay]
- * routes the messaging service and the permission activity to it).
+ * routes the messaging service to it).
  */
 internal class AndroidFirebasePushBridge(private val app: Application) : FirebasePushBridge {
-    private val prefs = app.getSharedPreferences("stapel.push.firebase", Context.MODE_PRIVATE)
     private val notifications = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private var listener: FirebasePushListener? = null
     private val pending = mutableListOf<(FirebasePushListener) -> Unit>()
     private var presentation = "system"
     private var started = 0
-    private var resumed: Activity? = null
-    private var permissionWaiters = mutableListOf<(String) -> Unit>()
 
     private val configured: Boolean by lazy {
         // Without google-services.json the gradle plugin generated no resources: no default app.
@@ -40,20 +37,16 @@ internal class AndroidFirebasePushBridge(private val app: Application) : Firebas
         app.registerActivityLifecycleCallbacks(
             object : Application.ActivityLifecycleCallbacks {
                 override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-                    if (savedInstanceState == null && activity !is StapelPushPermissionActivity) handleIntent(activity.intent)
+                    if (savedInstanceState == null) handleIntent(activity.intent)
                 }
 
                 override fun onActivityStarted(activity: Activity) {
                     started++
                 }
 
-                override fun onActivityResumed(activity: Activity) {
-                    resumed = activity
-                }
+                override fun onActivityResumed(activity: Activity) {}
 
-                override fun onActivityPaused(activity: Activity) {
-                    if (resumed === activity) resumed = null
-                }
+                override fun onActivityPaused(activity: Activity) {}
 
                 override fun onActivityStopped(activity: Activity) {
                     started--
@@ -72,36 +65,21 @@ internal class AndroidFirebasePushBridge(private val app: Application) : Firebas
         completion(currentPermission())
     }
 
+    /**
+     * The notification permission as the bridge words it. On Android the provider's permission is the
+     * permissions layer's (`androidFirebasePushProvider` applies `withPermissions`), so this is only the
+     * plain reading: allowed (granted and switched on) or not.
+     */
     private fun currentPermission(): String {
         val enabled = notifications.areNotificationsEnabled()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return if (enabled) "granted" else "denied"
-        val granted = app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        return when {
-            granted && enabled -> "granted"
-            granted -> "denied"
-            !prefs.getBoolean(KEY_ASKED, false) -> "notDetermined"
-            else -> "denied"
-        }
+        val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        return if (granted && enabled) "granted" else "denied"
     }
 
+    /** Never prompts: the prompt is the permissions layer's (one mechanism for every permission). */
     override fun requestPermission(provisional: Boolean, completion: (status: String) -> Unit) {
-        val current = currentPermission()
-        val host = resumed
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || current != "notDetermined" || host == null) {
-            completion(current)
-            return
-        }
-        permissionWaiters += completion
-        if (permissionWaiters.size == 1) host.startActivity(Intent(host, StapelPushPermissionActivity::class.java))
-    }
-
-    /** The permission activity answered. */
-    fun onPermissionResult() {
-        prefs.edit().putBoolean(KEY_ASKED, true).apply()
-        val status = currentPermission()
-        val waiting = permissionWaiters
-        permissionWaiters = mutableListOf()
-        waiting.forEach { it(status) }
+        completion(currentPermission())
     }
 
     // FCM registration tokens: what the notifications backend addresses (firebase_admin `token=`).
@@ -214,7 +192,6 @@ internal class AndroidFirebasePushBridge(private val app: Application) : Firebas
     }
 
     private companion object {
-        const val KEY_ASKED = "asked"
         const val MESSAGE_ID = "google.message_id"
         const val DEFAULT_CHANNEL = "default"
     }

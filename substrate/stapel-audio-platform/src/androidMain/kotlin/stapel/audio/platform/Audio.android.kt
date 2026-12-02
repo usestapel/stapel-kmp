@@ -17,7 +17,6 @@ import stapel.audio.Interruption
 import stapel.audio.engine.AudioFocus
 import stapel.audio.engine.AudioFocusLease
 import stapel.audio.engine.AudioPurpose
-import stapel.audio.engine.MicrophoneAccess
 import stapel.audio.engine.PlayerEngine
 import stapel.audio.engine.PlayerEngineEvents
 import stapel.audio.engine.PlayerEngineFactory
@@ -41,8 +40,6 @@ public actual fun audioDirectories(platform: PlatformContext): AudioDirectories 
 internal actual fun platformAudioFocus(platform: PlatformContext): AudioFocus = AndroidAudioFocus(platform.application)
 
 internal actual fun platformRecorderEngine(platform: PlatformContext): RecorderEngine = MediaRecorderEngine(platform.application)
-
-internal actual fun platformMicrophoneAccess(platform: PlatformContext): MicrophoneAccess = AndroidMicrophoneAccess.forApplication(platform.application)
 
 internal actual fun platformPlayerEngines(platform: PlatformContext): PlayerEngineFactory = MediaPlayerEngines()
 

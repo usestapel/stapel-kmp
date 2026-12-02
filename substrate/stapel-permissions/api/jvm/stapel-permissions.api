@@ -1,0 +1,506 @@
+public final class stapel/permissions/DecisionKt {
+	public static final fun decide (Lstapel/permissions/PermissionScenario;Lstapel/permissions/PermissionStatus;Lstapel/permissions/ScenarioRecord;Lkotlin/time/Instant;Z)Lstapel/permissions/PermissionDecision;
+	public static synthetic fun decide$default (Lstapel/permissions/PermissionScenario;Lstapel/permissions/PermissionStatus;Lstapel/permissions/ScenarioRecord;Lkotlin/time/Instant;ZILjava/lang/Object;)Lstapel/permissions/PermissionDecision;
+	public static final fun reconcile (Lstapel/permissions/ScenarioRecord;Lstapel/permissions/PermissionStatus;)Lstapel/permissions/ScenarioRecord;
+}
+
+public final class stapel/permissions/GrantLimit : java/lang/Enum {
+	public static final field Approximate Lstapel/permissions/GrantLimit;
+	public static final field LimitedSelection Lstapel/permissions/GrantLimit;
+	public static final field Provisional Lstapel/permissions/GrantLimit;
+	public static final field WriteOnly Lstapel/permissions/GrantLimit;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/permissions/GrantLimit;
+	public static fun values ()[Lstapel/permissions/GrantLimit;
+}
+
+public final class stapel/permissions/InMemoryPermissionPromptStore : stapel/permissions/PermissionPromptStore {
+	public fun <init> ()V
+	public fun <init> (Lstapel/permissions/PermissionPromptState;)V
+	public synthetic fun <init> (Lstapel/permissions/PermissionPromptState;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getState ()Lstapel/permissions/PermissionPromptState;
+	public fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun save (Lstapel/permissions/PermissionPromptState;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class stapel/permissions/PermissionDecision {
+}
+
+public final class stapel/permissions/PermissionDecision$AskSystem : stapel/permissions/PermissionDecision {
+	public static final field INSTANCE Lstapel/permissions/PermissionDecision$AskSystem;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionDecision$Proceed : stapel/permissions/PermissionDecision {
+	public static final field INSTANCE Lstapel/permissions/PermissionDecision$Proceed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionDecision$Show : stapel/permissions/PermissionDecision {
+	public fun <init> (Lstapel/permissions/PromptStep;)V
+	public final fun component1 ()Lstapel/permissions/PromptStep;
+	public final fun copy (Lstapel/permissions/PromptStep;)Lstapel/permissions/PermissionDecision$Show;
+	public static synthetic fun copy$default (Lstapel/permissions/PermissionDecision$Show;Lstapel/permissions/PromptStep;ILjava/lang/Object;)Lstapel/permissions/PermissionDecision$Show;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStep ()Lstapel/permissions/PromptStep;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionDecision$Suppressed : stapel/permissions/PermissionDecision {
+	public fun <init> (Lstapel/permissions/SuppressReason;)V
+	public final fun component1 ()Lstapel/permissions/SuppressReason;
+	public final fun copy (Lstapel/permissions/SuppressReason;)Lstapel/permissions/PermissionDecision$Suppressed;
+	public static synthetic fun copy$default (Lstapel/permissions/PermissionDecision$Suppressed;Lstapel/permissions/SuppressReason;ILjava/lang/Object;)Lstapel/permissions/PermissionDecision$Suppressed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lstapel/permissions/SuppressReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionKind {
+	public static final field Companion Lstapel/permissions/PermissionKind$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionKind$Companion {
+	public final fun getBluetooth ()Lstapel/permissions/PermissionKind;
+	public final fun getCalendar ()Lstapel/permissions/PermissionKind;
+	public final fun getCamera ()Lstapel/permissions/PermissionKind;
+	public final fun getContacts ()Lstapel/permissions/PermissionKind;
+	public final fun getLocationAlways ()Lstapel/permissions/PermissionKind;
+	public final fun getLocationWhenInUse ()Lstapel/permissions/PermissionKind;
+	public final fun getMicrophone ()Lstapel/permissions/PermissionKind;
+	public final fun getMotion ()Lstapel/permissions/PermissionKind;
+	public final fun getNotifications ()Lstapel/permissions/PermissionKind;
+	public final fun getNotificationsProvisional ()Lstapel/permissions/PermissionKind;
+	public final fun getPhotosAdd ()Lstapel/permissions/PermissionKind;
+	public final fun getPhotosPick ()Lstapel/permissions/PermissionKind;
+	public final fun getPhotosRead ()Lstapel/permissions/PermissionKind;
+	public final fun getPredefined ()Ljava/util/List;
+	public final fun getTracking ()Lstapel/permissions/PermissionKind;
+}
+
+public abstract interface class stapel/permissions/PermissionOutcome {
+}
+
+public final class stapel/permissions/PermissionOutcome$Denied : stapel/permissions/PermissionOutcome {
+	public fun <init> (Lstapel/permissions/PermissionStatus;)V
+	public final fun component1 ()Lstapel/permissions/PermissionStatus;
+	public final fun copy (Lstapel/permissions/PermissionStatus;)Lstapel/permissions/PermissionOutcome$Denied;
+	public static synthetic fun copy$default (Lstapel/permissions/PermissionOutcome$Denied;Lstapel/permissions/PermissionStatus;ILjava/lang/Object;)Lstapel/permissions/PermissionOutcome$Denied;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStatus ()Lstapel/permissions/PermissionStatus;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionOutcome$Dismissed : stapel/permissions/PermissionOutcome {
+	public fun <init> (Lstapel/permissions/PromptStep;Z)V
+	public synthetic fun <init> (Lstapel/permissions/PromptStep;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/permissions/PromptStep;
+	public final fun component2 ()Z
+	public final fun copy (Lstapel/permissions/PromptStep;Z)Lstapel/permissions/PermissionOutcome$Dismissed;
+	public static synthetic fun copy$default (Lstapel/permissions/PermissionOutcome$Dismissed;Lstapel/permissions/PromptStep;ZILjava/lang/Object;)Lstapel/permissions/PermissionOutcome$Dismissed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNever ()Z
+	public final fun getStep ()Lstapel/permissions/PromptStep;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionOutcome$Granted : stapel/permissions/PermissionOutcome {
+	public fun <init> (Lstapel/permissions/PermissionStatus;)V
+	public final fun component1 ()Lstapel/permissions/PermissionStatus;
+	public final fun copy (Lstapel/permissions/PermissionStatus;)Lstapel/permissions/PermissionOutcome$Granted;
+	public static synthetic fun copy$default (Lstapel/permissions/PermissionOutcome$Granted;Lstapel/permissions/PermissionStatus;ILjava/lang/Object;)Lstapel/permissions/PermissionOutcome$Granted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStatus ()Lstapel/permissions/PermissionStatus;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionOutcome$SettingsOpened : stapel/permissions/PermissionOutcome {
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Lstapel/permissions/PermissionOutcome$SettingsOpened;
+	public static synthetic fun copy$default (Lstapel/permissions/PermissionOutcome$SettingsOpened;ZILjava/lang/Object;)Lstapel/permissions/PermissionOutcome$SettingsOpened;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOpened ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionOutcome$Suppressed : stapel/permissions/PermissionOutcome {
+	public fun <init> (Lstapel/permissions/SuppressReason;)V
+	public final fun component1 ()Lstapel/permissions/SuppressReason;
+	public final fun copy (Lstapel/permissions/SuppressReason;)Lstapel/permissions/PermissionOutcome$Suppressed;
+	public static synthetic fun copy$default (Lstapel/permissions/PermissionOutcome$Suppressed;Lstapel/permissions/SuppressReason;ILjava/lang/Object;)Lstapel/permissions/PermissionOutcome$Suppressed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lstapel/permissions/SuppressReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/permissions/PermissionPlatform {
+	public static final field Companion Lstapel/permissions/PermissionPlatform$Companion;
+	public abstract fun openSettings (Lstapel/permissions/PermissionKind;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun request (Lstapel/permissions/PermissionKind;Lstapel/permissions/SystemAnswer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun status (Lstapel/permissions/PermissionKind;Lstapel/permissions/SystemAnswer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/permissions/PermissionPlatform$Companion {
+	public final fun getNone ()Lstapel/permissions/PermissionPlatform;
+}
+
+public final class stapel/permissions/PermissionPrompt {
+	public fun <init> (Lstapel/permissions/PermissionScenario;Lstapel/permissions/PromptStep;Lstapel/permissions/PermissionStatus;)V
+	public final fun answer (Lstapel/permissions/PromptChoice;)V
+	public final fun getScenario ()Lstapel/permissions/PermissionScenario;
+	public final fun getSecondaryIsDestructive ()Z
+	public final fun getStatus ()Lstapel/permissions/PermissionStatus;
+	public final fun getStep ()Lstapel/permissions/PromptStep;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionPromptState {
+	public static final field Companion Lstapel/permissions/PermissionPromptState$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Map;Ljava/util/Map;)Lstapel/permissions/PermissionPromptState;
+	public static synthetic fun copy$default (Lstapel/permissions/PermissionPromptState;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Lstapel/permissions/PermissionPromptState;
+	public final fun encode ()Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnswers ()Ljava/util/Map;
+	public final fun getScenarios ()Ljava/util/Map;
+	public fun hashCode ()I
+	public final fun of (Lstapel/permissions/PermissionScenario;)Lstapel/permissions/ScenarioRecord;
+	public fun toString ()Ljava/lang/String;
+	public final fun with (Lstapel/permissions/PermissionScenario;Lstapel/permissions/ScenarioRecord;)Lstapel/permissions/PermissionPromptState;
+	public final fun withAnswer (Lstapel/permissions/PermissionKind;Lstapel/permissions/SystemAnswer;)Lstapel/permissions/PermissionPromptState;
+}
+
+public final class stapel/permissions/PermissionPromptState$Companion {
+	public final fun decode (Ljava/lang/String;)Lstapel/permissions/PermissionPromptState;
+}
+
+public abstract interface class stapel/permissions/PermissionPromptStore {
+	public abstract fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun save (Lstapel/permissions/PermissionPromptState;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/permissions/PermissionRequestResult {
+	public fun <init> (Lstapel/permissions/PermissionStatus;Z)V
+	public final fun component1 ()Lstapel/permissions/PermissionStatus;
+	public final fun component2 ()Z
+	public final fun copy (Lstapel/permissions/PermissionStatus;Z)Lstapel/permissions/PermissionRequestResult;
+	public static synthetic fun copy$default (Lstapel/permissions/PermissionRequestResult;Lstapel/permissions/PermissionStatus;ZILjava/lang/Object;)Lstapel/permissions/PermissionRequestResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPrompted ()Z
+	public final fun getStatus ()Lstapel/permissions/PermissionStatus;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionScenario {
+	public fun <init> (Ljava/lang/String;Lstapel/permissions/PermissionKind;Lstapel/permissions/ScenarioPurpose;Lstapel/permissions/PromptTexts;Ljava/lang/String;Lstapel/permissions/PromptCooldowns;Ljava/lang/Integer;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/permissions/PermissionKind;Lstapel/permissions/ScenarioPurpose;Lstapel/permissions/PromptTexts;Ljava/lang/String;Lstapel/permissions/PromptCooldowns;Ljava/lang/Integer;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCooldowns ()Lstapel/permissions/PromptCooldowns;
+	public final fun getExplain ()Z
+	public final fun getIcon ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Lstapel/permissions/PermissionKind;
+	public final fun getMaxAsks ()Ljava/lang/Integer;
+	public final fun getPurpose ()Lstapel/permissions/ScenarioPurpose;
+	public final fun getTexts ()Lstapel/permissions/PromptTexts;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/permissions/PermissionStatus {
+}
+
+public final class stapel/permissions/PermissionStatus$CanAsk : stapel/permissions/PermissionStatus {
+	public static final field INSTANCE Lstapel/permissions/PermissionStatus$CanAsk;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionStatus$Denied : stapel/permissions/PermissionStatus {
+	public static final field INSTANCE Lstapel/permissions/PermissionStatus$Denied;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionStatus$Granted : stapel/permissions/PermissionStatus {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Set;
+	public final fun copy (Ljava/util/Set;)Lstapel/permissions/PermissionStatus$Granted;
+	public static synthetic fun copy$default (Lstapel/permissions/PermissionStatus$Granted;Ljava/util/Set;ILjava/lang/Object;)Lstapel/permissions/PermissionStatus$Granted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLimits ()Ljava/util/Set;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionStatus$Misconfigured : stapel/permissions/PermissionStatus {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lstapel/permissions/PermissionStatus$Misconfigured;
+	public static synthetic fun copy$default (Lstapel/permissions/PermissionStatus$Misconfigured;Ljava/util/List;ILjava/lang/Object;)Lstapel/permissions/PermissionStatus$Misconfigured;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMissing ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionStatus$Restricted : stapel/permissions/PermissionStatus {
+	public static final field INSTANCE Lstapel/permissions/PermissionStatus$Restricted;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionStatus$Unsupported : stapel/permissions/PermissionStatus {
+	public fun <init> (Lstapel/permissions/UnsupportedReason;)V
+	public final fun component1 ()Lstapel/permissions/UnsupportedReason;
+	public final fun copy (Lstapel/permissions/UnsupportedReason;)Lstapel/permissions/PermissionStatus$Unsupported;
+	public static synthetic fun copy$default (Lstapel/permissions/PermissionStatus$Unsupported;Lstapel/permissions/UnsupportedReason;ILjava/lang/Object;)Lstapel/permissions/PermissionStatus$Unsupported;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lstapel/permissions/UnsupportedReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PermissionStatusKt {
+	public static final fun getAllowsUse (Lstapel/permissions/PermissionStatus;)Z
+}
+
+public final class stapel/permissions/Permissions {
+	public fun <init> (Lstapel/permissions/PermissionPlatform;Lstapel/permissions/PermissionPromptStore;Lkotlin/time/Clock;)V
+	public fun <init> (Lstapel/permissions/SystemPermissions;Lkotlin/time/Clock;)V
+	public final fun attachHost ()Ljava/lang/AutoCloseable;
+	public final fun getPrompt ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getSystem ()Lstapel/permissions/SystemPermissions;
+	public final fun hold ()Ljava/lang/AutoCloseable;
+	public final fun nudge (Lstapel/permissions/PermissionScenario;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun request (Lstapel/permissions/PermissionScenario;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun status (Lstapel/permissions/PermissionKind;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/permissions/PermissionsKt {
+	public static final fun getGranted (Lstapel/permissions/PermissionOutcome;)Z
+}
+
+public final class stapel/permissions/PromptChoice : java/lang/Enum {
+	public static final field Dismiss Lstapel/permissions/PromptChoice;
+	public static final field Primary Lstapel/permissions/PromptChoice;
+	public static final field Secondary Lstapel/permissions/PromptChoice;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/permissions/PromptChoice;
+	public static fun values ()[Lstapel/permissions/PromptChoice;
+}
+
+public final class stapel/permissions/PromptCooldowns {
+	public static final field Companion Lstapel/permissions/PromptCooldowns$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (JJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UwyO8pc ()J
+	public final fun component2-UwyO8pc ()J
+	public final fun component3-UwyO8pc ()J
+	public final fun copy-WzaCiaA (JJJ)Lstapel/permissions/PromptCooldowns;
+	public static synthetic fun copy-WzaCiaA$default (Lstapel/permissions/PromptCooldowns;JJJILjava/lang/Object;)Lstapel/permissions/PromptCooldowns;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAsk-UwyO8pc ()J
+	public final fun getDeniedDestructive-UwyO8pc ()J
+	public final fun getDeniedSoft-UwyO8pc ()J
+	public fun hashCode ()I
+	public final fun of-5sfh64U (Lstapel/permissions/PromptStep;)J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PromptCooldowns$Companion {
+	public final fun getDEFAULT_COOLDOWN-UwyO8pc ()J
+}
+
+public final class stapel/permissions/PromptStep : java/lang/Enum {
+	public static final field Ask Lstapel/permissions/PromptStep;
+	public static final field DeniedDestructive Lstapel/permissions/PromptStep;
+	public static final field DeniedSoft Lstapel/permissions/PromptStep;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/permissions/PromptStep;
+	public static fun values ()[Lstapel/permissions/PromptStep;
+}
+
+public final class stapel/permissions/PromptTexts {
+	public static final field Companion Lstapel/permissions/PromptTexts$Companion;
+	public static final field PREFIX Ljava/lang/String;
+	public fun <init> (Lstapel/permissions/StepTexts;Lstapel/permissions/StepTexts;Lstapel/permissions/StepTexts;)V
+	public final fun component1 ()Lstapel/permissions/StepTexts;
+	public final fun component2 ()Lstapel/permissions/StepTexts;
+	public final fun component3 ()Lstapel/permissions/StepTexts;
+	public final fun copy (Lstapel/permissions/StepTexts;Lstapel/permissions/StepTexts;Lstapel/permissions/StepTexts;)Lstapel/permissions/PromptTexts;
+	public static synthetic fun copy$default (Lstapel/permissions/PromptTexts;Lstapel/permissions/StepTexts;Lstapel/permissions/StepTexts;Lstapel/permissions/StepTexts;ILjava/lang/Object;)Lstapel/permissions/PromptTexts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAsk ()Lstapel/permissions/StepTexts;
+	public final fun getDeniedDestructive ()Lstapel/permissions/StepTexts;
+	public final fun getDeniedSoft ()Lstapel/permissions/StepTexts;
+	public fun hashCode ()I
+	public final fun of (Lstapel/permissions/PromptStep;)Lstapel/permissions/StepTexts;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/PromptTexts$Companion {
+	public final fun forKind (Lstapel/permissions/PermissionKind;)Lstapel/permissions/PromptTexts;
+	public final fun keys (Ljava/lang/String;)Lstapel/permissions/PromptTexts;
+}
+
+public final class stapel/permissions/ScenarioPurpose : java/lang/Enum {
+	public static final field Essential Lstapel/permissions/ScenarioPurpose;
+	public static final field Opportunistic Lstapel/permissions/ScenarioPurpose;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/permissions/ScenarioPurpose;
+	public static fun values ()[Lstapel/permissions/ScenarioPurpose;
+}
+
+public final class stapel/permissions/ScenarioRecord {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;IIZ)V
+	public synthetic fun <init> (Ljava/util/Map;IIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Z
+	public final fun copy (Ljava/util/Map;IIZ)Lstapel/permissions/ScenarioRecord;
+	public static synthetic fun copy$default (Lstapel/permissions/ScenarioRecord;Ljava/util/Map;IIZILjava/lang/Object;)Lstapel/permissions/ScenarioRecord;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAsks ()I
+	public final fun getDeniedShown ()I
+	public final fun getLastDeniedShown ()Lkotlin/time/Instant;
+	public final fun getLastShown ()Ljava/util/Map;
+	public final fun getNever ()Z
+	public fun hashCode ()I
+	public final fun shown (Lstapel/permissions/PromptStep;Lkotlin/time/Instant;)Lstapel/permissions/ScenarioRecord;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/StepTexts {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/permissions/StepTexts;
+	public static synthetic fun copy$default (Lstapel/permissions/StepTexts;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/permissions/StepTexts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPrimary ()Ljava/lang/String;
+	public final fun getRationale ()Ljava/lang/String;
+	public final fun getSecondary ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/permissions/SuppressReason {
+}
+
+public final class stapel/permissions/SuppressReason$Busy : stapel/permissions/SuppressReason {
+	public static final field INSTANCE Lstapel/permissions/SuppressReason$Busy;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/SuppressReason$Cooldown : stapel/permissions/SuppressReason {
+	public fun <init> (Lstapel/permissions/PromptStep;Lkotlin/time/Instant;)V
+	public final fun component1 ()Lstapel/permissions/PromptStep;
+	public final fun component2 ()Lkotlin/time/Instant;
+	public final fun copy (Lstapel/permissions/PromptStep;Lkotlin/time/Instant;)Lstapel/permissions/SuppressReason$Cooldown;
+	public static synthetic fun copy$default (Lstapel/permissions/SuppressReason$Cooldown;Lstapel/permissions/PromptStep;Lkotlin/time/Instant;ILjava/lang/Object;)Lstapel/permissions/SuppressReason$Cooldown;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStep ()Lstapel/permissions/PromptStep;
+	public final fun getUntil ()Lkotlin/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/SuppressReason$MaxAsks : stapel/permissions/SuppressReason {
+	public static final field INSTANCE Lstapel/permissions/SuppressReason$MaxAsks;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/SuppressReason$Misconfigured : stapel/permissions/SuppressReason {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lstapel/permissions/SuppressReason$Misconfigured;
+	public static synthetic fun copy$default (Lstapel/permissions/SuppressReason$Misconfigured;Ljava/util/List;ILjava/lang/Object;)Lstapel/permissions/SuppressReason$Misconfigured;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMissing ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/SuppressReason$Never : stapel/permissions/SuppressReason {
+	public static final field INSTANCE Lstapel/permissions/SuppressReason$Never;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/SuppressReason$NoHost : stapel/permissions/SuppressReason {
+	public static final field INSTANCE Lstapel/permissions/SuppressReason$NoHost;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/SuppressReason$Restricted : stapel/permissions/SuppressReason {
+	public static final field INSTANCE Lstapel/permissions/SuppressReason$Restricted;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/permissions/SystemAnswer : java/lang/Enum {
+	public static final field Final Lstapel/permissions/SystemAnswer;
+	public static final field MayAskAgain Lstapel/permissions/SystemAnswer;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/permissions/SystemAnswer;
+	public static fun values ()[Lstapel/permissions/SystemAnswer;
+}
+
+public final class stapel/permissions/SystemPermissions {
+	public fun <init> (Lstapel/permissions/PermissionPlatform;Lstapel/permissions/PermissionPromptStore;)V
+	public final fun getPlatform ()Lstapel/permissions/PermissionPlatform;
+	public final fun openSettings (Lstapel/permissions/PermissionKind;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun request (Lstapel/permissions/PermissionKind;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun status (Lstapel/permissions/PermissionKind;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/permissions/UnsupportedReason : java/lang/Enum {
+	public static final field NoSuchPermission Lstapel/permissions/UnsupportedReason;
+	public static final field NotNeeded Lstapel/permissions/UnsupportedReason;
+	public static final field Undetectable Lstapel/permissions/UnsupportedReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/permissions/UnsupportedReason;
+	public static fun values ()[Lstapel/permissions/UnsupportedReason;
+}
+

@@ -1,5 +1,5 @@
 // stapel-audio-platform: the platform media work behind stapel-audio's engine SPI — Android MediaRecorder
-// (AAC/.m4a) + MediaPlayer + audio focus + a permission activity; iOS AVAudioRecorder (AAC/.m4a) +
+// (AAC/.m4a) + MediaPlayer + audio focus; iOS AVAudioRecorder (AAC/.m4a) +
 // AVAudioPlayer + AVAudioSession categories and interruptions; desktop JVM javax.sound.sampled (WAV only).
 // URLs are downloaded through stapel-network's HttpTransport with the session's bearer for the app's own
 // hosts. Framework APIs only: no media library, no Compose.
@@ -16,6 +16,8 @@ kotlin {
         commonMain.dependencies {
             api(projects.stapelAudio)
             api(projects.stapelNetwork)
+            api(projects.stapelPermissions)
+            implementation(projects.stapelPermissionsPlatform)
             implementation(projects.stapelRuntime)
             implementation(projects.stapelDi)
             implementation(libs.kotlinx.coroutines.core)

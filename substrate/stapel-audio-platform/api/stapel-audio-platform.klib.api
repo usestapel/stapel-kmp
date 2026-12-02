@@ -39,8 +39,16 @@ final class stapel.audio.platform/HttpAudioFetcher : stapel.audio.engine/AudioFe
     }
 }
 
+final class stapel.audio.platform/PermissionsMicrophoneAccess : stapel.audio.engine/MicrophoneAccess { // stapel.audio.platform/PermissionsMicrophoneAccess|null[0]
+    constructor <init>(stapel.permissions/SystemPermissions) // stapel.audio.platform/PermissionsMicrophoneAccess.<init>|<init>(stapel.permissions.SystemPermissions){}[0]
+
+    final suspend fun request(): stapel.audio/MicPermission // stapel.audio.platform/PermissionsMicrophoneAccess.request|request(){}[0]
+    final suspend fun status(): stapel.audio/MicPermission // stapel.audio.platform/PermissionsMicrophoneAccess.status|status(){}[0]
+}
+
 final class stapel.audio.platform/PlatformAudio : kotlin/AutoCloseable { // stapel.audio.platform/PlatformAudio|null[0]
     constructor <init>(stapel.runtime/PlatformContext, stapel.runtime/AppLifecycle, kotlin.time/Clock, stapel.runtime/IdGenerator, stapel.runtime/StapelDispatchers, stapel.audio.engine/AudioFetcher = ..., stapel.audio/RecorderConfig = ..., stapel.audio.platform/AudioDirectories = ...) // stapel.audio.platform/PlatformAudio.<init>|<init>(stapel.runtime.PlatformContext;stapel.runtime.AppLifecycle;kotlin.time.Clock;stapel.runtime.IdGenerator;stapel.runtime.StapelDispatchers;stapel.audio.engine.AudioFetcher;stapel.audio.RecorderConfig;stapel.audio.platform.AudioDirectories){}[0]
+    constructor <init>(stapel.runtime/PlatformContext, stapel.runtime/AppLifecycle, kotlin.time/Clock, stapel.runtime/IdGenerator, stapel.runtime/StapelDispatchers, stapel.permissions/SystemPermissions, stapel.audio.engine/AudioFetcher = ..., stapel.audio/RecorderConfig = ..., stapel.audio.platform/AudioDirectories = ...) // stapel.audio.platform/PlatformAudio.<init>|<init>(stapel.runtime.PlatformContext;stapel.runtime.AppLifecycle;kotlin.time.Clock;stapel.runtime.IdGenerator;stapel.runtime.StapelDispatchers;stapel.permissions.SystemPermissions;stapel.audio.engine.AudioFetcher;stapel.audio.RecorderConfig;stapel.audio.platform.AudioDirectories){}[0]
 
     final val coordinator // stapel.audio.platform/PlatformAudio.coordinator|{}coordinator[0]
         final fun <get-coordinator>(): stapel.audio/AudioCoordinator // stapel.audio.platform/PlatformAudio.coordinator.<get-coordinator>|<get-coordinator>(){}[0]

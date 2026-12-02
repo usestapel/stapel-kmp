@@ -15,3 +15,6 @@ Coordinates: `io.github.usestapel:stapel-push-firebase` (provisional group).
 modules(pushModule(), firebasePushModule())  modules(pushModule(), firebasePushModule(bridge))
 // MainActivity.onNewIntent(intent): handleFirebasePushIntent(intent)   // a tap while the app runs
 ```
+
+On Android the notification permission is asked through `stapel-permissions-platform` (one prompt
+mechanism for every permission); bind `permissionsModule()` to share the app's permissions layer.

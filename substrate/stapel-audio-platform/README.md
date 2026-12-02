@@ -33,3 +33,8 @@ What the app adds:
   foreground); add `UIBackgroundModes: audio` only if the app wants playback to continue in the background.
 - **Desktop:** nothing; macOS asks for microphone access for the hosting app (the terminal, the IDE or
   the packaged app) and records silence until it is granted.
+
+The microphone permission is `stapel-permissions`' (one prompt mechanism for the app): with
+`permissionsModule()` bound, `audioModule()` shares it; a feature asks through the layer
+(`permissions.request(PermissionScenario("chat.voice", PermissionKind.Microphone, ScenarioPurpose.Essential))`)
+before `recorder.start()`.
