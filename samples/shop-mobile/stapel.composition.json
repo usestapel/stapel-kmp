@@ -3,14 +3,14 @@
   "shell": {"template": "AdaptiveTabs", "slots": {"topbar.end": ["auth.account_menu"]}, "overrides": {}, "dropped": []},
   "auth": {"model": "public", "gated": true},
   "theme": "ocean",
-  "modules": ["auth", "profiles", "orders"],
-  "installed": ["auth", "profiles"],
+  "modules": ["auth", "profiles", "cdn", "chat", "orders"],
+  "installed": ["auth", "profiles", "cdn", "chat"],
   "custom": ["orders"],
   "pending": [],
   "offline": false,
   "signIn": "auth.login",
   "routes": {
-    "auth.login": "/login", "auth.security": "/app/settings/security", "profiles.connections": "/app/connections",
+    "auth.login": "/login", "chat.conversations": "/app/chat", "auth.security": "/app/settings/security", "profiles.connections": "/app/connections",
     "profiles.contacts": "/app/settings/contacts", "profiles.language": "/app/settings/language",
     "profiles.notifications": "/app/settings/notifications", "profiles.public": "/u/:userId", "profiles.settings": "/app/settings",
     "shop.home": "/app/home", "shop.order": "/app/orders/:orderId"

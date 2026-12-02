@@ -73,10 +73,20 @@
   The voice button (`ChatTestTags.MIC`, 42.5 dp, outside the pill at the end) shows while the composer
   is empty (no text, no staged picture, no edit), the recorder is `available` and the presenter
   `canRecord`; it fades and expands / shrinks horizontally in 300 ms. One continuous touch gesture
-  (`ChatVoiceState`, hoisted like a scroll state; `ThreadScreen(voice = …)`): down asks the permission
-  without prompting — granted starts at once, can-ask shows the system prompt and does not start,
-  refused for good shows an explanation with "Open settings" when the app gave `onOpenSettings`, never
-  a dead button; held, the button grows 2× through a graphics layer (1.5× at the cancel; layout never
+  (`ChatVoiceState`, hoisted like a scroll state; `ThreadScreen(voice = …)`). **The permission, with the
+  app's permissions layer** (`ChatAudio.permissions`; `ChatBrick` takes the graph's `Permissions` with
+  `getOrNull`, the same optional-seam shape as the recorder): every press is
+  `permissions.request(ChatVoicePermission)` (`chat.voice`, microphone, essential — asked on every press,
+  never suppressed); already allowed starts at once under the finger; allowed through a prompt starts a
+  locked recording (the prompt took the finger away; nothing is sent unseen); a refusal is the layer's own
+  step (open the settings through the layer, or not now) and nothing starts; misconfigured or restricted is
+  the "unavailable" line. The chat draws no permission line of its own then; its copy overrides the layer's
+  under `stapel.permissions.chat.voice.<ask|denied_soft>.<title|rationale>` (`ChatPermissionKeys`, en + ru,
+  in `ChatUiBundle`). While the thread's snackbar shows a message the layer's prompts are held
+  (`Permissions.hold()`). **Without the layer** (the fallback, unchanged): down asks the recorder's
+  permission without prompting — granted starts at once, can-ask shows the system prompt and does not
+  start, refused for good shows an explanation with "Open settings" when the app gave `onOpenSettings`,
+  never a dead button; held, the button grows 2× through a graphics layer (1.5× at the cancel; layout never
   changes), accent with the arrow, follows the finger clamped to 96 dp toward the start and 80 dp up,
   springs back (medium stiffness) after; the pill is covered by the recording pill (error-role dot
   blinking 1 → 0.15 in 600 ms, still under reduced motion; `m:ss,cs` timer from the recording's elapsed
@@ -160,6 +170,11 @@
   travels with the confirmed picture over the real presenter; back with an unsaved edit keeps the editor,
   swipe back is off under the preview, platform back closes only the preview, and reply swipe and swipe back
   work again after.
+- **Tested (permission layer):** `VoicePermissionsTest` over a real `Permissions` with a fake platform —
+  already allowed records under the finger with no prompt and the recorder's API unused; the scenario's ask
+  step then a grant starts a locked recording; a refusal shows the layer's refusal step, settings open
+  through the layer, nothing starts and no chat line shows; the essential scenario shows its step on every
+  press; misconfigured says unavailable; `StapelPermissionsHost` draws the chat's own title and rationale.
 - **Tested:** the voice rules above (`VoiceTest` with fake recorder and players: no recorder or no
   `canRecord` → no button; press-release sends; a slide cancels and stays cancelled; a short slide still
   sends; right to left mirrors the cancel; lock then the button sends; lock then Cancel discards; too

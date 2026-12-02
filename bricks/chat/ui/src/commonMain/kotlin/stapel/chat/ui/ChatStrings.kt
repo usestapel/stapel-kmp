@@ -465,16 +465,41 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.voice.message" to "Голосовое сообщение",
 ) + MONTHS_RU.mapIndexed { i, m -> "chat.ui.month.${i + 1}" to m }
 
+/**
+ * The voice scenario's prompt copy ([ChatVoicePermission]) under the permissions layer's key scheme
+ * (`stapel.permissions.chat.voice.<step>.<part>`): titles and rationales of the ask and refusal steps;
+ * the buttons fall back to the layer's microphone copy.
+ */
+private val PERMISSION_EN: Map<String, String> = mapOf(
+    "stapel.permissions.chat.voice.ask.title" to "Record voice messages?",
+    "stapel.permissions.chat.voice.ask.rationale" to "To record a voice message, allow the microphone. It is used only while you hold the button or record hands-free.",
+    "stapel.permissions.chat.voice.denied_soft.title" to "The microphone is off",
+    "stapel.permissions.chat.voice.denied_soft.rationale" to "To record voice messages, allow the microphone for this app in the system settings.",
+)
+
+private val PERMISSION_RU: Map<String, String> = mapOf(
+    "stapel.permissions.chat.voice.ask.title" to "Записывать голосовые?",
+    "stapel.permissions.chat.voice.ask.rationale" to "Чтобы записать голосовое сообщение, разрешите доступ к микрофону. Он работает, только пока вы держите кнопку или записываете без рук.",
+    "stapel.permissions.chat.voice.denied_soft.title" to "Микрофон выключен",
+    "stapel.permissions.chat.voice.denied_soft.rationale" to "Чтобы записывать голосовые, разрешите доступ к микрофону для этого приложения в настройках системы.",
+)
+
+/** The voice scenario's prompt keys this library overrides (en and ru), under `stapel.permissions.chat.voice.*`. */
+public val ChatPermissionKeys: Set<String> get() = PERMISSION_EN.keys
+
 /** Keys this library shares with the web pair (their names are the web pair's). */
 public val ChatSharedKeys: Set<String> get() = SHARED_EN.keys
 
 /** Keys this library has that the web pair does not (all under `chat.ui.*`). */
 public val ChatUiMobileOnlyKeys: Set<String> get() = MOBILE_EN.keys
 
-/** This library's copy in English and Russian: the web pair's keys plus the mobile-only ones. */
+/**
+ * This library's copy in English and Russian: the web pair's keys, the mobile-only ones and the voice
+ * scenario's permission prompt ([ChatPermissionKeys]).
+ */
 public val ChatUiBundle: I18nBundle = I18nBundle(
     namespace = "chat",
-    locales = mapOf("en" to { SHARED_EN + MOBILE_EN }, "ru" to { SHARED_RU + MOBILE_RU }),
+    locales = mapOf("en" to { SHARED_EN + MOBILE_EN + PERMISSION_EN }, "ru" to { SHARED_RU + MOBILE_RU + PERMISSION_RU }),
 )
 
 /**

@@ -25,6 +25,8 @@ class NavGateTest {
         "profiles.notifications" to "/app/settings/notifications",
         "profiles.contacts" to "/app/settings/contacts",
         "profiles.connections" to "/app/connections",
+        // The chat brick: a top destination under the app root (stapel-tools' route plan: appChildren `chat`).
+        "chat.conversations" to "/app/chat",
     )
 
     @Test

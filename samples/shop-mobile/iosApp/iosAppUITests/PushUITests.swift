@@ -51,12 +51,13 @@ final class PushUITests: XCTestCase {
         node(app, "auth.sign_in.send_code").tap()
         _ = waitFor(app, "auth.code.mock_hint", "prototype posture: the mock-delivery hint")
         type(app, into: "auth.code.field", "0000")
-        _ = waitFor(app, "shop.home", "signed in, on home")
 
-        // Nothing was asked at launch; the person turns push on: the system prompt, answered "Allow".
+        // Nothing was asked at launch; after sign-in the permissions layer's sheet asks first (opportunistic),
+        // the person continues: the system prompt, answered "Allow".
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        XCTAssertFalse(springboard.alerts.firstMatch.exists, "no notification prompt before the person asked")
-        waitFor(app, "shop.home.push", "the push toggle").tap()
+        XCTAssertFalse(springboard.alerts.firstMatch.exists, "no system notification prompt before the person continued")
+        _ = waitFor(app, "stapel.permissions.prompt", "signed in: the layer's notification prompt after sign-in")
+        waitFor(app, "stapel.permissions.primary", "its \"Continue\"").tap()
         let alert = springboard.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: timeout), "the system notification prompt")
         alert.buttons.element(boundBy: alert.buttons.count - 1).tap() // "Allow", whatever the language

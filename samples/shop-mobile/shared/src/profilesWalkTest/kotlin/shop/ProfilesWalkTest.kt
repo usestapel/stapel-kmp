@@ -34,6 +34,8 @@ import stapel.profiles.testing.ProfilesTags
 import stapel.profiles.testing.chooseLanguage
 import stapel.profiles.testing.openSettingsSection
 import stapel.profiles.testing.renameInSettings
+import stapel.image.editor.ImageConfirmTags
+import stapel.image.editor.ImageEditorTags
 import stapel.profiles.ui.AvatarPicker
 import stapel.profiles.ui.SettingsRoute
 import stapel.result.state.Resource
@@ -110,6 +112,12 @@ class ProfilesWalkTest {
             try {
                 waitUntil(timeoutMillis = 20_000) { seenBefore.value >= 0 }
                 onNode(hasTestTag(ProfilesTags.AVATAR_CHANGE)).performScrollTo().performClick()
+                // With the app's image renderer bound (stapel-image-codec, mounted for the chat) the picked
+                // picture opens the crop first: the editor's Done, then "Set as avatar".
+                waitUntil(timeoutMillis = 20_000) { onAllNodes(hasTestTag(ImageEditorTags.DONE)).fetchSemanticsNodes().isNotEmpty() }
+                onNode(hasTestTag(ImageEditorTags.DONE)).performClick()
+                waitUntil(timeoutMillis = 20_000) { onAllNodes(hasTestTag(ImageConfirmTags.PRIMARY)).fetchSemanticsNodes().isNotEmpty() }
+                onNode(hasTestTag(ImageConfirmTags.PRIMARY)).performClick()
                 waitUntil(timeoutMillis = 30_000) { avatarSeen.value || onAllNodes(hasTestTag(ProfilesTags.ERROR)).fetchSemanticsNodes().isNotEmpty() }
                 if (!avatarSeen.value) fail("the avatar change ended in an error on screen instead of a stored, decoded avatar")
                 waitUntil(timeoutMillis = 20_000) { onAllNodes(hasTestTag(ProfilesTags.AVATAR_CHANGE) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }

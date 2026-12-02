@@ -2,6 +2,7 @@ package stapel.chat.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -102,7 +103,8 @@ public fun ProvideChatClock(clock: Clock, zones: TimeZoneProvider, content: @Com
  * beside the list replaces the open thread instead of stacking it. The list highlights the thread open
  * beside it; the thread shows a back arrow by the pane rule (none as the first screen of the detail
  * pane), and the host's swipe back is off while its picture viewer is open. Failed edits and deletes
- * are reported in the thread's snackbar with the error's text. [uploads] is the composer's picture queue
+ * are reported in the thread's snackbar with the error's text; while one shows, the permissions layer
+ * ([ChatAudio.permissions]) holds its prompts back. [uploads] is the composer's picture queue
  * (null = pictures cannot be attached).
  */
 @Composable
@@ -130,6 +132,13 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
                 val errors = LocalStapelErrorText.current
                 var viewerOpen by remember { mutableStateOf(false) }
                 DisableSwipeBack(viewerOpen)
+                // A message on screen holds the permissions layer's prompts back until it is gone.
+                val layer = LocalChatAudio.current.permissions
+                val messageShown = snackbars.currentSpec != null
+                DisposableEffect(layer, messageShown) {
+                    val hold = if (layer != null && messageShown) layer.hold() else null
+                    onDispose { hold?.close() }
+                }
                 presenter.CollectEffects { effect ->
                     when (effect) {
                         is ThreadEffect.Failed -> {

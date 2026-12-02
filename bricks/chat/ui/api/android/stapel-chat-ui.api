@@ -2,12 +2,14 @@ public final class stapel/chat/ui/ChatAudio {
 	public static final field $stable I
 	public static final field Companion Lstapel/chat/ui/ChatAudio$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Lstapel/audio/AudioRecorder;Lstapel/audio/AudioPlayers;JLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lstapel/audio/AudioRecorder;Lstapel/audio/AudioPlayers;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/audio/AudioRecorder;Lstapel/audio/AudioPlayers;JLkotlin/jvm/functions/Function0;Lstapel/permissions/Permissions;Lstapel/permissions/PermissionScenario;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/audio/AudioRecorder;Lstapel/audio/AudioPlayers;JLkotlin/jvm/functions/Function0;Lstapel/permissions/Permissions;Lstapel/permissions/PermissionScenario;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getMaxDuration-UwyO8pc ()J
 	public final fun getOnOpenSettings ()Lkotlin/jvm/functions/Function0;
+	public final fun getPermissions ()Lstapel/permissions/Permissions;
 	public final fun getPlayers ()Lstapel/audio/AudioPlayers;
 	public final fun getRecorder ()Lstapel/audio/AudioRecorder;
+	public final fun getVoiceScenario ()Lstapel/permissions/PermissionScenario;
 }
 
 public final class stapel/chat/ui/ChatAudio$Companion {
@@ -16,6 +18,7 @@ public final class stapel/chat/ui/ChatAudio$Companion {
 }
 
 public final class stapel/chat/ui/ChatAudioKt {
+	public static final fun getChatVoicePermission ()Lstapel/permissions/PermissionScenario;
 	public static final fun getLocalChatAudio ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
@@ -221,6 +224,7 @@ public final class stapel/chat/ui/ChatStrings {
 
 public final class stapel/chat/ui/ChatStringsKt {
 	public static final fun chatErrorCatalogs ()Ljava/util/List;
+	public static final fun getChatPermissionKeys ()Ljava/util/Set;
 	public static final fun getChatSharedKeys ()Ljava/util/Set;
 	public static final fun getChatUiBundle ()Lstapel/i18n/I18nBundle;
 	public static final fun getChatUiMobileOnlyKeys ()Ljava/util/Set;
@@ -432,8 +436,8 @@ public final class stapel/chat/ui/VoiceRecordingKt {
 public final class stapel/chat/ui/di/ChatBrick : stapel/app/di/StapelBrick {
 	public static final field $stable I
 	public fun <init> ()V
-	public synthetic fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;JLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;
 	public fun getRequires ()Ljava/util/Set;

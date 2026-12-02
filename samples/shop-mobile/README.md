@@ -6,7 +6,11 @@ build that consumes stapel-kmp only by coordinates (the published `stapel-catalo
 
 | Path | What |
 |---|---|
-| `shared/` | KMP library (android, iosArm64, iosSimulatorArm64, jvm): `createShopApp` = one `stapelApp { bricks(AuthBrick(), ProfilesBrick()) }`, the shop's own screens, the generated `orders` client, `AppTokens` from `stapel.theme.json` |
+| `shared/` | KMP library (android, iosArm64, iosSimulatorArm64, jvm): `createShopApp` = one `stapelApp { bricks(AuthBrick(), ProfilesBrick(), ChatBrick(peopleOf = …)) }` with `cdnModule()`, `imageCodecModule()`, `audioModule()` and the permissions layer (`ShopChat.kt`), the shop's own screens, the generated `orders` client, `AppTokens` from `stapel.theme.json` |
+| skin | `-Pstapel.skin=glass` (default, `gradle.properties`: stapel-ui-glass, the floating navigation island) or `material` (stapel-ui-material3, the docked bar); generated into `APP_SKIN`, read by `shopTheme` |
+| chat | the chat tab (`/app/chat`), names and avatars from the profiles brick, the platform picture picker (`ShopImagePicker.*.kt`: Android Photo Picker, iOS PHPicker, a desktop file dialog), voice messages; `StapelPermissionsHost` at the root; push's notification prompt after sign-in (opportunistic, `shop.push.after_sign_in`) and on the home button (essential, `shop.push.button`) |
+| permissions | the kinds asked (notifications, microphone, photos.pick) are declared in `androidApp`'s manifest and `iosApp/iosApp/Info.plist`; `scripts/check-permissions-declared.sh` checks the built app; the iOS smoke fails on a `Misconfigured` kind in the `shop.permissions` start-up marker |
+| `stand/` | the combined stand (auth + profiles + cdn + chat in one daphne process, 127.0.0.1:18791): every service behind the one base URL the app has |
 | `desktopApp/`, `androidApp/` | platform hosts (a `main`, an `Application` + `Activity`) |
 | `iosApp/iosAppUITests/` | XCUITest suite (shared scheme `iosApp`): fresh install without a notice, mock-code sign-in against a stand, a deep link through Safari's "Open in …?" prompt, the edge-swipe back, the Keychain vault across relaunches and its wipe on sign-out |
 | push | `stapel-push` + `stapel-push-firebase` + `stapel-notifications-push`: `createShopApp(pushProvider = firebasePushModule(…))`, taps attached to `openUrl`, a "Turn on notifications" button on home (never asked at launch). iOS compiles the Swift bridges in place from `../../ios-bridges` (core + firebase) against `firebase-ios-sdk` 13.2.0 (Swift package, exact version) with `FirebaseMessaging`; `iosApp/iosApp/GoogleService-Info.plist` is a **fixture with fake identifiers**; Android applies no google-services plugin (the provider reports unconfigured) |
@@ -29,6 +33,11 @@ SHOP_STAND_URL=http://127.0.0.1:18731/ scripts/ios-smoke.sh --push     # + the p
 # the profiles walk (sign in, settings, rename, auth.security inside settings, language, avatar) against a
 # stand with auth + profiles + cdn (bricks/profiles/e2e/stand/stand.sh up):
 ./gradlew :shared:jvmTest :shared:iosSimulatorArm64Test -Pstapel.walk.profilesBaseUrl=http://127.0.0.1:18761/
+# the chat walk (two people side by side: sign-in, names, a direct conversation, live text, a reply, a picture
+# through the upload queue and the Full HD downscale, the media viewer, two panes at tablet width; screenshots
+# in shared/build/walk-shots) against the combined stand (stand/stand.sh up):
+./gradlew :shared:jvmTest :shared:iosSimulatorArm64Test -Pstapel.walk.chatBaseUrl=http://127.0.0.1:18791/
+SHOP_STAND_URL=http://127.0.0.1:18791/ scripts/ios-smoke.sh --chat   # the app window: permission sheet, home, chat tab
 ```
 
 `-Pstapel.repo=local` resolves from mavenLocal instead of the staging repository.

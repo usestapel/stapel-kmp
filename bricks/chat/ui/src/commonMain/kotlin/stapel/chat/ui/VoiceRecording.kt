@@ -27,6 +27,11 @@ import stapel.audio.RecordedAudio
 import stapel.audio.RecordingOutcome
 import stapel.audio.RecordingState
 import stapel.audio.StartOutcome
+import stapel.permissions.PermissionOutcome
+import stapel.permissions.PermissionScenario
+import stapel.permissions.Permissions
+import stapel.permissions.SuppressReason
+import stapel.permissions.allowsUse
 import kotlin.time.Duration
 
 /** Where the composer's voice control stands. */
@@ -61,9 +66,14 @@ public enum class VoiceHint {
  * slide and the last hint. The screen drives it from the voice button's gesture; a story builds one in a
  * fixed phase with [preview].
  *
- * Rules: a press checks the permission without prompting — granted starts at once; "can ask" shows the
- * system prompt and does not start (the person presses again); refused for good shows
- * [VoiceHint.NeedsSettings]. Releasing sends; a slide toward the start of [CANCEL_SLIDE] arms the cancel,
+ * Rules: with the app's permissions layer ([ChatAudio.permissions]) every press requests the voice
+ * scenario (essential: never suppressed). Already allowed, recording starts at once under the finger;
+ * allowed through a prompt (the layer's, then the system's), recording starts locked (the finger left the
+ * button for the prompt; the person sends or cancels); refused, the layer shows its refusal step (open
+ * the settings, or not now) and nothing starts; a misconfigured or restricted microphone is
+ * [VoiceHint.Unavailable]. Without the layer a press checks the recorder's permission without prompting —
+ * granted starts at once; "can ask" shows the system prompt and does not start (the person presses
+ * again); refused for good shows [VoiceHint.NeedsSettings]. Releasing sends; a slide toward the start of [CANCEL_SLIDE] arms the cancel,
  * which stays armed (returning the finger does not undo it) and makes the release discard; a slide up of
  * [LOCK_SLIDE] locks. A recording that ends by itself (an interruption, the app going to the background,
  * the [ChatAudio.maxDuration] limit) becomes the composer's voice draft, never a silent send or a loss. A
@@ -101,6 +111,8 @@ public class ChatVoiceState internal constructor(
     internal fun slideX(density: androidx.compose.ui.unit.Density): Float = previewSlide?.let { with(density) { it.toPx() } } ?: slide.value.x
 
     private var recorder: AudioRecorder = AudioRecorder.None
+    private var permissions: Permissions? = null
+    private var scenario: PermissionScenario = ChatVoicePermission
     private var maxDuration: Duration = ChatAudio.DefaultMaxDuration
     private var onSend: (RecordedAudio) -> Unit = { it.delete() }
     private var onDraft: (RecordedAudio) -> Unit = { it.delete() }
@@ -113,9 +125,19 @@ public class ChatVoiceState internal constructor(
     private enum class Pending { Send, Cancel, Lock }
 
     /** Binds the recorder and what to do with finished recordings; [own] lives as long as the composer. */
-    internal fun bind(own: CoroutineScope, recorder: AudioRecorder, maxDuration: Duration, onSend: (RecordedAudio) -> Unit, onDraft: (RecordedAudio) -> Unit) {
+    internal fun bind(
+        own: CoroutineScope,
+        recorder: AudioRecorder,
+        maxDuration: Duration,
+        onSend: (RecordedAudio) -> Unit,
+        onDraft: (RecordedAudio) -> Unit,
+        permissions: Permissions? = null,
+        scenario: PermissionScenario = ChatVoicePermission,
+    ) {
         scope = own
         this.recorder = recorder
+        this.permissions = permissions
+        this.scenario = scenario
         this.maxDuration = maxDuration
         this.onSend = onSend
         this.onDraft = onDraft
@@ -133,6 +155,8 @@ public class ChatVoiceState internal constructor(
     }
 
     private suspend fun begin() {
+        val layer = permissions
+        if (layer != null) return beginThrough(layer)
         when (recorder.permission()) {
             MicPermission.Granted -> start()
             MicPermission.CanAsk -> {
@@ -141,6 +165,23 @@ public class ChatVoiceState internal constructor(
             }
             MicPermission.DeniedPermanently -> refuse(VoiceHint.NeedsSettings)
             MicPermission.Unsupported -> refuse(VoiceHint.Unavailable)
+        }
+    }
+
+    private suspend fun beginThrough(layer: Permissions) {
+        val already = layer.status(scenario.kind).allowsUse
+        when (val outcome = layer.request(scenario)) {
+            is PermissionOutcome.Granted -> {
+                // The prompt took the finger off the button: the recording runs hands-free.
+                if (!already) pending = Pending.Lock
+                start()
+            }
+            is PermissionOutcome.Suppressed -> when (outcome.reason) {
+                is SuppressReason.Misconfigured, SuppressReason.Restricted -> refuse(VoiceHint.Unavailable)
+                else -> reset()
+            }
+            // The layer drew its refusal step (or the person closed its prompt): nothing of the chat's own.
+            is PermissionOutcome.Denied, is PermissionOutcome.Dismissed, is PermissionOutcome.SettingsOpened -> reset()
         }
     }
 
@@ -321,7 +362,7 @@ public fun rememberChatVoiceState(): ChatVoiceState = remember { ChatVoiceState(
 internal fun BindVoice(state: ChatVoiceState, audio: ChatAudio, onSend: (RecordedAudio) -> Unit, onDraft: (RecordedAudio) -> Unit) {
     val composition = rememberCoroutineScope()
     val own = remember(composition) { CoroutineScope(composition.coroutineContext.minusKey(Job) + SupervisorJob()) }
-    state.bind(own, audio.recorder, audio.maxDuration, onSend, onDraft)
+    state.bind(own, audio.recorder, audio.maxDuration, onSend, onDraft, audio.permissions, audio.voiceScenario)
     DisposableEffect(state, own) {
         onDispose { state.dispose(own) }
     }

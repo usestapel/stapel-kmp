@@ -35,6 +35,7 @@ import stapel.chat.ui.generated.StapelBuildInfo
 import stapel.i18n.I18nBundle
 import stapel.mvi.compose.PresenterFactory
 import stapel.navigation.compose.NavContribution
+import stapel.permissions.Permissions
 import stapel.realtime.RealtimeConfig
 import stapel.realtime.di.realtimeModule
 import stapel.result.text.ErrorCatalog
@@ -49,6 +50,8 @@ import kotlin.time.Clock
  *
  * @param people names the participants (the chat backend knows ids only); without one every name is
  *   "Name unavailable".
+ * @param peopleOf builds the people seam from the app's graph when it composes (a profiles library bound
+ *   by another brick, which does not exist yet when the descriptor is constructed); wins over [people].
  * @param slots what the thread leaves to the app (attach and voice buttons, other attachments, a
  *   picture viewer, system line words).
  * @param realtime the realtime client's tuning; null when the app installs `realtimeModule()` itself.
@@ -56,7 +59,8 @@ import kotlin.time.Clock
  * @param screens the screen table (replace single screens by delegation to [DefaultChatScreens]).
  * @param maxVoiceDuration the longest voice message ([ChatAudio.maxDuration]).
  * @param onOpenSettings opens this app's page in the system settings (offered after the microphone was
- *   refused for good); null = the explanation is shown without the action.
+ *   refused for good); null = the explanation is shown without the action. Only the fallback: with the
+ *   permissions layer in the graph its refusal step opens the settings.
  *
  * Voice messages need the app's `AudioRecorder` and `AudioPlayers` (stapel-audio-platform's
  * `audioModule()`) and a `MediaUploader` (stapel-cdn's `cdnModule()`) in the graph; without a recorder
@@ -64,7 +68,10 @@ import kotlin.time.Clock
  * recorded. Pictures use the bound `ChatUploadsFactory`, else a queue over the `MediaUploader`. With an
  * `ImageEditRenderer` in the graph (stapel-image-codec's `imageCodecModule()`) one picked picture opens
  * the preview with crop and drawing before it is sent, and a staged picture can be re-edited; without
- * one, pictures are staged as they are.
+ * one, pictures are staged as they are. With the permissions layer in the graph (`Permissions`, bound by
+ * stapel-permissions-platform's `permissionsModule()`, drawn by `StapelPermissionsHost` at the app root)
+ * the voice button requests [stapel.chat.ui.ChatVoicePermission] through it; without it the recorder's
+ * own permission API is used.
  */
 public class ChatBrick(
     private val people: ChatPeople = ChatPeople.None,
@@ -74,6 +81,7 @@ public class ChatBrick(
     private val screens: ChatScreens = DefaultChatScreens,
     private val maxVoiceDuration: Duration = ChatAudio.DefaultMaxDuration,
     private val onOpenSettings: (() -> Unit)? = null,
+    private val peopleOf: ((BrickContext) -> ChatPeople)? = null,
 ) : StapelBrick {
     /** `chat`, the backend library key. */
     override val key: String = "chat"
@@ -98,6 +106,7 @@ public class ChatBrick(
                 players = context.koin.getOrNull<AudioPlayers>() ?: AudioPlayers.None,
                 maxDuration = maxVoiceDuration,
                 onOpenSettings = onOpenSettings,
+                permissions = context.koin.getOrNull<Permissions>(),
             )
         }
         val uploads = remember(context) {
@@ -105,10 +114,11 @@ public class ChatBrick(
                 ?: context.koin.getOrNull<MediaUploader>()?.let { uploader -> ChatUploadsFactory { scope -> MediaUploaderQueue(uploader, scope) } }
         }
         val renderer = remember(context) { context.koin.getOrNull<ImageEditRenderer>() }
+        val names = remember(context) { peopleOf?.invoke(context) ?: people }
         CompositionLocalProvider(
             LocalChatImageEditRenderer provides renderer,
             LocalChatScreens provides screens,
-            LocalChatPeople provides people,
+            LocalChatPeople provides names,
             LocalChatThreadSlots provides slots,
             LocalChatAudio provides audio,
         ) {

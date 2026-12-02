@@ -226,4 +226,19 @@ class ShellInsetsAndPanesUiTest {
         assertEquals(0, backArrows())
         onNodeWithTag(ShellTags.Rail).assertIsDisplayed()
     }
+
+    @Test
+    fun onAPhoneADrilledScreenHidesTheBottomBarUntilBack() = runComposeUiTest {
+        val h = InsetsHarness(this)
+        h.start()
+        h.at(390.dp)
+        onNodeWithTag(ShellTags.BottomBar).assertIsDisplayed()
+        runOnIdle { h.navigator.navigate(DrillRoute(1)) }
+        waitForIdle()
+        onNodeWithTag("drill-1").assertIsDisplayed()
+        assertEquals(0, onAllNodesWithTag(ShellTags.BottomBar).fetchSemanticsNodes().size, "a drilled screen has the whole window")
+        runOnIdle { h.navigator.back() }
+        waitForIdle()
+        onNodeWithTag(ShellTags.BottomBar).assertIsDisplayed()
+    }
 }

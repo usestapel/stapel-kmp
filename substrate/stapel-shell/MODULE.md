@@ -19,6 +19,9 @@
   drawer's surface runs to the edge, its items keep clear; the rail is padded whole), the top bar
   beside it then only top and end. A side no chrome touches (the bottom beside a rail or in the
   `Stack` template) stays with the screen. UI tests inject distinct insets per side.
+- **A drilled screen on a phone has the whole window:** the bottom bar is hidden while a screen is
+  drilled from the tab and returns at the tab's root, so a composer or a form never sits under it. In
+  two panes the navigation stays.
 - **Floating bar:** when the skin's `SkinChrome.floatingNavigation` is true the bottom bar is laid over
   the content (bottom centre, with its window insets), the content area gets the skin's capture
   modifier through `SkinChrome.Host`, and the height the bar covers is published as

@@ -76,6 +76,11 @@ final class ShopUITests: XCTestCase {
         node(app, "auth.sign_in.send_code").tap()
         _ = waitFor(app, "auth.code.mock_hint", "prototype posture: the mock-delivery hint")
         type(app, into: "auth.code.field", "0000")
+        // Signed in: push's opportunistic prompt (the permissions layer's sheet, before any system prompt)
+        // comes over home; "Not now". It cools down for a day, so the later launches do not see it.
+        _ = waitFor(app, "stapel.permissions.prompt", "signed in: the layer's notification prompt after sign-in")
+        waitFor(app, "stapel.permissions.secondary", "its \"Not now\"").tap()
+        XCTAssertFalse(node(app, "stapel.permissions.prompt").waitForExistence(timeout: 3), "the prompt is gone")
         _ = waitFor(app, "shop.home", "signed in, on home")
     }
 

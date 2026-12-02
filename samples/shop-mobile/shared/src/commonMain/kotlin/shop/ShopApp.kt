@@ -19,7 +19,6 @@ import shop.generated.APP_ENVIRONMENT
 import shop.generated.APP_POSTURE
 import shop.orders.api.OrdersApi
 import shop.orders.api.OrdersApiClient
-import shop.theme.AppTokens
 import stapel.app.di.BrickContext
 import stapel.app.di.StapelApp
 import stapel.app.di.StapelAppBuilder
@@ -53,7 +52,13 @@ import stapel.ui.StapelButton
 import stapel.ui.StapelPage
 import stapel.ui.StapelScreenTitle
 import stapel.ui.StapelText
-import stapel.ui.material3.StapelMaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import stapel.audio.platform.di.audioModule
+import stapel.chat.ui.di.ChatBrick
+import stapel.image.codec.di.imageCodecModule
+import stapel.permissions.Permissions
+import stapel.ui.LocalStapelImagePicker
+import stapel.ui.StapelImagePicker
 import stapel.wire.ApiTransport
 
 /** The shop's own home (a member screen). */
@@ -68,18 +73,28 @@ data class OrderRoute(val orderId: String) : Route
 @Serializable
 data object MyOrdersRoute : Route
 
-/** The shop's own UI strings. */
+/**
+ * The shop's own UI strings, plus the label of the account section (`app.nav.account`, stapel-navigation's
+ * container root) that no library bundle carries yet.
+ */
 private val ShopStrings = I18nBundle(
     "shop",
     mapOf(
-        "en" to { mapOf("shop.nav.home" to "Home", "shop.nav.order" to "Order", "shop.nav.my_orders" to "My orders") },
-        "ru" to { mapOf("shop.nav.home" to "Главная", "shop.nav.order" to "Заказ", "shop.nav.my_orders" to "Мои заказы") },
+        "en" to { mapOf("shop.nav.home" to "Home", "shop.nav.order" to "Order", "shop.nav.my_orders" to "My orders", "app.nav.account" to "Account") },
+        "ru" to { mapOf("shop.nav.home" to "Главная", "shop.nav.order" to "Заказ", "shop.nav.my_orders" to "Мои заказы", "app.nav.account" to "Аккаунт") },
     ),
 )
 
 /**
- * The whole app, assembled once per process: the substrate, the auth and profiles bricks, the app's
- * own screens and its own `orders` backend client, the theme from `stapel.theme.json`.
+ * The whole app, assembled once per process: the substrate, the auth, profiles and chat bricks, the
+ * app's own screens and its own `orders` backend client, the theme from `stapel.theme.json` in the skin
+ * the build picked ([SHOP_SKIN]), the permissions layer with its host at the root.
+ *
+ * Chat wiring, as a generated app has it: `ChatBrick` (its realtime client included) with the profiles
+ * brick naming the people; `cdnModule()` uploads pictures and voice messages (and the avatar);
+ * `imageCodecModule()` downscales pictures before upload and renders the picture editor's edits;
+ * `audioModule()` records and plays voice messages (bearer only to the app's media host); the platform
+ * picture picker is the app's ([ShopApp]'s `picker`).
  *
  * @param target `android` | `ios` | `desktop`: picks the base URL of the environment.
  * @param baseUrl overrides the environment's base URL (tests, a stand on another port).
@@ -95,21 +110,27 @@ fun createShopApp(
     avatarPicker: AvatarPicker? = null,
     pushProvider: Module? = null,
     configure: StapelAppBuilder.() -> Unit = {},
-): StapelApp = stapelApp(platform) {
-    environment(
-        StapelEnvironment.single(
-            name = APP_ENVIRONMENT,
-            baseUrl = baseUrl ?: APP_BASE_URLS.getValue(target),
-            posture = APP_POSTURE,
-            client = platformClientInfo(appId = "io.github.usestapel.sample.shop", appVersion = "0.1.0", build = "1"),
-        ),
+): StapelApp {
+    val environment = StapelEnvironment.single(
+        name = APP_ENVIRONMENT,
+        baseUrl = baseUrl ?: APP_BASE_URLS.getValue(target),
+        posture = APP_POSTURE,
+        client = platformClientInfo(appId = "io.github.usestapel.sample.shop", appVersion = "0.1.0", build = "1"),
     )
-    bricks(AuthBrick(), ProfilesBrick(picker = avatarPicker))
+    var graph: StapelApp? = null
+    val permissions by lazy { graph?.koin?.getOrNull<Permissions>() }
+    return stapelApp(platform) {
+    environment(environment)
+    bricks(AuthBrick(), ProfilesBrick(picker = avatarPicker), ChatBrick(peopleOf = ::profilesChatPeople))
     screens(::shopScreens)
-    // stapel-cdn as the app's media uploader: where the profiles avatar goes.
+    // stapel-cdn as the app's media uploader: the profiles avatar, the chat's pictures and voice messages.
     modules(cdnModule(), module { single<OrdersApi> { OrdersApiClient(get<ApiTransport>()) } })
+    // Pictures: Full HD downscale before upload and the editor's renderer; voice: the recorder and players
+    // (downloads carry the bearer only to the media host); the permissions layer with the app's kinds.
+    val mediaHost = environment.endpoint("cdn").host
+    modules(imageCodecModule(), audioModule(authHosts = setOfNotNull(mediaHost, environment.defaultEndpoint?.host)), shopPermissionsModule())
     if (pushProvider != null) {
-        modules(pushModule(PushOptions(routing = notificationsPushRouting())), notificationsPushModule(), pushProvider)
+        modules(pushModule(PushOptions(routing = notificationsPushRouting())), notificationsPushModule(), pushProvider, shopPushRationaleModule())
     }
     modules(*shopAnalyticsModules().toTypedArray())
     // Images: one Coil loader through stapel-image-compose, bearer only for the app's host, caches go with the session.
@@ -118,21 +139,30 @@ fun createShopApp(
         home = DestinationId("shop.home"),
         deepLinks = DeepLinkConfig(schemes = setOf("shopmobile"), hosts = setOf("shop.example.com")),
     )
-    theme { content -> StapelMaterialTheme(tokens = AppTokens, content = content) }
+    theme(shopTheme { permissions })
     strings { register(ShopStrings) }
     configure()
 }.also { app ->
+    graph = app
     app.koin.getOrNull<PushController>()?.attach { app.openUrl(it) }
     bindAnalyticsIdentity(app)
+    bindShopPermissions(app)
+}
 }
 
 /** The home screen's title. */
 const val SHOP_HOME_TITLE: String = "Shop"
 
-/** The app UI, with the app's image loader behind every `StapelAvatar` / `StapelAsyncImage`. */
+/**
+ * The app UI, with the app's image loader behind every `StapelAvatar` / `StapelAsyncImage` and the
+ * platform picture picker ([platformImagePicker]: Android Photo Picker, iOS PHPicker, a desktop file
+ * dialog) behind every attach button.
+ */
 @Composable
-fun ShopApp(app: StapelApp) {
-    ProvideStapelImages(app.koin.get<ImageLoader>()) { StapelAppContent(app) }
+fun ShopApp(app: StapelApp, picker: StapelImagePicker = platformImagePicker()) {
+    ProvideStapelImages(app.koin.get<ImageLoader>()) {
+        CompositionLocalProvider(LocalStapelImagePicker provides picker) { StapelAppContent(app) }
+    }
 }
 
 /** The shop's own destinations, with the web ids and paths the composition plans. */
@@ -176,6 +206,7 @@ private fun HomeScreen(context: BrickContext) {
         context.koin.getOrNull<PushController>()?.let { push ->
             val state by push.state.collectAsState()
             StapelText("Notifications: ${state.permission} / ${state.registration}", Modifier.testTag("shop.home.push.state"))
+            // The button's own scenario (essential): the layer's ask step, the system's prompt, or its refusal step.
             if (!state.enabled) StapelButton("Turn on notifications", { scope.launch { push.enable() } }, testTag = "shop.home.push")
         }
     }

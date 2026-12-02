@@ -51,7 +51,7 @@ abstract interface stapel.chat.ui/ChatSkin { // stapel.chat.ui/ChatSkin|null[0]
 }
 
 final class stapel.chat.ui.di/ChatBrick : stapel.app.di/StapelBrick { // stapel.chat.ui.di/ChatBrick|null[0]
-    constructor <init>(stapel.chat.ui/ChatPeople = ..., stapel.chat.ui/ChatThreadSlots = ..., stapel.realtime/RealtimeConfig? = ..., kotlin/Int = ..., stapel.chat.ui/ChatScreens = ..., kotlin.time/Duration = ..., kotlin/Function0<kotlin/Unit>? = ...) // stapel.chat.ui.di/ChatBrick.<init>|<init>(stapel.chat.ui.ChatPeople;stapel.chat.ui.ChatThreadSlots;stapel.realtime.RealtimeConfig?;kotlin.Int;stapel.chat.ui.ChatScreens;kotlin.time.Duration;kotlin.Function0<kotlin.Unit>?){}[0]
+    constructor <init>(stapel.chat.ui/ChatPeople = ..., stapel.chat.ui/ChatThreadSlots = ..., stapel.realtime/RealtimeConfig? = ..., kotlin/Int = ..., stapel.chat.ui/ChatScreens = ..., kotlin.time/Duration = ..., kotlin/Function0<kotlin/Unit>? = ..., kotlin/Function1<stapel.app.di/BrickContext, stapel.chat.ui/ChatPeople>? = ...) // stapel.chat.ui.di/ChatBrick.<init>|<init>(stapel.chat.ui.ChatPeople;stapel.chat.ui.ChatThreadSlots;stapel.realtime.RealtimeConfig?;kotlin.Int;stapel.chat.ui.ChatScreens;kotlin.time.Duration;kotlin.Function0<kotlin.Unit>?;kotlin.Function1<stapel.app.di.BrickContext,stapel.chat.ui.ChatPeople>?){}[0]
 
     final val errorCatalogs // stapel.chat.ui.di/ChatBrick.errorCatalogs|{}errorCatalogs[0]
         final fun <get-errorCatalogs>(): kotlin.collections/List<stapel.result.text/ErrorCatalog> // stapel.chat.ui.di/ChatBrick.errorCatalogs.<get-errorCatalogs>|<get-errorCatalogs>(){}[0]
@@ -66,16 +66,20 @@ final class stapel.chat.ui.di/ChatBrick : stapel.app.di/StapelBrick { // stapel.
 }
 
 final class stapel.chat.ui/ChatAudio { // stapel.chat.ui/ChatAudio|null[0]
-    constructor <init>(stapel.audio/AudioRecorder = ..., stapel.audio/AudioPlayers = ..., kotlin.time/Duration = ..., kotlin/Function0<kotlin/Unit>? = ...) // stapel.chat.ui/ChatAudio.<init>|<init>(stapel.audio.AudioRecorder;stapel.audio.AudioPlayers;kotlin.time.Duration;kotlin.Function0<kotlin.Unit>?){}[0]
+    constructor <init>(stapel.audio/AudioRecorder = ..., stapel.audio/AudioPlayers = ..., kotlin.time/Duration = ..., kotlin/Function0<kotlin/Unit>? = ..., stapel.permissions/Permissions? = ..., stapel.permissions/PermissionScenario = ...) // stapel.chat.ui/ChatAudio.<init>|<init>(stapel.audio.AudioRecorder;stapel.audio.AudioPlayers;kotlin.time.Duration;kotlin.Function0<kotlin.Unit>?;stapel.permissions.Permissions?;stapel.permissions.PermissionScenario){}[0]
 
     final val maxDuration // stapel.chat.ui/ChatAudio.maxDuration|{}maxDuration[0]
         final fun <get-maxDuration>(): kotlin.time/Duration // stapel.chat.ui/ChatAudio.maxDuration.<get-maxDuration>|<get-maxDuration>(){}[0]
     final val onOpenSettings // stapel.chat.ui/ChatAudio.onOpenSettings|{}onOpenSettings[0]
         final fun <get-onOpenSettings>(): kotlin/Function0<kotlin/Unit>? // stapel.chat.ui/ChatAudio.onOpenSettings.<get-onOpenSettings>|<get-onOpenSettings>(){}[0]
+    final val permissions // stapel.chat.ui/ChatAudio.permissions|{}permissions[0]
+        final fun <get-permissions>(): stapel.permissions/Permissions? // stapel.chat.ui/ChatAudio.permissions.<get-permissions>|<get-permissions>(){}[0]
     final val players // stapel.chat.ui/ChatAudio.players|{}players[0]
         final fun <get-players>(): stapel.audio/AudioPlayers // stapel.chat.ui/ChatAudio.players.<get-players>|<get-players>(){}[0]
     final val recorder // stapel.chat.ui/ChatAudio.recorder|{}recorder[0]
         final fun <get-recorder>(): stapel.audio/AudioRecorder // stapel.chat.ui/ChatAudio.recorder.<get-recorder>|<get-recorder>(){}[0]
+    final val voiceScenario // stapel.chat.ui/ChatAudio.voiceScenario|{}voiceScenario[0]
+        final fun <get-voiceScenario>(): stapel.permissions/PermissionScenario // stapel.chat.ui/ChatAudio.voiceScenario.<get-voiceScenario>|<get-voiceScenario>(){}[0]
 
     final object Companion { // stapel.chat.ui/ChatAudio.Companion|null[0]
         final val DefaultMaxDuration // stapel.chat.ui/ChatAudio.Companion.DefaultMaxDuration|{}DefaultMaxDuration[0]
@@ -547,6 +551,8 @@ final const val stapel.chat.ui/CHAT_UI_ARTIFACT // stapel.chat.ui/CHAT_UI_ARTIFA
 final val stapel.chat.ui.di/stapel_chat_ui_di_ChatBrick$stableprop // stapel.chat.ui.di/stapel_chat_ui_di_ChatBrick$stableprop|#static{}stapel_chat_ui_di_ChatBrick$stableprop[0]
 final val stapel.chat.ui/ChatIconIdsDrawn // stapel.chat.ui/ChatIconIdsDrawn|{}ChatIconIdsDrawn[0]
     final fun <get-ChatIconIdsDrawn>(): kotlin.collections/Set<kotlin/String> // stapel.chat.ui/ChatIconIdsDrawn.<get-ChatIconIdsDrawn>|<get-ChatIconIdsDrawn>(){}[0]
+final val stapel.chat.ui/ChatPermissionKeys // stapel.chat.ui/ChatPermissionKeys|{}ChatPermissionKeys[0]
+    final fun <get-ChatPermissionKeys>(): kotlin.collections/Set<kotlin/String> // stapel.chat.ui/ChatPermissionKeys.<get-ChatPermissionKeys>|<get-ChatPermissionKeys>(){}[0]
 final val stapel.chat.ui/ChatSharedKeys // stapel.chat.ui/ChatSharedKeys|{}ChatSharedKeys[0]
     final fun <get-ChatSharedKeys>(): kotlin.collections/Set<kotlin/String> // stapel.chat.ui/ChatSharedKeys.<get-ChatSharedKeys>|<get-ChatSharedKeys>(){}[0]
 final val stapel.chat.ui/ChatSkinKey // stapel.chat.ui/ChatSkinKey|{}ChatSkinKey[0]
@@ -555,6 +561,8 @@ final val stapel.chat.ui/ChatUiBundle // stapel.chat.ui/ChatUiBundle|{}ChatUiBun
     final fun <get-ChatUiBundle>(): stapel.i18n/I18nBundle // stapel.chat.ui/ChatUiBundle.<get-ChatUiBundle>|<get-ChatUiBundle>(){}[0]
 final val stapel.chat.ui/ChatUiMobileOnlyKeys // stapel.chat.ui/ChatUiMobileOnlyKeys|{}ChatUiMobileOnlyKeys[0]
     final fun <get-ChatUiMobileOnlyKeys>(): kotlin.collections/Set<kotlin/String> // stapel.chat.ui/ChatUiMobileOnlyKeys.<get-ChatUiMobileOnlyKeys>|<get-ChatUiMobileOnlyKeys>(){}[0]
+final val stapel.chat.ui/ChatVoicePermission // stapel.chat.ui/ChatVoicePermission|{}ChatVoicePermission[0]
+    final fun <get-ChatVoicePermission>(): stapel.permissions/PermissionScenario // stapel.chat.ui/ChatVoicePermission.<get-ChatVoicePermission>|<get-ChatVoicePermission>(){}[0]
 final val stapel.chat.ui/LocalChatAudio // stapel.chat.ui/LocalChatAudio|{}LocalChatAudio[0]
     final fun <get-LocalChatAudio>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.chat.ui/ChatAudio> // stapel.chat.ui/LocalChatAudio.<get-LocalChatAudio>|<get-LocalChatAudio>(){}[0]
 final val stapel.chat.ui/LocalChatClock // stapel.chat.ui/LocalChatClock|{}LocalChatClock[0]

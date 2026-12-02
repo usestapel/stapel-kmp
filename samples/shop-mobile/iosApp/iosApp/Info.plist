@@ -24,5 +24,7 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The microphone records the voice messages you send in chat.</string>
 </dict>
 </plist>

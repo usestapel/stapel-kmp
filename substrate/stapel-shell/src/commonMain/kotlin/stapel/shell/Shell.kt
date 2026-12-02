@@ -161,9 +161,12 @@ public fun StapelShell(
         val rendered = slotsRendered(config.template, size)
         // One stack, split by width: in two panes the list side keeps the primary navigation while a
         // drilled screen is open beside it; only a cover, dialog or sheet over both panes hides it.
+        // On a phone a drilled screen takes the whole window: the primary navigation is hidden until
+        // the person is back at the tab's root (a composer or a form must not sit under the bar).
         val panes = state.panes(navigator.nav, twoPane = width != WidthClass.Phone)
+        val drilled = state.panes(navigator.nav, twoPane = true).detail.isNotEmpty()
         val chromeShown = state.tabHostActive &&
-            if (panes.twoPane) panes.above.isEmpty() else state.root.isEmpty() && state.overlays.isEmpty()
+            if (panes.twoPane) panes.above.isEmpty() else state.root.isEmpty() && state.overlays.isEmpty() && !drilled
         val chrome = if (chromeShown) chromeFor(config.template, size) else Chrome.None
         val embedFilter: (EmbedSpec) -> Boolean = { spec ->
             spec.slot in rendered && spec.id in config.slots.filled[spec.slot].orEmpty() && (spec.widths == null || width in spec.widths!!)

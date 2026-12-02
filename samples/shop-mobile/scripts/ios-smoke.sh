@@ -4,6 +4,9 @@
 #   samples/shop-mobile/scripts/ios-smoke.sh [<simulator udid>]
 #   samples/shop-mobile/scripts/ios-smoke.sh --uitest [<simulator udid>]   # + the XCUITest suite
 #   samples/shop-mobile/scripts/ios-smoke.sh --push [<simulator udid>]     # + the push walk (PushUITests)
+#   samples/shop-mobile/scripts/ios-smoke.sh --chat [<simulator udid>]     # + ChatUITests: screenshots of the
+#       permission sheet after sign-in, home in the build's skin and the chat tab, against the combined stand
+#       (SHOP_STAND_URL, default http://127.0.0.1:18791/; samples/shop-mobile/stand/stand.sh up)
 #
 # Builds iosApp with xcodebuild for the simulator (the Xcode build phase runs
 # :shared:embedAndSignAppleFrameworkForXcode), boots the simulator, installs and launches the app,
@@ -35,9 +38,11 @@ LINK="${SHOP_SMOKE_LINK:-shopmobile://app/orders/42}"
 mkdir -p "$OUT"
 UITEST=0
 PUSH=0
+CHAT=0
 if [[ "${1:-}" == "--uitest" ]]; then UITEST=1; shift; fi
 if [[ "${1:-}" == "--push" ]]; then PUSH=1; shift; fi
-STAND_URL="${SHOP_STAND_URL:-http://127.0.0.1:18741/}"
+if [[ "${1:-}" == "--chat" ]]; then CHAT=1; shift; fi
+if [[ $CHAT == 1 ]]; then STAND_URL="${SHOP_STAND_URL:-http://127.0.0.1:18791/}"; else STAND_URL="${SHOP_STAND_URL:-http://127.0.0.1:18741/}"; fi
 SIGN=(CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=)
 
 # IOS_SMOKE_RUNTIME=newest (default) | oldest: which installed iOS runtime's iPhone to use when no UDID
@@ -135,6 +140,13 @@ echo "[ios-smoke] launch"
 xcrun simctl launch "$UDID" "$BUNDLE_ID" -stapelLogFile "$MARKERS_NAME" >"$OUT/launch.txt"
 wait_for 'stapel.app.ready' 120
 wait_for 'stapel.nav ' 30
+# The permissions layer reads every kind the app asks at start: none may be Misconfigured (a missing
+# Info.plist usage string or bundle id), which would refuse the prompt instead of showing it.
+wait_for 'shop.permissions notifications=' 30
+if grep -h 'shop.permissions notifications=' "$MARKERS" "$LOG" 2>/dev/null | grep -q 'Misconfigured'; then
+    grep -h 'shop.permissions notifications=' "$MARKERS" "$LOG" | head -1; echo "[ios-smoke] a permission kind is misconfigured"; exit 1
+fi
+grep -h 'shop.permissions notifications=' "$MARKERS" 2>/dev/null | head -1 | sed 's/^/[ios-smoke] marker: /'
 xcrun simctl io "$UDID" screenshot "$OUT/launched.png" >/dev/null
 
 echo "[ios-smoke] system link $LINK (expect the system's open-in-app prompt)"
@@ -214,4 +226,19 @@ if [[ $PUSH == 1 ]]; then
     grep -q 'stapel.push opened order_shipped link=opened' "$OUT/push-markers.log" || { echo "[ios-smoke] no 'stapel.push opened … link=opened' marker"; exit 1; }
     grep -q 'stapel.push received order_shipped fg=true' "$OUT/push-markers.log" || { echo "[ios-smoke] no foreground 'stapel.push received' marker"; exit 1; }
     echo "[ios-smoke] push walk OK — result bundle $OUT/push.xcresult"
+fi
+
+if [[ $CHAT == 1 ]]; then
+    echo "[ios-smoke] ChatUITests against the combined stand at $STAND_URL (fresh install)"
+    SHOTS="$OUT/chat-shots"
+    rm -rf "$SHOTS" "$OUT/chat.xcresult"; mkdir -p "$SHOTS"
+    xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+    xcrun simctl uninstall "$UDID" "$BUNDLE_ID"
+    TEST_RUNNER_STAPEL_STAND_URL="$STAND_URL" TEST_RUNNER_STAPEL_SHOTS="$SHOTS" xcodebuild -project "$HERE/iosApp/iosApp.xcodeproj" \
+        -scheme iosApp -configuration Debug -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath "$DERIVED" \
+        -only-testing:iosAppUITests/ChatUITests -resultBundlePath "$OUT/chat.xcresult" "${SIGN[@]}" test >"$OUT/chat.log" 2>&1 \
+        || { grep -E "error|failed" "$OUT/chat.log" | tail -30; exit 1; }
+    grep -q "Test Case .*ChatUITests.*passed" "$OUT/chat.log" || { echo "[ios-smoke] ChatUITests did not pass (skipped?)"; exit 1; }
+    cat "$SHOTS/ios-bar.txt" | sed 's/^/[ios-smoke] /'
+    echo "[ios-smoke] chat screenshots in $SHOTS"
 fi

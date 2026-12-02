@@ -20,11 +20,15 @@ kotlin {
             // The picture preview before sending and the editor on a staged picture (optional at run time:
             // shown only when the app binds an ImageEditRenderer).
             api(projects.stapelImageEditor)
+            // The voice button asks through the app's permissions layer when one is bound (optional at run time).
+            api(projects.stapelPermissions)
             implementation(libs.kotlinx.datetime)
         }
         getByName("skikoTest").dependencies {
             // Tests render every screen with both shipped skins; test classpaths are not dependency edges.
             implementation(projects.stapelUiMaterial3)
+            // VoicePermissionsTest draws the layer's prompt with the chat's copy.
+            implementation(projects.stapelPermissionsUi)
             // ChatBrickTest composes the descriptor through stapelApp over the test environment.
             implementation(projects.stapelTesting)
             // PanesTest runs the real presenters over a scripted REST transport and socket server.

@@ -15,12 +15,16 @@ plugins {
 val IOS_FLOOR = "15.0"
 
 // --- the app's environment: stapel.environments.json -> generated AppEnvironment.kt (-Pstapel.env=<name>) ---
+// The skin (the scaffold's choice): -Pstapel.skin=glass (default: stapel-ui-glass, the floating navigation
+// island) | material (stapel-ui-material3, the docked bar); gradle.properties holds the default.
 val generateAppEnvironment = tasks.register("generateAppEnvironment") {
     val environmentsFile = rootProject.layout.projectDirectory.file("stapel.environments.json")
     val envName = providers.gradleProperty("stapel.env")
+    val skin = providers.gradleProperty("stapel.skin").orElse("glass")
     val out = layout.buildDirectory.dir("generated/appEnvironment")
     inputs.file(environmentsFile)
     inputs.property("env", envName.orElse(""))
+    inputs.property("skin", skin)
     outputs.dir(out)
     doLast {
         @Suppress("UNCHECKED_CAST")
@@ -33,12 +37,15 @@ val generateAppEnvironment = tasks.register("generateAppEnvironment") {
             else -> @Suppress("UNCHECKED_CAST") (b as Map<String, String>)
         }
         val posture = if (env["posture"] == "live") "Live" else "Prototype"
+        val skinName = skin.get()
+        require(skinName == "glass" || skinName == "material") { "stapel.skin must be glass or material, got '$skinName'" }
         val f = out.get().asFile.resolve("shop/generated/AppEnvironment.kt")
         f.parentFile.mkdirs()
         f.writeText(
             "// Generated from stapel.environments.json (environment '$name'). Do not edit.\npackage shop.generated\n\n" +
                 "internal const val APP_ENVIRONMENT: String = \"$name\"\n" +
                 "internal val APP_POSTURE: stapel.config.Posture = stapel.config.Posture.$posture\n" +
+                "internal const val APP_SKIN: String = \"$skinName\"\n" +
                 "internal val APP_BASE_URLS: Map<String, String> = mapOf(" +
                 urls.entries.sortedBy { it.key }.joinToString(", ") { "\"${it.key}\" to \"${it.value}\"" } + ")\n",
         )
@@ -56,6 +63,26 @@ val generateProfilesWalkConfig = tasks.register("generateProfilesWalkConfig") {
         val f = out.get().asFile.resolve("shop/ProfilesWalkConfig.kt")
         f.parentFile.mkdirs()
         f.writeText("package shop\n\ninternal const val PROFILES_WALK_BASE_URL: String = \"${url.get()}\"\n")
+    }
+}
+
+// --- the chat walk against the combined stand (samples/shop-mobile/stand/stand.sh: auth + profiles + cdn +
+// chat): only with -Pstapel.walk.chatBaseUrl=<url>; screenshots go to build/walk-shots ---
+val chatWalkBaseUrl = providers.gradleProperty("stapel.walk.chatBaseUrl")
+val generateChatWalkConfig = tasks.register("generateChatWalkConfig") {
+    val url = providers.gradleProperty("stapel.walk.chatBaseUrl")
+    val shots = layout.buildDirectory.dir("walk-shots").get().asFile.absolutePath
+    val out = layout.buildDirectory.dir("generated/chatWalkConfig")
+    inputs.property("baseUrl", url.orElse(""))
+    inputs.property("shots", shots)
+    outputs.dir(out)
+    doLast {
+        val f = out.get().asFile.resolve("shop/ChatWalkConfig.kt")
+        f.parentFile.mkdirs()
+        f.writeText(
+            "package shop\n\ninternal const val CHAT_WALK_BASE_URL: String = \"${url.get()}\"\n" +
+                "internal const val WALK_SHOTS_DIR: String = \"$shots\"\n",
+        )
     }
 }
 
@@ -110,6 +137,12 @@ kotlin {
                 implementation(libs.stapel.cdn)
                 implementation(libs.stapel.image.compose)
                 implementation(libs.stapel.ui.material3)
+                implementation(libs.stapel.ui.glass)
+                implementation(libs.stapel.chat.ui)
+                implementation(libs.stapel.image.codec)
+                implementation(libs.stapel.audio.platform)
+                implementation(libs.stapel.permissions.platform)
+                implementation(libs.stapel.permissions.ui)
                 implementation(libs.stapel.wire)
                 implementation(libs.stapel.push)
                 implementation(libs.stapel.push.firebase)
@@ -120,10 +153,18 @@ kotlin {
         iosMain.dependencies {
             api(libs.stapel.push.firebase)
         }
+        androidMain.dependencies {
+            // The platform picture picker (ShopImagePicker.android.kt): the system Photo Picker contract.
+            implementation(libs.androidx.activity.compose)
+        }
         commonTest {
             if (walkBaseUrl.isPresent) {
                 kotlin.srcDir("src/walkTest/kotlin")
                 kotlin.srcDir(generateWalkConfig)
+            }
+            if (chatWalkBaseUrl.isPresent) {
+                kotlin.srcDir("src/chatWalkTest/kotlin")
+                kotlin.srcDir(generateChatWalkConfig)
             }
             if (profilesWalkBaseUrl.isPresent) {
                 kotlin.srcDir("src/profilesWalkTest/kotlin")
