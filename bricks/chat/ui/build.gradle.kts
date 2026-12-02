@@ -1,0 +1,32 @@
+// stapel-chat-ui: the chat screens (conversation list, thread) with the default skin. Material-free (R9):
+// screens draw through the StapelSkin slots of stapel-ui and the chat skin extension (ChatSkinKey) only;
+// the app picks the skin. Every screen is a stateless composable of its presenter's state plus an intent
+// callback; ChatScreens is the override table; chatNavContribution() registers the web pair's destination.
+plugins {
+    id("stapel.brick-ui")
+    id("stapel.serialization")
+}
+
+stapel {
+    description = "Chat screens for Stapel clients: the conversation list and the text thread (bubbles, replies, outbox, live status) over the StapelSkin seam."
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(projects.stapelUi)
+            api(projects.stapelNavigationCompose)
+            api(projects.stapelMviCompose)
+            implementation(libs.kotlinx.datetime)
+        }
+        getByName("skikoTest").dependencies {
+            // Tests render every screen with both shipped skins; test classpaths are not dependency edges.
+            implementation(projects.stapelUiMaterial3)
+            // ChatBrickTest composes the descriptor through stapelApp over the test environment.
+            implementation(projects.stapelTesting)
+        }
+        jvmTest.dependencies {
+            implementation(libs.kotlinx.coroutines.swing)
+        }
+    }
+}

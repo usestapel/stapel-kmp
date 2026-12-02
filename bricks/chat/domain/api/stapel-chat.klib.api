@@ -1464,6 +1464,19 @@ sealed interface stapel.chat.presentation/ThreadIntent { // stapel.chat.presenta
         final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.Edit.toString|toString(){}[0]
     }
 
+    final class ReplyTo : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.ReplyTo|null[0]
+        constructor <init>(kotlin/String?) // stapel.chat.presentation/ThreadIntent.ReplyTo.<init>|<init>(kotlin.String?){}[0]
+
+        final val messageId // stapel.chat.presentation/ThreadIntent.ReplyTo.messageId|{}messageId[0]
+            final fun <get-messageId>(): kotlin/String? // stapel.chat.presentation/ThreadIntent.ReplyTo.messageId.<get-messageId>|<get-messageId>(){}[0]
+
+        final fun component1(): kotlin/String? // stapel.chat.presentation/ThreadIntent.ReplyTo.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): stapel.chat.presentation/ThreadIntent.ReplyTo // stapel.chat.presentation/ThreadIntent.ReplyTo.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadIntent.ReplyTo.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadIntent.ReplyTo.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.ReplyTo.toString|toString(){}[0]
+    }
+
     final class Retry : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.Retry|null[0]
         constructor <init>(kotlin/String) // stapel.chat.presentation/ThreadIntent.Retry.<init>|<init>(kotlin.String){}[0]
 
@@ -1475,6 +1488,19 @@ sealed interface stapel.chat.presentation/ThreadIntent { // stapel.chat.presenta
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadIntent.Retry.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadIntent.Retry.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.Retry.toString|toString(){}[0]
+    }
+
+    final class StartEdit : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.StartEdit|null[0]
+        constructor <init>(kotlin/String?) // stapel.chat.presentation/ThreadIntent.StartEdit.<init>|<init>(kotlin.String?){}[0]
+
+        final val messageId // stapel.chat.presentation/ThreadIntent.StartEdit.messageId|{}messageId[0]
+            final fun <get-messageId>(): kotlin/String? // stapel.chat.presentation/ThreadIntent.StartEdit.messageId.<get-messageId>|<get-messageId>(){}[0]
+
+        final fun component1(): kotlin/String? // stapel.chat.presentation/ThreadIntent.StartEdit.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): stapel.chat.presentation/ThreadIntent.StartEdit // stapel.chat.presentation/ThreadIntent.StartEdit.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadIntent.StartEdit.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadIntent.StartEdit.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.StartEdit.toString|toString(){}[0]
     }
 
     final class Viewed : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.Viewed|null[0]
@@ -1494,6 +1520,12 @@ sealed interface stapel.chat.presentation/ThreadIntent { // stapel.chat.presenta
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadIntent.LoadOlder.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadIntent.LoadOlder.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.LoadOlder.toString|toString(){}[0]
+    }
+
+    final object Reconnect : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.Reconnect|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadIntent.Reconnect.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadIntent.Reconnect.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.Reconnect.toString|toString(){}[0]
     }
 
     final object Send : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.Send|null[0]
@@ -2391,7 +2423,7 @@ final class stapel.chat.presentation/ConversationListPresenter : stapel.mvi/Pres
 }
 
 final class stapel.chat.presentation/ConversationListState { // stapel.chat.presentation/ConversationListState|null[0]
-    constructor <init>(kotlin.collections/List<stapel.chat.api.model/ConversationResponse> = ..., kotlin/Boolean = ..., stapel.result/StapelError? = ..., stapel.realtime/RealtimeState = ...) // stapel.chat.presentation/ConversationListState.<init>|<init>(kotlin.collections.List<stapel.chat.api.model.ConversationResponse>;kotlin.Boolean;stapel.result.StapelError?;stapel.realtime.RealtimeState){}[0]
+    constructor <init>(kotlin.collections/List<stapel.chat.api.model/ConversationResponse> = ..., kotlin/Boolean = ..., stapel.result/StapelError? = ..., stapel.realtime/RealtimeState = ..., kotlin/String? = ...) // stapel.chat.presentation/ConversationListState.<init>|<init>(kotlin.collections.List<stapel.chat.api.model.ConversationResponse>;kotlin.Boolean;stapel.result.StapelError?;stapel.realtime.RealtimeState;kotlin.String?){}[0]
 
     final val conversations // stapel.chat.presentation/ConversationListState.conversations|{}conversations[0]
         final fun <get-conversations>(): kotlin.collections/List<stapel.chat.api.model/ConversationResponse> // stapel.chat.presentation/ConversationListState.conversations.<get-conversations>|<get-conversations>(){}[0]
@@ -2401,12 +2433,15 @@ final class stapel.chat.presentation/ConversationListState { // stapel.chat.pres
         final fun <get-loading>(): kotlin/Boolean // stapel.chat.presentation/ConversationListState.loading.<get-loading>|<get-loading>(){}[0]
     final val realtime // stapel.chat.presentation/ConversationListState.realtime|{}realtime[0]
         final fun <get-realtime>(): stapel.realtime/RealtimeState // stapel.chat.presentation/ConversationListState.realtime.<get-realtime>|<get-realtime>(){}[0]
+    final val viewer // stapel.chat.presentation/ConversationListState.viewer|{}viewer[0]
+        final fun <get-viewer>(): kotlin/String? // stapel.chat.presentation/ConversationListState.viewer.<get-viewer>|<get-viewer>(){}[0]
 
     final fun component1(): kotlin.collections/List<stapel.chat.api.model/ConversationResponse> // stapel.chat.presentation/ConversationListState.component1|component1(){}[0]
     final fun component2(): kotlin/Boolean // stapel.chat.presentation/ConversationListState.component2|component2(){}[0]
     final fun component3(): stapel.result/StapelError? // stapel.chat.presentation/ConversationListState.component3|component3(){}[0]
     final fun component4(): stapel.realtime/RealtimeState // stapel.chat.presentation/ConversationListState.component4|component4(){}[0]
-    final fun copy(kotlin.collections/List<stapel.chat.api.model/ConversationResponse> = ..., kotlin/Boolean = ..., stapel.result/StapelError? = ..., stapel.realtime/RealtimeState = ...): stapel.chat.presentation/ConversationListState // stapel.chat.presentation/ConversationListState.copy|copy(kotlin.collections.List<stapel.chat.api.model.ConversationResponse>;kotlin.Boolean;stapel.result.StapelError?;stapel.realtime.RealtimeState){}[0]
+    final fun component5(): kotlin/String? // stapel.chat.presentation/ConversationListState.component5|component5(){}[0]
+    final fun copy(kotlin.collections/List<stapel.chat.api.model/ConversationResponse> = ..., kotlin/Boolean = ..., stapel.result/StapelError? = ..., stapel.realtime/RealtimeState = ..., kotlin/String? = ...): stapel.chat.presentation/ConversationListState // stapel.chat.presentation/ConversationListState.copy|copy(kotlin.collections.List<stapel.chat.api.model.ConversationResponse>;kotlin.Boolean;stapel.result.StapelError?;stapel.realtime.RealtimeState;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ConversationListState.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.chat.presentation/ConversationListState.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.chat.presentation/ConversationListState.toString|toString(){}[0]
@@ -2417,19 +2452,31 @@ final class stapel.chat.presentation/ThreadPresenter : stapel.mvi/Presenter<stap
 }
 
 final class stapel.chat.presentation/ThreadViewState { // stapel.chat.presentation/ThreadViewState|null[0]
-    constructor <init>(stapel.chat.thread/ThreadState, kotlin.collections/List<stapel.chat.presentation/ThreadItem> = ..., kotlin/String = ...) // stapel.chat.presentation/ThreadViewState.<init>|<init>(stapel.chat.thread.ThreadState;kotlin.collections.List<stapel.chat.presentation.ThreadItem>;kotlin.String){}[0]
+    constructor <init>(stapel.chat.thread/ThreadState, kotlin.collections/List<stapel.chat.presentation/ThreadItem> = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., stapel.realtime/RealtimeState = ...) // stapel.chat.presentation/ThreadViewState.<init>|<init>(stapel.chat.thread.ThreadState;kotlin.collections.List<stapel.chat.presentation.ThreadItem>;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;stapel.realtime.RealtimeState){}[0]
 
     final val composer // stapel.chat.presentation/ThreadViewState.composer|{}composer[0]
         final fun <get-composer>(): kotlin/String // stapel.chat.presentation/ThreadViewState.composer.<get-composer>|<get-composer>(){}[0]
+    final val editing // stapel.chat.presentation/ThreadViewState.editing|{}editing[0]
+        final fun <get-editing>(): kotlin/String? // stapel.chat.presentation/ThreadViewState.editing.<get-editing>|<get-editing>(){}[0]
     final val items // stapel.chat.presentation/ThreadViewState.items|{}items[0]
         final fun <get-items>(): kotlin.collections/List<stapel.chat.presentation/ThreadItem> // stapel.chat.presentation/ThreadViewState.items.<get-items>|<get-items>(){}[0]
+    final val realtime // stapel.chat.presentation/ThreadViewState.realtime|{}realtime[0]
+        final fun <get-realtime>(): stapel.realtime/RealtimeState // stapel.chat.presentation/ThreadViewState.realtime.<get-realtime>|<get-realtime>(){}[0]
+    final val replyTo // stapel.chat.presentation/ThreadViewState.replyTo|{}replyTo[0]
+        final fun <get-replyTo>(): kotlin/String? // stapel.chat.presentation/ThreadViewState.replyTo.<get-replyTo>|<get-replyTo>(){}[0]
     final val thread // stapel.chat.presentation/ThreadViewState.thread|{}thread[0]
         final fun <get-thread>(): stapel.chat.thread/ThreadState // stapel.chat.presentation/ThreadViewState.thread.<get-thread>|<get-thread>(){}[0]
+    final val viewer // stapel.chat.presentation/ThreadViewState.viewer|{}viewer[0]
+        final fun <get-viewer>(): kotlin/String? // stapel.chat.presentation/ThreadViewState.viewer.<get-viewer>|<get-viewer>(){}[0]
 
     final fun component1(): stapel.chat.thread/ThreadState // stapel.chat.presentation/ThreadViewState.component1|component1(){}[0]
     final fun component2(): kotlin.collections/List<stapel.chat.presentation/ThreadItem> // stapel.chat.presentation/ThreadViewState.component2|component2(){}[0]
     final fun component3(): kotlin/String // stapel.chat.presentation/ThreadViewState.component3|component3(){}[0]
-    final fun copy(stapel.chat.thread/ThreadState = ..., kotlin.collections/List<stapel.chat.presentation/ThreadItem> = ..., kotlin/String = ...): stapel.chat.presentation/ThreadViewState // stapel.chat.presentation/ThreadViewState.copy|copy(stapel.chat.thread.ThreadState;kotlin.collections.List<stapel.chat.presentation.ThreadItem>;kotlin.String){}[0]
+    final fun component4(): kotlin/String? // stapel.chat.presentation/ThreadViewState.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // stapel.chat.presentation/ThreadViewState.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // stapel.chat.presentation/ThreadViewState.component6|component6(){}[0]
+    final fun component7(): stapel.realtime/RealtimeState // stapel.chat.presentation/ThreadViewState.component7|component7(){}[0]
+    final fun copy(stapel.chat.thread/ThreadState = ..., kotlin.collections/List<stapel.chat.presentation/ThreadItem> = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., stapel.realtime/RealtimeState = ...): stapel.chat.presentation/ThreadViewState // stapel.chat.presentation/ThreadViewState.copy|copy(stapel.chat.thread.ThreadState;kotlin.collections.List<stapel.chat.presentation.ThreadItem>;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;stapel.realtime.RealtimeState){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadViewState.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadViewState.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.chat.presentation/ThreadViewState.toString|toString(){}[0]

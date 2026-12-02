@@ -1,0 +1,346 @@
+package stapel.chat.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import stapel.chat.presentation.ThreadIntent
+import stapel.chat.presentation.ThreadItem
+import stapel.chat.presentation.ThreadViewState
+import stapel.realtime.RealtimeDegradation
+import stapel.realtime.StreamState
+import stapel.ui.EmptyState
+import stapel.ui.ErrorState
+import stapel.ui.LocalStapelReduceMotion
+import stapel.ui.StapelBadge
+import stapel.ui.StapelBanner
+import stapel.ui.StapelIconIds
+import stapel.ui.StapelPage
+import stapel.ui.StapelProgress
+import stapel.ui.StapelSnackbarHostState
+import stapel.ui.StapelTone
+import stapel.ui.skin.BadgeSize
+import stapel.ui.skin.ButtonSpec
+import stapel.ui.skin.ButtonVariant
+import stapel.ui.skin.IconButtonSpec
+import stapel.ui.stapelString
+
+/** Pages of history fetched while looking for a quoted message before giving up. */
+private const val QUOTE_JUMP_MAX_PAGES = 30
+
+/**
+ * The thread screen: a header (the title, then the transport word, typing or presence), the
+ * degradation line when live updates are not working, the messages bottom-up with day chips and runs,
+ * the floating composer with its reply / edit strip and the scroll-to-latest button. Stateless: the
+ * state is [ThreadViewState], every action an intent; [onBack] null draws no back button (a split pane).
+ *
+ * Behaviour: opens on the newest message and follows new ones only while there (a deliberate scroll up
+ * is never yanked down; an own send always scrolls down); reports the newest visible `seq` as
+ * [ThreadIntent.Viewed]; asks [ThreadIntent.LoadOlder] near the top; a tapped quote scrolls to its
+ * message (paging older history up to 30 pages) and flashes it.
+ */
+@Composable
+public fun ThreadScreen(
+    state: ThreadViewState,
+    onIntent: (ThreadIntent) -> Unit,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    snackbars: StapelSnackbarHostState? = null,
+    listState: LazyListState = rememberLazyListState(),
+) {
+    val clock = LocalChatClock.current
+    val thread = state.thread
+    val conversation = thread.conversation
+    val typing = typingLine(state)
+    val subtitle = transportWord(thread.stream, state.realtime) ?: typing ?: presenceLine(conversation, state.viewer, clock)
+    StapelPage(
+        modifier = modifier,
+        title = conversationTitle(conversation, state.viewer),
+        subtitle = subtitle,
+        navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it) },
+        scrollable = false,
+        edgeToEdge = true,
+        snackbars = snackbars,
+    ) {
+        DegradationLine(thread.stream, state.realtime) { onIntent(ThreadIntent.Reconnect) }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            val palette = chatSkin().palette()
+            when {
+                !thread.shown && thread.error != null -> Box(Modifier.fillMaxSize().background(palette.background).padding(16.dp)) {
+                    ErrorState(thread.error!!)
+                }
+                !thread.shown -> Box(Modifier.fillMaxSize().background(palette.background), contentAlignment = Alignment.Center) {
+                    StapelProgress(label = stapelString(ChatStrings.ThreadLoading))
+                }
+                else -> ThreadBody(state, onIntent, listState)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit, listState: LazyListState) {
+    val skin = chatSkin()
+    val palette = skin.palette()
+    val clock = LocalChatClock.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val thread = state.thread
+    val rows = remember(state.items, clock.zone, thread.hasOlder) { threadRows(state.items, clock.zone, thread.hasOlder) }
+    val newestFirst = remember(rows) { rows.asReversed() }
+    var composerHeight by remember { mutableStateOf(72.dp) }
+    var highlighted by remember { mutableStateOf<String?>(null) }
+    val flash = remember { Animatable(0f) }
+    var seen by remember { mutableLongStateOf(0L) }
+    val group = state.thread.conversation?.let { it.kind == "group" || it.others(state.viewer).size > 1 } == true
+    val latestRows by rememberUpdatedState(newestFirst)
+    val latestState by rememberUpdatedState(state)
+    val still = LocalStapelReduceMotion.current
+
+    fun indexOf(messageId: String): Int = latestRows.indexOfFirst { it is ThreadRow.Bubble && it.message?.id == messageId }
+
+    fun jumpTo(messageId: String) {
+        scope.launch {
+            var index = indexOf(messageId)
+            var pages = 0
+            while (index < 0 && pages < QUOTE_JUMP_MAX_PAGES && latestState.thread.hasOlder) {
+                val before = latestRows.size
+                onIntent(ThreadIntent.LoadOlder)
+                pages++
+                withTimeoutOrNull(8_000) {
+                    snapshotFlow { latestState.thread.loadingOlder to latestRows.size }.first { (loading, size) -> !loading && size != before }
+                } ?: break
+                index = indexOf(messageId)
+            }
+            if (index < 0) return@launch
+            if (still) listState.scrollToItem(index) else listState.animateScrollToItem(index)
+            highlighted = messageId
+            flash.snapTo(1f)
+            kotlinx.coroutines.delay(700)
+            flash.animateTo(0f, tween(500))
+            highlighted = null
+        }
+    }
+
+    // Follow the newest row only from the bottom; an own send always goes down.
+    val newestKey = newestFirst.firstOrNull()?.key
+    LaunchedEffect(newestKey) {
+        val newest = newestFirst.firstOrNull()
+        if (listState.firstVisibleItemIndex <= 1 || (newest as? ThreadRow.Bubble)?.item is ThreadItem.Pending) listState.scrollToItem(0)
+    }
+    // Delivered / read up to the newest visible message.
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.maxOfOrNull { info -> (latestRows.getOrNull(info.index) as? ThreadRow.Bubble)?.message?.seq ?: 0L } ?: 0L
+        }.distinctUntilChanged().collect { seq ->
+            if (seq > seen) {
+                seen = seq
+                onIntent(ThreadIntent.Viewed(seq))
+            }
+        }
+    }
+    // Older history near the top.
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            last >= listState.layoutInfo.totalItemsCount - 4
+        }.distinctUntilChanged().collect { nearTop ->
+            if (nearTop && latestState.thread.hasOlder && !latestState.thread.loadingOlder) onIntent(ThreadIntent.LoadOlder)
+        }
+    }
+    val awayFromBottom by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
+    val unreadBelow by remember(newestFirst) {
+        derivedStateOf {
+            newestFirst.take(listState.firstVisibleItemIndex).count { r ->
+                r is ThreadRow.Bubble && !r.mine && (r.message?.seq ?: 0L) > seen
+            }
+        }
+    }
+    val strip = when {
+        state.editing != null -> thread.messages.firstOrNull { it.id == state.editing }?.let { ComposerStrip(true, null, previewOf(it)) }
+        state.replyTo != null -> (state.items.firstOrNull { it is ThreadItem.Message && it.message.id == state.replyTo } as ThreadItem.Message?)
+            ?.let { ComposerStrip(false, authorOf(it), previewOf(it.message)) }
+        else -> null
+    }
+    Box(Modifier.fillMaxSize()) {
+        skin.Backdrop(Modifier.fillMaxSize().background(palette.background)) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val maxBubble = bubbleMaxWidth(maxWidth)
+                if (rows.isEmpty()) {
+                    Box(Modifier.fillMaxSize().padding(bottom = composerHeight), contentAlignment = Alignment.Center) {
+                        EmptyState(stapelString(ChatStrings.ThreadEmpty))
+                    }
+                }
+                LazyColumn(
+                    Modifier.fillMaxSize().testTag(ChatTestTags.THREAD),
+                    state = listState,
+                    reverseLayout = true,
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = composerHeight + 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Bottom),
+                ) {
+                    items(newestFirst, key = { it.key }) { row ->
+                        when (row) {
+                            is ThreadRow.Day -> ThreadChip(dayLabel(row.day, clock))
+                            is ThreadRow.System -> ThreadChip(LocalChatThreadSlots.current.systemText?.invoke(row.message.body) ?: stapelString(ChatStrings.ListPreviewSystem))
+                            is ThreadRow.Bubble -> BubbleRow(row, state, onIntent, group, maxBubble, if (highlighted != null && row.message?.id == highlighted) flash.value else 0f, ::jumpTo)
+                        }
+                    }
+                    if (thread.loadingOlder) {
+                        item(key = "older") {
+                            Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) { StapelProgress() }
+                        }
+                    }
+                }
+            }
+        }
+        Composer(
+            state.composer,
+            strip,
+            { onIntent(ThreadIntent.ComposerChanged(it)) },
+            { onIntent(ThreadIntent.Send) },
+            { if (state.editing != null) onIntent(ThreadIntent.StartEdit(null)) else onIntent(ThreadIntent.ReplyTo(null)) },
+            Modifier.align(Alignment.BottomCenter).onSizeChanged { composerHeight = with(density) { it.height.toDp() } },
+        )
+        AnimatedVisibility(
+            visible = awayFromBottom,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = composerHeight + 4.dp),
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            LatestButton(unreadBelow) { scope.launch { if (still) listState.scrollToItem(0) else listState.animateScrollToItem(0) } }
+        }
+    }
+}
+
+@Composable
+private fun BubbleRow(
+    row: ThreadRow.Bubble,
+    state: ThreadViewState,
+    onIntent: (ThreadIntent) -> Unit,
+    group: Boolean,
+    maxBubble: androidx.compose.ui.unit.Dp,
+    highlight: Float,
+    jumpTo: (String) -> Unit,
+) {
+    val palette = chatSkin().palette()
+    val copy = rememberCopy()
+    Box(Modifier.padding(top = if (row.groupedAbove) 0.dp else 4.dp)) {
+        when (val item = row.item) {
+            is ThreadItem.Pending -> PendingBubble(
+                row, item.entry, quoteOf(item.entry.replyTo, state.items, state.thread.hasOlder, jumpTo), maxBubble,
+                { onIntent(ThreadIntent.Retry(item.entry.clientMsgId)) },
+                { onIntent(ThreadIntent.Discard(item.entry.clientMsgId)) },
+            )
+            is ThreadItem.Message -> {
+                val message = item.message
+                val reply = { onIntent(ThreadIntent.ReplyTo(message.id)) }
+                val actions = BubbleActions(
+                    onReply = reply,
+                    onCopy = message.body.takeIf { it.isNotBlank() }?.let { body -> { copy(body) } },
+                    onEdit = if (item.mine && message.body.isNotBlank()) ({ onIntent(ThreadIntent.StartEdit(message.id)) }) else null,
+                    onDelete = if (item.mine) ({ onIntent(ThreadIntent.Delete(message.id)) }) else null,
+                )
+                val name = if (group && !item.mine && row.firstOfRun) authorOf(item) else null
+                SwipeToReply(enabled = true, accent = palette.accent, onReply = reply) {
+                    MessageBubble(
+                        row, message, item.readByAll, name, quoteOf(message.replyTo, state.items, state.thread.hasOlder, jumpTo),
+                        actions, maxBubble, highlight,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The round "to the latest" button with the count of unread messages below the viewport. */
+@Composable
+private fun LatestButton(unread: Int, onClick: () -> Unit) {
+    val skin = chatSkin()
+    val colors = stapel.ui.StapelTheme.colors
+    val label = stapelString(ChatUiStrings.Latest)
+    StapelBadge(count = unread.takeIf { it > 0 }, tone = StapelTone.Info, size = BadgeSize.Medium) {
+        skin.Floating(CircleShape, Modifier.size(46.dp)) {
+            Box(
+                Modifier.size(46.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+                    .semantics { contentDescription = label }.testTag(ChatTestTags.LATEST),
+                contentAlignment = Alignment.Center,
+            ) { ChatGlyph(ChatIconIds.ArrowDown, colors.textMuted) }
+        }
+    }
+}
+
+/** "typing…" for the other person of a direct conversation, "{name} is typing…" in a group; null when nobody is. */
+@Composable
+private fun typingLine(state: ThreadViewState): String? {
+    val typing = state.thread.activity.firstOrNull { it.state == "typing" } ?: return null
+    val direct = state.thread.conversation?.counterpart(state.viewer) != null
+    if (direct) return stapelString(ChatUiStrings.Typing)
+    val name = LocalChatPeople.current.person(typing.userId)?.name ?: stapelString(ChatStrings.PersonSomeone)
+    return stapelString(ChatUiStrings.TypingNamed, "name" to name)
+}
+
+/**
+ * The named silence as a line under the header: a refused stream's verdict, or the aggregate's
+ * degradation, with "Reconnect" where trying again can help. Nothing while live updates work.
+ */
+@Composable
+internal fun DegradationLine(stream: stapel.realtime.StreamStatus?, realtime: stapel.realtime.RealtimeState, onReconnect: () -> Unit) {
+    val key = degradationKey(stream, realtime) ?: return
+    val refused = stream?.state == StreamState.Refused || realtime.degradation?.kind == RealtimeDegradation.Kind.Refused
+    StapelBanner(
+        tone = if (refused) StapelTone.Error else StapelTone.Warning,
+        message = stapelString(key),
+        modifier = Modifier.padding(horizontal = stapel.ui.StapelTheme.layout.pageGutter).fillMaxWidth(),
+        action = if (refused) null else ButtonSpec(stapelString(ChatUiStrings.Reconnect), onReconnect, variant = ButtonVariant.Secondary),
+        testTag = ChatTestTags.DEGRADED,
+    )
+}
+
+/** Writes text to the clipboard (the common clipboard API takes a platform entry; the text one is the portable path). */
+@Suppress("DEPRECATION")
+@Composable
+private fun rememberCopy(): (String) -> Unit {
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    return remember(clipboard) { { text: String -> clipboard.setText(androidx.compose.ui.text.AnnotatedString(text)) } }
+}

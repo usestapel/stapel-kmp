@@ -1,0 +1,309 @@
+public final class stapel/chat/ui/ChatBindingsKt {
+	public static final fun ChatConversations (Lstapel/navigation/compose/ScreenScope;Lstapel/chat/StapelChat;Lstapel/chat/ui/ChatRoute;Landroidx/compose/runtime/Composer;I)V
+	public static final fun ProvideChatClock (Lkotlin/time/Clock;Lstapel/runtime/TimeZoneProvider;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun ProvideChatPresenters (Lstapel/chat/StapelChat;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/chat/ui/ChatClock {
+	public static final field $stable I
+	public fun <init> (Lkotlin/time/Instant;Lkotlinx/datetime/TimeZone;)V
+	public final fun getNow ()Lkotlin/time/Instant;
+	public final fun getZone ()Lkotlinx/datetime/TimeZone;
+}
+
+public final class stapel/chat/ui/ChatIconIds {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/chat/ui/ChatIconIds;
+	public final fun getAlert ()Lstapel/ui/StapelIcon;
+	public final fun getArrowDown ()Lstapel/ui/StapelIcon;
+	public final fun getCheck ()Lstapel/ui/StapelIcon;
+	public final fun getCheckDouble ()Lstapel/ui/StapelIcon;
+	public final fun getClose ()Lstapel/ui/StapelIcon;
+	public final fun getEdit ()Lstapel/ui/StapelIcon;
+	public final fun getReply ()Lstapel/ui/StapelIcon;
+	public final fun getSend ()Lstapel/ui/StapelIcon;
+}
+
+public final class stapel/chat/ui/ChatIconsKt {
+	public static final fun getChatIconIdsDrawn ()Ljava/util/Set;
+}
+
+public final class stapel/chat/ui/ChatNavIds {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/chat/ui/ChatNavIds;
+	public final fun getConversations-x5gaQ_A ()Ljava/lang/String;
+}
+
+public final class stapel/chat/ui/ChatNavKt {
+	public static final field CHAT_UI_ARTIFACT Ljava/lang/String;
+	public static final fun chatNavContribution (Ljava/lang/String;Lkotlin/jvm/functions/Function4;)Lstapel/navigation/compose/NavContribution;
+}
+
+public final class stapel/chat/ui/ChatPalette {
+	public static final field $stable I
+	public static final field Companion Lstapel/chat/ui/ChatPalette$Companion;
+	public synthetic fun <init> (JJJJJJJJJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun bubble-vNxB06k (Z)J
+	public final fun getAccent-0d7_KjU ()J
+	public final fun getBackground-0d7_KjU ()J
+	public final fun getChip-0d7_KjU ()J
+	public final fun getFailed-0d7_KjU ()J
+	public final fun getHighlight-0d7_KjU ()J
+	public final fun getMediaScrim-0d7_KjU ()J
+	public final fun getMineBubble-0d7_KjU ()J
+	public final fun getMineMeta-0d7_KjU ()J
+	public final fun getMineText-0d7_KjU ()J
+	public final fun getOnAccent-0d7_KjU ()J
+	public final fun getOnChip-0d7_KjU ()J
+	public final fun getOnMediaScrim-0d7_KjU ()J
+	public final fun getOtherBubble-0d7_KjU ()J
+	public final fun getOtherMeta-0d7_KjU ()J
+	public final fun getOtherText-0d7_KjU ()J
+	public final fun meta-vNxB06k (Z)J
+	public final fun text-vNxB06k (Z)J
+}
+
+public final class stapel/chat/ui/ChatPalette$Companion {
+	public final fun from (Lstapel/ui/StapelColors;Lstapel/tokens/ThemeMode;)Lstapel/chat/ui/ChatPalette;
+}
+
+public abstract interface class stapel/chat/ui/ChatPeople {
+	public abstract fun person (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Lstapel/chat/ui/ChatPerson;
+}
+
+public final class stapel/chat/ui/ChatPeople$None : stapel/chat/ui/ChatPeople {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/chat/ui/ChatPeople$None;
+	public fun person (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Lstapel/chat/ui/ChatPerson;
+}
+
+public final class stapel/chat/ui/ChatPerson {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lstapel/image/StapelImage;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/image/StapelImage;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAvatar ()Lstapel/image/StapelImage;
+	public final fun getName ()Ljava/lang/String;
+}
+
+public final class stapel/chat/ui/ChatPresenterFactory : stapel/mvi/compose/PresenterFactory {
+	public static final field $stable I
+	public fun <init> (Lstapel/chat/StapelChat;Lstapel/mvi/compose/PresenterFactory;)V
+	public synthetic fun <init> (Lstapel/chat/StapelChat;Lstapel/mvi/compose/PresenterFactory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun create (Lkotlin/reflect/KClass;Lstapel/mvi/PresenterContext;Ljava/util/List;)Lstapel/mvi/Presenter;
+}
+
+public final class stapel/chat/ui/ChatRoute : stapel/navigation/Route {
+	public static final field $stable I
+	public static final field Companion Lstapel/chat/ui/ChatRoute$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/ui/ChatRoute;
+	public static synthetic fun copy$default (Lstapel/chat/ui/ChatRoute;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/ui/ChatRoute;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/ui/ChatRoute$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/chat/ui/ChatRoute$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/ui/ChatRoute;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/ui/ChatRoute;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/ui/ChatRoute$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/chat/ui/ChatScreens {
+	public abstract fun ConversationList (Lstapel/chat/presentation/ConversationListState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Thread (Lstapel/chat/presentation/ThreadViewState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/chat/ui/ChatScreensKt {
+	public static final fun getLocalChatScreens ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class stapel/chat/ui/ChatSeamsKt {
+	public static final fun getLocalChatClock ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalChatPeople ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalChatThreadSlots ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public abstract interface class stapel/chat/ui/ChatSkin {
+	public abstract fun Backdrop (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Floating (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun palette (Landroidx/compose/runtime/Composer;I)Lstapel/chat/ui/ChatPalette;
+}
+
+public final class stapel/chat/ui/ChatSkinKt {
+	public static final fun getChatSkinKey ()Lstapel/ui/skin/SkinExtensionKey;
+}
+
+public final class stapel/chat/ui/ChatStrings {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/chat/ui/ChatStrings;
+	public final fun getAttachmentImageAlt-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getComposerPlaceholder-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getComposerSend-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getComposerSending-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getListEmpty-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getListPreviewAttachment-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getListPreviewDeleted-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getListPreviewOwn-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getListPreviewSystem-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getListTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getListUnread-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNavConversations-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPersonSomeone-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPersonUnnamed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPresenceLastSeen-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPresenceOnline-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPresenceUnknown-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getThreadBeginning-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getThreadEmpty-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getThreadLoading-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getThreadRetry-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTransportCatchingUp-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTransportConnecting-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTransportForbidden-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTransportReconnecting-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTransportReconnectingLong-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTransportRenewingCredential-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTransportRevoked-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTransportSignInRequired-GpgQ0-4 ()Ljava/lang/String;
+}
+
+public final class stapel/chat/ui/ChatStringsKt {
+	public static final fun chatErrorCatalogs ()Ljava/util/List;
+	public static final fun getChatSharedKeys ()Ljava/util/Set;
+	public static final fun getChatUiBundle ()Lstapel/i18n/I18nBundle;
+	public static final fun getChatUiMobileOnlyKeys ()Ljava/util/Set;
+}
+
+public final class stapel/chat/ui/ChatTestTags {
+	public static final field $stable I
+	public static final field COMPOSER Ljava/lang/String;
+	public static final field DEGRADED Ljava/lang/String;
+	public static final field EDIT_STRIP Ljava/lang/String;
+	public static final field INSTANCE Lstapel/chat/ui/ChatTestTags;
+	public static final field LATEST Ljava/lang/String;
+	public static final field LIST Ljava/lang/String;
+	public static final field MENU Ljava/lang/String;
+	public static final field MENU_COPY Ljava/lang/String;
+	public static final field MENU_DELETE Ljava/lang/String;
+	public static final field MENU_EDIT Ljava/lang/String;
+	public static final field MENU_REPLY Ljava/lang/String;
+	public static final field PENDING_DISCARD Ljava/lang/String;
+	public static final field PENDING_MENU Ljava/lang/String;
+	public static final field PENDING_RETRY Ljava/lang/String;
+	public static final field REPLY_STRIP Ljava/lang/String;
+	public static final field SEND Ljava/lang/String;
+	public static final field STRIP_CANCEL Ljava/lang/String;
+	public static final field THREAD Ljava/lang/String;
+	public final fun bubble (Ljava/lang/String;)Ljava/lang/String;
+	public final fun pending (Ljava/lang/String;)Ljava/lang/String;
+	public final fun pendingFailed (Ljava/lang/String;)Ljava/lang/String;
+	public final fun picture (Ljava/lang/String;)Ljava/lang/String;
+	public final fun quote (Ljava/lang/String;)Ljava/lang/String;
+	public final fun row (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class stapel/chat/ui/ChatThreadSlots {
+	public static final field $stable I
+	public static final field Companion Lstapel/chat/ui/ChatThreadSlots$Companion;
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAttachment ()Lkotlin/jvm/functions/Function4;
+	public final fun getComposerIdle ()Lkotlin/jvm/functions/Function2;
+	public final fun getComposerLeading ()Lkotlin/jvm/functions/Function2;
+	public final fun getOnOpenImage ()Lkotlin/jvm/functions/Function2;
+	public final fun getSystemText ()Lkotlin/jvm/functions/Function1;
+}
+
+public final class stapel/chat/ui/ChatThreadSlots$Companion {
+	public final fun getNone ()Lstapel/chat/ui/ChatThreadSlots;
+}
+
+public final class stapel/chat/ui/ChatUiStrings {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/chat/ui/ChatUiStrings;
+	public final fun getBack-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getDayMonth-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getDayMonthYear-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getEditCancel-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getEditSave-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getEditTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getEdited-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getLatest-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMenuCopy-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMenuDelete-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMenuEdit-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMenuLabel-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMenuReply-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMonths ()Ljava/util/List;
+	public final fun getPendingDiscard-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPendingRetry-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getQuoteEarlier-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getReconnect-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getReplyCancel-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getStatusFailed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getStatusRead-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getStatusSent-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getToday-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTransportNeverConnected-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTyping-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTypingNamed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getWhenToday-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getWhenYesterday-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getYesterday-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getYou-GpgQ0-4 ()Ljava/lang/String;
+}
+
+public final class stapel/chat/ui/ConversationListScreenKt {
+	public static final fun ConversationListScreen (Lstapel/chat/presentation/ConversationListState;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class stapel/chat/ui/DefaultChatScreens : stapel/chat/ui/ChatScreens {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/chat/ui/DefaultChatScreens;
+	public fun ConversationList (Lstapel/chat/presentation/ConversationListState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public fun Thread (Lstapel/chat/presentation/ThreadViewState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/chat/ui/DefaultChatSkin : stapel/chat/ui/ChatSkin {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/chat/ui/DefaultChatSkin;
+	public fun Backdrop (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public fun Floating (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public fun palette (Landroidx/compose/runtime/Composer;I)Lstapel/chat/ui/ChatPalette;
+}
+
+public final class stapel/chat/ui/ThreadScreenKt {
+	public static final fun ThreadScreen (Lstapel/chat/presentation/ThreadViewState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class stapel/chat/ui/di/ChatBrick : stapel/app/di/StapelBrick {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;)V
+	public synthetic fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getErrorCatalogs ()Ljava/util/List;
+	public fun getKey ()Ljava/lang/String;
+	public fun getRequires ()Ljava/util/Set;
+	public fun getStrings ()Ljava/util/List;
+	public fun modules ()Ljava/util/List;
+	public fun navigation (Lstapel/app/di/BrickContext;)Lstapel/navigation/compose/NavContribution;
+	public fun presenters (Lstapel/app/di/BrickContext;Lstapel/mvi/compose/PresenterFactory;)Lstapel/mvi/compose/PresenterFactory;
+	public fun session (Lstapel/app/di/BrickContext;)Lstapel/app/di/BrickSession;
+}
+

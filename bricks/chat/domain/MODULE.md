@@ -54,6 +54,13 @@ protocol; this file says how the client half keeps it.
   shapes and pinned by tests; the right fix is a wire schema published by the backend and pinned here.
 - The pinned schema has no named examples (`ChatContractExamples.all` is empty).
 
+## Composer state (`ThreadPresenter`)
+
+The composer, the reply target and the edit in progress are presenter state, never server state.
+`ReplyTo(id)` makes the next `Send` carry `reply_to`; `StartEdit(id)` (own messages only) puts the message's
+body in the composer, keeps the draft and gives it back on cancel or after the save; `Send` while editing
+PATCHes the message and never posts a new one (`PresenterTest`).
+
 ## What not to do
 
 - No polling fallback, no "refresh every few seconds" when the socket is down: render

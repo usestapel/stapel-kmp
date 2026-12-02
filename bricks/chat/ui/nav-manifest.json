@@ -1,0 +1,20 @@
+{
+    "artifact": "io.github.usestapel:stapel-chat-ui",
+    "destinations": [
+        {
+            "id": "chat.conversations",
+            "labelKey": "chat.nav.conversations",
+            "icon": "message",
+            "path": "chat",
+            "level": "top",
+            "parentId": null,
+            "menuVisibleDefault": true,
+            "requiresAuth": true,
+            "surface": "member",
+            "order": 25,
+            "presentation": "screen",
+            "requires": []
+        }
+    ],
+    "embeds": []
+}

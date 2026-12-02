@@ -1,0 +1,344 @@
+package stapel.chat.ui
+
+import stapel.chat.api.error.ChatErrorCatalog
+import stapel.i18n.I18nBundle
+import stapel.i18n.StringKey
+import stapel.result.text.ErrorCatalog
+
+/**
+ * Typed keys of the copy this library shares with the web pair (`@stapel/chat-react`): the same key
+ * names and the same English and Russian sentences (`WebParityTest` holds the names to the web list).
+ */
+public object ChatStrings {
+    /** "Messages" — the destination's label. */
+    public val NavConversations: StringKey = StringKey("chat.nav.conversations")
+
+    /** "Messages" — the conversation list's title. */
+    public val ListTitle: StringKey = StringKey("chat.list.title")
+
+    /** "No conversations yet." */
+    public val ListEmpty: StringKey = StringKey("chat.list.empty")
+
+    /** "{count} unread" — a row's badge, spoken. */
+    public val ListUnread: StringKey = StringKey("chat.list.unread")
+
+    /** "You: {text}" — a row's preview of the viewer's own last line. */
+    public val ListPreviewOwn: StringKey = StringKey("chat.list.preview_own")
+
+    /** "Message deleted" — a withdrawn message (rows and quotes). */
+    public val ListPreviewDeleted: StringKey = StringKey("chat.list.preview_deleted")
+
+    /** "System message" — a system line nobody gave words to. */
+    public val ListPreviewSystem: StringKey = StringKey("chat.list.preview_system")
+
+    /** "Attachment" — a line with no drawable words. */
+    public val ListPreviewAttachment: StringKey = StringKey("chat.list.preview_attachment")
+
+    /** "Name unavailable" — where a name was promised and the people seam gave none. */
+    public val PersonUnnamed: StringKey = StringKey("chat.person.unnamed")
+
+    /** "The other person" — inside a sentence about someone the seam could not name. */
+    public val PersonSomeone: StringKey = StringKey("chat.person.someone")
+
+    /** "Loading messages…" */
+    public val ThreadLoading: StringKey = StringKey("chat.thread.loading")
+
+    /** "No messages yet. Say hello." */
+    public val ThreadEmpty: StringKey = StringKey("chat.thread.empty")
+
+    /** "Try again" — a thread that failed to load. */
+    public val ThreadRetry: StringKey = StringKey("chat.thread.retry")
+
+    /** "This is the beginning of the conversation." */
+    public val ThreadBeginning: StringKey = StringKey("chat.thread.beginning")
+
+    /** "Write a message…" */
+    public val ComposerPlaceholder: StringKey = StringKey("chat.composer.placeholder")
+
+    /** "Send" */
+    public val ComposerSend: StringKey = StringKey("chat.composer.send")
+
+    /** "Sending…" — a pending bubble, spoken. */
+    public val ComposerSending: StringKey = StringKey("chat.composer.sending")
+
+    /** "Online" */
+    public val PresenceOnline: StringKey = StringKey("chat.presence.online")
+
+    /** "Last seen {when}" */
+    public val PresenceLastSeen: StringKey = StringKey("chat.presence.last_seen")
+
+    /** "Offline" — presence not known. */
+    public val PresenceUnknown: StringKey = StringKey("chat.presence.unknown")
+
+    /** "Connecting…" */
+    public val TransportConnecting: StringKey = StringKey("chat.transport.connecting")
+
+    /** "Catching up…" */
+    public val TransportCatchingUp: StringKey = StringKey("chat.transport.catching_up")
+
+    /** "Reconnecting…" */
+    public val TransportReconnecting: StringKey = StringKey("chat.transport.degraded.reconnecting")
+
+    /** "Checking your session — live messages are waiting on the answer." */
+    public val TransportRenewingCredential: StringKey = StringKey("chat.transport.degraded.renewing_credential")
+
+    /** "Still reconnecting — showing messages from your last update." */
+    public val TransportReconnectingLong: StringKey = StringKey("chat.transport.degraded.reconnecting_long")
+
+    /** "Live messages stopped — sign in again to get them back." */
+    public val TransportSignInRequired: StringKey = StringKey("chat.transport.degraded.sign_in_required")
+
+    /** "Live messages are unavailable for this conversation." */
+    public val TransportForbidden: StringKey = StringKey("chat.transport.degraded.forbidden")
+
+    /** "You no longer have access to this conversation." */
+    public val TransportRevoked: StringKey = StringKey("chat.transport.degraded.revoked")
+
+    /** "Attached photo" — an image attachment's accessible name. */
+    public val AttachmentImageAlt: StringKey = StringKey("chat.attachment.image_alt")
+}
+
+/**
+ * Typed keys of copy that exists only on mobile (the web pair composes these screens differently).
+ * They live under `chat.ui.*`.
+ */
+public object ChatUiStrings {
+    /** "Back" — the thread's way back to the list. */
+    public val Back: StringKey = StringKey("chat.ui.back")
+
+    /** "You" — the author of a quoted own message. */
+    public val You: StringKey = StringKey("chat.ui.you")
+
+    /** "Today" — a day chip. */
+    public val Today: StringKey = StringKey("chat.ui.day.today")
+
+    /** "Yesterday" — a day chip. */
+    public val Yesterday: StringKey = StringKey("chat.ui.day.yesterday")
+
+    /** "{day} {month}" — a day chip in the current year. */
+    public val DayMonth: StringKey = StringKey("chat.ui.day.date")
+
+    /** "{day} {month} {year}" — a day chip in another year. */
+    public val DayMonthYear: StringKey = StringKey("chat.ui.day.date_year")
+
+    /** The month names as a day chip uses them (`chat.ui.month.1` … `chat.ui.month.12`; genitive in Russian). */
+    public val Months: List<StringKey> = (1..12).map { StringKey("chat.ui.month.$it") }
+
+    /** "at {time}" — a last-seen moment today. */
+    public val WhenToday: StringKey = StringKey("chat.ui.when.today")
+
+    /** "yesterday at {time}" — a last-seen moment yesterday. */
+    public val WhenYesterday: StringKey = StringKey("chat.ui.when.yesterday")
+
+    /** "typing…" — the other person in a direct conversation. */
+    public val Typing: StringKey = StringKey("chat.ui.typing")
+
+    /** "{name} is typing…" — someone in a group. */
+    public val TypingNamed: StringKey = StringKey("chat.ui.typing.named")
+
+    /** "edited" — beside the time of an edited message. */
+    public val Edited: StringKey = StringKey("chat.ui.edited")
+
+    /** "Sent" — the single tick, spoken. */
+    public val StatusSent: StringKey = StringKey("chat.ui.status.sent")
+
+    /** "Read" — the double tick, spoken. */
+    public val StatusRead: StringKey = StringKey("chat.ui.status.read")
+
+    /** "Not sent" — a refused pending bubble, spoken. */
+    public val StatusFailed: StringKey = StringKey("chat.ui.status.failed")
+
+    /** "Message actions" — the message menu's title. */
+    public val MenuLabel: StringKey = StringKey("chat.ui.menu.label")
+
+    /** "Reply" */
+    public val MenuReply: StringKey = StringKey("chat.ui.menu.reply")
+
+    /** "Copy" */
+    public val MenuCopy: StringKey = StringKey("chat.ui.menu.copy")
+
+    /** "Edit" */
+    public val MenuEdit: StringKey = StringKey("chat.ui.menu.edit")
+
+    /** "Delete" */
+    public val MenuDelete: StringKey = StringKey("chat.ui.menu.delete")
+
+    /** "Try again" — a refused send. */
+    public val PendingRetry: StringKey = StringKey("chat.ui.pending.retry")
+
+    /** "Delete" — drop a refused send. */
+    public val PendingDiscard: StringKey = StringKey("chat.ui.pending.discard")
+
+    /** "Cancel reply" */
+    public val ReplyCancel: StringKey = StringKey("chat.ui.reply.cancel")
+
+    /** "Editing" — the strip above the composer while an edit is in progress. */
+    public val EditTitle: StringKey = StringKey("chat.ui.edit.title")
+
+    /** "Cancel editing" */
+    public val EditCancel: StringKey = StringKey("chat.ui.edit.cancel")
+
+    /** "Save" — the send button while editing. */
+    public val EditSave: StringKey = StringKey("chat.ui.edit.save")
+
+    /** "Earlier message" — a quote whose message is not loaded yet. */
+    public val QuoteEarlier: StringKey = StringKey("chat.ui.quote.earlier")
+
+    /** "Go to the latest message" — the scroll-to-latest button. */
+    public val Latest: StringKey = StringKey("chat.ui.latest")
+
+    /** "Live messages aren't reaching this app yet." — never connected (no polling fallback exists). */
+    public val TransportNeverConnected: StringKey = StringKey("chat.ui.transport.never_connected")
+
+    /** "Reconnect" — the action beside a degraded line. */
+    public val Reconnect: StringKey = StringKey("chat.ui.reconnect")
+}
+
+private val SHARED_EN: Map<String, String> = mapOf(
+    "chat.nav.conversations" to "Messages",
+    "chat.list.title" to "Messages",
+    "chat.list.empty" to "No conversations yet.",
+    "chat.list.unread" to "{count} unread",
+    "chat.list.preview_own" to "You: {text}",
+    "chat.list.preview_deleted" to "Message deleted",
+    "chat.list.preview_system" to "System message",
+    "chat.list.preview_attachment" to "Attachment",
+    "chat.person.unnamed" to "Name unavailable",
+    "chat.person.someone" to "The other person",
+    "chat.thread.loading" to "Loading messages…",
+    "chat.thread.empty" to "No messages yet. Say hello.",
+    "chat.thread.retry" to "Try again",
+    "chat.thread.beginning" to "This is the beginning of the conversation.",
+    "chat.composer.placeholder" to "Write a message…",
+    "chat.composer.send" to "Send",
+    "chat.composer.sending" to "Sending…",
+    "chat.presence.online" to "Online",
+    "chat.presence.last_seen" to "Last seen {when}",
+    "chat.presence.unknown" to "Offline",
+    "chat.transport.connecting" to "Connecting…",
+    "chat.transport.catching_up" to "Catching up…",
+    "chat.transport.degraded.reconnecting" to "Reconnecting…",
+    "chat.transport.degraded.renewing_credential" to "Checking your session — live messages are waiting on the answer.",
+    "chat.transport.degraded.reconnecting_long" to "Still reconnecting — showing messages from your last update.",
+    "chat.transport.degraded.sign_in_required" to "Live messages stopped — sign in again to get them back.",
+    "chat.transport.degraded.forbidden" to "Live messages are unavailable for this conversation.",
+    "chat.transport.degraded.revoked" to "You no longer have access to this conversation.",
+    "chat.attachment.image_alt" to "Attached photo",
+)
+
+private val SHARED_RU: Map<String, String> = mapOf(
+    "chat.nav.conversations" to "Сообщения",
+    "chat.list.title" to "Сообщения",
+    "chat.list.empty" to "Диалогов пока нет.",
+    "chat.list.unread" to "Непрочитанных: {count}",
+    "chat.list.preview_own" to "Вы: {text}",
+    "chat.list.preview_deleted" to "Сообщение удалено",
+    "chat.list.preview_system" to "Системное сообщение",
+    "chat.list.preview_attachment" to "Вложение",
+    "chat.person.unnamed" to "Имя недоступно",
+    "chat.person.someone" to "Собеседник",
+    "chat.thread.loading" to "Загрузка сообщений…",
+    "chat.thread.empty" to "Сообщений пока нет. Напишите первым.",
+    "chat.thread.retry" to "Повторить",
+    "chat.thread.beginning" to "Это начало переписки.",
+    "chat.composer.placeholder" to "Напишите сообщение…",
+    "chat.composer.send" to "Отправить",
+    "chat.composer.sending" to "Отправка…",
+    "chat.presence.online" to "в сети",
+    "chat.presence.last_seen" to "был(а) в сети {when}",
+    "chat.presence.unknown" to "не в сети",
+    "chat.transport.connecting" to "Подключаемся…",
+    "chat.transport.catching_up" to "Догоняем…",
+    "chat.transport.degraded.reconnecting" to "Переподключение…",
+    "chat.transport.degraded.renewing_credential" to "Проверяем вашу сессию — живые сообщения ждут ответа.",
+    "chat.transport.degraded.reconnecting_long" to "Всё ещё переподключаемся — показываем сообщения на момент последнего обновления.",
+    "chat.transport.degraded.sign_in_required" to "Живые сообщения остановлены — войдите снова, чтобы их вернуть.",
+    "chat.transport.degraded.forbidden" to "Живые сообщения недоступны в этом разговоре.",
+    "chat.transport.degraded.revoked" to "У вас больше нет доступа к этому разговору.",
+    "chat.attachment.image_alt" to "Прикреплённое фото",
+)
+
+private val MONTHS_EN = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+private val MONTHS_RU = listOf("января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря")
+
+private val MOBILE_EN: Map<String, String> = mapOf(
+    "chat.ui.back" to "Back",
+    "chat.ui.you" to "You",
+    "chat.ui.day.today" to "Today",
+    "chat.ui.day.yesterday" to "Yesterday",
+    "chat.ui.day.date" to "{month} {day}",
+    "chat.ui.day.date_year" to "{month} {day}, {year}",
+    "chat.ui.when.today" to "at {time}",
+    "chat.ui.when.yesterday" to "yesterday at {time}",
+    "chat.ui.typing" to "typing…",
+    "chat.ui.typing.named" to "{name} is typing…",
+    "chat.ui.edited" to "edited",
+    "chat.ui.status.sent" to "Sent",
+    "chat.ui.status.read" to "Read",
+    "chat.ui.status.failed" to "Not sent",
+    "chat.ui.menu.label" to "Message actions",
+    "chat.ui.menu.reply" to "Reply",
+    "chat.ui.menu.copy" to "Copy",
+    "chat.ui.menu.edit" to "Edit",
+    "chat.ui.menu.delete" to "Delete",
+    "chat.ui.pending.retry" to "Try again",
+    "chat.ui.pending.discard" to "Delete",
+    "chat.ui.reply.cancel" to "Cancel reply",
+    "chat.ui.edit.title" to "Editing",
+    "chat.ui.edit.cancel" to "Cancel editing",
+    "chat.ui.edit.save" to "Save",
+    "chat.ui.quote.earlier" to "Earlier message",
+    "chat.ui.latest" to "Go to the latest message",
+    "chat.ui.transport.never_connected" to "Live messages aren't reaching this app yet.",
+    "chat.ui.reconnect" to "Reconnect",
+) + MONTHS_EN.mapIndexed { i, m -> "chat.ui.month.${i + 1}" to m }
+
+private val MOBILE_RU: Map<String, String> = mapOf(
+    "chat.ui.back" to "Назад",
+    "chat.ui.you" to "Вы",
+    "chat.ui.day.today" to "Сегодня",
+    "chat.ui.day.yesterday" to "Вчера",
+    "chat.ui.day.date" to "{day} {month}",
+    "chat.ui.day.date_year" to "{day} {month} {year}",
+    "chat.ui.when.today" to "в {time}",
+    "chat.ui.when.yesterday" to "вчера в {time}",
+    "chat.ui.typing" to "печатает…",
+    "chat.ui.typing.named" to "{name} печатает…",
+    "chat.ui.edited" to "изменено",
+    "chat.ui.status.sent" to "Отправлено",
+    "chat.ui.status.read" to "Прочитано",
+    "chat.ui.status.failed" to "Не отправлено",
+    "chat.ui.menu.label" to "Действия с сообщением",
+    "chat.ui.menu.reply" to "Ответить",
+    "chat.ui.menu.copy" to "Копировать",
+    "chat.ui.menu.edit" to "Изменить",
+    "chat.ui.menu.delete" to "Удалить",
+    "chat.ui.pending.retry" to "Повторить",
+    "chat.ui.pending.discard" to "Удалить",
+    "chat.ui.reply.cancel" to "Отменить ответ",
+    "chat.ui.edit.title" to "Редактирование",
+    "chat.ui.edit.cancel" to "Отменить редактирование",
+    "chat.ui.edit.save" to "Сохранить",
+    "chat.ui.quote.earlier" to "Более раннее сообщение",
+    "chat.ui.latest" to "К последнему сообщению",
+    "chat.ui.transport.never_connected" to "Живые сообщения пока не доходят до приложения.",
+    "chat.ui.reconnect" to "Переподключиться",
+) + MONTHS_RU.mapIndexed { i, m -> "chat.ui.month.${i + 1}" to m }
+
+/** Keys this library shares with the web pair (their names are the web pair's). */
+public val ChatSharedKeys: Set<String> get() = SHARED_EN.keys
+
+/** Keys this library has that the web pair does not (all under `chat.ui.*`). */
+public val ChatUiMobileOnlyKeys: Set<String> get() = MOBILE_EN.keys
+
+/** This library's copy in English and Russian: the web pair's keys plus the mobile-only ones. */
+public val ChatUiBundle: I18nBundle = I18nBundle(
+    namespace = "chat",
+    locales = mapOf("en" to { SHARED_EN + MOBILE_EN }, "ru" to { SHARED_RU + MOBILE_RU }),
+)
+
+/**
+ * The error catalogs of this library: the English contract texts of the domain library
+ * ([ChatErrorCatalog]). A Russian catalog is not shipped yet; Russian falls back to the client floor.
+ */
+public fun chatErrorCatalogs(): List<ErrorCatalog> = listOf(ChatErrorCatalog)

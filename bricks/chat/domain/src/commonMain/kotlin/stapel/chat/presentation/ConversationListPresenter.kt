@@ -15,12 +15,14 @@ import stapel.result.state.Resource
  * @property loading the first load has not settled.
  * @property error the last failed load (rows stay shown when some were held).
  * @property realtime the transport's state: a list that cannot go live says so, it does not poll.
+ * @property viewer the signed-in account id (who "you" are in a row's participants), or null.
  */
 public data class ConversationListState(
     val conversations: List<ConversationResponse> = emptyList(),
     val loading: Boolean = true,
     val error: StapelError? = null,
     val realtime: RealtimeState = RealtimeState(),
+    val viewer: String? = null,
 )
 
 /** What the conversation list screen can ask. */
@@ -58,7 +60,7 @@ public class ConversationListPresenter(
             chat.inbox.conversations.collect { resource ->
                 when (resource) {
                     Resource.Loading -> reduce { copy(loading = conversations.isEmpty()) }
-                    is Resource.Ready -> reduce { copy(conversations = resource.data, loading = false, error = null) }
+                    is Resource.Ready -> reduce { copy(conversations = resource.data, loading = false, error = null, viewer = chat.viewer) }
                     is Resource.Failed -> reduce { copy(loading = false, error = resource.error) }
                 }
             }

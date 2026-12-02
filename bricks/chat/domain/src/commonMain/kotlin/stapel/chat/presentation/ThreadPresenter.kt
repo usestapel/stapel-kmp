@@ -9,6 +9,7 @@ import stapel.chat.thread.ChatThread
 import stapel.chat.thread.ThreadState
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
+import stapel.realtime.RealtimeState
 import stapel.result.StapelResult
 
 /** One row of a thread, in display order: committed messages by `seq`, then the pending sends. */
@@ -36,11 +37,20 @@ public sealed interface ThreadItem {
  * @property thread everything the thread holds (messages, pending, activity, presence, stream status).
  * @property items the rows to draw, in order.
  * @property composer the compose box text (client state only: the backend has no drafts).
+ * @property replyTo the id of the message the next send answers (`reply_to`), or null.
+ * @property editing the id of the own message the composer is editing, or null; [ThreadIntent.Send] then
+ *   saves the edit instead of sending a new message.
+ * @property viewer the signed-in account id (who "you" are in the participants), or null.
+ * @property realtime the transport's aggregate state, for the degradation line (never a polling fallback).
  */
 public data class ThreadViewState(
     val thread: ThreadState,
     val items: List<ThreadItem> = emptyList(),
     val composer: String = "",
+    val replyTo: String? = null,
+    val editing: String? = null,
+    val viewer: String? = null,
+    val realtime: RealtimeState = RealtimeState(),
 )
 
 /** What the thread screen can ask. */
@@ -51,8 +61,23 @@ public sealed interface ThreadIntent {
         val text: String,
     ) : ThreadIntent
 
-    /** Send the composer's text. */
+    /** Send the composer's text (as a reply when [ThreadViewState.replyTo] is set), or save the edit in progress. */
     public data object Send : ThreadIntent
+
+    /** Answer [messageId] with the next send; null cancels the reply. Ends an edit in progress. */
+    public data class ReplyTo(
+        /** The message replied to, or null to cancel. */
+        val messageId: String?,
+    ) : ThreadIntent
+
+    /**
+     * Edit the own message [messageId] in the composer (its text replaces the draft, which comes back on
+     * cancel); null cancels the edit. Ends a reply in progress.
+     */
+    public data class StartEdit(
+        /** The message to edit, or null to cancel. */
+        val messageId: String?,
+    ) : ThreadIntent
 
     /** Scrolled to the top: load older history. */
     public data object LoadOlder : ThreadIntent
@@ -83,6 +108,9 @@ public sealed interface ThreadIntent {
         val messageId: String,
     ) : ThreadIntent
 
+    /** The "reconnect" action beside a refused or degraded line. */
+    public data object Reconnect : ThreadIntent
+
     /** Messages up to this `seq` are on screen: delivered and read. */
     public data class Viewed(
         /** The highest visible message `seq`. */
@@ -106,6 +134,7 @@ public class ThreadPresenter(
     context: PresenterContext,
 ) : Presenter<ThreadViewState, ThreadIntent, ThreadEffect>(ThreadViewState(ThreadState(conversationId)), context) {
     private val thread: ChatThread = chat.thread(conversationId)
+    private var draftBeforeEdit: String = ""
 
     init {
         launch {
@@ -117,8 +146,9 @@ public class ThreadPresenter(
             }
         }
         launch {
-            thread.state.collect { held -> reduce { copy(thread = held, items = itemsOf(held, chat.viewer)) } }
+            thread.state.collect { held -> reduce { copy(thread = held, items = itemsOf(held, chat.viewer), viewer = chat.viewer) } }
         }
+        launch { chat.realtimeState.collect { realtime -> reduce { copy(realtime = realtime) } } }
     }
 
     override suspend fun handle(intent: ThreadIntent) {
@@ -128,16 +158,42 @@ public class ThreadPresenter(
                 if (intent.text.isNotBlank()) launch("activity") { thread.setActivity("typing") }
             }
             ThreadIntent.Send -> {
-                val text = state.value.composer.trim()
+                val current = state.value
+                val text = current.composer.trim()
                 if (text.isEmpty()) return
-                reduce { copy(composer = "") }
-                launch { thread.send(text) }
+                val editing = current.editing
+                if (editing != null) {
+                    reduce { copy(composer = draftBeforeEdit, editing = null) }
+                    draftBeforeEdit = ""
+                    launch { thread.edit(editing, text).report() }
+                    return
+                }
+                val replyTo = current.replyTo
+                reduce { copy(composer = "", replyTo = null) }
+                launch { thread.send(text, replyTo = replyTo) }
+            }
+            is ThreadIntent.ReplyTo -> {
+                if (state.value.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null) }
+                reduce { copy(replyTo = intent.messageId) }
+            }
+            is ThreadIntent.StartEdit -> {
+                val id = intent.messageId
+                val current = state.value
+                if (id == null) {
+                    if (current.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null) }
+                    draftBeforeEdit = ""
+                    return
+                }
+                val message = current.thread.messages.firstOrNull { it.id == id && it.senderId == chat.viewer } ?: return
+                if (current.editing == null) draftBeforeEdit = current.composer
+                reduce { copy(composer = message.body, editing = id, replyTo = null) }
             }
             ThreadIntent.LoadOlder -> launch("older") { thread.loadOlder().report() }
             is ThreadIntent.Retry -> launch { thread.retry(intent.clientMsgId) }
             is ThreadIntent.Discard -> launch { thread.discard(intent.clientMsgId) }
             is ThreadIntent.Edit -> launch { thread.edit(intent.messageId, intent.body).report() }
             is ThreadIntent.Delete -> launch { thread.delete(intent.messageId).report() }
+            ThreadIntent.Reconnect -> chat.reconnect()
             is ThreadIntent.Viewed -> launch("viewed") {
                 thread.markDelivered(intent.uptoSeq)
                 thread.markRead(intent.uptoSeq)

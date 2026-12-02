@@ -1,0 +1,129 @@
+package stapel.chat.ui.demo
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import stapel.chat.api.error.ChatApiError
+import stapel.chat.model.Activity
+import stapel.chat.presentation.ConversationListState
+import stapel.chat.ui.ChatUiBundle
+import stapel.chat.ui.ConversationListScreen
+import stapel.chat.ui.LocalChatClock
+import stapel.chat.ui.LocalChatPeople
+import stapel.chat.ui.ThreadScreen
+import stapel.chat.ui.chatErrorCatalogs
+import stapel.realtime.RealtimeDegradation
+import stapel.realtime.RealtimeRefusal
+import stapel.realtime.RealtimeState
+import stapel.realtime.StreamState
+import stapel.realtime.StreamStatus
+import stapel.result.TransportFailure
+import stapel.result.text.ErrorTextResolver
+import stapel.showcase.Story
+import stapel.showcase.StoryCatalog
+import stapel.showcase.StoryEnvironment
+import stapel.showcase.StoryKind
+import stapel.showcase.StoryScope
+import stapel.showcase.StoryState
+import stapel.showcase.StoryTarget
+import stapel.ui.LocalStapelErrorText
+import stapel.ui.LocalStapelImages
+import stapel.ui.StapelImages
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+private fun chat(id: String, title: String, group: String, screen: String, states: List<StoryState> = emptyList(), content: @Composable StoryScope.() -> Unit): Story =
+    Story(id, title, group, StoryKind.Screen, states = states, covers = setOf(StoryTarget.Screen(screen)), content = content)
+
+private val ru = listOf(StoryState.Default, StoryState("ru", "Russian", locale = "ru"))
+
+private val S = ChatSamples
+
+private val chatStories: List<Story> = listOf(
+    chat("list.ready", "Conversations", "Conversations", "ConversationList", ru) {
+        ConversationListScreen(ConversationListState(S.conversations, loading = false, viewer = S.ME), { event(it.toString()) })
+    },
+    chat("list.loading", "Conversations, loading", "Conversations", "ConversationList") {
+        ConversationListScreen(ConversationListState(), { event(it.toString()) })
+    },
+    chat("list.empty", "Conversations, none yet", "Conversations", "ConversationList") {
+        ConversationListScreen(ConversationListState(loading = false, viewer = S.ME), { event(it.toString()) })
+    },
+    chat("list.offline", "Conversations, first load failed", "Conversations", "ConversationList") {
+        ConversationListScreen(
+            ConversationListState(loading = false, error = ChatApiError.Transport(TransportFailure.Offline("demo")), viewer = S.ME),
+            { event(it.toString()) },
+        )
+    },
+    chat("list.never_connected", "Conversations, live updates never connected", "Conversations", "ConversationList") {
+        ConversationListScreen(
+            ConversationListState(
+                S.conversations, loading = false, viewer = S.ME,
+                realtime = RealtimeState(degradation = RealtimeDegradation(RealtimeDegradation.Kind.NeverConnected, S.now - 1.minutes, 3)),
+            ),
+            { event(it.toString()) },
+        )
+    },
+    chat("thread.ready", "Thread", "Thread", "Thread", ru) {
+        ThreadScreen(S.thread(), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.sending", "Thread, a message sending and one refused", "Thread", "Thread") {
+        ThreadScreen(
+            S.thread(pending = listOf(S.outbox("p1", "On my way"), S.outbox("p2", "Running five minutes late, sorry!", failure = "error.403.chat_not_participant"))),
+            { event(it.toString()) }, { event("back") },
+        )
+    },
+    chat("thread.replying", "Thread, replying", "Thread", "Thread", ru) {
+        ThreadScreen(S.thread().copy(replyTo = "m7", composer = "Great, I'll be there"), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.editing", "Thread, editing a message", "Thread", "Thread") {
+        ThreadScreen(S.thread().copy(editing = "m6", composer = S.directMessages[5].body), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.typing", "Thread, the other person typing", "Thread", "Thread", ru) {
+        ThreadScreen(S.thread(activity = listOf(Activity(S.ANA, "typing", S.now + 5.seconds))), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.reconnecting", "Thread, reconnecting", "Thread", "Thread") {
+        ThreadScreen(S.thread(stream = StreamStatus("chat:conv:c-ana", StreamState.Reconnecting, attempt = 2)), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.revoked", "Thread, access revoked", "Thread", "Thread") {
+        ThreadScreen(
+            S.thread(stream = StreamStatus("chat:conv:c-ana", StreamState.Refused, refusal = RealtimeRefusal.Revoked)),
+            { event(it.toString()) }, { event("back") },
+        )
+    },
+    chat("thread.group", "Thread, a group", "Thread", "Thread") {
+        ThreadScreen(S.thread(messages = S.groupMessages, conversation = S.group, peerRead = 20), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.picture", "Thread, a picture", "Thread", "Thread") {
+        val messages = S.directMessages.take(4) + listOf(
+            S.message(8, S.ANA, "", S.now - 30.minutes, attachments = listOf(S.picture)),
+            S.message(9, S.ANA, "This is the one from the ad", S.now - 29.minutes, attachments = listOf(S.picture)),
+        )
+        ThreadScreen(S.thread(messages = messages), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.empty", "Thread, no messages yet", "Thread", "Thread", ru) {
+        ThreadScreen(S.thread(messages = emptyList()), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.loading", "Thread, loading", "Thread", "Thread") {
+        ThreadScreen(S.thread(messages = emptyList(), shown = false, stream = null), { event(it.toString()) }, { event("back") })
+    },
+)
+
+/** A loader that never finishes: pictures stay on their inline preview (no network in stories). */
+private val PreviewOnly: StapelImages = StapelImages { null }
+
+/** What every chat story needs around it: strings, error texts, names, a fixed clock (UTC), en and ru. */
+val chatStoryEnvironment: StoryEnvironment = StoryEnvironment(
+    bundles = listOf(ChatUiBundle),
+    locales = listOf("en", "ru"),
+    provide = { content ->
+        CompositionLocalProvider(
+            LocalStapelErrorText provides ErrorTextResolver(chatErrorCatalogs()),
+            LocalChatPeople provides S.people,
+            LocalChatClock provides S.clock,
+            LocalStapelImages provides PreviewOnly,
+        ) { content() }
+    },
+)
+
+/** The chat catalogue of the showcase gallery. */
+val storyCatalog: StoryCatalog = StoryCatalog("chat", "Chat", chatStories, chatStoryEnvironment)

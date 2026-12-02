@@ -1,0 +1,25 @@
+{
+  "package": "@stapel/chat-react",
+  "version": "0.23.2",
+  "entries": [
+    {
+      "id": "chat.conversations",
+      "labelKey": "chat.nav.conversations",
+      "icon": "MessageOutlined",
+      "route": {
+        "path": "chat"
+      },
+      "component": {
+        "export": "ConversationListPanel",
+        "subpath": "default"
+      },
+      "placement": {
+        "level": "top"
+      },
+      "menuVisibleDefault": true,
+      "requiresAuth": true,
+      "surface": "member",
+      "order": 25
+    }
+  ]
+}
