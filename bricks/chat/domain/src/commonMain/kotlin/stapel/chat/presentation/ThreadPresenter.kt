@@ -7,6 +7,12 @@ import stapel.chat.model.ChatMessage
 import stapel.chat.model.OutboxEntry
 import stapel.chat.thread.ChatThread
 import stapel.chat.thread.ThreadState
+import stapel.chat.upload.ChatUploads
+import stapel.chat.upload.ChatUploadsFactory
+import stapel.chat.upload.LocalPicture
+import stapel.chat.upload.PictureToSend
+import stapel.chat.upload.StagedPicture
+import stapel.chat.upload.isSettled
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.realtime.RealtimeState
@@ -42,6 +48,10 @@ public sealed interface ThreadItem {
  *   saves the edit instead of sending a new message.
  * @property viewer the signed-in account id (who "you" are in the participants), or null.
  * @property realtime the transport's aggregate state, for the degradation line (never a polling fallback).
+ * @property canAttach pictures can be staged (an upload queue is wired and no edit is in progress).
+ * @property staged the pictures staged above the composer, in the order a send carries them.
+ * @property localPictures what this device drew for pictures it sent, by stored reference: a pending
+ *   bubble shows them until the server's picture exists.
  */
 public data class ThreadViewState(
     val thread: ThreadState,
@@ -51,7 +61,18 @@ public data class ThreadViewState(
     val editing: String? = null,
     val viewer: String? = null,
     val realtime: RealtimeState = RealtimeState(),
-)
+    val canAttach: Boolean = false,
+    val staged: List<StagedPicture> = emptyList(),
+    val localPictures: Map<String, LocalPicture> = emptyMap(),
+) {
+    /**
+     * Whether [ThreadIntent.Send] does something: an edit needs text; a new message needs text or
+     * staged pictures, and every staged picture stored (a preparing, uploading or failed one holds the
+     * send and keeps the draft).
+     */
+    val canSend: Boolean
+        get() = if (editing != null) composer.isNotBlank() else (composer.isNotBlank() || staged.isNotEmpty()) && staged.isSettled
+}
 
 /** What the thread screen can ask. */
 public sealed interface ThreadIntent {
@@ -77,6 +98,24 @@ public sealed interface ThreadIntent {
     public data class StartEdit(
         /** The message to edit, or null to cancel. */
         val messageId: String?,
+    ) : ThreadIntent
+
+    /** Stage picked pictures above the composer and start their uploads (ignored when nothing can be attached). */
+    public data class Attach(
+        /** The pictures, in the order picked. */
+        val pictures: List<PictureToSend>,
+    ) : ThreadIntent
+
+    /** Upload a failed staged picture again. */
+    public data class RetryUpload(
+        /** Its [StagedPicture.id]. */
+        val id: Long,
+    ) : ThreadIntent
+
+    /** Take a staged picture out (its upload stops). */
+    public data class RemoveUpload(
+        /** Its [StagedPicture.id]. */
+        val id: Long,
     ) : ThreadIntent
 
     /** Scrolled to the top: load older history. */
@@ -127,13 +166,20 @@ public sealed interface ThreadEffect {
     ) : ThreadEffect
 }
 
-/** The thread screen: opens the conversation while the presenter lives and closes it after. */
+/**
+ * The thread screen: opens the conversation while the presenter lives and closes it after.
+ *
+ * @param uploads builds the composer's upload queue in the presenter's scope; null = pictures cannot
+ *   be attached ([ThreadViewState.canAttach] stays false).
+ */
 public class ThreadPresenter(
     private val chat: StapelChat,
     conversationId: String,
     context: PresenterContext,
-) : Presenter<ThreadViewState, ThreadIntent, ThreadEffect>(ThreadViewState(ThreadState(conversationId)), context) {
+    uploads: ChatUploadsFactory? = null,
+) : Presenter<ThreadViewState, ThreadIntent, ThreadEffect>(ThreadViewState(ThreadState(conversationId), canAttach = uploads != null), context) {
     private val thread: ChatThread = chat.thread(conversationId)
+    private val queue: ChatUploads? = uploads?.create(context.scope)
     private var draftBeforeEdit: String = ""
 
     init {
@@ -149,6 +195,7 @@ public class ThreadPresenter(
             thread.state.collect { held -> reduce { copy(thread = held, items = itemsOf(held, chat.viewer), viewer = chat.viewer) } }
         }
         launch { chat.realtimeState.collect { realtime -> reduce { copy(realtime = realtime) } } }
+        queue?.let { q -> launch { q.items.collect { staged -> reduce { copy(staged = staged) } } } }
     }
 
     override suspend fun handle(intent: ThreadIntent) {
@@ -159,34 +206,43 @@ public class ThreadPresenter(
             }
             ThreadIntent.Send -> {
                 val current = state.value
+                if (!current.canSend) return
                 val text = current.composer.trim()
-                if (text.isEmpty()) return
                 val editing = current.editing
                 if (editing != null) {
-                    reduce { copy(composer = draftBeforeEdit, editing = null) }
+                    reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null) }
                     draftBeforeEdit = ""
                     launch { thread.edit(editing, text).report() }
                     return
                 }
                 val replyTo = current.replyTo
-                reduce { copy(composer = "", replyTo = null) }
-                launch { thread.send(text, replyTo = replyTo) }
+                val pictures = current.staged
+                val attachments = pictures.mapNotNull { it.attachment }
+                val local = pictures.mapNotNull { p -> (p.phase as? stapel.chat.upload.StagePhase.Done)?.let { it.key to p.picture } }
+                reduce { copy(composer = "", replyTo = null, localPictures = localPictures + local) }
+                queue?.clear()
+                launch { thread.send(text, replyTo = replyTo, attachments = attachments) }
             }
+            is ThreadIntent.Attach -> {
+                if (state.value.canAttach && intent.pictures.isNotEmpty()) queue?.add(intent.pictures)
+            }
+            is ThreadIntent.RetryUpload -> queue?.retry(intent.id)
+            is ThreadIntent.RemoveUpload -> queue?.remove(intent.id)
             is ThreadIntent.ReplyTo -> {
-                if (state.value.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null) }
+                if (state.value.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null) }
                 reduce { copy(replyTo = intent.messageId) }
             }
             is ThreadIntent.StartEdit -> {
                 val id = intent.messageId
                 val current = state.value
                 if (id == null) {
-                    if (current.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null) }
+                    if (current.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null) }
                     draftBeforeEdit = ""
                     return
                 }
                 val message = current.thread.messages.firstOrNull { it.id == id && it.senderId == chat.viewer } ?: return
                 if (current.editing == null) draftBeforeEdit = current.composer
-                reduce { copy(composer = message.body, editing = id, replyTo = null) }
+                reduce { copy(composer = message.body, editing = id, replyTo = null, canAttach = false) }
             }
             ThreadIntent.LoadOlder -> launch("older") { thread.loadOlder().report() }
             is ThreadIntent.Retry -> launch { thread.retry(intent.clientMsgId) }

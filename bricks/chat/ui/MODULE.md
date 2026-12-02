@@ -28,7 +28,21 @@
   `composerIdle` (voice, in the send button's place while empty), `attachment` (every attachment that
   is not `image`/`gif`: voice, video, documents), `onOpenImage` (a full-screen viewer), `systemText`
   (words for system markers). Nothing is drawn for an empty slot; an attachment nobody renders is the
-  neutral "Attachment" line. Recording, photo picking, the viewer and the image editor are not here.
+  neutral "Attachment" line. Recording, video and the image editor are not here.
+- **Pictures:** the attach button (paper clip, `ChatTestTags.ATTACH`) is drawn only when
+  `LocalStapelImagePicker` is available and the presenter can attach (an upload queue is wired, no edit
+  in progress) and `composerLeading` is empty (the app's slot wins); never a dead button. Picked
+  pictures are staged above the pill as 64 dp thumbnails with their phase (preparing spinner, upload
+  bar, failed: an `error` border and retry when retryable; remove on every one; the phase is the
+  thumbnail's state description). The send disc shows with text or a staged picture and is enabled
+  only when `ThreadViewState.canSend`. Under a pointer Cmd/Ctrl+V also asks the picker's
+  `fromClipboard()` (the text paste still happens). Bubbles: pictures at their aspect (0.6–2), at most
+  240 dp wide, inset 1 dp with corners following the bubble's (2 dp between stacked pictures); a
+  picture-only bubble carries time and ticks in the dark translucent badge (`ChatPalette.mediaScrim`,
+  the darker of `text` / `surface` at 55 %) at the bottom end. A pending send shows the pictures this
+  device holds (`ThreadViewState.localPictures`) with the sending clock. Tapping a picture opens
+  `stapel-ui`'s `StapelMediaViewer` over every picture of the thread (committed in order, then pending
+  local ones) at that picture, over the thread screen; `onOpenImage` replaces it for committed pictures.
 - **People** (`ChatPeople`, `LocalChatPeople`): the chat backend knows ids only; an unknown person is
   "Name unavailable" with the person glyph, never an id.
 - **Clock** (`ChatClock`, `LocalChatClock`, `ProvideChatClock`): times and day chips use the app's
@@ -51,6 +65,7 @@
   says earlier or deleted; the newest visible `seq` is reported; no unresolved key at 200 % text in en
   and ru with both skins; the meta's inline / below rule; runs, tails and day chips; no polling promise.
 - **Not done:** a wide-screen split (list beside thread), a jump to the first unread on open, the
-  header's avatar, a Russian error catalog.
+  header's avatar, a Russian error catalog; the viewer covers the thread screen, not app chrome around it
+  (an app host's bars stay); no platform picker or clipboard reader ships here (the app provides them).
 - **Do not:** add Material, Coil or glass; write literal user-facing text or colours; navigate from a
   screen; poll when the socket is down.

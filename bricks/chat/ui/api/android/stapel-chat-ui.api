@@ -16,6 +16,7 @@ public final class stapel/chat/ui/ChatIconIds {
 	public static final field INSTANCE Lstapel/chat/ui/ChatIconIds;
 	public final fun getAlert ()Lstapel/ui/StapelIcon;
 	public final fun getArrowDown ()Lstapel/ui/StapelIcon;
+	public final fun getAttach ()Lstapel/ui/StapelIcon;
 	public final fun getCheck ()Lstapel/ui/StapelIcon;
 	public final fun getCheckDouble ()Lstapel/ui/StapelIcon;
 	public final fun getClose ()Lstapel/ui/StapelIcon;
@@ -191,6 +192,7 @@ public final class stapel/chat/ui/ChatStringsKt {
 
 public final class stapel/chat/ui/ChatTestTags {
 	public static final field $stable I
+	public static final field ATTACH Ljava/lang/String;
 	public static final field COMPOSER Ljava/lang/String;
 	public static final field DEGRADED Ljava/lang/String;
 	public static final field EDIT_STRIP Ljava/lang/String;
@@ -207,14 +209,21 @@ public final class stapel/chat/ui/ChatTestTags {
 	public static final field PENDING_RETRY Ljava/lang/String;
 	public static final field REPLY_STRIP Ljava/lang/String;
 	public static final field SEND Ljava/lang/String;
+	public static final field STAGED Ljava/lang/String;
 	public static final field STRIP_CANCEL Ljava/lang/String;
 	public static final field THREAD Ljava/lang/String;
+	public static final field VIEWER Ljava/lang/String;
 	public final fun bubble (Ljava/lang/String;)Ljava/lang/String;
 	public final fun pending (Ljava/lang/String;)Ljava/lang/String;
 	public final fun pendingFailed (Ljava/lang/String;)Ljava/lang/String;
+	public final fun pendingPicture (Ljava/lang/String;I)Ljava/lang/String;
 	public final fun picture (Ljava/lang/String;)Ljava/lang/String;
+	public final fun picture (Ljava/lang/String;I)Ljava/lang/String;
 	public final fun quote (Ljava/lang/String;)Ljava/lang/String;
 	public final fun row (Ljava/lang/String;)Ljava/lang/String;
+	public final fun staged (J)Ljava/lang/String;
+	public final fun stagedRemove (J)Ljava/lang/String;
+	public final fun stagedRetry (J)Ljava/lang/String;
 }
 
 public final class stapel/chat/ui/ChatThreadSlots {
@@ -237,6 +246,13 @@ public final class stapel/chat/ui/ChatThreadSlots$Companion {
 public final class stapel/chat/ui/ChatUiStrings {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/chat/ui/ChatUiStrings;
+	public final fun getAttach-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachFailed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachPreparing-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachReady-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachRemove-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachRetry-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachUploading-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getBack-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getDayMonth-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getDayMonthYear-GpgQ0-4 ()Ljava/lang/String;
@@ -263,6 +279,8 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public final fun getTransportNeverConnected-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTyping-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTypingNamed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getViewerClose-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getViewerPosition-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getWhenToday-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getWhenYesterday-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getYesterday-GpgQ0-4 ()Ljava/lang/String;

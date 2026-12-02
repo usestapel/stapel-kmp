@@ -12,6 +12,11 @@ import stapel.chat.model.OutboxEntry
 import stapel.chat.presentation.ThreadItem
 import stapel.chat.presentation.ThreadViewState
 import stapel.chat.thread.ThreadState
+import stapel.chat.upload.LocalPicture
+import stapel.chat.upload.StagePhase
+import stapel.chat.upload.StagedPicture
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import stapel.chat.ui.ChatClock
 import stapel.chat.ui.ChatPeople
 import stapel.chat.ui.ChatPerson
@@ -90,8 +95,23 @@ object ChatSamples {
     fun items(messages: List<ChatMessage>, peerRead: Long, pending: List<OutboxEntry> = emptyList()): List<ThreadItem> =
         messages.map { ThreadItem.Message(it, it.senderId == ME, it.senderId == ME && peerRead >= it.seq) } + pending.map { ThreadItem.Pending(it) }
 
-    fun outbox(id: String, body: String, failure: String? = null, replyTo: String? = null) =
-        OutboxEntry(clientMsgId = id, conversationId = "c-ana", body = body, replyTo = replyTo, createdAt = now - 1.minutes, failure = failure)
+    fun outbox(id: String, body: String, failure: String? = null, replyTo: String? = null, attachments: List<String> = emptyList()) =
+        OutboxEntry(
+            clientMsgId = id, conversationId = "c-ana", body = body, replyTo = replyTo, createdAt = now - 1.minutes, failure = failure,
+            attachments = attachments.map { JsonObject(mapOf("key" to JsonPrimitive(it), "type" to JsonPrimitive("image"))) },
+        )
+
+    /** A second picture, portrait, for stacks. */
+    val portrait: AttachmentResponse = AttachmentResponse(
+        key = "image/demo2", type = "image", mime = "image/webp", width = 800, height = 1000, aspect = 0.8,
+        previewB64 = PREVIEW, previewKind = "blur", href = "https://cdn.example/image/demo2",
+    )
+
+    /** Pictures picked on this device: drawn by the story loader from `local://`. */
+    fun local(n: Int, width: Int = 1200, height: Int = 900): LocalPicture = LocalPicture("local://pick/$n", width, height)
+
+    /** A staged picture in [phase]. */
+    fun staged(id: Long, phase: StagePhase): StagedPicture = StagedPicture(id, "IMG_$id.jpg", local(id.toInt()), phase)
 
     val live: StreamStatus = StreamStatus(stream = "chat:conv:c-ana", state = StreamState.Live)
 

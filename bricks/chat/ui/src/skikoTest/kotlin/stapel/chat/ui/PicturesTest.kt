@@ -1,0 +1,173 @@
+package stapel.chat.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import kotlinx.io.Buffer
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import stapel.chat.api.model.AttachmentResponse
+import stapel.chat.model.OutboxEntry
+import stapel.chat.presentation.ThreadIntent
+import stapel.chat.presentation.ThreadItem
+import stapel.chat.presentation.ThreadViewState
+import stapel.chat.upload.LocalPicture
+import stapel.chat.upload.StagePhase
+import stapel.chat.upload.StagedPicture
+import stapel.image.ImageRequest
+import stapel.image.ImageSource
+import stapel.result.TransportFailure
+import stapel.ui.LocalStapelImagePicker
+import stapel.ui.LocalStapelImages
+import stapel.ui.PickedImage
+import stapel.ui.StapelImageState
+import stapel.ui.StapelImagePicker
+import stapel.ui.StapelImages
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/** A picker that answers one picture at once. */
+private class OnePicker : StapelImagePicker {
+    var opened = 0
+    override val available: Boolean get() = true
+
+    @Composable
+    override fun rememberLauncher(max: Int, onPicked: (List<PickedImage>) -> Unit): () -> Unit = {
+        opened++
+        onPicked(listOf(PickedImage(ImageSource("p.jpg", "image/jpeg", 1) { Buffer() }, "file:///p.jpg", 4, 3)))
+    }
+}
+
+private object Loaded : StapelImages {
+    private val painter = ColorPainter(Color.Gray)
+
+    @Composable
+    override fun painter(source: String): Painter = painter
+
+    @Composable
+    override fun load(request: ImageRequest): StapelImageState = StapelImageState.Ready(painter)
+}
+
+private fun attachment(n: Int) = AttachmentResponse(key = "image/h$n", type = "image", href = "https://cdn.test/h$n.jpg", width = 800, height = 600, aspect = 4.0 / 3.0)
+
+private fun staged(id: Long, phase: StagePhase) = StagedPicture(id, "p$id.jpg", LocalPicture("file:///p$id.jpg", 4, 3), phase)
+
+@OptIn(ExperimentalTestApi::class)
+class PicturesTest {
+    private fun ComposeUiTest.exists(tag: String) = onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    private fun ComposeUiTest.screen(state: ThreadViewState, picker: StapelImagePicker, intents: Events<ThreadIntent>) = harness {
+        CompositionLocalProvider(LocalStapelImagePicker provides picker, LocalStapelImages provides Loaded) {
+            ThreadScreen(state, intents.sink, {})
+        }
+    }
+
+    @Test
+    fun withoutAPickerThereIsNoAttachButton() = runComposeUiTest {
+        val intents = Events<ThreadIntent>()
+        val h = screen(thread().copy(canAttach = true), StapelImagePicker.None, intents)
+        waitForIdle()
+        assertFalse(exists(ChatTestTags.ATTACH), "no picker: no attach button")
+        h.content = {
+            CompositionLocalProvider(LocalStapelImagePicker provides OnePicker()) { ThreadScreen(thread().copy(canAttach = false), intents.sink, {}) }
+        }
+        waitForIdle()
+        assertFalse(exists(ChatTestTags.ATTACH), "no upload queue: no attach button")
+    }
+
+    @Test
+    fun theAttachButtonStagesWhatThePickerAnswers() = runComposeUiTest {
+        val intents = Events<ThreadIntent>()
+        val picker = OnePicker()
+        screen(thread().copy(canAttach = true), picker, intents)
+        waitForIdle()
+        onNode(hasTestTag(ChatTestTags.ATTACH)).performClick()
+        waitForIdle()
+        assertEquals(1, picker.opened)
+        val attach = intents.all.filterIsInstance<ThreadIntent.Attach>().single()
+        assertEquals("file:///p.jpg", attach.pictures.single().picture.preview)
+        assertEquals("p.jpg", attach.pictures.single().source.fileName)
+    }
+
+    @Test
+    fun sendIsDisabledUntilEveryStagedPictureIsStoredAndAFailedOneOffersRetry() = runComposeUiTest {
+        val intents = Events<ThreadIntent>()
+        val uploading = thread().copy(canAttach = true, staged = listOf(staged(1, StagePhase.Done("image/a", "image")), staged(2, StagePhase.Uploading(30, 100))))
+        val h = screen(uploading, OnePicker(), intents)
+        waitForIdle()
+        assertTrue(exists(ChatTestTags.staged(2)))
+        onNode(hasTestTag(ChatTestTags.SEND)).assertIsNotEnabled()
+        onNode(hasTestTag(ChatTestTags.staged(2)), useUnmergedTree = true)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Uploading, 30%"))
+
+        val failed = uploading.copy(staged = listOf(staged(1, StagePhase.Done("image/a", "image")), staged(2, StagePhase.Failed(TransportFailure.Offline(), true))))
+        h.content = { CompositionLocalProvider(LocalStapelImagePicker provides OnePicker()) { ThreadScreen(failed, intents.sink, {}) } }
+        waitForIdle()
+        onNode(hasTestTag(ChatTestTags.SEND)).assertIsNotEnabled()
+        onNode(hasTestTag(ChatTestTags.stagedRetry(2)), useUnmergedTree = true).performClick()
+        onNode(hasTestTag(ChatTestTags.stagedRemove(1)), useUnmergedTree = true).performClick()
+        waitForIdle()
+        assertTrue(ThreadIntent.RetryUpload(2) in intents.all)
+        assertTrue(ThreadIntent.RemoveUpload(1) in intents.all)
+
+        val ready = uploading.copy(staged = listOf(staged(1, StagePhase.Done("image/a", "image"))))
+        h.content = { CompositionLocalProvider(LocalStapelImagePicker provides OnePicker()) { ThreadScreen(ready, intents.sink, {}) } }
+        waitForIdle()
+        onNode(hasTestTag(ChatTestTags.SEND)).assertIsEnabled().performClick()
+        waitForIdle()
+        assertEquals(ThreadIntent.Send, intents.all.last())
+    }
+
+    @Test
+    fun tappingAPictureOpensTheViewerOverEveryPictureOfTheThreadAtThatPicture() = runComposeUiTest {
+        val intents = Events<ThreadIntent>()
+        val first = message(1, ANA, "").copy(attachments = listOf(attachment(1), attachment(2)))
+        val second = message(2, ME, "caption").copy(attachments = listOf(attachment(3)))
+        val pending = OutboxEntry(
+            "p1", "c1", "", attachments = listOf(JsonObject(mapOf("key" to JsonPrimitive("image/h4"), "type" to JsonPrimitive("image")))),
+            createdAt = NOW,
+        )
+        val base = thread(messages = listOf(first, second), pending = listOf(pending))
+        val state = base.copy(localPictures = mapOf("image/h4" to LocalPicture("file:///h4.jpg", 4, 3)))
+        screen(state, StapelImagePicker.None, intents)
+        waitForIdle()
+        assertTrue(exists(ChatTestTags.pendingPicture("p1", 0)), "the pending send shows its local picture")
+        onNode(hasTestTag(ChatTestTags.picture("m2", 0)), useUnmergedTree = true).performClick()
+        waitForIdle()
+        assertTrue(exists(ChatTestTags.VIEWER))
+        onNode(hasTestTag(ChatTestTags.VIEWER)).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "3 of 4"))
+        onNode(hasTestTag("${ChatTestTags.VIEWER}.back"), useUnmergedTree = true).performClick()
+        waitForIdle()
+        assertFalse(exists(ChatTestTags.VIEWER))
+    }
+
+    @Test
+    fun thePicturesOfTheThreadAreInDisplayOrder() {
+        val first = message(1, ANA, "").copy(attachments = listOf(attachment(1), attachment(2)))
+        val deleted = message(2, ANA, "").copy(attachments = listOf(attachment(9)), deleted = true)
+        val pending = OutboxEntry(
+            "p1", "c1", "", attachments = listOf(JsonObject(mapOf("key" to JsonPrimitive("image/h4"), "type" to JsonPrimitive("image"))), JsonPrimitive("image/none")),
+            createdAt = NOW,
+        )
+        val items = listOf(ThreadItem.Message(first, false, false), ThreadItem.Message(deleted, false, false), ThreadItem.Pending(pending))
+        val pictures = threadPictures(items, mapOf("image/h4" to LocalPicture("file:///h4.jpg")))
+        assertEquals(listOf("m:m1#0", "m:m1#1", "p:p1#0"), pictures.map { it.id })
+        assertEquals("file:///h4.jpg", pictures.last().image.url)
+        assertIs<String>(pictures.first().image.url)
+    }
+}

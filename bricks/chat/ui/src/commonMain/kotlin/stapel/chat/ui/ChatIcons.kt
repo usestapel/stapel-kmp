@@ -47,6 +47,9 @@ public object ChatIconIds {
 
     /** Editing. */
     public val Edit: StapelIcon = StapelIcon("edit")
+
+    /** Attach pictures (a paper clip). */
+    public val Attach: StapelIcon = StapelIcon("attach")
 }
 
 private fun glyph(name: String, mirrored: Boolean = false, block: PathBuilder.() -> Unit): ImageVector =
@@ -81,11 +84,25 @@ private val EditGlyph: ImageVector = glyph("edit") {
     moveTo(14f, 6f); lineTo(18f, 10f)
 }
 
+private val AttachGlyph: ImageVector = glyph("attach") {
+    moveTo(21f, 11.5f); lineTo(12.5f, 20f)
+    curveTo(10.3f, 22.2f, 6.8f, 22.2f, 4.6f, 20f)
+    curveTo(2.4f, 17.8f, 2.4f, 14.3f, 4.6f, 12.1f)
+    lineTo(13.1f, 3.6f)
+    curveTo(14.6f, 2.1f, 16.9f, 2.1f, 18.4f, 3.6f)
+    curveTo(19.9f, 5.1f, 19.9f, 7.4f, 18.4f, 8.9f)
+    lineTo(9.9f, 17.4f)
+    curveTo(9.2f, 18.1f, 8f, 18.1f, 7.3f, 17.4f)
+    curveTo(6.6f, 16.7f, 6.6f, 15.5f, 7.3f, 14.8f)
+    lineTo(15.1f, 7f)
+}
+
 private val OWN: Map<String, ImageVector> = mapOf(
     "send" to SendGlyph,
     "reply" to ReplyGlyph,
     "check-double" to CheckDoubleGlyph,
     "edit" to EditGlyph,
+    "attach" to AttachGlyph,
 )
 
 /** The glyph ids the chat draws itself when the theme's set does not (for coverage tests). */

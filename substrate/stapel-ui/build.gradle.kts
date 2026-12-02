@@ -19,6 +19,8 @@ kotlin {
             api(projects.stapelMvi)
             api(projects.stapelImage)
             implementation(libs.kotlinx.coroutines.core)
+            // The media viewer's platform back (NavigationBackHandler) is used directly, so it is declared, not inherited.
+            implementation(libs.androidx.navigationevent.compose)
         }
         getByName("skikoTest").dependencies {
             implementation(projects.showcase.skinContract)

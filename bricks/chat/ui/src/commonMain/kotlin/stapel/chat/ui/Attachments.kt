@@ -1,0 +1,190 @@
+package stapel.chat.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import stapel.chat.api.model.AttachmentResponse
+import stapel.chat.model.ChatMessage
+import stapel.chat.presentation.ThreadItem
+import stapel.chat.upload.LocalPicture
+import stapel.chat.upload.PictureToSend
+import stapel.chat.upload.StagePhase
+import stapel.chat.upload.StagedPicture
+import stapel.image.StapelImage
+import stapel.ui.PickedImage
+import stapel.ui.skin.ProgressKind
+import stapel.ui.StapelAsyncImage
+import stapel.ui.StapelIconIds
+import stapel.ui.StapelProgress
+import stapel.ui.StapelTheme
+import stapel.ui.stapelString
+
+/** The most pictures one pick stages. */
+internal const val MAX_PICK: Int = 10
+
+/** A picked picture as the chat's upload queue takes it. */
+internal fun PickedImage.toPictureToSend(): PictureToSend = PictureToSend(source, LocalPicture(preview, width, height))
+
+/** A picture this device holds (staged, or sent and not yet confirmed) as an image descriptor for the image seam. */
+internal fun LocalPicture.toStapelImage(): StapelImage =
+    StapelImage(source = "local", url = preview.orEmpty(), width = width, height = height, aspect = aspect, kind = "image")
+
+/** The `key` of a send attachment (`{key, type}`; a bare string is the contract's older form). */
+internal fun attachmentKey(element: JsonElement): String? = when (element) {
+    is JsonObject -> (element["key"] as? JsonPrimitive)?.content
+    is JsonPrimitive -> element.content.takeIf { element.isString }
+    else -> null
+}
+
+/**
+ * One picture of the thread as the viewer pages it.
+ *
+ * @property id `<row key>#<index>`: a committed message's picture or a pending send's.
+ * @property image what to load.
+ */
+internal class ThreadPicture(val id: String, val image: StapelImage)
+
+/** The id of picture [index] of a committed message. */
+internal fun messagePictureId(messageId: String, index: Int): String = "m:$messageId#$index"
+
+/** The id of picture [index] of a pending send. */
+internal fun pendingPictureId(clientMsgId: String, index: Int): String = "p:$clientMsgId#$index"
+
+/** The pictures of a committed message, in order. */
+internal fun ChatMessage.pictures(): List<AttachmentResponse> = attachments.filter { it.type in PICTURE_TYPES }
+
+/**
+ * Every picture of the thread in display order (oldest first; a message's pictures in their order;
+ * pending sends after the committed messages, drawn from [local]): what the viewer pages through.
+ */
+internal fun threadPictures(items: List<ThreadItem>, local: Map<String, LocalPicture>): List<ThreadPicture> = buildList {
+    for (item in items) {
+        when (item) {
+            is ThreadItem.Message -> if (!item.message.deleted) {
+                item.message.pictures().forEachIndexed { i, a -> add(ThreadPicture(messagePictureId(item.message.id, i), a.toStapelImage())) }
+            }
+            is ThreadItem.Pending -> item.entry.attachments.mapNotNull { attachmentKey(it) }.forEachIndexed { i, key ->
+                local[key]?.takeIf { it.preview != null }?.let { add(ThreadPicture(pendingPictureId(item.entry.clientMsgId, i), it.toStapelImage())) }
+            }
+        }
+    }
+}
+
+/** The attach button at the start of the composer pill: opens the app's picture picker. */
+@Composable
+internal fun AttachButton(onClick: () -> Unit) {
+    val colors = StapelTheme.colors
+    val label = stapelString(ChatUiStrings.Attach)
+    Box(
+        Modifier.size(ComposerMetrics.Disc).clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+            .testTag(ChatTestTags.ATTACH),
+        contentAlignment = Alignment.Center,
+    ) { ChatGlyph(ChatIconIds.Attach, colors.textMuted, size = 22.dp) }
+}
+
+/** The staged pictures above the composer: thumbnails with their phase, retry when failed, remove always. */
+@Composable
+internal fun StagedStrip(staged: List<StagedPicture>, onRetry: (Long) -> Unit, onRemove: (Long) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.horizontalScroll(rememberScrollState()).testTag(ChatTestTags.STAGED),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        staged.forEach { StagedThumb(it, { onRetry(it.id) }, { onRemove(it.id) }) }
+    }
+}
+
+/** The size of a staged thumbnail. */
+internal val StagedSize: Dp = 64.dp
+
+@Composable
+private fun StagedThumb(picture: StagedPicture, onRetry: () -> Unit, onRemove: () -> Unit) {
+    val palette = chatSkin().palette()
+    val colors = StapelTheme.colors
+    val shape = RoundedCornerShape(12.dp)
+    val phase = picture.phase
+    val failed = phase is StagePhase.Failed
+    val status = when (phase) {
+        StagePhase.Preparing -> stapelString(ChatUiStrings.AttachPreparing)
+        is StagePhase.Uploading -> stapelString(ChatUiStrings.AttachUploading, "percent" to ((phase.fraction ?: 0f) * 100).toInt().toString())
+        is StagePhase.Done -> stapelString(ChatUiStrings.AttachReady)
+        is StagePhase.Failed -> stapelString(ChatUiStrings.AttachFailed)
+    }
+    Box(
+        Modifier.size(StagedSize)
+            .semantics {
+                stateDescription = status
+                if (failed) liveRegion = LiveRegionMode.Polite
+            }
+            .testTag(ChatTestTags.staged(picture.id)),
+    ) {
+        Box(
+            Modifier.fillMaxSize().clip(shape).background(colors.surfaceSunken)
+                .then(if (failed) Modifier.border(2.dp, palette.failed, shape) else Modifier),
+        ) {
+            if (picture.picture.preview != null) {
+                StapelAsyncImage(picture.picture.toStapelImage(), null, Modifier.fillMaxSize(), aspectRatio = 1f)
+            }
+            when (phase) {
+                StagePhase.Preparing, is StagePhase.Uploading -> Box(
+                    Modifier.fillMaxSize().background(palette.mediaScrim),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val fraction = (phase as? StagePhase.Uploading)?.fraction
+                    if (fraction == null) {
+                        StapelProgress(modifier = Modifier.size(24.dp))
+                    } else {
+                        StapelProgress(ProgressKind.Linear, Modifier.padding(horizontal = 8.dp), fraction = fraction)
+                    }
+                }
+                is StagePhase.Failed -> {
+                    val retry = stapelString(ChatUiStrings.AttachRetry)
+                    Box(
+                        Modifier.fillMaxSize().background(palette.mediaScrim)
+                            .then(if (phase.retryable) Modifier.clickable(role = Role.Button, onClick = onRetry).semantics { contentDescription = retry } else Modifier)
+                            .testTag(ChatTestTags.stagedRetry(picture.id)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ChatGlyph(if (phase.retryable) StapelIconIds.Refresh else ChatIconIds.Alert, palette.onMediaScrim, size = 24.dp)
+                    }
+                }
+                is StagePhase.Done -> Unit
+            }
+        }
+        val remove = stapelString(ChatUiStrings.AttachRemove)
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(3.dp).size(22.dp).clip(CircleShape).background(palette.mediaScrim)
+                .clickable(role = Role.Button, onClick = onRemove)
+                .semantics { contentDescription = remove }
+                .testTag(ChatTestTags.stagedRemove(picture.id)),
+            contentAlignment = Alignment.Center,
+        ) { ChatGlyph(ChatIconIds.Close, palette.onMediaScrim, size = 14.dp) }
+    }
+}

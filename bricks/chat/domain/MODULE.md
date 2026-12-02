@@ -13,6 +13,7 @@ protocol; this file says how the client half keeps it.
 | `stapel.chat.thread` | `ChatThread` (one conversation), `ThreadSnapshot` (the rules), `ThreadState` | hand-written |
 | `stapel.chat.model` | `ChatMessage` (REST and socket shapes in one type), `OutboxEntry`, `Activity` | hand-written |
 | `stapel.chat.presentation` | `ConversationListPresenter`, `ThreadPresenter` | hand-written |
+| `stapel.chat.upload` | `ChatUploads` (the composer's upload queue seam), `ChatUploadsFactory`, `MediaUploaderQueue`, `StagedPicture`, `StagePhase`, `PictureToSend`, `LocalPicture` | hand-written |
 | `stapel.chat.di` | `chatModule()` | hand-written |
 
 ## Seams
@@ -21,6 +22,15 @@ protocol; this file says how the client half keeps it.
   entries in it: durable with `cacheRoomModule()`, wiped with the account), the app's `RealtimeClient`,
   the app scope, `Clock`, `IdGenerator` (`client_msg_id`).
 - `ChatConfig`: the HTTP base URL socket URLs are built beside, the viewer id, page size, the inbox route.
+- **Pictures** (`ChatUploads`): the chat never depends on the media brick. `chatModule()` hands the thread
+  presenter a bound `ChatUploadsFactory` if there is one, else a `MediaUploaderQueue` over a bound
+  `stapel.wire.MediaUploader` (stapel-cdn's `cdnModule()` binds `CdnUploader`: prepare with the app's
+  codec, dedup, upload, settle), else nothing (`ThreadViewState.canAttach` false). `MediaUploaderQueue`
+  runs one `upload(MediaPurpose.Image, …)` per picture, three at once, progress forwarded; a retry runs
+  the call again (the store's dedup makes bytes it holds cost nothing). An app that wants stapel-cdn's
+  checkpointed `UploadQueue` (a retry resumes from its last finished step) binds a `ChatUploadsFactory`
+  adapting it; `UploadPhase` maps to `StagePhase` (Queued/Preparing/Hashing/Checking/Settling → Preparing,
+  Uploading → Uploading, Done → Done(ref), Failed → Failed(error, retryable), Cancelled → Failed retryable).
 
 ## Invariants (each has a test)
 
@@ -96,6 +106,18 @@ The composer, the reply target and the edit in progress are presenter state, nev
 body in the composer, keeps the draft and gives it back on cancel or after the save; `Send` while editing
 PATCHes the message and never posts a new one (`PresenterTest`).
 
+## Composer pictures (`ThreadPresenter`)
+
+`Attach` stages picked pictures (ignored while `canAttach` is false: no queue, or an edit in progress);
+`RetryUpload` / `RemoveUpload` act on one. `ThreadViewState.canSend`: an edit needs text; a new message
+needs text or staged pictures, and every staged picture stored — a preparing, uploading or failed one
+holds the send and keeps the draft (text, reply target, pictures). The send carries the attachments in
+the staged order as the pinned contract's `{key, type}` (`type` `gif` for a GIF, else `image`), then the
+queue is emptied. What this device drew for each sent picture stays in `ThreadViewState.localPictures` by
+stored key, so the pending bubble shows it until the committed row brings the server's picture
+(`UploadsTest`: no queue → nothing attaches, the send waits for every upload and keeps the order, a
+failed upload keeps the draft, a refusal is not retried, a removed picture leaves the send).
+
 ## What not to do
 
 - No polling fallback, no "refresh every few seconds" when the socket is down: render
@@ -107,5 +129,7 @@ PATCHes the message and never posts a new one (`PresenterTest`).
 ## Not done yet
 
 Support queue / assign / resolve, leave / rejoin / clear and creating conversations are in the generated
-API but have no repository or presenter. The inbox holds the first page only (no paging). Attachments
-are sent as given (`List<JsonElement>`); uploading them is the app's (stapel-cdn) job.
+API but have no repository or presenter. The inbox holds the first page only (no paging). Pictures are
+uploaded through the `ChatUploads` seam; video, voice and documents are not staged yet (sent as given,
+`List<JsonElement>`). A restored outbox entry has no local picture (it is not persisted): its bubble shows
+a neutral box until the server's picture.

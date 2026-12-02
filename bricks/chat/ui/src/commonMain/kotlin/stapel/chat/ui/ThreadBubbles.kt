@@ -37,12 +37,17 @@ import androidx.compose.ui.unit.dp
 import stapel.chat.api.model.AttachmentResponse
 import stapel.chat.model.ChatMessage
 import stapel.chat.presentation.ThreadItem
+import stapel.chat.upload.LocalPicture
 import stapel.ui.StapelAsyncImage
 import stapel.ui.StapelMenu
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
 import stapel.ui.skin.MenuItemSpec
 import stapel.ui.stapelString
+
+/** Opens the thread's viewer at a picture id ([messagePictureId] / [pendingPictureId]); null = not tappable. */
+internal val LocalOpenPicture: androidx.compose.runtime.ProvidableCompositionLocal<((String) -> Unit)?> =
+    androidx.compose.runtime.staticCompositionLocalOf { null }
 
 /**
  * What a reply bubble quotes.
@@ -151,16 +156,15 @@ internal fun MessageBubble(
                     )
                 }
                 val mediaOnly = pictures.isNotEmpty() && message.body.isBlank() && others.isEmpty()
+                val open = LocalOpenPicture.current
                 pictures.forEachIndexed { i, attachment ->
+                    val image = remember(attachment) { attachment.toStapelImage() }
+                    val onOpen = slots.onOpenImage?.let { o -> { o(message, attachment) } } ?: open?.let { o -> { o(messagePictureId(message.id, i)) } }
                     Picture(
-                        message, attachment, mine, row, top = i == 0 && quote == null && senderName == null,
-                        bottom = mediaOnly && i == pictures.lastIndex,
+                        image, mine, row, top = i == 0 && quote == null && senderName == null,
+                        bottom = mediaOnly && i == pictures.lastIndex, testTag = ChatTestTags.picture(message.id, i), onOpen = onOpen,
                     ) {
-                        if (mediaOnly && i == pictures.lastIndex) {
-                            Box(Modifier.padding(6.dp).clip(RoundedCornerShape(10.dp)).background(palette.mediaScrim).padding(horizontal = 6.dp, vertical = 3.dp)) {
-                                MetaLine(time, message.edited, delivery, palette.onMediaScrim, palette.onMediaScrim)
-                            }
-                        }
+                        if (mediaOnly && i == pictures.lastIndex) MediaBadge { MetaLine(time, message.edited, delivery, palette.onMediaScrim, palette.onMediaScrim) }
                     }
                 }
                 if (!mediaOnly) {
@@ -181,18 +185,32 @@ internal fun MessageBubble(
     }
 }
 
-/** One picture of a bubble, through the app's image loader, at its own aspect (clamped). */
+/** The dark translucent badge over the bottom end of a picture (time and ticks on a picture-only bubble). */
+@Composable
+internal fun MediaBadge(content: @Composable () -> Unit) {
+    val palette = chatSkin().palette()
+    Box(Modifier.padding(6.dp).clip(RoundedCornerShape(10.dp)).background(palette.mediaScrim).padding(horizontal = 6.dp, vertical = 3.dp)) {
+        content()
+    }
+}
+
+/**
+ * One picture of a bubble, through the app's image loader, at its own aspect (clamped), inset 1 dp in
+ * the bubble with corners following the bubble's: the full radius on the far side, the run's corner on
+ * the sender's side, square where text or another picture continues. Pictures of one bubble stack
+ * 2 dp apart (1 dp inset each).
+ */
 @Composable
 private fun Picture(
-    message: ChatMessage,
-    attachment: AttachmentResponse,
+    image: stapel.image.StapelImage,
     mine: Boolean,
     row: ThreadRow.Bubble,
     top: Boolean,
     bottom: Boolean,
+    testTag: String,
+    onOpen: (() -> Unit)?,
     overlay: @Composable () -> Unit,
 ) {
-    val slots = LocalChatThreadSlots.current
     val inner = BubbleMetrics.Radius - 1.dp
     val outerTop = (if (row.groupedAbove) BubbleMetrics.Grouped else BubbleMetrics.Radius) - 1.dp
     val outerBottom = BubbleMetrics.Grouped - 1.dp
@@ -202,7 +220,6 @@ private fun Picture(
         bottomStart = if (!bottom) 0.dp else if (mine) inner else outerBottom,
         bottomEnd = if (!bottom) 0.dp else if (mine) outerBottom else inner,
     )
-    val image = remember(attachment) { attachment.toStapelImage() }
     val aspect = (image.reservedAspect?.toFloat() ?: (4f / 3f)).coerceIn(0.6f, 2f)
     Box(Modifier.padding(1.dp), contentAlignment = Alignment.BottomEnd) {
         StapelAsyncImage(
@@ -211,9 +228,9 @@ private fun Picture(
             Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .then(slots.onOpenImage?.let { open -> Modifier.clickable(role = Role.Image) { open(message, attachment) } } ?: Modifier),
+                .then(onOpen?.let { open -> Modifier.clickable(role = Role.Image, onClick = open) } ?: Modifier),
             aspectRatio = aspect,
-            testTag = ChatTestTags.picture(message.id),
+            testTag = testTag,
         )
         overlay()
     }
@@ -224,8 +241,19 @@ private fun Picture(
  * the error marker before it; tapping a refused bubble or its marker offers retry and discard.
  */
 @Composable
-internal fun PendingBubble(row: ThreadRow.Bubble, entry: stapel.chat.model.OutboxEntry, quote: Quote?, maxWidth: Dp, onRetry: () -> Unit, onDiscard: () -> Unit) {
+internal fun PendingBubble(
+    row: ThreadRow.Bubble,
+    entry: stapel.chat.model.OutboxEntry,
+    quote: Quote?,
+    maxWidth: Dp,
+    onRetry: () -> Unit,
+    onDiscard: () -> Unit,
+    local: Map<String, LocalPicture> = emptyMap(),
+) {
     val palette = chatSkin().palette()
+    val pictures = entry.attachments.mapNotNull { a -> attachmentKey(a)?.let { local[it] ?: LocalPicture() } }
+    val mediaOnly = pictures.isNotEmpty() && entry.body.isBlank()
+    val open = LocalOpenPicture.current
     val clock = LocalChatClock.current
     val failed = entry.failure != null
     var menu by remember { mutableStateOf(false) }
@@ -246,10 +274,11 @@ internal fun PendingBubble(row: ThreadRow.Bubble, entry: stapel.chat.model.Outbo
                     )
                     Spacer(Modifier.width(6.dp))
                 }
+                val pictureWidth = if (pictures.isNotEmpty()) minOf(maxWidth, BubbleMetrics.PictureWidth) else null
                 Column(
                     Modifier
-                        .widthIn(max = maxWidth)
-                        .then(if (quote != null) Modifier.width(IntrinsicSize.Max) else Modifier)
+                        .then(if (pictureWidth != null) Modifier.width(pictureWidth) else Modifier.widthIn(max = maxWidth))
+                        .then(if (quote != null && pictureWidth == null) Modifier.width(IntrinsicSize.Max) else Modifier)
                         .background(palette.mineBubble, shape)
                         .clip(shape)
                         .then(if (failed) Modifier.clickable(role = Role.Button) { menu = true } else Modifier)
@@ -261,11 +290,24 @@ internal fun PendingBubble(row: ThreadRow.Bubble, entry: stapel.chat.model.Outbo
                             Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 2.dp),
                         )
                     }
-                    TextWithMeta(
-                        entry.body.ifBlank { stapelString(ChatStrings.ListPreviewAttachment) }, messageTextStyle(), palette.mineText, quote != null,
-                        Modifier.padding(start = 12.dp, end = 12.dp, top = if (quote == null) 8.dp else 4.dp, bottom = 8.dp),
-                    ) {
-                        MetaLine(timeOfDay(entry.createdAt, clock.zone), false, if (failed) Delivery.None else Delivery.Sending, palette.mineMeta, palette.accent)
+                    val time = timeOfDay(entry.createdAt, clock.zone)
+                    val delivery = if (failed) Delivery.None else Delivery.Sending
+                    pictures.forEachIndexed { i, picture ->
+                        Picture(
+                            picture.toStapelImage(), true, row, top = i == 0 && quote == null, bottom = mediaOnly && i == pictures.lastIndex,
+                            testTag = ChatTestTags.pendingPicture(entry.clientMsgId, i),
+                            onOpen = if (failed || picture.preview == null) null else open?.let { o -> { o(pendingPictureId(entry.clientMsgId, i)) } },
+                        ) {
+                            if (mediaOnly && i == pictures.lastIndex) MediaBadge { MetaLine(time, false, delivery, palette.onMediaScrim, palette.onMediaScrim) }
+                        }
+                    }
+                    if (!mediaOnly) {
+                        TextWithMeta(
+                            entry.body.ifBlank { stapelString(ChatStrings.ListPreviewAttachment) }, messageTextStyle(), palette.mineText, quote != null || pictures.isNotEmpty(),
+                            Modifier.padding(start = 12.dp, end = 12.dp, top = if (quote == null && pictures.isEmpty()) 8.dp else 4.dp, bottom = 8.dp),
+                        ) {
+                            MetaLine(time, false, delivery, palette.mineMeta, palette.accent)
+                        }
                     }
                 }
             }

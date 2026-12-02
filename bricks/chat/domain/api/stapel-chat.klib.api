@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <io.github.usestapel:stapel-chat>
+abstract fun interface stapel.chat.upload/ChatUploadsFactory { // stapel.chat.upload/ChatUploadsFactory|null[0]
+    abstract fun create(kotlinx.coroutines/CoroutineScope): stapel.chat.upload/ChatUploads // stapel.chat.upload/ChatUploadsFactory.create|create(kotlinx.coroutines.CoroutineScope){}[0]
+}
+
 abstract interface stapel.chat.api/ChatApi { // stapel.chat.api/ChatApi|null[0]
     abstract suspend fun conversationsActivity(kotlin/String, stapel.chat.api.model/ActivityRequest): stapel.result/StapelResult<stapel.chat.api.model/ActivityResponse, stapel.chat.api.error/ConversationsActivityError> // stapel.chat.api/ChatApi.conversationsActivity|conversationsActivity(kotlin.String;stapel.chat.api.model.ActivityRequest){}[0]
     abstract suspend fun conversationsClear(kotlin/String): stapel.result/StapelResult<kotlin/Unit, stapel.chat.api.error/ConversationsClearError> // stapel.chat.api/ChatApi.conversationsClear|conversationsClear(kotlin.String){}[0]
@@ -23,6 +27,16 @@ abstract interface stapel.chat.api/ChatApi { // stapel.chat.api/ChatApi|null[0]
     abstract suspend fun supportConversationsAssign(kotlin/String): stapel.result/StapelResult<stapel.chat.api.model/ConversationResponse, stapel.chat.api.error/SupportConversationsAssignError> // stapel.chat.api/ChatApi.supportConversationsAssign|supportConversationsAssign(kotlin.String){}[0]
     abstract suspend fun supportConversationsReopen(kotlin/String): stapel.result/StapelResult<stapel.chat.api.model/ConversationResponse, stapel.chat.api.error/SupportConversationsReopenError> // stapel.chat.api/ChatApi.supportConversationsReopen|supportConversationsReopen(kotlin.String){}[0]
     abstract suspend fun supportConversationsResolve(kotlin/String): stapel.result/StapelResult<stapel.chat.api.model/ConversationResponse, stapel.chat.api.error/SupportConversationsResolveError> // stapel.chat.api/ChatApi.supportConversationsResolve|supportConversationsResolve(kotlin.String){}[0]
+}
+
+abstract interface stapel.chat.upload/ChatUploads { // stapel.chat.upload/ChatUploads|null[0]
+    abstract val items // stapel.chat.upload/ChatUploads.items|{}items[0]
+        abstract fun <get-items>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/List<stapel.chat.upload/StagedPicture>> // stapel.chat.upload/ChatUploads.items.<get-items>|<get-items>(){}[0]
+
+    abstract fun add(kotlin.collections/List<stapel.chat.upload/PictureToSend>) // stapel.chat.upload/ChatUploads.add|add(kotlin.collections.List<stapel.chat.upload.PictureToSend>){}[0]
+    abstract fun clear() // stapel.chat.upload/ChatUploads.clear|clear(){}[0]
+    abstract fun remove(kotlin/Long) // stapel.chat.upload/ChatUploads.remove|remove(kotlin.Long){}[0]
+    abstract fun retry(kotlin/Long) // stapel.chat.upload/ChatUploads.retry|retry(kotlin.Long){}[0]
 }
 
 sealed interface stapel.chat.api.error/ChatApiError : stapel.result/StapelError { // stapel.chat.api.error/ChatApiError|null[0]
@@ -1409,6 +1423,19 @@ sealed interface stapel.chat.presentation/ThreadEffect { // stapel.chat.presenta
 }
 
 sealed interface stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent|null[0]
+    final class Attach : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.Attach|null[0]
+        constructor <init>(kotlin.collections/List<stapel.chat.upload/PictureToSend>) // stapel.chat.presentation/ThreadIntent.Attach.<init>|<init>(kotlin.collections.List<stapel.chat.upload.PictureToSend>){}[0]
+
+        final val pictures // stapel.chat.presentation/ThreadIntent.Attach.pictures|{}pictures[0]
+            final fun <get-pictures>(): kotlin.collections/List<stapel.chat.upload/PictureToSend> // stapel.chat.presentation/ThreadIntent.Attach.pictures.<get-pictures>|<get-pictures>(){}[0]
+
+        final fun component1(): kotlin.collections/List<stapel.chat.upload/PictureToSend> // stapel.chat.presentation/ThreadIntent.Attach.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<stapel.chat.upload/PictureToSend> = ...): stapel.chat.presentation/ThreadIntent.Attach // stapel.chat.presentation/ThreadIntent.Attach.copy|copy(kotlin.collections.List<stapel.chat.upload.PictureToSend>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadIntent.Attach.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadIntent.Attach.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.Attach.toString|toString(){}[0]
+    }
+
     final class ComposerChanged : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.ComposerChanged|null[0]
         constructor <init>(kotlin/String) // stapel.chat.presentation/ThreadIntent.ComposerChanged.<init>|<init>(kotlin.String){}[0]
 
@@ -1464,6 +1491,19 @@ sealed interface stapel.chat.presentation/ThreadIntent { // stapel.chat.presenta
         final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.Edit.toString|toString(){}[0]
     }
 
+    final class RemoveUpload : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.RemoveUpload|null[0]
+        constructor <init>(kotlin/Long) // stapel.chat.presentation/ThreadIntent.RemoveUpload.<init>|<init>(kotlin.Long){}[0]
+
+        final val id // stapel.chat.presentation/ThreadIntent.RemoveUpload.id|{}id[0]
+            final fun <get-id>(): kotlin/Long // stapel.chat.presentation/ThreadIntent.RemoveUpload.id.<get-id>|<get-id>(){}[0]
+
+        final fun component1(): kotlin/Long // stapel.chat.presentation/ThreadIntent.RemoveUpload.component1|component1(){}[0]
+        final fun copy(kotlin/Long = ...): stapel.chat.presentation/ThreadIntent.RemoveUpload // stapel.chat.presentation/ThreadIntent.RemoveUpload.copy|copy(kotlin.Long){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadIntent.RemoveUpload.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadIntent.RemoveUpload.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.RemoveUpload.toString|toString(){}[0]
+    }
+
     final class ReplyTo : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.ReplyTo|null[0]
         constructor <init>(kotlin/String?) // stapel.chat.presentation/ThreadIntent.ReplyTo.<init>|<init>(kotlin.String?){}[0]
 
@@ -1488,6 +1528,19 @@ sealed interface stapel.chat.presentation/ThreadIntent { // stapel.chat.presenta
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadIntent.Retry.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadIntent.Retry.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.Retry.toString|toString(){}[0]
+    }
+
+    final class RetryUpload : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.RetryUpload|null[0]
+        constructor <init>(kotlin/Long) // stapel.chat.presentation/ThreadIntent.RetryUpload.<init>|<init>(kotlin.Long){}[0]
+
+        final val id // stapel.chat.presentation/ThreadIntent.RetryUpload.id|{}id[0]
+            final fun <get-id>(): kotlin/Long // stapel.chat.presentation/ThreadIntent.RetryUpload.id.<get-id>|<get-id>(){}[0]
+
+        final fun component1(): kotlin/Long // stapel.chat.presentation/ThreadIntent.RetryUpload.component1|component1(){}[0]
+        final fun copy(kotlin/Long = ...): stapel.chat.presentation/ThreadIntent.RetryUpload // stapel.chat.presentation/ThreadIntent.RetryUpload.copy|copy(kotlin.Long){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadIntent.RetryUpload.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadIntent.RetryUpload.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.RetryUpload.toString|toString(){}[0]
     }
 
     final class StartEdit : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.StartEdit|null[0]
@@ -1566,6 +1619,64 @@ sealed interface stapel.chat.presentation/ThreadItem { // stapel.chat.presentati
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadItem.Pending.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadItem.Pending.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.chat.presentation/ThreadItem.Pending.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.chat.upload/StagePhase { // stapel.chat.upload/StagePhase|null[0]
+    final class Done : stapel.chat.upload/StagePhase { // stapel.chat.upload/StagePhase.Done|null[0]
+        constructor <init>(kotlin/String, kotlin/String) // stapel.chat.upload/StagePhase.Done.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+        final val key // stapel.chat.upload/StagePhase.Done.key|{}key[0]
+            final fun <get-key>(): kotlin/String // stapel.chat.upload/StagePhase.Done.key.<get-key>|<get-key>(){}[0]
+        final val type // stapel.chat.upload/StagePhase.Done.type|{}type[0]
+            final fun <get-type>(): kotlin/String // stapel.chat.upload/StagePhase.Done.type.<get-type>|<get-type>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.chat.upload/StagePhase.Done.component1|component1(){}[0]
+        final fun component2(): kotlin/String // stapel.chat.upload/StagePhase.Done.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String = ...): stapel.chat.upload/StagePhase.Done // stapel.chat.upload/StagePhase.Done.copy|copy(kotlin.String;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.upload/StagePhase.Done.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.upload/StagePhase.Done.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.upload/StagePhase.Done.toString|toString(){}[0]
+    }
+
+    final class Failed : stapel.chat.upload/StagePhase { // stapel.chat.upload/StagePhase.Failed|null[0]
+        constructor <init>(stapel.result/StapelError, kotlin/Boolean) // stapel.chat.upload/StagePhase.Failed.<init>|<init>(stapel.result.StapelError;kotlin.Boolean){}[0]
+
+        final val error // stapel.chat.upload/StagePhase.Failed.error|{}error[0]
+            final fun <get-error>(): stapel.result/StapelError // stapel.chat.upload/StagePhase.Failed.error.<get-error>|<get-error>(){}[0]
+        final val retryable // stapel.chat.upload/StagePhase.Failed.retryable|{}retryable[0]
+            final fun <get-retryable>(): kotlin/Boolean // stapel.chat.upload/StagePhase.Failed.retryable.<get-retryable>|<get-retryable>(){}[0]
+
+        final fun component1(): stapel.result/StapelError // stapel.chat.upload/StagePhase.Failed.component1|component1(){}[0]
+        final fun component2(): kotlin/Boolean // stapel.chat.upload/StagePhase.Failed.component2|component2(){}[0]
+        final fun copy(stapel.result/StapelError = ..., kotlin/Boolean = ...): stapel.chat.upload/StagePhase.Failed // stapel.chat.upload/StagePhase.Failed.copy|copy(stapel.result.StapelError;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.upload/StagePhase.Failed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.upload/StagePhase.Failed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.upload/StagePhase.Failed.toString|toString(){}[0]
+    }
+
+    final class Uploading : stapel.chat.upload/StagePhase { // stapel.chat.upload/StagePhase.Uploading|null[0]
+        constructor <init>(kotlin/Long, kotlin/Long?) // stapel.chat.upload/StagePhase.Uploading.<init>|<init>(kotlin.Long;kotlin.Long?){}[0]
+
+        final val fraction // stapel.chat.upload/StagePhase.Uploading.fraction|{}fraction[0]
+            final fun <get-fraction>(): kotlin/Float? // stapel.chat.upload/StagePhase.Uploading.fraction.<get-fraction>|<get-fraction>(){}[0]
+        final val sent // stapel.chat.upload/StagePhase.Uploading.sent|{}sent[0]
+            final fun <get-sent>(): kotlin/Long // stapel.chat.upload/StagePhase.Uploading.sent.<get-sent>|<get-sent>(){}[0]
+        final val total // stapel.chat.upload/StagePhase.Uploading.total|{}total[0]
+            final fun <get-total>(): kotlin/Long? // stapel.chat.upload/StagePhase.Uploading.total.<get-total>|<get-total>(){}[0]
+
+        final fun component1(): kotlin/Long // stapel.chat.upload/StagePhase.Uploading.component1|component1(){}[0]
+        final fun component2(): kotlin/Long? // stapel.chat.upload/StagePhase.Uploading.component2|component2(){}[0]
+        final fun copy(kotlin/Long = ..., kotlin/Long? = ...): stapel.chat.upload/StagePhase.Uploading // stapel.chat.upload/StagePhase.Uploading.copy|copy(kotlin.Long;kotlin.Long?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.upload/StagePhase.Uploading.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.upload/StagePhase.Uploading.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.upload/StagePhase.Uploading.toString|toString(){}[0]
+    }
+
+    final object Preparing : stapel.chat.upload/StagePhase { // stapel.chat.upload/StagePhase.Preparing|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.upload/StagePhase.Preparing.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.upload/StagePhase.Preparing.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.upload/StagePhase.Preparing.toString|toString(){}[0]
     }
 }
 
@@ -2953,35 +3064,46 @@ final class stapel.chat.presentation/ConversationListState { // stapel.chat.pres
 }
 
 final class stapel.chat.presentation/ThreadPresenter : stapel.mvi/Presenter<stapel.chat.presentation/ThreadViewState, stapel.chat.presentation/ThreadIntent, stapel.chat.presentation/ThreadEffect> { // stapel.chat.presentation/ThreadPresenter|null[0]
-    constructor <init>(stapel.chat/StapelChat, kotlin/String, stapel.mvi/PresenterContext) // stapel.chat.presentation/ThreadPresenter.<init>|<init>(stapel.chat.StapelChat;kotlin.String;stapel.mvi.PresenterContext){}[0]
+    constructor <init>(stapel.chat/StapelChat, kotlin/String, stapel.mvi/PresenterContext, stapel.chat.upload/ChatUploadsFactory? = ...) // stapel.chat.presentation/ThreadPresenter.<init>|<init>(stapel.chat.StapelChat;kotlin.String;stapel.mvi.PresenterContext;stapel.chat.upload.ChatUploadsFactory?){}[0]
 }
 
 final class stapel.chat.presentation/ThreadViewState { // stapel.chat.presentation/ThreadViewState|null[0]
-    constructor <init>(stapel.chat.thread/ThreadState, kotlin.collections/List<stapel.chat.presentation/ThreadItem> = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., stapel.realtime/RealtimeState = ...) // stapel.chat.presentation/ThreadViewState.<init>|<init>(stapel.chat.thread.ThreadState;kotlin.collections.List<stapel.chat.presentation.ThreadItem>;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;stapel.realtime.RealtimeState){}[0]
+    constructor <init>(stapel.chat.thread/ThreadState, kotlin.collections/List<stapel.chat.presentation/ThreadItem> = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., stapel.realtime/RealtimeState = ..., kotlin/Boolean = ..., kotlin.collections/List<stapel.chat.upload/StagedPicture> = ..., kotlin.collections/Map<kotlin/String, stapel.chat.upload/LocalPicture> = ...) // stapel.chat.presentation/ThreadViewState.<init>|<init>(stapel.chat.thread.ThreadState;kotlin.collections.List<stapel.chat.presentation.ThreadItem>;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;stapel.realtime.RealtimeState;kotlin.Boolean;kotlin.collections.List<stapel.chat.upload.StagedPicture>;kotlin.collections.Map<kotlin.String,stapel.chat.upload.LocalPicture>){}[0]
 
+    final val canAttach // stapel.chat.presentation/ThreadViewState.canAttach|{}canAttach[0]
+        final fun <get-canAttach>(): kotlin/Boolean // stapel.chat.presentation/ThreadViewState.canAttach.<get-canAttach>|<get-canAttach>(){}[0]
+    final val canSend // stapel.chat.presentation/ThreadViewState.canSend|{}canSend[0]
+        final fun <get-canSend>(): kotlin/Boolean // stapel.chat.presentation/ThreadViewState.canSend.<get-canSend>|<get-canSend>(){}[0]
     final val composer // stapel.chat.presentation/ThreadViewState.composer|{}composer[0]
         final fun <get-composer>(): kotlin/String // stapel.chat.presentation/ThreadViewState.composer.<get-composer>|<get-composer>(){}[0]
     final val editing // stapel.chat.presentation/ThreadViewState.editing|{}editing[0]
         final fun <get-editing>(): kotlin/String? // stapel.chat.presentation/ThreadViewState.editing.<get-editing>|<get-editing>(){}[0]
     final val items // stapel.chat.presentation/ThreadViewState.items|{}items[0]
         final fun <get-items>(): kotlin.collections/List<stapel.chat.presentation/ThreadItem> // stapel.chat.presentation/ThreadViewState.items.<get-items>|<get-items>(){}[0]
+    final val localPictures // stapel.chat.presentation/ThreadViewState.localPictures|{}localPictures[0]
+        final fun <get-localPictures>(): kotlin.collections/Map<kotlin/String, stapel.chat.upload/LocalPicture> // stapel.chat.presentation/ThreadViewState.localPictures.<get-localPictures>|<get-localPictures>(){}[0]
     final val realtime // stapel.chat.presentation/ThreadViewState.realtime|{}realtime[0]
         final fun <get-realtime>(): stapel.realtime/RealtimeState // stapel.chat.presentation/ThreadViewState.realtime.<get-realtime>|<get-realtime>(){}[0]
     final val replyTo // stapel.chat.presentation/ThreadViewState.replyTo|{}replyTo[0]
         final fun <get-replyTo>(): kotlin/String? // stapel.chat.presentation/ThreadViewState.replyTo.<get-replyTo>|<get-replyTo>(){}[0]
+    final val staged // stapel.chat.presentation/ThreadViewState.staged|{}staged[0]
+        final fun <get-staged>(): kotlin.collections/List<stapel.chat.upload/StagedPicture> // stapel.chat.presentation/ThreadViewState.staged.<get-staged>|<get-staged>(){}[0]
     final val thread // stapel.chat.presentation/ThreadViewState.thread|{}thread[0]
         final fun <get-thread>(): stapel.chat.thread/ThreadState // stapel.chat.presentation/ThreadViewState.thread.<get-thread>|<get-thread>(){}[0]
     final val viewer // stapel.chat.presentation/ThreadViewState.viewer|{}viewer[0]
         final fun <get-viewer>(): kotlin/String? // stapel.chat.presentation/ThreadViewState.viewer.<get-viewer>|<get-viewer>(){}[0]
 
     final fun component1(): stapel.chat.thread/ThreadState // stapel.chat.presentation/ThreadViewState.component1|component1(){}[0]
+    final fun component10(): kotlin.collections/Map<kotlin/String, stapel.chat.upload/LocalPicture> // stapel.chat.presentation/ThreadViewState.component10|component10(){}[0]
     final fun component2(): kotlin.collections/List<stapel.chat.presentation/ThreadItem> // stapel.chat.presentation/ThreadViewState.component2|component2(){}[0]
     final fun component3(): kotlin/String // stapel.chat.presentation/ThreadViewState.component3|component3(){}[0]
     final fun component4(): kotlin/String? // stapel.chat.presentation/ThreadViewState.component4|component4(){}[0]
     final fun component5(): kotlin/String? // stapel.chat.presentation/ThreadViewState.component5|component5(){}[0]
     final fun component6(): kotlin/String? // stapel.chat.presentation/ThreadViewState.component6|component6(){}[0]
     final fun component7(): stapel.realtime/RealtimeState // stapel.chat.presentation/ThreadViewState.component7|component7(){}[0]
-    final fun copy(stapel.chat.thread/ThreadState = ..., kotlin.collections/List<stapel.chat.presentation/ThreadItem> = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., stapel.realtime/RealtimeState = ...): stapel.chat.presentation/ThreadViewState // stapel.chat.presentation/ThreadViewState.copy|copy(stapel.chat.thread.ThreadState;kotlin.collections.List<stapel.chat.presentation.ThreadItem>;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;stapel.realtime.RealtimeState){}[0]
+    final fun component8(): kotlin/Boolean // stapel.chat.presentation/ThreadViewState.component8|component8(){}[0]
+    final fun component9(): kotlin.collections/List<stapel.chat.upload/StagedPicture> // stapel.chat.presentation/ThreadViewState.component9|component9(){}[0]
+    final fun copy(stapel.chat.thread/ThreadState = ..., kotlin.collections/List<stapel.chat.presentation/ThreadItem> = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., stapel.realtime/RealtimeState = ..., kotlin/Boolean = ..., kotlin.collections/List<stapel.chat.upload/StagedPicture> = ..., kotlin.collections/Map<kotlin/String, stapel.chat.upload/LocalPicture> = ...): stapel.chat.presentation/ThreadViewState // stapel.chat.presentation/ThreadViewState.copy|copy(stapel.chat.thread.ThreadState;kotlin.collections.List<stapel.chat.presentation.ThreadItem>;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;stapel.realtime.RealtimeState;kotlin.Boolean;kotlin.collections.List<stapel.chat.upload.StagedPicture>;kotlin.collections.Map<kotlin.String,stapel.chat.upload.LocalPicture>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadViewState.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadViewState.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.chat.presentation/ThreadViewState.toString|toString(){}[0]
@@ -3099,6 +3221,74 @@ final class stapel.chat.thread/ThreadState { // stapel.chat.thread/ThreadState|n
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.thread/ThreadState.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.chat.thread/ThreadState.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.chat.thread/ThreadState.toString|toString(){}[0]
+}
+
+final class stapel.chat.upload/LocalPicture { // stapel.chat.upload/LocalPicture|null[0]
+    constructor <init>(kotlin/String? = ..., kotlin/Int? = ..., kotlin/Int? = ...) // stapel.chat.upload/LocalPicture.<init>|<init>(kotlin.String?;kotlin.Int?;kotlin.Int?){}[0]
+
+    final val aspect // stapel.chat.upload/LocalPicture.aspect|{}aspect[0]
+        final fun <get-aspect>(): kotlin/Double? // stapel.chat.upload/LocalPicture.aspect.<get-aspect>|<get-aspect>(){}[0]
+    final val height // stapel.chat.upload/LocalPicture.height|{}height[0]
+        final fun <get-height>(): kotlin/Int? // stapel.chat.upload/LocalPicture.height.<get-height>|<get-height>(){}[0]
+    final val preview // stapel.chat.upload/LocalPicture.preview|{}preview[0]
+        final fun <get-preview>(): kotlin/String? // stapel.chat.upload/LocalPicture.preview.<get-preview>|<get-preview>(){}[0]
+    final val width // stapel.chat.upload/LocalPicture.width|{}width[0]
+        final fun <get-width>(): kotlin/Int? // stapel.chat.upload/LocalPicture.width.<get-width>|<get-width>(){}[0]
+
+    final fun component1(): kotlin/String? // stapel.chat.upload/LocalPicture.component1|component1(){}[0]
+    final fun component2(): kotlin/Int? // stapel.chat.upload/LocalPicture.component2|component2(){}[0]
+    final fun component3(): kotlin/Int? // stapel.chat.upload/LocalPicture.component3|component3(){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/Int? = ..., kotlin/Int? = ...): stapel.chat.upload/LocalPicture // stapel.chat.upload/LocalPicture.copy|copy(kotlin.String?;kotlin.Int?;kotlin.Int?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.upload/LocalPicture.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.upload/LocalPicture.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.upload/LocalPicture.toString|toString(){}[0]
+}
+
+final class stapel.chat.upload/MediaUploaderQueue : stapel.chat.upload/ChatUploads { // stapel.chat.upload/MediaUploaderQueue|null[0]
+    constructor <init>(stapel.wire/MediaUploader, kotlinx.coroutines/CoroutineScope, stapel.wire/MediaPurpose = ..., kotlin/Int = ...) // stapel.chat.upload/MediaUploaderQueue.<init>|<init>(stapel.wire.MediaUploader;kotlinx.coroutines.CoroutineScope;stapel.wire.MediaPurpose;kotlin.Int){}[0]
+
+    final val items // stapel.chat.upload/MediaUploaderQueue.items|{}items[0]
+        final fun <get-items>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/List<stapel.chat.upload/StagedPicture>> // stapel.chat.upload/MediaUploaderQueue.items.<get-items>|<get-items>(){}[0]
+
+    final fun add(kotlin.collections/List<stapel.chat.upload/PictureToSend>) // stapel.chat.upload/MediaUploaderQueue.add|add(kotlin.collections.List<stapel.chat.upload.PictureToSend>){}[0]
+    final fun clear() // stapel.chat.upload/MediaUploaderQueue.clear|clear(){}[0]
+    final fun remove(kotlin/Long) // stapel.chat.upload/MediaUploaderQueue.remove|remove(kotlin.Long){}[0]
+    final fun retry(kotlin/Long) // stapel.chat.upload/MediaUploaderQueue.retry|retry(kotlin.Long){}[0]
+}
+
+final class stapel.chat.upload/PictureToSend { // stapel.chat.upload/PictureToSend|null[0]
+    constructor <init>(stapel.image/ImageSource, stapel.chat.upload/LocalPicture = ...) // stapel.chat.upload/PictureToSend.<init>|<init>(stapel.image.ImageSource;stapel.chat.upload.LocalPicture){}[0]
+
+    final val picture // stapel.chat.upload/PictureToSend.picture|{}picture[0]
+        final fun <get-picture>(): stapel.chat.upload/LocalPicture // stapel.chat.upload/PictureToSend.picture.<get-picture>|<get-picture>(){}[0]
+    final val source // stapel.chat.upload/PictureToSend.source|{}source[0]
+        final fun <get-source>(): stapel.image/ImageSource // stapel.chat.upload/PictureToSend.source.<get-source>|<get-source>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.chat.upload/PictureToSend.toString|toString(){}[0]
+}
+
+final class stapel.chat.upload/StagedPicture { // stapel.chat.upload/StagedPicture|null[0]
+    constructor <init>(kotlin/Long, kotlin/String, stapel.chat.upload/LocalPicture, stapel.chat.upload/StagePhase) // stapel.chat.upload/StagedPicture.<init>|<init>(kotlin.Long;kotlin.String;stapel.chat.upload.LocalPicture;stapel.chat.upload.StagePhase){}[0]
+
+    final val attachment // stapel.chat.upload/StagedPicture.attachment|{}attachment[0]
+        final fun <get-attachment>(): kotlinx.serialization.json/JsonObject? // stapel.chat.upload/StagedPicture.attachment.<get-attachment>|<get-attachment>(){}[0]
+    final val fileName // stapel.chat.upload/StagedPicture.fileName|{}fileName[0]
+        final fun <get-fileName>(): kotlin/String // stapel.chat.upload/StagedPicture.fileName.<get-fileName>|<get-fileName>(){}[0]
+    final val id // stapel.chat.upload/StagedPicture.id|{}id[0]
+        final fun <get-id>(): kotlin/Long // stapel.chat.upload/StagedPicture.id.<get-id>|<get-id>(){}[0]
+    final val phase // stapel.chat.upload/StagedPicture.phase|{}phase[0]
+        final fun <get-phase>(): stapel.chat.upload/StagePhase // stapel.chat.upload/StagedPicture.phase.<get-phase>|<get-phase>(){}[0]
+    final val picture // stapel.chat.upload/StagedPicture.picture|{}picture[0]
+        final fun <get-picture>(): stapel.chat.upload/LocalPicture // stapel.chat.upload/StagedPicture.picture.<get-picture>|<get-picture>(){}[0]
+
+    final fun component1(): kotlin/Long // stapel.chat.upload/StagedPicture.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.chat.upload/StagedPicture.component2|component2(){}[0]
+    final fun component3(): stapel.chat.upload/LocalPicture // stapel.chat.upload/StagedPicture.component3|component3(){}[0]
+    final fun component4(): stapel.chat.upload/StagePhase // stapel.chat.upload/StagedPicture.component4|component4(){}[0]
+    final fun copy(kotlin/Long = ..., kotlin/String = ..., stapel.chat.upload/LocalPicture = ..., stapel.chat.upload/StagePhase = ...): stapel.chat.upload/StagedPicture // stapel.chat.upload/StagedPicture.copy|copy(kotlin.Long;kotlin.String;stapel.chat.upload.LocalPicture;stapel.chat.upload.StagePhase){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.upload/StagedPicture.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.upload/StagedPicture.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.upload/StagedPicture.toString|toString(){}[0]
 }
 
 final class stapel.chat/ChatConfig { // stapel.chat/ChatConfig|null[0]
@@ -3352,8 +3542,12 @@ final object stapel.chat.api/ChatKeys { // stapel.chat.api/ChatKeys|null[0]
     final fun listSupportQueue(kotlin/String? = ..., stapel.chat.api.model/ListSupportQueueDirection? = ..., kotlin/Int? = ...): stapel.wire/CacheKey // stapel.chat.api/ChatKeys.listSupportQueue|listSupportQueue(kotlin.String?;stapel.chat.api.model.ListSupportQueueDirection?;kotlin.Int?){}[0]
 }
 
+final val stapel.chat.upload/isSettled // stapel.chat.upload/isSettled|@kotlin.collections.List<stapel.chat.upload.StagedPicture>{}isSettled[0]
+    final fun (kotlin.collections/List<stapel.chat.upload/StagedPicture>).<get-isSettled>(): kotlin/Boolean // stapel.chat.upload/isSettled.<get-isSettled>|<get-isSettled>@kotlin.collections.List<stapel.chat.upload.StagedPicture>(){}[0]
+
 final fun (stapel.chat.api.model/MessageResponse).stapel.chat.model/toChatMessage(): stapel.chat.model/ChatMessage // stapel.chat.model/toChatMessage|toChatMessage@stapel.chat.api.model.MessageResponse(){}[0]
 final fun (stapel.chat.api/ChatApi).stapel.chat.api/listConversationsMessagesPager(kotlin/String, kotlin/Int? = ...): stapel.wire/Pager<stapel.chat.api.model/MessageResponse, stapel.chat.api.error/ListConversationsMessagesError> // stapel.chat.api/listConversationsMessagesPager|listConversationsMessagesPager@stapel.chat.api.ChatApi(kotlin.String;kotlin.Int?){}[0]
 final fun (stapel.chat.api/ChatApi).stapel.chat.api/listConversationsPager(kotlin/Boolean? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): stapel.wire/Pager<stapel.chat.api.model/ConversationResponse, stapel.chat.api.error/ChatApiError> // stapel.chat.api/listConversationsPager|listConversationsPager@stapel.chat.api.ChatApi(kotlin.Boolean?;kotlin.Int?;kotlin.String?;kotlin.Boolean?){}[0]
 final fun (stapel.chat.api/ChatApi).stapel.chat.api/listSupportQueuePager(kotlin/Int? = ...): stapel.wire/Pager<stapel.chat.api.model/ConversationResponse, stapel.chat.api.error/ListSupportQueueError> // stapel.chat.api/listSupportQueuePager|listSupportQueuePager@stapel.chat.api.ChatApi(kotlin.Int?){}[0]
 final fun stapel.chat.di/chatModule(kotlin/Int = ...): org.koin.core.module/Module // stapel.chat.di/chatModule|chatModule(kotlin.Int){}[0]
+final fun stapel.chat.upload/pictureAttachmentType(kotlin/String?): kotlin/String // stapel.chat.upload/pictureAttachmentType|pictureAttachmentType(kotlin.String?){}[0]

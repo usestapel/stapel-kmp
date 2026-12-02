@@ -53,6 +53,27 @@ public object ChatTestTags {
     /** Refused send: discard. */
     public const val PENDING_DISCARD: String = "chat.pending.discard"
 
+    /** The composer's attach button (only with a picker). */
+    public const val ATTACH: String = "chat.composer.attach"
+
+    /** The staged pictures above the composer. */
+    public const val STAGED: String = "chat.composer.staged"
+
+    /** The full-screen viewer of the thread's pictures. */
+    public const val VIEWER: String = "chat.viewer"
+
+    /** A staged picture. */
+    public fun staged(id: Long): String = "chat.composer.staged.$id"
+
+    /** A failed staged picture's retry. */
+    public fun stagedRetry(id: Long): String = "chat.composer.staged.$id.retry"
+
+    /** A staged picture's remove button. */
+    public fun stagedRemove(id: Long): String = "chat.composer.staged.$id.remove"
+
+    /** Picture [index] of a pending send's bubble. */
+    public fun pendingPicture(clientMsgId: String, index: Int): String = "chat.pending.$clientMsgId.picture.$index"
+
     /** A conversation row. */
     public fun row(conversationId: String): String = "chat.list.row.$conversationId"
 
@@ -64,6 +85,9 @@ public object ChatTestTags {
 
     /** A bubble's picture. */
     public fun picture(messageId: String): String = "chat.picture.$messageId"
+
+    /** Picture [index] of a message's bubble (the first one is [picture]). */
+    public fun picture(messageId: String, index: Int): String = if (index == 0) picture(messageId) else "chat.picture.$messageId.$index"
 
     /** A pending send's bubble. */
     public fun pending(clientMsgId: String): String = "chat.pending.$clientMsgId"

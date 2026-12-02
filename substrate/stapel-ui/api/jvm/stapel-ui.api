@@ -115,6 +115,10 @@ public final class stapel/ui/IconsKt {
 	public static final fun stapelIconVector (Lstapel/ui/StapelIcon;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/graphics/vector/ImageVector;
 }
 
+public final class stapel/ui/ImagePickerKt {
+	public static final fun getLocalStapelImagePicker ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class stapel/ui/ImagesKt {
 	public static final fun avatarInitials (Ljava/lang/String;)Ljava/lang/String;
 	public static final fun getLocalStapelImages ()Landroidx/compose/runtime/ProvidableCompositionLocal;
@@ -134,6 +138,11 @@ public final class stapel/ui/LayoutKt {
 	public static final fun rememberStapelLayout-rAjV9yQ (Lstapel/tokens/StapelTokens;FLandroidx/compose/runtime/Composer;II)Lstapel/ui/StapelLayout;
 	public static final fun stapelLayout-vfC735M (Lstapel/tokens/StapelTokens;FLstapel/ui/StapelInput;F)Lstapel/ui/StapelLayout;
 	public static synthetic fun stapelLayout-vfC735M$default (Lstapel/tokens/StapelTokens;FLstapel/ui/StapelInput;FILjava/lang/Object;)Lstapel/ui/StapelLayout;
+}
+
+public final class stapel/ui/MediaViewerKt {
+	public static final field MEDIA_VIEWER_TAG Ljava/lang/String;
+	public static final fun StapelMediaViewer (Ljava/util/List;ILkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class stapel/ui/NoStapelImages : stapel/ui/StapelImages {
@@ -159,6 +168,17 @@ public final class stapel/ui/PaneMeasure : java/lang/Enum {
 	public final fun getMaxWidthDp ()Ljava/lang/Integer;
 	public static fun valueOf (Ljava/lang/String;)Lstapel/ui/PaneMeasure;
 	public static fun values ()[Lstapel/ui/PaneMeasure;
+}
+
+public final class stapel/ui/PickedImage {
+	public static final field $stable I
+	public fun <init> (Lstapel/image/ImageSource;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Lstapel/image/ImageSource;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getHeight ()Ljava/lang/Integer;
+	public final fun getPreview ()Ljava/lang/String;
+	public final fun getSource ()Lstapel/image/ImageSource;
+	public final fun getWidth ()Ljava/lang/Integer;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class stapel/ui/PickersKt {
@@ -375,6 +395,24 @@ public final class stapel/ui/StapelIconIds {
 
 public abstract interface class stapel/ui/StapelIconSet {
 	public abstract fun resolve (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+
+public abstract interface class stapel/ui/StapelImagePicker {
+	public fun fromClipboard (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getAvailable ()Z
+	public abstract fun rememberLauncher (ILkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
+}
+
+public final class stapel/ui/StapelImagePicker$DefaultImpls {
+	public static fun fromClipboard (Lstapel/ui/StapelImagePicker;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/ui/StapelImagePicker$None : stapel/ui/StapelImagePicker {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/ui/StapelImagePicker$None;
+	public fun fromClipboard (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getAvailable ()Z
+	public fun rememberLauncher (ILkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
 }
 
 public abstract interface class stapel/ui/StapelImageState {

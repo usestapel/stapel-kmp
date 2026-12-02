@@ -373,6 +373,21 @@ abstract interface stapel.ui/StapelFontResolver { // stapel.ui/StapelFontResolve
     abstract fun resolve(stapel.tokens/FontFamilies, androidx.compose.runtime/Composer?, kotlin/Int): stapel.ui/StapelFonts // stapel.ui/StapelFontResolver.resolve|resolve(stapel.tokens.FontFamilies;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
+abstract interface stapel.ui/StapelImagePicker { // stapel.ui/StapelImagePicker|null[0]
+    abstract val available // stapel.ui/StapelImagePicker.available|{}available[0]
+        abstract fun <get-available>(): kotlin/Boolean // stapel.ui/StapelImagePicker.available.<get-available>|<get-available>(){}[0]
+
+    abstract fun rememberLauncher(kotlin/Int, kotlin/Function1<kotlin.collections/List<stapel.ui/PickedImage>, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Function0<kotlin/Unit> // stapel.ui/StapelImagePicker.rememberLauncher|rememberLauncher(kotlin.Int;kotlin.Function1<kotlin.collections.List<stapel.ui.PickedImage>,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    open suspend fun fromClipboard(): kotlin.collections/List<stapel.ui/PickedImage> // stapel.ui/StapelImagePicker.fromClipboard|fromClipboard(){}[0]
+
+    final object None : stapel.ui/StapelImagePicker { // stapel.ui/StapelImagePicker.None|null[0]
+        final val available // stapel.ui/StapelImagePicker.None.available|{}available[0]
+            final fun <get-available>(): kotlin/Boolean // stapel.ui/StapelImagePicker.None.available.<get-available>|<get-available>(){}[0]
+
+        final fun rememberLauncher(kotlin/Int, kotlin/Function1<kotlin.collections/List<stapel.ui/PickedImage>, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Function0<kotlin/Unit> // stapel.ui/StapelImagePicker.None.rememberLauncher|rememberLauncher(kotlin.Int;kotlin.Function1<kotlin.collections.List<stapel.ui.PickedImage>,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    }
+}
+
 abstract interface stapel.ui/ThemePreferenceStore { // stapel.ui/ThemePreferenceStore|null[0]
     abstract val preference // stapel.ui/ThemePreferenceStore.preference|{}preference[0]
         abstract fun <get-preference>(): kotlinx.coroutines.flow/StateFlow<stapel.ui/ThemePreference> // stapel.ui/ThemePreferenceStore.preference.<get-preference>|<get-preference>(){}[0]
@@ -1101,6 +1116,21 @@ final class stapel.ui/InMemoryThemePreferenceStore : stapel.ui/ThemePreferenceSt
     final suspend fun set(stapel.ui/ThemePreference) // stapel.ui/InMemoryThemePreferenceStore.set|set(stapel.ui.ThemePreference){}[0]
 }
 
+final class stapel.ui/PickedImage { // stapel.ui/PickedImage|null[0]
+    constructor <init>(stapel.image/ImageSource, kotlin/String? = ..., kotlin/Int? = ..., kotlin/Int? = ...) // stapel.ui/PickedImage.<init>|<init>(stapel.image.ImageSource;kotlin.String?;kotlin.Int?;kotlin.Int?){}[0]
+
+    final val height // stapel.ui/PickedImage.height|{}height[0]
+        final fun <get-height>(): kotlin/Int? // stapel.ui/PickedImage.height.<get-height>|<get-height>(){}[0]
+    final val preview // stapel.ui/PickedImage.preview|{}preview[0]
+        final fun <get-preview>(): kotlin/String? // stapel.ui/PickedImage.preview.<get-preview>|<get-preview>(){}[0]
+    final val source // stapel.ui/PickedImage.source|{}source[0]
+        final fun <get-source>(): stapel.image/ImageSource // stapel.ui/PickedImage.source.<get-source>|<get-source>(){}[0]
+    final val width // stapel.ui/PickedImage.width|{}width[0]
+        final fun <get-width>(): kotlin/Int? // stapel.ui/PickedImage.width.<get-width>|<get-width>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.ui/PickedImage.toString|toString(){}[0]
+}
+
 final class stapel.ui/PullRefreshState { // stapel.ui/PullRefreshState|null[0]
     final val nestedScrollConnection // stapel.ui/PullRefreshState.nestedScrollConnection|{}nestedScrollConnection[0]
         final fun <get-nestedScrollConnection>(): androidx.compose.ui.input.nestedscroll/NestedScrollConnection // stapel.ui/PullRefreshState.nestedScrollConnection.<get-nestedScrollConnection>|<get-nestedScrollConnection>(){}[0]
@@ -1528,6 +1558,8 @@ final const val stapel.ui/LOAD_LIST_APPEND_TAG // stapel.ui/LOAD_LIST_APPEND_TAG
     final fun <get-LOAD_LIST_APPEND_TAG>(): kotlin/String // stapel.ui/LOAD_LIST_APPEND_TAG.<get-LOAD_LIST_APPEND_TAG>|<get-LOAD_LIST_APPEND_TAG>(){}[0]
 final const val stapel.ui/LOAD_LIST_STALE_TAG // stapel.ui/LOAD_LIST_STALE_TAG|{}LOAD_LIST_STALE_TAG[0]
     final fun <get-LOAD_LIST_STALE_TAG>(): kotlin/String // stapel.ui/LOAD_LIST_STALE_TAG.<get-LOAD_LIST_STALE_TAG>|<get-LOAD_LIST_STALE_TAG>(){}[0]
+final const val stapel.ui/MEDIA_VIEWER_TAG // stapel.ui/MEDIA_VIEWER_TAG|{}MEDIA_VIEWER_TAG[0]
+    final fun <get-MEDIA_VIEWER_TAG>(): kotlin/String // stapel.ui/MEDIA_VIEWER_TAG.<get-MEDIA_VIEWER_TAG>|<get-MEDIA_VIEWER_TAG>(){}[0]
 final const val stapel.ui/PICKER_OPTION_TAG // stapel.ui/PICKER_OPTION_TAG|{}PICKER_OPTION_TAG[0]
     final fun <get-PICKER_OPTION_TAG>(): kotlin/String // stapel.ui/PICKER_OPTION_TAG.<get-PICKER_OPTION_TAG>|<get-PICKER_OPTION_TAG>(){}[0]
 final const val stapel.ui/PICKER_SEARCH_TAG // stapel.ui/PICKER_SEARCH_TAG|{}PICKER_SEARCH_TAG[0]
@@ -1607,6 +1639,8 @@ final val stapel.ui/LocalStapelContentColor // stapel.ui/LocalStapelContentColor
     final fun <get-LocalStapelContentColor>(): androidx.compose.runtime/ProvidableCompositionLocal<androidx.compose.ui.graphics/Color> // stapel.ui/LocalStapelContentColor.<get-LocalStapelContentColor>|<get-LocalStapelContentColor>(){}[0]
 final val stapel.ui/LocalStapelErrorText // stapel.ui/LocalStapelErrorText|{}LocalStapelErrorText[0]
     final fun <get-LocalStapelErrorText>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.result.text/ErrorTextResolver> // stapel.ui/LocalStapelErrorText.<get-LocalStapelErrorText>|<get-LocalStapelErrorText>(){}[0]
+final val stapel.ui/LocalStapelImagePicker // stapel.ui/LocalStapelImagePicker|{}LocalStapelImagePicker[0]
+    final fun <get-LocalStapelImagePicker>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/StapelImagePicker> // stapel.ui/LocalStapelImagePicker.<get-LocalStapelImagePicker>|<get-LocalStapelImagePicker>(){}[0]
 final val stapel.ui/LocalStapelImages // stapel.ui/LocalStapelImages|{}LocalStapelImages[0]
     final fun <get-LocalStapelImages>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/StapelImages> // stapel.ui/LocalStapelImages.<get-LocalStapelImages>|<get-LocalStapelImages>(){}[0]
 final val stapel.ui/LocalStapelReduceMotion // stapel.ui/LocalStapelReduceMotion|{}LocalStapelReduceMotion[0]
@@ -1626,6 +1660,7 @@ final val stapel.ui/stapel_ui_ComponentColors$stableprop // stapel.ui/stapel_ui_
 final val stapel.ui/stapel_ui_ContainerColors$stableprop // stapel.ui/stapel_ui_ContainerColors$stableprop|#static{}stapel_ui_ContainerColors$stableprop[0]
 final val stapel.ui/stapel_ui_InMemoryThemePreferenceStore$stableprop // stapel.ui/stapel_ui_InMemoryThemePreferenceStore$stableprop|#static{}stapel_ui_InMemoryThemePreferenceStore$stableprop[0]
 final val stapel.ui/stapel_ui_NoStapelImages$stableprop // stapel.ui/stapel_ui_NoStapelImages$stableprop|#static{}stapel_ui_NoStapelImages$stableprop[0]
+final val stapel.ui/stapel_ui_PickedImage$stableprop // stapel.ui/stapel_ui_PickedImage$stableprop|#static{}stapel_ui_PickedImage$stableprop[0]
 final val stapel.ui/stapel_ui_PullRefreshDefaults$stableprop // stapel.ui/stapel_ui_PullRefreshDefaults$stableprop|#static{}stapel_ui_PullRefreshDefaults$stableprop[0]
 final val stapel.ui/stapel_ui_PullRefreshState$stableprop // stapel.ui/stapel_ui_PullRefreshState$stableprop|#static{}stapel_ui_PullRefreshState$stableprop[0]
 final val stapel.ui/stapel_ui_SectionHeaderAction_Avatar$stableprop // stapel.ui/stapel_ui_SectionHeaderAction_Avatar$stableprop|#static{}stapel_ui_SectionHeaderAction_Avatar$stableprop[0]
@@ -1639,6 +1674,7 @@ final val stapel.ui/stapel_ui_StapelElevations$stableprop // stapel.ui/stapel_ui
 final val stapel.ui/stapel_ui_StapelFonts$stableprop // stapel.ui/stapel_ui_StapelFonts$stableprop|#static{}stapel_ui_StapelFonts$stableprop[0]
 final val stapel.ui/stapel_ui_StapelIcon$stableprop // stapel.ui/stapel_ui_StapelIcon$stableprop|#static{}stapel_ui_StapelIcon$stableprop[0]
 final val stapel.ui/stapel_ui_StapelIconIds$stableprop // stapel.ui/stapel_ui_StapelIconIds$stableprop|#static{}stapel_ui_StapelIconIds$stableprop[0]
+final val stapel.ui/stapel_ui_StapelImagePicker_None$stableprop // stapel.ui/stapel_ui_StapelImagePicker_None$stableprop|#static{}stapel_ui_StapelImagePicker_None$stableprop[0]
 final val stapel.ui/stapel_ui_StapelImageState_Failed$stableprop // stapel.ui/stapel_ui_StapelImageState_Failed$stableprop|#static{}stapel_ui_StapelImageState_Failed$stableprop[0]
 final val stapel.ui/stapel_ui_StapelImageState_Loading$stableprop // stapel.ui/stapel_ui_StapelImageState_Loading$stableprop|#static{}stapel_ui_StapelImageState_Loading$stableprop[0]
 final val stapel.ui/stapel_ui_StapelImageState_Ready$stableprop // stapel.ui/stapel_ui_StapelImageState_Ready$stableprop|#static{}stapel_ui_StapelImageState_Ready$stableprop[0]
@@ -1733,6 +1769,7 @@ final fun stapel.ui/StapelIconView(stapel.ui/StapelIcon, kotlin/String?, android
 final fun stapel.ui/StapelLink(kotlin/String, kotlin/Function0<kotlin/Unit>, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelLink|StapelLink(kotlin.String;kotlin.Function0<kotlin.Unit>;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/StapelListItem(kotlin/String, androidx.compose.ui/Modifier?, kotlin/String?, kotlin/String?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, kotlin/Function0<kotlin/Unit>?, kotlin/Boolean, kotlin/Boolean, kotlin/String?, stapel.ui.skin/ListItemMedia?, stapel.ui.skin/ListItemValue?, stapel.ui.skin/ListItemAccessory?, kotlin/Int, kotlin/Int, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int) // stapel.ui/StapelListItem|StapelListItem(kotlin.String;androidx.compose.ui.Modifier?;kotlin.String?;kotlin.String?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function0<kotlin.Unit>?;kotlin.Boolean;kotlin.Boolean;kotlin.String?;stapel.ui.skin.ListItemMedia?;stapel.ui.skin.ListItemValue?;stapel.ui.skin.ListItemAccessory?;kotlin.Int;kotlin.Int;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/StapelListStatus(stapel.ui.skin/ListStatusKind, kotlin/String, androidx.compose.ui/Modifier?, kotlin/String?, kotlin/Function0<kotlin/Unit>?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelListStatus|StapelListStatus(stapel.ui.skin.ListStatusKind;kotlin.String;androidx.compose.ui.Modifier?;kotlin.String?;kotlin.Function0<kotlin.Unit>?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.ui/StapelMediaViewer(kotlin.collections/List<stapel.image/StapelImage>, kotlin/Int, kotlin/Function0<kotlin/Unit>, androidx.compose.ui/Modifier?, kotlin.collections/List<kotlin/String?>?, kotlin/String?, kotlin/Function2<kotlin/Int, kotlin/Int, kotlin/String>?, androidx.compose.foundation.layout/WindowInsets?, kotlin/Function1<kotlin/Int, kotlin/Unit>?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelMediaViewer|StapelMediaViewer(kotlin.collections.List<stapel.image.StapelImage>;kotlin.Int;kotlin.Function0<kotlin.Unit>;androidx.compose.ui.Modifier?;kotlin.collections.List<kotlin.String?>?;kotlin.String?;kotlin.Function2<kotlin.Int,kotlin.Int,kotlin.String>?;androidx.compose.foundation.layout.WindowInsets?;kotlin.Function1<kotlin.Int,kotlin.Unit>?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/StapelMenu(kotlin/Boolean, kotlin/Function0<kotlin/Unit>, kotlin.collections/List<stapel.ui.skin/MenuItemSpec>, kotlin/String, androidx.compose.ui/Modifier?, kotlin/String?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelMenu|StapelMenu(kotlin.Boolean;kotlin.Function0<kotlin.Unit>;kotlin.collections.List<stapel.ui.skin.MenuItemSpec>;kotlin.String;androidx.compose.ui.Modifier?;kotlin.String?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/StapelNavigationBar(kotlin.collections/List<stapel.ui.skin/NavigationItemSpec>, kotlin/String?, kotlin/Function1<kotlin/String, kotlin/Unit>, androidx.compose.ui/Modifier?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelNavigationBar|StapelNavigationBar(kotlin.collections.List<stapel.ui.skin.NavigationItemSpec>;kotlin.String?;kotlin.Function1<kotlin.String,kotlin.Unit>;androidx.compose.ui.Modifier?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/StapelNavigationRail(kotlin.collections/List<stapel.ui.skin/NavigationItemSpec>, kotlin/String?, kotlin/Function1<kotlin/String, kotlin/Unit>, androidx.compose.ui/Modifier?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StapelNavigationRail|StapelNavigationRail(kotlin.collections.List<stapel.ui.skin.NavigationItemSpec>;kotlin.String?;kotlin.Function1<kotlin.String,kotlin.Unit>;androidx.compose.ui.Modifier?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -1774,6 +1811,7 @@ final fun stapel.ui/stapel_ui_ComponentColors$stableprop_getter(): kotlin/Int //
 final fun stapel.ui/stapel_ui_ContainerColors$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_ContainerColors$stableprop_getter|stapel_ui_ContainerColors$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_InMemoryThemePreferenceStore$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_InMemoryThemePreferenceStore$stableprop_getter|stapel_ui_InMemoryThemePreferenceStore$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_NoStapelImages$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_NoStapelImages$stableprop_getter|stapel_ui_NoStapelImages$stableprop_getter(){}[0]
+final fun stapel.ui/stapel_ui_PickedImage$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_PickedImage$stableprop_getter|stapel_ui_PickedImage$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_PullRefreshDefaults$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_PullRefreshDefaults$stableprop_getter|stapel_ui_PullRefreshDefaults$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_PullRefreshState$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_PullRefreshState$stableprop_getter|stapel_ui_PullRefreshState$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_SectionHeaderAction_Avatar$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_SectionHeaderAction_Avatar$stableprop_getter|stapel_ui_SectionHeaderAction_Avatar$stableprop_getter(){}[0]
@@ -1787,6 +1825,7 @@ final fun stapel.ui/stapel_ui_StapelElevations$stableprop_getter(): kotlin/Int /
 final fun stapel.ui/stapel_ui_StapelFonts$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelFonts$stableprop_getter|stapel_ui_StapelFonts$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_StapelIcon$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelIcon$stableprop_getter|stapel_ui_StapelIcon$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_StapelIconIds$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelIconIds$stableprop_getter|stapel_ui_StapelIconIds$stableprop_getter(){}[0]
+final fun stapel.ui/stapel_ui_StapelImagePicker_None$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelImagePicker_None$stableprop_getter|stapel_ui_StapelImagePicker_None$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_StapelImageState_Failed$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelImageState_Failed$stableprop_getter|stapel_ui_StapelImageState_Failed$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_StapelImageState_Loading$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelImageState_Loading$stableprop_getter|stapel_ui_StapelImageState_Loading$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_StapelImageState_Ready$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelImageState_Ready$stableprop_getter|stapel_ui_StapelImageState_Ready$stableprop_getter(){}[0]

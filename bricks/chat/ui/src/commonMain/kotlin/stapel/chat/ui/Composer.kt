@@ -32,6 +32,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -66,10 +68,28 @@ internal object ComposerMetrics {
 internal class ComposerStrip(val editing: Boolean, val author: String?, val preview: String)
 
 /**
- * The composer: the reply / edit strip, then a pill with the app's leading slot, the multi-line field
- * and the send disc, which appears only when there is text (the idle slot, a voice button, takes its
- * place otherwise). Under a pointer Enter sends and Shift+Enter breaks the line; on touch Enter is the
- * keyboard's new line.
+ * The pictures part of the composer.
+ *
+ * @property staged the staged pictures (drawn above the pill while any).
+ * @property onAttach opens the picker; null = no attach button (no picker, no queue, or an edit).
+ * @property onRetry retries a failed staged picture.
+ * @property onRemove takes a staged picture out.
+ * @property onPaste asks for clipboard pictures (Cmd/Ctrl+V under a pointer); null = text paste only.
+ */
+internal class ComposerPictures(
+    val staged: List<stapel.chat.upload.StagedPicture> = emptyList(),
+    val onAttach: (() -> Unit)? = null,
+    val onRetry: (Long) -> Unit = {},
+    val onRemove: (Long) -> Unit = {},
+    val onPaste: (() -> Unit)? = null,
+)
+
+/**
+ * The composer: the reply / edit strip, the staged pictures, then a pill with the attach button (or
+ * the app's leading slot), the multi-line field and the send disc, which appears when there is text or
+ * a staged picture (the idle slot, a voice button, takes its place otherwise) and is enabled only when
+ * [canSend] (every staged picture stored). Under a pointer Enter sends and Shift+Enter breaks the line;
+ * on touch Enter is the keyboard's new line.
  */
 @Composable
 internal fun Composer(
@@ -79,13 +99,15 @@ internal fun Composer(
     onSend: () -> Unit,
     onCancelStrip: () -> Unit,
     modifier: Modifier = Modifier,
+    pictures: ComposerPictures = ComposerPictures(),
+    canSend: Boolean = text.isNotBlank(),
 ) {
     val skin = chatSkin()
     val palette = skin.palette()
     val colors = StapelTheme.colors
     val slots = LocalChatThreadSlots.current
     val pointer = StapelTheme.layout.input == StapelInput.Pointer
-    val canSend = text.isNotBlank()
+    val showSend = text.isNotBlank() || pictures.staged.isNotEmpty()
     val focus = remember { FocusRequester() }
     LaunchedEffect(strip?.editing, strip?.preview) { if (strip != null) focus.requestFocus() }
     Column(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -111,9 +133,13 @@ internal fun Composer(
                 }
             }
         }
+        if (pictures.staged.isNotEmpty()) {
+            StagedStrip(pictures.staged, pictures.onRetry, pictures.onRemove, Modifier.fillMaxWidth().padding(horizontal = 4.dp))
+        }
         skin.Floating(RoundedCornerShape(ComposerMetrics.Corner), Modifier.fillMaxWidth().heightIn(min = ComposerMetrics.Height)) {
             Row(Modifier.padding(3.dp), verticalAlignment = Alignment.Bottom) {
-                slots.composerLeading?.invoke()
+                val leading = slots.composerLeading
+                if (leading != null) leading() else pictures.onAttach?.let { AttachButton(it) }
                 Box(Modifier.weight(1f).heightIn(min = ComposerMetrics.Disc).padding(horizontal = 10.dp, vertical = 6.dp), contentAlignment = Alignment.CenterStart) {
                     val style = StapelTheme.type.body
                     if (text.isEmpty()) StapelText(stapelString(ChatStrings.ComposerPlaceholder), style = style, color = colors.textSubtle, maxLines = 1)
@@ -128,6 +154,8 @@ internal fun Composer(
                                     if (canSend) onSend()
                                     true
                                 } else {
+                                    // A paste also asks for clipboard pictures; the text paste still happens.
+                                    if (pointer && e.type == KeyEventType.KeyDown && e.key == Key.V && (e.isCtrlPressed || e.isMetaPressed)) pictures.onPaste?.invoke()
                                     false
                                 }
                             }
@@ -139,16 +167,16 @@ internal fun Composer(
                     )
                 }
                 val still = LocalStapelReduceMotion.current
-                if (!canSend) slots.composerIdle?.invoke()
+                if (!showSend) slots.composerIdle?.invoke()
                 AnimatedVisibility(
-                    visible = canSend,
+                    visible = showSend,
                     enter = if (still) fadeIn() else fadeIn() + scaleIn(initialScale = 0.6f),
                     exit = if (still) fadeOut() else fadeOut() + scaleOut(targetScale = 0.6f),
                 ) {
                     val label = stapelString(if (strip?.editing == true) ChatUiStrings.EditSave else ChatStrings.ComposerSend)
                     Box(
-                        Modifier.size(ComposerMetrics.Disc).clip(CircleShape).background(palette.accent)
-                            .clickable(role = Role.Button, onClick = onSend)
+                        Modifier.size(ComposerMetrics.Disc).clip(CircleShape).background(if (canSend) palette.accent else colors.textSubtle)
+                            .clickable(role = Role.Button, enabled = canSend, onClick = onSend)
                             .semantics { contentDescription = label }
                             .testTag(ChatTestTags.SEND),
                         contentAlignment = Alignment.Center,

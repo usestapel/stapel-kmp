@@ -192,6 +192,33 @@ public object ChatUiStrings {
 
     /** "Reconnect" — the action beside a degraded line. */
     public val Reconnect: StringKey = StringKey("chat.ui.reconnect")
+
+    /** "Attach photos" — the composer's attach button. */
+    public val Attach: StringKey = StringKey("chat.ui.attach")
+
+    /** "Remove photo" — a staged picture's remove button. */
+    public val AttachRemove: StringKey = StringKey("chat.ui.attach.remove")
+
+    /** "Upload again" — a failed staged picture's retry. */
+    public val AttachRetry: StringKey = StringKey("chat.ui.attach.retry")
+
+    /** "Preparing photo…" — a staged picture before its bytes go. */
+    public val AttachPreparing: StringKey = StringKey("chat.ui.attach.preparing")
+
+    /** "Uploading, {percent}%" — a staged picture's progress. */
+    public val AttachUploading: StringKey = StringKey("chat.ui.attach.uploading")
+
+    /** "Ready to send" — a staged picture that is stored. */
+    public val AttachReady: StringKey = StringKey("chat.ui.attach.ready")
+
+    /** "Photo not uploaded" — a failed staged picture. */
+    public val AttachFailed: StringKey = StringKey("chat.ui.attach.failed")
+
+    /** "{index} of {count}" — the viewer's position. */
+    public val ViewerPosition: StringKey = StringKey("chat.ui.viewer.position")
+
+    /** "Close" — the viewer's back button. */
+    public val ViewerClose: StringKey = StringKey("chat.ui.viewer.close")
 }
 
 private val SHARED_EN: Map<String, String> = mapOf(
@@ -291,6 +318,15 @@ private val MOBILE_EN: Map<String, String> = mapOf(
     "chat.ui.latest" to "Go to the latest message",
     "chat.ui.transport.never_connected" to "Live messages aren't reaching this app yet.",
     "chat.ui.reconnect" to "Reconnect",
+    "chat.ui.attach" to "Attach photos",
+    "chat.ui.attach.remove" to "Remove photo",
+    "chat.ui.attach.retry" to "Upload again",
+    "chat.ui.attach.preparing" to "Preparing photo…",
+    "chat.ui.attach.uploading" to "Uploading, {percent}%",
+    "chat.ui.attach.ready" to "Ready to send",
+    "chat.ui.attach.failed" to "Photo not uploaded",
+    "chat.ui.viewer.position" to "{index} of {count}",
+    "chat.ui.viewer.close" to "Close",
 ) + MONTHS_EN.mapIndexed { i, m -> "chat.ui.month.${i + 1}" to m }
 
 private val MOBILE_RU: Map<String, String> = mapOf(
@@ -323,6 +359,15 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.latest" to "К последнему сообщению",
     "chat.ui.transport.never_connected" to "Живые сообщения пока не доходят до приложения.",
     "chat.ui.reconnect" to "Переподключиться",
+    "chat.ui.attach" to "Прикрепить фото",
+    "chat.ui.attach.remove" to "Убрать фото",
+    "chat.ui.attach.retry" to "Загрузить снова",
+    "chat.ui.attach.preparing" to "Готовим фото…",
+    "chat.ui.attach.uploading" to "Загрузка, {percent}%",
+    "chat.ui.attach.ready" to "Готово к отправке",
+    "chat.ui.attach.failed" to "Фото не загрузилось",
+    "chat.ui.viewer.position" to "{index} из {count}",
+    "chat.ui.viewer.close" to "Закрыть",
 ) + MONTHS_RU.mapIndexed { i, m -> "chat.ui.month.${i + 1}" to m }
 
 /** Keys this library shares with the web pair (their names are the web pair's). */

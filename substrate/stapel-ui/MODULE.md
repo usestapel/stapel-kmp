@@ -26,6 +26,31 @@
   a photo, sharp for a poster, whole for a waveform) and an error arm on failure; `StapelAvatar(name,
   image: StapelImage?)` hands the avatar-sized variant to the Avatar slot. No Coil type is on this
   classpath (the loader is the app's, provided once).
+- **Media viewer** (`StapelMediaViewer`, `MediaViewer.kt`; a composite, no slot of its own): a foundation
+  `HorizontalPager` over `StapelImage`s from an index (mirrored right to left); every picture goes through
+  `StapelAsyncImage` at the screen's size, contained, so the inline preview stands until the ladder variant
+  fitting the screen loads (upgrade-only; the original only when the ladder has nothing that size); the
+  pages beside the current one are composed, so they load before they are swiped to. Gestures (the
+  numbers and pure rules are `MediaViewerRules`, each a test): pinch 1×–5× with pan clamped to the edges,
+  the pager does not page while the picture is zoomed (scroll disabled and the zoomed pan consumed);
+  a double tap zooms to 2.5× keeping the tapped point under the finger, the next one resets; at 1× a
+  vertical drag either way dismisses past 120 dp or on a fling ≥ 900 dp/s in the drag's own direction,
+  the backdrop fading to `1 − 0.85·p` and the picture to `1 − 0.6·p`, else it springs back (snaps under
+  reduce motion; so does the double-tap zoom). Chrome: a round back button through the skin's
+  `IconButton` at the top start on `surface-raised` at 80 % (inside the safe-drawing insets) and the
+  position chip ("2 / 3", isolated left to right) at the top end; the backdrop is the darker of `text` /
+  `surface`. Platform back closes it (`NavigationBackHandler`, only where a dispatcher owner exists);
+  the position is the viewer's state description and a polite live region; a close custom action; each
+  picture carries its name from `names`. It fills its parent: draw it over what it covers.
+- **Picture picker seam** (`StapelImagePicker`, `LocalStapelImagePicker`, `PickedImage`): placed here next
+  to `LocalStapelImages` because platform pickers need the composition (an Android activity-result
+  launcher is registered while composed). `rememberLauncher(max, onPicked)` answers `PickedImage`s:
+  `stapel-image`'s `ImageSource` (what an upload queue takes, unchanged), a `preview` source the image
+  loader draws at once (`file://`, `content://`) and the size when known; `fromClipboard()` is the
+  desktop paste hook (empty by default). The default, `StapelImagePicker.None`, is `available = false`:
+  a caller shows no attach control at all, never a button that does nothing. No platform picker is
+  implemented here; the app provides one (Android Photo Picker, `PHPickerViewController`, a desktop file
+  dialog) and, for upload, the codec (`stapel-image-codec`) and the uploader.
 - **Wrappers carry defaults**, skin methods take none. Every slot has a wrapper (`StapelToggle`,
   `StapelChip`, `StapelAvatar`, `StapelBadge`, `StapelPullToRefresh`, `StapelNavigationBar`,
   `StapelNavigationRail`, …). Bricks call `StapelButton(…)`, never `StapelTheme.skin.Button(…)`.
@@ -112,7 +137,7 @@
   `PagingMachine`.
 - **Composites** (no slot of their own, built from slots): `StatusPage` (three `StatusSize`s;
   `EmptyState` is its compact form), `SectionHeader` (five sizes, one `SectionHeaderAction`),
-  `AdaptiveGrid` (`adaptiveColumns`, the `GridCells.Adaptive` rule), `PickerSheet`.
+  `AdaptiveGrid` (`adaptiveColumns`, the `GridCells.Adaptive` rule), `PickerSheet`, `StapelMediaViewer`.
 - **Reduce motion:** `LocalStapelReduceMotion` (from `StapelTheme(reduceMotion = …)`, the platform setting
   by default: Android animator scale 0, iOS Reduce Motion, desktop false). `shimmerBrush()` is a still fill
   under it; the contract proves both states by pixel capture.

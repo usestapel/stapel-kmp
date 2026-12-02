@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -56,6 +57,8 @@ import stapel.ui.LocalStapelReduceMotion
 import stapel.ui.StapelBadge
 import stapel.ui.StapelBanner
 import stapel.ui.StapelIconIds
+import stapel.ui.LocalStapelImagePicker
+import stapel.ui.StapelMediaViewer
 import stapel.ui.StapelPage
 import stapel.ui.StapelProgress
 import stapel.ui.StapelSnackbarHostState
@@ -94,29 +97,51 @@ public fun ThreadScreen(
     val conversation = thread.conversation
     val typing = typingLine(state)
     val subtitle = transportWord(thread.stream, state.realtime) ?: typing ?: presenceLine(conversation, state.viewer, clock)
-    StapelPage(
-        modifier = modifier,
-        title = conversationTitle(conversation, state.viewer),
-        subtitle = subtitle,
-        navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it) },
-        scrollable = false,
-        edgeToEdge = true,
-        snackbars = snackbars,
-    ) {
-        DegradationLine(thread.stream, state.realtime) { onIntent(ThreadIntent.Reconnect) }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            val palette = chatSkin().palette()
-            when {
-                !thread.shown && thread.error != null -> Box(Modifier.fillMaxSize().background(palette.background).padding(16.dp)) {
-                    ErrorState(thread.error!!)
+    var viewing by remember { mutableStateOf<String?>(null) }
+    val pictures = remember(state.items, state.localPictures) { threadPictures(state.items, state.localPictures) }
+    Box(modifier) {
+        StapelPage(
+            modifier = Modifier.fillMaxSize(),
+            title = conversationTitle(conversation, state.viewer),
+            subtitle = subtitle,
+            navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it) },
+            scrollable = false,
+            edgeToEdge = true,
+            snackbars = snackbars,
+        ) {
+            DegradationLine(thread.stream, state.realtime) { onIntent(ThreadIntent.Reconnect) }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                val palette = chatSkin().palette()
+                when {
+                    !thread.shown && thread.error != null -> Box(Modifier.fillMaxSize().background(palette.background).padding(16.dp)) {
+                        ErrorState(thread.error!!)
+                    }
+                    !thread.shown -> Box(Modifier.fillMaxSize().background(palette.background), contentAlignment = Alignment.Center) {
+                        StapelProgress(label = stapelString(ChatStrings.ThreadLoading))
+                    }
+                    else -> CompositionLocalProvider(LocalOpenPicture provides { id -> viewing = id }) { ThreadBody(state, onIntent, listState) }
                 }
-                !thread.shown -> Box(Modifier.fillMaxSize().background(palette.background), contentAlignment = Alignment.Center) {
-                    StapelProgress(label = stapelString(ChatStrings.ThreadLoading))
-                }
-                else -> ThreadBody(state, onIntent, listState)
             }
         }
+        val start = viewing?.let { id -> pictures.indexOfFirst { it.id == id } } ?: -1
+        if (start >= 0) {
+            StapelMediaViewer(
+                images = pictures.map { it.image },
+                initialIndex = start,
+                onDismiss = { viewing = null },
+                names = pictures.map { stapelString(ChatStrings.AttachmentImageAlt) },
+                closeLabel = stapelString(ChatUiStrings.ViewerClose),
+                position = viewerPosition(),
+                testTag = ChatTestTags.VIEWER,
+            )
+        }
     }
+}
+
+@Composable
+private fun viewerPosition(): (Int, Int) -> String {
+    val template = stapelString(ChatUiStrings.ViewerPosition, "index" to "{index}", "count" to "{count}")
+    return remember(template) { { i, n -> template.replace("{index}", (i + 1).toString()).replace("{count}", n.toString()) } }
 }
 
 @Composable
@@ -234,6 +259,9 @@ private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit,
                 }
             }
         }
+        val picker = LocalStapelImagePicker.current
+        val attach = picker.rememberLauncher(MAX_PICK) { picked -> if (picked.isNotEmpty()) onIntent(ThreadIntent.Attach(picked.map { it.toPictureToSend() })) }
+        val canPick = picker.available && state.canAttach
         Composer(
             state.composer,
             strip,
@@ -241,6 +269,14 @@ private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit,
             { onIntent(ThreadIntent.Send) },
             { if (state.editing != null) onIntent(ThreadIntent.StartEdit(null)) else onIntent(ThreadIntent.ReplyTo(null)) },
             Modifier.align(Alignment.BottomCenter).onSizeChanged { composerHeight = with(density) { it.height.toDp() } },
+            ComposerPictures(
+                staged = state.staged,
+                onAttach = if (canPick) attach else null,
+                onRetry = { onIntent(ThreadIntent.RetryUpload(it)) },
+                onRemove = { onIntent(ThreadIntent.RemoveUpload(it)) },
+                onPaste = if (canPick) ({ scope.launch { picker.fromClipboard().takeIf { it.isNotEmpty() }?.let { onIntent(ThreadIntent.Attach(it.map { p -> p.toPictureToSend() })) } } }) else null,
+            ),
+            canSend = state.canSend,
         )
         AnimatedVisibility(
             visible = awayFromBottom,
@@ -271,6 +307,7 @@ private fun BubbleRow(
                 row, item.entry, quoteOf(item.entry.replyTo, state.items, state.thread.hasOlder, jumpTo), maxBubble,
                 { onIntent(ThreadIntent.Retry(item.entry.clientMsgId)) },
                 { onIntent(ThreadIntent.Discard(item.entry.clientMsgId)) },
+                state.localPictures,
             )
             is ThreadItem.Message -> {
                 val message = item.message

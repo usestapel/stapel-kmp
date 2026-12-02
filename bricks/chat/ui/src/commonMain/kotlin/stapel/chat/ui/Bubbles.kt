@@ -75,7 +75,7 @@ internal object BubbleMetrics {
     val StatusIcon: Dp = 15.dp
     val MaxWidth: Dp = 850.dp
     const val MAX_FRACTION: Float = 0.85f
-    val PictureWidth: Dp = 280.dp
+    val PictureWidth: Dp = 240.dp
 }
 
 /** The widest a bubble may be in a list [listWidth] wide: 85 % of it, at most 850 dp. */

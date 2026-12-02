@@ -1,6 +1,9 @@
 package stapel.showcase.stories.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
@@ -24,6 +27,7 @@ import stapel.ui.StapelAsyncImage
 import stapel.ui.StapelAvatar
 import stapel.ui.StapelImageState
 import stapel.ui.StapelImages
+import stapel.ui.StapelMediaViewer
 import stapel.ui.StapelTheme
 import stapel.ui.skin.AvatarSize
 
@@ -84,6 +88,41 @@ internal val imagesStory = Story(
                 StapelAvatar("Ada Lovelace", picture(arm, aspect = 1.0), size = AvatarSize.Large)
                 StapelAvatar("Grace Hopper", picture(arm, aspect = 1.0))
             }
+        }
+    }
+    if (arm == ImageArm.NoLoader) body() else CompositionLocalProvider(LocalStapelImages provides StoryImages(ok), content = body)
+}
+
+private val viewerStart = Knob.Number("start", "Starts at", 0..2, 1)
+
+/** The full-screen viewer over three pictures: loading over the inline preview, loaded, one picture, right to left. */
+internal val mediaViewerStory = Story(
+    "media-viewer", "Media viewer", "Composites", StoryKind.Composite,
+    description = "StapelMediaViewer: a pager over pictures (mirrored right to left), pinch and double-tap zoom, " +
+        "drag up or down to dismiss, the back button through the skin's IconButton, the announced position. " +
+        "Each picture shows its inline preview until the variant fitting the screen loads.",
+    knobs = listOf(imageArm, viewerStart),
+    states = listOf(
+        StoryState("default", "Loading over the preview"),
+        StoryState("loaded", "Loaded", mapOf("arm" to ImageArm.Loaded)),
+        StoryState("single", "One picture", mapOf("arm" to ImageArm.Loaded, "start" to 0)),
+        StoryState("rtl", "Right to left", mapOf("arm" to ImageArm.Loaded), rtl = true, locale = "ar"),
+    ),
+    canvas = stapel.showcase.CanvasOptions(padding = 0.dp, height = 640.dp),
+    snippet = "if (open != null) StapelMediaViewer(listing.photos, initialIndex = open, onDismiss = { open = null })",
+) {
+    val arm = value(imageArm)
+    val single = state.id == "single"
+    val pictures = if (single) listOf(picture(arm, aspect = 3.0 / 4.0)) else listOf(picture(arm), picture(arm, aspect = 3.0 / 4.0), picture(arm, aspect = 16.0 / 9.0))
+    val ok = ColorPainter(StapelTheme.colors.brand)
+    val body: @Composable () -> Unit = {
+        Box(Modifier.fillMaxSize()) {
+            StapelMediaViewer(
+                pictures, value(viewerStart).coerceAtMost(pictures.lastIndex), { event("dismiss") },
+                names = listOf("Bike, side view", "Bike, front", "Test ride"),
+                insets = WindowInsets(0, 0, 0, 0),
+                onPageChange = { event("page $it") },
+            )
         }
     }
     if (arm == ImageArm.NoLoader) body() else CompositionLocalProvider(LocalStapelImages provides StoryImages(ok), content = body)

@@ -28,6 +28,15 @@ import stapel.showcase.StoryTarget
 import stapel.ui.LocalStapelErrorText
 import stapel.ui.LocalStapelImages
 import stapel.ui.StapelImages
+import stapel.ui.LocalStapelImagePicker
+import stapel.ui.PickedImage
+import stapel.ui.StapelImagePicker
+import stapel.ui.StapelImageState
+import stapel.ui.StapelTheme
+import stapel.image.ImageRequest
+import stapel.chat.upload.StagePhase
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.painter.Painter
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -100,6 +109,38 @@ private val chatStories: List<Story> = listOf(
         )
         ThreadScreen(S.thread(messages = messages), { event(it.toString()) }, { event("back") })
     },
+    chat("thread.pictures", "Thread, pictures: a stack, one sending, one with a caption", "Thread", "Thread") {
+        val messages = S.directMessages.take(3) + listOf(
+            S.message(8, S.ANA, "", S.now - 30.minutes, attachments = listOf(S.picture, S.portrait)),
+            S.message(9, S.ME, "", S.now - 20.minutes, attachments = listOf(S.portrait)),
+        )
+        val pending = listOf(S.outbox("p1", "", attachments = listOf("image/new1")), S.outbox("p2", "And the receipt", attachments = listOf("image/new2")))
+        LocalPictures {
+            ThreadScreen(
+                S.thread(messages = messages, pending = pending, peerRead = 9).copy(localPictures = mapOf("image/new1" to S.local(1), "image/new2" to S.local(2, 900, 1200))),
+                { event(it.toString()) }, { event("back") },
+            )
+        }
+    },
+    chat("thread.attaching", "Thread, pictures staged: uploading, failed, ready", "Thread", "Thread", ru) {
+        val staged = listOf(
+            S.staged(1, StagePhase.Done("image/a", "image")),
+            S.staged(2, StagePhase.Uploading(420_000, 1_000_000)),
+            S.staged(3, StagePhase.Failed(TransportFailure.Offline("demo"), retryable = true)),
+            S.staged(4, StagePhase.Preparing),
+        )
+        LocalPictures {
+            ThreadScreen(S.thread().copy(canAttach = true, staged = staged, composer = "Here are the photos"), { event(it.toString()) }, { event("back") })
+        }
+    },
+    chat("thread.attach_ready", "Thread, pictures ready to send", "Thread", "Thread") {
+        LocalPictures {
+            ThreadScreen(
+                S.thread().copy(canAttach = true, staged = listOf(S.staged(1, StagePhase.Done("image/a", "image")), S.staged(2, StagePhase.Done("image/b", "image")))),
+                { event(it.toString()) }, { event("back") },
+            )
+        }
+    },
     chat("thread.empty", "Thread, no messages yet", "Thread", "Thread", ru) {
         ThreadScreen(S.thread(messages = emptyList()), { event(it.toString()) }, { event("back") })
     },
@@ -110,6 +151,29 @@ private val chatStories: List<Story> = listOf(
 
 /** A loader that never finishes: pictures stay on their inline preview (no network in stories). */
 private val PreviewOnly: StapelImages = StapelImages { null }
+
+/** A picker that offers pictures but opens nothing (stories have no platform picker). */
+private object StoryPicker : StapelImagePicker {
+    override val available: Boolean get() = true
+
+    @Composable
+    override fun rememberLauncher(max: Int, onPicked: (List<PickedImage>) -> Unit): () -> Unit = {}
+}
+
+/** Pictures picked on this device (`local://`) drawn as a role colour; everything else stays on its preview; a picker is wired. */
+@Composable
+private fun LocalPictures(content: @Composable () -> Unit) {
+    val local = ColorPainter(StapelTheme.colors.info)
+    val images = object : StapelImages {
+        @Composable
+        override fun painter(source: String): Painter? = if (source.startsWith("local://")) local else null
+
+        @Composable
+        override fun load(request: ImageRequest): StapelImageState =
+            if (request.url.startsWith("local://")) StapelImageState.Ready(local) else StapelImageState.Loading
+    }
+    CompositionLocalProvider(LocalStapelImages provides images, LocalStapelImagePicker provides StoryPicker, content = content)
+}
 
 /** What every chat story needs around it: strings, error texts, names, a fixed clock (UTC), en and ru. */
 val chatStoryEnvironment: StoryEnvironment = StoryEnvironment(
