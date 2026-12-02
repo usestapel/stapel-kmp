@@ -4,7 +4,8 @@
   `toJson`), `resolveNav` → `ResolvedNav` (paths, container roots, dropped-with-reason, menus, tabs,
   synthetic stacks), `NavState` + `NavStateCodec`, `reduceNav` / `initialNavState`, `DefaultRouteGuard`,
   `DeepLinkResolver`, `ExternalUris`, `Navigator` / `StapelNavigator`, `ResultKey`,
-  `NavCommand.FinishFlow` / `Navigator.finishFlow(WithResult)`, `DestinationSpec.aliases`,
+  `NavCommand.FinishFlow` / `Navigator.finishFlow(WithResult)`, `NavCommand.Replace` /
+  `Navigator.replace`, `ResolvedNav.tabHome`, `DestinationSpec.aliases`,
   `MOBILE_ONLY_ENTRY_FIELDS`, the two-pane split (`PaneLayout`, `paneLayout`, `NavState.panes`,
   `PaneMetrics`).
 - **Seams:** `NavAuthSource` (the app adapts its session; navigation knows no auth library),
@@ -15,6 +16,20 @@
   replayed after sign-in with its arguments; an orphan is dropped with a reason, never silently;
   contract errors throw `NavContractException`; paths equal the web route plan (held by the shared
   fixtures under `src/commonTest/resources/route_plan`, produced by stapel-tools).
+- **Drilled routes pair with their destination's default route.** `syntheticStack(route)` — the stack of
+  every "go there" entry: links (`DeepLinkResolver`, `Navigator.open`), `ReplaceAll`, the target kept
+  for after sign-in — is the ancestors, then the destination's default route when `route` is not it and
+  the destination is a tab or lives under one (`tabHome`: a menu-visible top screen that opens without
+  parameters, for any audience), then `route`. A link to a thread (`?c=<id>` of a tab destination)
+  opens `[list, thread]` in that tab with the tab selected: back leads to the list, two panes put the
+  thread beside it. A push (`navigate`) stays "open from here": it drills on the current stack, like
+  any child destination (`DrilledRouteTest`).
+- **Replace** (`NavCommand.Replace(route, twoPane)`, `Navigator.replace`): a NEW entry (new uid: fresh
+  saved state and presenter owner) in one reduction — `Push(singleTop)` keeps the entry instead. On a
+  phone the top entry is replaced (a tab root never is: the route is pushed above it); in two panes
+  the detail pane's whole stack becomes `[route]` (pushed into an empty detail), so back returns to the
+  list; under a cover/dialog/sheet it acts as on a phone. A tab's default route switches tab; guarded
+  like `Push`.
 - **Flows.** `FinishFlow` removes every entry of a `FlowId` from every stack (plus what was opened
   above its lowest visible entry), keeps `pendingReturn` (completion, unlike `Back` out of the last
   sign-in step, which abandons it), and refills an emptied shown stack with its default route — the

@@ -164,6 +164,7 @@ import stapel.ui.skin.SurfaceTone
 import stapel.ui.skin.TextFieldKind
 import stapel.ui.skin.TextFieldSpec
 import stapel.ui.skin.TopBarSpec
+import stapel.ui.skin.topBarContentAlpha
 import stapel.ui.skin.optionalTestTag
 import stapel.ui.skin.stapelShadow
 import stapel.ui.skin.stapelTouchTarget
@@ -562,13 +563,15 @@ public object Material3Skin : StapelSkin {
         val fraction = spec.collapsedFraction?.coerceIn(0f, 1f)
         // Material's TopAppBar has a fixed height and a single-line title, which truncates at large
         // text scales; this keeps its look and lets the bar grow instead.
+        val content = topBarContentAlpha(spec)
         M3Surface(modifier = modifier.fillMaxWidth().optionalTestTag(spec.testTag), color = c.surface, contentColor = c.text) {
             Column {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 64.dp).then(content).padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     spec.navigation?.let { IconButton(it, Modifier) }
+                    spec.avatar?.let { Avatar(it, Modifier.padding(start = if (spec.navigation == null) 12.dp else 0.dp)) }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp).then(if (fraction != null) Modifier.alpha(fraction) else Modifier)) {
                         val titleStyle = MaterialTheme.typography.titleLarge
                         // Wraps up to the allowed lines; a title that still does not fit (large text, wide
@@ -586,7 +589,7 @@ public object Material3Skin : StapelSkin {
                 }
                 if (fraction != null && fraction < 1f) {
                     Column(
-                        Modifier.fillMaxWidth().collapseTo(1f - fraction).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                        Modifier.fillMaxWidth().collapseTo(1f - fraction).then(content).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                             .semantics { hideFromAccessibility() }
                             .optionalTestTag(spec.testTag?.plus(LARGE_TITLE_TAG_SUFFIX)),
                     ) {

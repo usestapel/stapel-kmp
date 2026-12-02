@@ -115,6 +115,7 @@ abstract interface stapel.navigation/Navigator { // stapel.navigation/Navigator|
     abstract fun finishFlow(stapel.navigation/FlowId? = ...): kotlin/Boolean // stapel.navigation/Navigator.finishFlow|finishFlow(stapel.navigation.FlowId?){}[0]
     abstract fun navigate(stapel.navigation/Route, kotlin/Boolean = ...) // stapel.navigation/Navigator.navigate|navigate(stapel.navigation.Route;kotlin.Boolean){}[0]
     abstract fun open(kotlin/String): kotlin/Boolean // stapel.navigation/Navigator.open|open(kotlin.String){}[0]
+    abstract fun replace(stapel.navigation/Route, kotlin/Boolean = ...) // stapel.navigation/Navigator.replace|replace(stapel.navigation.Route;kotlin.Boolean){}[0]
     abstract fun replaceAll(stapel.navigation/Route) // stapel.navigation/Navigator.replaceAll|replaceAll(stapel.navigation.Route){}[0]
     abstract fun selectTab(stapel.navigation/DestinationId) // stapel.navigation/Navigator.selectTab|selectTab(stapel.navigation.DestinationId){}[0]
 }
@@ -234,6 +235,22 @@ sealed interface stapel.navigation/NavCommand { // stapel.navigation/NavCommand|
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.navigation/NavCommand.Push.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.navigation/NavCommand.Push.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.navigation/NavCommand.Push.toString|toString(){}[0]
+    }
+
+    final class Replace : stapel.navigation/NavCommand { // stapel.navigation/NavCommand.Replace|null[0]
+        constructor <init>(stapel.navigation/Route, kotlin/Boolean = ...) // stapel.navigation/NavCommand.Replace.<init>|<init>(stapel.navigation.Route;kotlin.Boolean){}[0]
+
+        final val route // stapel.navigation/NavCommand.Replace.route|{}route[0]
+            final fun <get-route>(): stapel.navigation/Route // stapel.navigation/NavCommand.Replace.route.<get-route>|<get-route>(){}[0]
+        final val twoPane // stapel.navigation/NavCommand.Replace.twoPane|{}twoPane[0]
+            final fun <get-twoPane>(): kotlin/Boolean // stapel.navigation/NavCommand.Replace.twoPane.<get-twoPane>|<get-twoPane>(){}[0]
+
+        final fun component1(): stapel.navigation/Route // stapel.navigation/NavCommand.Replace.component1|component1(){}[0]
+        final fun component2(): kotlin/Boolean // stapel.navigation/NavCommand.Replace.component2|component2(){}[0]
+        final fun copy(stapel.navigation/Route = ..., kotlin/Boolean = ...): stapel.navigation/NavCommand.Replace // stapel.navigation/NavCommand.Replace.copy|copy(stapel.navigation.Route;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.navigation/NavCommand.Replace.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.navigation/NavCommand.Replace.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.navigation/NavCommand.Replace.toString|toString(){}[0]
     }
 
     final class ReplaceAll : stapel.navigation/NavCommand { // stapel.navigation/NavCommand.ReplaceAll|null[0]
@@ -676,6 +693,7 @@ final class stapel.navigation/ResolvedNav { // stapel.navigation/ResolvedNav|nul
     final fun destinationOf(stapel.navigation/Route): stapel.navigation/ResolvedDestination? // stapel.navigation/ResolvedNav.destinationOf|destinationOf(stapel.navigation.Route){}[0]
     final fun menuFor(stapel.navigation/NavAuthState): kotlin.collections/List<stapel.navigation/ResolvedDestination> // stapel.navigation/ResolvedNav.menuFor|menuFor(stapel.navigation.NavAuthState){}[0]
     final fun syntheticStack(stapel.navigation/Route): kotlin.collections/List<stapel.navigation/Route> // stapel.navigation/ResolvedNav.syntheticStack|syntheticStack(stapel.navigation.Route){}[0]
+    final fun tabHome(stapel.navigation/DestinationId): stapel.navigation/DestinationId? // stapel.navigation/ResolvedNav.tabHome|tabHome(stapel.navigation.DestinationId){}[0]
     final fun tabsFor(stapel.navigation/NavAuthState): kotlin.collections/List<stapel.navigation/DestinationId> // stapel.navigation/ResolvedNav.tabsFor|tabsFor(stapel.navigation.NavAuthState){}[0]
 }
 
@@ -766,6 +784,7 @@ final class stapel.navigation/StapelNavigator : stapel.navigation/Navigator { //
     final fun finishFlow(stapel.navigation/FlowId?): kotlin/Boolean // stapel.navigation/StapelNavigator.finishFlow|finishFlow(stapel.navigation.FlowId?){}[0]
     final fun navigate(stapel.navigation/Route, kotlin/Boolean) // stapel.navigation/StapelNavigator.navigate|navigate(stapel.navigation.Route;kotlin.Boolean){}[0]
     final fun open(kotlin/String): kotlin/Boolean // stapel.navigation/StapelNavigator.open|open(kotlin.String){}[0]
+    final fun replace(stapel.navigation/Route, kotlin/Boolean) // stapel.navigation/StapelNavigator.replace|replace(stapel.navigation.Route;kotlin.Boolean){}[0]
     final fun replaceAll(stapel.navigation/Route) // stapel.navigation/StapelNavigator.replaceAll|replaceAll(stapel.navigation.Route){}[0]
     final fun selectTab(stapel.navigation/DestinationId) // stapel.navigation/StapelNavigator.selectTab|selectTab(stapel.navigation.DestinationId){}[0]
 }

@@ -258,8 +258,10 @@ public fun StapelTopBar(
     testTag: String? = null,
     subtitle: String? = null,
     collapsedFraction: Float? = null,
+    avatar: AvatarSpec? = null,
+    contentAlpha: Float = 1f,
 ) {
-    StapelTheme.skin.TopBar(TopBarSpec(title, navigation, actions, testTag, subtitle, collapsedFraction), modifier)
+    StapelTheme.skin.TopBar(TopBarSpec(title, navigation, actions, testTag, subtitle, collapsedFraction, avatar, contentAlpha), modifier)
 }
 
 /** Tabs or a segmented control through the skin ([TabsSpec] lists the duties). */
@@ -545,16 +547,18 @@ public val LARGE_TITLE_COLLAPSE_DISTANCE: Dp = 96.dp
  * - the window [insets] (safe drawing: system bars, cutout **and the keyboard**, so a focused field
  *   is never under the IME) and THE page gutter (`StapelTheme.layout.pageGutter`) — a brick screen never
  *   writes a horizontal padding of its own;
- * - the top bar: a custom [topBar], or one drawn from [title] / [subtitle] / [navigation] / [actions];
- *   with [largeTitle] it collapses from a large title into the bar as the content scrolls. A bar drawn
- *   from [title] is the content's chrome title ([StapelChromeTitle]): a [StapelScreenTitle] inside
- *   replaces [title] in the bar instead of drawing a second heading. Hosted under an outer chrome that
- *   names the screen ([LocalStapelChromeTitle], the app shell's bar), the page draws no bar of its own:
- *   [title] goes to that chrome, [actions] stay as a row above the content, and [navigation] (back) is
- *   the outer chrome's;
+ * - the top bar: a custom [topBar], or one drawn from [title] / [subtitle] / [avatar] / [navigation] /
+ *   [actions]; with [largeTitle] it collapses from a large title into the bar as the content scrolls. A
+ *   bar drawn from [title] is the content's chrome title ([StapelChromeTitle]): a [StapelScreenTitle]
+ *   inside replaces [title] (and its subtitle and avatar) in the bar instead of drawing a second heading.
+ *   Hosted under an outer chrome that names the screen ([LocalStapelChromeTitle], the app shell's bar),
+ *   the page draws no bar of its own: [title], [subtitle] and [avatar] go to that chrome, [actions] stay
+ *   as a row above the content, and [navigation] (back) is the outer chrome's;
  * - pull-to-refresh around the content when [refresh] is given;
  * - with [topBarBehavior] `HideOnScroll`, the bar lies over the content and the content pushes it off the
- *   screen ([CollapsingBarState]). The page's own scroll joins it; with `scrollable = false` the content
+ *   screen ([CollapsingBarState]); a bar drawn from [title] fades its content on the way
+ *   ([TopBarSpec.contentAlpha] from [CollapsingBarState.contentAlpha]; a custom [topBar] reads
+ *   [LocalStapelCollapsingBar] itself). The page's own scroll joins it; with `scrollable = false` the content
  *   must scroll itself and join through [stapelCollapsingBar] and [stapelPageBarInset] (`LoadList` does).
  *   A large title, or a page hosted under an outer chrome, keeps the bar it has;
  * - the snackbar host over the content when [snackbars] is given (above the bottom bar and the keyboard).
@@ -582,6 +586,7 @@ public fun StapelPage(
     snackbars: StapelSnackbarHostState? = null,
     insets: WindowInsets = WindowInsets.safeDrawing,
     topBarBehavior: TopBarBehavior = TopBarBehavior.Pinned,
+    avatar: AvatarSpec? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val gutter = if (edgeToEdge) 0.dp else StapelTheme.layout.pageGutter
@@ -616,10 +621,13 @@ public fun StapelPage(
     val hidingBar = if (hiding) rememberCollapsingBarState() else null
     val titleBar: @Composable () -> Unit = {
         if (title != null) {
+            val inner = ownTitle?.spec
             StapelTheme.skin.TopBar(
                 TopBarSpec(
-                    ownTitle?.current ?: title, navigation, actions, STAPEL_PAGE_TOP_BAR_TAG, subtitle,
+                    inner?.text ?: title, navigation, actions, STAPEL_PAGE_TOP_BAR_TAG, if (inner != null) inner.subtitle else subtitle,
                     if (collapsing) (collapsed / distance).coerceIn(0f, 1f) else null,
+                    avatar = if (inner != null) inner.avatar else avatar,
+                    contentAlpha = hidingBar?.contentAlpha ?: 1f,
                 ),
                 Modifier,
             )
@@ -631,7 +639,7 @@ public fun StapelPage(
                 hiding -> Unit
                 topBar != null -> topBar()
                 nested -> {
-                    StapelScreenTitle(title)
+                    StapelScreenTitle(title, subtitle = subtitle, avatar = avatar)
                     if (actions.isNotEmpty()) {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = gutter).testTag(STAPEL_PAGE_ACTIONS_TAG),

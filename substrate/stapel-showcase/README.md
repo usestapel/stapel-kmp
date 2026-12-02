@@ -3,7 +3,7 @@
 The story API of Stapel clients (Compose Multiplatform, Material-free): a **story** is one component,
 composite or screen with named **states** (the snapshot units), typed **knobs** (boolean, enum/choice,
 text, int range, colour role) with reset, **anatomy** notes and **canvas** options (checkerboard,
-padding, max width). A module exports one **`StoryCatalog`**; the showcase gallery, the screenshot
+padding, max width); a state may pin its own frame width (`StoryState(width = 1024.dp)`, a tablet). A module exports one **`StoryCatalog`**; the showcase gallery, the screenshot
 baselines and the docs export all read the same catalogues.
 
 Coordinates: `io.github.usestapel:stapel-showcase`. Published so a project can write stories for its

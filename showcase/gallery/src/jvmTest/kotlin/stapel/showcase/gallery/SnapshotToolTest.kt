@@ -20,6 +20,8 @@ import stapel.tokens.ColorRole
 import stapel.ui.StapelTheme
 import java.io.File
 import java.nio.file.Files
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -111,5 +113,46 @@ class SnapshotToolTest {
         assertEquals(listOf("slot:Button"), button["covers"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertTrue(button["states"]!!.jsonArray.size >= 3)
         assertEquals("choice", button["knobs"]!!.jsonArray.first().jsonObject["kind"]!!.jsonPrimitive.content)
+    }
+
+    /** A picture that only exists once effects ran: a launched effect, a delay, a snapshot write, a second effect. */
+    private val effectStory = Story("effect", "Effect", "Probe", canvas = stapel.showcase.CanvasOptions(padding = 0.dp)) {
+        var step by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            kotlinx.coroutines.delay(400)
+            step = 1
+        }
+        androidx.compose.runtime.LaunchedEffect(step) {
+            if (step == 1) {
+                androidx.compose.runtime.withFrameNanos { }
+                step = 2
+            }
+        }
+        val colour = if (step == 2) StapelTheme.colors[ColorRole.Error] else StapelTheme.colors[ColorRole.Brand]
+        Box(Modifier.size(width = 40.dp, height = if (step == 2) 80.dp else 40.dp).background(colour))
+    }
+
+    @Test
+    fun theRecorderRunsEveryEffectBeforeItReadsThePicture() {
+        val entry = DiscoveredCatalog(":probe", "probe", StoryCatalog("probe", "Probe", listOf(effectStory)))
+        val pictures = (1..5).map {
+            stapel.showcase.gallery.tools.decode(
+                stapel.showcase.gallery.tools.renderPng(entry, effectStory, effectStory.states.first(), GalleryControls(reduceMotion = true), stapel.tokens.ThemeMode.Light),
+            )
+        }
+        for (img in pictures) {
+            assertEquals(80, img.height, "the measured height is the settled content's (the effects grew it)")
+            assertEquals(pictures.first().getRGB(20, 60), img.getRGB(20, 60), "every run draws the same picture")
+        }
+        val expected = stapel.showcase.gallery.tools.decode(
+            stapel.showcase.gallery.tools.renderPng(
+                DiscoveredCatalog(":probe", "probe", StoryCatalog("probe", "Probe", listOf(Story("still", "Still", "Probe", canvas = stapel.showcase.CanvasOptions(padding = 0.dp)) {
+                    Box(Modifier.size(40.dp).background(StapelTheme.colors[ColorRole.Error]))
+                }))),
+                Story("still", "Still", "Probe", canvas = stapel.showcase.CanvasOptions(padding = 0.dp)) { Box(Modifier.size(40.dp).background(StapelTheme.colors[ColorRole.Error])) },
+                stapel.showcase.StoryState.Default, GalleryControls(reduceMotion = true), stapel.tokens.ThemeMode.Light,
+            ),
+        )
+        assertEquals(expected.getRGB(20, 20), pictures.first().getRGB(20, 20), "the colour set by the last effect is drawn")
     }
 }

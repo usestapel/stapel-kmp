@@ -28,6 +28,12 @@ public interface Navigator {
     /** Opens [route] (guarded; a refusal is reported, not thrown). */
     public fun navigate(route: Route, singleTop: Boolean = false)
 
+    /**
+     * Replaces with [route] as a new entry in one step ([NavCommand.Replace]): the top entry on a phone,
+     * the detail pane's stack when [twoPane] (pass the host's `PaneLayout.twoPane`).
+     */
+    public fun replace(route: Route, twoPane: Boolean = false)
+
     /** Pops one entry; false when there is nothing to pop (the platform may then close the app). */
     public fun back(): Boolean
 
@@ -111,6 +117,10 @@ public class StapelNavigator(
 
     override fun navigate(route: Route, singleTop: Boolean) {
         dispatch(NavCommand.Push(route, singleTop))
+    }
+
+    override fun replace(route: Route, twoPane: Boolean) {
+        dispatch(NavCommand.Replace(route, twoPane))
     }
 
     override fun back(): Boolean = changed { dispatch(NavCommand.Back) }

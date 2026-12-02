@@ -635,12 +635,14 @@ public object FoundationSkin : StapelSkin {
     @Composable
     override fun TopBar(spec: TopBarSpec, modifier: Modifier) {
         val fraction = spec.collapsedFraction?.coerceIn(0f, 1f)
+        val content = topBarContentAlpha(spec)
         Column(modifier.fillMaxWidth().background(StapelTheme.colors.surface).optionalTestTag(spec.testTag)) {
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = StapelTheme.spacing.s1),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).then(content).padding(horizontal = StapelTheme.spacing.s1),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 spec.navigation?.let { IconButton(it, Modifier) }
+                spec.avatar?.let { Avatar(it, Modifier.padding(start = if (spec.navigation == null) StapelTheme.spacing.s3 else 0.dp)) }
                 Column(
                     Modifier.weight(1f).padding(horizontal = StapelTheme.spacing.s3)
                         .then(if (fraction != null) Modifier.alpha(fraction) else Modifier),
@@ -661,7 +663,7 @@ public object FoundationSkin : StapelSkin {
             }
             if (fraction != null && fraction < 1f) {
                 Column(
-                    Modifier.fillMaxWidth().collapse(1f - fraction).padding(horizontal = StapelTheme.spacing.s4).padding(bottom = StapelTheme.spacing.s3)
+                    Modifier.fillMaxWidth().collapse(1f - fraction).then(content).padding(horizontal = StapelTheme.spacing.s4).padding(bottom = StapelTheme.spacing.s3)
                         .semantics { hideFromAccessibility() }
                         .optionalTestTag(spec.testTag?.plus(LARGE_TITLE_TAG_SUFFIX)),
                 ) {

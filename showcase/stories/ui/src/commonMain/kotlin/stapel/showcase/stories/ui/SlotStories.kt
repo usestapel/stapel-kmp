@@ -60,6 +60,7 @@ import stapel.ui.StapelTheme
 import stapel.ui.StapelToggle
 import stapel.ui.StapelTone
 import stapel.ui.StapelTopBar
+import stapel.ui.avatarInitials
 import stapel.ui.skin.AvatarSize
 import stapel.ui.skin.AvatarSpec
 import stapel.ui.skin.BadgeEmphasis
@@ -289,23 +290,32 @@ private val barTitle = Knob.Text("title", "Title", "Security")
 private val barSubtitle = Knob.Text("subtitle", "Subtitle", null)
 private val back = Knob.Flag("back", "Back action", true)
 private val actions = Knob.Flag("actions", "Actions", true)
+private val barAvatar = Knob.Flag("avatar", "Avatar", false)
+private val barContent = Knob.Number("content", "Content opacity, %", 0..100, 100, step = 10)
 
 private val topBar = Story(
     "top-bar", "Top bar", "Slots/Navigation",
-    description = "Title (single line, truncates), optional subtitle, navigation and actions.",
-    knobs = listOf(barTitle, barSubtitle, back, actions),
+    description = "Title (wraps, never truncates), optional subtitle, avatar, navigation and actions; the content " +
+        "fades (a bar hiding on scroll) while the background stays opaque.",
+    knobs = listOf(barTitle, barSubtitle, back, actions, barAvatar, barContent),
     states = listOf(
         StoryState("default", "Back and actions"),
         StoryState("subtitle", "With subtitle", mapOf("title" to "Inbox", "subtitle" to "12 unread", "actions" to false)),
         StoryState("rtl", "Right to left", mapOf("title" to "الأمان", "subtitle" to "جلستان نشطتان"), rtl = true, locale = "ar"),
+        StoryState("avatar", "With an avatar (a conversation)", mapOf("title" to "Ana Lima", "subtitle" to "online", "avatar" to true)),
+        StoryState("avatar-rtl", "Avatar, right to left", mapOf("title" to "آنا ليما", "subtitle" to "متصلة", "avatar" to true), rtl = true, locale = "ar"),
+        StoryState("faded", "Content fading (hiding on scroll)", mapOf("title" to "Ana Lima", "subtitle" to "online", "avatar" to true, "content" to 30)),
     ),
     covers = slot("TopBar"),
 ) {
+    val title = value(barTitle) ?: ""
     StapelTopBar(
-        value(barTitle) ?: "",
+        title,
         navigation = if (value(back)) IconButtonSpec(StapelIconIds.ArrowBack, "Back", { event("back") }) else null,
         actions = if (value(actions)) listOf(IconButtonSpec(StapelIconIds.More, "More", { event("more") })) else emptyList(),
         subtitle = value(barSubtitle),
+        avatar = if (value(barAvatar)) AvatarSpec(avatarInitials(title), title) else null,
+        contentAlpha = value(barContent) / 100f,
     )
 }
 

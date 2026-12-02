@@ -16,6 +16,10 @@
   catalogue ids across the gallery (`catalogProblems`); a state may only set declared knobs to legal
   values (checked at construction); `KnobValues` refuses illegal values and stores only what differs
   from the default (`modified`).
+- **Frame width per state:** `StoryState(width = 1024.dp)` lays that state out at its own width (a
+  two-pane tablet layout), whatever the viewer's size control says; null keeps the control's (the
+  snapshot runner's 390 dp phone frame). The gallery, the snapshot runner and the docs export honour it;
+  existing states (no width) render exactly as before.
 - **Value order in a story:** matrix-cell override → the state's fixed value → the live knob value.
 - **Do not:** put stories, previews or playgrounds into a feature library (they ship to apps); read
   the platform locale, clock or theme inside a story — the gallery and the snapshot runner pin them.

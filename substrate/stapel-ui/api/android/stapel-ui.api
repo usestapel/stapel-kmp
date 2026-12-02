@@ -5,6 +5,15 @@ public final class stapel/ui/AsyncImageKt {
 	public static final fun StapelAvatar (Ljava/lang/String;Lstapel/image/StapelImage;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/ui/skin/AvatarSize;Lstapel/ui/StapelIcon;Lstapel/ui/skin/BadgeSpec;Lstapel/ui/skin/BadgePlacement;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class stapel/ui/ChromeTitleSpec {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/ui/skin/AvatarSpec;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/ui/skin/AvatarSpec;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAvatar ()Lstapel/ui/skin/AvatarSpec;
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+}
+
 public final class stapel/ui/CollapsingBarKt {
 	public static final fun getLocalStapelCollapsingBar ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun rememberCollapsingBarState (Landroidx/compose/runtime/Composer;I)Lstapel/ui/CollapsingBarState;
@@ -53,7 +62,7 @@ public final class stapel/ui/ComponentsKt {
 	public static final fun StapelNavigationBar (Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelNavigationRail (Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelOverflowMenu (Ljava/util/List;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLjava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
-	public static final fun StapelPage (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lstapel/ui/PaneMeasure;ZZLjava/lang/String;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;Ljava/util/List;ZLstapel/ui/skin/PullToRefreshSpec;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/foundation/layout/WindowInsets;Lstapel/ui/TopBarBehavior;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun StapelPage (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lstapel/ui/PaneMeasure;ZZLjava/lang/String;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;Ljava/util/List;ZLstapel/ui/skin/PullToRefreshSpec;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/foundation/layout/WindowInsets;Lstapel/ui/TopBarBehavior;Lstapel/ui/skin/AvatarSpec;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun StapelPagerIndicator (IILjava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelProgress (Lstapel/ui/skin/ProgressKind;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/Float;Ljava/lang/String;Lstapel/ui/skin/SkeletonShape;ILandroidx/compose/runtime/Composer;II)V
 	public static final fun StapelPullToRefresh (ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
@@ -63,7 +72,7 @@ public final class stapel/ui/ComponentsKt {
 	public static final fun StapelTabs (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/TabsVariant;Ljava/lang/String;Ljava/util/List;ZZLandroidx/compose/runtime/Composer;II)V
 	public static final fun StapelTextField-k0YeMRI (Landroidx/compose/foundation/text/input/TextFieldState;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/TextFieldKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;ILkotlin/jvm/functions/Function0;Landroidx/compose/ui/autofill/ContentType;IILjava/lang/String;ZLjava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/foundation/text/input/OutputTransformation;Landroidx/compose/runtime/Composer;IIII)V
 	public static final fun StapelToggle (Lstapel/ui/skin/ToggleKind;ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLjava/lang/String;ZLjava/lang/String;ZLjava/lang/String;Landroidx/compose/runtime/Composer;III)V
-	public static final fun StapelTopBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/IconButtonSpec;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Landroidx/compose/runtime/Composer;II)V
+	public static final fun StapelTopBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/IconButtonSpec;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Lstapel/ui/skin/AvatarSpec;FLandroidx/compose/runtime/Composer;II)V
 	public static final fun getLARGE_TITLE_COLLAPSE_DISTANCE ()F
 }
 
@@ -152,6 +161,12 @@ public final class stapel/ui/NoStapelImages : stapel/ui/StapelImages {
 	public fun painter (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/graphics/painter/Painter;
 }
 
+public final class stapel/ui/OverlayKt {
+	public static final fun StapelOverlay (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun StapelOverlayHost (Landroidx/compose/ui/Modifier;Lstapel/ui/StapelOverlayHostState;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalStapelOverlayHost ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class stapel/ui/PagedListKt {
 	public static final field LOAD_LIST_APPEND_TAG Ljava/lang/String;
 	public static final field LOAD_LIST_STALE_TAG Ljava/lang/String;
@@ -222,7 +237,7 @@ public final class stapel/ui/PullRefreshState {
 }
 
 public final class stapel/ui/ScreenTitleKt {
-	public static final fun StapelScreenTitle (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun StapelScreenTitle (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lstapel/ui/skin/AvatarSpec;Landroidx/compose/runtime/Composer;II)V
 	public static final fun getLocalStapelChromeTitle ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
@@ -280,6 +295,7 @@ public final class stapel/ui/StapelChromeTitle {
 	public static final field $stable I
 	public fun <init> ()V
 	public final fun getCurrent ()Ljava/lang/String;
+	public final fun getSpec ()Lstapel/ui/ChromeTitleSpec;
 }
 
 public final class stapel/ui/StapelColors {
@@ -470,6 +486,14 @@ public final class stapel/ui/StapelLayout {
 	public final fun getMinTouchTarget-D9Ej5fM ()F
 	public final fun getPageGutter-D9Ej5fM ()F
 	public final fun getSizeClass ()Lstapel/ui/StapelSizeClass;
+}
+
+public final class stapel/ui/StapelOverlayHostState {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun back ()Z
+	public final fun getActive ()Z
+	public final fun getCount ()I
 }
 
 public final class stapel/ui/StapelShapes {
@@ -1133,6 +1157,7 @@ public final class stapel/ui/skin/SlotSupportKt {
 	public static final fun stapelToggle (Landroidx/compose/ui/Modifier;Lstapel/ui/skin/ToggleKind;ZZZLandroidx/compose/foundation/interaction/MutableInteractionSource;Lkotlin/jvm/functions/Function1;)Landroidx/compose/ui/Modifier;
 	public static final fun stepperValue (Lstapel/ui/skin/StepperSpec;I)I
 	public static final fun toggleState (ZZ)Landroidx/compose/ui/state/ToggleableState;
+	public static final fun topBarContentAlpha (Lstapel/ui/skin/TopBarSpec;)Landroidx/compose/ui/Modifier;
 }
 
 public final class stapel/ui/skin/SnackbarSpec {
@@ -1327,10 +1352,12 @@ public final class stapel/ui/skin/ToggleSpec {
 
 public final class stapel/ui/skin/TopBarSpec {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;)V
-	public synthetic fun <init> (Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Lstapel/ui/skin/AvatarSpec;F)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Lstapel/ui/skin/AvatarSpec;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getActions ()Ljava/util/List;
+	public final fun getAvatar ()Lstapel/ui/skin/AvatarSpec;
 	public final fun getCollapsedFraction ()Ljava/lang/Float;
+	public final fun getContentAlpha ()F
 	public final fun getNavigation ()Lstapel/ui/skin/IconButtonSpec;
 	public final fun getSubtitle ()Ljava/lang/String;
 	public final fun getTestTag ()Ljava/lang/String;

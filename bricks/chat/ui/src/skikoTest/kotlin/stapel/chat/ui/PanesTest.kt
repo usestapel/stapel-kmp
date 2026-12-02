@@ -340,6 +340,9 @@ class PanesTest {
         waitUntil(timeoutMillis = 5_000) { h.navigator.state.value.top?.route == ChatRoute("c2") }
         h.awaitThread("c2")
         h.node(ChatTestTags.THREAD).assertIsDisplayed()
+        val state = h.navigator.state.value
+        assertEquals(listOf<Any>(ChatRoute(), ChatRoute("c2")), state.selectedStack.map { it.route }, "the link opens [list, thread] in the conversations tab")
+        assertTrue(state.root.isEmpty(), "nothing above the tab host")
     }
 
     @Test

@@ -1,5 +1,7 @@
 package stapel.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -240,6 +242,33 @@ private object TwoHeadingBarSkin : StapelSkin by FoundationSkin {
     }
 }
 
+/** Breaks the avatar duty: the bar ignores [TopBarSpec.avatar]. */
+private object AvatarlessBarSkin : StapelSkin by FoundationSkin {
+    @Composable
+    override fun TopBar(spec: TopBarSpec, modifier: Modifier) {
+        FoundationSkin.TopBar(TopBarSpec(spec.title, spec.navigation, spec.actions, spec.testTag, spec.subtitle, spec.collapsedFraction, null, spec.contentAlpha), modifier)
+    }
+}
+
+/** Breaks the fade duty: the content stays opaque whatever [TopBarSpec.contentAlpha] says. */
+private object UnfadingBarSkin : StapelSkin by FoundationSkin {
+    @Composable
+    override fun TopBar(spec: TopBarSpec, modifier: Modifier) {
+        FoundationSkin.TopBar(TopBarSpec(spec.title, spec.navigation, spec.actions, spec.testTag, spec.subtitle, spec.collapsedFraction, spec.avatar), modifier)
+    }
+}
+
+/** Breaks the fade duty the other way: the whole bar, background included, fades. */
+private object FadingBackgroundBarSkin : StapelSkin by FoundationSkin {
+    @Composable
+    override fun TopBar(spec: TopBarSpec, modifier: Modifier) {
+        FoundationSkin.TopBar(
+            TopBarSpec(spec.title, spec.navigation, spec.actions, spec.testTag, spec.subtitle, spec.collapsedFraction, spec.avatar),
+            modifier.graphicsLayer { alpha = spec.contentAlpha },
+        )
+    }
+}
+
 /** Breaks reduce motion: the skeleton always shimmers. */
 private object RestlessSkeletonSkin : StapelSkin by FoundationSkin {
     @Composable
@@ -428,6 +457,15 @@ class FoundationSkinTest {
 
     @Test
     fun aSecondHeadingInALargeBarIsCaught() = runComposeUiTest { assertDutyBroken("TopBar.large") { assertSkinContract(TwoHeadingBarSkin) } }
+
+    @Test
+    fun aBarWithoutItsAvatarIsCaught() = runComposeUiTest { assertDutyBroken("TopBar.avatar") { assertSkinContract(AvatarlessBarSkin) } }
+
+    @Test
+    fun aBarThatDoesNotFadeIsCaught() = runComposeUiTest { assertDutyBroken("TopBar.contentAlpha") { assertSkinContract(UnfadingBarSkin) } }
+
+    @Test
+    fun aBarWhoseBackgroundFadesIsCaught() = runComposeUiTest { assertDutyBroken("TopBar.contentAlpha") { assertSkinContract(FadingBackgroundBarSkin) } }
 
     @Test
     fun aMenuThatStaysOpenIsCaught() = runComposeUiTest { assertDutyBroken("Menu.select") { assertSkinContract(StickyMenuSkin) } }

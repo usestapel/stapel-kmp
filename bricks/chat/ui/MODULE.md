@@ -44,7 +44,9 @@
   the darker of `text` / `surface` at 55 %) at the bottom end. A pending send shows the pictures this
   device holds (`ThreadViewState.localPictures`) with the sending clock. Tapping a picture opens
   `stapel-ui`'s `StapelMediaViewer` over every picture of the thread (committed in order, then pending
-  local ones) at that picture, over the thread screen; `onOpenImage` replaces it for committed pictures.
+  local ones) at that picture — a window overlay: under the app shell it covers the whole window (both
+  panes, the bars, the rail), hosted bare it covers the thread screen; `onOpenImage` replaces it for
+  committed pictures.
 - **Voice messages** (`ChatAudio`, `LocalChatAudio`; `ChatBrick` binds the graph's `AudioRecorder` /
   `AudioPlayers` from stapel-audio-platform's `audioModule()`, `maxVoiceDuration`, `onOpenSettings`).
   The voice button (`ChatTestTags.MIC`, 42.5 dp, outside the pill at the end) shows while the composer
@@ -84,9 +86,10 @@
   "Name unavailable" with the person glyph, never an id. Avatars (list rows, the thread header) take one
   ladder: the counterpart's picture (the image ladder variant for the avatar size, as `StapelAvatar`
   requests it), else initials of a known name or of the room's title, else the person glyph.
-- **Header:** hosted bare (no app chrome naming screens), the thread draws its own header — back (when
-  given), `StapelAvatar`, the title and the status line. Under the shell's top bar the title goes to
-  the bar and no avatar is drawn: `TopBarSpec` has no avatar and the chrome title is text only.
+- **Header:** the skin's top bar through `StapelPage(title, subtitle, avatar, navigation)`: back (when
+  given), the conversation's avatar (`ChatTestTags.HEADER_AVATAR`), the title and the status line
+  (transport word, typing, presence). Under the shell's top bar the page hands title, status line and
+  avatar to the shell's bar (`StapelScreenTitle`'s chrome title); no header is hand-built here.
 - **Clock** (`ChatClock`, `LocalChatClock`, `ProvideChatClock`): times and day chips use the app's
   `Clock` and `TimeZoneProvider` (no ambient time); without a moment, day chips name dates.
 - **Transport:** the header says "Connecting… / Catching up… / Reconnecting…" from the thread's stream;
@@ -98,17 +101,16 @@
   root) in the list pane and the thread in the detail pane from the tablet breakpoint, over the list on
   a phone; no manifest field, no second destination.
 - **Two panes** (`ChatConversations`): the list highlights `LocalPaneLayout.current.selected` (null on
-  a phone); a row tapped while a thread is open beside the list pops the detail pane first, so the new
-  thread replaces it (back returns to the list); the open row tapped again does nothing. The thread's
-  back arrow is `PaneLayout.showsBack` (none as the first detail screen), plus a thread alone on screen
-  (a link opened without the list), whose back opens the list. A width change keeps the thread, its
-  scroll position and draft (the entry is the same; the composer is presenter state). While the
-  picture viewer is open the screen calls `DisableSwipeBack`; platform back closes the viewer first.
+  a phone); a row tapped in two panes opens its thread with `Navigator.replace(…, twoPane = true)` —
+  one reduction, a fresh entry replacing whatever the detail pane holds (back returns to the list); the
+  open row tapped again does nothing; on a phone a row is a plain push. The thread's back arrow is
+  `PaneLayout.showsBack` (none as the first detail screen). A link `?c=<id>` opens `[list, thread]` in
+  the conversations tab (stapel-navigation's `syntheticStack` pairs a drilled route with its tab's
+  default route), so it sits beside the list on a tablet and back reaches the list on a phone. A width
+  change keeps the thread, its scroll position and draft (the entry is the same; the composer is
+  presenter state). While the picture viewer is open the screen calls `DisableSwipeBack` (for a bare
+  host; under the shell the overlay host turns the swipe off too); platform back closes the viewer first.
   Proven by `PanesTest` (real presenters over a scripted transport in a real `StapelNavHost`).
-  Limits, both in the navigation model: the split pairs the thread with the list only when chat is the
-  selected tab's root; a link `?c=<id>` opens the thread on the root layer above the current tab
-  (`syntheticStack` gives the route alone), so on a tablet it sits beside that tab's root, not beside
-  the chat list.
 - **First unread:** a thread opens so that `ThreadViewState.firstUnreadSeq` (the oldest message from
   someone else newer than the viewer's read marker as it stood at open) is visible 24 dp below the top
   when there is room, else at the bottom; once per screen (kept across width and configuration
@@ -118,8 +120,8 @@
   under it in the same pass (`SubcomposeLayout`; no height remembered from an earlier frame), the
   first-unread landing is asked for from the list's measure pass (`requestScrollToItem`, nothing when
   the list is already where the landing would put it), and following the newest row does not scroll a
-  list already on it. The gallery renders two frames and its effect dispatcher races the render, so
-  any picture that waits for an effect is a baseline that flips under load.
+  list already on it. (The gallery's recorder runs every effect before it reads a picture, so no
+  baseline depends on load either way.)
 - **Descriptor:** `stapel.chat.ui.di.ChatBrick(people, slots, realtime, pageSize, screens)`:
   `realtimeModule` (unless `realtime = null`) and `chatModule`, the destination, strings, error texts
   and presenter factory; no session of its own. `nav-manifest.json` is exported from it.
@@ -143,12 +145,10 @@
 - **Not done:** a Russian error catalog; a live level meter while recording (the reference dropped it
   as noise); a voice message's own bubble keeps the recorder's waveform only for this session (after a
   restart it waits for the server's strip); the committed bubble plays the server's link (`href`), so the
-  phone downloads its own recording once more after sending; the viewer covers the thread screen (the detail pane in two
-  panes), not the list pane or app chrome (covering both needs a `Presentation.Cover` destination the
-  pinned registry does not have, or a window-level overlay the substrate does not offer); the header
-  avatar under the shell's bar; an "unread" divider; landing on an unread message older than the held
+  phone downloads its own recording once more after sending; an "unread" divider; landing on an unread message older than the held
   page (the oldest held one is used); no platform picker or clipboard reader ships here (the app
-  provides them). Wide-window baselines: the story harness renders the phone frame only (no width per
-  story or state), so the two-pane layout is proven by `PanesTest`, not by screenshots.
+  provides them). Wide-window baselines: `panes.thread_beside_list` (the conversations destination in
+  the app shell, phone and a 1024 dp tablet state: rail, list, thread beside it, the shell's bar with
+  the avatar and status line).
 - **Do not:** add Material, Coil or glass; write literal user-facing text or colours; navigate from a
   screen; poll when the socket is down.

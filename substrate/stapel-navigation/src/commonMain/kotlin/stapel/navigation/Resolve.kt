@@ -159,14 +159,22 @@ public class ResolvedNav internal constructor(
 
     /**
      * The stack a user would have walked to reach [route]: the declared ancestors (built from the
-     * route's own path parameters) followed by [route]. An ancestor that needs parameters the route
-     * does not carry is left out.
+     * route's own path parameters), then — when [route] is not its destination's default route and
+     * the destination is a tab or lives under one ([tabHome]) — that default route, then [route]. An
+     * ancestor that needs parameters the route does not carry is left out.
+     *
+     * So a link to a drilled route of a tab (a thread of the conversations tab, `?c=<id>`) opens
+     * `[the tab's default route, the route]` inside that tab: back leads to the tab's root, and in two
+     * panes the route sits beside it. Every "go there" entry builds its stack here: links
+     * ([DeepLinkResolver]), [NavCommand.ReplaceAll], and the target kept for after sign-in.
      */
     public fun syntheticStack(route: Route): List<Route> {
         val target = destinationOf(route) ?: return listOf(route)
         val params = addressOf(route)?.path.orEmpty()
         val out = ArrayDeque<Route>()
         out.addFirst(route)
+        val home = if (target.presentation == Presentation.Screen && tabHome(target.id) != null) defaultRoute(target.id) else null
+        if (home != null && home != route) out.addFirst(home)
         var parentId = target.parent
         while (parentId != null) {
             val parent = byId[parentId] ?: break
@@ -178,6 +186,18 @@ public class ResolvedNav internal constructor(
             parentId = parent.parent
         }
         return out.toList()
+    }
+
+    /**
+     * The tab [id] belongs to, for any audience: [id] itself or its top-level ancestor, when that top
+     * is a menu-visible screen that opens without parameters (what [tabsFor] lists once the audience
+     * may open it). Null for a destination outside every tab (a public detail page, a dialog, sign-in).
+     */
+    public fun tabHome(id: DestinationId): DestinationId? {
+        var d = byId[id] ?: return null
+        while (true) d = byId[d.parent ?: break] ?: return null
+        val tab = d.menuVisible && d.presentation == Presentation.Screen && defaultRoute(d.id) != null
+        return if (tab) d.id else null
     }
 
     /** Menu entries for [auth]: menu-visible tops the audience may open, sorted (order, id). */

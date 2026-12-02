@@ -193,4 +193,39 @@ class ScrollGesturesTest {
         waitForIdle()
         assertTrue(onNodeWithTag(STAPEL_PAGE_TOP_BAR_TAG).getUnclippedBoundsInRoot().bottom <= 0.dp, "scrolled away with the content")
     }
+
+    @Test
+    fun aHidingPageBarFadesItsContentThroughTheSpec() = runComposeUiTest {
+        var seen = 1f
+        val recording = object : stapel.ui.skin.StapelSkin by FoundationSkin {
+            @androidx.compose.runtime.Composable
+            override fun TopBar(spec: stapel.ui.skin.TopBarSpec, modifier: Modifier) {
+                seen = spec.contentAlpha
+                FoundationSkin.TopBar(spec, modifier)
+            }
+        }
+        setContent {
+            StapelTheme(skin = recording, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
+                Box(Modifier.size(390.dp, 800.dp)) {
+                    StapelPage(title = "Feed", topBarBehavior = TopBarBehavior.HideOnScroll, insets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) {
+                        repeat(60) { StapelText("Row $it", Modifier.testTag("row$it")) }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        assertEquals(1f, seen, "a shown bar draws its content opaque")
+        val height = onNodeWithTag(STAPEL_PAGE_TOP_BAR_TAG).fetchSemanticsNode().size.height.toFloat()
+        val push = height * 0.35f
+        onNodeWithTag(STAPEL_PAGE_CONTENT_TAG).performTouchInput {
+            down(Offset(centerX, 500f))
+            moveBy(Offset(0f, -viewConfiguration.touchSlop))
+            moveBy(Offset(0f, -push))
+        }
+        waitForIdle()
+        assertEquals(0.5f, seen, 0.02f, "35 % of the travel: half faded (gone by 70 %)")
+        onNodeWithTag(STAPEL_PAGE_CONTENT_TAG).performTouchInput { moveBy(Offset(0f, -push)) }
+        waitForIdle()
+        assertEquals(0f, seen, 0.02f, "70 % of the travel: the content is gone while the bar still slides")
+    }
 }

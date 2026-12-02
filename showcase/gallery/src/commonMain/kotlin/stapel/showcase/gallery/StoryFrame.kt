@@ -31,7 +31,8 @@ import stapel.ui.stapelLayout
 
 /**
  * One story under the gallery's [controls] in one [mode]: skin, preset, strings in the chosen locale
- * (core floor + the catalogue's bundles), the frame width's layout, text scale, direction, reduced
+ * (core floor + the catalogue's bundles), the frame width's layout (the state's own width when it
+ * declares one, else the size control's), text scale, direction, reduced
  * motion, then the catalogue's environment, then the story's canvas on the theme's surface (screens
  * and flows in a viewport of the size class's height, components at their own height). The
  * gallery, the snapshot runner and the docs export all draw a story through this function.
@@ -54,7 +55,8 @@ fun StoryFrame(
     val strings = remember(locale, environment) {
         StapelStrings { initialLocale = locale; register(CoreUiBundle); environment.bundles.forEach { register(it) } }
     }
-    val width = controls.size.width
+    // A state may pin its own frame width (a two-pane tablet layout); the size control gives the rest.
+    val width = state.width ?: controls.size.width
     val layout = stapelLayout(
         tokens, width,
         input = if (controls.size == SizeChoice.Phone) StapelInput.Touch else StapelInput.Pointer,

@@ -67,6 +67,8 @@ import stapel.ui.StapelBanner
 import stapel.ui.StapelSurface
 import stapel.ui.LocalStapelChromeTitle
 import stapel.ui.StapelChromeTitle
+import stapel.ui.StapelOverlayHost
+import stapel.ui.StapelOverlayHostState
 import stapel.ui.StapelScreenTitle
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
@@ -92,6 +94,9 @@ public object ShellTags {
 
     /** The top bar's title text. */
     public const val Title: String = "stapel.shell.topbar.title"
+
+    /** The top bar's line under the title (what the hosted screen published with its title). */
+    public const val Subtitle: String = "stapel.shell.topbar.subtitle"
 
     /** The phone "More" sheet. */
     public const val MoreSheet: String = "stapel.shell.more"
@@ -178,7 +183,11 @@ public fun StapelShell(
             else -> WindowInsets(0, 0, 0, 0)
         }
 
-        BoxWithConstraints(modifier.fillMaxSize().background(StapelTheme.colors.surface)) {
+        // Window-level overlays (a full-screen media viewer) sit above both panes and every bar, with the
+        // window's insets unconsumed; the phone swipe back is off while one is up.
+        val overlays = remember { StapelOverlayHostState() }
+        StapelOverlayHost(modifier.fillMaxSize(), overlays) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(StapelTheme.colors.surface)) {
             // The shell fills the window: its width picks the list pane's width (PaneMetrics).
             val windowWidth = maxWidth
             Row(Modifier.fillMaxSize()) {
@@ -215,6 +224,7 @@ public fun StapelShell(
                             width = width,
                             detailPlaceholder = { DetailPlaceholder() },
                             windowWidth = windowWidth,
+                            swipeBack = !overlays.active,
                             modifier = contentArea,
                         )
                     }
@@ -254,6 +264,7 @@ public fun StapelShell(
                 val overflow = splitTabs(state.tabs, config.policy.maxTabs.coerceAtLeast(2)).second
                 MoreSheet(navigator, config, overflow, embedFilter) { moreOpen = false }
             }
+        }
         }
     }
 }
@@ -328,7 +339,16 @@ private fun TopBar(
             if (hasCenter) {
                 EmbedSlot(Slots.TopbarCenter, navigator, config.contributions, filter = filter)
             } else {
-                StapelText(title.current ?: label(destination.labelKey), Modifier.testTag(ShellTags.Title), style = StapelTheme.type.title)
+                val published = title.spec
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    published?.avatar?.let { StapelTheme.skin.Avatar(it, Modifier.padding(end = 12.dp)) }
+                    Column {
+                        StapelText(published?.text ?: label(destination.labelKey), Modifier.testTag(ShellTags.Title), style = StapelTheme.type.title)
+                        published?.subtitle?.let {
+                            StapelText(it, Modifier.testTag(ShellTags.Subtitle), style = StapelTheme.type.caption, color = StapelTheme.colors.textMuted)
+                        }
+                    }
+                }
             }
         }
         EmbedSlot(Slots.TopbarEnd, navigator, config.contributions, filter = filter)

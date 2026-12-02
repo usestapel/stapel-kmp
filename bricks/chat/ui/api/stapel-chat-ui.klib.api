@@ -324,8 +324,6 @@ final object stapel.chat.ui/ChatTestTags { // stapel.chat.ui/ChatTestTags|null[0
         final fun <get-DEGRADED>(): kotlin/String // stapel.chat.ui/ChatTestTags.DEGRADED.<get-DEGRADED>|<get-DEGRADED>(){}[0]
     final const val EDIT_STRIP // stapel.chat.ui/ChatTestTags.EDIT_STRIP|{}EDIT_STRIP[0]
         final fun <get-EDIT_STRIP>(): kotlin/String // stapel.chat.ui/ChatTestTags.EDIT_STRIP.<get-EDIT_STRIP>|<get-EDIT_STRIP>(){}[0]
-    final const val HEADER // stapel.chat.ui/ChatTestTags.HEADER|{}HEADER[0]
-        final fun <get-HEADER>(): kotlin/String // stapel.chat.ui/ChatTestTags.HEADER.<get-HEADER>|<get-HEADER>(){}[0]
     final const val HEADER_AVATAR // stapel.chat.ui/ChatTestTags.HEADER_AVATAR|{}HEADER_AVATAR[0]
         final fun <get-HEADER_AVATAR>(): kotlin/String // stapel.chat.ui/ChatTestTags.HEADER_AVATAR.<get-HEADER_AVATAR>|<get-HEADER_AVATAR>(){}[0]
     final const val LATEST // stapel.chat.ui/ChatTestTags.LATEST|{}LATEST[0]

@@ -53,10 +53,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.launch
 import stapel.i18n.CoreUiStrings
 import stapel.image.Fit
@@ -157,13 +153,16 @@ internal class PageZoom {
  * it springs back. Reduced motion snaps instead of animating.
  *
  * Chrome: a round back button through the skin's IconButton at the top start (inside [insets]) and the
- * position ("2 / 5") at the top end when there is more than one picture. The platform back closes it.
+ * position ("2 / 5") at the top end when there is more than one picture. The platform back closes it
+ * (before any other handler while it is up).
  * Accessibility: the position is announced as it changes, the viewer has a close action, each picture
  * carries its name from [names] when given.
  *
  * The backdrop is the darker of `text` / `surface` (dark in both modes); the chrome sits on
  * `surface-raised` at 80 %. The default position is "2 / 3", kept left to right in a right-to-left locale.
- * Draw it over what it covers (a `Box` at the screen's root, or a full-window host).
+ * It is a [StapelOverlay]: under a window's [StapelOverlayHost] (the app shell) it covers the whole
+ * window — both panes and the app's bars — wherever it is called from; without a host it fills its
+ * parent in place (draw it over what it covers, a `Box` at the screen's root).
  *
  * @param names accessible names by index; null or missing = decorative.
  * @param closeLabel the back button's name and the close action's label.
@@ -203,12 +202,9 @@ public fun StapelMediaViewer(
             pageChange?.invoke(page)
         }
     }
-    if (LocalNavigationEventDispatcherOwner.current != null) {
-        val back = rememberNavigationEventState(NavigationEventInfo.None)
-        NavigationBackHandler(state = back, isBackEnabled = true, onBackCompleted = { dismiss() })
-    }
     val current = pager.currentPage
     val positionText = position(current, count)
+    StapelOverlay(onBack = { dismiss() }) {
     Box(
         modifier
             .fillMaxSize()
@@ -255,6 +251,7 @@ public fun StapelMediaViewer(
                 StapelText(positionText, style = StapelTheme.type.label, color = colors.text)
             }
         }
+    }
     }
 }
 

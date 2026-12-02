@@ -222,7 +222,6 @@ public final class stapel/chat/ui/ChatTestTags {
 	public static final field COMPOSER_ROW Ljava/lang/String;
 	public static final field DEGRADED Ljava/lang/String;
 	public static final field EDIT_STRIP Ljava/lang/String;
-	public static final field HEADER Ljava/lang/String;
 	public static final field HEADER_AVATAR Ljava/lang/String;
 	public static final field INSTANCE Lstapel/chat/ui/ChatTestTags;
 	public static final field LATEST Ljava/lang/String;

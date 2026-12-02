@@ -8,6 +8,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.datetime)
+            implementation(projects.stapelShell)
         }
         getByName("skikoTest").dependencies {
             implementation(projects.stapelUiMaterial3)

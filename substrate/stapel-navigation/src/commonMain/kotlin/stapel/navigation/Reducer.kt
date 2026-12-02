@@ -10,6 +10,25 @@ public sealed interface NavCommand {
      */
     public data class Push(public val route: Route, public val singleTop: Boolean = false) : NavCommand
 
+    /**
+     * Replaces with [route] in one step, as a NEW entry (a new uid: fresh saved state, a fresh
+     * presenter owner), unlike [Push] with `singleTop`, which keeps the entry and only changes its route.
+     *
+     * - On a phone ([twoPane] false) the top entry is replaced. A tab's root is never replaced (a tab
+     *   keeps its root): above it, [route] is pushed instead; so is it on an empty state.
+     * - In two panes ([twoPane] true, and the shown stack has a list part with nothing over it) the
+     *   detail pane's whole stack is replaced by [route] alone — the list opens something new beside
+     *   itself, and back from it returns to the list, not to what was open before. With the detail pane
+     *   empty, [route] is pushed into it. Otherwise (no list, or a cover / dialog / sheet on top) it
+     *   acts as on a phone.
+     *
+     * A tab's default route switches to that tab, as [Push] does. Guarded like [Push].
+     *
+     * @property route the new entry's route.
+     * @property twoPane the caller's layout: `PaneLayout.twoPane` of the host.
+     */
+    public data class Replace(public val route: Route, public val twoPane: Boolean = false) : NavCommand
+
     /** Pops one entry (overlays first, then screens above the tab host, then the tab stack). */
     public data object Back : NavCommand
 
@@ -116,6 +135,7 @@ private enum class Layer { Tab, Root, Overlay }
 private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: RouteGuard) {
     fun reduce(state: NavState, command: NavCommand): NavReduction = when (command) {
         is NavCommand.Push -> guarded(state, listOf(command.route), nav.syntheticStack(command.route)) { push(state, command) }
+        is NavCommand.Replace -> guarded(state, listOf(command.route), nav.syntheticStack(command.route)) { replace(state, command) }
         NavCommand.Back -> NavReduction(back(state))
         is NavCommand.BackTo -> NavReduction(backTo(state, command))
         is NavCommand.ReplaceAll -> guarded(state, listOf(command.route), nav.syntheticStack(command.route)) { replaceAll(state, command.route) }
@@ -172,6 +192,30 @@ private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: Ro
             }
         }
         return state.pushTo(layer, command.route)
+    }
+
+    private fun replace(state: NavState, command: NavCommand.Replace): NavState {
+        val dest = nav.destinationOf(command.route)!!
+        if (dest.id in state.tabs && state.tabHostActive && dest.presentation != Presentation.Cover &&
+            command.route == nav.defaultRoute(dest.id)
+        ) {
+            return switchTab(state, dest.id, reselectPops = true)
+        }
+        val split = state.panes(nav, twoPane = command.twoPane)
+        val dropped: Set<String> = when {
+            split.twoPane && split.above.isEmpty() -> split.detail.mapTo(HashSet()) { it.uid }
+            else -> {
+                val top = state.top ?: return state.pushTo(layerFor(state, dest.presentation), command.route)
+                val tabRootAlone = state.root.isEmpty() && state.overlays.isEmpty() && state.selectedStack.size == 1
+                if (tabRootAlone) emptySet() else setOf(top.uid)
+            }
+        }
+        val kept = state.copy(
+            tabStacks = state.tabStacks.mapValues { (tab, stack) -> if (tab == state.selectedTab) stack.filterNot { it.uid in dropped } else stack },
+            root = state.root.filterNot { it.uid in dropped },
+            overlays = state.overlays.filterNot { it.uid in dropped },
+        )
+        return kept.pushTo(layerFor(kept, dest.presentation), command.route)
     }
 
     private fun layerFor(state: NavState, presentation: Presentation): Layer = when {

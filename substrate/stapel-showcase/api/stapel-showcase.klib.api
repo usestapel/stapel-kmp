@@ -157,7 +157,7 @@ final class stapel.showcase/StoryHit { // stapel.showcase/StoryHit|null[0]
 }
 
 final class stapel.showcase/StoryState { // stapel.showcase/StoryState|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Any?> = ..., kotlin/Boolean = ..., kotlin/String? = ...) // stapel.showcase/StoryState.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.Any?>;kotlin.Boolean;kotlin.String?){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Any?> = ..., kotlin/Boolean = ..., kotlin/String? = ..., androidx.compose.ui.unit/Dp? = ...) // stapel.showcase/StoryState.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.Any?>;kotlin.Boolean;kotlin.String?;androidx.compose.ui.unit.Dp?){}[0]
 
     final val id // stapel.showcase/StoryState.id|{}id[0]
         final fun <get-id>(): kotlin/String // stapel.showcase/StoryState.id.<get-id>|<get-id>(){}[0]
@@ -169,6 +169,8 @@ final class stapel.showcase/StoryState { // stapel.showcase/StoryState|null[0]
         final fun <get-title>(): kotlin/String // stapel.showcase/StoryState.title.<get-title>|<get-title>(){}[0]
     final val values // stapel.showcase/StoryState.values|{}values[0]
         final fun <get-values>(): kotlin.collections/Map<kotlin/String, kotlin/Any?> // stapel.showcase/StoryState.values.<get-values>|<get-values>(){}[0]
+    final val width // stapel.showcase/StoryState.width|{}width[0]
+        final fun <get-width>(): androidx.compose.ui.unit/Dp? // stapel.showcase/StoryState.width.<get-width>|<get-width>(){}[0]
 
     final object Companion { // stapel.showcase/StoryState.Companion|null[0]
         final val Default // stapel.showcase/StoryState.Companion.Default|{}Default[0]

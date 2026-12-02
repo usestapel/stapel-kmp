@@ -17,7 +17,8 @@
   JetBrains `navigation3-ui` 1.2.0 `NavDisplay` is generic over `T : Any`, no `NavKey` needed);
   dialogs use the library's `DialogSceneStrategy`, sheets our own `OverlayScene`, list-detail our
   own `Scene` (stable `Scene`/`SceneStrategy` API of `navigation3-ui` 1.2.0, no opt-in; the
-  Material `adaptive-navigation3` list-detail strategy is not used — this module is Ma- **Two panes:** `StapelNavHost(width = …, windowWidth = …)`; from `WidthClass.Tablet` up the shown
+  Material `adaptive-navigation3` list-detail strategy is not used — this module is Material-free).
+- **Two panes:** `StapelNavHost(width = …, windowWidth = …)`; from `WidthClass.Tablet` up the shown
   stack is drawn by the pure split (`NavState.panes`, stapel-navigation): the list part's top in a
   fixed-width list pane on the start side (`PaneMetrics`: 350 dp, 450 dp above a 1100 dp window),
   the detail part's top beside it, or `detailPlaceholder`; a cover/dialog/sheet over both. One
@@ -45,8 +46,14 @@
   on a device, and how it shares a touch with the in-app swipe (both end in one back; a double back
   is not expected because UIKit cancels the touches it recognizes, unverified). That needs an
   XCUITest in an app.
-le the stack stays put left the display
-  blank after a later back, intermittently).
+- **Window-level overlays** (a full-screen media viewer over both panes and the chrome) are not this
+  module's: `StapelOverlayHost` / `StapelOverlay` live in stapel-ui (same rank, the viewer's module) and
+  the shell installs the host at its root, passing `swipeBack = false` here while one is up. A bare
+  `StapelNavHost` has no host: such content is drawn in place, inside the screen.
+- **Replace:** `Navigator.replace(route, twoPane = LocalPaneLayout.current.twoPane)` opens a new entry in
+  one reduction (stapel-navigation's `NavCommand.Replace`): the detail pane's stack in two panes, the top
+  on a phone. A list replacing what is open beside it calls it only in two panes (on a phone the list is
+  the top).
 - **Flows:** `Navigator.finishFlow(WithResult)` drops every entry of the flow; the shared owner is
   cleared once, when the last entry of the flow leaves every stack (UI test counts the clears).
 - **Do not:** add Material here (the shell skins); depend on another brick from a contribution;

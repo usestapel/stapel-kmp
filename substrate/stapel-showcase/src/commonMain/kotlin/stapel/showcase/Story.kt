@@ -63,6 +63,10 @@ public sealed class StoryTarget(public val key: String) {
  *   snapshot runner records it so: an RTL baseline is a state of its own).
  * @property locale the strings locale of this state (`ar`), whatever the viewer's locale control says;
  *   null: the control's. A locale no bundle ships falls back to the default locale's copy.
+ * @property width the frame width of this state (a tablet's 1024 dp for a two-pane layout), whatever
+ *   the viewer's size control says; null: the control's (the snapshot runner's 390 dp phone frame).
+ *   The gallery, the snapshot runner and the docs export lay the state out at this width, with the
+ *   size class it falls in (tablet chrome, two panes).
  */
 public class StoryState(
     public val id: String,
@@ -70,9 +74,11 @@ public class StoryState(
     public val values: Map<String, Any?> = emptyMap(),
     public val rtl: Boolean = false,
     public val locale: String? = null,
+    public val width: Dp? = null,
 ) {
     init {
         require(ID.matches(id)) { "state id '$id' must match ${ID.pattern}" }
+        require(width == null || width.value in 200f..2000f) { "state '$id': frame width $width is outside 200..2000 dp" }
     }
 
     /** Defaults. */

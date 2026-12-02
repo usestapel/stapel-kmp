@@ -24,7 +24,9 @@
   modifier through `SkinChrome.Host`, and the height the bar covers is published as
   `LocalStapelBottomChromeInset`. Docked skins are laid out exactly as before.
 - **Title:** the top bar names the screen on top: the text the screen published with
-  `StapelScreenTitle` (stapel-ui; the shell provides `LocalStapelChromeTitle` to the content while the
+  `StapelScreenTitle` (stapel-ui; with its subtitle under it, `ShellTags.Subtitle`, and its avatar
+  before it through the skin's `Avatar` — a `StapelPage(title, subtitle, avatar)` hosted here hands all
+  three over; the shell provides `LocalStapelChromeTitle` to the content while the
   bar shows a title), else the destination's label (`ShellTags.Title`). With a `topbar.center` embed the
   bar shows no title and screens draw their own heading. One chrome title serves the whole host: in
   two-pane list-detail the bar shows the most recently composed pane's title (the detail).
@@ -37,8 +39,16 @@
   none on the first detail screen, one when the detail pane has its own screen to return to, every
   drilled screen on a phone. The list side keeps the per-width chrome of `shell-templates.json`
   (rail at tablet, drawer at desktop), not the phone's bottom bar.
-- **Not here yet:** screenshot baselines of the three chromes (needs the UI brigade's screenshot
-  harness); the skin's bar / rail colour does not extend under the system bars (the padded area
+- **Window overlays:** the shell is the window's `StapelOverlayHost` (stapel-ui): a `StapelOverlay`
+  composed by any screen (the media viewer) is drawn above both panes, the bars and the rail, gets the
+  window's insets unconsumed, takes platform back before anything else, and turns the phone swipe back
+  off while it is up (`ShellOverlayUiTest`, tablet and phone widths).
+- **Baselines:** `showcase/stories/shell` (`shell.tab_root`: phone, and a 1024 dp tablet state with the
+  rail, the tab root in the list pane and the detail placeholder); the chat demo's
+  `panes.thread_beside_list` shows the bar naming a thread with its avatar and status line.
+- **Not here yet:** baselines of the drawer (desktop width) and of every template; the shell's own
+  top bar is a row of its own (embeds in start / center / end), not the skin's `TopBar` slot, so a
+  skin's bar styling reaches only the avatar and the text styles; the skin's bar / rail colour does not extend under the system bars (the padded area
   shows the shell surface); a top bar per pane (one bar serves both panes and names the detail); proof
   that the iOS edge-swipe recognizer fires on a device — stapel-navigation-compose's MODULE.md
   lists what is proven (the in-app swipe and injected back through the same dispatcher, on the iOS

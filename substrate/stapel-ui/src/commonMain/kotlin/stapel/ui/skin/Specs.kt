@@ -428,7 +428,10 @@ public class ListItemSpec(
  * A screen's top bar. Duties: the title is the one heading of the bar and is never truncated at large
  * text (it wraps); [subtitle] is visible text under it; with [collapsedFraction] the bar is the large
  * variant — at 0 a large title block under the bar, shrinking with the fraction, at 1 only the bar —
- * and the title stays the one heading throughout.
+ * and the title stays the one heading throughout. With [avatar] the skin's avatar (at the spec's size,
+ * its content ladder intact) sits between the navigation button and the title, on the start side of
+ * the title (mirrored in right to left). [contentAlpha] fades the bar's content — navigation, avatar,
+ * title, subtitle, actions, the large title block — while the bar's own background stays opaque.
  */
 @Immutable
 public class TopBarSpec(
@@ -444,6 +447,13 @@ public class TopBarSpec(
     public val subtitle: String? = null,
     /** Null: a regular bar. 0..1: the large variant, collapsed by this fraction (`StapelPage` drives it from the scroll). */
     public val collapsedFraction: Float? = null,
+    /** An avatar before the title (a conversation's counterpart, a profile); null: none. */
+    public val avatar: AvatarSpec? = null,
+    /**
+     * Opacity of the bar's content, 0..1; the background is never faded. `StapelPage` drives it from a
+     * bar hiding on scroll (`CollapsingBarState.contentAlpha`).
+     */
+    public val contentAlpha: Float = 1f,
 )
 
 /** One transient message. */

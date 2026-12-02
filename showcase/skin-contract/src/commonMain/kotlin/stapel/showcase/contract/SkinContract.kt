@@ -107,6 +107,8 @@ import stapel.ui.skin.ToggleSpec
 import stapel.ui.skin.TopBarSpec
 import stapel.ui.stapelLayout
 import kotlin.test.assertEquals
+import kotlin.math.abs
+import androidx.compose.foundation.background
 
 /** Counters the contract's callbacks increment. */
 private class Hits {
@@ -133,8 +135,8 @@ public object PlainContractTheme : SkinContractTheme {
     }
 }
 
-/** The contract's phases: every slot in one column, then the menu, the dialogs, and gestures, each on a screen of its own. */
-private enum class Phase { Slots, Menu, Dialogs, Gestures }
+/** The contract's phases: every slot in one column, then the menu, the dialogs, gestures and bar variants, each on a screen of its own. */
+private enum class Phase { Slots, Menu, Dialogs, Gestures, Bars }
 
 /** Draws [ContractImages.OK] as a solid painter and nothing else (a failing or loading image). */
 private object ContractImages : StapelImages {
@@ -175,6 +177,30 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
                     Modifier.align(androidx.compose.ui.Alignment.TopEnd),
                 ) {
                     s.IconButton(IconButtonSpec(StapelIconIds.More, "More actions", { open = true }, testTag = "c.menu.anchor"), Modifier)
+                }
+            }
+            return@CompositionLocalProvider
+        }
+        if (phase == Phase.Bars) {
+            val back = IconButtonSpec(StapelIconIds.ArrowBack, "Bar back", {})
+            val more = listOf(IconButtonSpec(StapelIconIds.More, "Bar more", {}))
+            Column(Modifier.fillMaxWidth()) {
+                s.TopBar(
+                    TopBarSpec(
+                        "Ada Lovelace", navigation = back, actions = more, subtitle = "online",
+                        avatar = AvatarSpec("AL", "Ada Lovelace", AvatarSize.Medium, testTag = "c.bar.avatar"), testTag = "c.bar.avatar.bar",
+                    ),
+                    Modifier,
+                )
+                // Over a contrasting backdrop: a faded background would let it through.
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().background(BACKDROP)) {
+                    s.TopBar(
+                        TopBarSpec("Faded title", navigation = back, actions = more, subtitle = "faded line", contentAlpha = 0f, testTag = "c.bar.faded"),
+                        Modifier,
+                    )
+                }
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().background(BACKDROP)) {
+                    s.TopBar(TopBarSpec("Shown title", navigation = back, actions = more, subtitle = "shown line", testTag = "c.bar.shown"), Modifier)
                 }
             }
             return@CompositionLocalProvider
@@ -542,6 +568,11 @@ public fun ComposeUiTest.assertSkinContract(
         settle()
         assertEquals(1, hits["ptr.swipe"], "PullToRefresh: a pull past the threshold refreshes once")
     }
+
+    // Bar variants phase
+    phase = Phase.Bars
+    settle()
+    assertBarVariants()
 
     // Dialog phase
     phase = Phase.Dialogs
@@ -1298,5 +1329,46 @@ public fun ComposeUiTest.assertSlotsMirrorInRtl(
             if (ltr[x, y] != rtl[ltr.width - 1 - x, y]) mirrored++
         }
         check(differ > 0 && mirrored * 10 < differ) { "Icon: a directional glyph is drawn mirrored in RTL (differ $differ, unmirrored $mirrored)" }
+    }
+}
+
+/** A colour no skin uses for a bar: what shows through a bar whose background was faded. */
+private val BACKDROP = Color(0xFFFF00FFu.toInt())
+
+/** The top bar's avatar and content-fade duties ([TopBarSpec.avatar], [TopBarSpec.contentAlpha]). */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.assertBarVariants() {
+    duty("TopBar.avatar") {
+        val bar = onNodeWithTag("c.bar.avatar.bar", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val avatar = onNodeWithTag("c.bar.avatar", useUnmergedTree = true).assertExists().getUnclippedBoundsInRoot()
+        check(avatar.left >= bar.left && avatar.right <= bar.right && avatar.top >= bar.top && avatar.bottom <= bar.bottom) {
+            "TopBar: the avatar is drawn inside the bar ($avatar in $bar)"
+        }
+        check(abs((avatar.right - avatar.left).value - AvatarSize.Medium.dp) < 0.5f) { "TopBar: the avatar keeps the spec's size (${avatar.right - avatar.left})" }
+        val back = centerX(hasContentDescription("Bar back") and hasAnyAncestorTag("c.bar.avatar.bar"))
+        val title = centerX(hasText("Ada Lovelace") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        val middle = (avatar.left.value + avatar.right.value) / 2f
+        check(middle > back && middle < title) { "TopBar: the avatar sits between the navigation ($back) and the title ($title), at $middle" }
+        onNodeWithText("online", useUnmergedTree = true).assertExists()
+    }
+    duty("TopBar.contentAlpha") {
+        val faded = onNodeWithTag("c.bar.faded", useUnmergedTree = true).captureToImage().toPixelMap()
+        val shown = onNodeWithTag("c.bar.shown", useUnmergedTree = true).captureToImage().toPixelMap()
+        val backdrop = BACKDROP
+        var fadedVaries = false
+        var shownVaries = false
+        var throughFaded = 0
+        val y0 = faded.height / 2
+        for (y in maxOf(0, y0 - 8)..minOf(faded.height - 1, y0 + 8)) {
+            for (x in 0 until faded.width) {
+                val f = faded[x, y]
+                if (f != faded[0, y]) fadedVaries = true
+                if (abs(f.red - backdrop.red) < 0.05f && abs(f.green - backdrop.green) < 0.05f && abs(f.blue - backdrop.blue) < 0.05f) throughFaded++
+            }
+            for (x in 0 until shown.width) if (shown[x, y] != shown[0, y]) shownVaries = true
+        }
+        check(shownVaries) { "TopBar: the unfaded bar draws its content (the fixture is wrong)" }
+        check(!fadedVaries) { "TopBar: at contentAlpha 0 the bar's content is still drawn" }
+        check(throughFaded == 0) { "TopBar: the background faded with the content ($throughFaded backdrop pixels show through)" }
     }
 }

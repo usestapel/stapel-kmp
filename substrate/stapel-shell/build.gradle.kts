@@ -17,5 +17,8 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.kotlinx.coroutines.swing)
         }
+        getByName("skikoTest").dependencies {
+            implementation(libs.androidx.navigationevent.compose)
+        }
     }
 }

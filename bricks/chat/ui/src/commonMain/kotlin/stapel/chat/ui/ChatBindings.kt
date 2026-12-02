@@ -28,7 +28,6 @@ import stapel.mvi.compose.collectState
 import stapel.mvi.compose.rememberPresenter
 import stapel.navigation.Navigator
 import stapel.navigation.PaneLayout
-import stapel.navigation.StackEntry
 import stapel.navigation.compose.DisableSwipeBack
 import stapel.navigation.compose.LocalPaneLayout
 import stapel.navigation.compose.ScreenScope
@@ -139,7 +138,7 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
                         }
                     }
                 }
-                val onBack = if (threadShowsBack(panes, entry)) ({ if (!navigator.back()) navigator.navigate(ChatRoute()) }) else null
+                val onBack = if (panes.showsBack) ({ navigator.back(); Unit }) else null
                 CompositionLocalProvider(LocalChatViewerShown provides { viewerOpen = it }) {
                     screens.Thread(state, presenter::dispatch, onBack, snackbars)
                 }
@@ -152,22 +151,16 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
 internal fun openBeside(panes: PaneLayout): String? = (panes.selected?.route as? ChatRoute)?.conversationId
 
 /**
- * Opens [conversationId]'s thread from the list. In two panes with a thread already open beside the
- * list, the detail pane's stack is popped first, so the new thread replaces it (back from it returns to
- * the list, not to the previous conversation); the conversation already open alone is left as it is.
- * On a phone the list is not visible under a thread, so this is a plain push.
+ * Opens [conversationId]'s thread from the list. In two panes the thread replaces whatever the detail
+ * pane holds, as one fresh entry in one step (`Navigator.replace`; back from it returns to the list, not
+ * to the previous conversation); the conversation already open alone is left as it is. On a phone the
+ * list is not visible under a thread, so this is a plain push.
  */
 internal fun openThread(navigator: Navigator, panes: PaneLayout, conversationId: String) {
-    if (panes.twoPane && panes.detail.isNotEmpty()) {
+    if (panes.twoPane) {
         if (openBeside(panes) == conversationId && panes.detail.size == 1) return
-        repeat(panes.detail.size) { navigator.back() }
+        navigator.replace(ChatRoute(conversationId), twoPane = true)
+    } else {
+        navigator.navigate(ChatRoute(conversationId))
     }
-    navigator.navigate(ChatRoute(conversationId))
 }
-
-/**
- * Whether the thread drawn for [entry] shows a back arrow: the pane rule ([PaneLayout.showsBack]), or
- * the thread alone on screen (a link opened without the list), whose back opens the list.
- */
-internal fun threadShowsBack(panes: PaneLayout, entry: StackEntry): Boolean =
-    panes.showsBack || (panes.list + panes.detail + panes.above).singleOrNull()?.uid == entry.uid

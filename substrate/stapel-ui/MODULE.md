@@ -39,9 +39,18 @@
   reduce motion; so does the double-tap zoom). Chrome: a round back button through the skin's
   `IconButton` at the top start on `surface-raised` at 80 % (inside the safe-drawing insets) and the
   position chip ("2 / 3", isolated left to right) at the top end; the backdrop is the darker of `text` /
-  `surface`. Platform back closes it (`NavigationBackHandler`, only where a dispatcher owner exists);
+  `surface`. Platform back closes it first (through `StapelOverlay`, only where a dispatcher owner exists);
   the position is the viewer's state description and a polite live region; a close custom action; each
-  picture carries its name from `names`. It fills its parent: draw it over what it covers.
+  picture carries its name from `names`. It is a `StapelOverlay`: under a window host (the shell) it
+  covers the whole window — both panes and the app's bars; without one it fills its parent in place.
+- **Window-level overlays** (`Overlay.kt`): `StapelOverlay(onBack) { … }` puts full-window content above
+  everything a `StapelOverlayHost` draws while the caller is composed (with the caller's composition
+  locals), and removes it when the caller leaves; platform back reaches the topmost overlay's `onBack`
+  first (the host registers at the navigation event dispatcher's overlay priority); without a host it
+  draws in place (a bare screen, a test, a story — never nothing). The app shell installs the host at
+  the window's root and turns its swipe back off while one is up. `StapelMediaViewer` is one.
+- **Top bar avatar:** `TopBarSpec.avatar` (an `AvatarSpec`; `StapelPage(avatar = …)`) sits between the
+  navigation and the title, at the spec's size, mirrored in right to left (contract duty `TopBar.avatar`).
 - **Picture picker seam** (`StapelImagePicker`, `LocalStapelImagePicker`, `PickedImage`): placed here next
   to `LocalStapelImages` because platform pickers need the composition (an Android activity-result
   launcher is registered while composed). `rememberLauncher(max, onPicked)` answers `PickedImage`s:
@@ -63,7 +72,9 @@
 - **Screen titles, once:** a screen names itself with `StapelScreenTitle(text)`, never a heading of its
   own. When a chrome with a title hosts it (`LocalStapelChromeTitle`: the app shell's top bar, a
   `StapelPage` drawing its bar from `title`) the chrome shows the text and the screen draws nothing;
-  hosted bare, the screen draws it as its heading. A `StapelPage(title = …)` hosted under the shell's
+  hosted bare, the screen draws it as its heading. A screen may publish a subtitle and an avatar with
+  the title (`StapelScreenTitle(text, subtitle = …, avatar = …)`, `ChromeTitleSpec`); the chrome's bar
+  draws them, a bare heading draws the text only. A `StapelPage(title = …)` hosted under the shell's
   titled bar hands its title to that bar and draws no bar of its own (its actions stay as a row,
   `STAPEL_PAGE_ACTIONS_TAG`; back is the shell's). Dialogs and sheets title themselves through `title`.
 - **Gutter:** `StapelPage` applies `StapelTheme.layout.pageGutter` (4 / 8 / 24 dp) once. A screen
@@ -106,8 +117,10 @@
   or near the top, and an idle scroll snaps to the nearer edge by scrolling the content. The page's own
   scroll and `LoadList` join it; any other self-scrolling content uses `Modifier.stapelCollapsingBar` and
   pads its top by `stapelPageBarInset()`. The pull-to-refresh strip sits under the bar. Not combined
-  with `largeTitle` or a page under an outer chrome title (the bar stays as it is there). The bar's
-  children do not fade yet (`CollapsingBarState.contentAlpha` is there; `TopBarSpec` has no field for it).
+  with `largeTitle` or a page under an outer chrome title (the bar stays as it is there). A bar drawn
+  from `title` fades its content on the way (`TopBarSpec.contentAlpha` = `CollapsingBarState.contentAlpha`,
+  gone by 70 % of the travel); skins apply it to the bar's children only (`topBarContentAlpha`, no layer
+  at 1), the background keeps sliding opaque (contract duty `TopBar.contentAlpha`).
 - **Chrome seam** (`skin/Chrome.kt`): a host of chrome asks the skin for its `SkinChrome`
   (`StapelTheme.skin.extension(SkinChromeKey)`; `DockedChrome` by default). `floatingNavigation` makes the
   host lay the bar over the content and publish the room it covers as `LocalStapelBottomChromeInset`;

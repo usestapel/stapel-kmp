@@ -21,25 +21,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.text.style.TextOverflow
-import stapel.ui.LocalStapelChromeTitle
-import stapel.ui.StapelAvatar
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
 import stapel.ui.skin.AvatarSize
-import stapel.ui.skin.AvatarSpec
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -99,32 +88,6 @@ private val UNREAD_LANDING_MARGIN = 24.dp
  */
 internal val LocalChatViewerShown: ProvidableCompositionLocal<(Boolean) -> Unit> = staticCompositionLocalOf { {} }
 
-/** The bare-hosted header: back, the conversation's avatar, the title and the status line. */
-@Composable
-private fun ThreadHeader(title: String, subtitle: String?, avatar: AvatarSpec, navigation: IconButtonSpec?) {
-    val colors = StapelTheme.colors
-    Row(
-        Modifier.fillMaxWidth().background(colors.surface).heightIn(min = 56.dp)
-            .padding(horizontal = StapelTheme.spacing.s1).testTag(ChatTestTags.HEADER),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (navigation != null) StapelTheme.skin.IconButton(navigation, Modifier) else Spacer(Modifier.width(StapelTheme.spacing.s3))
-        StapelAvatar(
-            contentDescription = avatar.contentDescription,
-            initials = avatar.initials,
-            size = avatar.size,
-            icon = avatar.icon,
-            image = avatar.image,
-            testTag = avatar.testTag,
-            modifier = Modifier.semantics { hideFromAccessibility() },
-        )
-        Column(Modifier.weight(1f).padding(horizontal = StapelTheme.spacing.s3)) {
-            StapelText(title, Modifier.semantics { heading() }, style = StapelTheme.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            subtitle?.let { StapelText(it, style = StapelTheme.type.caption, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        }
-    }
-}
-
 /** Pages of history fetched while looking for a quoted message before giving up. */
 private const val QUOTE_JUMP_MAX_PAGES = 30
 
@@ -133,9 +96,11 @@ private const val QUOTE_JUMP_MAX_PAGES = 30
  * degradation line when live updates are not working, the messages bottom-up with day chips and runs,
  * the floating composer with its reply / edit strip and the scroll-to-latest button. Stateless: the
  * state is [ThreadViewState], every action an intent; [onBack] null draws no back button (the first
- * screen of a detail pane). Hosted bare, the header is drawn here: back, the conversation's avatar
- * (`StapelAvatar` from [ChatPeople], the fallback ladder), the title and the status line; under an app
- * chrome that names screens (the shell's top bar) the title goes to that chrome.
+ * screen of a detail pane). The header is the skin's top bar (`StapelPage`): back, the conversation's
+ * avatar ([ChatPeople], the fallback ladder), the title and the status line; under an app chrome that
+ * names screens (the shell's top bar) the title, the status line and the avatar go to that chrome. A
+ * tapped picture opens `StapelMediaViewer`, which covers the whole window under a window overlay host
+ * (the shell), else this screen.
  *
  * Behaviour: opens so that the oldest message unread at open ([ThreadViewState.firstUnreadSeq]) is
  * visible near the top, else on the newest message, once per screen; follows new ones only while at
@@ -168,7 +133,6 @@ public fun ThreadScreen(
     val pictures = remember(state.items, state.localPictures) { threadPictures(state.items, state.localPictures) }
     val title = conversationTitle(conversation, state.viewer)
     val navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it) }
-    val bare = LocalStapelChromeTitle.current == null
     val avatar = conversationAvatar(conversation, state.viewer, AvatarSize.Medium, ChatTestTags.HEADER_AVATAR)
     val viewerOpen = viewing != null
     val reportViewer = LocalChatViewerShown.current
@@ -179,9 +143,9 @@ public fun ThreadScreen(
     Box(modifier) {
         StapelPage(
             modifier = Modifier.fillMaxSize(),
-            topBar = if (bare) ({ ThreadHeader(title, subtitle, avatar, navigation) }) else null,
-            title = if (bare) null else title,
+            title = title,
             subtitle = subtitle,
+            avatar = avatar,
             navigation = navigation,
             scrollable = false,
             edgeToEdge = true,

@@ -1,5 +1,7 @@
 package stapel.ui.skin
 
+import androidx.compose.ui.graphics.graphicsLayer
+
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -152,3 +154,13 @@ public val StepperSpec.canDecrement: Boolean get() = enabled && value > min
 
 /** False when the increment button is disabled (at [StepperSpec.max] or disabled). */
 public val StepperSpec.canIncrement: Boolean get() = enabled && value < max
+
+/**
+ * The fade a skin applies to a top bar's content ([TopBarSpec.contentAlpha]) and never to its
+ * background: no layer at all while the content is fully opaque, so an unfaded bar draws exactly as
+ * one without the field.
+ */
+public fun topBarContentAlpha(spec: TopBarSpec): Modifier {
+    val alpha = spec.contentAlpha.coerceIn(0f, 1f)
+    return if (alpha >= 1f) Modifier else Modifier.graphicsLayer { this.alpha = alpha }
+}
