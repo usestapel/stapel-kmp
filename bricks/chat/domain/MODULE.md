@@ -106,6 +106,13 @@ The composer, the reply target and the edit in progress are presenter state, nev
 body in the composer, keeps the draft and gives it back on cancel or after the save; `Send` while editing
 PATCHes the message and never posts a new one (`PresenterTest`).
 
+## First unread (`ThreadPresenter`)
+
+`ThreadViewState.firstUnreadSeq` is where a thread opens: the oldest held message from someone else
+(not a system line, not deleted) newer than the viewer's read marker. The marker is read once, from the
+first shown snapshot that has the conversation, so marking messages read while the thread is open does
+not move it; history paged in later can only lower it. Null when nothing was unread (`PresenterTest`).
+
 ## Composer pictures (`ThreadPresenter`)
 
 `Attach` stages picked pictures (ignored while `canAttach` is false: no queue, or an edit in progress);

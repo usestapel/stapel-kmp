@@ -5,6 +5,12 @@ public object ChatTestTags {
     /** The conversation list. */
     public const val LIST: String = "chat.list"
 
+    /** The thread's own header (drawn when the thread is hosted without an app chrome). */
+    public const val HEADER: String = "chat.thread.header"
+
+    /** The conversation's avatar in the thread header. */
+    public const val HEADER_AVATAR: String = "chat.thread.header.avatar"
+
     /** The thread's message list. */
     public const val THREAD: String = "chat.thread"
 

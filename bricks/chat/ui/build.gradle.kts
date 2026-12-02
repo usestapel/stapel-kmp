@@ -24,6 +24,10 @@ kotlin {
             implementation(projects.stapelUiMaterial3)
             // ChatBrickTest composes the descriptor through stapelApp over the test environment.
             implementation(projects.stapelTesting)
+            // PanesTest runs the real presenters over a scripted REST transport and socket server.
+            implementation(projects.stapelRealtimeTesting)
+            implementation(projects.stapelNetwork)
+            implementation(libs.androidx.navigationevent.compose)
         }
         jvmTest.dependencies {
             implementation(libs.kotlinx.coroutines.swing)

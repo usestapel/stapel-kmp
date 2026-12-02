@@ -20,7 +20,26 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.text.style.TextOverflow
+import stapel.ui.LocalStapelChromeTitle
+import stapel.ui.StapelAvatar
+import stapel.ui.StapelText
+import stapel.ui.StapelTheme
+import stapel.ui.skin.AvatarSize
+import stapel.ui.skin.AvatarSpec
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -69,6 +88,41 @@ import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.IconButtonSpec
 import stapel.ui.stapelString
 
+/** Room left above the oldest unread message when a thread opens on it. */
+private val UNREAD_LANDING_MARGIN = 24.dp
+
+/**
+ * Told whether the full-screen viewer is open (the binding turns the host's swipe back off meanwhile:
+ * the viewer pages sideways). Internal: the screen and its binding agree on it, nothing else.
+ */
+internal val LocalChatViewerShown: ProvidableCompositionLocal<(Boolean) -> Unit> = staticCompositionLocalOf { {} }
+
+/** The bare-hosted header: back, the conversation's avatar, the title and the status line. */
+@Composable
+private fun ThreadHeader(title: String, subtitle: String?, avatar: AvatarSpec, navigation: IconButtonSpec?) {
+    val colors = StapelTheme.colors
+    Row(
+        Modifier.fillMaxWidth().background(colors.surface).heightIn(min = 56.dp)
+            .padding(horizontal = StapelTheme.spacing.s1).testTag(ChatTestTags.HEADER),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (navigation != null) StapelTheme.skin.IconButton(navigation, Modifier) else Spacer(Modifier.width(StapelTheme.spacing.s3))
+        StapelAvatar(
+            contentDescription = avatar.contentDescription,
+            initials = avatar.initials,
+            size = avatar.size,
+            icon = avatar.icon,
+            image = avatar.image,
+            testTag = avatar.testTag,
+            modifier = Modifier.semantics { hideFromAccessibility() },
+        )
+        Column(Modifier.weight(1f).padding(horizontal = StapelTheme.spacing.s3)) {
+            StapelText(title, Modifier.semantics { heading() }, style = StapelTheme.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            subtitle?.let { StapelText(it, style = StapelTheme.type.caption, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+    }
+}
+
 /** Pages of history fetched while looking for a quoted message before giving up. */
 private const val QUOTE_JUMP_MAX_PAGES = 30
 
@@ -76,10 +130,14 @@ private const val QUOTE_JUMP_MAX_PAGES = 30
  * The thread screen: a header (the title, then the transport word, typing or presence), the
  * degradation line when live updates are not working, the messages bottom-up with day chips and runs,
  * the floating composer with its reply / edit strip and the scroll-to-latest button. Stateless: the
- * state is [ThreadViewState], every action an intent; [onBack] null draws no back button (a split pane).
+ * state is [ThreadViewState], every action an intent; [onBack] null draws no back button (the first
+ * screen of a detail pane). Hosted bare, the header is drawn here: back, the conversation's avatar
+ * (`StapelAvatar` from [ChatPeople], the fallback ladder), the title and the status line; under an app
+ * chrome that names screens (the shell's top bar) the title goes to that chrome.
  *
- * Behaviour: opens on the newest message and follows new ones only while there (a deliberate scroll up
- * is never yanked down; an own send always scrolls down); reports the newest visible `seq` as
+ * Behaviour: opens so that the oldest message unread at open ([ThreadViewState.firstUnreadSeq]) is
+ * visible near the top, else on the newest message, once per screen; follows new ones only while at
+ * the bottom (a deliberate scroll up is never yanked down; an own send always scrolls down); reports the newest visible `seq` as
  * [ThreadIntent.Viewed]; asks [ThreadIntent.LoadOlder] near the top; a tapped quote scrolls to its
  * message (paging older history up to 30 pages) and flashes it.
  */
@@ -99,12 +157,23 @@ public fun ThreadScreen(
     val subtitle = transportWord(thread.stream, state.realtime) ?: typing ?: presenceLine(conversation, state.viewer, clock)
     var viewing by remember { mutableStateOf<String?>(null) }
     val pictures = remember(state.items, state.localPictures) { threadPictures(state.items, state.localPictures) }
+    val title = conversationTitle(conversation, state.viewer)
+    val navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it) }
+    val bare = LocalStapelChromeTitle.current == null
+    val avatar = conversationAvatar(conversation, state.viewer, AvatarSize.Medium, ChatTestTags.HEADER_AVATAR)
+    val viewerOpen = viewing != null
+    val reportViewer = LocalChatViewerShown.current
+    DisposableEffect(viewerOpen, reportViewer) {
+        reportViewer(viewerOpen)
+        onDispose { if (viewerOpen) reportViewer(false) }
+    }
     Box(modifier) {
         StapelPage(
             modifier = Modifier.fillMaxSize(),
-            title = conversationTitle(conversation, state.viewer),
+            topBar = if (bare) ({ ThreadHeader(title, subtitle, avatar, navigation) }) else null,
+            title = if (bare) null else title,
             subtitle = subtitle,
-            navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it) },
+            navigation = navigation,
             scrollable = false,
             edgeToEdge = true,
             snackbars = snackbars,
@@ -193,6 +262,22 @@ private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit,
     LaunchedEffect(newestKey) {
         val newest = newestFirst.firstOrNull()
         if (listState.firstVisibleItemIndex <= 1 || (newest as? ThreadRow.Bubble)?.item is ThreadItem.Pending) listState.scrollToItem(0)
+    }
+    // Once per screen (kept across a width change and a configuration change): land on the oldest unread.
+    var landed by rememberSaveable { mutableStateOf(false) }
+    val margin = with(density) { UNREAD_LANDING_MARGIN.toPx() }
+    LaunchedEffect(rows.isNotEmpty()) {
+        if (landed || rows.isEmpty()) return@LaunchedEffect
+        landed = true
+        val seq = state.firstUnreadSeq ?: return@LaunchedEffect
+        val index = latestRows.indexOfFirst { it is ThreadRow.Bubble && it.message?.seq == seq }
+        if (index <= 0) return@LaunchedEffect
+        listState.scrollToItem(index)
+        val info = listState.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return@LaunchedEffect
+        val room = info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding - item.size - margin
+        // The reversed list starts at the bottom: scrolling back toward the newest lifts the row up.
+        if (room > 0f) listState.scrollBy(-room)
     }
     // Delivered / read up to the newest visible message.
     LaunchedEffect(listState) {

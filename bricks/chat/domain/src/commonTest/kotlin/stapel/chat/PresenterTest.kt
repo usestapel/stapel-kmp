@@ -10,6 +10,7 @@ import stapel.chat.presentation.ThreadIntent
 import stapel.chat.presentation.ThreadItem
 import stapel.chat.presentation.ThreadPresenter
 import stapel.chat.presentation.itemsOf
+import stapel.chat.presentation.readMarkerOf
 import stapel.chat.thread.ThreadState
 import stapel.mvi.PresenterContext
 import stapel.result.TransportFailure
@@ -100,5 +101,30 @@ class PresenterTest {
         val patch = fx.calls(Ops.EDIT).single().body as PatchedEditMessageRequest
         assertEquals("hello", patch.body.let { (it as stapel.wire.Maybe.Present).value })
         assertEquals(0, fx.calls(Ops.SEND).size, "an edit never sends a new message")
+    }
+
+    @Test
+    fun theLandingPointIsTheOldestUnreadFromOthersAsTheThreadOpenedAndReadingDoesNotMoveIt() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        fx.api.on(Ops.GET) { FakeAnswer.Value(conversation(lastSeq = 6, myRead = 2)) }
+        fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page(rest(1), rest(2), rest(3, sender = ME), rest(4), rest(5), rest(6, deleted = true))) }
+        fx.api.on(Ops.READ) { FakeAnswer.Value(stapel.chat.api.model.MarkReadResponse(updated = true, delivered = false)) }
+        val presenter = ThreadPresenter(fx.chat, CONV, PresenterContext(backgroundScope))
+        runCurrent()
+        assertEquals(4L, presenter.state.value.firstUnreadSeq, "own message 3 and the tombstone are not unread")
+        presenter.dispatch(ThreadIntent.Viewed(5))
+        runCurrent()
+        assertEquals(5L, readMarkerOf(presenter.state.value.thread, ME), "the marker moved")
+        assertEquals(4L, presenter.state.value.firstUnreadSeq, "the landing point did not")
+    }
+
+    @Test
+    fun nothingUnreadLandsNowhere() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        fx.api.on(Ops.GET) { FakeAnswer.Value(conversation(lastSeq = 2, myRead = 2)) }
+        fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page(rest(1), rest(2))) }
+        val presenter = ThreadPresenter(fx.chat, CONV, PresenterContext(backgroundScope))
+        runCurrent()
+        assertNull(presenter.state.value.firstUnreadSeq)
     }
 }

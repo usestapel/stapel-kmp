@@ -8,7 +8,11 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -282,22 +286,31 @@ internal fun SwipeToReply(enabled: Boolean, accent: Color, onReply: () -> Unit, 
         Box(
             Modifier
                 .graphicsLayer { translationX = sign * pull.value }
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            val fired = pull.value >= trigger
-                            scope.launch {
-                                pull.animateTo(0f)
-                                if (fired) onReply()
+                .pointerInput(sign, trigger) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        // Only a pull toward the start is taken: the slop is consumed in that direction alone,
+                        // so a drag toward the end is never consumed and stays the host's swipe back.
+                        var pulled = 0f
+                        val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                            if (over * sign > 0f) {
+                                change.consume()
+                                pulled = over * sign
                             }
-                        },
-                        onDragCancel = { scope.launch { pull.animateTo(0f) } },
-                    ) { change, delta ->
-                        val towards = delta * sign
-                        if (towards > 0f || pull.value > 0f) {
-                            change.consume()
-                            val next = (pull.value + towards).coerceIn(0f, trigger * 1.35f)
-                            scope.launch { pull.snapTo(next) }
+                        } ?: return@awaitEachGesture
+                        scope.launch { pull.snapTo(pulled) }
+                        horizontalDrag(start.id) { change ->
+                            val towards = change.positionChange().x * sign
+                            if (towards > 0f || pulled > 0f) {
+                                change.consume()
+                                pulled = (pulled + towards).coerceIn(0f, trigger * 1.35f)
+                                scope.launch { pull.snapTo(pulled) }
+                            }
+                        }
+                        val fired = pulled >= trigger
+                        scope.launch {
+                            pull.animateTo(0f)
+                            if (fired) onReply()
                         }
                     }
                 },

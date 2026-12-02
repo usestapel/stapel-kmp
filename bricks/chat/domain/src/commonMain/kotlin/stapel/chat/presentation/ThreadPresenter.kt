@@ -52,6 +52,10 @@ public sealed interface ThreadItem {
  * @property staged the pictures staged above the composer, in the order a send carries them.
  * @property localPictures what this device drew for pictures it sent, by stored reference: a pending
  *   bubble shows them until the server's picture exists.
+ * @property firstUnreadSeq the `seq` of the oldest held message from someone else that was unread when
+ *   the thread opened (newer than the viewer's read marker as it stood then), or null when nothing was
+ *   unread. The marker is taken once, from the first shown snapshot with the conversation, so reading
+ *   the thread does not move this landing point; history paged in later can only lower it.
  */
 public data class ThreadViewState(
     val thread: ThreadState,
@@ -64,6 +68,7 @@ public data class ThreadViewState(
     val canAttach: Boolean = false,
     val staged: List<StagedPicture> = emptyList(),
     val localPictures: Map<String, LocalPicture> = emptyMap(),
+    val firstUnreadSeq: Long? = null,
 ) {
     /**
      * Whether [ThreadIntent.Send] does something: an edit needs text; a new message needs text or
@@ -181,6 +186,7 @@ public class ThreadPresenter(
     private val thread: ChatThread = chat.thread(conversationId)
     private val queue: ChatUploads? = uploads?.create(context.scope)
     private var draftBeforeEdit: String = ""
+    private var readAtOpen: Long? = null
 
     init {
         launch {
@@ -192,7 +198,12 @@ public class ThreadPresenter(
             }
         }
         launch {
-            thread.state.collect { held -> reduce { copy(thread = held, items = itemsOf(held, chat.viewer), viewer = chat.viewer) } }
+            thread.state.collect { held ->
+                val viewer = chat.viewer
+                if (readAtOpen == null && held.shown) readAtOpen = readMarkerOf(held, viewer)
+                val firstUnread = readAtOpen?.let { firstUnreadSeq(held, viewer, it) }
+                reduce { copy(thread = held, items = itemsOf(held, viewer), viewer = viewer, firstUnreadSeq = firstUnread) }
+            }
         }
         launch { chat.realtimeState.collect { realtime -> reduce { copy(realtime = realtime) } } }
         queue?.let { q -> launch { q.items.collect { staged -> reduce { copy(staged = staged) } } } }
@@ -261,6 +272,17 @@ public class ThreadPresenter(
         if (this is StapelResult.Err) emit(ThreadEffect.Failed(error))
     }
 }
+
+/** The viewer's read marker in [state]'s conversation, or null while the conversation (or the viewer in it) is unknown. */
+internal fun readMarkerOf(state: ThreadState, viewer: String?): Long? {
+    if (viewer == null) return null
+    return state.conversation?.participants?.firstOrNull { it.userId == viewer }?.lastReadSeq?.toLong()
+}
+
+/** The oldest held message newer than [marker] written by someone else (not a system line, not deleted). */
+internal fun firstUnreadSeq(state: ThreadState, viewer: String?, marker: Long): Long? =
+    state.messages.filter { it.seq > marker && it.senderId != null && it.senderId != viewer && it.kind != "system" && !it.deleted }
+        .minOfOrNull { it.seq }
 
 /** The rows of [state] for [viewer]. */
 internal fun itemsOf(state: ThreadState, viewer: String?): List<ThreadItem> {

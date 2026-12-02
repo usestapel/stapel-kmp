@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
@@ -24,6 +25,11 @@ import stapel.mvi.compose.PresenterFactory
 import stapel.mvi.compose.CollectEffects
 import stapel.mvi.compose.collectState
 import stapel.mvi.compose.rememberPresenter
+import stapel.navigation.Navigator
+import stapel.navigation.PaneLayout
+import stapel.navigation.StackEntry
+import stapel.navigation.compose.DisableSwipeBack
+import stapel.navigation.compose.LocalPaneLayout
 import stapel.navigation.compose.ScreenScope
 import stapel.runtime.TimeZoneProvider
 import stapel.ui.LocalStapelErrorText
@@ -83,23 +89,29 @@ public fun ProvideChatClock(clock: Clock, zones: TimeZoneProvider, content: @Com
 
 /**
  * `chat.conversations` bound to [chat]: the list, or the thread of [route]'s conversation. A tapped row
- * opens its thread as a new entry; back returns to the list. Failed edits and deletes are reported in
- * the thread's snackbar with the error's text.
+ * opens its thread as a new entry drilled from the list, so the host's two-pane split puts it in the
+ * detail pane beside the list (tablet and up) or over the list (phone); opening another conversation
+ * beside the list replaces the open thread instead of stacking it. The list highlights the thread open
+ * beside it; the thread shows a back arrow by the pane rule (none as the first screen of the detail
+ * pane), and the host's swipe back is off while its picture viewer is open. Failed edits and deletes
+ * are reported in the thread's snackbar with the error's text.
  */
 @Composable
 public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute) {
     ProvideChatPresenters(chat) {
         val screens = LocalChatScreens.current
+        val panes = LocalPaneLayout.current
+        val currentPanes by rememberUpdatedState(panes)
         val id = route.conversationId
         if (id == null) {
             val presenter = rememberPresenter<ConversationListPresenter>()
             val state by presenter.collectState()
             presenter.CollectEffects { effect ->
                 when (effect) {
-                    is ConversationListEffect.OpenConversation -> navigator.navigate(ChatRoute(effect.conversationId))
+                    is ConversationListEffect.OpenConversation -> openThread(navigator, currentPanes, effect.conversationId)
                 }
             }
-            screens.ConversationList(state, presenter::dispatch)
+            screens.ConversationList(state, presenter::dispatch, openBeside(panes))
         } else {
             key(id) {
                 val presenter = rememberPresenter<ThreadPresenter>(id)
@@ -107,6 +119,8 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute) {
                 val snackbars = remember { StapelSnackbarHostState() }
                 val strings = LocalStapelStrings.current
                 val errors = LocalStapelErrorText.current
+                var viewerOpen by remember { mutableStateOf(false) }
+                DisableSwipeBack(viewerOpen)
                 presenter.CollectEffects { effect ->
                     when (effect) {
                         is ThreadEffect.Failed -> {
@@ -115,8 +129,35 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute) {
                         }
                     }
                 }
-                screens.Thread(state, presenter::dispatch, { if (!navigator.back()) navigator.navigate(ChatRoute()) }, snackbars)
+                val onBack = if (threadShowsBack(panes, entry)) ({ if (!navigator.back()) navigator.navigate(ChatRoute()) }) else null
+                CompositionLocalProvider(LocalChatViewerShown provides { viewerOpen = it }) {
+                    screens.Thread(state, presenter::dispatch, onBack, snackbars)
+                }
             }
         }
     }
 }
+
+/** The conversation open in the detail pane beside the list, or null (a phone, or nothing open). */
+internal fun openBeside(panes: PaneLayout): String? = (panes.selected?.route as? ChatRoute)?.conversationId
+
+/**
+ * Opens [conversationId]'s thread from the list. In two panes with a thread already open beside the
+ * list, the detail pane's stack is popped first, so the new thread replaces it (back from it returns to
+ * the list, not to the previous conversation); the conversation already open alone is left as it is.
+ * On a phone the list is not visible under a thread, so this is a plain push.
+ */
+internal fun openThread(navigator: Navigator, panes: PaneLayout, conversationId: String) {
+    if (panes.twoPane && panes.detail.isNotEmpty()) {
+        if (openBeside(panes) == conversationId && panes.detail.size == 1) return
+        repeat(panes.detail.size) { navigator.back() }
+    }
+    navigator.navigate(ChatRoute(conversationId))
+}
+
+/**
+ * Whether the thread drawn for [entry] shows a back arrow: the pane rule ([PaneLayout.showsBack]), or
+ * the thread alone on screen (a link opened without the list), whose back opens the list.
+ */
+internal fun threadShowsBack(panes: PaneLayout, entry: StackEntry): Boolean =
+    panes.showsBack || (panes.list + panes.detail + panes.above).singleOrNull()?.uid == entry.uid

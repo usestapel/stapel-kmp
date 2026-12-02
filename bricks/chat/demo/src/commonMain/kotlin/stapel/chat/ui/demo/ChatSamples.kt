@@ -24,6 +24,7 @@ import stapel.realtime.StreamState
 import stapel.realtime.StreamStatus
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** Fixed data of the chat stories: one viewer, two other people, a direct thread and a group. */
@@ -91,6 +92,14 @@ object ChatSamples {
         message(6, ME, "Station square at nine works for me. I can also bring the spare saddle if you want to compare them.", now - 49.minutes, edited = true),
         message(7, ANA, "Perfect, see you at the station at nine", now - 3.minutes, replyTo = "m6"),
     )
+
+    /** A thread with a long run Ana wrote while the viewer was away: unread from `m8` on (the viewer had read up to 7). */
+    val catchUpMessages: List<ChatMessage> = directMessages + listOf(
+        "One more thing about the bike", "Does it come with lights?", "And is the bell the original one?",
+        "My brother might come along to have a look too", "He rides a lot more than I do", "We could also meet a bit later",
+        "Ten would work better for him", "Let me know what suits you", "Also: cash or transfer?", "I can bring exact change",
+        "Sorry for all the questions!", "See you tomorrow either way",
+    ).mapIndexed { i, body -> message(8L + i, ANA, body, now - 2.minutes + (i * 8).seconds) }
 
     fun items(messages: List<ChatMessage>, peerRead: Long, pending: List<OutboxEntry> = emptyList()): List<ThreadItem> =
         messages.map { ThreadItem.Message(it, it.senderId == ME, it.senderId == ME && peerRead >= it.seq) } + pending.map { ThreadItem.Pending(it) }

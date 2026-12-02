@@ -16,16 +16,20 @@ import stapel.ui.StapelSnackbarHostState
  *
  * ```kotlin
  * object MyScreens : ChatScreens by DefaultChatScreens {
- *     @Composable override fun ConversationList(state: ConversationListState, onIntent: (ConversationListIntent) -> Unit) { … }
+ *     @Composable override fun ConversationList(state: ConversationListState, onIntent: (ConversationListIntent) -> Unit, selected: String?) { … }
  * }
  * ChatBrick(screens = MyScreens)
  * ```
  */
 @Stable
 public interface ChatScreens {
-    /** The conversation list. */
+    /**
+     * The conversation list.
+     *
+     * @param selected the conversation open beside the list in two panes (highlight it); null on a phone.
+     */
     @Composable
-    public fun ConversationList(state: ConversationListState, onIntent: (ConversationListIntent) -> Unit)
+    public fun ConversationList(state: ConversationListState, onIntent: (ConversationListIntent) -> Unit, selected: String?)
 
     /**
      * One conversation.
@@ -40,8 +44,8 @@ public interface ChatScreens {
 /** The default screens ([ConversationListScreen], [ThreadScreen]). */
 public object DefaultChatScreens : ChatScreens {
     @Composable
-    override fun ConversationList(state: ConversationListState, onIntent: (ConversationListIntent) -> Unit) {
-        ConversationListScreen(state, onIntent)
+    override fun ConversationList(state: ConversationListState, onIntent: (ConversationListIntent) -> Unit, selected: String?) {
+        ConversationListScreen(state, onIntent, selected = selected)
     }
 
     @Composable

@@ -51,6 +51,9 @@ private val chatStories: List<Story> = listOf(
     chat("list.ready", "Conversations", "Conversations", "ConversationList", ru) {
         ConversationListScreen(ConversationListState(S.conversations, loading = false, viewer = S.ME), { event(it.toString()) })
     },
+    chat("list.selected", "Conversations, one open beside the list", "Conversations", "ConversationList") {
+        ConversationListScreen(ConversationListState(S.conversations, loading = false, viewer = S.ME), { event(it.toString()) }, selected = "c-trip")
+    },
     chat("list.loading", "Conversations, loading", "Conversations", "ConversationList") {
         ConversationListScreen(ConversationListState(), { event(it.toString()) })
     },
@@ -74,6 +77,12 @@ private val chatStories: List<Story> = listOf(
     },
     chat("thread.ready", "Thread", "Thread", "Thread", ru) {
         ThreadScreen(S.thread(), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.unread", "Thread, opened on the oldest unread message", "Thread", "Thread") {
+        ThreadScreen(S.thread(messages = S.catchUpMessages).copy(firstUnreadSeq = 8), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.detail_pane", "Thread, first screen of the detail pane (no back arrow)", "Thread", "Thread") {
+        ThreadScreen(S.thread(), { event(it.toString()) }, null)
     },
     chat("thread.sending", "Thread, a message sending and one refused", "Thread", "Thread") {
         ThreadScreen(

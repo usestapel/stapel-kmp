@@ -23,9 +23,7 @@ import stapel.ui.StapelPage
 import stapel.ui.StapelProgress
 import stapel.ui.StapelTone
 import stapel.ui.TopBarBehavior
-import stapel.ui.avatarInitials
 import stapel.ui.skin.AvatarSize
-import stapel.ui.skin.AvatarSpec
 import stapel.ui.skin.BadgeSpec
 import stapel.ui.skin.ListItemAccessory
 import stapel.ui.skin.ListItemMedia
@@ -39,9 +37,16 @@ import stapel.ui.stapelString
  * The conversation list: a row per conversation (avatar, title, last line, time, unread badge), newest
  * activity first, with pull to refresh and the degradation line when live updates are not working (the
  * list never polls). The top bar hides as the list scrolls. Stateless over [ConversationListState].
+ *
+ * @param selected the conversation open beside the list (two panes), highlighted; null on a phone.
  */
 @Composable
-public fun ConversationListScreen(state: ConversationListState, onIntent: (ConversationListIntent) -> Unit, modifier: Modifier = Modifier) {
+public fun ConversationListScreen(
+    state: ConversationListState,
+    onIntent: (ConversationListIntent) -> Unit,
+    modifier: Modifier = Modifier,
+    selected: String? = null,
+) {
     val listState = rememberLazyListState()
     StapelPage(
         modifier = modifier,
@@ -73,18 +78,18 @@ public fun ConversationListScreen(state: ConversationListState, onIntent: (Conve
                         onIntent(ConversationListIntent.Reconnect)
                     }
                 }
-                items(state.conversations, key = { it.id }) { row -> ConversationRow(row, state.viewer) { onIntent(ConversationListIntent.Open(row.id)) } }
+                items(state.conversations, key = { it.id }) { row ->
+                    ConversationRow(row, state.viewer, row.id == selected) { onIntent(ConversationListIntent.Open(row.id)) }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ConversationRow(conversation: ConversationResponse, viewer: String?, onClick: () -> Unit) {
+private fun ConversationRow(conversation: ConversationResponse, viewer: String?, selected: Boolean, onClick: () -> Unit) {
     val clock = LocalChatClock.current
-    val people = LocalChatPeople.current
     val title = conversationTitle(conversation, viewer)
-    val peer = conversation.counterpart(viewer)?.let { people.person(it.userId) }
     val last = conversation.lastMessage
     val preview = last?.let {
         val text = when {
@@ -101,7 +106,7 @@ private fun ConversationRow(conversation: ConversationResponse, viewer: String?,
     StapelListItem(
         headline = title,
         supporting = preview,
-        media = ListItemMedia.Avatar(avatarOf(conversation, peer, title)),
+        media = ListItemMedia.Avatar(conversationAvatar(conversation, viewer, AvatarSize.Large)),
         value = ListItemValue(time),
         accessory = if (unread > 0) {
             ListItemAccessory.Badge(BadgeSpec(count = unread, contentDescription = stapelString(ChatStrings.ListUnread, "count" to unread), tone = StapelTone.Info))
@@ -109,21 +114,9 @@ private fun ConversationRow(conversation: ConversationResponse, viewer: String?,
             null
         },
         onClick = onClick,
+        selected = selected,
         headlineMaxLines = 1,
         supportingMaxLines = 1,
         testTag = ChatTestTags.row(conversation.id),
-    )
-}
-
-/** The row's avatar: the counterpart's picture or initials, the room title's initials, or the person glyph when nobody is named. */
-@Composable
-private fun avatarOf(conversation: ConversationResponse, peer: ChatPerson?, title: String): AvatarSpec {
-    val named = conversation.title?.isNotBlank() == true || peer != null
-    return AvatarSpec(
-        initials = if (named) avatarInitials(peer?.name ?: title) else null,
-        contentDescription = title,
-        size = AvatarSize.Large,
-        icon = stapel.ui.StapelIconIds.User,
-        image = peer?.avatar?.url?.takeIf { it.isNotBlank() },
     )
 }

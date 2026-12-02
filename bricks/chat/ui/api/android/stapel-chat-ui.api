@@ -125,7 +125,7 @@ public final class stapel/chat/ui/ChatRoute$Companion {
 }
 
 public abstract interface class stapel/chat/ui/ChatScreens {
-	public abstract fun ConversationList (Lstapel/chat/presentation/ConversationListState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun ConversationList (Lstapel/chat/presentation/ConversationListState;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun Thread (Lstapel/chat/presentation/ThreadViewState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/runtime/Composer;I)V
 }
 
@@ -196,6 +196,8 @@ public final class stapel/chat/ui/ChatTestTags {
 	public static final field COMPOSER Ljava/lang/String;
 	public static final field DEGRADED Ljava/lang/String;
 	public static final field EDIT_STRIP Ljava/lang/String;
+	public static final field HEADER Ljava/lang/String;
+	public static final field HEADER_AVATAR Ljava/lang/String;
 	public static final field INSTANCE Lstapel/chat/ui/ChatTestTags;
 	public static final field LATEST Ljava/lang/String;
 	public static final field LIST Ljava/lang/String;
@@ -288,13 +290,13 @@ public final class stapel/chat/ui/ChatUiStrings {
 }
 
 public final class stapel/chat/ui/ConversationListScreenKt {
-	public static final fun ConversationListScreen (Lstapel/chat/presentation/ConversationListState;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ConversationListScreen (Lstapel/chat/presentation/ConversationListState;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class stapel/chat/ui/DefaultChatScreens : stapel/chat/ui/ChatScreens {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/chat/ui/DefaultChatScreens;
-	public fun ConversationList (Lstapel/chat/presentation/ConversationListState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public fun ConversationList (Lstapel/chat/presentation/ConversationListState;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)V
 	public fun Thread (Lstapel/chat/presentation/ThreadViewState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/runtime/Composer;I)V
 }
 
