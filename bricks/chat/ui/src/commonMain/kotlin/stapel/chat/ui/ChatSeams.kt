@@ -57,9 +57,10 @@ public val LocalChatClock: ProvidableCompositionLocal<ChatClock> = staticComposi
  * What the thread leaves to the app. Each null slot draws nothing; none of them is faked.
  *
  * @property composerLeading drawn at the start of the composer pill (an attach button).
- * @property composerIdle drawn in the send button's place while the composer is empty (a voice button).
- * @property attachment draws an attachment this library does not render (anything but `image`/`gif`:
- *   voice, video, documents); null = a neutral "Attachment" line in the bubble.
+ * @property composerIdle drawn in the send button's place while the composer is empty; when filled it
+ *   replaces the built-in voice button ([LocalChatAudio]).
+ * @property attachment draws an attachment this library does not render (anything but `image`/`gif`/
+ *   `audio`: video, documents); null = a neutral "Attachment" line in the bubble.
  * @property onOpenImage a tapped picture (a full-screen viewer); null = pictures are not tappable.
  * @property systemText the words of a system line from its marker key; null or a null answer =
  *   "System message".

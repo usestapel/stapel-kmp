@@ -81,6 +81,7 @@ internal fun MessageBubble(
     maxWidth: Dp,
     highlight: Float,
     modifier: Modifier = Modifier,
+    localVoice: stapel.chat.model.OutboxVoice? = null,
 ) {
     val palette = chatSkin().palette()
     val clock = LocalChatClock.current
@@ -88,7 +89,8 @@ internal fun MessageBubble(
     val mine = row.mine
     var menu by remember { mutableStateOf(false) }
     val pictures = message.attachments.filter { it.type in PICTURE_TYPES }
-    val others = message.attachments.filter { it.type !in PICTURE_TYPES }
+    val voices = message.attachments.withIndex().filter { it.value.type == VOICE_TYPE }
+    val others = message.attachments.filter { it.type !in PICTURE_TYPES && it.type != VOICE_TYPE }
     val delivery = when {
         !mine -> Delivery.None
         readByAll -> Delivery.Read
@@ -167,15 +169,26 @@ internal fun MessageBubble(
                         if (mediaOnly && i == pictures.lastIndex) MediaBadge { MetaLine(time, message.edited, delivery, palette.onMediaScrim, palette.onMediaScrim) }
                     }
                 }
-                if (!mediaOnly) {
-                    val fill = pictures.isNotEmpty() || quote != null
+                val voiceOnly = voices.isNotEmpty() && pictures.isEmpty() && others.isEmpty() && message.body.isBlank()
+                voices.forEachIndexed { n, (index, attachment) ->
+                    val spec = voiceSpec(messageVoiceId(message.id, index), attachment, localVoice)
+                    val last = voiceOnly && n == voices.lastIndex
+                    VoiceMessage(
+                        spec, mine,
+                        Modifier.padding(start = 8.dp, end = 10.dp, top = if (n == 0 && quote == null && senderName == null) 8.dp else 4.dp, bottom = if (last) 6.dp else 2.dp),
+                    ) {
+                        if (last) MetaLine(time, message.edited, delivery, palette.meta(mine), palette.accent)
+                    }
+                }
+                if (!mediaOnly && !voiceOnly) {
+                    val fill = pictures.isNotEmpty() || quote != null || voices.isNotEmpty()
                     val text = message.body.ifBlank {
                         if (others.isNotEmpty() && slots.attachment == null) stapelString(ChatStrings.ListPreviewAttachment) else ""
                     }
                     others.forEach { a -> slots.attachment?.invoke(message, a) }
                     TextWithMeta(
                         text, messageTextStyle(), palette.text(mine), fill,
-                        Modifier.padding(start = 12.dp, end = 12.dp, top = if (pictures.isEmpty() && quote == null && senderName == null) 8.dp else 4.dp, bottom = 8.dp),
+                        Modifier.padding(start = 12.dp, end = 12.dp, top = if (pictures.isEmpty() && voices.isEmpty() && quote == null && senderName == null) 8.dp else 4.dp, bottom = 8.dp),
                     ) {
                         MetaLine(time, message.edited, delivery, palette.meta(mine), palette.accent)
                     }
@@ -251,8 +264,10 @@ internal fun PendingBubble(
     local: Map<String, LocalPicture> = emptyMap(),
 ) {
     val palette = chatSkin().palette()
-    val pictures = entry.attachments.mapNotNull { a -> attachmentKey(a)?.let { local[it] ?: LocalPicture() } }
-    val mediaOnly = pictures.isNotEmpty() && entry.body.isBlank()
+    val pictures = entry.attachments.filter { attachmentType(it) != VOICE_TYPE }.mapNotNull { a -> attachmentKey(a)?.let { local[it] ?: LocalPicture() } }
+    val voice = entry.voice
+    val mediaOnly = pictures.isNotEmpty() && entry.body.isBlank() && voice == null
+    val voiceOnly = voice != null && pictures.isEmpty() && entry.body.isBlank()
     val open = LocalOpenPicture.current
     val clock = LocalChatClock.current
     val failed = entry.failure != null
@@ -301,10 +316,18 @@ internal fun PendingBubble(
                             if (mediaOnly && i == pictures.lastIndex) MediaBadge { MetaLine(time, false, delivery, palette.onMediaScrim, palette.onMediaScrim) }
                         }
                     }
-                    if (!mediaOnly) {
+                    if (voice != null) {
+                        VoiceMessage(
+                            voiceSpec(pendingVoiceId(entry.clientMsgId), voice), true,
+                            Modifier.padding(start = 8.dp, end = 10.dp, top = if (quote == null) 8.dp else 4.dp, bottom = if (voiceOnly) 6.dp else 2.dp),
+                        ) {
+                            if (voiceOnly) MetaLine(time, false, delivery, palette.mineMeta, palette.accent)
+                        }
+                    }
+                    if (!mediaOnly && !voiceOnly) {
                         TextWithMeta(
-                            entry.body.ifBlank { stapelString(ChatStrings.ListPreviewAttachment) }, messageTextStyle(), palette.mineText, quote != null || pictures.isNotEmpty(),
-                            Modifier.padding(start = 12.dp, end = 12.dp, top = if (quote == null && pictures.isEmpty()) 8.dp else 4.dp, bottom = 8.dp),
+                            entry.body.ifBlank { stapelString(ChatStrings.ListPreviewAttachment) }, messageTextStyle(), palette.mineText, quote != null || pictures.isNotEmpty() || voice != null,
+                            Modifier.padding(start = 12.dp, end = 12.dp, top = if (quote == null && pictures.isEmpty() && voice == null) 8.dp else 4.dp, bottom = 8.dp),
                         ) {
                             MetaLine(time, false, delivery, palette.mineMeta, palette.accent)
                         }

@@ -1,0 +1,236 @@
+package stapel.chat
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
+import kotlinx.io.readByteArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import stapel.audio.AudioFileFormat
+import stapel.audio.RecordedAudio
+import stapel.chat.api.model.SendMessageRequest
+import stapel.chat.model.OutboxVoice
+import stapel.chat.presentation.ThreadIntent
+import stapel.chat.presentation.ThreadPresenter
+import stapel.mvi.PresenterContext
+import stapel.result.ErrorCode
+import stapel.result.ErrorEnvelope
+import stapel.result.ErrorParams
+import stapel.result.Remediation
+import stapel.result.StapelError
+import stapel.result.StapelResult
+import stapel.result.TransportFailure
+import stapel.testing.FakeAnswer
+import stapel.wire.FilePart
+import stapel.wire.MediaPurpose
+import stapel.wire.MediaUploader
+import stapel.wire.StoredMedia
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+
+/** A media service the test answers upload by upload; it reads the whole file to prove it was readable. */
+private class AudioStore : MediaUploader {
+    val purposes = mutableListOf<MediaPurpose>()
+    val bytes = mutableListOf<ByteArray>()
+    var next = CompletableDeferred<StapelResult<StoredMedia, StapelError>>()
+
+    override suspend fun upload(purpose: MediaPurpose, file: FilePart, onProgress: ((sent: Long, total: Long?) -> Unit)?): StapelResult<StoredMedia, StapelError> {
+        purposes += purpose
+        bytes += file.open().buffered().use { it.readByteArray() }
+        return next.await().also { next = CompletableDeferred() }
+    }
+}
+
+private class Refused(status: Int) : StapelError {
+    override val code: ErrorCode = ErrorCode("error.$status.refused")
+    override val status: Int = status
+    override val params: ErrorParams = ErrorParams(emptyMap())
+    override val remediation: Remediation = Remediation.entries.first()
+    override val envelope: ErrorEnvelope? = null
+}
+
+private var files = 0
+
+/** A real file in the temporary directory, as the recorder leaves one. */
+private fun recording(levels: List<Float> = listOf(0.1f, 0.9f, 0.4f)): RecordedAudio {
+    val path = Path(SystemTemporaryDirectory, "chat-voice-test-${files++}.m4a")
+    SystemFileSystem.sink(path).buffered().use { it.write(byteArrayOf(7, 7, 7)) }
+    return RecordedAudio(path.toString(), AudioFileFormat.M4aAac, 4200.milliseconds, 3, levels, 100.milliseconds)
+}
+
+private fun exists(audio: RecordedAudio) = SystemFileSystem.exists(Path(audio.path))
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class VoiceTest {
+    private fun TestScope.open(store: AudioStore?): Pair<Fixture, ThreadPresenter> {
+        val fx = Fixture(this, media = store)
+        fx.api.on(Ops.GET) { FakeAnswer.Value(conversation()) }
+        fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page(rest(1))) }
+        fx.api.on(Ops.ACTIVITY) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        return fx to ThreadPresenter(fx.chat, CONV, PresenterContext(backgroundScope))
+    }
+
+    @Test
+    fun aVoiceShowsAtOnceIsUploadedAsAudioThenSentAsItsReferenceAndItsFileIsDeleted() = runTest {
+        val store = AudioStore()
+        val (fx, presenter) = open(store)
+        fx.api.on(Ops.SEND) { call ->
+            val request = call.body as SendMessageRequest
+            FakeAnswer.Value(rest(2, sender = ME, body = "", clientMsgId = request.clientMsgId))
+        }
+        fx.signIn()
+        runCurrent()
+        assertTrue(presenter.state.value.canRecord)
+        val audio = recording()
+        presenter.dispatch(ThreadIntent.ReplyTo("m1"))
+        presenter.dispatch(ThreadIntent.SendVoice(audio))
+        runCurrent()
+
+        val pending = presenter.state.value.thread.pending.single()
+        val voice = assertNotNull(pending.voice, "the pending bubble has the recording before any upload answers")
+        assertEquals(audio.path, voice.path)
+        assertEquals(4200, voice.durationMs)
+        assertEquals(audio.waveform(OutboxVoice.WAVEFORM_BARS), voice.waveform, "the recorder's own levels")
+        assertEquals("m1", pending.replyTo)
+        assertEquals(listOf(MediaPurpose.Audio), store.purposes)
+        assertEquals(listOf(7, 7, 7), store.bytes.single().map { it.toInt() }, "the recording's own bytes")
+        assertEquals(0, fx.calls(Ops.SEND).size, "the message waits for its upload")
+
+        store.next.complete(StapelResult.Ok(StoredMedia("audio/h1", "cdn")))
+        runCurrent()
+        val sent = fx.calls(Ops.SEND).single().body as SendMessageRequest
+        val attachment = sent.attachments.orEmpty().single() as JsonObject
+        assertEquals("audio/h1", attachment.getValue("key").jsonPrimitive.content)
+        assertEquals("audio", attachment.getValue("type").jsonPrimitive.content)
+        assertEquals("4200", attachment.getValue("duration_ms").jsonPrimitive.content)
+        assertEquals("m1", sent.replyTo)
+        assertEquals(emptyList(), presenter.state.value.thread.pending, "committed")
+        assertFalse(exists(audio), "the outbox deletes the recording once the message is committed")
+        assertEquals(audio.waveform(OutboxVoice.WAVEFORM_BARS), presenter.state.value.localVoices[pending.clientMsgId]?.waveform)
+    }
+
+    @Test
+    fun noAnswerKeepsItWaitingAndTheStoredReferenceIsNeverUploadedTwice() = runTest {
+        val store = AudioStore()
+        val (fx, presenter) = open(store)
+        var sendAnswer: FakeAnswer = FakeAnswer.Failure(TransportFailure.Offline())
+        fx.api.on(Ops.SEND) { sendAnswer }
+        fx.signIn()
+        runCurrent()
+        val audio = recording()
+        presenter.dispatch(ThreadIntent.SendVoice(audio))
+        runCurrent()
+        store.next.complete(StapelResult.Err(TransportFailure.Offline()))
+        runCurrent()
+        val waiting = presenter.state.value.thread.pending.single()
+        assertNull(waiting.failure, "no answer is not a refusal")
+        assertNull(waiting.voice?.key)
+
+        presenter.dispatch(ThreadIntent.Retry(waiting.clientMsgId))
+        runCurrent()
+        assertEquals(2, store.purposes.size, "the next flush uploads again")
+        store.next.complete(StapelResult.Ok(StoredMedia("audio/h2", "cdn")))
+        runCurrent()
+        assertEquals("audio/h2", presenter.state.value.thread.pending.single().voice?.key, "the reference is kept in the entry")
+        assertEquals(1, fx.calls(Ops.SEND).size, "the send went and found no answer")
+
+        sendAnswer = FakeAnswer.Value(rest(2, sender = ME, body = "", clientMsgId = waiting.clientMsgId))
+        presenter.dispatch(ThreadIntent.Retry(waiting.clientMsgId))
+        runCurrent()
+        assertEquals(2, store.purposes.size, "a stored recording is not uploaded again")
+        assertEquals(2, fx.calls(Ops.SEND).size)
+        assertTrue(presenter.state.value.thread.pending.isEmpty())
+        assertFalse(exists(audio))
+    }
+
+    @Test
+    fun aRefusedUploadMarksTheEntryFailedAndDiscardDeletesTheFile() = runTest {
+        val store = AudioStore()
+        val (fx, presenter) = open(store)
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        fx.signIn()
+        runCurrent()
+        val audio = recording()
+        presenter.dispatch(ThreadIntent.SendVoice(audio))
+        runCurrent()
+        store.next.complete(StapelResult.Err(Refused(413)))
+        runCurrent()
+        val failed = presenter.state.value.thread.pending.single()
+        assertEquals("error.413.refused", failed.failure)
+        assertEquals(0, fx.calls(Ops.SEND).size)
+        assertTrue(exists(audio), "a refused recording is kept for retry or discard")
+        presenter.dispatch(ThreadIntent.Discard(failed.clientMsgId))
+        runCurrent()
+        assertTrue(presenter.state.value.thread.pending.isEmpty())
+        assertFalse(exists(audio), "discard deletes the recording")
+    }
+
+    @Test
+    fun withoutAMediaUploaderNothingIsRecordedOrSent() = runTest {
+        val (fx, presenter) = open(null)
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        fx.signIn()
+        runCurrent()
+        assertFalse(presenter.state.value.canRecord)
+        val audio = recording()
+        presenter.dispatch(ThreadIntent.SendVoice(audio))
+        runCurrent()
+        assertTrue(presenter.state.value.thread.pending.isEmpty())
+        assertFalse(exists(audio), "a recording that cannot be sent is not left behind")
+    }
+
+    @Test
+    fun aStagedDraftIsHeldUntilSentOrDiscarded() = runTest {
+        val store = AudioStore()
+        val (fx, presenter) = open(store)
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        fx.signIn()
+        runCurrent()
+        val first = recording()
+        presenter.dispatch(ThreadIntent.StageVoice(first))
+        runCurrent()
+        assertEquals(first, presenter.state.value.voiceDraft)
+        assertTrue(store.purposes.isEmpty(), "a draft is not uploaded")
+        val second = recording()
+        presenter.dispatch(ThreadIntent.StageVoice(second))
+        runCurrent()
+        assertFalse(exists(first), "a replaced draft is deleted")
+        presenter.dispatch(ThreadIntent.DiscardVoiceDraft)
+        runCurrent()
+        assertNull(presenter.state.value.voiceDraft)
+        assertFalse(exists(second))
+
+        val third = recording()
+        presenter.dispatch(ThreadIntent.StageVoice(third))
+        presenter.dispatch(ThreadIntent.SendVoiceDraft)
+        runCurrent()
+        assertNull(presenter.state.value.voiceDraft)
+        assertEquals(third.path, presenter.state.value.thread.pending.single().voice?.path)
+        assertEquals(listOf(MediaPurpose.Audio), store.purposes)
+    }
+
+    @Test
+    fun editingTurnsRecordingOff() = runTest {
+        val (fx, presenter) = open(AudioStore())
+        fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page(rest(1, sender = ME))) }
+        fx.signIn()
+        runCurrent()
+        presenter.dispatch(ThreadIntent.StartEdit("m1"))
+        runCurrent()
+        assertFalse(presenter.state.value.canRecord)
+        presenter.dispatch(ThreadIntent.StartEdit(null))
+        runCurrent()
+        assertTrue(presenter.state.value.canRecord)
+    }
+}

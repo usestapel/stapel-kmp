@@ -32,6 +32,8 @@ import kotlin.time.Clock
  *
  * The composer's pictures: a bound [ChatUploadsFactory] wins; else, when a [MediaUploader] is bound
  * (stapel-cdn's `cdnModule()`), a [MediaUploaderQueue] over it; else pictures cannot be attached.
+ * Voice messages are uploaded through the bound [MediaUploader] (`MediaPurpose.Audio`); without one they
+ * cannot be sent.
  *
  * Never binds the cache to the session: the app (or the auth brick) does that once. Needs
  * `runtimeModule()`, `networkModule()`, `sessionModule()`, `realtimeModule()` and a [ManagedStapelCache].
@@ -49,6 +51,7 @@ public fun chatModule(pageSize: Int = 50): Module = module {
                 scope = get<CoroutineScope>(StapelQualifiers.AppScope),
                 clock = get<Clock>(),
                 ids = get<IdGenerator>(),
+                media = getOrNull<MediaUploader>(),
             ),
             ChatConfig(
                 socketBaseUrl = { environment.endpoint("chat").baseUrl },

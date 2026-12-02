@@ -54,7 +54,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -140,6 +142,12 @@ private const val QUOTE_JUMP_MAX_PAGES = 30
  * the bottom (a deliberate scroll up is never yanked down; an own send always scrolls down); reports the newest visible `seq` as
  * [ThreadIntent.Viewed]; asks [ThreadIntent.LoadOlder] near the top; a tapped quote scrolls to its
  * message (paging older history up to 30 pages) and flashes it.
+ *
+ * Voice messages ([LocalChatAudio]): with a recorder that is [stapel.audio.AudioRecorder.available] and
+ * [ThreadViewState.canRecord], the voice button takes the send button's place while the composer is
+ * empty ([ChatVoiceState] says how it behaves); a finished recording is sent as
+ * [ThreadIntent.SendVoice], one that ended by itself is held as [ThreadIntent.StageVoice]. Voice bubbles
+ * play through the app's players, one at a time, and keep their position while scrolled away.
  */
 @Composable
 public fun ThreadScreen(
@@ -149,6 +157,7 @@ public fun ThreadScreen(
     modifier: Modifier = Modifier,
     snackbars: StapelSnackbarHostState? = null,
     listState: LazyListState = rememberLazyListState(),
+    voice: ChatVoiceState = rememberChatVoiceState(),
 ) {
     val clock = LocalChatClock.current
     val thread = state.thread
@@ -188,7 +197,7 @@ public fun ThreadScreen(
                     !thread.shown -> Box(Modifier.fillMaxSize().background(palette.background), contentAlignment = Alignment.Center) {
                         StapelProgress(label = stapelString(ChatStrings.ThreadLoading))
                     }
-                    else -> CompositionLocalProvider(LocalOpenPicture provides { id -> viewing = id }) { ThreadBody(state, onIntent, listState) }
+                    else -> CompositionLocalProvider(LocalOpenPicture provides { id -> viewing = id }) { ThreadBody(state, onIntent, listState, voice) }
                 }
             }
         }
@@ -214,7 +223,26 @@ private fun viewerPosition(): (Int, Int) -> String {
 }
 
 @Composable
-private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit, listState: LazyListState) {
+private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit, listState: LazyListState, voice: ChatVoiceState) {
+    val audio = LocalChatAudio.current
+    val playback = rememberVoicePlayback(audio.players)
+    val latestIntent by rememberUpdatedState(onIntent)
+    BindVoice(voice, audio, { latestIntent(ThreadIntent.SendVoice(it)) }, { latestIntent(ThreadIntent.StageVoice(it)) })
+    val composerVoice = if ((audio.recorder.available && state.canRecord) || state.voiceDraft != null) {
+        ComposerVoice(
+            voice, state.voiceDraft,
+            onSendDraft = { onIntent(ThreadIntent.SendVoiceDraft) },
+            onDiscardDraft = { onIntent(ThreadIntent.DiscardVoiceDraft) },
+            onOpenSettings = audio.onOpenSettings,
+        )
+    } else {
+        null
+    }
+    CompositionLocalProvider(LocalVoicePlayback provides playback) { ThreadContent(state, onIntent, listState, composerVoice) }
+}
+
+@Composable
+private fun ThreadContent(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit, listState: LazyListState, composerVoice: ComposerVoice?) {
     val skin = chatSkin()
     val palette = skin.palette()
     val clock = LocalChatClock.current
@@ -223,7 +251,6 @@ private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit,
     val thread = state.thread
     val rows = remember(state.items, clock.zone, thread.hasOlder) { threadRows(state.items, clock.zone, thread.hasOlder) }
     val newestFirst = remember(rows) { rows.asReversed() }
-    var composerHeight by remember { mutableStateOf(72.dp) }
     var highlighted by remember { mutableStateOf<String?>(null) }
     val flash = remember { Animatable(0f) }
     var seen by remember { mutableLongStateOf(0L) }
@@ -261,23 +288,26 @@ private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit,
     val newestKey = newestFirst.firstOrNull()?.key
     LaunchedEffect(newestKey) {
         val newest = newestFirst.firstOrNull()
-        if (listState.firstVisibleItemIndex <= 1 || (newest as? ThreadRow.Bubble)?.item is ThreadItem.Pending) listState.scrollToItem(0)
+        val follow = listState.firstVisibleItemIndex <= 1 || (newest as? ThreadRow.Bubble)?.item is ThreadItem.Pending
+        // Already on the newest row (a thread that just opened): nothing to scroll, so nothing waits for a layout.
+        val atNewest = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+        if (follow && !atNewest) listState.scrollToItem(0)
     }
     // Once per screen (kept across a width change and a configuration change): land on the oldest unread.
-    var landed by rememberSaveable { mutableStateOf(false) }
+    // Done in the list's own measure pass, not in an effect: the landing is a function of the measured
+    // rows, never of when a coroutine happens to run.
+    val landed = rememberSaveable { mutableStateOf(false) }
+    val landing = remember { UnreadLanding() }
     val margin = with(density) { UNREAD_LANDING_MARGIN.toPx() }
-    LaunchedEffect(rows.isNotEmpty()) {
-        if (landed || rows.isEmpty()) return@LaunchedEffect
-        landed = true
-        val seq = state.firstUnreadSeq ?: return@LaunchedEffect
-        val index = latestRows.indexOfFirst { it is ThreadRow.Bubble && it.message?.seq == seq }
-        if (index <= 0) return@LaunchedEffect
-        listState.scrollToItem(index)
-        val info = listState.layoutInfo
-        val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return@LaunchedEffect
-        val room = info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding - item.size - margin
-        // The reversed list starts at the bottom: scrolling back toward the newest lifts the row up.
-        if (room > 0f) listState.scrollBy(-room)
+    val landingTarget by rememberUpdatedState(state.firstUnreadSeq)
+    val landOnUnread = Modifier.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        Snapshot.withoutReadObservation {
+            if (!landed.value && latestRows.isNotEmpty()) {
+                if (landing.step(listState, latestRows, landingTarget, margin)) landed.value = true
+            }
+        }
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
     // Delivered / read up to the newest visible message.
     LaunchedEffect(listState) {
@@ -313,66 +343,119 @@ private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit,
             ?.let { ComposerStrip(false, authorOf(it), previewOf(it.message)) }
         else -> null
     }
-    Box(Modifier.fillMaxSize()) {
-        skin.Backdrop(Modifier.fillMaxSize().background(palette.background)) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val maxBubble = bubbleMaxWidth(maxWidth)
-                if (rows.isEmpty()) {
-                    Box(Modifier.fillMaxSize().padding(bottom = composerHeight), contentAlignment = Alignment.Center) {
-                        EmptyState(stapelString(ChatStrings.ThreadEmpty))
-                    }
-                }
-                LazyColumn(
-                    Modifier.fillMaxSize().testTag(ChatTestTags.THREAD),
-                    state = listState,
-                    reverseLayout = true,
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = composerHeight + 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Bottom),
-                ) {
-                    items(newestFirst, key = { it.key }) { row ->
-                        when (row) {
-                            is ThreadRow.Day -> ThreadChip(dayLabel(row.day, clock))
-                            is ThreadRow.System -> ThreadChip(LocalChatThreadSlots.current.systemText?.invoke(row.message.body) ?: stapelString(ChatStrings.ListPreviewSystem))
-                            is ThreadRow.Bubble -> BubbleRow(row, state, onIntent, group, maxBubble, if (highlighted != null && row.message?.id == highlighted) flash.value else 0f, ::jumpTo)
+    val picker = LocalStapelImagePicker.current
+    val attach = picker.rememberLauncher(MAX_PICK) { picked -> if (picked.isNotEmpty()) onIntent(ThreadIntent.Attach(picked.map { it.toPictureToSend() })) }
+    val canPick = picker.available && state.canAttach
+    // The composer is measured first and the list is laid out under it in the same pass: its bottom
+    // padding is a function of this frame's composer, never of a height remembered from an earlier one.
+    SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
+        val composer = subcompose(ThreadSlot.Composer) {
+            Composer(
+                state.composer,
+                strip,
+                { onIntent(ThreadIntent.ComposerChanged(it)) },
+                { onIntent(ThreadIntent.Send) },
+                { if (state.editing != null) onIntent(ThreadIntent.StartEdit(null)) else onIntent(ThreadIntent.ReplyTo(null)) },
+                Modifier,
+                ComposerPictures(
+                    staged = state.staged,
+                    onAttach = if (canPick) attach else null,
+                    onRetry = { onIntent(ThreadIntent.RetryUpload(it)) },
+                    onRemove = { onIntent(ThreadIntent.RemoveUpload(it)) },
+                    onPaste = if (canPick) ({ scope.launch { picker.fromClipboard().takeIf { it.isNotEmpty() }?.let { onIntent(ThreadIntent.Attach(it.map { p -> p.toPictureToSend() })) } } }) else null,
+                ),
+                canSend = state.canSend,
+                voice = composerVoice,
+            )
+        }.map { it.measure(constraints.copy(minHeight = 0)) }
+        val composerPx = composer.maxOfOrNull { it.height } ?: 0
+        val composerHeight = composerPx.toDp()
+        val body = subcompose(ThreadSlot.Body) {
+            skin.Backdrop(Modifier.fillMaxSize().background(palette.background)) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val maxBubble = bubbleMaxWidth(maxWidth)
+                    if (rows.isEmpty()) {
+                        Box(Modifier.fillMaxSize().padding(bottom = composerHeight), contentAlignment = Alignment.Center) {
+                            EmptyState(stapelString(ChatStrings.ThreadEmpty))
                         }
                     }
-                    if (thread.loadingOlder) {
-                        item(key = "older") {
-                            Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) { StapelProgress() }
+                    LazyColumn(
+                        Modifier.fillMaxSize().then(landOnUnread).testTag(ChatTestTags.THREAD),
+                        state = listState,
+                        reverseLayout = true,
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = composerHeight + 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Bottom),
+                    ) {
+                        items(newestFirst, key = { it.key }) { row ->
+                            when (row) {
+                                is ThreadRow.Day -> ThreadChip(dayLabel(row.day, clock))
+                                is ThreadRow.System -> ThreadChip(LocalChatThreadSlots.current.systemText?.invoke(row.message.body) ?: stapelString(ChatStrings.ListPreviewSystem))
+                                is ThreadRow.Bubble -> BubbleRow(row, state, onIntent, group, maxBubble, if (highlighted != null && row.message?.id == highlighted) flash.value else 0f, ::jumpTo)
+                            }
+                        }
+                        if (thread.loadingOlder) {
+                            item(key = "older") {
+                                Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) { StapelProgress() }
+                            }
                         }
                     }
                 }
             }
-        }
-        val picker = LocalStapelImagePicker.current
-        val attach = picker.rememberLauncher(MAX_PICK) { picked -> if (picked.isNotEmpty()) onIntent(ThreadIntent.Attach(picked.map { it.toPictureToSend() })) }
-        val canPick = picker.available && state.canAttach
-        Composer(
-            state.composer,
-            strip,
-            { onIntent(ThreadIntent.ComposerChanged(it)) },
-            { onIntent(ThreadIntent.Send) },
-            { if (state.editing != null) onIntent(ThreadIntent.StartEdit(null)) else onIntent(ThreadIntent.ReplyTo(null)) },
-            Modifier.align(Alignment.BottomCenter).onSizeChanged { composerHeight = with(density) { it.height.toDp() } },
-            ComposerPictures(
-                staged = state.staged,
-                onAttach = if (canPick) attach else null,
-                onRetry = { onIntent(ThreadIntent.RetryUpload(it)) },
-                onRemove = { onIntent(ThreadIntent.RemoveUpload(it)) },
-                onPaste = if (canPick) ({ scope.launch { picker.fromClipboard().takeIf { it.isNotEmpty() }?.let { onIntent(ThreadIntent.Attach(it.map { p -> p.toPictureToSend() })) } } }) else null,
-            ),
-            canSend = state.canSend,
-        )
-        AnimatedVisibility(
-            visible = awayFromBottom,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = composerHeight + 4.dp),
-            enter = fadeIn(),
-            exit = fadeOut(),
-        ) {
-            LatestButton(unreadBelow) { scope.launch { if (still) listState.scrollToItem(0) else listState.animateScrollToItem(0) } }
+        }.map { it.measure(constraints) }
+        val latest = subcompose(ThreadSlot.Latest) {
+            Box(Modifier.fillMaxSize()) {
+                AnimatedVisibility(
+                    visible = awayFromBottom,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = composerHeight + 4.dp),
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    LatestButton(unreadBelow) { scope.launch { if (still) listState.scrollToItem(0) else listState.animateScrollToItem(0) } }
+                }
+            }
+        }.map { it.measure(constraints) }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            body.forEach { it.place(0, 0) }
+            latest.forEach { it.place(0, 0) }
+            composer.forEach { it.place(0, constraints.maxHeight - it.height) }
         }
     }
 }
+
+/**
+ * Lands a freshly opened thread on its oldest unread row, from inside the list's measure pass: the row
+ * is asked to be at the start (the bottom of the reversed list), lifted by the room left above it so
+ * it sits [UNREAD_LANDING_MARGIN] below the top when the rows below fill the screen. A row not measured
+ * yet is first asked for alone; its size is known on the next pass.
+ */
+private class UnreadLanding {
+    private var asked = false
+
+    /** One pass; true when the landing is finished (or there is nothing to land on). */
+    fun step(list: LazyListState, rows: List<ThreadRow>, seq: Long?, margin: Float): Boolean {
+        seq ?: return true
+        val index = rows.indexOfFirst { it is ThreadRow.Bubble && it.message?.seq == seq }
+        if (index <= 0) return true
+        val info = list.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.index == index }
+        if (item == null) {
+            if (asked) return true
+            asked = true
+            list.requestScrollToItem(index)
+            return false
+        }
+        val room = info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding - item.size - margin
+        // Already on the newest row with the unread one low enough to read from its start: there is
+        // nowhere to go (asking anyway moves the reported position for a frame).
+        if (!list.canScrollBackward && item.offset <= room) return true
+        // The reversed list starts at the bottom: a negative offset lifts the row toward the top.
+        list.requestScrollToItem(index, if (room > 0f) -room.toInt() else 0)
+        return true
+    }
+}
+
+/** The parts of the thread body, measured composer first. */
+private enum class ThreadSlot { Composer, Body, Latest }
 
 @Composable
 private fun BubbleRow(
@@ -407,7 +490,7 @@ private fun BubbleRow(
                 SwipeToReply(enabled = true, accent = palette.accent, onReply = reply) {
                     MessageBubble(
                         row, message, item.readByAll, name, quoteOf(message.replyTo, state.items, state.thread.hasOlder, jumpTo),
-                        actions, maxBubble, highlight,
+                        actions, maxBubble, highlight, localVoice = message.clientMsgId?.let { state.localVoices[it] },
                     )
                 }
             }

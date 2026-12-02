@@ -1,6 +1,7 @@
 package stapel.chat.model
 
 import kotlinx.serialization.Serializable
+import stapel.audio.RecordedAudio
 import kotlinx.serialization.json.JsonElement
 import stapel.chat.api.model.AttachmentResponse
 import stapel.chat.api.model.MessageResponse
@@ -77,8 +78,11 @@ public fun MessageResponse.toChatMessage(): ChatMessage = ChatMessage(
  * @property createdAt when it was composed, on this device's clock (display order of pending bubbles).
  * @property failure the error code of a refusal that retrying will not change (too long, not a
  *   participant, …): the REST error code (`error.400.…`) when the send endpoint refused it, the socket
- *   error code (`too_long`, `send_refused`, …) when an `error` frame carrying this [clientMsgId] did; null
- *   while it is waiting to be sent.
+ *   error code (`too_long`, `send_refused`, …) when an `error` frame carrying this [clientMsgId] did, the
+ *   media service's code when it refused the voice recording ([OutboxVoice]), [OutboxVoice.UNAVAILABLE] /
+ *   [OutboxVoice.FILE_MISSING] when the recording cannot be uploaded at all; null while it is waiting.
+ * @property voice the voice recording this entry sends, uploaded by the outbox before the message
+ *   (its stored reference then joins [attachments]); null for any other message.
  */
 @Serializable
 public data class OutboxEntry(
@@ -89,7 +93,57 @@ public data class OutboxEntry(
     val attachments: List<JsonElement> = emptyList(),
     val createdAt: Instant,
     val failure: String? = null,
+    val voice: OutboxVoice? = null,
 )
+
+/**
+ * A voice recording waiting in the outbox: the file on this device and what the recorder measured, so
+ * the pending bubble plays it and draws its waveform at once, and so the committed bubble can keep
+ * showing them until the server's own `duration_ms` and waveform preview exist.
+ *
+ * @property path the local file (deleted by the outbox once the message is committed or discarded).
+ * @property fileName the name the upload reports.
+ * @property contentType the media type of the file (`audio/mp4`, `audio/wav`).
+ * @property sizeBytes the file size.
+ * @property durationMs the recorded duration.
+ * @property waveform the recorder's own level trace in [WAVEFORM_BARS] bars, each 0..1.
+ * @property key the stored reference once uploaded (`audio/<sha256>`); null until then.
+ */
+@Serializable
+public data class OutboxVoice(
+    val path: String,
+    val fileName: String,
+    val contentType: String,
+    val sizeBytes: Long,
+    val durationMs: Long,
+    val waveform: List<Float>,
+    val key: String? = null,
+) {
+    /** Constants and the factory. */
+    public companion object {
+        /** The outbox form of [audio]: its file, duration and its level trace in [WAVEFORM_BARS] bars. */
+        public fun of(audio: RecordedAudio): OutboxVoice = OutboxVoice(
+            path = audio.path,
+            fileName = audio.fileName,
+            contentType = audio.format.mimeType,
+            sizeBytes = audio.sizeBytes,
+            durationMs = audio.duration.inWholeMilliseconds,
+            waveform = audio.waveform(WAVEFORM_BARS),
+        )
+
+        /** Bars of [waveform]: enough to re-bucket to any bubble width without a visible step. */
+        public const val WAVEFORM_BARS: Int = 64
+
+        /** The attachment type of a voice message in the pinned contract's registry. */
+        public const val ATTACHMENT_TYPE: String = "audio"
+
+        /** [OutboxEntry.failure] when no media uploader is bound (the app did not install one). */
+        public const val UNAVAILABLE: String = "voice_upload_unavailable"
+
+        /** [OutboxEntry.failure] when the recording's file is gone before it was uploaded. */
+        public const val FILE_MISSING: String = "voice_file_missing"
+    }
+}
 
 /**
  * Someone else's live activity in the open thread (`typing`, `recording_audio`, … — an open registry).

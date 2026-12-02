@@ -62,6 +62,15 @@ internal fun attachmentKey(element: JsonElement): String? = when (element) {
     else -> null
 }
 
+/** The `type` of a send attachment, or null (a bare string names none). */
+internal fun attachmentType(element: JsonElement): String? = ((element as? JsonObject)?.get("type") as? JsonPrimitive)?.content
+
+/** The playback id of voice attachment [index] of a committed message. */
+internal fun messageVoiceId(messageId: String, index: Int): String = "m:$messageId#$index"
+
+/** The playback id of a pending send's voice. */
+internal fun pendingVoiceId(clientMsgId: String): String = "p:$clientMsgId"
+
 /**
  * One picture of the thread as the viewer pages it.
  *
@@ -89,7 +98,7 @@ internal fun threadPictures(items: List<ThreadItem>, local: Map<String, LocalPic
             is ThreadItem.Message -> if (!item.message.deleted) {
                 item.message.pictures().forEachIndexed { i, a -> add(ThreadPicture(messagePictureId(item.message.id, i), a.toStapelImage())) }
             }
-            is ThreadItem.Pending -> item.entry.attachments.mapNotNull { attachmentKey(it) }.forEachIndexed { i, key ->
+            is ThreadItem.Pending -> item.entry.attachments.filter { attachmentType(it) != VOICE_TYPE }.mapNotNull { attachmentKey(it) }.forEachIndexed { i, key ->
                 local[key]?.takeIf { it.preview != null }?.let { add(ThreadPicture(pendingPictureId(item.entry.clientMsgId, i), it.toStapelImage())) }
             }
         }

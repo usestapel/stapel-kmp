@@ -125,6 +125,28 @@ stored key, so the pending bubble shows it until the committed row brings the se
 (`UploadsTest`: no queue → nothing attaches, the send waits for every upload and keeps the order, a
 failed upload keeps the draft, a refusal is not retried, a removed picture leaves the send).
 
+## Voice messages (`ThreadPresenter`, the outbox)
+
+A finished recording (`stapel.audio.RecordedAudio`) is sent with `ThreadIntent.SendVoice`: the outbox
+entry carries it as `OutboxEntry.voice` (`OutboxVoice`: path, name, media type, size, the recorder's
+duration and its level trace in 64 bars), so the pending bubble plays the file and draws the waveform at
+once. In its turn the outbox uploads the file through `ChatDependencies.media` (`MediaPurpose.Audio`;
+stapel-cdn: `POST /cdn/api/v1/upload/audio/`, reference `audio/<sha256>`), writes the reference back
+into the entry (a retry never uploads twice) and posts the message with the attachment
+`{key, type: "audio", duration_ms}` (the contract's `{key, type}` plus the recorded length: the send
+schema admits extra properties, and the backend keeps what the client supplied when it cannot describe
+the file yet). An upload with no answer, a 5xx, a 408 or a 429 waits like a transient send; another
+refusal marks the entry failed with the media service's code; no uploader or a vanished file mark it
+failed with `voice_upload_unavailable` / `voice_file_missing`. The file is deleted when the entry leaves
+the outbox (committed or discarded). `ThreadViewState.canRecord` (an uploader is bound, no edit in
+progress), `voiceDraft` (a recording that ended by itself, held until `SendVoiceDraft` or
+`DiscardVoiceDraft`, deleted when the presenter ends with it unsent) and `localVoices` (what this device
+recorded, by `client_msg_id`, so the committed bubble keeps the recorder's duration and levels until the
+server's exist; never re-derived). Tests: `VoiceTest` (upload as audio with the file's own bytes, the
+sent attachment, the reply target, the file deleted on commit and on discard, no answer waits and the
+stored reference is not uploaded again, a refusal fails the entry, no uploader sends nothing, the draft
+cycle, editing turns recording off).
+
 ## What not to do
 
 - No polling fallback, no "refresh every few seconds" when the socket is down: render
@@ -137,6 +159,8 @@ failed upload keeps the draft, a refusal is not retried, a removed picture leave
 
 Support queue / assign / resolve, leave / rejoin / clear and creating conversations are in the generated
 API but have no repository or presenter. The inbox holds the first page only (no paging). Pictures are
-uploaded through the `ChatUploads` seam; video, voice and documents are not staged yet (sent as given,
-`List<JsonElement>`). A restored outbox entry has no local picture (it is not persisted): its bubble shows
+uploaded through the `ChatUploads` seam and voice messages through the outbox; video and documents are not
+staged yet (sent as given, `List<JsonElement>`). A voice entry restored after a process restart still
+uploads (its file is in the recorder's directory), but its presenter-side `localVoices` is gone: the
+committed bubble then waits for the server's waveform. A restored outbox entry has no local picture (it is not persisted): its bubble shows
 a neutral box until the server's picture.

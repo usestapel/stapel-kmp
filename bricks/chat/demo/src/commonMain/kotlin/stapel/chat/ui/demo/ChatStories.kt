@@ -199,4 +199,4 @@ val chatStoryEnvironment: StoryEnvironment = StoryEnvironment(
 )
 
 /** The chat catalogue of the showcase gallery. */
-val storyCatalog: StoryCatalog = StoryCatalog("chat", "Chat", chatStories, chatStoryEnvironment)
+val storyCatalog: StoryCatalog = StoryCatalog("chat", "Chat", chatStories + voiceStories, chatStoryEnvironment)

@@ -1,7 +1,28 @@
+public final class stapel/chat/ui/ChatAudio {
+	public static final field $stable I
+	public static final field Companion Lstapel/chat/ui/ChatAudio$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Lstapel/audio/AudioRecorder;Lstapel/audio/AudioPlayers;JLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/audio/AudioRecorder;Lstapel/audio/AudioPlayers;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getMaxDuration-UwyO8pc ()J
+	public final fun getOnOpenSettings ()Lkotlin/jvm/functions/Function0;
+	public final fun getPlayers ()Lstapel/audio/AudioPlayers;
+	public final fun getRecorder ()Lstapel/audio/AudioRecorder;
+}
+
+public final class stapel/chat/ui/ChatAudio$Companion {
+	public final fun getDefaultMaxDuration-UwyO8pc ()J
+	public final fun getNone ()Lstapel/chat/ui/ChatAudio;
+}
+
+public final class stapel/chat/ui/ChatAudioKt {
+	public static final fun getLocalChatAudio ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class stapel/chat/ui/ChatBindingsKt {
-	public static final fun ChatConversations (Lstapel/navigation/compose/ScreenScope;Lstapel/chat/StapelChat;Lstapel/chat/ui/ChatRoute;Landroidx/compose/runtime/Composer;I)V
+	public static final fun ChatConversations (Lstapel/navigation/compose/ScreenScope;Lstapel/chat/StapelChat;Lstapel/chat/ui/ChatRoute;Lstapel/chat/upload/ChatUploadsFactory;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ProvideChatClock (Lkotlin/time/Clock;Lstapel/runtime/TimeZoneProvider;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-	public static final fun ProvideChatPresenters (Lstapel/chat/StapelChat;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun ProvideChatPresenters (Lstapel/chat/StapelChat;Lstapel/chat/upload/ChatUploadsFactory;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class stapel/chat/ui/ChatClock {
@@ -21,8 +42,12 @@ public final class stapel/chat/ui/ChatIconIds {
 	public final fun getCheckDouble ()Lstapel/ui/StapelIcon;
 	public final fun getClose ()Lstapel/ui/StapelIcon;
 	public final fun getEdit ()Lstapel/ui/StapelIcon;
+	public final fun getMic ()Lstapel/ui/StapelIcon;
+	public final fun getPause ()Lstapel/ui/StapelIcon;
+	public final fun getPlay ()Lstapel/ui/StapelIcon;
 	public final fun getReply ()Lstapel/ui/StapelIcon;
 	public final fun getSend ()Lstapel/ui/StapelIcon;
+	public final fun getTrash ()Lstapel/ui/StapelIcon;
 }
 
 public final class stapel/chat/ui/ChatIconsKt {
@@ -88,8 +113,8 @@ public final class stapel/chat/ui/ChatPerson {
 
 public final class stapel/chat/ui/ChatPresenterFactory : stapel/mvi/compose/PresenterFactory {
 	public static final field $stable I
-	public fun <init> (Lstapel/chat/StapelChat;Lstapel/mvi/compose/PresenterFactory;)V
-	public synthetic fun <init> (Lstapel/chat/StapelChat;Lstapel/mvi/compose/PresenterFactory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/chat/StapelChat;Lstapel/mvi/compose/PresenterFactory;Lstapel/chat/upload/ChatUploadsFactory;)V
+	public synthetic fun <init> (Lstapel/chat/StapelChat;Lstapel/mvi/compose/PresenterFactory;Lstapel/chat/upload/ChatUploadsFactory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun create (Lkotlin/reflect/KClass;Lstapel/mvi/PresenterContext;Ljava/util/List;)Lstapel/mvi/Presenter;
 }
 
@@ -194,6 +219,7 @@ public final class stapel/chat/ui/ChatTestTags {
 	public static final field $stable I
 	public static final field ATTACH Ljava/lang/String;
 	public static final field COMPOSER Ljava/lang/String;
+	public static final field COMPOSER_ROW Ljava/lang/String;
 	public static final field DEGRADED Ljava/lang/String;
 	public static final field EDIT_STRIP Ljava/lang/String;
 	public static final field HEADER Ljava/lang/String;
@@ -201,20 +227,30 @@ public final class stapel/chat/ui/ChatTestTags {
 	public static final field INSTANCE Lstapel/chat/ui/ChatTestTags;
 	public static final field LATEST Ljava/lang/String;
 	public static final field LIST Ljava/lang/String;
+	public static final field LOCK_BADGE Ljava/lang/String;
 	public static final field MENU Ljava/lang/String;
 	public static final field MENU_COPY Ljava/lang/String;
 	public static final field MENU_DELETE Ljava/lang/String;
 	public static final field MENU_EDIT Ljava/lang/String;
 	public static final field MENU_REPLY Ljava/lang/String;
+	public static final field MIC Ljava/lang/String;
 	public static final field PENDING_DISCARD Ljava/lang/String;
 	public static final field PENDING_MENU Ljava/lang/String;
 	public static final field PENDING_RETRY Ljava/lang/String;
+	public static final field RECORDING Ljava/lang/String;
+	public static final field RECORDING_CANCEL Ljava/lang/String;
+	public static final field RECORDING_HINT Ljava/lang/String;
+	public static final field RECORDING_TIMER Ljava/lang/String;
 	public static final field REPLY_STRIP Ljava/lang/String;
 	public static final field SEND Ljava/lang/String;
 	public static final field STAGED Ljava/lang/String;
 	public static final field STRIP_CANCEL Ljava/lang/String;
 	public static final field THREAD Ljava/lang/String;
 	public static final field VIEWER Ljava/lang/String;
+	public static final field VOICE_DRAFT Ljava/lang/String;
+	public static final field VOICE_DRAFT_DISCARD Ljava/lang/String;
+	public static final field VOICE_HINT Ljava/lang/String;
+	public static final field VOICE_SETTINGS Ljava/lang/String;
 	public final fun bubble (Ljava/lang/String;)Ljava/lang/String;
 	public final fun pending (Ljava/lang/String;)Ljava/lang/String;
 	public final fun pendingFailed (Ljava/lang/String;)Ljava/lang/String;
@@ -226,6 +262,11 @@ public final class stapel/chat/ui/ChatTestTags {
 	public final fun staged (J)Ljava/lang/String;
 	public final fun stagedRemove (J)Ljava/lang/String;
 	public final fun stagedRetry (J)Ljava/lang/String;
+	public final fun voice (Ljava/lang/String;)Ljava/lang/String;
+	public final fun voicePlay (Ljava/lang/String;)Ljava/lang/String;
+	public final fun voiceSpeed (Ljava/lang/String;)Ljava/lang/String;
+	public final fun voiceTime (Ljava/lang/String;)Ljava/lang/String;
+	public final fun voiceWave (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class stapel/chat/ui/ChatThreadSlots {
@@ -283,10 +324,45 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public final fun getTypingNamed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getViewerClose-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getViewerPosition-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceCancel-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceDiscardDraft-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceFailed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceLock-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceMessage-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceOpenSettings-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoicePause-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoicePermission-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoicePlay-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceRecord-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceRecording-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceRetry-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceSend-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceSlideToCancel-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceSpeed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceTooShort-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceUnavailable-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceUnsupported-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getWhenToday-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getWhenYesterday-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getYesterday-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getYou-GpgQ0-4 ()Ljava/lang/String;
+}
+
+public final class stapel/chat/ui/ChatVoiceState {
+	public static final field $stable I
+	public static final field Companion Lstapel/chat/ui/ChatVoiceState$Companion;
+	public synthetic fun <init> (Lstapel/chat/ui/VoicePhase;JJZLstapel/chat/ui/VoiceHint;Landroidx/compose/ui/unit/Dp;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCancelArmed ()Z
+	public final fun getElapsed-UwyO8pc ()J
+	public final fun getHint ()Lstapel/chat/ui/VoiceHint;
+	public final fun getPhase ()Lstapel/chat/ui/VoicePhase;
+}
+
+public final class stapel/chat/ui/ChatVoiceState$Companion {
+	public final fun getCANCEL_SLIDE-D9Ej5fM ()F
+	public final fun getLOCK_SLIDE-D9Ej5fM ()F
+	public final fun preview-T4eitT0 (Lstapel/chat/ui/VoicePhase;JFZLstapel/chat/ui/VoiceHint;)Lstapel/chat/ui/ChatVoiceState;
+	public static synthetic fun preview-T4eitT0$default (Lstapel/chat/ui/ChatVoiceState$Companion;Lstapel/chat/ui/VoicePhase;JFZLstapel/chat/ui/VoiceHint;ILjava/lang/Object;)Lstapel/chat/ui/ChatVoiceState;
 }
 
 public final class stapel/chat/ui/ConversationListScreenKt {
@@ -309,14 +385,37 @@ public final class stapel/chat/ui/DefaultChatSkin : stapel/chat/ui/ChatSkin {
 }
 
 public final class stapel/chat/ui/ThreadScreenKt {
-	public static final fun ThreadScreen (Lstapel/chat/presentation/ThreadViewState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ThreadScreen (Lstapel/chat/presentation/ThreadViewState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/foundation/lazy/LazyListState;Lstapel/chat/ui/ChatVoiceState;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class stapel/chat/ui/VoiceHint : java/lang/Enum {
+	public static final field NeedsSettings Lstapel/chat/ui/VoiceHint;
+	public static final field TooShort Lstapel/chat/ui/VoiceHint;
+	public static final field Unavailable Lstapel/chat/ui/VoiceHint;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/chat/ui/VoiceHint;
+	public static fun values ()[Lstapel/chat/ui/VoiceHint;
+}
+
+public final class stapel/chat/ui/VoicePhase : java/lang/Enum {
+	public static final field Idle Lstapel/chat/ui/VoicePhase;
+	public static final field Locked Lstapel/chat/ui/VoicePhase;
+	public static final field Recording Lstapel/chat/ui/VoicePhase;
+	public static final field Starting Lstapel/chat/ui/VoicePhase;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/chat/ui/VoicePhase;
+	public static fun values ()[Lstapel/chat/ui/VoicePhase;
+}
+
+public final class stapel/chat/ui/VoiceRecordingKt {
+	public static final fun rememberChatVoiceState (Landroidx/compose/runtime/Composer;I)Lstapel/chat/ui/ChatVoiceState;
 }
 
 public final class stapel/chat/ui/di/ChatBrick : stapel/app/di/StapelBrick {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;)V
-	public synthetic fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;JLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;
 	public fun getRequires ()Ljava/util/Set;

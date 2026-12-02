@@ -23,6 +23,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -99,6 +100,9 @@ private const val BO = "u-bo"
 private const val LONG = 40
 private const val READ_AT = 15
 
+/** c2's message carrying a voice attachment. */
+private const val VOICE_SEQ = LONG - 1
+
 private fun participants(peer: String, myRead: Int) =
     listOf(ParticipantResponse(ME, "member", myRead), ParticipantResponse(peer, "member", LONG))
 
@@ -120,7 +124,11 @@ private fun history(conversation: String): List<MessageResponse> = (1..LONG).map
     MessageResponse(
         id = "$conversation-m$seq", conversationId = conversation, seq = seq, revSeq = seq, kind = "text",
         body = "$conversation line $seq", createdAt = NOW - (LONG - seq).minutes, senderId = sender,
-        attachments = if (conversation == "c3" && seq == LONG) listOf(picture(1), picture(2)) else emptyList(),
+        attachments = when {
+            conversation == "c3" && seq == LONG -> listOf(picture(1), picture(2))
+            conversation == "c2" && seq == VOICE_SEQ -> listOf(AttachmentResponse(key = "audio/v1", type = "audio", href = "https://cdn.test/v1.m4a", durationMs = 10_000))
+            else -> emptyList()
+        },
     )
 }
 
@@ -155,6 +163,7 @@ private class ChatHost(private val test: ComposeUiTest) {
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { ME }),
     )
     var width by mutableStateOf(WidthClass.Phone)
+    val players = FakePlayers()
     private val contribution = chatNavContribution("0") { route -> ChatConversations(chat, route) }
     lateinit var navigator: StapelNavigator
     private var back: DirectNavigationEventInput? = null
@@ -184,6 +193,7 @@ private class ChatHost(private val test: ComposeUiTest) {
                 LocalChatPeople provides people,
                 LocalChatClock provides ChatClock(NOW, TimeZone.UTC),
                 LocalStapelImages provides Gray,
+                LocalChatAudio provides ChatAudio(players = players),
             ) {
                 StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = layout) {
                     val n = rememberStapelNavigator(listOf(contribution), policy, auth, deepLinks)
@@ -410,5 +420,45 @@ class PanesTest {
         val thread = h.node(ChatTestTags.THREAD).getUnclippedBoundsInRoot()
         assertTrue(top < thread.top + (thread.bottom - thread.top) / 2, "it sits in the upper half, newer ones follow below")
         assertTrue(!h.exists(ChatTestTags.bubble("c1-m$LONG")), "the newest is below the fold: no jump to the bottom")
+    }
+
+    private fun ChatHost.progress(tag: String): Float =
+        node(tag).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo].current
+
+    @Test
+    fun aDragOnTheWaveformSeeksAndNeitherRepliesNorGoesBack() = runComposeUiTest {
+        val h = chat(WidthClass.Phone)
+        h.open("c2")
+        val wave = ChatTestTags.voiceWave("m:c2-m$VOICE_SEQ#0")
+        assertEquals(0f, h.progress(wave))
+        h.swipe(wave, (-80).dp)
+        assertTrue(!h.exists(ChatTestTags.REPLY_STRIP), "a pull toward the start on the waveform does not reply")
+        h.swipe(wave, 140.dp)
+        assertEquals(listOf<Any>(ChatRoute(), ChatRoute("c2")), h.routes(), "a swipe toward the end on the waveform does not go back")
+        assertEquals(1f, h.progress(wave), "the drag sought: to the end, where the finger left it")
+        // The same bubble outside the waveform still replies.
+        h.swipe(ChatTestTags.voicePlay("m:c2-m$VOICE_SEQ#0"), (-80).dp)
+        waitUntil(timeoutMillis = 3_000) { h.exists(ChatTestTags.REPLY_STRIP) }
+    }
+
+    @Test
+    fun aPlayedPositionSurvivesScrollingTheBubbleAway() = runComposeUiTest {
+        val h = chat(WidthClass.Phone)
+        h.open("c2")
+        val id = "m:c2-m$VOICE_SEQ#0"
+        // The click action rather than a synthetic tap: the test's input mode focuses a tapped control, and a
+        // focused item is pinned by the list (it would never leave the composition).
+        h.node(ChatTestTags.voicePlay(id)).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        waitForIdle()
+        h.node(ChatTestTags.voiceWave(id)).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(0.5f) }
+        waitForIdle()
+        assertEquals(0.5f, h.progress(ChatTestTags.voiceWave(id)))
+        h.node(ChatTestTags.THREAD).performScrollToIndex(30)
+        waitForIdle()
+        assertTrue(!h.exists(ChatTestTags.voice(id)), "scrolled away")
+        h.node(ChatTestTags.THREAD).performScrollToIndex(0)
+        waitForIdle()
+        assertEquals(0.5f, h.progress(ChatTestTags.voiceWave(id)), "the position survived")
+        assertEquals(1, h.players.created.size, "one player for the message, kept while it was off screen")
     }
 }

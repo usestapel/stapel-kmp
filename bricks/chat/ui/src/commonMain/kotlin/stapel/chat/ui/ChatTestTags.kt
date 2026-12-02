@@ -68,6 +68,39 @@ public object ChatTestTags {
     /** The full-screen viewer of the thread's pictures. */
     public const val VIEWER: String = "chat.viewer"
 
+    /** The composer's row: the pill (or what covers it while recording) and the voice button. */
+    public const val COMPOSER_ROW: String = "chat.composer.row"
+
+    /** The voice button (record; send while recording, locked or holding a draft). */
+    public const val MIC: String = "chat.composer.mic"
+
+    /** The lock badge above the held voice button. */
+    public const val LOCK_BADGE: String = "chat.composer.mic.lock"
+
+    /** The recording pill that covers the composer while recording. */
+    public const val RECORDING: String = "chat.composer.recording"
+
+    /** The recording's timer. */
+    public const val RECORDING_TIMER: String = "chat.composer.recording.timer"
+
+    /** "Slide to cancel" while held. */
+    public const val RECORDING_HINT: String = "chat.composer.recording.hint"
+
+    /** "Cancel" of a locked recording. */
+    public const val RECORDING_CANCEL: String = "chat.composer.recording.cancel"
+
+    /** The line about the voice button (too short, permission, unavailable). */
+    public const val VOICE_HINT: String = "chat.composer.voice.hint"
+
+    /** "Open settings" beside the permission explanation. */
+    public const val VOICE_SETTINGS: String = "chat.composer.voice.settings"
+
+    /** The voice draft that covers the composer. */
+    public const val VOICE_DRAFT: String = "chat.composer.voice.draft"
+
+    /** The voice draft's delete button. */
+    public const val VOICE_DRAFT_DISCARD: String = "chat.composer.voice.draft.discard"
+
     /** A staged picture. */
     public fun staged(id: Long): String = "chat.composer.staged.$id"
 
@@ -100,4 +133,19 @@ public object ChatTestTags {
 
     /** A refused send's error marker. */
     public fun pendingFailed(clientMsgId: String): String = "chat.pending.$clientMsgId.failed"
+
+    /** A voice message's player (`m:<message id>#<index>`, `p:<client_msg_id>` pending, `draft`). */
+    public fun voice(id: String): String = "chat.voice.$id"
+
+    /** A voice message's play / pause disc. */
+    public fun voicePlay(id: String): String = "chat.voice.$id.play"
+
+    /** A voice message's waveform (tap or drag to seek). */
+    public fun voiceWave(id: String): String = "chat.voice.$id.wave"
+
+    /** A voice message's duration (elapsed while playing). */
+    public fun voiceTime(id: String): String = "chat.voice.$id.time"
+
+    /** A voice message's speed button. */
+    public fun voiceSpeed(id: String): String = "chat.voice.$id.speed"
 }

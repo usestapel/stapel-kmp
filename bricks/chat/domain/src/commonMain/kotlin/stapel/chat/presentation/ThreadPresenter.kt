@@ -1,10 +1,12 @@
 package stapel.chat.presentation
 
 import kotlinx.coroutines.awaitCancellation
+import stapel.audio.RecordedAudio
 import stapel.chat.StapelChat
 import stapel.chat.api.error.ChatApiError
 import stapel.chat.model.ChatMessage
 import stapel.chat.model.OutboxEntry
+import stapel.chat.model.OutboxVoice
 import stapel.chat.thread.ChatThread
 import stapel.chat.thread.ThreadState
 import stapel.chat.upload.ChatUploads
@@ -56,6 +58,16 @@ public sealed interface ThreadItem {
  *   the thread opened (newer than the viewer's read marker as it stood then), or null when nothing was
  *   unread. The marker is taken once, from the first shown snapshot with the conversation, so reading
  *   the thread does not move this landing point; history paged in later can only lower it.
+ * @property canRecord voice messages can be sent from this composer: the chat has a media uploader
+ *   ([StapelChat.canSendVoice]) and no edit is in progress. Whether the device can record is the UI's
+ *   question (the app's recorder).
+ * @property voiceDraft a finished recording held in the composer (one that ended by itself: an
+ *   interruption, the time limit), to be played, sent ([ThreadIntent.SendVoiceDraft]) or discarded
+ *   ([ThreadIntent.DiscardVoiceDraft]); null when there is none. The presenter owns its file: it is
+ *   deleted on discard and when the presenter ends with it unsent.
+ * @property localVoices what this device recorded for the voice messages it sent, by `client_msg_id`:
+ *   the committed bubble (which echoes that id) shows the recorder's own duration and waveform until
+ *   the server's exist.
  */
 public data class ThreadViewState(
     val thread: ThreadState,
@@ -69,6 +81,9 @@ public data class ThreadViewState(
     val staged: List<StagedPicture> = emptyList(),
     val localPictures: Map<String, LocalPicture> = emptyMap(),
     val firstUnreadSeq: Long? = null,
+    val canRecord: Boolean = false,
+    val voiceDraft: RecordedAudio? = null,
+    val localVoices: Map<String, OutboxVoice> = emptyMap(),
 ) {
     /**
      * Whether [ThreadIntent.Send] does something: an edit needs text; a new message needs text or
@@ -122,6 +137,36 @@ public sealed interface ThreadIntent {
         /** Its [StagedPicture.id]. */
         val id: Long,
     ) : ThreadIntent
+
+    /**
+     * Send a finished recording as a voice message (as a reply when [ThreadViewState.replyTo] is set); the
+     * outbox takes over its file. Ignored (the file deleted) when [ThreadViewState.canRecord] is false.
+     */
+    public class SendVoice(
+        /** The recording. */
+        public val audio: RecordedAudio,
+    ) : ThreadIntent {
+        /** Debug form. */
+        override fun toString(): String = "SendVoice($audio)"
+    }
+
+    /**
+     * Hold a recording that ended by itself as the composer's voice draft (replacing, and deleting, an
+     * earlier one). Ignored (the file deleted) when [ThreadViewState.canRecord] is false.
+     */
+    public class StageVoice(
+        /** The recording. */
+        public val audio: RecordedAudio,
+    ) : ThreadIntent {
+        /** Debug form. */
+        override fun toString(): String = "StageVoice($audio)"
+    }
+
+    /** Send the composer's voice draft. */
+    public data object SendVoiceDraft : ThreadIntent
+
+    /** Discard the composer's voice draft (its file is deleted). */
+    public data object DiscardVoiceDraft : ThreadIntent
 
     /** Scrolled to the top: load older history. */
     public data object LoadOlder : ThreadIntent
@@ -182,7 +227,7 @@ public class ThreadPresenter(
     conversationId: String,
     context: PresenterContext,
     uploads: ChatUploadsFactory? = null,
-) : Presenter<ThreadViewState, ThreadIntent, ThreadEffect>(ThreadViewState(ThreadState(conversationId), canAttach = uploads != null), context) {
+) : Presenter<ThreadViewState, ThreadIntent, ThreadEffect>(ThreadViewState(ThreadState(conversationId), canAttach = uploads != null, canRecord = chat.canSendVoice), context) {
     private val thread: ChatThread = chat.thread(conversationId)
     private val queue: ChatUploads? = uploads?.create(context.scope)
     private var draftBeforeEdit: String = ""
@@ -195,6 +240,7 @@ public class ThreadPresenter(
                 awaitCancellation()
             } finally {
                 thread.close()
+                state.value.voiceDraft?.delete()
             }
         }
         launch {
@@ -221,7 +267,7 @@ public class ThreadPresenter(
                 val text = current.composer.trim()
                 val editing = current.editing
                 if (editing != null) {
-                    reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null) }
+                    reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null, canRecord = chat.canSendVoice) }
                     draftBeforeEdit = ""
                     launch { thread.edit(editing, text).report() }
                     return
@@ -234,26 +280,54 @@ public class ThreadPresenter(
                 queue?.clear()
                 launch { thread.send(text, replyTo = replyTo, attachments = attachments) }
             }
+            is ThreadIntent.SendVoice -> {
+                val current = state.value
+                if (!current.canRecord) {
+                    intent.audio.delete()
+                    return
+                }
+                sendVoice(intent.audio, current.replyTo)
+            }
+            is ThreadIntent.StageVoice -> {
+                if (!state.value.canRecord) {
+                    intent.audio.delete()
+                    return
+                }
+                val previous = state.value.voiceDraft
+                reduce { copy(voiceDraft = intent.audio) }
+                if (previous != null && previous.path != intent.audio.path) previous.delete()
+            }
+            ThreadIntent.SendVoiceDraft -> {
+                val current = state.value
+                val draft = current.voiceDraft ?: return
+                reduce { copy(voiceDraft = null) }
+                sendVoice(draft, current.replyTo)
+            }
+            ThreadIntent.DiscardVoiceDraft -> {
+                val draft = state.value.voiceDraft ?: return
+                reduce { copy(voiceDraft = null) }
+                draft.delete()
+            }
             is ThreadIntent.Attach -> {
                 if (state.value.canAttach && intent.pictures.isNotEmpty()) queue?.add(intent.pictures)
             }
             is ThreadIntent.RetryUpload -> queue?.retry(intent.id)
             is ThreadIntent.RemoveUpload -> queue?.remove(intent.id)
             is ThreadIntent.ReplyTo -> {
-                if (state.value.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null) }
+                if (state.value.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null, canRecord = chat.canSendVoice) }
                 reduce { copy(replyTo = intent.messageId) }
             }
             is ThreadIntent.StartEdit -> {
                 val id = intent.messageId
                 val current = state.value
                 if (id == null) {
-                    if (current.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null) }
+                    if (current.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null, canRecord = chat.canSendVoice) }
                     draftBeforeEdit = ""
                     return
                 }
                 val message = current.thread.messages.firstOrNull { it.id == id && it.senderId == chat.viewer } ?: return
                 if (current.editing == null) draftBeforeEdit = current.composer
-                reduce { copy(composer = message.body, editing = id, replyTo = null, canAttach = false) }
+                reduce { copy(composer = message.body, editing = id, replyTo = null, canAttach = false, canRecord = false) }
             }
             ThreadIntent.LoadOlder -> launch("older") { thread.loadOlder().report() }
             is ThreadIntent.Retry -> launch { thread.retry(intent.clientMsgId) }
@@ -266,6 +340,13 @@ public class ThreadPresenter(
                 thread.markRead(intent.uptoSeq)
             }
         }
+    }
+
+    private fun sendVoice(audio: RecordedAudio, replyTo: String?) {
+        val voice = OutboxVoice.of(audio)
+        val id = chat.deps.ids.uuid()
+        reduce { copy(replyTo = null, localVoices = localVoices + (id to voice)) }
+        launch { thread.sendVoice(id, voice, replyTo) }
     }
 
     private fun StapelResult<Unit, ChatApiError>.report() {

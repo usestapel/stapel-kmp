@@ -33,6 +33,8 @@ import stapel.chat.internal.ChatSpecs
 import stapel.chat.model.Activity
 import stapel.chat.model.ChatMessage
 import stapel.chat.model.OutboxEntry
+import stapel.chat.model.OutboxVoice
+import stapel.audio.RecordedAudio
 import stapel.chat.model.toChatMessage
 import stapel.realtime.RealtimeFrame
 import stapel.realtime.RealtimeProtocol
@@ -243,6 +245,23 @@ public class ChatThread internal constructor(
         chat.outbox.add(OutboxEntry(id, conversationId, body, replyTo, attachments, deps.clock.now()))
         flush()
         return id
+    }
+
+    /**
+     * Sends a voice message: the pending bubble shows at once (it plays [audio]'s file and draws the
+     * recorder's waveform), the outbox uploads the recording ([stapel.wire.MediaPurpose.Audio]) and then
+     * posts the message carrying the stored reference as an `audio` attachment. The outbox owns the file
+     * from here: it is deleted once the message is committed or discarded. Returns the `client_msg_id`.
+     */
+    public suspend fun sendVoice(audio: RecordedAudio, replyTo: String? = null): String {
+        val id = deps.ids.uuid()
+        sendVoice(id, OutboxVoice.of(audio), replyTo)
+        return id
+    }
+
+    internal suspend fun sendVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) {
+        chat.outbox.add(OutboxEntry(clientMsgId, conversationId, "", replyTo, emptyList(), deps.clock.now(), voice = voice))
+        flush()
     }
 
     /** Sends a refused entry again (after the person changed nothing, or something else changed). */

@@ -7,7 +7,15 @@ import stapel.app.di.BrickContext
 import stapel.app.di.StapelBrick
 import stapel.chat.StapelChat
 import stapel.chat.di.chatModule
+import stapel.audio.AudioPlayers
+import stapel.audio.AudioRecorder
+import stapel.chat.ui.ChatAudio
 import stapel.chat.ui.ChatConversations
+import stapel.chat.ui.LocalChatAudio
+import stapel.chat.upload.ChatUploadsFactory
+import stapel.chat.upload.MediaUploaderQueue
+import stapel.wire.MediaUploader
+import kotlin.time.Duration
 import stapel.chat.ui.ChatPeople
 import stapel.chat.ui.ChatPresenterFactory
 import stapel.chat.ui.ChatScreens
@@ -43,6 +51,14 @@ import kotlin.time.Clock
  * @param realtime the realtime client's tuning; null when the app installs `realtimeModule()` itself.
  * @param pageSize messages per history page.
  * @param screens the screen table (replace single screens by delegation to [DefaultChatScreens]).
+ * @param maxVoiceDuration the longest voice message ([ChatAudio.maxDuration]).
+ * @param onOpenSettings opens this app's page in the system settings (offered after the microphone was
+ *   refused for good); null = the explanation is shown without the action.
+ *
+ * Voice messages need the app's `AudioRecorder` and `AudioPlayers` (stapel-audio-platform's
+ * `audioModule()`) and a `MediaUploader` (stapel-cdn's `cdnModule()`) in the graph; without a recorder
+ * no voice button is shown, without players voice bubbles do not play, without an uploader nothing is
+ * recorded. Pictures use the bound `ChatUploadsFactory`, else a queue over the `MediaUploader`.
  */
 public class ChatBrick(
     private val people: ChatPeople = ChatPeople.None,
@@ -50,6 +66,8 @@ public class ChatBrick(
     private val realtime: RealtimeConfig? = RealtimeConfig(),
     private val pageSize: Int = 50,
     private val screens: ChatScreens = DefaultChatScreens,
+    private val maxVoiceDuration: Duration = ChatAudio.DefaultMaxDuration,
+    private val onOpenSettings: (() -> Unit)? = null,
 ) : StapelBrick {
     /** `chat`, the backend library key. */
     override val key: String = "chat"
@@ -68,8 +86,25 @@ public class ChatBrick(
         val chat = remember(context) { context.koin.get<StapelChat>() }
         val clock = remember(context) { context.koin.get<Clock>() }
         val zones = remember(context) { context.koin.get<TimeZoneProvider>() }
-        CompositionLocalProvider(LocalChatScreens provides screens, LocalChatPeople provides people, LocalChatThreadSlots provides slots) {
-            ProvideChatClock(clock, zones) { ChatConversations(chat, route) }
+        val audio = remember(context) {
+            ChatAudio(
+                recorder = context.koin.getOrNull<AudioRecorder>() ?: AudioRecorder.None,
+                players = context.koin.getOrNull<AudioPlayers>() ?: AudioPlayers.None,
+                maxDuration = maxVoiceDuration,
+                onOpenSettings = onOpenSettings,
+            )
+        }
+        val uploads = remember(context) {
+            context.koin.getOrNull<ChatUploadsFactory>()
+                ?: context.koin.getOrNull<MediaUploader>()?.let { uploader -> ChatUploadsFactory { scope -> MediaUploaderQueue(uploader, scope) } }
+        }
+        CompositionLocalProvider(
+            LocalChatScreens provides screens,
+            LocalChatPeople provides people,
+            LocalChatThreadSlots provides slots,
+            LocalChatAudio provides audio,
+        ) {
+            ProvideChatClock(clock, zones) { ChatConversations(chat, route, uploads) }
         }
     }
 

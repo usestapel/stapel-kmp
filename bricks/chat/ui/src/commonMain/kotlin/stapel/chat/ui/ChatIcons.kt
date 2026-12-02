@@ -50,6 +50,18 @@ public object ChatIconIds {
 
     /** Attach pictures (a paper clip). */
     public val Attach: StapelIcon = StapelIcon("attach")
+
+    /** Record a voice message (a microphone). */
+    public val Mic: StapelIcon = StapelIcon("mic")
+
+    /** Play a voice message (a filled triangle, pointing to the end). */
+    public val Play: StapelIcon = StapelIcon("play", autoMirror = true)
+
+    /** Pause a voice message (two filled bars). */
+    public val Pause: StapelIcon = StapelIcon("pause")
+
+    /** Delete a voice draft (a bin). */
+    public val Trash: StapelIcon = StapelIcon("trash")
 }
 
 private fun glyph(name: String, mirrored: Boolean = false, block: PathBuilder.() -> Unit): ImageVector =
@@ -97,7 +109,48 @@ private val AttachGlyph: ImageVector = glyph("attach") {
     lineTo(15.1f, 7f)
 }
 
+private fun solid(name: String, mirrored: Boolean = false, block: PathBuilder.() -> Unit): ImageVector =
+    ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = mirrored).path(fill = SolidColor(Color.Black), pathBuilder = block).build()
+
+private val MicGlyph: ImageVector = glyph("mic") {
+    moveTo(12f, 3f)
+    curveTo(10.3f, 3f, 9f, 4.3f, 9f, 6f); lineTo(9f, 12f)
+    curveTo(9f, 13.7f, 10.3f, 15f, 12f, 15f)
+    curveTo(13.7f, 15f, 15f, 13.7f, 15f, 12f); lineTo(15f, 6f)
+    curveTo(15f, 4.3f, 13.7f, 3f, 12f, 3f); close()
+    moveTo(5.5f, 11f)
+    curveTo(5.5f, 14.6f, 8.4f, 17.5f, 12f, 17.5f)
+    curveTo(15.6f, 17.5f, 18.5f, 14.6f, 18.5f, 11f)
+    moveTo(12f, 17.5f); lineTo(12f, 21f)
+}
+
+private val PlayGlyph: ImageVector = solid("play", mirrored = true) {
+    moveTo(8f, 5.2f); lineTo(8f, 18.8f)
+    curveTo(8f, 19.6f, 8.9f, 20.1f, 9.6f, 19.6f)
+    lineTo(19.4f, 12.8f)
+    curveTo(20f, 12.4f, 20f, 11.6f, 19.4f, 11.2f)
+    lineTo(9.6f, 4.4f)
+    curveTo(8.9f, 3.9f, 8f, 4.4f, 8f, 5.2f); close()
+}
+
+private val PauseGlyph: ImageVector = solid("pause") {
+    moveTo(7f, 5f); lineTo(10f, 5f); lineTo(10f, 19f); lineTo(7f, 19f); close()
+    moveTo(14f, 5f); lineTo(17f, 5f); lineTo(17f, 19f); lineTo(14f, 19f); close()
+}
+
+private val TrashGlyph: ImageVector = glyph("trash") {
+    moveTo(4f, 7f); lineTo(20f, 7f)
+    moveTo(9f, 7f); lineTo(9f, 4f); lineTo(15f, 4f); lineTo(15f, 7f)
+    moveTo(6f, 7f); lineTo(7f, 20f); lineTo(17f, 20f); lineTo(18f, 7f)
+    moveTo(10f, 11f); lineTo(10f, 16f)
+    moveTo(14f, 11f); lineTo(14f, 16f)
+}
+
 private val OWN: Map<String, ImageVector> = mapOf(
+    "mic" to MicGlyph,
+    "play" to PlayGlyph,
+    "pause" to PauseGlyph,
+    "trash" to TrashGlyph,
     "send" to SendGlyph,
     "reply" to ReplyGlyph,
     "check-double" to CheckDoubleGlyph,

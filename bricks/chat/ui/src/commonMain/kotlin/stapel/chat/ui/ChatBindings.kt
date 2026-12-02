@@ -17,6 +17,7 @@ import stapel.chat.presentation.ConversationListEffect
 import stapel.chat.presentation.ConversationListPresenter
 import stapel.chat.presentation.ThreadEffect
 import stapel.chat.presentation.ThreadPresenter
+import stapel.chat.upload.ChatUploadsFactory
 import stapel.result.text.LocaleTag
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
@@ -43,23 +44,31 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Creates this library's presenters for `rememberPresenter` from one [StapelChat]; other types go to
- * [next]. [ThreadPresenter] takes the conversation id as its one argument.
+ * [next]. [ThreadPresenter] takes the conversation id as its one argument and [uploads] as the
+ * composer's picture queue (null = pictures cannot be attached).
  */
-public class ChatPresenterFactory(private val chat: StapelChat, private val next: PresenterFactory? = null) : PresenterFactory {
+public class ChatPresenterFactory(
+    private val chat: StapelChat,
+    private val next: PresenterFactory? = null,
+    private val uploads: ChatUploadsFactory? = null,
+) : PresenterFactory {
     /** The chat presenter of [type], or [next]'s for any other type. */
     @Suppress("UNCHECKED_CAST")
     override fun <P : Presenter<*, *, *>> create(type: KClass<P>, context: PresenterContext, args: List<Any?>): P = when (type) {
         ConversationListPresenter::class -> ConversationListPresenter(chat, context)
-        ThreadPresenter::class -> ThreadPresenter(chat, args[0] as String, context)
+        ThreadPresenter::class -> ThreadPresenter(chat, args[0] as String, context, uploads)
         else -> next?.create(type, context, args) ?: error("ChatPresenterFactory cannot create ${type.simpleName}")
     } as P
 }
 
-/** Provides a [ChatPresenterFactory] over [chat] (chained to the factory already provided) to [content]. */
+/**
+ * Provides a [ChatPresenterFactory] over [chat] and [uploads] (chained to the factory already provided)
+ * to [content].
+ */
 @Composable
-public fun ProvideChatPresenters(chat: StapelChat, content: @Composable () -> Unit) {
+public fun ProvideChatPresenters(chat: StapelChat, uploads: ChatUploadsFactory? = null, content: @Composable () -> Unit) {
     val outer = LocalPresenterFactory.current
-    val factory = remember(chat, outer) { ChatPresenterFactory(chat, outer) }
+    val factory = remember(chat, outer, uploads) { ChatPresenterFactory(chat, outer, uploads) }
     CompositionLocalProvider(LocalPresenterFactory provides factory, content = content)
 }
 
@@ -94,11 +103,12 @@ public fun ProvideChatClock(clock: Clock, zones: TimeZoneProvider, content: @Com
  * beside the list replaces the open thread instead of stacking it. The list highlights the thread open
  * beside it; the thread shows a back arrow by the pane rule (none as the first screen of the detail
  * pane), and the host's swipe back is off while its picture viewer is open. Failed edits and deletes
- * are reported in the thread's snackbar with the error's text.
+ * are reported in the thread's snackbar with the error's text. [uploads] is the composer's picture queue
+ * (null = pictures cannot be attached).
  */
 @Composable
-public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute) {
-    ProvideChatPresenters(chat) {
+public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, uploads: ChatUploadsFactory? = null) {
+    ProvideChatPresenters(chat, uploads) {
         val screens = LocalChatScreens.current
         val panes = LocalPaneLayout.current
         val currentPanes by rememberUpdatedState(panes)

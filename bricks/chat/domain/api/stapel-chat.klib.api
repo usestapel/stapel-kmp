@@ -1543,6 +1543,24 @@ sealed interface stapel.chat.presentation/ThreadIntent { // stapel.chat.presenta
         final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.RetryUpload.toString|toString(){}[0]
     }
 
+    final class SendVoice : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.SendVoice|null[0]
+        constructor <init>(stapel.audio/RecordedAudio) // stapel.chat.presentation/ThreadIntent.SendVoice.<init>|<init>(stapel.audio.RecordedAudio){}[0]
+
+        final val audio // stapel.chat.presentation/ThreadIntent.SendVoice.audio|{}audio[0]
+            final fun <get-audio>(): stapel.audio/RecordedAudio // stapel.chat.presentation/ThreadIntent.SendVoice.audio.<get-audio>|<get-audio>(){}[0]
+
+        final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.SendVoice.toString|toString(){}[0]
+    }
+
+    final class StageVoice : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.StageVoice|null[0]
+        constructor <init>(stapel.audio/RecordedAudio) // stapel.chat.presentation/ThreadIntent.StageVoice.<init>|<init>(stapel.audio.RecordedAudio){}[0]
+
+        final val audio // stapel.chat.presentation/ThreadIntent.StageVoice.audio|{}audio[0]
+            final fun <get-audio>(): stapel.audio/RecordedAudio // stapel.chat.presentation/ThreadIntent.StageVoice.audio.<get-audio>|<get-audio>(){}[0]
+
+        final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.StageVoice.toString|toString(){}[0]
+    }
+
     final class StartEdit : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.StartEdit|null[0]
         constructor <init>(kotlin/String?) // stapel.chat.presentation/ThreadIntent.StartEdit.<init>|<init>(kotlin.String?){}[0]
 
@@ -1569,6 +1587,12 @@ sealed interface stapel.chat.presentation/ThreadIntent { // stapel.chat.presenta
         final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.Viewed.toString|toString(){}[0]
     }
 
+    final object DiscardVoiceDraft : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.DiscardVoiceDraft|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadIntent.DiscardVoiceDraft.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadIntent.DiscardVoiceDraft.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.DiscardVoiceDraft.toString|toString(){}[0]
+    }
+
     final object LoadOlder : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.LoadOlder|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadIntent.LoadOlder.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadIntent.LoadOlder.hashCode|hashCode(){}[0]
@@ -1585,6 +1609,12 @@ sealed interface stapel.chat.presentation/ThreadIntent { // stapel.chat.presenta
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadIntent.Send.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadIntent.Send.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.Send.toString|toString(){}[0]
+    }
+
+    final object SendVoiceDraft : stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent.SendVoiceDraft|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadIntent.SendVoiceDraft.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadIntent.SendVoiceDraft.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.presentation/ThreadIntent.SendVoiceDraft.toString|toString(){}[0]
     }
 }
 
@@ -2989,7 +3019,7 @@ final class stapel.chat.model/ChatMessage { // stapel.chat.model/ChatMessage|nul
 }
 
 final class stapel.chat.model/OutboxEntry { // stapel.chat.model/OutboxEntry|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ..., kotlin.time/Instant, kotlin/String? = ...) // stapel.chat.model/OutboxEntry.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlinx.serialization.json.JsonElement>;kotlin.time.Instant;kotlin.String?){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ..., kotlin.time/Instant, kotlin/String? = ..., stapel.chat.model/OutboxVoice? = ...) // stapel.chat.model/OutboxEntry.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlinx.serialization.json.JsonElement>;kotlin.time.Instant;kotlin.String?;stapel.chat.model.OutboxVoice?){}[0]
 
     final val attachments // stapel.chat.model/OutboxEntry.attachments|{}attachments[0]
         final fun <get-attachments>(): kotlin.collections/List<kotlinx.serialization.json/JsonElement> // stapel.chat.model/OutboxEntry.attachments.<get-attachments>|<get-attachments>(){}[0]
@@ -3005,6 +3035,8 @@ final class stapel.chat.model/OutboxEntry { // stapel.chat.model/OutboxEntry|nul
         final fun <get-failure>(): kotlin/String? // stapel.chat.model/OutboxEntry.failure.<get-failure>|<get-failure>(){}[0]
     final val replyTo // stapel.chat.model/OutboxEntry.replyTo|{}replyTo[0]
         final fun <get-replyTo>(): kotlin/String? // stapel.chat.model/OutboxEntry.replyTo.<get-replyTo>|<get-replyTo>(){}[0]
+    final val voice // stapel.chat.model/OutboxEntry.voice|{}voice[0]
+        final fun <get-voice>(): stapel.chat.model/OutboxVoice? // stapel.chat.model/OutboxEntry.voice.<get-voice>|<get-voice>(){}[0]
 
     final fun component1(): kotlin/String // stapel.chat.model/OutboxEntry.component1|component1(){}[0]
     final fun component2(): kotlin/String // stapel.chat.model/OutboxEntry.component2|component2(){}[0]
@@ -3013,7 +3045,8 @@ final class stapel.chat.model/OutboxEntry { // stapel.chat.model/OutboxEntry|nul
     final fun component5(): kotlin.collections/List<kotlinx.serialization.json/JsonElement> // stapel.chat.model/OutboxEntry.component5|component5(){}[0]
     final fun component6(): kotlin.time/Instant // stapel.chat.model/OutboxEntry.component6|component6(){}[0]
     final fun component7(): kotlin/String? // stapel.chat.model/OutboxEntry.component7|component7(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ..., kotlin.time/Instant = ..., kotlin/String? = ...): stapel.chat.model/OutboxEntry // stapel.chat.model/OutboxEntry.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlinx.serialization.json.JsonElement>;kotlin.time.Instant;kotlin.String?){}[0]
+    final fun component8(): stapel.chat.model/OutboxVoice? // stapel.chat.model/OutboxEntry.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ..., kotlin.time/Instant = ..., kotlin/String? = ..., stapel.chat.model/OutboxVoice? = ...): stapel.chat.model/OutboxEntry // stapel.chat.model/OutboxEntry.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlinx.serialization.json.JsonElement>;kotlin.time.Instant;kotlin.String?;stapel.chat.model.OutboxVoice?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.model/OutboxEntry.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.chat.model/OutboxEntry.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.chat.model/OutboxEntry.toString|toString(){}[0]
@@ -3031,6 +3064,62 @@ final class stapel.chat.model/OutboxEntry { // stapel.chat.model/OutboxEntry|nul
         final val $childSerializers // stapel.chat.model/OutboxEntry.Companion.$childSerializers|{}$childSerializers[0]
 
         final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.model/OutboxEntry> // stapel.chat.model/OutboxEntry.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.model/OutboxVoice { // stapel.chat.model/OutboxVoice|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/Long, kotlin/Long, kotlin.collections/List<kotlin/Float>, kotlin/String? = ...) // stapel.chat.model/OutboxVoice.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.Long;kotlin.Long;kotlin.collections.List<kotlin.Float>;kotlin.String?){}[0]
+
+    final val contentType // stapel.chat.model/OutboxVoice.contentType|{}contentType[0]
+        final fun <get-contentType>(): kotlin/String // stapel.chat.model/OutboxVoice.contentType.<get-contentType>|<get-contentType>(){}[0]
+    final val durationMs // stapel.chat.model/OutboxVoice.durationMs|{}durationMs[0]
+        final fun <get-durationMs>(): kotlin/Long // stapel.chat.model/OutboxVoice.durationMs.<get-durationMs>|<get-durationMs>(){}[0]
+    final val fileName // stapel.chat.model/OutboxVoice.fileName|{}fileName[0]
+        final fun <get-fileName>(): kotlin/String // stapel.chat.model/OutboxVoice.fileName.<get-fileName>|<get-fileName>(){}[0]
+    final val key // stapel.chat.model/OutboxVoice.key|{}key[0]
+        final fun <get-key>(): kotlin/String? // stapel.chat.model/OutboxVoice.key.<get-key>|<get-key>(){}[0]
+    final val path // stapel.chat.model/OutboxVoice.path|{}path[0]
+        final fun <get-path>(): kotlin/String // stapel.chat.model/OutboxVoice.path.<get-path>|<get-path>(){}[0]
+    final val sizeBytes // stapel.chat.model/OutboxVoice.sizeBytes|{}sizeBytes[0]
+        final fun <get-sizeBytes>(): kotlin/Long // stapel.chat.model/OutboxVoice.sizeBytes.<get-sizeBytes>|<get-sizeBytes>(){}[0]
+    final val waveform // stapel.chat.model/OutboxVoice.waveform|{}waveform[0]
+        final fun <get-waveform>(): kotlin.collections/List<kotlin/Float> // stapel.chat.model/OutboxVoice.waveform.<get-waveform>|<get-waveform>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.chat.model/OutboxVoice.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.chat.model/OutboxVoice.component2|component2(){}[0]
+    final fun component3(): kotlin/String // stapel.chat.model/OutboxVoice.component3|component3(){}[0]
+    final fun component4(): kotlin/Long // stapel.chat.model/OutboxVoice.component4|component4(){}[0]
+    final fun component5(): kotlin/Long // stapel.chat.model/OutboxVoice.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<kotlin/Float> // stapel.chat.model/OutboxVoice.component6|component6(){}[0]
+    final fun component7(): kotlin/String? // stapel.chat.model/OutboxVoice.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin.collections/List<kotlin/Float> = ..., kotlin/String? = ...): stapel.chat.model/OutboxVoice // stapel.chat.model/OutboxVoice.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.Long;kotlin.Long;kotlin.collections.List<kotlin.Float>;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.model/OutboxVoice.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.model/OutboxVoice.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.model/OutboxVoice.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.model/OutboxVoice> { // stapel.chat.model/OutboxVoice.$serializer|null[0]
+        final val descriptor // stapel.chat.model/OutboxVoice.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.model/OutboxVoice.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.model/OutboxVoice.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.model/OutboxVoice // stapel.chat.model/OutboxVoice.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.model/OutboxVoice) // stapel.chat.model/OutboxVoice.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.model.OutboxVoice){}[0]
+    }
+
+    final object Companion { // stapel.chat.model/OutboxVoice.Companion|null[0]
+        final const val ATTACHMENT_TYPE // stapel.chat.model/OutboxVoice.Companion.ATTACHMENT_TYPE|{}ATTACHMENT_TYPE[0]
+            final fun <get-ATTACHMENT_TYPE>(): kotlin/String // stapel.chat.model/OutboxVoice.Companion.ATTACHMENT_TYPE.<get-ATTACHMENT_TYPE>|<get-ATTACHMENT_TYPE>(){}[0]
+        final const val FILE_MISSING // stapel.chat.model/OutboxVoice.Companion.FILE_MISSING|{}FILE_MISSING[0]
+            final fun <get-FILE_MISSING>(): kotlin/String // stapel.chat.model/OutboxVoice.Companion.FILE_MISSING.<get-FILE_MISSING>|<get-FILE_MISSING>(){}[0]
+        final const val UNAVAILABLE // stapel.chat.model/OutboxVoice.Companion.UNAVAILABLE|{}UNAVAILABLE[0]
+            final fun <get-UNAVAILABLE>(): kotlin/String // stapel.chat.model/OutboxVoice.Companion.UNAVAILABLE.<get-UNAVAILABLE>|<get-UNAVAILABLE>(){}[0]
+        final const val WAVEFORM_BARS // stapel.chat.model/OutboxVoice.Companion.WAVEFORM_BARS|{}WAVEFORM_BARS[0]
+            final fun <get-WAVEFORM_BARS>(): kotlin/Int // stapel.chat.model/OutboxVoice.Companion.WAVEFORM_BARS.<get-WAVEFORM_BARS>|<get-WAVEFORM_BARS>(){}[0]
+
+        final val $childSerializers // stapel.chat.model/OutboxVoice.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun of(stapel.audio/RecordedAudio): stapel.chat.model/OutboxVoice // stapel.chat.model/OutboxVoice.Companion.of|of(stapel.audio.RecordedAudio){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.model/OutboxVoice> // stapel.chat.model/OutboxVoice.Companion.serializer|serializer(){}[0]
     }
 }
 
@@ -3068,10 +3157,12 @@ final class stapel.chat.presentation/ThreadPresenter : stapel.mvi/Presenter<stap
 }
 
 final class stapel.chat.presentation/ThreadViewState { // stapel.chat.presentation/ThreadViewState|null[0]
-    constructor <init>(stapel.chat.thread/ThreadState, kotlin.collections/List<stapel.chat.presentation/ThreadItem> = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., stapel.realtime/RealtimeState = ..., kotlin/Boolean = ..., kotlin.collections/List<stapel.chat.upload/StagedPicture> = ..., kotlin.collections/Map<kotlin/String, stapel.chat.upload/LocalPicture> = ..., kotlin/Long? = ...) // stapel.chat.presentation/ThreadViewState.<init>|<init>(stapel.chat.thread.ThreadState;kotlin.collections.List<stapel.chat.presentation.ThreadItem>;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;stapel.realtime.RealtimeState;kotlin.Boolean;kotlin.collections.List<stapel.chat.upload.StagedPicture>;kotlin.collections.Map<kotlin.String,stapel.chat.upload.LocalPicture>;kotlin.Long?){}[0]
+    constructor <init>(stapel.chat.thread/ThreadState, kotlin.collections/List<stapel.chat.presentation/ThreadItem> = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., stapel.realtime/RealtimeState = ..., kotlin/Boolean = ..., kotlin.collections/List<stapel.chat.upload/StagedPicture> = ..., kotlin.collections/Map<kotlin/String, stapel.chat.upload/LocalPicture> = ..., kotlin/Long? = ..., kotlin/Boolean = ..., stapel.audio/RecordedAudio? = ..., kotlin.collections/Map<kotlin/String, stapel.chat.model/OutboxVoice> = ...) // stapel.chat.presentation/ThreadViewState.<init>|<init>(stapel.chat.thread.ThreadState;kotlin.collections.List<stapel.chat.presentation.ThreadItem>;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;stapel.realtime.RealtimeState;kotlin.Boolean;kotlin.collections.List<stapel.chat.upload.StagedPicture>;kotlin.collections.Map<kotlin.String,stapel.chat.upload.LocalPicture>;kotlin.Long?;kotlin.Boolean;stapel.audio.RecordedAudio?;kotlin.collections.Map<kotlin.String,stapel.chat.model.OutboxVoice>){}[0]
 
     final val canAttach // stapel.chat.presentation/ThreadViewState.canAttach|{}canAttach[0]
         final fun <get-canAttach>(): kotlin/Boolean // stapel.chat.presentation/ThreadViewState.canAttach.<get-canAttach>|<get-canAttach>(){}[0]
+    final val canRecord // stapel.chat.presentation/ThreadViewState.canRecord|{}canRecord[0]
+        final fun <get-canRecord>(): kotlin/Boolean // stapel.chat.presentation/ThreadViewState.canRecord.<get-canRecord>|<get-canRecord>(){}[0]
     final val canSend // stapel.chat.presentation/ThreadViewState.canSend|{}canSend[0]
         final fun <get-canSend>(): kotlin/Boolean // stapel.chat.presentation/ThreadViewState.canSend.<get-canSend>|<get-canSend>(){}[0]
     final val composer // stapel.chat.presentation/ThreadViewState.composer|{}composer[0]
@@ -3084,6 +3175,8 @@ final class stapel.chat.presentation/ThreadViewState { // stapel.chat.presentati
         final fun <get-items>(): kotlin.collections/List<stapel.chat.presentation/ThreadItem> // stapel.chat.presentation/ThreadViewState.items.<get-items>|<get-items>(){}[0]
     final val localPictures // stapel.chat.presentation/ThreadViewState.localPictures|{}localPictures[0]
         final fun <get-localPictures>(): kotlin.collections/Map<kotlin/String, stapel.chat.upload/LocalPicture> // stapel.chat.presentation/ThreadViewState.localPictures.<get-localPictures>|<get-localPictures>(){}[0]
+    final val localVoices // stapel.chat.presentation/ThreadViewState.localVoices|{}localVoices[0]
+        final fun <get-localVoices>(): kotlin.collections/Map<kotlin/String, stapel.chat.model/OutboxVoice> // stapel.chat.presentation/ThreadViewState.localVoices.<get-localVoices>|<get-localVoices>(){}[0]
     final val realtime // stapel.chat.presentation/ThreadViewState.realtime|{}realtime[0]
         final fun <get-realtime>(): stapel.realtime/RealtimeState // stapel.chat.presentation/ThreadViewState.realtime.<get-realtime>|<get-realtime>(){}[0]
     final val replyTo // stapel.chat.presentation/ThreadViewState.replyTo|{}replyTo[0]
@@ -3094,10 +3187,15 @@ final class stapel.chat.presentation/ThreadViewState { // stapel.chat.presentati
         final fun <get-thread>(): stapel.chat.thread/ThreadState // stapel.chat.presentation/ThreadViewState.thread.<get-thread>|<get-thread>(){}[0]
     final val viewer // stapel.chat.presentation/ThreadViewState.viewer|{}viewer[0]
         final fun <get-viewer>(): kotlin/String? // stapel.chat.presentation/ThreadViewState.viewer.<get-viewer>|<get-viewer>(){}[0]
+    final val voiceDraft // stapel.chat.presentation/ThreadViewState.voiceDraft|{}voiceDraft[0]
+        final fun <get-voiceDraft>(): stapel.audio/RecordedAudio? // stapel.chat.presentation/ThreadViewState.voiceDraft.<get-voiceDraft>|<get-voiceDraft>(){}[0]
 
     final fun component1(): stapel.chat.thread/ThreadState // stapel.chat.presentation/ThreadViewState.component1|component1(){}[0]
     final fun component10(): kotlin.collections/Map<kotlin/String, stapel.chat.upload/LocalPicture> // stapel.chat.presentation/ThreadViewState.component10|component10(){}[0]
     final fun component11(): kotlin/Long? // stapel.chat.presentation/ThreadViewState.component11|component11(){}[0]
+    final fun component12(): kotlin/Boolean // stapel.chat.presentation/ThreadViewState.component12|component12(){}[0]
+    final fun component13(): stapel.audio/RecordedAudio? // stapel.chat.presentation/ThreadViewState.component13|component13(){}[0]
+    final fun component14(): kotlin.collections/Map<kotlin/String, stapel.chat.model/OutboxVoice> // stapel.chat.presentation/ThreadViewState.component14|component14(){}[0]
     final fun component2(): kotlin.collections/List<stapel.chat.presentation/ThreadItem> // stapel.chat.presentation/ThreadViewState.component2|component2(){}[0]
     final fun component3(): kotlin/String // stapel.chat.presentation/ThreadViewState.component3|component3(){}[0]
     final fun component4(): kotlin/String? // stapel.chat.presentation/ThreadViewState.component4|component4(){}[0]
@@ -3106,7 +3204,7 @@ final class stapel.chat.presentation/ThreadViewState { // stapel.chat.presentati
     final fun component7(): stapel.realtime/RealtimeState // stapel.chat.presentation/ThreadViewState.component7|component7(){}[0]
     final fun component8(): kotlin/Boolean // stapel.chat.presentation/ThreadViewState.component8|component8(){}[0]
     final fun component9(): kotlin.collections/List<stapel.chat.upload/StagedPicture> // stapel.chat.presentation/ThreadViewState.component9|component9(){}[0]
-    final fun copy(stapel.chat.thread/ThreadState = ..., kotlin.collections/List<stapel.chat.presentation/ThreadItem> = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., stapel.realtime/RealtimeState = ..., kotlin/Boolean = ..., kotlin.collections/List<stapel.chat.upload/StagedPicture> = ..., kotlin.collections/Map<kotlin/String, stapel.chat.upload/LocalPicture> = ..., kotlin/Long? = ...): stapel.chat.presentation/ThreadViewState // stapel.chat.presentation/ThreadViewState.copy|copy(stapel.chat.thread.ThreadState;kotlin.collections.List<stapel.chat.presentation.ThreadItem>;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;stapel.realtime.RealtimeState;kotlin.Boolean;kotlin.collections.List<stapel.chat.upload.StagedPicture>;kotlin.collections.Map<kotlin.String,stapel.chat.upload.LocalPicture>;kotlin.Long?){}[0]
+    final fun copy(stapel.chat.thread/ThreadState = ..., kotlin.collections/List<stapel.chat.presentation/ThreadItem> = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., stapel.realtime/RealtimeState = ..., kotlin/Boolean = ..., kotlin.collections/List<stapel.chat.upload/StagedPicture> = ..., kotlin.collections/Map<kotlin/String, stapel.chat.upload/LocalPicture> = ..., kotlin/Long? = ..., kotlin/Boolean = ..., stapel.audio/RecordedAudio? = ..., kotlin.collections/Map<kotlin/String, stapel.chat.model/OutboxVoice> = ...): stapel.chat.presentation/ThreadViewState // stapel.chat.presentation/ThreadViewState.copy|copy(stapel.chat.thread.ThreadState;kotlin.collections.List<stapel.chat.presentation.ThreadItem>;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;stapel.realtime.RealtimeState;kotlin.Boolean;kotlin.collections.List<stapel.chat.upload.StagedPicture>;kotlin.collections.Map<kotlin.String,stapel.chat.upload.LocalPicture>;kotlin.Long?;kotlin.Boolean;stapel.audio.RecordedAudio?;kotlin.collections.Map<kotlin.String,stapel.chat.model.OutboxVoice>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadViewState.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadViewState.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.chat.presentation/ThreadViewState.toString|toString(){}[0]
@@ -3129,6 +3227,7 @@ final class stapel.chat.thread/ChatThread { // stapel.chat.thread/ChatThread|nul
     final suspend fun open(): stapel.result/StapelResult<kotlin/Unit, stapel.chat.api.error/ChatApiError> // stapel.chat.thread/ChatThread.open|open(){}[0]
     final suspend fun retry(kotlin/String) // stapel.chat.thread/ChatThread.retry|retry(kotlin.String){}[0]
     final suspend fun send(kotlin/String, kotlin/String? = ..., kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ...): kotlin/String // stapel.chat.thread/ChatThread.send|send(kotlin.String;kotlin.String?;kotlin.collections.List<kotlinx.serialization.json.JsonElement>){}[0]
+    final suspend fun sendVoice(stapel.audio/RecordedAudio, kotlin/String? = ...): kotlin/String // stapel.chat.thread/ChatThread.sendVoice|sendVoice(stapel.audio.RecordedAudio;kotlin.String?){}[0]
     final suspend fun setActivity(kotlin/String = ...) // stapel.chat.thread/ChatThread.setActivity|setActivity(kotlin.String){}[0]
 }
 
@@ -3308,7 +3407,7 @@ final class stapel.chat/ChatConfig { // stapel.chat/ChatConfig|null[0]
 }
 
 final class stapel.chat/ChatDependencies { // stapel.chat/ChatDependencies|null[0]
-    constructor <init>(stapel.chat.api/ChatApi, stapel.cache/StapelCache, stapel.realtime/RealtimeClient, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, stapel.runtime/IdGenerator) // stapel.chat/ChatDependencies.<init>|<init>(stapel.chat.api.ChatApi;stapel.cache.StapelCache;stapel.realtime.RealtimeClient;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;stapel.runtime.IdGenerator){}[0]
+    constructor <init>(stapel.chat.api/ChatApi, stapel.cache/StapelCache, stapel.realtime/RealtimeClient, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, stapel.runtime/IdGenerator, stapel.wire/MediaUploader? = ...) // stapel.chat/ChatDependencies.<init>|<init>(stapel.chat.api.ChatApi;stapel.cache.StapelCache;stapel.realtime.RealtimeClient;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;stapel.runtime.IdGenerator;stapel.wire.MediaUploader?){}[0]
 
     final val api // stapel.chat/ChatDependencies.api|{}api[0]
         final fun <get-api>(): stapel.chat.api/ChatApi // stapel.chat/ChatDependencies.api.<get-api>|<get-api>(){}[0]
@@ -3318,6 +3417,8 @@ final class stapel.chat/ChatDependencies { // stapel.chat/ChatDependencies|null[
         final fun <get-clock>(): kotlin.time/Clock // stapel.chat/ChatDependencies.clock.<get-clock>|<get-clock>(){}[0]
     final val ids // stapel.chat/ChatDependencies.ids|{}ids[0]
         final fun <get-ids>(): stapel.runtime/IdGenerator // stapel.chat/ChatDependencies.ids.<get-ids>|<get-ids>(){}[0]
+    final val media // stapel.chat/ChatDependencies.media|{}media[0]
+        final fun <get-media>(): stapel.wire/MediaUploader? // stapel.chat/ChatDependencies.media.<get-media>|<get-media>(){}[0]
     final val realtime // stapel.chat/ChatDependencies.realtime|{}realtime[0]
         final fun <get-realtime>(): stapel.realtime/RealtimeClient // stapel.chat/ChatDependencies.realtime.<get-realtime>|<get-realtime>(){}[0]
     final val scope // stapel.chat/ChatDependencies.scope|{}scope[0]
@@ -3338,6 +3439,8 @@ final class stapel.chat/ChatInbox { // stapel.chat/ChatInbox|null[0]
 final class stapel.chat/StapelChat { // stapel.chat/StapelChat|null[0]
     constructor <init>(stapel.chat/ChatDependencies, stapel.chat/ChatConfig) // stapel.chat/StapelChat.<init>|<init>(stapel.chat.ChatDependencies;stapel.chat.ChatConfig){}[0]
 
+    final val canSendVoice // stapel.chat/StapelChat.canSendVoice|{}canSendVoice[0]
+        final fun <get-canSendVoice>(): kotlin/Boolean // stapel.chat/StapelChat.canSendVoice.<get-canSendVoice>|<get-canSendVoice>(){}[0]
     final val inbox // stapel.chat/StapelChat.inbox|{}inbox[0]
         final fun <get-inbox>(): stapel.chat/ChatInbox // stapel.chat/StapelChat.inbox.<get-inbox>|<get-inbox>(){}[0]
     final val realtimeState // stapel.chat/StapelChat.realtimeState|{}realtimeState[0]

@@ -219,6 +219,60 @@ public object ChatUiStrings {
 
     /** "Close" — the viewer's back button. */
     public val ViewerClose: StringKey = StringKey("chat.ui.viewer.close")
+
+    /** "Record a voice message" — the voice button. */
+    public val VoiceRecord: StringKey = StringKey("chat.ui.voice.record")
+
+    /** "Send voice message" — the voice button while recording, locked or holding a draft. */
+    public val VoiceSend: StringKey = StringKey("chat.ui.voice.send")
+
+    /** "Slide to cancel" — the hint while the button is held. */
+    public val VoiceSlideToCancel: StringKey = StringKey("chat.ui.voice.slide_to_cancel")
+
+    /** "Cancel" — discards a locked recording. */
+    public val VoiceCancel: StringKey = StringKey("chat.ui.voice.cancel")
+
+    /** "Slide up to record hands-free" — the lock badge. */
+    public val VoiceLock: StringKey = StringKey("chat.ui.voice.lock")
+
+    /** "Recording, {time}" — the recording pill, spoken. */
+    public val VoiceRecording: StringKey = StringKey("chat.ui.voice.recording")
+
+    /** "Hold to record" — after a press too short to be a message. */
+    public val VoiceTooShort: StringKey = StringKey("chat.ui.voice.too_short")
+
+    /** The explanation after the microphone was refused for good. */
+    public val VoicePermission: StringKey = StringKey("chat.ui.voice.permission")
+
+    /** "Open settings" — the action beside the permission explanation. */
+    public val VoiceOpenSettings: StringKey = StringKey("chat.ui.voice.open_settings")
+
+    /** The microphone could not be opened. */
+    public val VoiceUnavailable: StringKey = StringKey("chat.ui.voice.unavailable")
+
+    /** "Play voice message". */
+    public val VoicePlay: StringKey = StringKey("chat.ui.voice.play")
+
+    /** "Pause". */
+    public val VoicePause: StringKey = StringKey("chat.ui.voice.pause")
+
+    /** "Load again" — a voice message that failed to load. */
+    public val VoiceRetry: StringKey = StringKey("chat.ui.voice.retry")
+
+    /** "Could not load" — a voice message that failed to load. */
+    public val VoiceFailed: StringKey = StringKey("chat.ui.voice.failed")
+
+    /** A voice message in a format this device cannot play (the desktop and `.m4a`). */
+    public val VoiceUnsupported: StringKey = StringKey("chat.ui.voice.unsupported")
+
+    /** "Playback speed {speed}" — the speed button, spoken. */
+    public val VoiceSpeed: StringKey = StringKey("chat.ui.voice.speed")
+
+    /** "Delete recording" — discards the voice draft. */
+    public val VoiceDiscardDraft: StringKey = StringKey("chat.ui.voice.discard")
+
+    /** "Voice message" — a voice bubble, spoken. */
+    public val VoiceMessage: StringKey = StringKey("chat.ui.voice.message")
 }
 
 private val SHARED_EN: Map<String, String> = mapOf(
@@ -327,6 +381,24 @@ private val MOBILE_EN: Map<String, String> = mapOf(
     "chat.ui.attach.failed" to "Photo not uploaded",
     "chat.ui.viewer.position" to "{index} of {count}",
     "chat.ui.viewer.close" to "Close",
+    "chat.ui.voice.record" to "Record a voice message",
+    "chat.ui.voice.send" to "Send voice message",
+    "chat.ui.voice.slide_to_cancel" to "Slide to cancel",
+    "chat.ui.voice.cancel" to "Cancel",
+    "chat.ui.voice.lock" to "Slide up to record hands-free",
+    "chat.ui.voice.recording" to "Recording, {time}",
+    "chat.ui.voice.too_short" to "Hold to record",
+    "chat.ui.voice.permission" to "Allow microphone access in Settings to record voice messages.",
+    "chat.ui.voice.open_settings" to "Open settings",
+    "chat.ui.voice.unavailable" to "The microphone is not available right now.",
+    "chat.ui.voice.play" to "Play voice message",
+    "chat.ui.voice.pause" to "Pause",
+    "chat.ui.voice.retry" to "Load again",
+    "chat.ui.voice.failed" to "Could not load",
+    "chat.ui.voice.unsupported" to "This device cannot play this format",
+    "chat.ui.voice.speed" to "Playback speed {speed}",
+    "chat.ui.voice.discard" to "Delete recording",
+    "chat.ui.voice.message" to "Voice message",
 ) + MONTHS_EN.mapIndexed { i, m -> "chat.ui.month.${i + 1}" to m }
 
 private val MOBILE_RU: Map<String, String> = mapOf(
@@ -368,6 +440,24 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.attach.failed" to "Фото не загрузилось",
     "chat.ui.viewer.position" to "{index} из {count}",
     "chat.ui.viewer.close" to "Закрыть",
+    "chat.ui.voice.record" to "Записать голосовое сообщение",
+    "chat.ui.voice.send" to "Отправить голосовое сообщение",
+    "chat.ui.voice.slide_to_cancel" to "Сдвиньте для отмены",
+    "chat.ui.voice.cancel" to "Отмена",
+    "chat.ui.voice.lock" to "Сдвиньте вверх, чтобы не держать",
+    "chat.ui.voice.recording" to "Идёт запись, {time}",
+    "chat.ui.voice.too_short" to "Удерживайте, чтобы записать",
+    "chat.ui.voice.permission" to "Чтобы записывать голосовые, разрешите доступ к микрофону в настройках.",
+    "chat.ui.voice.open_settings" to "Открыть настройки",
+    "chat.ui.voice.unavailable" to "Микрофон сейчас недоступен.",
+    "chat.ui.voice.play" to "Воспроизвести голосовое сообщение",
+    "chat.ui.voice.pause" to "Пауза",
+    "chat.ui.voice.retry" to "Загрузить снова",
+    "chat.ui.voice.failed" to "Не загрузилось",
+    "chat.ui.voice.unsupported" to "Этот формат не воспроизводится на этом устройстве",
+    "chat.ui.voice.speed" to "Скорость {speed}",
+    "chat.ui.voice.discard" to "Удалить запись",
+    "chat.ui.voice.message" to "Голосовое сообщение",
 ) + MONTHS_RU.mapIndexed { i, m -> "chat.ui.month.${i + 1}" to m }
 
 /** Keys this library shares with the web pair (their names are the web pair's). */

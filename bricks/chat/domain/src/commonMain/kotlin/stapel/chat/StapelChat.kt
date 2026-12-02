@@ -3,6 +3,11 @@ package stapel.chat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.io.IOException
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import stapel.cache.StapelCache
 import stapel.chat.api.ChatApi
 import stapel.chat.api.error.ChatApiError
@@ -11,6 +16,7 @@ import stapel.chat.api.wire.ChatWire
 import stapel.chat.internal.ChatSpecs
 import stapel.chat.model.ChatMessage
 import stapel.chat.model.OutboxEntry
+import stapel.chat.model.OutboxVoice
 import stapel.chat.model.toChatMessage
 import stapel.chat.thread.ChatThread
 import stapel.realtime.RealtimeClient
@@ -19,7 +25,11 @@ import kotlinx.coroutines.flow.StateFlow
 import stapel.result.StapelResult
 import stapel.result.TransportCarrier
 import stapel.result.TransportFailure
+import stapel.result.StapelError
 import stapel.runtime.IdGenerator
+import stapel.wire.FilePart
+import stapel.wire.MediaPurpose
+import stapel.wire.MediaUploader
 import kotlin.time.Clock
 
 /**
@@ -47,6 +57,8 @@ public class ChatConfig(
  * @property scope the application scope (socket consumers, typing expiry).
  * @property clock time source (outbox timestamps, activity expiry).
  * @property ids `client_msg_id` source.
+ * @property media stores voice recordings before their message is sent ([MediaPurpose.Audio]; stapel-cdn's
+ *   `cdnModule()` binds one); null = voice messages cannot be sent ([StapelChat.canSendVoice] false).
  */
 public class ChatDependencies(
     public val api: ChatApi,
@@ -55,6 +67,7 @@ public class ChatDependencies(
     public val scope: CoroutineScope,
     public val clock: Clock,
     public val ids: IdGenerator,
+    public val media: MediaUploader? = null,
 )
 
 /**
@@ -77,6 +90,9 @@ public class StapelChat(
     /** The signed-in account id, or null. */
     public val viewer: String? get() = config.viewer()
 
+    /** Whether voice messages can be sent: a media uploader is bound ([ChatDependencies.media]). */
+    public val canSendVoice: Boolean get() = deps.media != null
+
     /** Try the sockets again now (the action beside a refused or degraded indicator). */
     public fun reconnect(): Unit = deps.realtime.reconnect()
 
@@ -91,8 +107,16 @@ public class StapelChat(
  * failure (no response, 5xx) stops the walk so a later message never overtakes an earlier one; a refusal
  * (4xx) marks that entry failed and the walk goes on; an entry leaves the outbox when the committed row
  * with its `client_msg_id` arrives by either path.
+ *
+ * A voice entry ([OutboxEntry.voice]) is uploaded first, in its turn ([MediaPurpose.Audio]); the stored
+ * reference is written back into the entry (so a retry never uploads twice) and joins its attachments,
+ * then the message is sent like any other. An upload with no answer, a 5xx, a 408 or a 429 stops the
+ * walk like a transient send failure; any other refusal marks the entry failed with the media service's
+ * code. The recording's file is deleted when the entry leaves the outbox (committed or discarded).
  */
 internal class Outbox(private val deps: ChatDependencies) {
+    val media: MediaUploader? get() = deps.media
+
     private val mutex = Mutex()
     private val flushing = Mutex()
     private var loaded: List<OutboxEntry>? = null
@@ -115,7 +139,17 @@ internal class Outbox(private val deps: ChatDependencies) {
 
     suspend fun add(entry: OutboxEntry) = change { list -> list.filterNot { it.clientMsgId == entry.clientMsgId } + entry }
 
-    suspend fun remove(clientMsgId: String) = change { list -> list.filterNot { it.clientMsgId == clientMsgId } }
+    suspend fun remove(clientMsgId: String) {
+        var gone: OutboxEntry? = null
+        change { list ->
+            gone = list.firstOrNull { it.clientMsgId == clientMsgId }
+            list.filterNot { it.clientMsgId == clientMsgId }
+        }
+        gone?.voice?.let { deleteRecording(it.path) }
+    }
+
+    suspend fun replaceEntry(entry: OutboxEntry) =
+        change { list -> list.map { if (it.clientMsgId == entry.clientMsgId) entry else it } }
 
     suspend fun markFailed(clientMsgId: String, code: String?) =
         change { list -> list.map { if (it.clientMsgId == clientMsgId) it.copy(failure = code ?: "unknown") else it } }
@@ -126,7 +160,12 @@ internal class Outbox(private val deps: ChatDependencies) {
     /** Sends the waiting entries of [conversationId] in order; [onCommitted] receives each committed row. */
     suspend fun flush(conversationId: String, onCommitted: suspend (ChatMessage) -> Unit) {
         flushing.withLock {
-            for (entry in entries().filter { it.conversationId == conversationId && it.failure == null }) {
+            for (waiting in entries().filter { it.conversationId == conversationId && it.failure == null }) {
+                val entry = when (val voice = uploadVoice(waiting)) {
+                    VoiceStep.Wait -> return
+                    VoiceStep.Refused -> continue
+                    is VoiceStep.Ready -> voice.entry
+                }
                 val request = SendMessageRequest(
                     body = entry.body,
                     attachments = entry.attachments.takeIf { it.isNotEmpty() },
@@ -145,6 +184,67 @@ internal class Outbox(private val deps: ChatDependencies) {
                 }
             }
         }
+    }
+}
+
+private sealed interface VoiceStep {
+    data object Wait : VoiceStep
+
+    data object Refused : VoiceStep
+
+    class Ready(val entry: OutboxEntry) : VoiceStep
+}
+
+/** Uploads [entry]'s recording when it has one not yet stored; [VoiceStep.Ready] carries the entry to send. */
+private suspend fun Outbox.uploadVoice(entry: OutboxEntry): VoiceStep {
+    val voice = entry.voice
+    if (voice == null || voice.key != null) return VoiceStep.Ready(entry)
+    val media = media
+    if (media == null) {
+        markFailed(entry.clientMsgId, OutboxVoice.UNAVAILABLE)
+        return VoiceStep.Refused
+    }
+    if (!SystemFileSystem.exists(Path(voice.path))) {
+        markFailed(entry.clientMsgId, OutboxVoice.FILE_MISSING)
+        return VoiceStep.Refused
+    }
+    val file = FilePart(voice.fileName, voice.contentType, voice.sizeBytes) { SystemFileSystem.source(Path(voice.path)) }
+    return when (val stored = media.upload(MediaPurpose.Audio, file, null)) {
+        is StapelResult.Ok -> {
+            val key = stored.value.ref
+            val ready = entry.copy(voice = voice.copy(key = key), attachments = entry.attachments + voiceAttachment(key, voice.durationMs))
+            replaceEntry(ready)
+            VoiceStep.Ready(ready)
+        }
+        is StapelResult.Err -> {
+            if (uploadIsTransient(stored.error)) return VoiceStep.Wait
+            markFailed(entry.clientMsgId, stored.error.code.value)
+            VoiceStep.Refused
+        }
+    }
+}
+
+/** The send attachment of a stored voice recording: the contract's `{key, type}` plus the recorded `duration_ms`. */
+internal fun voiceAttachment(key: String, durationMs: Long): JsonObject = JsonObject(
+    mapOf(
+        "key" to JsonPrimitive(key),
+        "type" to JsonPrimitive(OutboxVoice.ATTACHMENT_TYPE),
+        "duration_ms" to JsonPrimitive(durationMs),
+    ),
+)
+
+/** No answer, a server fault, a timeout or a rate limit: the upload is tried again with the next flush. */
+private fun uploadIsTransient(error: StapelError): Boolean {
+    val status = error.status ?: return true
+    return status >= 500 || status == 429 || status == 408
+}
+
+/** Deletes a recording's file; a file already gone is fine. */
+internal fun deleteRecording(path: String) {
+    try {
+        SystemFileSystem.delete(Path(path), mustExist = false)
+    } catch (_: IOException) {
+        // A file that cannot be deleted is left to the platform's cleanup of the recordings directory.
     }
 }
 

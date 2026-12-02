@@ -17,6 +17,7 @@ kotlin {
         commonMain.dependencies {
             api(projects.stapelWire)
             api(projects.stapelImage)
+            api(projects.stapelAudio)
             api(projects.stapelResult)
             api(projects.stapelCache)
             api(projects.stapelMvi)

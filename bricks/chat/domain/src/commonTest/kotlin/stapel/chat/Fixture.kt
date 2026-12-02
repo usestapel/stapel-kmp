@@ -89,7 +89,7 @@ private object Auth : RequestAuthenticator {
 }
 
 /** The library over a scripted REST transport, a scripted socket server and a memory cache. */
-internal class Fixture(scope: TestScope, val viewer: String? = ME) {
+internal class Fixture(scope: TestScope, val viewer: String? = ME, media: stapel.wire.MediaUploader? = null) {
     val api = FakeApiTransport()
     val server = FakeRealtimeServer()
     val clock = scope.virtualTimeClock()
@@ -97,7 +97,7 @@ internal class Fixture(scope: TestScope, val viewer: String? = ME) {
     val realtime = RealtimeClient(RealtimeDependencies(server, Auth, scope.backgroundScope, clock, Random(3)))
     private var nextId = 0
     val chat = StapelChat(
-        ChatDependencies(ChatApiClient(api), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }),
+        ChatDependencies(ChatApiClient(api), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media),
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }),
     )
 
