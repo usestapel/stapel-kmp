@@ -8,7 +8,7 @@ both and invents no frame, field or code.
 
 | Seam | What | Default |
 |---|---|---|
-| `RealtimeTransport` | opens one socket: `open(SocketRequest) → Opened / Rejected(status) / Failed` | `platformRealtimeTransport()` (Ktor + OkHttp / Darwin); `KtorRealtimeTransport(client)` for an app-owned `HttpClient` |
+| `RealtimeTransport` | opens one socket: `open(SocketRequest) → Opened / Rejected(status) / Failed` | `platformRealtimeTransport()` (Ktor + OkHttp; `NSURLSessionWebSocketTask` on iOS); `KtorRealtimeTransport(client)` for an app-owned `HttpClient` (not over Ktor's Darwin engine: it loses a refused upgrade's status) |
 | `RequestAuthenticator` (`stapel-network`) | the bearer for the handshake, and the single-flight refresh after a 4401 | `SessionManager.authenticator`; `RequestAuthenticator.None` without sessions |
 | `RealtimeConfig` | heartbeat interval/timeout, `BackoffPolicy`, degradation thresholds | backend defaults (25 s / 10 s), 1 s → 30 s backoff |
 | `Clock`, `Random` | degradation timestamps, backoff jitter | injected (G-R1) |
@@ -64,9 +64,18 @@ repository) fans frames out itself. Multiplexing waits for a server that routes 
 - Sessions: this module does not watch the session. The owner of a subscription closes it on sign-out
   (a socket left open is refused with `Session` at its next 4401 anyway).
 
-## Not proven here
+## Proven against a live server (`bricks/chat/e2e`, stapel-chat 0.13.0 / stapel-realtime 0.2.3, daphne)
 
-The Ktor transport (`KtorRealtimeTransport`, `platformRealtimeTransport`) compiles on every target, but
-no test drives it against a real server yet: the header on the wire, close-code propagation on OkHttp
-and Darwin and the refused-upgrade status parsing (`handshakeStatus`, unit-tested on message shapes only)
-need an engine test with a WebSocket server (a catalog line for `ktor-server-websockets`).
+On OkHttp (JVM) and on `NSURLSessionWebSocketTask` (iOS simulator): the bearer header is accepted; a
+missing, garbage, expired or non-participant credential and an unknown stream are all refused before
+`accept` as **HTTP 403** (the 4401/4403/4404 distinction never reaches a native client); the client then
+spends one refresh and ends `Session` (no session) or `HandshakeRefused`, or goes `Live` when the refresh
+gave a good token; a `kick` followed by close **4410** arrives on both engines and ends `Revoked` with the
+kick's reason; `hello{last_seq}` replays exactly the missed revisions once; a gap wider than the window
+answers `resync`. iOS uses `NSURLSessionWebSocketTask` directly: Ktor's Darwin engine reports a refused
+upgrade as a bare `NSURLErrorBadServerResponse` (`Failed`), and an expired token would then be retried
+with backoff forever instead of refreshed (`DarwinHandshakeTest`).
+
+Not yet observable: a 4401 close on an ACCEPTED socket. The backend's heartbeat checks
+`stapel_claims["exp"]`, but stapel-core 0.99.5's validated claims carry no `exp`, so the server never sends
+it (pinned by `serverDoesNotYetCloseAnAcceptedSocketWhoseTokenExpired`); the client half is unit-tested.

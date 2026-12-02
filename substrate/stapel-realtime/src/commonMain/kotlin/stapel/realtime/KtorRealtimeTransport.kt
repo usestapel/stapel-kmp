@@ -13,7 +13,9 @@ import kotlinx.coroutines.CancellationException
 /**
  * [RealtimeTransport] over a Ktor [HttpClient] that has the `WebSockets` plugin installed. Use
  * [platformRealtimeTransport] for the platform engine; this constructor is for an app that already owns a
- * configured client (certificate pinning, a proxy).
+ * configured client (certificate pinning, a proxy). Over Ktor's Darwin engine a refused upgrade arrives
+ * without its HTTP status and is reported as [SocketOpen.Failed] (retried with backoff, never refreshed):
+ * on iOS prefer [platformRealtimeTransport].
  */
 public class KtorRealtimeTransport(private val client: HttpClient) : RealtimeTransport {
     override suspend fun open(request: SocketRequest): SocketOpen {

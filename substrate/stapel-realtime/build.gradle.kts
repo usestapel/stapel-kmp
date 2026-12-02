@@ -1,5 +1,5 @@
 // stapel-realtime: the client of the backend realtime substrate (wire envelope v1): one WebSocket per
-// stream over Ktor (OkHttp on Android and desktop, Darwin on iOS), the bearer from the session's
+// stream (Ktor over OkHttp on Android and desktop, NSURLSessionWebSocketTask on iOS), the bearer from the session's
 // RequestAuthenticator on the handshake, resume by envelope seq, heartbeat, reconnect with full-jitter
 // backoff and the close-code dispositions. Pure substrate: no Compose.
 plugins {
@@ -40,9 +40,6 @@ kotlin {
             dependencies {
                 implementation(libs.ktor.client.okhttp)
             }
-        }
-        iosMain.dependencies {
-            implementation(libs.ktor.client.darwin)
         }
     }
 }

@@ -79,8 +79,9 @@ public sealed interface SocketEvent {
 }
 
 /**
- * The platform transport: Ktor's WebSocket client over OkHttp on Android and desktop and over Darwin
- * (`NSURLSessionWebSocketTask`) on iOS. No cookie storage: the credential travels in the
- * `Authorization` header the realtime client sets.
+ * The platform transport: Ktor's WebSocket client over OkHttp on Android and desktop, and
+ * `NSURLSessionWebSocketTask` directly on iOS (Ktor's Darwin engine loses a refused upgrade's HTTP status,
+ * which [SocketOpen.Rejected] needs). No cookie storage: the credential travels in the `Authorization`
+ * header the realtime client sets.
  */
 public expect fun platformRealtimeTransport(): RealtimeTransport

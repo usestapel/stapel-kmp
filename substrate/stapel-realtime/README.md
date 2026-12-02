@@ -1,7 +1,7 @@
 # stapel-realtime
 
 The client of the backend realtime substrate (`stapel-realtime`, wire envelope v1) for Stapel KMP apps:
-one WebSocket per stream over Ktor (OkHttp on Android and desktop, Darwin on iOS), resumable streams
+one WebSocket per stream (Ktor over OkHttp on Android and desktop, `NSURLSessionWebSocketTask` on iOS), resumable streams
 (`hello{last_seq}` → `welcome` → replay → live, deduplicated by envelope seq, `resync` past the window),
 ephemeral signals, the server heartbeat, reconnect with full-jitter backoff, and the close-code
 dispositions. Pure library: no Compose.
