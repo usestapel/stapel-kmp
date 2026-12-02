@@ -15,7 +15,7 @@
 | Package | What |
 |---|---|
 | `stapel.cdn.upload` | `CdnUploader(api, transcoder, imageType, limits, policy, settle, dedup)`: the picture flow, also a `MediaUploader`; `UploadJob` (one picture, `phase: StateFlow<UploadPhase>`, `run()` resumable); `UploadQueue` (ordered, `parallelism` slots, `max`, `add` / `cancel` / `retry` / `remove` / `reorder`, `refs`, `isSettled`); `UploadTarget` (`Avatar`, `Image(assetType)`, `TypedImage(assetType)`); `UploadPhase`, `UploadFailure` (`Refused`, `Unreadable`, `Rejected`; `retryable`), `UploadedMedia`, `Ladder`, `DedupSkip`, `SettlePolicy`; `IntakeLimits` / `IntakeRefusal` (the device-side mirror in stapel-cdn's own codes) |
-| `stapel.cdn.media` | `CdnMediaUploader(api, imageType)`: the bare single POST (no preparation, no dedup, no wait): `MediaPurpose.Avatar` → `upload_avatar`, `MediaPurpose.Image` → `upload_image`; the stored reference is the answer's `image.prefix` with source `cdn` |
+| `stapel.cdn.media` | `CdnMediaUploader(api, imageType)`: the bare single POST (no preparation, no dedup, no wait): `MediaPurpose.Avatar` → `upload_avatar`, `MediaPurpose.Image` → `upload_image`, `MediaPurpose.Audio` → `upload_audio`; the stored reference is the answer's `image.prefix` (`audio.ref` for audio) with source `cdn` |
 | `stapel.cdn.di` | `cdnModule(imageType)` (the only Koin import): `CdnApi` on the authenticated transport, `CdnUploader` (with the app's `ImageTranscoder` when bound, `Passthrough` otherwise) as the `MediaUploader` |
 
 ## The flow
@@ -45,13 +45,21 @@ is `ready`, at most `SettlePolicy.attempts` × `interval` (8 × 750 ms, stapel-r
   and is retryable; refs keep the display order; over-capacity and refused files are admitted as
   failed items.
 - As the `MediaUploader` the flow forwards progress and answers refusals as the typed error; a
-  purpose without an endpoint is refused before anything happens.
+  purpose without an endpoint is refused before anything happens. `MediaPurpose.Audio` (a chat voice
+  message) is one `upload_audio` POST with the file as recorded: no preparation, no `file/exists/`
+  pre-check (stapel-cdn dedups audio itself and answers 200 with the held row); the reference is
+  `audio.ref` (`audio/<sha256>`). Its `duration` and waveform `preview_b64` are filled by the service
+  asynchronously, so the upload answer usually carries neither (`UploadFlowTest`, `CdnMediaUploaderTest`).
 - The bare `CdnMediaUploader` POST and every named example of the pinned contract keep their tests
   (`CdnMediaUploaderTest`, `GeneratedContractTest`).
 
 ## Not here (v0) — stated, not hidden
 
-- Video, audio and file uploads through the flow (generated, callable on `CdnApi`); no purpose names them yet.
+- Video and file uploads through the flow (generated, callable on `CdnApi`); no purpose names them yet.
 - Restoring a queue from stored refs (a reopened draft): the web pair resolves them through
   `file/exists/`; not built here.
 - No UI library and no `StapelBrick`: the app installs `cdnModule()` itself.
+
+- **As the `MediaUploader`** (the seam other bricks use) the flow returns as soon as the bytes are stored:
+  it does not wait for the variant ladder (a reference is all the seam hands back), and a dedup hit closes
+  the caller's progress with one report of the whole file. `UploadQueue` and `UploadJob` keep the wait.

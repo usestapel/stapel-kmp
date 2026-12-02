@@ -52,7 +52,7 @@ class UploadFlowTest {
         wire.on("upload_image") { FakeAnswer.Value(UploadKit.uploaded()) }
         val transcoder = CountingTranscoder("prepared".encodeToByteArray())
         val seen = mutableListOf<UploadPhase>()
-        val job = UploadJob(uploader(transcoder), product, UploadKit.source(), seen::add)
+        val job = UploadJob(uploader(transcoder), product, UploadKit.source(), listener = { seen.add(it) })
         val end = assertIs<UploadPhase.Done>(job.run())
         assertEquals(
             listOf(UploadPhase.Preparing, UploadPhase.Hashing, UploadPhase.Checking, UploadPhase.Uploading(0, 8)),
@@ -258,6 +258,16 @@ class UploadFlowTest {
     }
 
     @Test
+    fun asTheMediaUploaderItDoesNotWaitForTheLadder() = runTest {
+        wire.on("check_file_exists_get") { FakeAnswer.Value(UploadKit.notFound) }
+        wire.on("upload_avatar") { FakeAnswer.Value(UploadKit.uploaded(assetType = "avatar", status = VariantsStatus.Pending)) }
+        val file = stapel.wire.FilePart("me.jpg", "image/jpeg", 16) { kotlinx.io.Buffer().apply { write(ByteArray(16)) } }
+        val r = uploader().upload(MediaPurpose.Avatar, file, null)
+        assertEquals(StapelResult.Ok(StoredMedia("avatar/${UploadKit.HASH}", "cdn")), r)
+        assertEquals(1, calls("check_file_exists_get"), "the pre-check only: a pending ladder is not polled through this seam")
+    }
+
+    @Test
     fun asTheMediaUploaderADedupHitStillClosesTheCallersProgress() = runTest {
         wire.on("check_file_exists_get") { FakeAnswer.Value(UploadKit.found("avatar")) }
         val progress = mutableListOf<Pair<Long, Long?>>()
@@ -283,6 +293,28 @@ class UploadFlowTest {
         val refused = uploader().upload(MediaPurpose.Avatar, empty, null)
         assertSame(IntakeRefusal.Empty, (refused as StapelResult.Err).error)
         assertFailsWith<IllegalArgumentException> { uploader().upload(MediaPurpose("banner"), file, null) }
+    }
+
+    @Test
+    fun asTheMediaUploaderAudioIsOnePostWithNoPreparationOrPreCheck() = runTest {
+        wire.on("upload_audio") { call ->
+            call.onProgress?.invoke(2, 3)
+            FakeAnswer.Value(audioUploaded())
+        }
+        val progress = mutableListOf<Pair<Long, Long?>>()
+        val voice = stapel.wire.FilePart("voice.m4a", "audio/mp4", 3) { kotlinx.io.Buffer().apply { write(ByteArray(3)) } }
+        val r = uploader().upload(MediaPurpose.Audio, voice) { sent, total -> progress += sent to total }
+        assertEquals(StapelResult.Ok(StoredMedia("audio/${UploadKit.HASH}", "cdn")), r)
+        assertEquals(listOf("upload_audio"), wire.calls.map { it.first }, "no file/exists pre-check, no image upload")
+        assertSame(voice, assertIs<FormPart.File>(wire.calls.single().second.parts.single()).file, "the recording is sent as recorded")
+        assertEquals(listOf<Pair<Long, Long?>>(2L to 3L), progress)
+    }
+
+    private fun audioUploaded(): Any {
+        val example = stapel.cdn.api.CdnContractExamples.all.single { it.operationId == "upload_audio" && it.label == "response 201 AudioUploaded" }
+        @Suppress("UNCHECKED_CAST")
+        val serializer = example.serializer as kotlinx.serialization.KSerializer<Any>
+        return stapel.wire.WireJson.decodeFromString(serializer, example.json)
     }
 
     @Test

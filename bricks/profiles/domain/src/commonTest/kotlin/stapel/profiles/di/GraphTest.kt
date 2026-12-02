@@ -120,13 +120,17 @@ class GraphTest {
             session.adopt(TokenPair(token("u1"), "r"), SessionKind.Authenticated)
             runCurrent()
             val hash = "a".repeat(64)
+            // The media flow asks whether the store already holds these bytes before sending them.
+            wire.enqueueJson(200, NOT_STORED)
             wire.enqueueJson(201, UPLOADED.replace("PREFIX", "avatar/$hash"))
             wire.enqueueJson(200, ME.replace("AVATAR", "avatar/$hash"))
             val progress = mutableListOf<Pair<Long, Long?>>()
             val r = koin.get<StapelProfiles>().me.setAvatar(picture()) { sent, total -> progress += sent to total }
             assertEquals("avatar/$hash", (r as StapelResult.Ok).value.avatarRef?.ref)
 
-            val (upload, patch) = wire.requests
+            val (check, upload, patch) = wire.requests
+            assertEquals("GET", check.method)
+            assertTrue("/cdn/api/v1/file/exists/" in check.url, check.url)
             assertEquals("POST", upload.method)
             assertEquals("https://api.test/cdn/api/v1/upload/avatar/", upload.url)
             assertEquals("Bearer ${token("u1")}", upload.header("Authorization"))
@@ -137,7 +141,8 @@ class GraphTest {
             // The listener reaches the wire (stapel-network hands it to the engine's body writer).
             val listener = kotlin.test.assertNotNull(upload.onUpload, "setAvatar's onProgress must reach the transport")
             listener(4L, 4L)
-            assertEquals(listOf<Pair<Long, Long?>>(4L to 4L), progress)
+            // The flow opens the upload at zero of the prepared size, then relays the transport.
+            assertEquals(listOf<Pair<Long, Long?>>(0L to 4L, 4L to 4L), progress)
 
             assertEquals("PATCH", patch.method)
             assertEquals("https://api.test/profiles/api/v1/me", patch.url)
@@ -157,10 +162,11 @@ class GraphTest {
             session.restore()
             session.adopt(TokenPair(token("u1"), "r"), SessionKind.Authenticated)
             runCurrent()
+            wire.enqueueJson(200, NOT_STORED)
             wire.enqueueEnvelope(400, "error.400.invalid_image")
             val r = app.koin.get<StapelProfiles>().me.setAvatar(picture())
             assertEquals(ProfilesErrorReason.InvalidAvatar, (r as StapelResult.Err).error.reason)
-            assertEquals(1, wire.requests.size)
+            assertEquals(2, wire.requests.size, "the existence check and the refused upload; no PATCH")
             assertEquals(RelationshipStatus.Neutral, RelationshipStatus.of("neutral"))
         } finally {
             app.close()
@@ -170,6 +176,8 @@ class GraphTest {
     private companion object {
         /** stapel-cdn's example answer of the avatar upload (contract 0.31.3); PREFIX is substituted so the asserted reference is the upload's own, not the example's constant. */
         const val UPLOADED = """{"message":"Avatar uploaded successfully","image":{"id":42,"file_hash":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","original_filename":"photo.jpg","file_extension":".jpg","type":"avatar","prefix":"PREFIX","original_width":1920,"original_height":1080,"original_size":2048576,"original_url":"/media/cdn/images/original/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.jpg","variant_16_url":"/media/cdn/images/16/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.webp","variant_32_url":"/media/cdn/images/32/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.webp","variant_64_url":"/media/cdn/images/64/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.webp","variant_120_url":"/media/cdn/images/120/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.webp","variant_160_url":"/media/cdn/images/160/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.webp","variant_240_url":"/media/cdn/images/240/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.webp","variant_480_url":"/media/cdn/images/480/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.webp","variant_560_url":"/media/cdn/images/560/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.webp","variant_720_url":"/media/cdn/images/720/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.webp","variant_1080_url":"/media/cdn/images/1080/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.webp","variant_1440_url":"/media/cdn/images/1440/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.webp","variant_2160_url":"/media/cdn/images/2160/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.webp","variants_meta":[{"tier":720,"branch":"w","url":"/media/cdn/images/720/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.webp","width":720,"height":405}],"variants_status":"pending","variants_ready_at":null,"render_meta":{"ref":"avatar/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","kind":"image","mime":"image/jpeg","ext":".jpg","bytes":2048576,"meta_status":"ok","width":1920,"height":1080,"aspect":1.7778,"square":false,"animated":false},"is_processed":false,"uploaded_by":"3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d","uploaded_by_username":"alice","created_at":"2026-03-17T10:30:00Z","updated_at":"2026-03-17T10:30:00Z"}}"""
+
+        const val NOT_STORED = """{"exists":false,"file":null,"type":null}"""
 
         const val ME = """{"user_id":"u1","display_name":"Ada","theme":"system","avatar_source":"cdn","avatar":"AVATAR","avatar_image":null,
             "location_id":null,"location_display_name_narrow":"","location_display_name_broad":"","app_language":null,"understands":[],

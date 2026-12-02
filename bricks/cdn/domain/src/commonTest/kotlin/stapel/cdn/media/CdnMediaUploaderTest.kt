@@ -79,6 +79,22 @@ class CdnMediaUploaderTest {
     }
 
     @Test
+    fun audioGoesToTheAudioUploadAsTheFileAndComesBackAsItsRef() = runTest {
+        val wire = FakeApiTransport()
+        wire.on("upload_audio") { FakeAnswer.Value(uploaded("upload_audio", "response 201 AudioUploaded")) }
+        val voice = FilePart("voice.m4a", "audio/mp4", 3) { Buffer().apply { write(byteArrayOf(1, 2, 3)) } }
+        val listener: (Long, Long?) -> Unit = { _, _ -> }
+        val r = CdnMediaUploader(CdnApiClient(wire), imageType = "product").upload(MediaPurpose.Audio, voice, listener)
+        assertEquals(StapelResult.Ok(StoredMedia("audio/$HASH", "cdn")), r)
+        val (id, call) = wire.calls.single()
+        assertEquals("upload_audio", id)
+        assertSame(listener, call.onProgress)
+        val part = assertIs<FormPart.File>(call.parts.single())
+        assertEquals("file", part.name)
+        assertSame(voice, part.file, "the recording travels as sent")
+    }
+
+    @Test
     fun aRefusedFileComesBackAsTheCdnError() = runTest {
         val wire = FakeApiTransport()
         wire.on("upload_avatar") { FakeAnswer.Refusal(ErrorEnvelope(ErrorCode("error.400.invalid_format"), 400, ErrorParams.Empty)) }

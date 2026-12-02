@@ -14,6 +14,7 @@ import stapel.cdn.api.CdnApi
 import stapel.cdn.api.model.FileExistsResponse
 import stapel.cdn.api.model.VariantsStatus
 import stapel.cdn.media.CdnMediaUploader
+import stapel.cdn.media.uploadAudio
 import stapel.image.DownscalePolicy
 import stapel.image.ImageSource
 import stapel.image.ImageTranscoder
@@ -61,31 +62,39 @@ public class CdnUploader(
     internal val dedup: Boolean = true,
 ) : MediaUploader {
     /** A job for [source] to [target]; nothing runs until [UploadJob.run]. */
-    public fun job(target: UploadTarget, source: ImageSource): UploadJob = UploadJob(this, target, source, null)
+    public fun job(target: UploadTarget, source: ImageSource): UploadJob = UploadJob(this, target, source, listener = null)
 
     /**
      * [MediaUploader]: the whole flow for [file]; [onProgress] gets the bytes sent while uploading, and
      * one closing report of the whole file when the store already held it and nothing was sent.
      * [MediaPurpose.Avatar] → avatar upload, [MediaPurpose.Image] → image upload with `imageType`;
-     * any other purpose is refused before anything happens ([IllegalArgumentException]).
+     * [MediaPurpose.Audio] → the audio upload as one POST (a recording is stored as sent: no
+     * preparation, no pre-check); any other purpose is refused before anything happens
+     * ([IllegalArgumentException]).
      */
     override suspend fun upload(
         purpose: MediaPurpose,
         file: FilePart,
         onProgress: ((sent: Long, total: Long?) -> Unit)?,
     ): StapelResult<StoredMedia, StapelError> {
+        if (purpose == MediaPurpose.Audio) return uploadAudio(api, file, onProgress)
         val target = when (purpose) {
             MediaPurpose.Avatar -> UploadTarget.Avatar
             MediaPurpose.Image -> UploadTarget.Image(imageType)
             else -> throw IllegalArgumentException("stapel-cdn has no upload for purpose '${purpose.value}'")
         }
         var reported = false
-        val job = UploadJob(this, target, ImageSource(file.fileName, file.contentType, file.size, file.open)) { phase ->
-            if (phase is UploadPhase.Uploading) {
-                reported = true
-                onProgress?.invoke(phase.sent, phase.total)
-            }
-        }
+        // This seam hands back a reference, which exists as soon as the bytes are stored: it does not wait for the ladder.
+        val job = UploadJob(
+            this, target, ImageSource(file.fileName, file.contentType, file.size, file.open),
+            listener = { phase ->
+                if (phase is UploadPhase.Uploading) {
+                    reported = true
+                    onProgress?.invoke(phase.sent, phase.total)
+                }
+            },
+            waitForLadder = false,
+        )
         return when (val end = job.run()) {
             is UploadPhase.Done -> {
                 // Bytes the store already holds are never sent: the caller's progress still ends, once, at the whole file.
@@ -110,6 +119,7 @@ public class UploadJob internal constructor(
     private val uploader: CdnUploader,
     public val target: UploadTarget,
     public val source: ImageSource,
+    private val waitForLadder: Boolean = true,
     private val listener: ((UploadPhase) -> Unit)?,
 ) {
     private val state = MutableStateFlow<UploadPhase>(UploadPhase.Queued)
@@ -257,7 +267,7 @@ public class UploadJob internal constructor(
 
     private suspend fun settle(row: Stored): Ladder {
         if (row.ready) return Ladder.Ready
-        val policy = uploader.settle
+        val policy = if (waitForLadder) uploader.settle else SettlePolicy(attempts = 0)
         if (policy.attempts == 0) return Ladder.Pending
         enter(UploadPhase.Settling)
         repeat(policy.attempts) {

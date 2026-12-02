@@ -38,6 +38,9 @@ public value class MediaPurpose(
 
         /** A picture that is not an avatar (a product photo, a post image): the media service's general image upload. */
         public val Image: MediaPurpose = MediaPurpose("image")
+
+        /** A voice recording or other audio (a chat voice message): stored as sent, no transcoding. */
+        public val Audio: MediaPurpose = MediaPurpose("audio")
     }
 }
 

@@ -210,6 +210,7 @@ public final class stapel/wire/MediaPurpose {
 }
 
 public final class stapel/wire/MediaPurpose$Companion {
+	public final fun getAudio-dWhtUrE ()Ljava/lang/String;
 	public final fun getAvatar-dWhtUrE ()Ljava/lang/String;
 	public final fun getImage-dWhtUrE ()Ljava/lang/String;
 }
