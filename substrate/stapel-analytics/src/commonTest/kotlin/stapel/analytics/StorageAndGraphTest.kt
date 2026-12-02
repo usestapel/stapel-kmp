@@ -25,7 +25,8 @@ import kotlin.test.assertTrue
 class StorageAndGraphTest {
     @Test
     fun fileStorageRoundTripsReplacesAndDeletes() = runTest {
-        val dir = Path(SystemTemporaryDirectory, "stapel-analytics-test-${kotlin.random.Random(42).nextLong().toULong()}")
+        // A directory of its own: the jvm, Android host and iOS test tasks run this at the same time on one machine.
+        val dir = Path(SystemTemporaryDirectory, "stapel-analytics-test-${kotlin.random.Random.nextLong().toULong()}")
         val storage = FileAnalyticsStorage(dir.toString(), StandardTestDispatcher(testScheduler))
         assertNull(storage.read("queue"))
         storage.write("queue", "{\"v\":1}")
