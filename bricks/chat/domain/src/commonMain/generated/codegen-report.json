@@ -3,9 +3,9 @@
     "contract": {
         "module": "stapel-chat",
         "profile": 2,
-        "ref": "888dd911b3c6baea67c734481f65f71eb8faeec1",
-        "schema_sha256": "4cdc6b13f9b349bee867f7f328813837c74bb89788dc3bc21e268af623a90570",
-        "version": "0.13.0"
+        "ref": "2e49ae07126e8cd738e4780f2bd0e1db25c63d1b",
+        "schema_sha256": "7cd8a5090d502bd0d86600249d9a874dfb9024ca4c55d16d43d69125cef4aceb",
+        "version": "0.14.1"
     },
     "counts": {
         "W-DOC-PARAM": 18,

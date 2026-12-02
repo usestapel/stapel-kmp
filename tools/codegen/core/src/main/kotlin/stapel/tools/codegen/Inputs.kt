@@ -97,6 +97,8 @@ class ContractSet(
     val errors: JsonArray?,
     val flows: JsonArray?,
     val capabilities: JsonObject?,
+    /** The socket contract (`wire.json`), when the brick has sockets. */
+    val wire: JsonObject?,
     val overlay: Overlay,
     val cachePlan: JsonObject?,
     val pin: Pin?,
@@ -107,6 +109,7 @@ class ContractSet(
         const val ERRORS = "errors.json"
         const val FLOWS = "flows.json"
         const val CAPABILITIES = "capabilities.json"
+        const val WIRE = "wire.json"
         const val OVERLAY = "overlay.json"
         const val CACHE_PLAN = "cache.json"
         const val PIN = "pin.json"
@@ -128,6 +131,7 @@ class ContractSet(
                 errors = arrOf(ERRORS),
                 flows = arrOf(FLOWS),
                 capabilities = objOf(CAPABILITIES),
+                wire = objOf(WIRE),
                 overlay = objOf(OVERLAY)?.let(Overlay::parse) ?: Overlay.EMPTY,
                 cachePlan = objOf(CACHE_PLAN),
                 pin = objOf(PIN)?.let(Pin::parse),

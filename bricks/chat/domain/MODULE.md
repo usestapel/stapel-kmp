@@ -1,6 +1,6 @@
 # stapel-chat — MODULE.md
 
-The KMP client of the backend `stapel-chat` (pinned 0.13.0). Read the backend's `MODULE.md` for the
+The KMP client of the backend `stapel-chat` (pinned 0.14.1: REST schema and socket `wire.json`). Read the backend's `MODULE.md` for the
 protocol; this file says how the client half keeps it.
 
 ## Layout
@@ -8,6 +8,7 @@ protocol; this file says how the client half keeps it.
 | Package | What | Who writes it |
 |---|---|---|
 | `stapel.chat.api` (+ `.model`, `.error`) | `ChatApi`, models, per-operation errors, from `contracts/chat/` | stapel-codegen (never by hand; `stapelGenerateCheck`) |
+| `stapel.chat.api.wire` | socket payloads (`MessagePayload`, `ChatReadPayload`, `ErrorSendPayload`, …) and `ChatWire` (frame types, error codes, close codes, kick reasons, socket routes and stream keys), from `contracts/chat/wire.json` | stapel-codegen (never by hand; `stapelGenerateCheck`) |
 | `stapel.chat` | `StapelChat` (entry), `ChatInbox` (list + inbox stream), the outbox | hand-written |
 | `stapel.chat.thread` | `ChatThread` (one conversation), `ThreadSnapshot` (the rules), `ThreadState` | hand-written |
 | `stapel.chat.model` | `ChatMessage` (REST and socket shapes in one type), `OutboxEntry`, `Activity` | hand-written |
@@ -37,7 +38,10 @@ protocol; this file says how the client half keeps it.
    entry is in the durable outbox before the request; it leaves when the committed row with that id
    arrives by REST or by the socket echo. No response / 5xx / 429 keeps it waiting (retried after the
    next `welcome` or `ChatThread.flush()`), in order; a 4xx marks that entry failed (its error code) and
-   later entries still go.
+   later entries still go. A socket `error` frame carrying an outbox entry's `client_msg_id` marks that
+   entry failed with the socket code, except `unavailable` (the backend's retryable refusal), which keeps
+   it waiting; an error without `client_msg_id`, or for an id not in the outbox, changes nothing
+   (`ThreadTest.aSocketErrorCarryingAClientMsgIdMarksThatEntryFailed`).
 6. **Markers** move forward only; over the socket (`read`/`delivered`) when it is open, REST otherwise.
 7. **Activity**: others' states are shown until their `ttl_s` lapses (no "stopped" event); the viewer's
    own are ignored; the viewer's same state is re-sent no faster than its ttl.
@@ -49,10 +53,41 @@ protocol; this file says how the client half keeps it.
 
 ## Contract notes
 
-- The socket payloads (`message_id` instead of REST's `id`; the `chat.*` signals) are not in the pinned
-  OpenAPI contract. They are declared by hand in `internal/Wire.kt` from the backend's documented wire
-  shapes and pinned by tests; the right fix is a wire schema published by the backend and pinned here.
+- The socket payloads and tables are generated from the backend's own `docs/wire.json` (pinned with the
+  REST schema in one `pin.json`, so the two never come from different releases;
+  `GeneratedContractTest` asserts both versions). `internal/Wire.kt` only decodes them tolerantly (an
+  undecodable frame is dropped, never thrown into the realtime client) and maps `MessagePayload` onto
+  `ChatMessage`. `WireSeamTest` holds the seam between the two generated halves: the socket message and
+  REST's `MessageResponse` name the same fields once the wire's `rest_differences` (`message_id` → `id`)
+  are applied, and every socket field reaches `ChatMessage`.
+- The socket message declares every key present (null where nullable); the decoder therefore requires
+  `body`, `attachments`, `edited`, `deleted`, while REST's `MessageResponse` keeps them optional.
+- The envelope and the protocol frames' payloads (`hello`, `welcome`, `resync`, `kick`) are
+  `stapel-realtime`'s and are not generated here.
 - The pinned schema has no named examples (`ChatContractExamples.all` is empty).
+- 0.14.1 made the conversation-list and support-queue anchors (`next_anchor` / `prev_anchor`) an opaque
+  `String`; the history anchor (`seq`) is unchanged. Nothing here parsed them.
+
+## Sends: REST or the socket (decision, 0.14.1)
+
+Sends stay on REST. The socket can now carry them (a `send` frame, the committed row echoed as `live`
+with the `client_msg_id`, a refusal answered by an `error` frame carrying it), and the client already
+reads that refusal, but switching is not worth it yet:
+
+1. **No acknowledgement.** A socket send has no answer of its own: success is the echo, refusal is an
+   error frame, and silence (the frame lost with a dying socket, or accepted and still in flight) cannot
+   be told apart. The outbox would need a per-entry timeout and a resend; the resend is safe
+   (`client_msg_id` is idempotent), but it is a second retry clock next to the socket's own backoff. REST
+   answers every request, so "waiting" and "refused" are facts, not guesses.
+2. **The socket is the less available path on a phone.** It is down whenever the app is backgrounded or
+   between reconnects; REST works without it. A send-over-socket-when-live, REST-otherwise hybrid doubles
+   the failure modes for one saved round trip.
+3. **Refusals lose detail on the socket.** REST refuses with the catalogued code (`error.400.…`), its
+   `params` (e.g. which attachment is not the sender's) and the localized text from `ChatErrorCatalog`;
+   the socket's error carries a terse code and a log-only message.
+
+Revisit when the backend acknowledges a socket send (or its refusal carries the REST code and params).
+The error-frame matching stays wired either way.
 
 ## Composer state (`ThreadPresenter`)
 

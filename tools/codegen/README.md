@@ -15,6 +15,7 @@ published in v0. Design: ARCH-CODEGEN; runtime it targets: `substrate/stapel-wir
 |---|---|---|
 | `pin.json` | `pins sync` | repo, tag, commit (`rev-parse '<tag>^{commit}'`), version, and per vendored file its source path and sha256 |
 | `schema.json`, `errors.json`, `flows.json`, `capabilities.json` | vendored bytes | the brick's committed contract at the pinned commit; `gen` refuses to run when a digest differs |
+| `wire.json` | vendored bytes (optional) | the brick's socket contract: payload `$defs`, client/server frames, errors, close codes, sockets, `rest_differences` |
 | `overlay.json` | reviewed by hand | interim corrections of the contract, each naming the source patch it stands in for (`fixes`) and its evidence (`source`): `errors` (status → codes), `auth` (`optional`/`none`), `verification`, `captcha`, `alias`, `exclude` |
 | `cache.json` | reviewed by hand | cache plan (ruling R10): per operation `key`, `policy`, `persistence`, `scope`, `sensitive`, `invalidates`, `offline` — see `CachePlan.kt` |
 | `ratchet.json` | `gen --update-ratchet` | allowed count per diagnostic code and the overlay entry budget; counts may only go down |
@@ -35,6 +36,19 @@ stapel-codegen inspect contracts/auth               # census + diagnostics, noth
 stapel-codegen smoke --src <dir of brick clones>    # generate every contract found, report a table
 ```
 
+## Socket contract (`wire.json`)
+
+A brick that pins a `wire.json` also gets `<pkg>.api.wire` (`WireEmitter`): one `@Serializable`
+`<Def>Payload` class per `$defs` entry, and `<Brick>Wire` with `ServerFrames` (constants, `all`,
+`durable`, `signals`), `ClientFrames`, `Errors`, `CloseCodes` (`terminal`), `KickReasons`, `Sockets`
+(a route or stream key without placeholders is a constant, one with placeholders a function:
+`ws/chat/<uuid:conversation_id>` → `conversationPath(conversationId)`) and `restRenamed`. Property types:
+`string` → `String` (`date-time` → `Instant`), `integer` → `Long`, `number` → `Double`, `boolean`,
+`array` → `List`, an `object` without properties → `JsonObject`, a local `$ref` → its payload class;
+required and not nullable has no default, nullable or optional is `T? = null`. The envelope and the
+protocol frames' own payloads are referenced, not emitted (they are `stapel-realtime`'s). A brick without
+`wire.json` gets nothing, and its output is byte-identical.
+
 ## Typed error params
 
 `errors.json` entries carry `params` and, from stapel-core 0.99, `param_types` (`string`, `integer`,
@@ -47,7 +61,9 @@ stapel-codegen smoke --src <dir of brick clones>    # generate every contract fo
 
 Hard errors (`E-*`) stop generation: `E-UNION-AMBIGUOUS`, `E-MONEY-AS-DOUBLE`, `E-NAME-COLLISION`,
 `E-ERR-UNKNOWN-CODE`, `E-ERR-PARAM-TYPE`, `E-UNSUPPORTED-KEYWORD`, `E-OVERLAY-STALE`, `E-OVERLAY-REDUNDANT`, `E-CACHE-PLAN`,
-`E-PIN-DIGEST`, `E-NAME-LOCK`. Warnings (`W-*`, including the undocumented-element codes
+`E-PIN-DIGEST`, `E-NAME-LOCK`, `E-WIRE-UNSUPPORTED` (a `wire.json` shape the mapping above does not cover:
+a union on a property, an inline object with properties, an external `$ref` on a property), `E-WIRE-REF`
+(a local `$ref` or a socket's frame that names nothing declared). Warnings (`W-*`, including the undocumented-element codes
 `W-DOC-OPERATION|PARAM|TYPE|PROPERTY`) are counted in `codegen-report.json` and held by the ratchet:
 no count above its baseline, a lower count must be committed as the new baseline, and an undocumented
 element absent from the previous report fails the run (fix it in the brick's schema). Each gate has

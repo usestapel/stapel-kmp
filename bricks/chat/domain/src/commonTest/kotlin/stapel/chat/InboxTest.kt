@@ -8,7 +8,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import stapel.chat.api.model.PaginatedConversationResponseList
 import stapel.chat.internal.ChatSpecs
-import stapel.chat.internal.ChatWire
+import stapel.chat.api.wire.ChatWire
+import stapel.chat.internal.ChatSocket
 import stapel.realtime.testing.ServerFrames
 import stapel.result.state.Resource
 import stapel.testing.FakeAnswer
@@ -24,13 +25,13 @@ class InboxTest {
     @Test
     fun aNewMessageFromSomeoneElseRaisesTheBadgeAndOwnOrSystemLinesDoNot() {
         val row = conversation()
-        assertEquals(1, applyInbox(row, ChatWire.message(wire(1))!!, ME).unreadCount)
-        assertEquals(0, applyInbox(row, ChatWire.message(wire(1, sender = ME))!!, ME).unreadCount)
-        assertEquals(0, applyInbox(row, ChatWire.message(wire(1, sender = null))!!, ME).unreadCount)
-        val drawn = applyInbox(row, ChatWire.message(wire(1, body = "Is the bicycle still there?\nsecond line"))!!, ME)
+        assertEquals(1, applyInbox(row, ChatSocket.message(wire(1))!!, ME).unreadCount)
+        assertEquals(0, applyInbox(row, ChatSocket.message(wire(1, sender = ME))!!, ME).unreadCount)
+        assertEquals(0, applyInbox(row, ChatSocket.message(wire(1, sender = null))!!, ME).unreadCount)
+        val drawn = applyInbox(row, ChatSocket.message(wire(1, body = "Is the bicycle still there?\nsecond line"))!!, ME)
         assertEquals("Is the bicycle still there?", drawn.lastMessage?.bodyPreview)
         // A signal older than the row's last line changes nothing.
-        assertEquals(drawn, applyInbox(drawn, ChatWire.message(wire(0))!!, ME))
+        assertEquals(drawn, applyInbox(drawn, ChatSocket.message(wire(0))!!, ME))
     }
 
     @Test
@@ -47,8 +48,8 @@ class InboxTest {
         assertEquals("wss://api.test/ws/chat/inbox", c.request.url)
         c.accept()
         c.awaitHello()
-        val stream = ChatWire.userStream(ME)
-        c.push(ServerFrames.signal(stream, "chat.inbox", JsonObject(mapOf("conversation_id" to JsonPrimitive(CONV), "last_seq" to JsonPrimitive(1), "message" to wire(1)))))
+        val stream = ChatWire.Sockets.inboxStream(ME)
+        c.push(ServerFrames.signal(stream, "chat.inbox", JsonObject(mapOf("conversation_id" to JsonPrimitive(CONV), "conversation_kind" to JsonPrimitive("direct"), "last_seq" to JsonPrimitive(1), "message" to wire(1)))))
         runCurrent()
         val rows = fx.cache.peek(ChatSpecs.conversations)!!.data
         assertEquals(listOf(CONV, "a"), rows.map { it.id })

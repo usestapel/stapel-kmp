@@ -4,6 +4,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import stapel.chat.api.model.ActivityResponse
@@ -138,6 +139,36 @@ class ThreadTest {
     }
 
     @Test
+    fun aSocketErrorCarryingAClientMsgIdMarksThatEntryFailed() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        fx.api.on(Ops.GET) { FakeAnswer.Value(conversation()) }
+        fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page()) }
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Timeout(stapel.result.TimeoutPhase.Request)) }
+        val thread = fx.chat.thread(CONV)
+        thread.open()
+        val c = fx.server.nextConnection().accept()
+        c.awaitHello()
+        val first = thread.send("too long")
+        val second = thread.send("later")
+        fun refusal(code: String, clientMsgId: String?) = ServerFrames.signal(
+            STREAM, "error",
+            JsonObject(mapOf("code" to JsonPrimitive(code), "message" to JsonPrimitive(code), "client_msg_id" to (clientMsgId?.let(::JsonPrimitive) ?: JsonNull))),
+        )
+        // An error without client_msg_id (or a null one), or for an id not in the outbox, touches nothing.
+        c.push(ServerFrames.error(STREAM, "bad_envelope"))
+        c.push(refusal("too_long", null))
+        c.push(refusal("too_long", "not-ours"))
+        // "unavailable" is the backend's retryable refusal: the entry keeps waiting.
+        c.push(refusal("unavailable", first))
+        runCurrent()
+        assertEquals(listOf(null, null), thread.state.value.pending.map { it.failure })
+        c.push(refusal("too_long", first))
+        runCurrent()
+        assertEquals(listOf(first to "too_long", second to null), thread.state.value.pending.map { it.clientMsgId to it.failure })
+        assertEquals("too_long", fx.chat.outbox.entries().first { it.clientMsgId == first }.failure, "the failure is durable")
+    }
+
+    @Test
     fun resyncRehydratesOverRestThenHellosWithTheNewCursor() = runTest {
         val fx = Fixture(this).apply { signIn() }
         var lastSeq = 3
@@ -197,7 +228,12 @@ class ThreadTest {
         c.push(
             ServerFrames.signal(
                 STREAM, "chat.presence.changed",
-                JsonObject(mapOf("user_id" to JsonPrimitive(PEER), "online" to JsonPrimitive(true), "last_seen_at" to JsonPrimitive("2026-08-24T10:01:00Z"))),
+                JsonObject(
+                    mapOf(
+                        "conversation_id" to JsonPrimitive(CONV), "user_id" to JsonPrimitive(PEER), "online" to JsonPrimitive(true),
+                        "last_seen_at" to JsonPrimitive("2026-08-24T10:01:00Z"), "online_until" to JsonPrimitive("2026-08-24T10:02:00Z"),
+                    ),
+                ),
             ),
         )
         runCurrent()

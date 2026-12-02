@@ -1828,24 +1828,24 @@ public final class stapel/chat/api/model/MessageResponse$Companion {
 
 public final class stapel/chat/api/model/PaginatedConversationResponseList : stapel/wire/Page {
 	public static final field Companion Lstapel/chat/api/model/PaginatedConversationResponseList$Companion;
+	public fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZI)V
 	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
-	public final fun component2-5baGdoY ()Ljava/lang/String;
-	public final fun component3-5baGdoY ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Z
 	public final fun component5 ()Z
 	public final fun component6 ()I
-	public final fun copy-yO3NxVw (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZI)Lstapel/chat/api/model/PaginatedConversationResponseList;
-	public static synthetic fun copy-yO3NxVw$default (Lstapel/chat/api/model/PaginatedConversationResponseList;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZIILjava/lang/Object;)Lstapel/chat/api/model/PaginatedConversationResponseList;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZI)Lstapel/chat/api/model/PaginatedConversationResponseList;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/PaginatedConversationResponseList;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZIILjava/lang/Object;)Lstapel/chat/api/model/PaginatedConversationResponseList;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCount ()I
 	public final fun getHasNext ()Z
 	public final fun getHasPrev ()Z
 	public fun getItems ()Ljava/util/List;
-	public final fun getNextAnchor-5baGdoY ()Ljava/lang/String;
+	public final fun getNextAnchor ()Ljava/lang/String;
 	public fun getNextCursor-5baGdoY ()Ljava/lang/String;
-	public final fun getPrevAnchor-5baGdoY ()Ljava/lang/String;
+	public final fun getPrevAnchor ()Ljava/lang/String;
 	public fun getPrevCursor-5baGdoY ()Ljava/lang/String;
 	public fun getTotal ()Ljava/lang/Integer;
 	public fun hashCode ()I
@@ -2047,6 +2047,588 @@ public final synthetic class stapel/chat/api/model/SubjectResponse$$serializer :
 }
 
 public final class stapel/chat/api/model/SubjectResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ChatActivityPayload {
+	public static final field Companion Lstapel/chat/api/wire/ChatActivityPayload$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)Lstapel/chat/api/wire/ChatActivityPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ChatActivityPayload;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Lstapel/chat/api/wire/ChatActivityPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Ljava/lang/String;
+	public final fun getState ()Ljava/lang/String;
+	public final fun getTtlS ()J
+	public final fun getUserId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ChatActivityPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ChatActivityPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ChatActivityPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ChatActivityPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ChatActivityPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ChatConversationClearedPayload {
+	public static final field Companion Lstapel/chat/api/wire/ChatConversationClearedPayload$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lkotlin/time/Instant;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;)Lstapel/chat/api/wire/ChatConversationClearedPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ChatConversationClearedPayload;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;ILjava/lang/Object;)Lstapel/chat/api/wire/ChatConversationClearedPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClearedAt ()Lkotlin/time/Instant;
+	public final fun getConversationId ()Ljava/lang/String;
+	public final fun getUserId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ChatConversationClearedPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ChatConversationClearedPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ChatConversationClearedPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ChatConversationClearedPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ChatConversationClearedPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ChatDeliveredPayload {
+	public static final field Companion Lstapel/chat/api/wire/ChatDeliveredPayload$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;J)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;J)Lstapel/chat/api/wire/ChatDeliveredPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ChatDeliveredPayload;Ljava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Lstapel/chat/api/wire/ChatDeliveredPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Ljava/lang/String;
+	public final fun getLastDeliveredSeq ()J
+	public final fun getUserId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ChatDeliveredPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ChatDeliveredPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ChatDeliveredPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ChatDeliveredPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ChatDeliveredPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ChatInboxPayload {
+	public static final field Companion Lstapel/chat/api/wire/ChatInboxPayload$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JLstapel/chat/api/wire/MessagePayload;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun component4 ()Lstapel/chat/api/wire/MessagePayload;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;JLstapel/chat/api/wire/MessagePayload;)Lstapel/chat/api/wire/ChatInboxPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ChatInboxPayload;Ljava/lang/String;Ljava/lang/String;JLstapel/chat/api/wire/MessagePayload;ILjava/lang/Object;)Lstapel/chat/api/wire/ChatInboxPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Ljava/lang/String;
+	public final fun getConversationKind ()Ljava/lang/String;
+	public final fun getLastSeq ()J
+	public final fun getMessage ()Lstapel/chat/api/wire/MessagePayload;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ChatInboxPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ChatInboxPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ChatInboxPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ChatInboxPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ChatInboxPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ChatPresenceChangedPayload {
+	public static final field Companion Lstapel/chat/api/wire/ChatPresenceChangedPayload$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLkotlin/time/Instant;Lkotlin/time/Instant;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLkotlin/time/Instant;Lkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Lkotlin/time/Instant;
+	public final fun component5 ()Lkotlin/time/Instant;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLkotlin/time/Instant;Lkotlin/time/Instant;)Lstapel/chat/api/wire/ChatPresenceChangedPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ChatPresenceChangedPayload;Ljava/lang/String;Ljava/lang/String;ZLkotlin/time/Instant;Lkotlin/time/Instant;ILjava/lang/Object;)Lstapel/chat/api/wire/ChatPresenceChangedPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Ljava/lang/String;
+	public final fun getLastSeenAt ()Lkotlin/time/Instant;
+	public final fun getOnline ()Z
+	public final fun getOnlineUntil ()Lkotlin/time/Instant;
+	public final fun getUserId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ChatPresenceChangedPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ChatPresenceChangedPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ChatPresenceChangedPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ChatPresenceChangedPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ChatPresenceChangedPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ChatReadPayload {
+	public static final field Companion Lstapel/chat/api/wire/ChatReadPayload$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;J)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;J)Lstapel/chat/api/wire/ChatReadPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ChatReadPayload;Ljava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Lstapel/chat/api/wire/ChatReadPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Ljava/lang/String;
+	public final fun getLastReadSeq ()J
+	public final fun getUserId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ChatReadPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ChatReadPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ChatReadPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ChatReadPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ChatReadPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ChatWire {
+	public static final field INSTANCE Lstapel/chat/api/wire/ChatWire;
+	public static final field VERSION Ljava/lang/String;
+	public final fun getRestRenamed ()Ljava/util/Map;
+}
+
+public final class stapel/chat/api/wire/ChatWire$ClientFrames {
+	public static final field ACTIVITY Ljava/lang/String;
+	public static final field DELETE Ljava/lang/String;
+	public static final field DELIVERED Ljava/lang/String;
+	public static final field EDIT Ljava/lang/String;
+	public static final field HELLO Ljava/lang/String;
+	public static final field INSTANCE Lstapel/chat/api/wire/ChatWire$ClientFrames;
+	public static final field PING Ljava/lang/String;
+	public static final field PONG Ljava/lang/String;
+	public static final field READ Ljava/lang/String;
+	public static final field SEND Ljava/lang/String;
+	public final fun getAll ()Ljava/util/Set;
+}
+
+public final class stapel/chat/api/wire/ChatWire$CloseCodes {
+	public static final field DATA_HOME_UNAVAILABLE I
+	public static final field FORBIDDEN I
+	public static final field HEARTBEAT_TIMEOUT I
+	public static final field INSTANCE Lstapel/chat/api/wire/ChatWire$CloseCodes;
+	public static final field INTERNAL_ERROR I
+	public static final field OVERFLOW I
+	public static final field PROTOCOL_ERROR I
+	public static final field REVOKED I
+	public static final field STREAM_UNKNOWN I
+	public static final field UNAUTHENTICATED I
+	public final fun getTerminal ()Ljava/util/Set;
+}
+
+public final class stapel/chat/api/wire/ChatWire$Errors {
+	public static final field ATTACHMENTS_DISABLED Ljava/lang/String;
+	public static final field ATTACHMENT_NOT_OWNED Ljava/lang/String;
+	public static final field BAD_ENVELOPE Ljava/lang/String;
+	public static final field BAD_TYPE Ljava/lang/String;
+	public static final field DELETED Ljava/lang/String;
+	public static final field EMPTY Ljava/lang/String;
+	public static final field INSTANCE Lstapel/chat/api/wire/ChatWire$Errors;
+	public static final field INVALID_ATTACHMENT Ljava/lang/String;
+	public static final field INVALID_REPLY Ljava/lang/String;
+	public static final field NOT_AUTHOR Ljava/lang/String;
+	public static final field NOT_EDITABLE Ljava/lang/String;
+	public static final field NOT_FOUND Ljava/lang/String;
+	public static final field SEND_REFUSED Ljava/lang/String;
+	public static final field TOO_LONG Ljava/lang/String;
+	public static final field UNAUTHORIZED Ljava/lang/String;
+	public static final field UNAVAILABLE Ljava/lang/String;
+	public static final field UNKNOWN_ACTIVITY Ljava/lang/String;
+	public static final field UNKNOWN_ATTACHMENT_TYPE Ljava/lang/String;
+	public final fun getAll ()Ljava/util/Set;
+}
+
+public final class stapel/chat/api/wire/ChatWire$KickReasons {
+	public static final field ACCOUNT_DELETED Ljava/lang/String;
+	public static final field INSTANCE Lstapel/chat/api/wire/ChatWire$KickReasons;
+	public static final field LEFT_CONVERSATION Ljava/lang/String;
+	public static final field REMOVED_FROM_CONVERSATION Ljava/lang/String;
+}
+
+public final class stapel/chat/api/wire/ChatWire$ServerFrames {
+	public static final field CHAT_ACTIVITY Ljava/lang/String;
+	public static final field CHAT_CONVERSATION_CLEARED Ljava/lang/String;
+	public static final field CHAT_DELIVERED Ljava/lang/String;
+	public static final field CHAT_INBOX Ljava/lang/String;
+	public static final field CHAT_PRESENCE_CHANGED Ljava/lang/String;
+	public static final field CHAT_READ Ljava/lang/String;
+	public static final field ERROR Ljava/lang/String;
+	public static final field INSTANCE Lstapel/chat/api/wire/ChatWire$ServerFrames;
+	public static final field KICK Ljava/lang/String;
+	public static final field LIVE Ljava/lang/String;
+	public static final field PING Ljava/lang/String;
+	public static final field PONG Ljava/lang/String;
+	public static final field REPLAY Ljava/lang/String;
+	public static final field REPLAY_DONE Ljava/lang/String;
+	public static final field RESYNC Ljava/lang/String;
+	public static final field WELCOME Ljava/lang/String;
+	public final fun getAll ()Ljava/util/Set;
+	public final fun getDurable ()Ljava/util/Set;
+	public final fun getSignals ()Ljava/util/Set;
+}
+
+public final class stapel/chat/api/wire/ChatWire$Sockets {
+	public static final field INBOX_PATH Ljava/lang/String;
+	public static final field INSTANCE Lstapel/chat/api/wire/ChatWire$Sockets;
+	public final fun conversationPath (Ljava/lang/String;)Ljava/lang/String;
+	public final fun conversationStream (Ljava/lang/String;)Ljava/lang/String;
+	public final fun inboxStream (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class stapel/chat/api/wire/ClientActivityPayload {
+	public static final field Companion Lstapel/chat/api/wire/ClientActivityPayload$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/wire/ClientActivityPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ClientActivityPayload;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/wire/ClientActivityPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getState ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ClientActivityPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ClientActivityPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ClientActivityPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ClientActivityPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ClientActivityPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ClientDeletePayload {
+	public static final field Companion Lstapel/chat/api/wire/ClientDeletePayload$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/wire/ClientDeletePayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ClientDeletePayload;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/wire/ClientDeletePayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessageId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ClientDeletePayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ClientDeletePayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ClientDeletePayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ClientDeletePayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ClientDeletePayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ClientDeliveredPayload {
+	public static final field Companion Lstapel/chat/api/wire/ClientDeliveredPayload$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Long;)V
+	public synthetic fun <init> (Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Long;
+	public final fun copy (Ljava/lang/Long;)Lstapel/chat/api/wire/ClientDeliveredPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ClientDeliveredPayload;Ljava/lang/Long;ILjava/lang/Object;)Lstapel/chat/api/wire/ClientDeliveredPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUptoSeq ()Ljava/lang/Long;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ClientDeliveredPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ClientDeliveredPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ClientDeliveredPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ClientDeliveredPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ClientDeliveredPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ClientEditPayload {
+	public static final field Companion Lstapel/chat/api/wire/ClientEditPayload$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/chat/api/wire/ClientEditPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ClientEditPayload;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/wire/ClientEditPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getMessageId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ClientEditPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ClientEditPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ClientEditPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ClientEditPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ClientEditPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ClientReadPayload {
+	public static final field Companion Lstapel/chat/api/wire/ClientReadPayload$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Long;)V
+	public synthetic fun <init> (Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Long;
+	public final fun copy (Ljava/lang/Long;)Lstapel/chat/api/wire/ClientReadPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ClientReadPayload;Ljava/lang/Long;ILjava/lang/Object;)Lstapel/chat/api/wire/ClientReadPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUptoSeq ()Ljava/lang/Long;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ClientReadPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ClientReadPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ClientReadPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ClientReadPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ClientReadPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ClientSendPayload {
+	public static final field Companion Lstapel/chat/api/wire/ClientSendPayload$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Lstapel/chat/api/wire/ClientSendPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ClientSendPayload;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/wire/ClientSendPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttachments ()Ljava/util/List;
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getClientMsgId ()Ljava/lang/String;
+	public final fun getReplyTo ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ClientSendPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ClientSendPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ClientSendPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ClientSendPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ClientSendPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ErrorPayload {
+	public static final field Companion Lstapel/chat/api/wire/ErrorPayload$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/chat/api/wire/ErrorPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ErrorPayload;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/wire/ErrorPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ErrorPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ErrorPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ErrorPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ErrorPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ErrorPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ErrorSendPayload {
+	public static final field Companion Lstapel/chat/api/wire/ErrorSendPayload$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/chat/api/wire/ErrorSendPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ErrorSendPayload;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/wire/ErrorSendPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClientMsgId ()Ljava/lang/String;
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ErrorSendPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ErrorSendPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ErrorSendPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ErrorSendPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ErrorSendPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/MessagePayload {
+	public static final field Companion Lstapel/chat/api/wire/MessagePayload$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLkotlin/time/Instant;ZLkotlin/time/Instant;Lkotlin/time/Instant;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLkotlin/time/Instant;ZLkotlin/time/Instant;Lkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Z
+	public final fun component12 ()Lkotlin/time/Instant;
+	public final fun component13 ()Z
+	public final fun component14 ()Lkotlin/time/Instant;
+	public final fun component15 ()Lkotlin/time/Instant;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLkotlin/time/Instant;ZLkotlin/time/Instant;Lkotlin/time/Instant;)Lstapel/chat/api/wire/MessagePayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/MessagePayload;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLkotlin/time/Instant;ZLkotlin/time/Instant;Lkotlin/time/Instant;ILjava/lang/Object;)Lstapel/chat/api/wire/MessagePayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttachments ()Ljava/util/List;
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getClientMsgId ()Ljava/lang/String;
+	public final fun getConversationId ()Ljava/lang/String;
+	public final fun getCreatedAt ()Lkotlin/time/Instant;
+	public final fun getDeleted ()Z
+	public final fun getDeletedAt ()Lkotlin/time/Instant;
+	public final fun getEdited ()Z
+	public final fun getEditedAt ()Lkotlin/time/Instant;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getMessageId ()Ljava/lang/String;
+	public final fun getReplyTo ()Ljava/lang/String;
+	public final fun getRevSeq ()J
+	public final fun getSenderId ()Ljava/lang/String;
+	public final fun getSeq ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/MessagePayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/MessagePayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/MessagePayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/MessagePayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/MessagePayload$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

@@ -7,12 +7,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import stapel.chat.api.model.ConversationResponse
 import stapel.chat.api.model.LastMessageResponse
+import stapel.chat.api.wire.ChatInboxPayload
+import stapel.chat.api.wire.ChatWire
 import stapel.chat.internal.ChatSpecs
-import stapel.chat.internal.ChatWire
-import stapel.chat.internal.InboxSignal
+import stapel.chat.internal.ChatSocket
 import stapel.chat.model.ChatMessage
 import stapel.realtime.RealtimeFrame
-import stapel.realtime.RealtimeProtocol
 import stapel.realtime.RealtimeSubscription
 import stapel.realtime.StreamStatus
 import stapel.realtime.socketUrl
@@ -47,7 +47,7 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
         if (subscription != null) return
         val viewer = chat.config.viewer() ?: return
         val sub = deps.realtime.subscribe(
-            stream = ChatWire.userStream(viewer),
+            stream = ChatWire.Sockets.inboxStream(viewer),
             url = socketUrl(chat.config.socketBaseUrl(), chat.config.inboxPath),
             onFrame = ::onFrame,
         )
@@ -69,11 +69,11 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
 
     private suspend fun onFrame(frame: RealtimeFrame) {
         when (frame.type) {
-            RealtimeProtocol.WELCOME, ChatWire.SIGNAL_CLEARED -> refresh()
-            ChatWire.SIGNAL_INBOX -> {
-                val signal = ChatWire.decode(frame.payload, InboxSignal.serializer()) ?: return refresh()
-                val message = signal.message?.let(ChatWire::message)
-                if (message == null || message.edited || message.deleted) return refresh()
+            ChatWire.ServerFrames.WELCOME, ChatWire.ServerFrames.CHAT_CONVERSATION_CLEARED -> refresh()
+            ChatWire.ServerFrames.CHAT_INBOX -> {
+                val signal = ChatSocket.decode(frame.payload, ChatInboxPayload.serializer()) ?: return refresh()
+                val message = ChatSocket.message(signal.message) ?: return refresh()
+                if (message.edited || message.deleted) return refresh()
                 var found = false
                 deps.cache.update(ChatSpecs.conversations) { rows ->
                     val row = rows.firstOrNull { it.id == signal.conversationId } ?: return@update rows

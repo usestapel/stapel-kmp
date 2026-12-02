@@ -20,10 +20,11 @@ set -euo pipefail
 
 TOOLS_VERSION="0.89.1"
 # The backends the suite proves: the pinned contracts' versions (contracts/chat/pin.json,
-# contracts/auth/pin.json) and their core.
-CHAT_VERSION="0.13.0"
+# contracts/auth/pin.json) and the core the chat contract was generated under (stapel-realtime resolves
+# to its only release that stapel-chat admits, 0.2.3; versions.txt records what ran).
+CHAT_VERSION="0.14.1"
 AUTH_VERSION="0.54.1"
-CORE_VERSION="0.99.5"
+CORE_VERSION="0.99.8"
 PYTHON="${CHAT_PYTHON:-python3.12}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 STAND="$(cd "$HERE/.." && pwd)/build/stand"

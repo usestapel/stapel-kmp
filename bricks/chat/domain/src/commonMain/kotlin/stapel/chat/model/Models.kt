@@ -76,7 +76,9 @@ public fun MessageResponse.toChatMessage(): ChatMessage = ChatMessage(
  * @property attachments attachment descriptors as the send endpoint takes them (`{key, type, …}`).
  * @property createdAt when it was composed, on this device's clock (display order of pending bubbles).
  * @property failure the error code of a refusal that retrying will not change (too long, not a
- *   participant, …); null while it is waiting to be sent.
+ *   participant, …): the REST error code (`error.400.…`) when the send endpoint refused it, the socket
+ *   error code (`too_long`, `send_refused`, …) when an `error` frame carrying this [clientMsgId] did; null
+ *   while it is waiting to be sent.
  */
 @Serializable
 public data class OutboxEntry(

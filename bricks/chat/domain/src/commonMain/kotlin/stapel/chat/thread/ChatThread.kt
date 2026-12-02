@@ -13,8 +13,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import stapel.chat.StapelChat
 import stapel.chat.api.error.ChatApiError
 import stapel.chat.api.model.ActivityRequest
@@ -22,12 +20,16 @@ import stapel.chat.api.model.ConversationResponse
 import stapel.chat.api.model.ListConversationsMessagesDirection
 import stapel.chat.api.model.MarkReadRequest
 import stapel.chat.api.model.PatchedEditMessageRequest
-import stapel.chat.internal.ActivitySignal
+import stapel.chat.api.wire.ChatActivityPayload
+import stapel.chat.api.wire.ChatDeliveredPayload
+import stapel.chat.api.wire.ChatPresenceChangedPayload
+import stapel.chat.api.wire.ChatReadPayload
+import stapel.chat.api.wire.ChatWire
+import stapel.chat.api.wire.ClientActivityPayload
+import stapel.chat.api.wire.ClientDeliveredPayload
+import stapel.chat.api.wire.ClientReadPayload
+import stapel.chat.internal.ChatSocket
 import stapel.chat.internal.ChatSpecs
-import stapel.chat.internal.ChatWire
-import stapel.chat.internal.DeliveredSignal
-import stapel.chat.internal.PresenceSignal
-import stapel.chat.internal.ReadSignal
 import stapel.chat.model.Activity
 import stapel.chat.model.ChatMessage
 import stapel.chat.model.OutboxEntry
@@ -147,8 +149,8 @@ public class ChatThread internal constructor(
 
     private fun subscribe() {
         val row = snapshot.conversation
-        val path = row?.socketPath ?: "ws/chat/$conversationId"
-        val stream = row?.streamKey ?: ChatWire.conversationStream(conversationId)
+        val path = row?.socketPath ?: ChatWire.Sockets.conversationPath(conversationId)
+        val stream = row?.streamKey ?: ChatWire.Sockets.conversationStream(conversationId)
         val sub = deps.realtime.subscribe(
             stream = stream,
             url = socketUrl(chat.config.socketBaseUrl(), path),
@@ -285,7 +287,7 @@ public class ChatThread internal constructor(
         if (uptoSeq <= localRead) return
         localRead = uptoSeq
         viewer()?.let { me -> mutate { it.withRead(me, uptoSeq) } }
-        val sent = subscription?.send("read", JsonObject(mapOf("upto_seq" to JsonPrimitive(uptoSeq)))) == true
+        val sent = subscription?.send(ChatWire.ClientFrames.READ, ChatSocket.encode(ClientReadPayload.serializer(), ClientReadPayload(uptoSeq))) == true
         if (!sent) api.conversationsRead(conversationId, MarkReadRequest(uptoSeq.toInt()))
     }
 
@@ -293,7 +295,7 @@ public class ChatThread internal constructor(
     public suspend fun markDelivered(uptoSeq: Long) {
         if (uptoSeq <= localDelivered) return
         localDelivered = uptoSeq
-        val sent = subscription?.send("delivered", JsonObject(mapOf("upto_seq" to JsonPrimitive(uptoSeq)))) == true
+        val sent = subscription?.send(ChatWire.ClientFrames.DELIVERED, ChatSocket.encode(ClientDeliveredPayload.serializer(), ClientDeliveredPayload(uptoSeq))) == true
         if (!sent) api.conversationsRead(conversationId, MarkReadRequest(localRead.toInt(), deliveredUptoSeq = uptoSeq.toInt()))
     }
 
@@ -305,7 +307,7 @@ public class ChatThread internal constructor(
         val now = deps.clock.now()
         lastActivity?.let { (held, at) -> if (held == state && now - at < activityTtl) return }
         lastActivity = state to now
-        val sent = subscription?.send("activity", JsonObject(mapOf("state" to JsonPrimitive(state)))) == true
+        val sent = subscription?.send(ChatWire.ClientFrames.ACTIVITY, ChatSocket.encode(ClientActivityPayload.serializer(), ClientActivityPayload(state))) == true
         if (!sent) {
             val r = api.conversationsActivity(conversationId, ActivityRequest(state))
             if (r is StapelResult.Ok && r.value.ttlS > 0) activityTtl = r.value.ttlS.seconds
@@ -316,31 +318,36 @@ public class ChatThread internal constructor(
 
     private suspend fun onFrame(frame: RealtimeFrame) {
         when (frame.type) {
-            RealtimeProtocol.REPLAY, RealtimeProtocol.LIVE -> {
-                val message = ChatWire.message(frame.payload) ?: return
+            ChatWire.ServerFrames.REPLAY, ChatWire.ServerFrames.LIVE -> {
+                val message = ChatSocket.message(frame.payload) ?: return
                 mutate { it.upsert(message, frame.envelopeSeq) }
                 val echo = message.clientMsgId
                 if (echo != null && chat.outbox.entries().any { it.clientMsgId == echo }) chat.outbox.remove(echo)
             }
-            ChatWire.SIGNAL_READ -> ChatWire.decode(frame.payload, ReadSignal.serializer())?.let { s ->
+            ChatWire.ServerFrames.ERROR -> ChatSocket.sendRefusal(frame.payload)?.let { refusal ->
+                val id = refusal.clientMsgId ?: return
+                if (refusal.code in RETRYABLE_SEND_ERRORS) return
+                if (chat.outbox.entries().any { it.clientMsgId == id }) chat.outbox.markFailed(id, refusal.code)
+            }
+            ChatWire.ServerFrames.CHAT_READ -> ChatSocket.decode(frame.payload, ChatReadPayload.serializer())?.let { s ->
                 mutate { it.withRead(s.userId, s.lastReadSeq) }
             }
-            ChatWire.SIGNAL_DELIVERED -> ChatWire.decode(frame.payload, DeliveredSignal.serializer())?.let { s ->
+            ChatWire.ServerFrames.CHAT_DELIVERED -> ChatSocket.decode(frame.payload, ChatDeliveredPayload.serializer())?.let { s ->
                 mutate { it.withDelivered(s.userId, s.lastDeliveredSeq) }
             }
-            ChatWire.SIGNAL_PRESENCE -> ChatWire.decode(frame.payload, PresenceSignal.serializer())?.let { s ->
+            ChatWire.ServerFrames.CHAT_PRESENCE_CHANGED -> ChatSocket.decode(frame.payload, ChatPresenceChangedPayload.serializer())?.let { s ->
                 mutate { it.withPresence(s.userId, s.online, s.lastSeenAt, s.onlineUntil) }
             }
-            ChatWire.SIGNAL_ACTIVITY -> ChatWire.decode(frame.payload, ActivitySignal.serializer())?.let(::onActivity)
+            ChatWire.ServerFrames.CHAT_ACTIVITY -> ChatSocket.decode(frame.payload, ChatActivityPayload.serializer())?.let(::onActivity)
         }
     }
 
-    private fun onActivity(signal: ActivitySignal) {
+    private fun onActivity(signal: ChatActivityPayload) {
         if (signal.userId == viewer()) return
-        if (signal.state == "idle" || signal.ttlSeconds <= 0) {
+        if (signal.state == "idle" || signal.ttlS <= 0) {
             activities = activities - signal.userId
         } else {
-            val ttl = signal.ttlSeconds.seconds
+            val ttl = signal.ttlS.seconds
             activities = activities + (signal.userId to Activity(signal.userId, signal.state, deps.clock.now() + ttl))
             scope.launch {
                 delay(ttl)
@@ -377,5 +384,11 @@ public class ChatThread internal constructor(
 
     private companion object {
         val DEFAULT_ACTIVITY_TTL: Duration = 5.seconds
+
+        /**
+         * Socket refusals of a send that a retry can cure (the backend: "a client may retry this one"):
+         * the entry keeps waiting instead of being marked failed, like a 5xx over REST.
+         */
+        val RETRYABLE_SEND_ERRORS: Set<String> = setOf(ChatWire.Errors.UNAVAILABLE)
     }
 }

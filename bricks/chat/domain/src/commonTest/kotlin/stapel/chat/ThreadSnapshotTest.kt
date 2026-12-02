@@ -1,6 +1,6 @@
 package stapel.chat
 
-import stapel.chat.internal.ChatWire
+import stapel.chat.internal.ChatSocket
 import stapel.chat.model.toChatMessage
 import stapel.chat.thread.ThreadSnapshot
 import kotlin.test.Test
@@ -19,7 +19,7 @@ class ThreadSnapshotTest {
     @Test
     fun anEditKeepsItsPlaceAndOnlyMovesTheCursor() {
         val s = empty.upsertAll(listOf(rest(1), rest(2), rest(3)).map { it.toChatMessage() })
-            .upsert(ChatWire.message(wire(seq = 1, revSeq = 9, body = "edited"))!!, envelopeSeq = 9)
+            .upsert(ChatSocket.message(wire(seq = 1, revSeq = 9, body = "edited"))!!, envelopeSeq = 9)
         assertEquals(listOf("m1", "m2", "m3"), s.messages.map { it.id })
         assertEquals("edited", s.messages.first().body)
         assertEquals(9L, s.cursor)
@@ -34,7 +34,7 @@ class ThreadSnapshotTest {
     @Test
     fun aTombstonePurgesItsIdForGood() {
         val s = empty.upsertAll(listOf(rest(1), rest(2)).map { it.toChatMessage() })
-            .upsert(ChatWire.message(wire(seq = 1, revSeq = 5, deleted = true))!!, envelopeSeq = 5)
+            .upsert(ChatSocket.message(wire(seq = 1, revSeq = 5, deleted = true))!!, envelopeSeq = 5)
         assertEquals(listOf("m2"), s.messages.map { it.id })
         // A history page fetched before the delete lands afterwards: the purged id stays gone.
         val late = s.upsert(rest(1).toChatMessage())
@@ -59,7 +59,7 @@ class ThreadSnapshotTest {
 
     @Test
     fun theSocketShapeAndTheRestShapeBecomeTheSameMessage() {
-        val fromSocket = ChatWire.message(wire(seq = 12, revSeq = 19, clientMsgId = "c-7"))!!
+        val fromSocket = ChatSocket.message(wire(seq = 12, revSeq = 19, clientMsgId = "c-7"))!!
         assertEquals("m12", fromSocket.id)
         assertEquals(12L, fromSocket.seq)
         assertEquals(19L, fromSocket.revSeq)

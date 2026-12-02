@@ -2009,7 +2009,7 @@ final class stapel.chat.api.model/MessageResponse { // stapel.chat.api.model/Mes
 }
 
 final class stapel.chat.api.model/PaginatedConversationResponseList : stapel.wire/Page<stapel.chat.api.model/ConversationResponse> { // stapel.chat.api.model/PaginatedConversationResponseList|null[0]
-    constructor <init>(kotlin.collections/List<stapel.chat.api.model/ConversationResponse>, stapel.wire/PageCursor? = ..., stapel.wire/PageCursor? = ..., kotlin/Boolean, kotlin/Boolean, kotlin/Int) // stapel.chat.api.model/PaginatedConversationResponseList.<init>|<init>(kotlin.collections.List<stapel.chat.api.model.ConversationResponse>;stapel.wire.PageCursor?;stapel.wire.PageCursor?;kotlin.Boolean;kotlin.Boolean;kotlin.Int){}[0]
+    constructor <init>(kotlin.collections/List<stapel.chat.api.model/ConversationResponse>, kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean, kotlin/Boolean, kotlin/Int) // stapel.chat.api.model/PaginatedConversationResponseList.<init>|<init>(kotlin.collections.List<stapel.chat.api.model.ConversationResponse>;kotlin.String?;kotlin.String?;kotlin.Boolean;kotlin.Boolean;kotlin.Int){}[0]
 
     final val count // stapel.chat.api.model/PaginatedConversationResponseList.count|{}count[0]
         final fun <get-count>(): kotlin/Int // stapel.chat.api.model/PaginatedConversationResponseList.count.<get-count>|<get-count>(){}[0]
@@ -2020,23 +2020,23 @@ final class stapel.chat.api.model/PaginatedConversationResponseList : stapel.wir
     final val items // stapel.chat.api.model/PaginatedConversationResponseList.items|{}items[0]
         final fun <get-items>(): kotlin.collections/List<stapel.chat.api.model/ConversationResponse> // stapel.chat.api.model/PaginatedConversationResponseList.items.<get-items>|<get-items>(){}[0]
     final val nextAnchor // stapel.chat.api.model/PaginatedConversationResponseList.nextAnchor|{}nextAnchor[0]
-        final fun <get-nextAnchor>(): stapel.wire/PageCursor? // stapel.chat.api.model/PaginatedConversationResponseList.nextAnchor.<get-nextAnchor>|<get-nextAnchor>(){}[0]
+        final fun <get-nextAnchor>(): kotlin/String? // stapel.chat.api.model/PaginatedConversationResponseList.nextAnchor.<get-nextAnchor>|<get-nextAnchor>(){}[0]
     final val nextCursor // stapel.chat.api.model/PaginatedConversationResponseList.nextCursor|{}nextCursor[0]
         final fun <get-nextCursor>(): stapel.wire/PageCursor? // stapel.chat.api.model/PaginatedConversationResponseList.nextCursor.<get-nextCursor>|<get-nextCursor>(){}[0]
     final val prevAnchor // stapel.chat.api.model/PaginatedConversationResponseList.prevAnchor|{}prevAnchor[0]
-        final fun <get-prevAnchor>(): stapel.wire/PageCursor? // stapel.chat.api.model/PaginatedConversationResponseList.prevAnchor.<get-prevAnchor>|<get-prevAnchor>(){}[0]
+        final fun <get-prevAnchor>(): kotlin/String? // stapel.chat.api.model/PaginatedConversationResponseList.prevAnchor.<get-prevAnchor>|<get-prevAnchor>(){}[0]
     final val prevCursor // stapel.chat.api.model/PaginatedConversationResponseList.prevCursor|{}prevCursor[0]
         final fun <get-prevCursor>(): stapel.wire/PageCursor? // stapel.chat.api.model/PaginatedConversationResponseList.prevCursor.<get-prevCursor>|<get-prevCursor>(){}[0]
     final val total // stapel.chat.api.model/PaginatedConversationResponseList.total|{}total[0]
         final fun <get-total>(): kotlin/Int? // stapel.chat.api.model/PaginatedConversationResponseList.total.<get-total>|<get-total>(){}[0]
 
     final fun component1(): kotlin.collections/List<stapel.chat.api.model/ConversationResponse> // stapel.chat.api.model/PaginatedConversationResponseList.component1|component1(){}[0]
-    final fun component2(): stapel.wire/PageCursor? // stapel.chat.api.model/PaginatedConversationResponseList.component2|component2(){}[0]
-    final fun component3(): stapel.wire/PageCursor? // stapel.chat.api.model/PaginatedConversationResponseList.component3|component3(){}[0]
+    final fun component2(): kotlin/String? // stapel.chat.api.model/PaginatedConversationResponseList.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // stapel.chat.api.model/PaginatedConversationResponseList.component3|component3(){}[0]
     final fun component4(): kotlin/Boolean // stapel.chat.api.model/PaginatedConversationResponseList.component4|component4(){}[0]
     final fun component5(): kotlin/Boolean // stapel.chat.api.model/PaginatedConversationResponseList.component5|component5(){}[0]
     final fun component6(): kotlin/Int // stapel.chat.api.model/PaginatedConversationResponseList.component6|component6(){}[0]
-    final fun copy(kotlin.collections/List<stapel.chat.api.model/ConversationResponse> = ..., stapel.wire/PageCursor? = ..., stapel.wire/PageCursor? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Int = ...): stapel.chat.api.model/PaginatedConversationResponseList // stapel.chat.api.model/PaginatedConversationResponseList.copy|copy(kotlin.collections.List<stapel.chat.api.model.ConversationResponse>;stapel.wire.PageCursor?;stapel.wire.PageCursor?;kotlin.Boolean;kotlin.Boolean;kotlin.Int){}[0]
+    final fun copy(kotlin.collections/List<stapel.chat.api.model/ConversationResponse> = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Int = ...): stapel.chat.api.model/PaginatedConversationResponseList // stapel.chat.api.model/PaginatedConversationResponseList.copy|copy(kotlin.collections.List<stapel.chat.api.model.ConversationResponse>;kotlin.String?;kotlin.String?;kotlin.Boolean;kotlin.Boolean;kotlin.Int){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.model/PaginatedConversationResponseList.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.chat.api.model/PaginatedConversationResponseList.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.chat.api.model/PaginatedConversationResponseList.toString|toString(){}[0]
@@ -2253,6 +2253,511 @@ final class stapel.chat.api.model/SubjectResponse { // stapel.chat.api.model/Sub
 
     final object Companion { // stapel.chat.api.model/SubjectResponse.Companion|null[0]
         final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.model/SubjectResponse> // stapel.chat.api.model/SubjectResponse.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ChatActivityPayload { // stapel.chat.api.wire/ChatActivityPayload|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/Long) // stapel.chat.api.wire/ChatActivityPayload.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.Long){}[0]
+
+    final val conversationId // stapel.chat.api.wire/ChatActivityPayload.conversationId|{}conversationId[0]
+        final fun <get-conversationId>(): kotlin/String // stapel.chat.api.wire/ChatActivityPayload.conversationId.<get-conversationId>|<get-conversationId>(){}[0]
+    final val state // stapel.chat.api.wire/ChatActivityPayload.state|{}state[0]
+        final fun <get-state>(): kotlin/String // stapel.chat.api.wire/ChatActivityPayload.state.<get-state>|<get-state>(){}[0]
+    final val ttlS // stapel.chat.api.wire/ChatActivityPayload.ttlS|{}ttlS[0]
+        final fun <get-ttlS>(): kotlin/Long // stapel.chat.api.wire/ChatActivityPayload.ttlS.<get-ttlS>|<get-ttlS>(){}[0]
+    final val userId // stapel.chat.api.wire/ChatActivityPayload.userId|{}userId[0]
+        final fun <get-userId>(): kotlin/String // stapel.chat.api.wire/ChatActivityPayload.userId.<get-userId>|<get-userId>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.chat.api.wire/ChatActivityPayload.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.chat.api.wire/ChatActivityPayload.component2|component2(){}[0]
+    final fun component3(): kotlin/String // stapel.chat.api.wire/ChatActivityPayload.component3|component3(){}[0]
+    final fun component4(): kotlin/Long // stapel.chat.api.wire/ChatActivityPayload.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Long = ...): stapel.chat.api.wire/ChatActivityPayload // stapel.chat.api.wire/ChatActivityPayload.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ChatActivityPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ChatActivityPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ChatActivityPayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ChatActivityPayload> { // stapel.chat.api.wire/ChatActivityPayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ChatActivityPayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ChatActivityPayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ChatActivityPayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ChatActivityPayload // stapel.chat.api.wire/ChatActivityPayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ChatActivityPayload) // stapel.chat.api.wire/ChatActivityPayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ChatActivityPayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ChatActivityPayload.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ChatActivityPayload> // stapel.chat.api.wire/ChatActivityPayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ChatConversationClearedPayload { // stapel.chat.api.wire/ChatConversationClearedPayload|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin.time/Instant? = ...) // stapel.chat.api.wire/ChatConversationClearedPayload.<init>|<init>(kotlin.String;kotlin.String;kotlin.time.Instant?){}[0]
+
+    final val clearedAt // stapel.chat.api.wire/ChatConversationClearedPayload.clearedAt|{}clearedAt[0]
+        final fun <get-clearedAt>(): kotlin.time/Instant? // stapel.chat.api.wire/ChatConversationClearedPayload.clearedAt.<get-clearedAt>|<get-clearedAt>(){}[0]
+    final val conversationId // stapel.chat.api.wire/ChatConversationClearedPayload.conversationId|{}conversationId[0]
+        final fun <get-conversationId>(): kotlin/String // stapel.chat.api.wire/ChatConversationClearedPayload.conversationId.<get-conversationId>|<get-conversationId>(){}[0]
+    final val userId // stapel.chat.api.wire/ChatConversationClearedPayload.userId|{}userId[0]
+        final fun <get-userId>(): kotlin/String // stapel.chat.api.wire/ChatConversationClearedPayload.userId.<get-userId>|<get-userId>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.chat.api.wire/ChatConversationClearedPayload.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.chat.api.wire/ChatConversationClearedPayload.component2|component2(){}[0]
+    final fun component3(): kotlin.time/Instant? // stapel.chat.api.wire/ChatConversationClearedPayload.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin.time/Instant? = ...): stapel.chat.api.wire/ChatConversationClearedPayload // stapel.chat.api.wire/ChatConversationClearedPayload.copy|copy(kotlin.String;kotlin.String;kotlin.time.Instant?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ChatConversationClearedPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ChatConversationClearedPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ChatConversationClearedPayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ChatConversationClearedPayload> { // stapel.chat.api.wire/ChatConversationClearedPayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ChatConversationClearedPayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ChatConversationClearedPayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ChatConversationClearedPayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ChatConversationClearedPayload // stapel.chat.api.wire/ChatConversationClearedPayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ChatConversationClearedPayload) // stapel.chat.api.wire/ChatConversationClearedPayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ChatConversationClearedPayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ChatConversationClearedPayload.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ChatConversationClearedPayload> // stapel.chat.api.wire/ChatConversationClearedPayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ChatDeliveredPayload { // stapel.chat.api.wire/ChatDeliveredPayload|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Long) // stapel.chat.api.wire/ChatDeliveredPayload.<init>|<init>(kotlin.String;kotlin.String;kotlin.Long){}[0]
+
+    final val conversationId // stapel.chat.api.wire/ChatDeliveredPayload.conversationId|{}conversationId[0]
+        final fun <get-conversationId>(): kotlin/String // stapel.chat.api.wire/ChatDeliveredPayload.conversationId.<get-conversationId>|<get-conversationId>(){}[0]
+    final val lastDeliveredSeq // stapel.chat.api.wire/ChatDeliveredPayload.lastDeliveredSeq|{}lastDeliveredSeq[0]
+        final fun <get-lastDeliveredSeq>(): kotlin/Long // stapel.chat.api.wire/ChatDeliveredPayload.lastDeliveredSeq.<get-lastDeliveredSeq>|<get-lastDeliveredSeq>(){}[0]
+    final val userId // stapel.chat.api.wire/ChatDeliveredPayload.userId|{}userId[0]
+        final fun <get-userId>(): kotlin/String // stapel.chat.api.wire/ChatDeliveredPayload.userId.<get-userId>|<get-userId>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.chat.api.wire/ChatDeliveredPayload.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.chat.api.wire/ChatDeliveredPayload.component2|component2(){}[0]
+    final fun component3(): kotlin/Long // stapel.chat.api.wire/ChatDeliveredPayload.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/Long = ...): stapel.chat.api.wire/ChatDeliveredPayload // stapel.chat.api.wire/ChatDeliveredPayload.copy|copy(kotlin.String;kotlin.String;kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ChatDeliveredPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ChatDeliveredPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ChatDeliveredPayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ChatDeliveredPayload> { // stapel.chat.api.wire/ChatDeliveredPayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ChatDeliveredPayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ChatDeliveredPayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ChatDeliveredPayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ChatDeliveredPayload // stapel.chat.api.wire/ChatDeliveredPayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ChatDeliveredPayload) // stapel.chat.api.wire/ChatDeliveredPayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ChatDeliveredPayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ChatDeliveredPayload.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ChatDeliveredPayload> // stapel.chat.api.wire/ChatDeliveredPayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ChatInboxPayload { // stapel.chat.api.wire/ChatInboxPayload|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Long, stapel.chat.api.wire/MessagePayload) // stapel.chat.api.wire/ChatInboxPayload.<init>|<init>(kotlin.String;kotlin.String;kotlin.Long;stapel.chat.api.wire.MessagePayload){}[0]
+
+    final val conversationId // stapel.chat.api.wire/ChatInboxPayload.conversationId|{}conversationId[0]
+        final fun <get-conversationId>(): kotlin/String // stapel.chat.api.wire/ChatInboxPayload.conversationId.<get-conversationId>|<get-conversationId>(){}[0]
+    final val conversationKind // stapel.chat.api.wire/ChatInboxPayload.conversationKind|{}conversationKind[0]
+        final fun <get-conversationKind>(): kotlin/String // stapel.chat.api.wire/ChatInboxPayload.conversationKind.<get-conversationKind>|<get-conversationKind>(){}[0]
+    final val lastSeq // stapel.chat.api.wire/ChatInboxPayload.lastSeq|{}lastSeq[0]
+        final fun <get-lastSeq>(): kotlin/Long // stapel.chat.api.wire/ChatInboxPayload.lastSeq.<get-lastSeq>|<get-lastSeq>(){}[0]
+    final val message // stapel.chat.api.wire/ChatInboxPayload.message|{}message[0]
+        final fun <get-message>(): stapel.chat.api.wire/MessagePayload // stapel.chat.api.wire/ChatInboxPayload.message.<get-message>|<get-message>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.chat.api.wire/ChatInboxPayload.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.chat.api.wire/ChatInboxPayload.component2|component2(){}[0]
+    final fun component3(): kotlin/Long // stapel.chat.api.wire/ChatInboxPayload.component3|component3(){}[0]
+    final fun component4(): stapel.chat.api.wire/MessagePayload // stapel.chat.api.wire/ChatInboxPayload.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/Long = ..., stapel.chat.api.wire/MessagePayload = ...): stapel.chat.api.wire/ChatInboxPayload // stapel.chat.api.wire/ChatInboxPayload.copy|copy(kotlin.String;kotlin.String;kotlin.Long;stapel.chat.api.wire.MessagePayload){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ChatInboxPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ChatInboxPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ChatInboxPayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ChatInboxPayload> { // stapel.chat.api.wire/ChatInboxPayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ChatInboxPayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ChatInboxPayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ChatInboxPayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ChatInboxPayload // stapel.chat.api.wire/ChatInboxPayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ChatInboxPayload) // stapel.chat.api.wire/ChatInboxPayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ChatInboxPayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ChatInboxPayload.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ChatInboxPayload> // stapel.chat.api.wire/ChatInboxPayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ChatPresenceChangedPayload { // stapel.chat.api.wire/ChatPresenceChangedPayload|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Boolean, kotlin.time/Instant? = ..., kotlin.time/Instant? = ...) // stapel.chat.api.wire/ChatPresenceChangedPayload.<init>|<init>(kotlin.String;kotlin.String;kotlin.Boolean;kotlin.time.Instant?;kotlin.time.Instant?){}[0]
+
+    final val conversationId // stapel.chat.api.wire/ChatPresenceChangedPayload.conversationId|{}conversationId[0]
+        final fun <get-conversationId>(): kotlin/String // stapel.chat.api.wire/ChatPresenceChangedPayload.conversationId.<get-conversationId>|<get-conversationId>(){}[0]
+    final val lastSeenAt // stapel.chat.api.wire/ChatPresenceChangedPayload.lastSeenAt|{}lastSeenAt[0]
+        final fun <get-lastSeenAt>(): kotlin.time/Instant? // stapel.chat.api.wire/ChatPresenceChangedPayload.lastSeenAt.<get-lastSeenAt>|<get-lastSeenAt>(){}[0]
+    final val online // stapel.chat.api.wire/ChatPresenceChangedPayload.online|{}online[0]
+        final fun <get-online>(): kotlin/Boolean // stapel.chat.api.wire/ChatPresenceChangedPayload.online.<get-online>|<get-online>(){}[0]
+    final val onlineUntil // stapel.chat.api.wire/ChatPresenceChangedPayload.onlineUntil|{}onlineUntil[0]
+        final fun <get-onlineUntil>(): kotlin.time/Instant? // stapel.chat.api.wire/ChatPresenceChangedPayload.onlineUntil.<get-onlineUntil>|<get-onlineUntil>(){}[0]
+    final val userId // stapel.chat.api.wire/ChatPresenceChangedPayload.userId|{}userId[0]
+        final fun <get-userId>(): kotlin/String // stapel.chat.api.wire/ChatPresenceChangedPayload.userId.<get-userId>|<get-userId>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.chat.api.wire/ChatPresenceChangedPayload.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.chat.api.wire/ChatPresenceChangedPayload.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // stapel.chat.api.wire/ChatPresenceChangedPayload.component3|component3(){}[0]
+    final fun component4(): kotlin.time/Instant? // stapel.chat.api.wire/ChatPresenceChangedPayload.component4|component4(){}[0]
+    final fun component5(): kotlin.time/Instant? // stapel.chat.api.wire/ChatPresenceChangedPayload.component5|component5(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ..., kotlin.time/Instant? = ..., kotlin.time/Instant? = ...): stapel.chat.api.wire/ChatPresenceChangedPayload // stapel.chat.api.wire/ChatPresenceChangedPayload.copy|copy(kotlin.String;kotlin.String;kotlin.Boolean;kotlin.time.Instant?;kotlin.time.Instant?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ChatPresenceChangedPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ChatPresenceChangedPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ChatPresenceChangedPayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ChatPresenceChangedPayload> { // stapel.chat.api.wire/ChatPresenceChangedPayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ChatPresenceChangedPayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ChatPresenceChangedPayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ChatPresenceChangedPayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ChatPresenceChangedPayload // stapel.chat.api.wire/ChatPresenceChangedPayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ChatPresenceChangedPayload) // stapel.chat.api.wire/ChatPresenceChangedPayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ChatPresenceChangedPayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ChatPresenceChangedPayload.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ChatPresenceChangedPayload> // stapel.chat.api.wire/ChatPresenceChangedPayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ChatReadPayload { // stapel.chat.api.wire/ChatReadPayload|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Long) // stapel.chat.api.wire/ChatReadPayload.<init>|<init>(kotlin.String;kotlin.String;kotlin.Long){}[0]
+
+    final val conversationId // stapel.chat.api.wire/ChatReadPayload.conversationId|{}conversationId[0]
+        final fun <get-conversationId>(): kotlin/String // stapel.chat.api.wire/ChatReadPayload.conversationId.<get-conversationId>|<get-conversationId>(){}[0]
+    final val lastReadSeq // stapel.chat.api.wire/ChatReadPayload.lastReadSeq|{}lastReadSeq[0]
+        final fun <get-lastReadSeq>(): kotlin/Long // stapel.chat.api.wire/ChatReadPayload.lastReadSeq.<get-lastReadSeq>|<get-lastReadSeq>(){}[0]
+    final val userId // stapel.chat.api.wire/ChatReadPayload.userId|{}userId[0]
+        final fun <get-userId>(): kotlin/String // stapel.chat.api.wire/ChatReadPayload.userId.<get-userId>|<get-userId>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.chat.api.wire/ChatReadPayload.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.chat.api.wire/ChatReadPayload.component2|component2(){}[0]
+    final fun component3(): kotlin/Long // stapel.chat.api.wire/ChatReadPayload.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/Long = ...): stapel.chat.api.wire/ChatReadPayload // stapel.chat.api.wire/ChatReadPayload.copy|copy(kotlin.String;kotlin.String;kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ChatReadPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ChatReadPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ChatReadPayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ChatReadPayload> { // stapel.chat.api.wire/ChatReadPayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ChatReadPayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ChatReadPayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ChatReadPayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ChatReadPayload // stapel.chat.api.wire/ChatReadPayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ChatReadPayload) // stapel.chat.api.wire/ChatReadPayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ChatReadPayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ChatReadPayload.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ChatReadPayload> // stapel.chat.api.wire/ChatReadPayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ClientActivityPayload { // stapel.chat.api.wire/ClientActivityPayload|null[0]
+    constructor <init>(kotlin/String) // stapel.chat.api.wire/ClientActivityPayload.<init>|<init>(kotlin.String){}[0]
+
+    final val state // stapel.chat.api.wire/ClientActivityPayload.state|{}state[0]
+        final fun <get-state>(): kotlin/String // stapel.chat.api.wire/ClientActivityPayload.state.<get-state>|<get-state>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.chat.api.wire/ClientActivityPayload.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): stapel.chat.api.wire/ClientActivityPayload // stapel.chat.api.wire/ClientActivityPayload.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ClientActivityPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ClientActivityPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ClientActivityPayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ClientActivityPayload> { // stapel.chat.api.wire/ClientActivityPayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ClientActivityPayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ClientActivityPayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ClientActivityPayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ClientActivityPayload // stapel.chat.api.wire/ClientActivityPayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ClientActivityPayload) // stapel.chat.api.wire/ClientActivityPayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ClientActivityPayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ClientActivityPayload.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ClientActivityPayload> // stapel.chat.api.wire/ClientActivityPayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ClientDeletePayload { // stapel.chat.api.wire/ClientDeletePayload|null[0]
+    constructor <init>(kotlin/String) // stapel.chat.api.wire/ClientDeletePayload.<init>|<init>(kotlin.String){}[0]
+
+    final val messageId // stapel.chat.api.wire/ClientDeletePayload.messageId|{}messageId[0]
+        final fun <get-messageId>(): kotlin/String // stapel.chat.api.wire/ClientDeletePayload.messageId.<get-messageId>|<get-messageId>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.chat.api.wire/ClientDeletePayload.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): stapel.chat.api.wire/ClientDeletePayload // stapel.chat.api.wire/ClientDeletePayload.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ClientDeletePayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ClientDeletePayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ClientDeletePayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ClientDeletePayload> { // stapel.chat.api.wire/ClientDeletePayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ClientDeletePayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ClientDeletePayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ClientDeletePayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ClientDeletePayload // stapel.chat.api.wire/ClientDeletePayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ClientDeletePayload) // stapel.chat.api.wire/ClientDeletePayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ClientDeletePayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ClientDeletePayload.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ClientDeletePayload> // stapel.chat.api.wire/ClientDeletePayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ClientDeliveredPayload { // stapel.chat.api.wire/ClientDeliveredPayload|null[0]
+    constructor <init>(kotlin/Long? = ...) // stapel.chat.api.wire/ClientDeliveredPayload.<init>|<init>(kotlin.Long?){}[0]
+
+    final val uptoSeq // stapel.chat.api.wire/ClientDeliveredPayload.uptoSeq|{}uptoSeq[0]
+        final fun <get-uptoSeq>(): kotlin/Long? // stapel.chat.api.wire/ClientDeliveredPayload.uptoSeq.<get-uptoSeq>|<get-uptoSeq>(){}[0]
+
+    final fun component1(): kotlin/Long? // stapel.chat.api.wire/ClientDeliveredPayload.component1|component1(){}[0]
+    final fun copy(kotlin/Long? = ...): stapel.chat.api.wire/ClientDeliveredPayload // stapel.chat.api.wire/ClientDeliveredPayload.copy|copy(kotlin.Long?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ClientDeliveredPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ClientDeliveredPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ClientDeliveredPayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ClientDeliveredPayload> { // stapel.chat.api.wire/ClientDeliveredPayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ClientDeliveredPayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ClientDeliveredPayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ClientDeliveredPayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ClientDeliveredPayload // stapel.chat.api.wire/ClientDeliveredPayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ClientDeliveredPayload) // stapel.chat.api.wire/ClientDeliveredPayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ClientDeliveredPayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ClientDeliveredPayload.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ClientDeliveredPayload> // stapel.chat.api.wire/ClientDeliveredPayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ClientEditPayload { // stapel.chat.api.wire/ClientEditPayload|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // stapel.chat.api.wire/ClientEditPayload.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val body // stapel.chat.api.wire/ClientEditPayload.body|{}body[0]
+        final fun <get-body>(): kotlin/String // stapel.chat.api.wire/ClientEditPayload.body.<get-body>|<get-body>(){}[0]
+    final val messageId // stapel.chat.api.wire/ClientEditPayload.messageId|{}messageId[0]
+        final fun <get-messageId>(): kotlin/String // stapel.chat.api.wire/ClientEditPayload.messageId.<get-messageId>|<get-messageId>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.chat.api.wire/ClientEditPayload.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.chat.api.wire/ClientEditPayload.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ...): stapel.chat.api.wire/ClientEditPayload // stapel.chat.api.wire/ClientEditPayload.copy|copy(kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ClientEditPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ClientEditPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ClientEditPayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ClientEditPayload> { // stapel.chat.api.wire/ClientEditPayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ClientEditPayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ClientEditPayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ClientEditPayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ClientEditPayload // stapel.chat.api.wire/ClientEditPayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ClientEditPayload) // stapel.chat.api.wire/ClientEditPayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ClientEditPayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ClientEditPayload.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ClientEditPayload> // stapel.chat.api.wire/ClientEditPayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ClientReadPayload { // stapel.chat.api.wire/ClientReadPayload|null[0]
+    constructor <init>(kotlin/Long? = ...) // stapel.chat.api.wire/ClientReadPayload.<init>|<init>(kotlin.Long?){}[0]
+
+    final val uptoSeq // stapel.chat.api.wire/ClientReadPayload.uptoSeq|{}uptoSeq[0]
+        final fun <get-uptoSeq>(): kotlin/Long? // stapel.chat.api.wire/ClientReadPayload.uptoSeq.<get-uptoSeq>|<get-uptoSeq>(){}[0]
+
+    final fun component1(): kotlin/Long? // stapel.chat.api.wire/ClientReadPayload.component1|component1(){}[0]
+    final fun copy(kotlin/Long? = ...): stapel.chat.api.wire/ClientReadPayload // stapel.chat.api.wire/ClientReadPayload.copy|copy(kotlin.Long?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ClientReadPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ClientReadPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ClientReadPayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ClientReadPayload> { // stapel.chat.api.wire/ClientReadPayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ClientReadPayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ClientReadPayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ClientReadPayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ClientReadPayload // stapel.chat.api.wire/ClientReadPayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ClientReadPayload) // stapel.chat.api.wire/ClientReadPayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ClientReadPayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ClientReadPayload.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ClientReadPayload> // stapel.chat.api.wire/ClientReadPayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ClientSendPayload { // stapel.chat.api.wire/ClientSendPayload|null[0]
+    constructor <init>(kotlin/String? = ..., kotlin.collections/List<kotlinx.serialization.json/JsonObject>? = ..., kotlin/String? = ..., kotlin/String? = ...) // stapel.chat.api.wire/ClientSendPayload.<init>|<init>(kotlin.String?;kotlin.collections.List<kotlinx.serialization.json.JsonObject>?;kotlin.String?;kotlin.String?){}[0]
+
+    final val attachments // stapel.chat.api.wire/ClientSendPayload.attachments|{}attachments[0]
+        final fun <get-attachments>(): kotlin.collections/List<kotlinx.serialization.json/JsonObject>? // stapel.chat.api.wire/ClientSendPayload.attachments.<get-attachments>|<get-attachments>(){}[0]
+    final val body // stapel.chat.api.wire/ClientSendPayload.body|{}body[0]
+        final fun <get-body>(): kotlin/String? // stapel.chat.api.wire/ClientSendPayload.body.<get-body>|<get-body>(){}[0]
+    final val clientMsgId // stapel.chat.api.wire/ClientSendPayload.clientMsgId|{}clientMsgId[0]
+        final fun <get-clientMsgId>(): kotlin/String? // stapel.chat.api.wire/ClientSendPayload.clientMsgId.<get-clientMsgId>|<get-clientMsgId>(){}[0]
+    final val replyTo // stapel.chat.api.wire/ClientSendPayload.replyTo|{}replyTo[0]
+        final fun <get-replyTo>(): kotlin/String? // stapel.chat.api.wire/ClientSendPayload.replyTo.<get-replyTo>|<get-replyTo>(){}[0]
+
+    final fun component1(): kotlin/String? // stapel.chat.api.wire/ClientSendPayload.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<kotlinx.serialization.json/JsonObject>? // stapel.chat.api.wire/ClientSendPayload.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // stapel.chat.api.wire/ClientSendPayload.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // stapel.chat.api.wire/ClientSendPayload.component4|component4(){}[0]
+    final fun copy(kotlin/String? = ..., kotlin.collections/List<kotlinx.serialization.json/JsonObject>? = ..., kotlin/String? = ..., kotlin/String? = ...): stapel.chat.api.wire/ClientSendPayload // stapel.chat.api.wire/ClientSendPayload.copy|copy(kotlin.String?;kotlin.collections.List<kotlinx.serialization.json.JsonObject>?;kotlin.String?;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ClientSendPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ClientSendPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ClientSendPayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ClientSendPayload> { // stapel.chat.api.wire/ClientSendPayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ClientSendPayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ClientSendPayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ClientSendPayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ClientSendPayload // stapel.chat.api.wire/ClientSendPayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ClientSendPayload) // stapel.chat.api.wire/ClientSendPayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ClientSendPayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ClientSendPayload.Companion|null[0]
+        final val $childSerializers // stapel.chat.api.wire/ClientSendPayload.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ClientSendPayload> // stapel.chat.api.wire/ClientSendPayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ErrorPayload { // stapel.chat.api.wire/ErrorPayload|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // stapel.chat.api.wire/ErrorPayload.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val code // stapel.chat.api.wire/ErrorPayload.code|{}code[0]
+        final fun <get-code>(): kotlin/String // stapel.chat.api.wire/ErrorPayload.code.<get-code>|<get-code>(){}[0]
+    final val message // stapel.chat.api.wire/ErrorPayload.message|{}message[0]
+        final fun <get-message>(): kotlin/String // stapel.chat.api.wire/ErrorPayload.message.<get-message>|<get-message>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.chat.api.wire/ErrorPayload.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.chat.api.wire/ErrorPayload.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ...): stapel.chat.api.wire/ErrorPayload // stapel.chat.api.wire/ErrorPayload.copy|copy(kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ErrorPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ErrorPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ErrorPayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ErrorPayload> { // stapel.chat.api.wire/ErrorPayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ErrorPayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ErrorPayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ErrorPayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ErrorPayload // stapel.chat.api.wire/ErrorPayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ErrorPayload) // stapel.chat.api.wire/ErrorPayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ErrorPayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ErrorPayload.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ErrorPayload> // stapel.chat.api.wire/ErrorPayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/ErrorSendPayload { // stapel.chat.api.wire/ErrorSendPayload|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ...) // stapel.chat.api.wire/ErrorSendPayload.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?){}[0]
+
+    final val clientMsgId // stapel.chat.api.wire/ErrorSendPayload.clientMsgId|{}clientMsgId[0]
+        final fun <get-clientMsgId>(): kotlin/String? // stapel.chat.api.wire/ErrorSendPayload.clientMsgId.<get-clientMsgId>|<get-clientMsgId>(){}[0]
+    final val code // stapel.chat.api.wire/ErrorSendPayload.code|{}code[0]
+        final fun <get-code>(): kotlin/String // stapel.chat.api.wire/ErrorSendPayload.code.<get-code>|<get-code>(){}[0]
+    final val message // stapel.chat.api.wire/ErrorSendPayload.message|{}message[0]
+        final fun <get-message>(): kotlin/String // stapel.chat.api.wire/ErrorSendPayload.message.<get-message>|<get-message>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.chat.api.wire/ErrorSendPayload.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.chat.api.wire/ErrorSendPayload.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // stapel.chat.api.wire/ErrorSendPayload.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ...): stapel.chat.api.wire/ErrorSendPayload // stapel.chat.api.wire/ErrorSendPayload.copy|copy(kotlin.String;kotlin.String;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/ErrorSendPayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/ErrorSendPayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/ErrorSendPayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/ErrorSendPayload> { // stapel.chat.api.wire/ErrorSendPayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/ErrorSendPayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/ErrorSendPayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/ErrorSendPayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/ErrorSendPayload // stapel.chat.api.wire/ErrorSendPayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/ErrorSendPayload) // stapel.chat.api.wire/ErrorSendPayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.ErrorSendPayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/ErrorSendPayload.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/ErrorSendPayload> // stapel.chat.api.wire/ErrorSendPayload.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class stapel.chat.api.wire/MessagePayload { // stapel.chat.api.wire/MessagePayload|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/Long, kotlin/Long, kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/List<kotlinx.serialization.json/JsonObject>, kotlin/String? = ..., kotlin/Boolean, kotlin.time/Instant? = ..., kotlin/Boolean, kotlin.time/Instant? = ..., kotlin.time/Instant) // stapel.chat.api.wire/MessagePayload.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.Long;kotlin.Long;kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlinx.serialization.json.JsonObject>;kotlin.String?;kotlin.Boolean;kotlin.time.Instant?;kotlin.Boolean;kotlin.time.Instant?;kotlin.time.Instant){}[0]
+
+    final val attachments // stapel.chat.api.wire/MessagePayload.attachments|{}attachments[0]
+        final fun <get-attachments>(): kotlin.collections/List<kotlinx.serialization.json/JsonObject> // stapel.chat.api.wire/MessagePayload.attachments.<get-attachments>|<get-attachments>(){}[0]
+    final val body // stapel.chat.api.wire/MessagePayload.body|{}body[0]
+        final fun <get-body>(): kotlin/String // stapel.chat.api.wire/MessagePayload.body.<get-body>|<get-body>(){}[0]
+    final val clientMsgId // stapel.chat.api.wire/MessagePayload.clientMsgId|{}clientMsgId[0]
+        final fun <get-clientMsgId>(): kotlin/String? // stapel.chat.api.wire/MessagePayload.clientMsgId.<get-clientMsgId>|<get-clientMsgId>(){}[0]
+    final val conversationId // stapel.chat.api.wire/MessagePayload.conversationId|{}conversationId[0]
+        final fun <get-conversationId>(): kotlin/String // stapel.chat.api.wire/MessagePayload.conversationId.<get-conversationId>|<get-conversationId>(){}[0]
+    final val createdAt // stapel.chat.api.wire/MessagePayload.createdAt|{}createdAt[0]
+        final fun <get-createdAt>(): kotlin.time/Instant // stapel.chat.api.wire/MessagePayload.createdAt.<get-createdAt>|<get-createdAt>(){}[0]
+    final val deleted // stapel.chat.api.wire/MessagePayload.deleted|{}deleted[0]
+        final fun <get-deleted>(): kotlin/Boolean // stapel.chat.api.wire/MessagePayload.deleted.<get-deleted>|<get-deleted>(){}[0]
+    final val deletedAt // stapel.chat.api.wire/MessagePayload.deletedAt|{}deletedAt[0]
+        final fun <get-deletedAt>(): kotlin.time/Instant? // stapel.chat.api.wire/MessagePayload.deletedAt.<get-deletedAt>|<get-deletedAt>(){}[0]
+    final val edited // stapel.chat.api.wire/MessagePayload.edited|{}edited[0]
+        final fun <get-edited>(): kotlin/Boolean // stapel.chat.api.wire/MessagePayload.edited.<get-edited>|<get-edited>(){}[0]
+    final val editedAt // stapel.chat.api.wire/MessagePayload.editedAt|{}editedAt[0]
+        final fun <get-editedAt>(): kotlin.time/Instant? // stapel.chat.api.wire/MessagePayload.editedAt.<get-editedAt>|<get-editedAt>(){}[0]
+    final val kind // stapel.chat.api.wire/MessagePayload.kind|{}kind[0]
+        final fun <get-kind>(): kotlin/String // stapel.chat.api.wire/MessagePayload.kind.<get-kind>|<get-kind>(){}[0]
+    final val messageId // stapel.chat.api.wire/MessagePayload.messageId|{}messageId[0]
+        final fun <get-messageId>(): kotlin/String // stapel.chat.api.wire/MessagePayload.messageId.<get-messageId>|<get-messageId>(){}[0]
+    final val replyTo // stapel.chat.api.wire/MessagePayload.replyTo|{}replyTo[0]
+        final fun <get-replyTo>(): kotlin/String? // stapel.chat.api.wire/MessagePayload.replyTo.<get-replyTo>|<get-replyTo>(){}[0]
+    final val revSeq // stapel.chat.api.wire/MessagePayload.revSeq|{}revSeq[0]
+        final fun <get-revSeq>(): kotlin/Long // stapel.chat.api.wire/MessagePayload.revSeq.<get-revSeq>|<get-revSeq>(){}[0]
+    final val senderId // stapel.chat.api.wire/MessagePayload.senderId|{}senderId[0]
+        final fun <get-senderId>(): kotlin/String? // stapel.chat.api.wire/MessagePayload.senderId.<get-senderId>|<get-senderId>(){}[0]
+    final val seq // stapel.chat.api.wire/MessagePayload.seq|{}seq[0]
+        final fun <get-seq>(): kotlin/Long // stapel.chat.api.wire/MessagePayload.seq.<get-seq>|<get-seq>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.chat.api.wire/MessagePayload.component1|component1(){}[0]
+    final fun component10(): kotlin/String? // stapel.chat.api.wire/MessagePayload.component10|component10(){}[0]
+    final fun component11(): kotlin/Boolean // stapel.chat.api.wire/MessagePayload.component11|component11(){}[0]
+    final fun component12(): kotlin.time/Instant? // stapel.chat.api.wire/MessagePayload.component12|component12(){}[0]
+    final fun component13(): kotlin/Boolean // stapel.chat.api.wire/MessagePayload.component13|component13(){}[0]
+    final fun component14(): kotlin.time/Instant? // stapel.chat.api.wire/MessagePayload.component14|component14(){}[0]
+    final fun component15(): kotlin.time/Instant // stapel.chat.api.wire/MessagePayload.component15|component15(){}[0]
+    final fun component2(): kotlin/String // stapel.chat.api.wire/MessagePayload.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // stapel.chat.api.wire/MessagePayload.component3|component3(){}[0]
+    final fun component4(): kotlin/Long // stapel.chat.api.wire/MessagePayload.component4|component4(){}[0]
+    final fun component5(): kotlin/Long // stapel.chat.api.wire/MessagePayload.component5|component5(){}[0]
+    final fun component6(): kotlin/String // stapel.chat.api.wire/MessagePayload.component6|component6(){}[0]
+    final fun component7(): kotlin/String // stapel.chat.api.wire/MessagePayload.component7|component7(){}[0]
+    final fun component8(): kotlin/String? // stapel.chat.api.wire/MessagePayload.component8|component8(){}[0]
+    final fun component9(): kotlin.collections/List<kotlinx.serialization.json/JsonObject> // stapel.chat.api.wire/MessagePayload.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin.collections/List<kotlinx.serialization.json/JsonObject> = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlin.time/Instant? = ..., kotlin/Boolean = ..., kotlin.time/Instant? = ..., kotlin.time/Instant = ...): stapel.chat.api.wire/MessagePayload // stapel.chat.api.wire/MessagePayload.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.Long;kotlin.Long;kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlinx.serialization.json.JsonObject>;kotlin.String?;kotlin.Boolean;kotlin.time.Instant?;kotlin.Boolean;kotlin.time.Instant?;kotlin.time.Instant){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.api.wire/MessagePayload.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat.api.wire/MessagePayload.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat.api.wire/MessagePayload.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.chat.api.wire/MessagePayload> { // stapel.chat.api.wire/MessagePayload.$serializer|null[0]
+        final val descriptor // stapel.chat.api.wire/MessagePayload.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.chat.api.wire/MessagePayload.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.chat.api.wire/MessagePayload.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.chat.api.wire/MessagePayload // stapel.chat.api.wire/MessagePayload.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.chat.api.wire/MessagePayload) // stapel.chat.api.wire/MessagePayload.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.chat.api.wire.MessagePayload){}[0]
+    }
+
+    final object Companion { // stapel.chat.api.wire/MessagePayload.Companion|null[0]
+        final val $childSerializers // stapel.chat.api.wire/MessagePayload.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.chat.api.wire/MessagePayload> // stapel.chat.api.wire/MessagePayload.Companion.serializer|serializer(){}[0]
     }
 }
 
@@ -2657,6 +3162,160 @@ final object stapel.chat.api.error/ChatErrorCatalog : stapel.result.text/ErrorCa
 
     final fun spec(stapel.result/ErrorCode): stapel.result.text/ErrorSpec? // stapel.chat.api.error/ChatErrorCatalog.spec|spec(stapel.result.ErrorCode){}[0]
     final fun template(stapel.result/ErrorCode, stapel.result.text/LocaleTag): kotlin/String? // stapel.chat.api.error/ChatErrorCatalog.template|template(stapel.result.ErrorCode;stapel.result.text.LocaleTag){}[0]
+}
+
+final object stapel.chat.api.wire/ChatWire { // stapel.chat.api.wire/ChatWire|null[0]
+    final const val VERSION // stapel.chat.api.wire/ChatWire.VERSION|{}VERSION[0]
+        final fun <get-VERSION>(): kotlin/String // stapel.chat.api.wire/ChatWire.VERSION.<get-VERSION>|<get-VERSION>(){}[0]
+
+    final val restRenamed // stapel.chat.api.wire/ChatWire.restRenamed|{}restRenamed[0]
+        final fun <get-restRenamed>(): kotlin.collections/Map<kotlin/String, kotlin/String> // stapel.chat.api.wire/ChatWire.restRenamed.<get-restRenamed>|<get-restRenamed>(){}[0]
+
+    final object ClientFrames { // stapel.chat.api.wire/ChatWire.ClientFrames|null[0]
+        final const val ACTIVITY // stapel.chat.api.wire/ChatWire.ClientFrames.ACTIVITY|{}ACTIVITY[0]
+            final fun <get-ACTIVITY>(): kotlin/String // stapel.chat.api.wire/ChatWire.ClientFrames.ACTIVITY.<get-ACTIVITY>|<get-ACTIVITY>(){}[0]
+        final const val DELETE // stapel.chat.api.wire/ChatWire.ClientFrames.DELETE|{}DELETE[0]
+            final fun <get-DELETE>(): kotlin/String // stapel.chat.api.wire/ChatWire.ClientFrames.DELETE.<get-DELETE>|<get-DELETE>(){}[0]
+        final const val DELIVERED // stapel.chat.api.wire/ChatWire.ClientFrames.DELIVERED|{}DELIVERED[0]
+            final fun <get-DELIVERED>(): kotlin/String // stapel.chat.api.wire/ChatWire.ClientFrames.DELIVERED.<get-DELIVERED>|<get-DELIVERED>(){}[0]
+        final const val EDIT // stapel.chat.api.wire/ChatWire.ClientFrames.EDIT|{}EDIT[0]
+            final fun <get-EDIT>(): kotlin/String // stapel.chat.api.wire/ChatWire.ClientFrames.EDIT.<get-EDIT>|<get-EDIT>(){}[0]
+        final const val HELLO // stapel.chat.api.wire/ChatWire.ClientFrames.HELLO|{}HELLO[0]
+            final fun <get-HELLO>(): kotlin/String // stapel.chat.api.wire/ChatWire.ClientFrames.HELLO.<get-HELLO>|<get-HELLO>(){}[0]
+        final const val PING // stapel.chat.api.wire/ChatWire.ClientFrames.PING|{}PING[0]
+            final fun <get-PING>(): kotlin/String // stapel.chat.api.wire/ChatWire.ClientFrames.PING.<get-PING>|<get-PING>(){}[0]
+        final const val PONG // stapel.chat.api.wire/ChatWire.ClientFrames.PONG|{}PONG[0]
+            final fun <get-PONG>(): kotlin/String // stapel.chat.api.wire/ChatWire.ClientFrames.PONG.<get-PONG>|<get-PONG>(){}[0]
+        final const val READ // stapel.chat.api.wire/ChatWire.ClientFrames.READ|{}READ[0]
+            final fun <get-READ>(): kotlin/String // stapel.chat.api.wire/ChatWire.ClientFrames.READ.<get-READ>|<get-READ>(){}[0]
+        final const val SEND // stapel.chat.api.wire/ChatWire.ClientFrames.SEND|{}SEND[0]
+            final fun <get-SEND>(): kotlin/String // stapel.chat.api.wire/ChatWire.ClientFrames.SEND.<get-SEND>|<get-SEND>(){}[0]
+
+        final val all // stapel.chat.api.wire/ChatWire.ClientFrames.all|{}all[0]
+            final fun <get-all>(): kotlin.collections/Set<kotlin/String> // stapel.chat.api.wire/ChatWire.ClientFrames.all.<get-all>|<get-all>(){}[0]
+    }
+
+    final object CloseCodes { // stapel.chat.api.wire/ChatWire.CloseCodes|null[0]
+        final const val DATA_HOME_UNAVAILABLE // stapel.chat.api.wire/ChatWire.CloseCodes.DATA_HOME_UNAVAILABLE|{}DATA_HOME_UNAVAILABLE[0]
+            final fun <get-DATA_HOME_UNAVAILABLE>(): kotlin/Int // stapel.chat.api.wire/ChatWire.CloseCodes.DATA_HOME_UNAVAILABLE.<get-DATA_HOME_UNAVAILABLE>|<get-DATA_HOME_UNAVAILABLE>(){}[0]
+        final const val FORBIDDEN // stapel.chat.api.wire/ChatWire.CloseCodes.FORBIDDEN|{}FORBIDDEN[0]
+            final fun <get-FORBIDDEN>(): kotlin/Int // stapel.chat.api.wire/ChatWire.CloseCodes.FORBIDDEN.<get-FORBIDDEN>|<get-FORBIDDEN>(){}[0]
+        final const val HEARTBEAT_TIMEOUT // stapel.chat.api.wire/ChatWire.CloseCodes.HEARTBEAT_TIMEOUT|{}HEARTBEAT_TIMEOUT[0]
+            final fun <get-HEARTBEAT_TIMEOUT>(): kotlin/Int // stapel.chat.api.wire/ChatWire.CloseCodes.HEARTBEAT_TIMEOUT.<get-HEARTBEAT_TIMEOUT>|<get-HEARTBEAT_TIMEOUT>(){}[0]
+        final const val INTERNAL_ERROR // stapel.chat.api.wire/ChatWire.CloseCodes.INTERNAL_ERROR|{}INTERNAL_ERROR[0]
+            final fun <get-INTERNAL_ERROR>(): kotlin/Int // stapel.chat.api.wire/ChatWire.CloseCodes.INTERNAL_ERROR.<get-INTERNAL_ERROR>|<get-INTERNAL_ERROR>(){}[0]
+        final const val OVERFLOW // stapel.chat.api.wire/ChatWire.CloseCodes.OVERFLOW|{}OVERFLOW[0]
+            final fun <get-OVERFLOW>(): kotlin/Int // stapel.chat.api.wire/ChatWire.CloseCodes.OVERFLOW.<get-OVERFLOW>|<get-OVERFLOW>(){}[0]
+        final const val PROTOCOL_ERROR // stapel.chat.api.wire/ChatWire.CloseCodes.PROTOCOL_ERROR|{}PROTOCOL_ERROR[0]
+            final fun <get-PROTOCOL_ERROR>(): kotlin/Int // stapel.chat.api.wire/ChatWire.CloseCodes.PROTOCOL_ERROR.<get-PROTOCOL_ERROR>|<get-PROTOCOL_ERROR>(){}[0]
+        final const val REVOKED // stapel.chat.api.wire/ChatWire.CloseCodes.REVOKED|{}REVOKED[0]
+            final fun <get-REVOKED>(): kotlin/Int // stapel.chat.api.wire/ChatWire.CloseCodes.REVOKED.<get-REVOKED>|<get-REVOKED>(){}[0]
+        final const val STREAM_UNKNOWN // stapel.chat.api.wire/ChatWire.CloseCodes.STREAM_UNKNOWN|{}STREAM_UNKNOWN[0]
+            final fun <get-STREAM_UNKNOWN>(): kotlin/Int // stapel.chat.api.wire/ChatWire.CloseCodes.STREAM_UNKNOWN.<get-STREAM_UNKNOWN>|<get-STREAM_UNKNOWN>(){}[0]
+        final const val UNAUTHENTICATED // stapel.chat.api.wire/ChatWire.CloseCodes.UNAUTHENTICATED|{}UNAUTHENTICATED[0]
+            final fun <get-UNAUTHENTICATED>(): kotlin/Int // stapel.chat.api.wire/ChatWire.CloseCodes.UNAUTHENTICATED.<get-UNAUTHENTICATED>|<get-UNAUTHENTICATED>(){}[0]
+
+        final val terminal // stapel.chat.api.wire/ChatWire.CloseCodes.terminal|{}terminal[0]
+            final fun <get-terminal>(): kotlin.collections/Set<kotlin/Int> // stapel.chat.api.wire/ChatWire.CloseCodes.terminal.<get-terminal>|<get-terminal>(){}[0]
+    }
+
+    final object Errors { // stapel.chat.api.wire/ChatWire.Errors|null[0]
+        final const val ATTACHMENTS_DISABLED // stapel.chat.api.wire/ChatWire.Errors.ATTACHMENTS_DISABLED|{}ATTACHMENTS_DISABLED[0]
+            final fun <get-ATTACHMENTS_DISABLED>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.ATTACHMENTS_DISABLED.<get-ATTACHMENTS_DISABLED>|<get-ATTACHMENTS_DISABLED>(){}[0]
+        final const val ATTACHMENT_NOT_OWNED // stapel.chat.api.wire/ChatWire.Errors.ATTACHMENT_NOT_OWNED|{}ATTACHMENT_NOT_OWNED[0]
+            final fun <get-ATTACHMENT_NOT_OWNED>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.ATTACHMENT_NOT_OWNED.<get-ATTACHMENT_NOT_OWNED>|<get-ATTACHMENT_NOT_OWNED>(){}[0]
+        final const val BAD_ENVELOPE // stapel.chat.api.wire/ChatWire.Errors.BAD_ENVELOPE|{}BAD_ENVELOPE[0]
+            final fun <get-BAD_ENVELOPE>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.BAD_ENVELOPE.<get-BAD_ENVELOPE>|<get-BAD_ENVELOPE>(){}[0]
+        final const val BAD_TYPE // stapel.chat.api.wire/ChatWire.Errors.BAD_TYPE|{}BAD_TYPE[0]
+            final fun <get-BAD_TYPE>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.BAD_TYPE.<get-BAD_TYPE>|<get-BAD_TYPE>(){}[0]
+        final const val DELETED // stapel.chat.api.wire/ChatWire.Errors.DELETED|{}DELETED[0]
+            final fun <get-DELETED>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.DELETED.<get-DELETED>|<get-DELETED>(){}[0]
+        final const val EMPTY // stapel.chat.api.wire/ChatWire.Errors.EMPTY|{}EMPTY[0]
+            final fun <get-EMPTY>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.EMPTY.<get-EMPTY>|<get-EMPTY>(){}[0]
+        final const val INVALID_ATTACHMENT // stapel.chat.api.wire/ChatWire.Errors.INVALID_ATTACHMENT|{}INVALID_ATTACHMENT[0]
+            final fun <get-INVALID_ATTACHMENT>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.INVALID_ATTACHMENT.<get-INVALID_ATTACHMENT>|<get-INVALID_ATTACHMENT>(){}[0]
+        final const val INVALID_REPLY // stapel.chat.api.wire/ChatWire.Errors.INVALID_REPLY|{}INVALID_REPLY[0]
+            final fun <get-INVALID_REPLY>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.INVALID_REPLY.<get-INVALID_REPLY>|<get-INVALID_REPLY>(){}[0]
+        final const val NOT_AUTHOR // stapel.chat.api.wire/ChatWire.Errors.NOT_AUTHOR|{}NOT_AUTHOR[0]
+            final fun <get-NOT_AUTHOR>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.NOT_AUTHOR.<get-NOT_AUTHOR>|<get-NOT_AUTHOR>(){}[0]
+        final const val NOT_EDITABLE // stapel.chat.api.wire/ChatWire.Errors.NOT_EDITABLE|{}NOT_EDITABLE[0]
+            final fun <get-NOT_EDITABLE>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.NOT_EDITABLE.<get-NOT_EDITABLE>|<get-NOT_EDITABLE>(){}[0]
+        final const val NOT_FOUND // stapel.chat.api.wire/ChatWire.Errors.NOT_FOUND|{}NOT_FOUND[0]
+            final fun <get-NOT_FOUND>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.NOT_FOUND.<get-NOT_FOUND>|<get-NOT_FOUND>(){}[0]
+        final const val SEND_REFUSED // stapel.chat.api.wire/ChatWire.Errors.SEND_REFUSED|{}SEND_REFUSED[0]
+            final fun <get-SEND_REFUSED>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.SEND_REFUSED.<get-SEND_REFUSED>|<get-SEND_REFUSED>(){}[0]
+        final const val TOO_LONG // stapel.chat.api.wire/ChatWire.Errors.TOO_LONG|{}TOO_LONG[0]
+            final fun <get-TOO_LONG>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.TOO_LONG.<get-TOO_LONG>|<get-TOO_LONG>(){}[0]
+        final const val UNAUTHORIZED // stapel.chat.api.wire/ChatWire.Errors.UNAUTHORIZED|{}UNAUTHORIZED[0]
+            final fun <get-UNAUTHORIZED>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.UNAUTHORIZED.<get-UNAUTHORIZED>|<get-UNAUTHORIZED>(){}[0]
+        final const val UNAVAILABLE // stapel.chat.api.wire/ChatWire.Errors.UNAVAILABLE|{}UNAVAILABLE[0]
+            final fun <get-UNAVAILABLE>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.UNAVAILABLE.<get-UNAVAILABLE>|<get-UNAVAILABLE>(){}[0]
+        final const val UNKNOWN_ACTIVITY // stapel.chat.api.wire/ChatWire.Errors.UNKNOWN_ACTIVITY|{}UNKNOWN_ACTIVITY[0]
+            final fun <get-UNKNOWN_ACTIVITY>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.UNKNOWN_ACTIVITY.<get-UNKNOWN_ACTIVITY>|<get-UNKNOWN_ACTIVITY>(){}[0]
+        final const val UNKNOWN_ATTACHMENT_TYPE // stapel.chat.api.wire/ChatWire.Errors.UNKNOWN_ATTACHMENT_TYPE|{}UNKNOWN_ATTACHMENT_TYPE[0]
+            final fun <get-UNKNOWN_ATTACHMENT_TYPE>(): kotlin/String // stapel.chat.api.wire/ChatWire.Errors.UNKNOWN_ATTACHMENT_TYPE.<get-UNKNOWN_ATTACHMENT_TYPE>|<get-UNKNOWN_ATTACHMENT_TYPE>(){}[0]
+
+        final val all // stapel.chat.api.wire/ChatWire.Errors.all|{}all[0]
+            final fun <get-all>(): kotlin.collections/Set<kotlin/String> // stapel.chat.api.wire/ChatWire.Errors.all.<get-all>|<get-all>(){}[0]
+    }
+
+    final object KickReasons { // stapel.chat.api.wire/ChatWire.KickReasons|null[0]
+        final const val ACCOUNT_DELETED // stapel.chat.api.wire/ChatWire.KickReasons.ACCOUNT_DELETED|{}ACCOUNT_DELETED[0]
+            final fun <get-ACCOUNT_DELETED>(): kotlin/String // stapel.chat.api.wire/ChatWire.KickReasons.ACCOUNT_DELETED.<get-ACCOUNT_DELETED>|<get-ACCOUNT_DELETED>(){}[0]
+        final const val LEFT_CONVERSATION // stapel.chat.api.wire/ChatWire.KickReasons.LEFT_CONVERSATION|{}LEFT_CONVERSATION[0]
+            final fun <get-LEFT_CONVERSATION>(): kotlin/String // stapel.chat.api.wire/ChatWire.KickReasons.LEFT_CONVERSATION.<get-LEFT_CONVERSATION>|<get-LEFT_CONVERSATION>(){}[0]
+        final const val REMOVED_FROM_CONVERSATION // stapel.chat.api.wire/ChatWire.KickReasons.REMOVED_FROM_CONVERSATION|{}REMOVED_FROM_CONVERSATION[0]
+            final fun <get-REMOVED_FROM_CONVERSATION>(): kotlin/String // stapel.chat.api.wire/ChatWire.KickReasons.REMOVED_FROM_CONVERSATION.<get-REMOVED_FROM_CONVERSATION>|<get-REMOVED_FROM_CONVERSATION>(){}[0]
+    }
+
+    final object ServerFrames { // stapel.chat.api.wire/ChatWire.ServerFrames|null[0]
+        final const val CHAT_ACTIVITY // stapel.chat.api.wire/ChatWire.ServerFrames.CHAT_ACTIVITY|{}CHAT_ACTIVITY[0]
+            final fun <get-CHAT_ACTIVITY>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.CHAT_ACTIVITY.<get-CHAT_ACTIVITY>|<get-CHAT_ACTIVITY>(){}[0]
+        final const val CHAT_CONVERSATION_CLEARED // stapel.chat.api.wire/ChatWire.ServerFrames.CHAT_CONVERSATION_CLEARED|{}CHAT_CONVERSATION_CLEARED[0]
+            final fun <get-CHAT_CONVERSATION_CLEARED>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.CHAT_CONVERSATION_CLEARED.<get-CHAT_CONVERSATION_CLEARED>|<get-CHAT_CONVERSATION_CLEARED>(){}[0]
+        final const val CHAT_DELIVERED // stapel.chat.api.wire/ChatWire.ServerFrames.CHAT_DELIVERED|{}CHAT_DELIVERED[0]
+            final fun <get-CHAT_DELIVERED>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.CHAT_DELIVERED.<get-CHAT_DELIVERED>|<get-CHAT_DELIVERED>(){}[0]
+        final const val CHAT_INBOX // stapel.chat.api.wire/ChatWire.ServerFrames.CHAT_INBOX|{}CHAT_INBOX[0]
+            final fun <get-CHAT_INBOX>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.CHAT_INBOX.<get-CHAT_INBOX>|<get-CHAT_INBOX>(){}[0]
+        final const val CHAT_PRESENCE_CHANGED // stapel.chat.api.wire/ChatWire.ServerFrames.CHAT_PRESENCE_CHANGED|{}CHAT_PRESENCE_CHANGED[0]
+            final fun <get-CHAT_PRESENCE_CHANGED>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.CHAT_PRESENCE_CHANGED.<get-CHAT_PRESENCE_CHANGED>|<get-CHAT_PRESENCE_CHANGED>(){}[0]
+        final const val CHAT_READ // stapel.chat.api.wire/ChatWire.ServerFrames.CHAT_READ|{}CHAT_READ[0]
+            final fun <get-CHAT_READ>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.CHAT_READ.<get-CHAT_READ>|<get-CHAT_READ>(){}[0]
+        final const val ERROR // stapel.chat.api.wire/ChatWire.ServerFrames.ERROR|{}ERROR[0]
+            final fun <get-ERROR>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.ERROR.<get-ERROR>|<get-ERROR>(){}[0]
+        final const val KICK // stapel.chat.api.wire/ChatWire.ServerFrames.KICK|{}KICK[0]
+            final fun <get-KICK>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.KICK.<get-KICK>|<get-KICK>(){}[0]
+        final const val LIVE // stapel.chat.api.wire/ChatWire.ServerFrames.LIVE|{}LIVE[0]
+            final fun <get-LIVE>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.LIVE.<get-LIVE>|<get-LIVE>(){}[0]
+        final const val PING // stapel.chat.api.wire/ChatWire.ServerFrames.PING|{}PING[0]
+            final fun <get-PING>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.PING.<get-PING>|<get-PING>(){}[0]
+        final const val PONG // stapel.chat.api.wire/ChatWire.ServerFrames.PONG|{}PONG[0]
+            final fun <get-PONG>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.PONG.<get-PONG>|<get-PONG>(){}[0]
+        final const val REPLAY // stapel.chat.api.wire/ChatWire.ServerFrames.REPLAY|{}REPLAY[0]
+            final fun <get-REPLAY>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.REPLAY.<get-REPLAY>|<get-REPLAY>(){}[0]
+        final const val REPLAY_DONE // stapel.chat.api.wire/ChatWire.ServerFrames.REPLAY_DONE|{}REPLAY_DONE[0]
+            final fun <get-REPLAY_DONE>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.REPLAY_DONE.<get-REPLAY_DONE>|<get-REPLAY_DONE>(){}[0]
+        final const val RESYNC // stapel.chat.api.wire/ChatWire.ServerFrames.RESYNC|{}RESYNC[0]
+            final fun <get-RESYNC>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.RESYNC.<get-RESYNC>|<get-RESYNC>(){}[0]
+        final const val WELCOME // stapel.chat.api.wire/ChatWire.ServerFrames.WELCOME|{}WELCOME[0]
+            final fun <get-WELCOME>(): kotlin/String // stapel.chat.api.wire/ChatWire.ServerFrames.WELCOME.<get-WELCOME>|<get-WELCOME>(){}[0]
+
+        final val all // stapel.chat.api.wire/ChatWire.ServerFrames.all|{}all[0]
+            final fun <get-all>(): kotlin.collections/Set<kotlin/String> // stapel.chat.api.wire/ChatWire.ServerFrames.all.<get-all>|<get-all>(){}[0]
+        final val durable // stapel.chat.api.wire/ChatWire.ServerFrames.durable|{}durable[0]
+            final fun <get-durable>(): kotlin.collections/Set<kotlin/String> // stapel.chat.api.wire/ChatWire.ServerFrames.durable.<get-durable>|<get-durable>(){}[0]
+        final val signals // stapel.chat.api.wire/ChatWire.ServerFrames.signals|{}signals[0]
+            final fun <get-signals>(): kotlin.collections/Set<kotlin/String> // stapel.chat.api.wire/ChatWire.ServerFrames.signals.<get-signals>|<get-signals>(){}[0]
+    }
+
+    final object Sockets { // stapel.chat.api.wire/ChatWire.Sockets|null[0]
+        final const val INBOX_PATH // stapel.chat.api.wire/ChatWire.Sockets.INBOX_PATH|{}INBOX_PATH[0]
+            final fun <get-INBOX_PATH>(): kotlin/String // stapel.chat.api.wire/ChatWire.Sockets.INBOX_PATH.<get-INBOX_PATH>|<get-INBOX_PATH>(){}[0]
+
+        final fun conversationPath(kotlin/String): kotlin/String // stapel.chat.api.wire/ChatWire.Sockets.conversationPath|conversationPath(kotlin.String){}[0]
+        final fun conversationStream(kotlin/String): kotlin/String // stapel.chat.api.wire/ChatWire.Sockets.conversationStream|conversationStream(kotlin.String){}[0]
+        final fun inboxStream(kotlin/String): kotlin/String // stapel.chat.api.wire/ChatWire.Sockets.inboxStream|inboxStream(kotlin.String){}[0]
+    }
 }
 
 final object stapel.chat.api/ChatContract { // stapel.chat.api/ChatContract|null[0]

@@ -1,7 +1,7 @@
 # stapel-chat
 
-Chat domain library for Stapel KMP apps (backend: `stapel-chat` 0.13.0, contract pinned in
-`contracts/chat/`): the generated API client, the conversation list and the thread over the cache and the
+Chat domain library for Stapel KMP apps (backend: `stapel-chat` 0.14.1, REST and socket contracts
+pinned in `contracts/chat/`): the generated API client, the conversation list and the thread over the cache and the
 realtime stream (`stapel-realtime`), an offline outbox with idempotent sends, read/delivered markers,
 presence and typing, and two presenters. No UI, no Compose.
 

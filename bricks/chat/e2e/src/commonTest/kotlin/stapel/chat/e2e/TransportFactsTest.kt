@@ -1,7 +1,15 @@
 package stapel.chat.e2e
 
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import stapel.chat.api.wire.ChatWire
+import stapel.chat.api.wire.ClientSendPayload
+import stapel.chat.api.wire.ErrorSendPayload
+import stapel.chat.api.wire.MessagePayload
 import stapel.realtime.CloseCodes
 import stapel.realtime.RealtimeClient
 import stapel.realtime.RealtimeDependencies
@@ -225,27 +233,61 @@ class TransportFactsTest {
 
     @Test
     fun wireShapesDecodeAsDeclared() = e2e {
-        // The hand-declared socket payloads (Wire.kt) against what the server actually sends: every key the
-        // client reads is present with the declared JSON type.
+        // The generated socket payloads (from the pinned wire.json) against what the server actually sends:
+        // the live payload has exactly the declared keys and decodes strictly (no unknown key, every
+        // required key present with its declared type).
         withDevices(2) { (a, b) ->
             val conv = a.directWith(b)
             val socket = assertIs<SocketOpen.Opened>(open(url(b.baseUrl, conv.socketPath!!), b.accessToken())).socket
             socket.send(RealtimeWire.hello(conv.streamKey!!, 0))
-            socket.readUntil(10.seconds) { it.type == "replay_done" }
-            a.api.createConversationsMessages(conv.id, stapel.chat.api.model.SendMessageRequest(body = "shape", clientMsgId = kotlin.uuid.Uuid.random().toString()))
+            socket.readUntil(10.seconds) { it.type == ChatWire.ServerFrames.REPLAY_DONE }
+            val sent = kotlin.uuid.Uuid.random().toString()
+            a.api.createConversationsMessages(conv.id, stapel.chat.api.model.SendMessageRequest(body = "shape", clientMsgId = sent))
                 .ok("send")
-            val (frames, _) = socket.readUntil(10.seconds) { it.type == "live" }
+            val (frames, _) = socket.readUntil(10.seconds) { it.type == ChatWire.ServerFrames.LIVE }
             socket.close()
-            val live = frames.last { it.type == "live" }
+            val live = frames.last { it.type == ChatWire.ServerFrames.LIVE }
             fact("live payload keys: ${live.payload.keys.sorted()}")
-            val expected = setOf(
-                "message_id", "conversation_id", "sender_id", "seq", "rev_seq", "kind", "body", "reply_to",
-                "attachments", "client_msg_id", "edited", "edited_at", "deleted", "deleted_at", "created_at",
-            )
-            val missing = expected - live.payload.keys
-            if (missing.isNotEmpty()) fail("live payload lacks $missing: ${live.payload.keys}")
+            val descriptor = MessagePayload.serializer().descriptor
+            val declared = (0 until descriptor.elementsCount).map { descriptor.getElementName(it) }.toSet()
+            assertEquals(declared, live.payload.keys, "live payload keys vs wire.json's message")
+            val message = strict.decodeFromJsonElement(MessagePayload.serializer(), live.payload)
+            assertEquals(sent, message.clientMsgId)
             // The envelope seq of a journal frame is the row's rev_seq (the resume cursor), not its seq.
-            assertEquals(live.envelopeSeq, live.payload.getValue("rev_seq").jsonPrimitive.content.toLong())
+            assertEquals(live.envelopeSeq, message.revSeq)
         }
+    }
+
+    @Test
+    fun aRefusedSocketSendEchoesItsClientMsgId() = e2e {
+        // stapel-chat 0.14: an error frame answering a send carries that send's client_msg_id (null when
+        // the send carried none), so a client can match the refusal to its outbox entry.
+        withDevices(2) { (a, b) ->
+            val conv = a.directWith(b)
+            val socket = assertIs<SocketOpen.Opened>(open(url(a.baseUrl, conv.socketPath!!), a.accessToken())).socket
+            socket.send(RealtimeWire.hello(conv.streamKey!!, 0))
+            socket.readUntil(10.seconds) { it.type == ChatWire.ServerFrames.REPLAY_DONE }
+            val id = kotlin.uuid.Uuid.random().toString()
+            val empty = ClientSendPayload(body = "", clientMsgId = id)
+            socket.send(RealtimeWire.encode(ChatWire.ClientFrames.SEND, strict.encodeToJsonElement(ClientSendPayload.serializer(), empty).jsonObject, conv.streamKey))
+            val (frames, closed) = socket.readUntil(10.seconds) { it.type == ChatWire.ServerFrames.ERROR }
+            socket.send(RealtimeWire.encode(ChatWire.ClientFrames.SEND, JsonObject(mapOf("body" to JsonPrimitive(""))), conv.streamKey))
+            val (anonymous, _) = socket.readUntil(10.seconds) { it.type == ChatWire.ServerFrames.ERROR }
+            socket.close()
+            assertEquals(null, closed, "a refused send leaves the socket open")
+            val error = frames.last { it.type == ChatWire.ServerFrames.ERROR }
+            fact("refused send: ${error.payload}")
+            val refusal = strict.decodeFromJsonElement(ErrorSendPayload.serializer(), error.payload)
+            assertEquals(ChatWire.Errors.EMPTY, refusal.code)
+            assertEquals(id, refusal.clientMsgId)
+            val none = anonymous.last { it.type == ChatWire.ServerFrames.ERROR }
+            assertTrue("client_msg_id" in none.payload.keys, "the key is always present on a send's error")
+            assertEquals(null, strict.decodeFromJsonElement(ErrorSendPayload.serializer(), none.payload).clientMsgId)
+        }
+    }
+
+    private companion object {
+        /** No unknown keys, nulls as sent: the decoder that proves a payload is exactly the declared one. */
+        val strict: Json = Json { ignoreUnknownKeys = false; explicitNulls = false }
     }
 }

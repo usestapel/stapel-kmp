@@ -7,6 +7,7 @@ import stapel.cache.StapelCache
 import stapel.chat.api.ChatApi
 import stapel.chat.api.error.ChatApiError
 import stapel.chat.api.model.SendMessageRequest
+import stapel.chat.api.wire.ChatWire
 import stapel.chat.internal.ChatSpecs
 import stapel.chat.model.ChatMessage
 import stapel.chat.model.OutboxEntry
@@ -34,7 +35,7 @@ public class ChatConfig(
     public val socketBaseUrl: () -> String,
     public val viewer: () -> String?,
     public val pageSize: Int = 50,
-    public val inboxPath: String = "ws/chat/inbox",
+    public val inboxPath: String = ChatWire.Sockets.INBOX_PATH,
 )
 
 /**

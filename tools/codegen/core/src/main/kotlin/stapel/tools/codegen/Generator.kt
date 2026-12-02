@@ -76,6 +76,7 @@ class Generator(
         type(apiPkg, api.contractObject())
         FlowEvents.typeSpec(brick, set.flows)?.let { type(apiPkg, it) }
         FlowEvents.registryJson(model.stamp.module, model.stamp.version, set.flows)?.let { files[FlowEvents.FILE] = it }
+        set.wire?.let { wire -> WireEmitter(brick, wire, "$apiPkg.wire").emit().forEach { type("$apiPkg.wire", it) } }
         val pagers = api.pagers()
         if (pagers.isNotEmpty()) put(apiPkg, Names.pascal(brick) + "Pagers") { pagers.forEach { addFunction(it) } }
         type("$apiPkg.error", api.brickErrors())

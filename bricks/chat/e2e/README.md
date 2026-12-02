@@ -6,8 +6,9 @@ Never published.
 
 ```sh
 bricks/chat/e2e/stand/stand.sh up        # stapel-tools 0.89.1 from PyPI, --type minimal --modules auth chat,
-                                         # prototype posture; stapel-chat 0.13.0 / stapel-auth 0.54.1 /
-                                         # stapel-core 0.99.5 (the pinned contracts), served by daphne
+                                         # prototype posture; stapel-chat 0.14.1 / stapel-auth 0.54.1 /
+                                         # stapel-core 0.99.8 / stapel-realtime 0.2.3 (the pinned
+                                         # contracts), served by daphne
 ./gradlew :stapel-chat-e2e:jvmTest :stapel-chat-e2e:iosSimulatorArm64Test \
     -Pstapel.e2e.baseUrl=http://127.0.0.1:18781/ \
     -Pstapel.e2e.shortBaseUrl=http://127.0.0.1:18782/
@@ -41,7 +42,8 @@ expiry scenarios print `SKIPPED` and pass.
 | `leavingTheConversationKicksTheOpenSocketWith4410` | leaving (`DELETE …/conversations/{id}`) sends `kick{reason: left_conversation}` and close **4410** → `Refused(Revoked)` with that reason; the client does not reconnect (a deliberate new handshake is accepted: leaving hides, the participant row stays) |
 | `anExpiredTokenAtTheHandshakeCostsOneRefreshAndTheStreamGoesLive` | short instance: an expired bearer → 403 → one real session refresh → reconnect → `Live` |
 | `serverDoesNotYetCloseAnAcceptedSocketWhoseTokenExpired` | short instance: pins today's backend behaviour (no 4401 on an accepted socket past `exp`, see below) |
-| `wireShapesDecodeAsDeclared` | the `live` payload carries every key `Wire.kt` declares; the envelope `seq` is the row's `rev_seq` |
+| `wireShapesDecodeAsDeclared` | the `live` payload has exactly the keys of the generated `MessagePayload` (from the pinned `wire.json`) and decodes strictly; the envelope `seq` is the row's `rev_seq` |
+| `aRefusedSocketSendEchoesItsClientMsgId` | a `send` frame with an empty body → `error{code: empty, client_msg_id}` echoing the send's id (null, key present, when the send carried none); the socket stays open |
 | `aSentMessageArrivesLiveInTheOtherThread` | `ChatThread.send` on one device → a `live` frame and the message in the other device's open thread; the sender's outbox empties |
 | `editAndDeleteArriveAsRevisionsAndTheTombstonePurges` | edit keeps `seq`, raises `rev_seq`, `edited`; delete purges on both sides; three live revisions, each once |
 | `aReconnectReplaysExactlyTheMissedRevisionsOnce` | thread closed, two sends + one edit from the other side, reopened from the cache: `hello{cursor}` replays exactly cursor+1…tip, in order, once |
@@ -53,9 +55,11 @@ expiry scenarios print `SKIPPED` and pass.
 ## What the real server did that the contract does not say (lines for the backend train)
 
 1. **No 4401 on an accepted socket.** stapel-realtime 0.2.3's heartbeat closes 4401 when
-   `scope["stapel_claims"]["exp"]` has passed, but stapel-core 0.99.5's `jwt_provider.validate_token`
+   `scope["stapel_claims"]["exp"]` has passed, but stapel-core's `jwt_provider.validate_token`
    returns the user claims without `exp`/`iat`, so the check never fires: a socket outlives its access
-   token for as long as it stays up (observed: pings every 12 s past a 5-second token, no close).
+   token for as long as it stays up (observed on core 0.99.5 and again on 0.99.8 with stapel-chat
+   0.14.1: pings past a 5-second token, no close in 20 s). `wire.json` 0.14.1 documents 4401 as "the token
+   expired on an open socket", which the stand does not do.
 2. **Every refusal before `accept` is HTTP 403 on the wire** (daphne): 4401 / 4403 / 4404 cannot be told
    apart by a native client, so "refused" vs "stale credential" is decided by spending one refresh.
 3. **`seq` is not gapless per message**: it is allocated from the same counter as `rev_seq`, so after a
