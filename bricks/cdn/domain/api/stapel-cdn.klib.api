@@ -6,6 +6,30 @@
 // - Show declarations: true
 
 // Library unique name: <io.github.usestapel:stapel-cdn>
+final enum class stapel.cdn.upload/DedupSkip : kotlin/Enum<stapel.cdn.upload/DedupSkip> { // stapel.cdn.upload/DedupSkip|null[0]
+    enum entry CheckFailed // stapel.cdn.upload/DedupSkip.CheckFailed|null[0]
+    enum entry Disabled // stapel.cdn.upload/DedupSkip.Disabled|null[0]
+    enum entry Unauthorized // stapel.cdn.upload/DedupSkip.Unauthorized|null[0]
+    enum entry UnknownAssetType // stapel.cdn.upload/DedupSkip.UnknownAssetType|null[0]
+
+    final val entries // stapel.cdn.upload/DedupSkip.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.cdn.upload/DedupSkip> // stapel.cdn.upload/DedupSkip.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.cdn.upload/DedupSkip // stapel.cdn.upload/DedupSkip.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.cdn.upload/DedupSkip> // stapel.cdn.upload/DedupSkip.values|values#static(){}[0]
+}
+
+final enum class stapel.cdn.upload/Ladder : kotlin/Enum<stapel.cdn.upload/Ladder> { // stapel.cdn.upload/Ladder|null[0]
+    enum entry Pending // stapel.cdn.upload/Ladder.Pending|null[0]
+    enum entry Ready // stapel.cdn.upload/Ladder.Ready|null[0]
+
+    final val entries // stapel.cdn.upload/Ladder.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.cdn.upload/Ladder> // stapel.cdn.upload/Ladder.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.cdn.upload/Ladder // stapel.cdn.upload/Ladder.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.cdn.upload/Ladder> // stapel.cdn.upload/Ladder.values|values#static(){}[0]
+}
+
 abstract interface stapel.cdn.api/CdnApi { // stapel.cdn.api/CdnApi|null[0]
     abstract suspend fun <#A1: kotlin/Any?> cdnImageOriginal(kotlin/String, kotlin/String, kotlin.coroutines/SuspendFunction1<stapel.wire/BinaryBody, #A1>): stapel.result/StapelResult<#A1, stapel.cdn.api.error/CdnImageOriginalError> // stapel.cdn.api/CdnApi.cdnImageOriginal|cdnImageOriginal(kotlin.String;kotlin.String;kotlin.coroutines.SuspendFunction1<stapel.wire.BinaryBody,0:0>){0§<kotlin.Any?>}[0]
     abstract suspend fun <#A1: kotlin/Any?> cdnSignedMedia(kotlin/String, kotlin.coroutines/SuspendFunction1<stapel.wire/BinaryBody, #A1>): stapel.result/StapelResult<#A1, stapel.cdn.api.error/CdnSignedMediaError> // stapel.cdn.api/CdnApi.cdnSignedMedia|cdnSignedMedia(kotlin.String;kotlin.coroutines.SuspendFunction1<stapel.wire.BinaryBody,0:0>){0§<kotlin.Any?>}[0]
@@ -1608,6 +1632,249 @@ sealed interface stapel.cdn.api.model/VideoRenderMetaPreviewKind : stapel.wire/W
     }
 }
 
+sealed interface stapel.cdn.upload/IntakeRefusal : stapel.result/DomainError { // stapel.cdn.upload/IntakeRefusal|null[0]
+    open val remediation // stapel.cdn.upload/IntakeRefusal.remediation|{}remediation[0]
+        open fun <get-remediation>(): stapel.result/Remediation // stapel.cdn.upload/IntakeRefusal.remediation.<get-remediation>|<get-remediation>(){}[0]
+
+    final class QueueFull : stapel.cdn.upload/IntakeRefusal { // stapel.cdn.upload/IntakeRefusal.QueueFull|null[0]
+        constructor <init>(kotlin/Int) // stapel.cdn.upload/IntakeRefusal.QueueFull.<init>|<init>(kotlin.Int){}[0]
+
+        final val envelope // stapel.cdn.upload/IntakeRefusal.QueueFull.envelope|{}envelope[0]
+            final fun <get-envelope>(): stapel.result/ErrorEnvelope // stapel.cdn.upload/IntakeRefusal.QueueFull.envelope.<get-envelope>|<get-envelope>(){}[0]
+        final val max // stapel.cdn.upload/IntakeRefusal.QueueFull.max|{}max[0]
+            final fun <get-max>(): kotlin/Int // stapel.cdn.upload/IntakeRefusal.QueueFull.max.<get-max>|<get-max>(){}[0]
+
+        final fun component1(): kotlin/Int // stapel.cdn.upload/IntakeRefusal.QueueFull.component1|component1(){}[0]
+        final fun copy(kotlin/Int = ...): stapel.cdn.upload/IntakeRefusal.QueueFull // stapel.cdn.upload/IntakeRefusal.QueueFull.copy|copy(kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/IntakeRefusal.QueueFull.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/IntakeRefusal.QueueFull.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/IntakeRefusal.QueueFull.toString|toString(){}[0]
+    }
+
+    final class TooLarge : stapel.cdn.upload/IntakeRefusal { // stapel.cdn.upload/IntakeRefusal.TooLarge|null[0]
+        constructor <init>(kotlin/Long, kotlin/Long) // stapel.cdn.upload/IntakeRefusal.TooLarge.<init>|<init>(kotlin.Long;kotlin.Long){}[0]
+
+        final val envelope // stapel.cdn.upload/IntakeRefusal.TooLarge.envelope|{}envelope[0]
+            final fun <get-envelope>(): stapel.result/ErrorEnvelope // stapel.cdn.upload/IntakeRefusal.TooLarge.envelope.<get-envelope>|<get-envelope>(){}[0]
+        final val maxBytes // stapel.cdn.upload/IntakeRefusal.TooLarge.maxBytes|{}maxBytes[0]
+            final fun <get-maxBytes>(): kotlin/Long // stapel.cdn.upload/IntakeRefusal.TooLarge.maxBytes.<get-maxBytes>|<get-maxBytes>(){}[0]
+        final val size // stapel.cdn.upload/IntakeRefusal.TooLarge.size|{}size[0]
+            final fun <get-size>(): kotlin/Long // stapel.cdn.upload/IntakeRefusal.TooLarge.size.<get-size>|<get-size>(){}[0]
+
+        final fun component1(): kotlin/Long // stapel.cdn.upload/IntakeRefusal.TooLarge.component1|component1(){}[0]
+        final fun component2(): kotlin/Long // stapel.cdn.upload/IntakeRefusal.TooLarge.component2|component2(){}[0]
+        final fun copy(kotlin/Long = ..., kotlin/Long = ...): stapel.cdn.upload/IntakeRefusal.TooLarge // stapel.cdn.upload/IntakeRefusal.TooLarge.copy|copy(kotlin.Long;kotlin.Long){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/IntakeRefusal.TooLarge.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/IntakeRefusal.TooLarge.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/IntakeRefusal.TooLarge.toString|toString(){}[0]
+    }
+
+    final class UnsupportedFormat : stapel.cdn.upload/IntakeRefusal { // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat|null[0]
+        constructor <init>(kotlin/String, kotlin.collections/Set<kotlin/String>) // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat.<init>|<init>(kotlin.String;kotlin.collections.Set<kotlin.String>){}[0]
+
+        final val allowed // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat.allowed|{}allowed[0]
+            final fun <get-allowed>(): kotlin.collections/Set<kotlin/String> // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat.allowed.<get-allowed>|<get-allowed>(){}[0]
+        final val envelope // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat.envelope|{}envelope[0]
+            final fun <get-envelope>(): stapel.result/ErrorEnvelope // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat.envelope.<get-envelope>|<get-envelope>(){}[0]
+        final val extension // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat.extension|{}extension[0]
+            final fun <get-extension>(): kotlin/String // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat.extension.<get-extension>|<get-extension>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat.component1|component1(){}[0]
+        final fun component2(): kotlin.collections/Set<kotlin/String> // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin.collections/Set<kotlin/String> = ...): stapel.cdn.upload/IntakeRefusal.UnsupportedFormat // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat.copy|copy(kotlin.String;kotlin.collections.Set<kotlin.String>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/IntakeRefusal.UnsupportedFormat.toString|toString(){}[0]
+    }
+
+    final object Empty : stapel.cdn.upload/IntakeRefusal { // stapel.cdn.upload/IntakeRefusal.Empty|null[0]
+        final val envelope // stapel.cdn.upload/IntakeRefusal.Empty.envelope|{}envelope[0]
+            final fun <get-envelope>(): stapel.result/ErrorEnvelope // stapel.cdn.upload/IntakeRefusal.Empty.envelope.<get-envelope>|<get-envelope>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/IntakeRefusal.Empty.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/IntakeRefusal.Empty.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/IntakeRefusal.Empty.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.cdn.upload/UploadFailure { // stapel.cdn.upload/UploadFailure|null[0]
+    abstract val error // stapel.cdn.upload/UploadFailure.error|{}error[0]
+        abstract fun <get-error>(): stapel.result/StapelError // stapel.cdn.upload/UploadFailure.error.<get-error>|<get-error>(){}[0]
+    abstract val retryable // stapel.cdn.upload/UploadFailure.retryable|{}retryable[0]
+        abstract fun <get-retryable>(): kotlin/Boolean // stapel.cdn.upload/UploadFailure.retryable.<get-retryable>|<get-retryable>(){}[0]
+
+    final class Refused : stapel.cdn.upload/UploadFailure { // stapel.cdn.upload/UploadFailure.Refused|null[0]
+        constructor <init>(stapel.cdn.upload/IntakeRefusal) // stapel.cdn.upload/UploadFailure.Refused.<init>|<init>(stapel.cdn.upload.IntakeRefusal){}[0]
+
+        final val error // stapel.cdn.upload/UploadFailure.Refused.error|{}error[0]
+            final fun <get-error>(): stapel.result/StapelError // stapel.cdn.upload/UploadFailure.Refused.error.<get-error>|<get-error>(){}[0]
+        final val refusal // stapel.cdn.upload/UploadFailure.Refused.refusal|{}refusal[0]
+            final fun <get-refusal>(): stapel.cdn.upload/IntakeRefusal // stapel.cdn.upload/UploadFailure.Refused.refusal.<get-refusal>|<get-refusal>(){}[0]
+        final val retryable // stapel.cdn.upload/UploadFailure.Refused.retryable|{}retryable[0]
+            final fun <get-retryable>(): kotlin/Boolean // stapel.cdn.upload/UploadFailure.Refused.retryable.<get-retryable>|<get-retryable>(){}[0]
+
+        final fun component1(): stapel.cdn.upload/IntakeRefusal // stapel.cdn.upload/UploadFailure.Refused.component1|component1(){}[0]
+        final fun copy(stapel.cdn.upload/IntakeRefusal = ...): stapel.cdn.upload/UploadFailure.Refused // stapel.cdn.upload/UploadFailure.Refused.copy|copy(stapel.cdn.upload.IntakeRefusal){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadFailure.Refused.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadFailure.Refused.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadFailure.Refused.toString|toString(){}[0]
+    }
+
+    final class Rejected : stapel.cdn.upload/UploadFailure { // stapel.cdn.upload/UploadFailure.Rejected|null[0]
+        constructor <init>(stapel.result/StapelError) // stapel.cdn.upload/UploadFailure.Rejected.<init>|<init>(stapel.result.StapelError){}[0]
+
+        final val cause // stapel.cdn.upload/UploadFailure.Rejected.cause|{}cause[0]
+            final fun <get-cause>(): stapel.result/StapelError // stapel.cdn.upload/UploadFailure.Rejected.cause.<get-cause>|<get-cause>(){}[0]
+        final val error // stapel.cdn.upload/UploadFailure.Rejected.error|{}error[0]
+            final fun <get-error>(): stapel.result/StapelError // stapel.cdn.upload/UploadFailure.Rejected.error.<get-error>|<get-error>(){}[0]
+        final val retryable // stapel.cdn.upload/UploadFailure.Rejected.retryable|{}retryable[0]
+            final fun <get-retryable>(): kotlin/Boolean // stapel.cdn.upload/UploadFailure.Rejected.retryable.<get-retryable>|<get-retryable>(){}[0]
+
+        final fun component1(): stapel.result/StapelError // stapel.cdn.upload/UploadFailure.Rejected.component1|component1(){}[0]
+        final fun copy(stapel.result/StapelError = ...): stapel.cdn.upload/UploadFailure.Rejected // stapel.cdn.upload/UploadFailure.Rejected.copy|copy(stapel.result.StapelError){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadFailure.Rejected.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadFailure.Rejected.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadFailure.Rejected.toString|toString(){}[0]
+    }
+
+    final class Unreadable : stapel.cdn.upload/UploadFailure { // stapel.cdn.upload/UploadFailure.Unreadable|null[0]
+        constructor <init>(kotlin/String) // stapel.cdn.upload/UploadFailure.Unreadable.<init>|<init>(kotlin.String){}[0]
+
+        final val detail // stapel.cdn.upload/UploadFailure.Unreadable.detail|{}detail[0]
+            final fun <get-detail>(): kotlin/String // stapel.cdn.upload/UploadFailure.Unreadable.detail.<get-detail>|<get-detail>(){}[0]
+        final val error // stapel.cdn.upload/UploadFailure.Unreadable.error|{}error[0]
+            final fun <get-error>(): stapel.result/StapelError // stapel.cdn.upload/UploadFailure.Unreadable.error.<get-error>|<get-error>(){}[0]
+        final val retryable // stapel.cdn.upload/UploadFailure.Unreadable.retryable|{}retryable[0]
+            final fun <get-retryable>(): kotlin/Boolean // stapel.cdn.upload/UploadFailure.Unreadable.retryable.<get-retryable>|<get-retryable>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.cdn.upload/UploadFailure.Unreadable.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): stapel.cdn.upload/UploadFailure.Unreadable // stapel.cdn.upload/UploadFailure.Unreadable.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadFailure.Unreadable.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadFailure.Unreadable.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadFailure.Unreadable.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.cdn.upload/UploadPhase { // stapel.cdn.upload/UploadPhase|null[0]
+    final class Done : stapel.cdn.upload/UploadPhase { // stapel.cdn.upload/UploadPhase.Done|null[0]
+        constructor <init>(stapel.cdn.upload/UploadedMedia) // stapel.cdn.upload/UploadPhase.Done.<init>|<init>(stapel.cdn.upload.UploadedMedia){}[0]
+
+        final val result // stapel.cdn.upload/UploadPhase.Done.result|{}result[0]
+            final fun <get-result>(): stapel.cdn.upload/UploadedMedia // stapel.cdn.upload/UploadPhase.Done.result.<get-result>|<get-result>(){}[0]
+
+        final fun component1(): stapel.cdn.upload/UploadedMedia // stapel.cdn.upload/UploadPhase.Done.component1|component1(){}[0]
+        final fun copy(stapel.cdn.upload/UploadedMedia = ...): stapel.cdn.upload/UploadPhase.Done // stapel.cdn.upload/UploadPhase.Done.copy|copy(stapel.cdn.upload.UploadedMedia){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadPhase.Done.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadPhase.Done.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadPhase.Done.toString|toString(){}[0]
+    }
+
+    final class Failed : stapel.cdn.upload/UploadPhase { // stapel.cdn.upload/UploadPhase.Failed|null[0]
+        constructor <init>(stapel.cdn.upload/UploadFailure) // stapel.cdn.upload/UploadPhase.Failed.<init>|<init>(stapel.cdn.upload.UploadFailure){}[0]
+
+        final val failure // stapel.cdn.upload/UploadPhase.Failed.failure|{}failure[0]
+            final fun <get-failure>(): stapel.cdn.upload/UploadFailure // stapel.cdn.upload/UploadPhase.Failed.failure.<get-failure>|<get-failure>(){}[0]
+
+        final fun component1(): stapel.cdn.upload/UploadFailure // stapel.cdn.upload/UploadPhase.Failed.component1|component1(){}[0]
+        final fun copy(stapel.cdn.upload/UploadFailure = ...): stapel.cdn.upload/UploadPhase.Failed // stapel.cdn.upload/UploadPhase.Failed.copy|copy(stapel.cdn.upload.UploadFailure){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadPhase.Failed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadPhase.Failed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadPhase.Failed.toString|toString(){}[0]
+    }
+
+    final class Uploading : stapel.cdn.upload/UploadPhase { // stapel.cdn.upload/UploadPhase.Uploading|null[0]
+        constructor <init>(kotlin/Long, kotlin/Long?) // stapel.cdn.upload/UploadPhase.Uploading.<init>|<init>(kotlin.Long;kotlin.Long?){}[0]
+
+        final val sent // stapel.cdn.upload/UploadPhase.Uploading.sent|{}sent[0]
+            final fun <get-sent>(): kotlin/Long // stapel.cdn.upload/UploadPhase.Uploading.sent.<get-sent>|<get-sent>(){}[0]
+        final val total // stapel.cdn.upload/UploadPhase.Uploading.total|{}total[0]
+            final fun <get-total>(): kotlin/Long? // stapel.cdn.upload/UploadPhase.Uploading.total.<get-total>|<get-total>(){}[0]
+
+        final fun component1(): kotlin/Long // stapel.cdn.upload/UploadPhase.Uploading.component1|component1(){}[0]
+        final fun component2(): kotlin/Long? // stapel.cdn.upload/UploadPhase.Uploading.component2|component2(){}[0]
+        final fun copy(kotlin/Long = ..., kotlin/Long? = ...): stapel.cdn.upload/UploadPhase.Uploading // stapel.cdn.upload/UploadPhase.Uploading.copy|copy(kotlin.Long;kotlin.Long?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadPhase.Uploading.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadPhase.Uploading.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadPhase.Uploading.toString|toString(){}[0]
+    }
+
+    final object Cancelled : stapel.cdn.upload/UploadPhase { // stapel.cdn.upload/UploadPhase.Cancelled|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadPhase.Cancelled.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadPhase.Cancelled.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadPhase.Cancelled.toString|toString(){}[0]
+    }
+
+    final object Checking : stapel.cdn.upload/UploadPhase { // stapel.cdn.upload/UploadPhase.Checking|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadPhase.Checking.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadPhase.Checking.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadPhase.Checking.toString|toString(){}[0]
+    }
+
+    final object Hashing : stapel.cdn.upload/UploadPhase { // stapel.cdn.upload/UploadPhase.Hashing|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadPhase.Hashing.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadPhase.Hashing.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadPhase.Hashing.toString|toString(){}[0]
+    }
+
+    final object Preparing : stapel.cdn.upload/UploadPhase { // stapel.cdn.upload/UploadPhase.Preparing|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadPhase.Preparing.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadPhase.Preparing.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadPhase.Preparing.toString|toString(){}[0]
+    }
+
+    final object Queued : stapel.cdn.upload/UploadPhase { // stapel.cdn.upload/UploadPhase.Queued|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadPhase.Queued.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadPhase.Queued.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadPhase.Queued.toString|toString(){}[0]
+    }
+
+    final object Settling : stapel.cdn.upload/UploadPhase { // stapel.cdn.upload/UploadPhase.Settling|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadPhase.Settling.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadPhase.Settling.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadPhase.Settling.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.cdn.upload/UploadTarget { // stapel.cdn.upload/UploadTarget|null[0]
+    abstract val assetType // stapel.cdn.upload/UploadTarget.assetType|{}assetType[0]
+        abstract fun <get-assetType>(): kotlin/String? // stapel.cdn.upload/UploadTarget.assetType.<get-assetType>|<get-assetType>(){}[0]
+
+    final class Image : stapel.cdn.upload/UploadTarget { // stapel.cdn.upload/UploadTarget.Image|null[0]
+        constructor <init>(kotlin/String?) // stapel.cdn.upload/UploadTarget.Image.<init>|<init>(kotlin.String?){}[0]
+
+        final val assetType // stapel.cdn.upload/UploadTarget.Image.assetType|{}assetType[0]
+            final fun <get-assetType>(): kotlin/String? // stapel.cdn.upload/UploadTarget.Image.assetType.<get-assetType>|<get-assetType>(){}[0]
+
+        final fun component1(): kotlin/String? // stapel.cdn.upload/UploadTarget.Image.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): stapel.cdn.upload/UploadTarget.Image // stapel.cdn.upload/UploadTarget.Image.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadTarget.Image.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadTarget.Image.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadTarget.Image.toString|toString(){}[0]
+    }
+
+    final class TypedImage : stapel.cdn.upload/UploadTarget { // stapel.cdn.upload/UploadTarget.TypedImage|null[0]
+        constructor <init>(kotlin/String) // stapel.cdn.upload/UploadTarget.TypedImage.<init>|<init>(kotlin.String){}[0]
+
+        final val assetType // stapel.cdn.upload/UploadTarget.TypedImage.assetType|{}assetType[0]
+            final fun <get-assetType>(): kotlin/String // stapel.cdn.upload/UploadTarget.TypedImage.assetType.<get-assetType>|<get-assetType>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.cdn.upload/UploadTarget.TypedImage.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): stapel.cdn.upload/UploadTarget.TypedImage // stapel.cdn.upload/UploadTarget.TypedImage.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadTarget.TypedImage.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadTarget.TypedImage.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadTarget.TypedImage.toString|toString(){}[0]
+    }
+
+    final object Avatar : stapel.cdn.upload/UploadTarget { // stapel.cdn.upload/UploadTarget.Avatar|null[0]
+        final val assetType // stapel.cdn.upload/UploadTarget.Avatar.assetType|{}assetType[0]
+            final fun <get-assetType>(): kotlin/String // stapel.cdn.upload/UploadTarget.Avatar.assetType.<get-assetType>|<get-assetType>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadTarget.Avatar.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadTarget.Avatar.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cdn.upload/UploadTarget.Avatar.toString|toString(){}[0]
+    }
+}
+
 final class stapel.cdn.api.model/Audio { // stapel.cdn.api.model/Audio|null[0]
     constructor <init>(kotlin/Int, kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/Int, kotlin/Double?, kotlin/String, kotlin/String, stapel.cdn.api.model/AudioRenderMeta, kotlin.collections/List<kotlin/String>? = ..., kotlin/Boolean, kotlin/String?, kotlin/String, kotlin.time/Instant, kotlin.time/Instant) // stapel.cdn.api.model/Audio.<init>|<init>(kotlin.Int;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.Int;kotlin.Double?;kotlin.String;kotlin.String;stapel.cdn.api.model.AudioRenderMeta;kotlin.collections.List<kotlin.String>?;kotlin.Boolean;kotlin.String?;kotlin.String;kotlin.time.Instant;kotlin.time.Instant){}[0]
 
@@ -2724,6 +2991,148 @@ final class stapel.cdn.media/CdnMediaUploader : stapel.wire/MediaUploader { // s
     }
 }
 
+final class stapel.cdn.upload/CdnUploader : stapel.wire/MediaUploader { // stapel.cdn.upload/CdnUploader|null[0]
+    constructor <init>(stapel.cdn.api/CdnApi, stapel.image/ImageTranscoder = ..., kotlin/String? = ..., stapel.cdn.upload/IntakeLimits = ..., stapel.image/DownscalePolicy = ..., stapel.cdn.upload/SettlePolicy = ..., kotlin/Boolean = ...) // stapel.cdn.upload/CdnUploader.<init>|<init>(stapel.cdn.api.CdnApi;stapel.image.ImageTranscoder;kotlin.String?;stapel.cdn.upload.IntakeLimits;stapel.image.DownscalePolicy;stapel.cdn.upload.SettlePolicy;kotlin.Boolean){}[0]
+
+    final fun job(stapel.cdn.upload/UploadTarget, stapel.image/ImageSource): stapel.cdn.upload/UploadJob // stapel.cdn.upload/CdnUploader.job|job(stapel.cdn.upload.UploadTarget;stapel.image.ImageSource){}[0]
+    final suspend fun upload(stapel.wire/MediaPurpose, stapel.wire/FilePart, kotlin/Function2<kotlin/Long, kotlin/Long?, kotlin/Unit>?): stapel.result/StapelResult<stapel.wire/StoredMedia, stapel.result/StapelError> // stapel.cdn.upload/CdnUploader.upload|upload(stapel.wire.MediaPurpose;stapel.wire.FilePart;kotlin.Function2<kotlin.Long,kotlin.Long?,kotlin.Unit>?){}[0]
+}
+
+final class stapel.cdn.upload/IntakeLimits { // stapel.cdn.upload/IntakeLimits|null[0]
+    constructor <init>(kotlin/Long, kotlin.collections/Set<kotlin/String>) // stapel.cdn.upload/IntakeLimits.<init>|<init>(kotlin.Long;kotlin.collections.Set<kotlin.String>){}[0]
+
+    final val extensions // stapel.cdn.upload/IntakeLimits.extensions|{}extensions[0]
+        final fun <get-extensions>(): kotlin.collections/Set<kotlin/String> // stapel.cdn.upload/IntakeLimits.extensions.<get-extensions>|<get-extensions>(){}[0]
+    final val maxBytes // stapel.cdn.upload/IntakeLimits.maxBytes|{}maxBytes[0]
+        final fun <get-maxBytes>(): kotlin/Long // stapel.cdn.upload/IntakeLimits.maxBytes.<get-maxBytes>|<get-maxBytes>(){}[0]
+
+    final fun check(kotlin/String, kotlin/Long?): stapel.cdn.upload/IntakeRefusal? // stapel.cdn.upload/IntakeLimits.check|check(kotlin.String;kotlin.Long?){}[0]
+    final fun component1(): kotlin/Long // stapel.cdn.upload/IntakeLimits.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Set<kotlin/String> // stapel.cdn.upload/IntakeLimits.component2|component2(){}[0]
+    final fun copy(kotlin/Long = ..., kotlin.collections/Set<kotlin/String> = ...): stapel.cdn.upload/IntakeLimits // stapel.cdn.upload/IntakeLimits.copy|copy(kotlin.Long;kotlin.collections.Set<kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/IntakeLimits.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.cdn.upload/IntakeLimits.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.cdn.upload/IntakeLimits.toString|toString(){}[0]
+
+    final object Companion { // stapel.cdn.upload/IntakeLimits.Companion|null[0]
+        final const val MAX_IMAGE_BYTES // stapel.cdn.upload/IntakeLimits.Companion.MAX_IMAGE_BYTES|{}MAX_IMAGE_BYTES[0]
+            final fun <get-MAX_IMAGE_BYTES>(): kotlin/Long // stapel.cdn.upload/IntakeLimits.Companion.MAX_IMAGE_BYTES.<get-MAX_IMAGE_BYTES>|<get-MAX_IMAGE_BYTES>(){}[0]
+
+        final val IMAGE_EXTENSIONS // stapel.cdn.upload/IntakeLimits.Companion.IMAGE_EXTENSIONS|{}IMAGE_EXTENSIONS[0]
+            final fun <get-IMAGE_EXTENSIONS>(): kotlin.collections/Set<kotlin/String> // stapel.cdn.upload/IntakeLimits.Companion.IMAGE_EXTENSIONS.<get-IMAGE_EXTENSIONS>|<get-IMAGE_EXTENSIONS>(){}[0]
+        final val Images // stapel.cdn.upload/IntakeLimits.Companion.Images|{}Images[0]
+            final fun <get-Images>(): stapel.cdn.upload/IntakeLimits // stapel.cdn.upload/IntakeLimits.Companion.Images.<get-Images>|<get-Images>(){}[0]
+    }
+}
+
+final class stapel.cdn.upload/SettlePolicy { // stapel.cdn.upload/SettlePolicy|null[0]
+    constructor <init>(kotlin/Int = ..., kotlin.time/Duration = ...) // stapel.cdn.upload/SettlePolicy.<init>|<init>(kotlin.Int;kotlin.time.Duration){}[0]
+
+    final val attempts // stapel.cdn.upload/SettlePolicy.attempts|{}attempts[0]
+        final fun <get-attempts>(): kotlin/Int // stapel.cdn.upload/SettlePolicy.attempts.<get-attempts>|<get-attempts>(){}[0]
+    final val interval // stapel.cdn.upload/SettlePolicy.interval|{}interval[0]
+        final fun <get-interval>(): kotlin.time/Duration // stapel.cdn.upload/SettlePolicy.interval.<get-interval>|<get-interval>(){}[0]
+
+    final fun component1(): kotlin/Int // stapel.cdn.upload/SettlePolicy.component1|component1(){}[0]
+    final fun component2(): kotlin.time/Duration // stapel.cdn.upload/SettlePolicy.component2|component2(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin.time/Duration = ...): stapel.cdn.upload/SettlePolicy // stapel.cdn.upload/SettlePolicy.copy|copy(kotlin.Int;kotlin.time.Duration){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/SettlePolicy.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.cdn.upload/SettlePolicy.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.cdn.upload/SettlePolicy.toString|toString(){}[0]
+}
+
+final class stapel.cdn.upload/UploadItem { // stapel.cdn.upload/UploadItem|null[0]
+    constructor <init>(stapel.cdn.upload/UploadId, kotlin/String, stapel.cdn.upload/UploadPhase) // stapel.cdn.upload/UploadItem.<init>|<init>(stapel.cdn.upload.UploadId;kotlin.String;stapel.cdn.upload.UploadPhase){}[0]
+
+    final val fileName // stapel.cdn.upload/UploadItem.fileName|{}fileName[0]
+        final fun <get-fileName>(): kotlin/String // stapel.cdn.upload/UploadItem.fileName.<get-fileName>|<get-fileName>(){}[0]
+    final val id // stapel.cdn.upload/UploadItem.id|{}id[0]
+        final fun <get-id>(): stapel.cdn.upload/UploadId // stapel.cdn.upload/UploadItem.id.<get-id>|<get-id>(){}[0]
+    final val phase // stapel.cdn.upload/UploadItem.phase|{}phase[0]
+        final fun <get-phase>(): stapel.cdn.upload/UploadPhase // stapel.cdn.upload/UploadItem.phase.<get-phase>|<get-phase>(){}[0]
+    final val ref // stapel.cdn.upload/UploadItem.ref|{}ref[0]
+        final fun <get-ref>(): kotlin/String? // stapel.cdn.upload/UploadItem.ref.<get-ref>|<get-ref>(){}[0]
+
+    final fun component1(): stapel.cdn.upload/UploadId // stapel.cdn.upload/UploadItem.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.cdn.upload/UploadItem.component2|component2(){}[0]
+    final fun component3(): stapel.cdn.upload/UploadPhase // stapel.cdn.upload/UploadItem.component3|component3(){}[0]
+    final fun copy(stapel.cdn.upload/UploadId = ..., kotlin/String = ..., stapel.cdn.upload/UploadPhase = ...): stapel.cdn.upload/UploadItem // stapel.cdn.upload/UploadItem.copy|copy(stapel.cdn.upload.UploadId;kotlin.String;stapel.cdn.upload.UploadPhase){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadItem.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadItem.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.cdn.upload/UploadItem.toString|toString(){}[0]
+}
+
+final class stapel.cdn.upload/UploadJob { // stapel.cdn.upload/UploadJob|null[0]
+    final val canRetry // stapel.cdn.upload/UploadJob.canRetry|{}canRetry[0]
+        final fun <get-canRetry>(): kotlin/Boolean // stapel.cdn.upload/UploadJob.canRetry.<get-canRetry>|<get-canRetry>(){}[0]
+    final val phase // stapel.cdn.upload/UploadJob.phase|{}phase[0]
+        final fun <get-phase>(): kotlinx.coroutines.flow/StateFlow<stapel.cdn.upload/UploadPhase> // stapel.cdn.upload/UploadJob.phase.<get-phase>|<get-phase>(){}[0]
+    final val source // stapel.cdn.upload/UploadJob.source|{}source[0]
+        final fun <get-source>(): stapel.image/ImageSource // stapel.cdn.upload/UploadJob.source.<get-source>|<get-source>(){}[0]
+    final val target // stapel.cdn.upload/UploadJob.target|{}target[0]
+        final fun <get-target>(): stapel.cdn.upload/UploadTarget // stapel.cdn.upload/UploadJob.target.<get-target>|<get-target>(){}[0]
+
+    final suspend fun run(): stapel.cdn.upload/UploadPhase // stapel.cdn.upload/UploadJob.run|run(){}[0]
+}
+
+final class stapel.cdn.upload/UploadQueue { // stapel.cdn.upload/UploadQueue|null[0]
+    constructor <init>(stapel.cdn.upload/CdnUploader, stapel.cdn.upload/UploadTarget, kotlinx.coroutines/CoroutineScope, kotlin/Int = ..., kotlin/Int = ...) // stapel.cdn.upload/UploadQueue.<init>|<init>(stapel.cdn.upload.CdnUploader;stapel.cdn.upload.UploadTarget;kotlinx.coroutines.CoroutineScope;kotlin.Int;kotlin.Int){}[0]
+
+    final val isSettled // stapel.cdn.upload/UploadQueue.isSettled|{}isSettled[0]
+        final fun <get-isSettled>(): kotlin/Boolean // stapel.cdn.upload/UploadQueue.isSettled.<get-isSettled>|<get-isSettled>(){}[0]
+    final val items // stapel.cdn.upload/UploadQueue.items|{}items[0]
+        final fun <get-items>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/List<stapel.cdn.upload/UploadItem>> // stapel.cdn.upload/UploadQueue.items.<get-items>|<get-items>(){}[0]
+    final val max // stapel.cdn.upload/UploadQueue.max|{}max[0]
+        final fun <get-max>(): kotlin/Int // stapel.cdn.upload/UploadQueue.max.<get-max>|<get-max>(){}[0]
+    final val refs // stapel.cdn.upload/UploadQueue.refs|{}refs[0]
+        final fun <get-refs>(): kotlin.collections/List<kotlin/String> // stapel.cdn.upload/UploadQueue.refs.<get-refs>|<get-refs>(){}[0]
+
+    final fun add(kotlin.collections/List<stapel.image/ImageSource>): kotlin.collections/List<stapel.cdn.upload/UploadId> // stapel.cdn.upload/UploadQueue.add|add(kotlin.collections.List<stapel.image.ImageSource>){}[0]
+    final fun cancel(stapel.cdn.upload/UploadId) // stapel.cdn.upload/UploadQueue.cancel|cancel(stapel.cdn.upload.UploadId){}[0]
+    final fun remove(stapel.cdn.upload/UploadId) // stapel.cdn.upload/UploadQueue.remove|remove(stapel.cdn.upload.UploadId){}[0]
+    final fun reorder(kotlin/Int, kotlin/Int) // stapel.cdn.upload/UploadQueue.reorder|reorder(kotlin.Int;kotlin.Int){}[0]
+    final fun retry(stapel.cdn.upload/UploadId): kotlin/Boolean // stapel.cdn.upload/UploadQueue.retry|retry(stapel.cdn.upload.UploadId){}[0]
+}
+
+final class stapel.cdn.upload/UploadedMedia { // stapel.cdn.upload/UploadedMedia|null[0]
+    constructor <init>(stapel.wire/StoredMedia, kotlin/Boolean, stapel.cdn.upload/DedupSkip?, stapel.cdn.upload/Ladder, stapel.image/PrepareOutcome, kotlin/String) // stapel.cdn.upload/UploadedMedia.<init>|<init>(stapel.wire.StoredMedia;kotlin.Boolean;stapel.cdn.upload.DedupSkip?;stapel.cdn.upload.Ladder;stapel.image.PrepareOutcome;kotlin.String){}[0]
+
+    final val dedupSkipped // stapel.cdn.upload/UploadedMedia.dedupSkipped|{}dedupSkipped[0]
+        final fun <get-dedupSkipped>(): stapel.cdn.upload/DedupSkip? // stapel.cdn.upload/UploadedMedia.dedupSkipped.<get-dedupSkipped>|<get-dedupSkipped>(){}[0]
+    final val deduped // stapel.cdn.upload/UploadedMedia.deduped|{}deduped[0]
+        final fun <get-deduped>(): kotlin/Boolean // stapel.cdn.upload/UploadedMedia.deduped.<get-deduped>|<get-deduped>(){}[0]
+    final val fileHash // stapel.cdn.upload/UploadedMedia.fileHash|{}fileHash[0]
+        final fun <get-fileHash>(): kotlin/String // stapel.cdn.upload/UploadedMedia.fileHash.<get-fileHash>|<get-fileHash>(){}[0]
+    final val ladder // stapel.cdn.upload/UploadedMedia.ladder|{}ladder[0]
+        final fun <get-ladder>(): stapel.cdn.upload/Ladder // stapel.cdn.upload/UploadedMedia.ladder.<get-ladder>|<get-ladder>(){}[0]
+    final val prepared // stapel.cdn.upload/UploadedMedia.prepared|{}prepared[0]
+        final fun <get-prepared>(): stapel.image/PrepareOutcome // stapel.cdn.upload/UploadedMedia.prepared.<get-prepared>|<get-prepared>(){}[0]
+    final val stored // stapel.cdn.upload/UploadedMedia.stored|{}stored[0]
+        final fun <get-stored>(): stapel.wire/StoredMedia // stapel.cdn.upload/UploadedMedia.stored.<get-stored>|<get-stored>(){}[0]
+
+    final fun component1(): stapel.wire/StoredMedia // stapel.cdn.upload/UploadedMedia.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // stapel.cdn.upload/UploadedMedia.component2|component2(){}[0]
+    final fun component3(): stapel.cdn.upload/DedupSkip? // stapel.cdn.upload/UploadedMedia.component3|component3(){}[0]
+    final fun component4(): stapel.cdn.upload/Ladder // stapel.cdn.upload/UploadedMedia.component4|component4(){}[0]
+    final fun component5(): stapel.image/PrepareOutcome // stapel.cdn.upload/UploadedMedia.component5|component5(){}[0]
+    final fun component6(): kotlin/String // stapel.cdn.upload/UploadedMedia.component6|component6(){}[0]
+    final fun copy(stapel.wire/StoredMedia = ..., kotlin/Boolean = ..., stapel.cdn.upload/DedupSkip? = ..., stapel.cdn.upload/Ladder = ..., stapel.image/PrepareOutcome = ..., kotlin/String = ...): stapel.cdn.upload/UploadedMedia // stapel.cdn.upload/UploadedMedia.copy|copy(stapel.wire.StoredMedia;kotlin.Boolean;stapel.cdn.upload.DedupSkip?;stapel.cdn.upload.Ladder;stapel.image.PrepareOutcome;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadedMedia.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadedMedia.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.cdn.upload/UploadedMedia.toString|toString(){}[0]
+}
+
+final value class stapel.cdn.upload/UploadId { // stapel.cdn.upload/UploadId|null[0]
+    constructor <init>(kotlin/Long) // stapel.cdn.upload/UploadId.<init>|<init>(kotlin.Long){}[0]
+
+    final val value // stapel.cdn.upload/UploadId.value|{}value[0]
+        final fun <get-value>(): kotlin/Long // stapel.cdn.upload/UploadId.value.<get-value>|<get-value>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cdn.upload/UploadId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.cdn.upload/UploadId.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.cdn.upload/UploadId.toString|toString(){}[0]
+}
+
 final object stapel.cdn.api.error/CdnErrorCatalog : stapel.result.text/ErrorCatalog { // stapel.cdn.api.error/CdnErrorCatalog|null[0]
     final val owner // stapel.cdn.api.error/CdnErrorCatalog.owner|{}owner[0]
         final fun <get-owner>(): kotlin/String // stapel.cdn.api.error/CdnErrorCatalog.owner.<get-owner>|<get-owner>(){}[0]
@@ -2765,5 +3174,8 @@ final object stapel.cdn.api/CdnKeys { // stapel.cdn.api/CdnKeys|null[0]
     final fun checkFileExistsGet(kotlin/String): stapel.wire/CacheKey // stapel.cdn.api/CdnKeys.checkFileExistsGet|checkFileExistsGet(kotlin.String){}[0]
     final fun randomImage(kotlin/String): stapel.wire/CacheKey // stapel.cdn.api/CdnKeys.randomImage|randomImage(kotlin.String){}[0]
 }
+
+final val stapel.cdn.upload/isTerminal // stapel.cdn.upload/isTerminal|@stapel.cdn.upload.UploadPhase{}isTerminal[0]
+    final fun (stapel.cdn.upload/UploadPhase).<get-isTerminal>(): kotlin/Boolean // stapel.cdn.upload/isTerminal.<get-isTerminal>|<get-isTerminal>@stapel.cdn.upload.UploadPhase(){}[0]
 
 final fun stapel.cdn.di/cdnModule(kotlin/String? = ...): org.koin.core.module/Module // stapel.cdn.di/cdnModule|cdnModule(kotlin.String?){}[0]

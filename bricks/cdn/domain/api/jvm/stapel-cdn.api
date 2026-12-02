@@ -2510,3 +2510,374 @@ public final class stapel/cdn/media/CdnMediaUploader : stapel/wire/MediaUploader
 public final class stapel/cdn/media/CdnMediaUploader$Companion {
 }
 
+public final class stapel/cdn/upload/CdnUploader : stapel/wire/MediaUploader {
+	public fun <init> (Lstapel/cdn/api/CdnApi;Lstapel/image/ImageTranscoder;Ljava/lang/String;Lstapel/cdn/upload/IntakeLimits;Lstapel/image/DownscalePolicy;Lstapel/cdn/upload/SettlePolicy;Z)V
+	public synthetic fun <init> (Lstapel/cdn/api/CdnApi;Lstapel/image/ImageTranscoder;Ljava/lang/String;Lstapel/cdn/upload/IntakeLimits;Lstapel/image/DownscalePolicy;Lstapel/cdn/upload/SettlePolicy;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun job (Lstapel/cdn/upload/UploadTarget;Lstapel/image/ImageSource;)Lstapel/cdn/upload/UploadJob;
+	public fun upload-Q_qTOqE (Ljava/lang/String;Lstapel/wire/FilePart;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/cdn/upload/DedupSkip : java/lang/Enum {
+	public static final field CheckFailed Lstapel/cdn/upload/DedupSkip;
+	public static final field Disabled Lstapel/cdn/upload/DedupSkip;
+	public static final field Unauthorized Lstapel/cdn/upload/DedupSkip;
+	public static final field UnknownAssetType Lstapel/cdn/upload/DedupSkip;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/cdn/upload/DedupSkip;
+	public static fun values ()[Lstapel/cdn/upload/DedupSkip;
+}
+
+public final class stapel/cdn/upload/IntakeLimits {
+	public static final field Companion Lstapel/cdn/upload/IntakeLimits$Companion;
+	public static final field MAX_IMAGE_BYTES J
+	public fun <init> (JLjava/util/Set;)V
+	public final fun check (Ljava/lang/String;Ljava/lang/Long;)Lstapel/cdn/upload/IntakeRefusal;
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/util/Set;
+	public final fun copy (JLjava/util/Set;)Lstapel/cdn/upload/IntakeLimits;
+	public static synthetic fun copy$default (Lstapel/cdn/upload/IntakeLimits;JLjava/util/Set;ILjava/lang/Object;)Lstapel/cdn/upload/IntakeLimits;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExtensions ()Ljava/util/Set;
+	public final fun getMaxBytes ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/IntakeLimits$Companion {
+	public final fun getIMAGE_EXTENSIONS ()Ljava/util/Set;
+	public final fun getImages ()Lstapel/cdn/upload/IntakeLimits;
+}
+
+public abstract interface class stapel/cdn/upload/IntakeRefusal : stapel/result/DomainError {
+	public fun getRemediation ()Lstapel/result/Remediation;
+}
+
+public final class stapel/cdn/upload/IntakeRefusal$DefaultImpls {
+	public static fun getCode-KSB7eyA (Lstapel/cdn/upload/IntakeRefusal;)Ljava/lang/String;
+	public static fun getParams (Lstapel/cdn/upload/IntakeRefusal;)Lstapel/result/ErrorParams;
+	public static fun getRemediation (Lstapel/cdn/upload/IntakeRefusal;)Lstapel/result/Remediation;
+	public static fun getStatus (Lstapel/cdn/upload/IntakeRefusal;)Ljava/lang/Integer;
+}
+
+public final class stapel/cdn/upload/IntakeRefusal$Empty : stapel/cdn/upload/IntakeRefusal {
+	public static final field INSTANCE Lstapel/cdn/upload/IntakeRefusal$Empty;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/IntakeRefusal$QueueFull : stapel/cdn/upload/IntakeRefusal {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstapel/cdn/upload/IntakeRefusal$QueueFull;
+	public static synthetic fun copy$default (Lstapel/cdn/upload/IntakeRefusal$QueueFull;IILjava/lang/Object;)Lstapel/cdn/upload/IntakeRefusal$QueueFull;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getMax ()I
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/IntakeRefusal$TooLarge : stapel/cdn/upload/IntakeRefusal {
+	public fun <init> (JJ)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun copy (JJ)Lstapel/cdn/upload/IntakeRefusal$TooLarge;
+	public static synthetic fun copy$default (Lstapel/cdn/upload/IntakeRefusal$TooLarge;JJILjava/lang/Object;)Lstapel/cdn/upload/IntakeRefusal$TooLarge;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getMaxBytes ()J
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public final fun getSize ()J
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/IntakeRefusal$UnsupportedFormat : stapel/cdn/upload/IntakeRefusal {
+	public fun <init> (Ljava/lang/String;Ljava/util/Set;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Set;
+	public final fun copy (Ljava/lang/String;Ljava/util/Set;)Lstapel/cdn/upload/IntakeRefusal$UnsupportedFormat;
+	public static synthetic fun copy$default (Lstapel/cdn/upload/IntakeRefusal$UnsupportedFormat;Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Lstapel/cdn/upload/IntakeRefusal$UnsupportedFormat;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowed ()Ljava/util/Set;
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getExtension ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/Ladder : java/lang/Enum {
+	public static final field Pending Lstapel/cdn/upload/Ladder;
+	public static final field Ready Lstapel/cdn/upload/Ladder;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/cdn/upload/Ladder;
+	public static fun values ()[Lstapel/cdn/upload/Ladder;
+}
+
+public final class stapel/cdn/upload/ModelKt {
+	public static final fun isTerminal (Lstapel/cdn/upload/UploadPhase;)Z
+}
+
+public final class stapel/cdn/upload/SettlePolicy {
+	public fun <init> ()V
+	public synthetic fun <init> (IJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (IJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2-UwyO8pc ()J
+	public final fun copy-HG0u8IE (IJ)Lstapel/cdn/upload/SettlePolicy;
+	public static synthetic fun copy-HG0u8IE$default (Lstapel/cdn/upload/SettlePolicy;IJILjava/lang/Object;)Lstapel/cdn/upload/SettlePolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempts ()I
+	public final fun getInterval-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/cdn/upload/UploadFailure {
+	public abstract fun getError ()Lstapel/result/StapelError;
+	public abstract fun getRetryable ()Z
+}
+
+public final class stapel/cdn/upload/UploadFailure$Refused : stapel/cdn/upload/UploadFailure {
+	public fun <init> (Lstapel/cdn/upload/IntakeRefusal;)V
+	public final fun component1 ()Lstapel/cdn/upload/IntakeRefusal;
+	public final fun copy (Lstapel/cdn/upload/IntakeRefusal;)Lstapel/cdn/upload/UploadFailure$Refused;
+	public static synthetic fun copy$default (Lstapel/cdn/upload/UploadFailure$Refused;Lstapel/cdn/upload/IntakeRefusal;ILjava/lang/Object;)Lstapel/cdn/upload/UploadFailure$Refused;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getError ()Lstapel/result/StapelError;
+	public final fun getRefusal ()Lstapel/cdn/upload/IntakeRefusal;
+	public fun getRetryable ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadFailure$Rejected : stapel/cdn/upload/UploadFailure {
+	public fun <init> (Lstapel/result/StapelError;)V
+	public final fun component1 ()Lstapel/result/StapelError;
+	public final fun copy (Lstapel/result/StapelError;)Lstapel/cdn/upload/UploadFailure$Rejected;
+	public static synthetic fun copy$default (Lstapel/cdn/upload/UploadFailure$Rejected;Lstapel/result/StapelError;ILjava/lang/Object;)Lstapel/cdn/upload/UploadFailure$Rejected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Lstapel/result/StapelError;
+	public fun getError ()Lstapel/result/StapelError;
+	public fun getRetryable ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadFailure$Unreadable : stapel/cdn/upload/UploadFailure {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/cdn/upload/UploadFailure$Unreadable;
+	public static synthetic fun copy$default (Lstapel/cdn/upload/UploadFailure$Unreadable;Ljava/lang/String;ILjava/lang/Object;)Lstapel/cdn/upload/UploadFailure$Unreadable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetail ()Ljava/lang/String;
+	public fun getError ()Lstapel/result/StapelError;
+	public fun getRetryable ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadId {
+	public static final synthetic fun box-impl (J)Lstapel/cdn/upload/UploadId;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getValue ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class stapel/cdn/upload/UploadItem {
+	public synthetic fun <init> (JLjava/lang/String;Lstapel/cdn/upload/UploadPhase;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-6iMswGA ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lstapel/cdn/upload/UploadPhase;
+	public final fun copy-a0NYn10 (JLjava/lang/String;Lstapel/cdn/upload/UploadPhase;)Lstapel/cdn/upload/UploadItem;
+	public static synthetic fun copy-a0NYn10$default (Lstapel/cdn/upload/UploadItem;JLjava/lang/String;Lstapel/cdn/upload/UploadPhase;ILjava/lang/Object;)Lstapel/cdn/upload/UploadItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFileName ()Ljava/lang/String;
+	public final fun getId-6iMswGA ()J
+	public final fun getPhase ()Lstapel/cdn/upload/UploadPhase;
+	public final fun getRef ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadJob {
+	public final fun getCanRetry ()Z
+	public final fun getPhase ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getSource ()Lstapel/image/ImageSource;
+	public final fun getTarget ()Lstapel/cdn/upload/UploadTarget;
+	public final fun run (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class stapel/cdn/upload/UploadPhase {
+}
+
+public final class stapel/cdn/upload/UploadPhase$Cancelled : stapel/cdn/upload/UploadPhase {
+	public static final field INSTANCE Lstapel/cdn/upload/UploadPhase$Cancelled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadPhase$Checking : stapel/cdn/upload/UploadPhase {
+	public static final field INSTANCE Lstapel/cdn/upload/UploadPhase$Checking;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadPhase$Done : stapel/cdn/upload/UploadPhase {
+	public fun <init> (Lstapel/cdn/upload/UploadedMedia;)V
+	public final fun component1 ()Lstapel/cdn/upload/UploadedMedia;
+	public final fun copy (Lstapel/cdn/upload/UploadedMedia;)Lstapel/cdn/upload/UploadPhase$Done;
+	public static synthetic fun copy$default (Lstapel/cdn/upload/UploadPhase$Done;Lstapel/cdn/upload/UploadedMedia;ILjava/lang/Object;)Lstapel/cdn/upload/UploadPhase$Done;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getResult ()Lstapel/cdn/upload/UploadedMedia;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadPhase$Failed : stapel/cdn/upload/UploadPhase {
+	public fun <init> (Lstapel/cdn/upload/UploadFailure;)V
+	public final fun component1 ()Lstapel/cdn/upload/UploadFailure;
+	public final fun copy (Lstapel/cdn/upload/UploadFailure;)Lstapel/cdn/upload/UploadPhase$Failed;
+	public static synthetic fun copy$default (Lstapel/cdn/upload/UploadPhase$Failed;Lstapel/cdn/upload/UploadFailure;ILjava/lang/Object;)Lstapel/cdn/upload/UploadPhase$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lstapel/cdn/upload/UploadFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadPhase$Hashing : stapel/cdn/upload/UploadPhase {
+	public static final field INSTANCE Lstapel/cdn/upload/UploadPhase$Hashing;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadPhase$Preparing : stapel/cdn/upload/UploadPhase {
+	public static final field INSTANCE Lstapel/cdn/upload/UploadPhase$Preparing;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadPhase$Queued : stapel/cdn/upload/UploadPhase {
+	public static final field INSTANCE Lstapel/cdn/upload/UploadPhase$Queued;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadPhase$Settling : stapel/cdn/upload/UploadPhase {
+	public static final field INSTANCE Lstapel/cdn/upload/UploadPhase$Settling;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadPhase$Uploading : stapel/cdn/upload/UploadPhase {
+	public fun <init> (JLjava/lang/Long;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/Long;
+	public final fun copy (JLjava/lang/Long;)Lstapel/cdn/upload/UploadPhase$Uploading;
+	public static synthetic fun copy$default (Lstapel/cdn/upload/UploadPhase$Uploading;JLjava/lang/Long;ILjava/lang/Object;)Lstapel/cdn/upload/UploadPhase$Uploading;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSent ()J
+	public final fun getTotal ()Ljava/lang/Long;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadQueue {
+	public fun <init> (Lstapel/cdn/upload/CdnUploader;Lstapel/cdn/upload/UploadTarget;Lkotlinx/coroutines/CoroutineScope;II)V
+	public synthetic fun <init> (Lstapel/cdn/upload/CdnUploader;Lstapel/cdn/upload/UploadTarget;Lkotlinx/coroutines/CoroutineScope;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun add (Ljava/util/List;)Ljava/util/List;
+	public final fun cancel-YwZf-Tc (J)V
+	public final fun getItems ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getMax ()I
+	public final fun getRefs ()Ljava/util/List;
+	public final fun isSettled ()Z
+	public final fun remove-YwZf-Tc (J)V
+	public final fun reorder (II)V
+	public final fun retry-YwZf-Tc (J)Z
+}
+
+public abstract interface class stapel/cdn/upload/UploadTarget {
+	public abstract fun getAssetType ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadTarget$Avatar : stapel/cdn/upload/UploadTarget {
+	public static final field INSTANCE Lstapel/cdn/upload/UploadTarget$Avatar;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAssetType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadTarget$Image : stapel/cdn/upload/UploadTarget {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/cdn/upload/UploadTarget$Image;
+	public static synthetic fun copy$default (Lstapel/cdn/upload/UploadTarget$Image;Ljava/lang/String;ILjava/lang/Object;)Lstapel/cdn/upload/UploadTarget$Image;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAssetType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadTarget$TypedImage : stapel/cdn/upload/UploadTarget {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/cdn/upload/UploadTarget$TypedImage;
+	public static synthetic fun copy$default (Lstapel/cdn/upload/UploadTarget$TypedImage;Ljava/lang/String;ILjava/lang/Object;)Lstapel/cdn/upload/UploadTarget$TypedImage;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAssetType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cdn/upload/UploadedMedia {
+	public fun <init> (Lstapel/wire/StoredMedia;ZLstapel/cdn/upload/DedupSkip;Lstapel/cdn/upload/Ladder;Lstapel/image/PrepareOutcome;Ljava/lang/String;)V
+	public final fun component1 ()Lstapel/wire/StoredMedia;
+	public final fun component2 ()Z
+	public final fun component3 ()Lstapel/cdn/upload/DedupSkip;
+	public final fun component4 ()Lstapel/cdn/upload/Ladder;
+	public final fun component5 ()Lstapel/image/PrepareOutcome;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Lstapel/wire/StoredMedia;ZLstapel/cdn/upload/DedupSkip;Lstapel/cdn/upload/Ladder;Lstapel/image/PrepareOutcome;Ljava/lang/String;)Lstapel/cdn/upload/UploadedMedia;
+	public static synthetic fun copy$default (Lstapel/cdn/upload/UploadedMedia;Lstapel/wire/StoredMedia;ZLstapel/cdn/upload/DedupSkip;Lstapel/cdn/upload/Ladder;Lstapel/image/PrepareOutcome;Ljava/lang/String;ILjava/lang/Object;)Lstapel/cdn/upload/UploadedMedia;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDedupSkipped ()Lstapel/cdn/upload/DedupSkip;
+	public final fun getDeduped ()Z
+	public final fun getFileHash ()Ljava/lang/String;
+	public final fun getLadder ()Lstapel/cdn/upload/Ladder;
+	public final fun getPrepared ()Lstapel/image/PrepareOutcome;
+	public final fun getStored ()Lstapel/wire/StoredMedia;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

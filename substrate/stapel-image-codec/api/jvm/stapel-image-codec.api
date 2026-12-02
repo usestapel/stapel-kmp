@@ -1,0 +1,9 @@
+public final class stapel/image/codec/PlatformImageTranscoder : stapel/image/ImageTranscoder {
+	public fun <init> (Lkotlin/coroutines/CoroutineContext;)V
+	public fun prepare (Lstapel/image/ImageSource;Lstapel/image/DownscalePolicy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/image/codec/di/ImageCodecModuleKt {
+	public static final fun imageCodecModule ()Lorg/koin/core/module/Module;
+}
+

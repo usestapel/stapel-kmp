@@ -11,6 +11,63 @@ public final class stapel/image/Branch$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class stapel/image/DownscaleKt {
+	public static final fun sampleSizeFor (Lstapel/image/PixelSize;Lstapel/image/PixelSize;)I
+}
+
+public final class stapel/image/DownscalePolicy {
+	public static final field Companion Lstapel/image/DownscalePolicy$Companion;
+	public static final field DEFAULT_JPEG_QUALITY F
+	public static final field DEFAULT_KEEP_UNDER_BYTES J
+	public static final field FULL_HD_LONG_EDGE I
+	public static final field FULL_HD_SHORT_EDGE I
+	public fun <init> ()V
+	public fun <init> (IIFJ)V
+	public synthetic fun <init> (IIFJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()F
+	public final fun component4 ()J
+	public final fun copy (IIFJ)Lstapel/image/DownscalePolicy;
+	public static synthetic fun copy$default (Lstapel/image/DownscalePolicy;IIFJILjava/lang/Object;)Lstapel/image/DownscalePolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun fit (Lstapel/image/PixelSize;)Lstapel/image/PixelSize;
+	public final fun getJpegQuality ()F
+	public final fun getKeepUnderBytes ()J
+	public final fun getMaxLongEdge ()I
+	public final fun getMaxShortEdge ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/DownscalePolicy$Companion {
+	public final fun getFullHd ()Lstapel/image/DownscalePolicy;
+}
+
+public final class stapel/image/ExifOrientation : java/lang/Enum {
+	public static final field Companion Lstapel/image/ExifOrientation$Companion;
+	public static final field FlipHorizontal Lstapel/image/ExifOrientation;
+	public static final field FlipVertical Lstapel/image/ExifOrientation;
+	public static final field Normal Lstapel/image/ExifOrientation;
+	public static final field Rotate180 Lstapel/image/ExifOrientation;
+	public static final field Rotate270 Lstapel/image/ExifOrientation;
+	public static final field Rotate90 Lstapel/image/ExifOrientation;
+	public static final field Transpose Lstapel/image/ExifOrientation;
+	public static final field Transverse Lstapel/image/ExifOrientation;
+	public final fun displaySize (Lstapel/image/PixelSize;)Lstapel/image/PixelSize;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getSwapsAxes ()Z
+	public final fun getTag ()I
+	public final fun matrix (II)Lstapel/image/OrientationMatrix;
+	public final fun storedSize (Lstapel/image/PixelSize;)Lstapel/image/PixelSize;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/image/ExifOrientation;
+	public static fun values ()[Lstapel/image/ExifOrientation;
+}
+
+public final class stapel/image/ExifOrientation$Companion {
+	public final fun fromTag (I)Lstapel/image/ExifOrientation;
+}
+
 public final class stapel/image/Fit : java/lang/Enum {
 	public static final field Contain Lstapel/image/Fit;
 	public static final field Cover Lstapel/image/Fit;
@@ -69,6 +126,49 @@ public final class stapel/image/ImageError$Refused : stapel/image/ImageError {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/image/ImageFormat : java/lang/Enum {
+	public static final field Avif Lstapel/image/ImageFormat;
+	public static final field Bmp Lstapel/image/ImageFormat;
+	public static final field Gif Lstapel/image/ImageFormat;
+	public static final field Heic Lstapel/image/ImageFormat;
+	public static final field Jpeg Lstapel/image/ImageFormat;
+	public static final field Png Lstapel/image/ImageFormat;
+	public static final field Unknown Lstapel/image/ImageFormat;
+	public static final field WebP Lstapel/image/ImageFormat;
+	public final fun getCanCarryAlpha ()Z
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getExtension ()Ljava/lang/String;
+	public final fun getMime ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/image/ImageFormat;
+	public static fun values ()[Lstapel/image/ImageFormat;
+}
+
+public final class stapel/image/ImageHeader {
+	public fun <init> (Lstapel/image/ImageFormat;Lstapel/image/PixelSize;Lstapel/image/ExifOrientation;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Lstapel/image/ImageFormat;Lstapel/image/PixelSize;Lstapel/image/ExifOrientation;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/image/ImageFormat;
+	public final fun component2 ()Lstapel/image/PixelSize;
+	public final fun component3 ()Lstapel/image/ExifOrientation;
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun component5 ()Ljava/lang/Boolean;
+	public final fun component6 ()Ljava/lang/Boolean;
+	public final fun copy (Lstapel/image/ImageFormat;Lstapel/image/PixelSize;Lstapel/image/ExifOrientation;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)Lstapel/image/ImageHeader;
+	public static synthetic fun copy$default (Lstapel/image/ImageHeader;Lstapel/image/ImageFormat;Lstapel/image/PixelSize;Lstapel/image/ExifOrientation;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/image/ImageHeader;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnimated ()Ljava/lang/Boolean;
+	public final fun getFormat ()Lstapel/image/ImageFormat;
+	public final fun getHasAlpha ()Ljava/lang/Boolean;
+	public final fun getHasLocation ()Ljava/lang/Boolean;
+	public final fun getOrientation ()Lstapel/image/ExifOrientation;
+	public final fun getSize ()Lstapel/image/PixelSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/ImageHeaderKt {
+	public static final fun readImageHeader ([B)Lstapel/image/ImageHeader;
+}
+
 public abstract interface class stapel/image/ImagePlaceholder {
 }
 
@@ -85,6 +185,28 @@ public final class stapel/image/ImagePlaceholder$Preview : stapel/image/ImagePla
 	public final fun getBytes ()[B
 	public final fun getKind ()Lstapel/image/PreviewKind;
 	public final fun getMime ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/ImageProbe {
+	public fun <init> (Lstapel/image/ImageFormat;Lstapel/image/PixelSize;Lstapel/image/ExifOrientation;Ljava/lang/Long;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
+	public final fun component1 ()Lstapel/image/ImageFormat;
+	public final fun component2 ()Lstapel/image/PixelSize;
+	public final fun component3 ()Lstapel/image/ExifOrientation;
+	public final fun component4 ()Ljava/lang/Long;
+	public final fun component5 ()Ljava/lang/Boolean;
+	public final fun component6 ()Ljava/lang/Boolean;
+	public final fun copy (Lstapel/image/ImageFormat;Lstapel/image/PixelSize;Lstapel/image/ExifOrientation;Ljava/lang/Long;Ljava/lang/Boolean;Ljava/lang/Boolean;)Lstapel/image/ImageProbe;
+	public static synthetic fun copy$default (Lstapel/image/ImageProbe;Lstapel/image/ImageFormat;Lstapel/image/PixelSize;Lstapel/image/ExifOrientation;Ljava/lang/Long;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/image/ImageProbe;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnimated ()Ljava/lang/Boolean;
+	public final fun getByteSize ()Ljava/lang/Long;
+	public final fun getDisplay ()Lstapel/image/PixelSize;
+	public final fun getFormat ()Lstapel/image/ImageFormat;
+	public final fun getHasLocation ()Ljava/lang/Boolean;
+	public final fun getOrientation ()Lstapel/image/ExifOrientation;
+	public final fun getStored ()Lstapel/image/PixelSize;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -115,6 +237,158 @@ public final class stapel/image/ImageRequestKt {
 	public static final fun placeholder (Lstapel/image/StapelImage;)Lstapel/image/ImagePlaceholder;
 	public static final fun requestFor (Lstapel/image/StapelImage;FFFLstapel/image/Fit;)Lstapel/image/ImageRequest;
 	public static final fun upgradeOnly (Lstapel/image/ImageRequest;Lstapel/image/ImageRequest;)Lstapel/image/ImageRequest;
+}
+
+public final class stapel/image/ImageSource {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lkotlin/jvm/functions/Function0;)V
+	public final fun getContentType ()Ljava/lang/String;
+	public final fun getFileName ()Ljava/lang/String;
+	public final fun getOpen ()Lkotlin/jvm/functions/Function0;
+	public final fun getSize ()Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/image/ImageTranscoder {
+	public static final field Companion Lstapel/image/ImageTranscoder$Companion;
+	public abstract fun prepare (Lstapel/image/ImageSource;Lstapel/image/DownscalePolicy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/image/ImageTranscoder$Companion {
+	public final fun getPassthrough ()Lstapel/image/ImageTranscoder;
+}
+
+public abstract interface class stapel/image/KeepReason {
+}
+
+public final class stapel/image/KeepReason$AlreadyCompliant : stapel/image/KeepReason {
+	public static final field INSTANCE Lstapel/image/KeepReason$AlreadyCompliant;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/KeepReason$Animated : stapel/image/KeepReason {
+	public static final field INSTANCE Lstapel/image/KeepReason$Animated;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/KeepReason$NoTranscoder : stapel/image/KeepReason {
+	public static final field INSTANCE Lstapel/image/KeepReason$NoTranscoder;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/KeepReason$SmallerAsIs : stapel/image/KeepReason {
+	public static final field INSTANCE Lstapel/image/KeepReason$SmallerAsIs;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/KeepReason$Undecodable : stapel/image/KeepReason {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/image/KeepReason$Undecodable;
+	public static synthetic fun copy$default (Lstapel/image/KeepReason$Undecodable;Ljava/lang/String;ILjava/lang/Object;)Lstapel/image/KeepReason$Undecodable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetail ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/OrientationMatrix {
+	public fun <init> (DDDDDD)V
+	public final fun apply (DD)Lkotlin/Pair;
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun component4 ()D
+	public final fun component5 ()D
+	public final fun component6 ()D
+	public final fun copy (DDDDDD)Lstapel/image/OrientationMatrix;
+	public static synthetic fun copy$default (Lstapel/image/OrientationMatrix;DDDDDDILjava/lang/Object;)Lstapel/image/OrientationMatrix;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getA ()D
+	public final fun getB ()D
+	public final fun getC ()D
+	public final fun getD ()D
+	public final fun getTx ()D
+	public final fun getTy ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/OutputFormat : java/lang/Enum {
+	public static final field Jpeg Lstapel/image/OutputFormat;
+	public static final field Png Lstapel/image/OutputFormat;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getFormat ()Lstapel/image/ImageFormat;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/image/OutputFormat;
+	public static fun values ()[Lstapel/image/OutputFormat;
+}
+
+public final class stapel/image/PixelSize {
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lstapel/image/PixelSize;
+	public static synthetic fun copy$default (Lstapel/image/PixelSize;IIILjava/lang/Object;)Lstapel/image/PixelSize;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()I
+	public final fun getLongEdge ()I
+	public final fun getShortEdge ()I
+	public final fun getWidth ()I
+	public fun hashCode ()I
+	public final fun swapped ()Lstapel/image/PixelSize;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/image/PrepareOutcome {
+}
+
+public final class stapel/image/PrepareOutcome$Kept : stapel/image/PrepareOutcome {
+	public fun <init> (Lstapel/image/KeepReason;)V
+	public final fun component1 ()Lstapel/image/KeepReason;
+	public final fun copy (Lstapel/image/KeepReason;)Lstapel/image/PrepareOutcome$Kept;
+	public static synthetic fun copy$default (Lstapel/image/PrepareOutcome$Kept;Lstapel/image/KeepReason;ILjava/lang/Object;)Lstapel/image/PrepareOutcome$Kept;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lstapel/image/KeepReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/PrepareOutcome$Reencoded : stapel/image/PrepareOutcome {
+	public fun <init> (Lstapel/image/PixelSize;Lstapel/image/PixelSize;Lstapel/image/OutputFormat;)V
+	public final fun component1 ()Lstapel/image/PixelSize;
+	public final fun component2 ()Lstapel/image/PixelSize;
+	public final fun component3 ()Lstapel/image/OutputFormat;
+	public final fun copy (Lstapel/image/PixelSize;Lstapel/image/PixelSize;Lstapel/image/OutputFormat;)Lstapel/image/PrepareOutcome$Reencoded;
+	public static synthetic fun copy$default (Lstapel/image/PrepareOutcome$Reencoded;Lstapel/image/PixelSize;Lstapel/image/PixelSize;Lstapel/image/OutputFormat;ILjava/lang/Object;)Lstapel/image/PrepareOutcome$Reencoded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFormat ()Lstapel/image/OutputFormat;
+	public final fun getFrom ()Lstapel/image/PixelSize;
+	public final fun getTo ()Lstapel/image/PixelSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/PreparedImage {
+	public static final field Companion Lstapel/image/PreparedImage$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lstapel/image/PrepareOutcome;Lkotlin/jvm/functions/Function0;)V
+	public final fun getContentType ()Ljava/lang/String;
+	public final fun getFileName ()Ljava/lang/String;
+	public final fun getOpen ()Lkotlin/jvm/functions/Function0;
+	public final fun getOutcome ()Lstapel/image/PrepareOutcome;
+	public final fun getSize ()Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/PreparedImage$Companion {
+	public final fun kept (Lstapel/image/ImageSource;Lstapel/image/KeepReason;Lstapel/image/ImageFormat;)Lstapel/image/PreparedImage;
+	public static synthetic fun kept$default (Lstapel/image/PreparedImage$Companion;Lstapel/image/ImageSource;Lstapel/image/KeepReason;Lstapel/image/ImageFormat;ILjava/lang/Object;)Lstapel/image/PreparedImage;
 }
 
 public final class stapel/image/PreviewKind : java/lang/Enum {
@@ -201,6 +475,40 @@ public final class stapel/image/TiersKt {
 	public static final fun getRank (Lstapel/image/VariantMeta;)I
 	public static final fun limitingAxis (DDLstapel/image/Fit;)Lstapel/image/Branch;
 	public static final fun pickTier (DLjava/util/Collection;)I
+}
+
+public final class stapel/image/TranscodeKt {
+	public static final fun extensionOf (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun getKEEPABLE_FORMATS ()Ljava/util/Set;
+	public static final fun keepSourceInstead (Lstapel/image/ImageProbe;Lstapel/image/TranscodePlan$Reencode;J)Z
+	public static final fun normalizedFileName (Ljava/lang/String;Lstapel/image/ImageFormat;)Ljava/lang/String;
+	public static final fun outputFormatFor (Lstapel/image/ImageFormat;Ljava/lang/Boolean;)Lstapel/image/OutputFormat;
+	public static final fun planTranscode (Lstapel/image/ImageProbe;Lstapel/image/DownscalePolicy;)Lstapel/image/TranscodePlan;
+}
+
+public abstract interface class stapel/image/TranscodePlan {
+}
+
+public final class stapel/image/TranscodePlan$Keep : stapel/image/TranscodePlan {
+	public fun <init> (Lstapel/image/KeepReason;)V
+	public final fun component1 ()Lstapel/image/KeepReason;
+	public final fun copy (Lstapel/image/KeepReason;)Lstapel/image/TranscodePlan$Keep;
+	public static synthetic fun copy$default (Lstapel/image/TranscodePlan$Keep;Lstapel/image/KeepReason;ILjava/lang/Object;)Lstapel/image/TranscodePlan$Keep;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lstapel/image/KeepReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/TranscodePlan$Reencode : stapel/image/TranscodePlan {
+	public fun <init> (Lstapel/image/PixelSize;)V
+	public final fun component1 ()Lstapel/image/PixelSize;
+	public final fun copy (Lstapel/image/PixelSize;)Lstapel/image/TranscodePlan$Reencode;
+	public static synthetic fun copy$default (Lstapel/image/TranscodePlan$Reencode;Lstapel/image/PixelSize;ILjava/lang/Object;)Lstapel/image/TranscodePlan$Reencode;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTarget ()Lstapel/image/PixelSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class stapel/image/VariantMeta {

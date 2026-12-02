@@ -22,6 +22,34 @@ final enum class stapel.image/Branch : kotlin/Enum<stapel.image/Branch> { // sta
     }
 }
 
+final enum class stapel.image/ExifOrientation : kotlin/Enum<stapel.image/ExifOrientation> { // stapel.image/ExifOrientation|null[0]
+    enum entry FlipHorizontal // stapel.image/ExifOrientation.FlipHorizontal|null[0]
+    enum entry FlipVertical // stapel.image/ExifOrientation.FlipVertical|null[0]
+    enum entry Normal // stapel.image/ExifOrientation.Normal|null[0]
+    enum entry Rotate180 // stapel.image/ExifOrientation.Rotate180|null[0]
+    enum entry Rotate270 // stapel.image/ExifOrientation.Rotate270|null[0]
+    enum entry Rotate90 // stapel.image/ExifOrientation.Rotate90|null[0]
+    enum entry Transpose // stapel.image/ExifOrientation.Transpose|null[0]
+    enum entry Transverse // stapel.image/ExifOrientation.Transverse|null[0]
+
+    final val entries // stapel.image/ExifOrientation.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.image/ExifOrientation> // stapel.image/ExifOrientation.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val swapsAxes // stapel.image/ExifOrientation.swapsAxes|{}swapsAxes[0]
+        final fun <get-swapsAxes>(): kotlin/Boolean // stapel.image/ExifOrientation.swapsAxes.<get-swapsAxes>|<get-swapsAxes>(){}[0]
+    final val tag // stapel.image/ExifOrientation.tag|{}tag[0]
+        final fun <get-tag>(): kotlin/Int // stapel.image/ExifOrientation.tag.<get-tag>|<get-tag>(){}[0]
+
+    final fun displaySize(stapel.image/PixelSize): stapel.image/PixelSize // stapel.image/ExifOrientation.displaySize|displaySize(stapel.image.PixelSize){}[0]
+    final fun matrix(kotlin/Int, kotlin/Int): stapel.image/OrientationMatrix // stapel.image/ExifOrientation.matrix|matrix(kotlin.Int;kotlin.Int){}[0]
+    final fun storedSize(stapel.image/PixelSize): stapel.image/PixelSize // stapel.image/ExifOrientation.storedSize|storedSize(stapel.image.PixelSize){}[0]
+    final fun valueOf(kotlin/String): stapel.image/ExifOrientation // stapel.image/ExifOrientation.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.image/ExifOrientation> // stapel.image/ExifOrientation.values|values#static(){}[0]
+
+    final object Companion { // stapel.image/ExifOrientation.Companion|null[0]
+        final fun fromTag(kotlin/Int): stapel.image/ExifOrientation // stapel.image/ExifOrientation.Companion.fromTag|fromTag(kotlin.Int){}[0]
+    }
+}
+
 final enum class stapel.image/Fit : kotlin/Enum<stapel.image/Fit> { // stapel.image/Fit|null[0]
     enum entry Contain // stapel.image/Fit.Contain|null[0]
     enum entry Cover // stapel.image/Fit.Cover|null[0]
@@ -31,6 +59,42 @@ final enum class stapel.image/Fit : kotlin/Enum<stapel.image/Fit> { // stapel.im
 
     final fun valueOf(kotlin/String): stapel.image/Fit // stapel.image/Fit.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<stapel.image/Fit> // stapel.image/Fit.values|values#static(){}[0]
+}
+
+final enum class stapel.image/ImageFormat : kotlin/Enum<stapel.image/ImageFormat> { // stapel.image/ImageFormat|null[0]
+    enum entry Avif // stapel.image/ImageFormat.Avif|null[0]
+    enum entry Bmp // stapel.image/ImageFormat.Bmp|null[0]
+    enum entry Gif // stapel.image/ImageFormat.Gif|null[0]
+    enum entry Heic // stapel.image/ImageFormat.Heic|null[0]
+    enum entry Jpeg // stapel.image/ImageFormat.Jpeg|null[0]
+    enum entry Png // stapel.image/ImageFormat.Png|null[0]
+    enum entry Unknown // stapel.image/ImageFormat.Unknown|null[0]
+    enum entry WebP // stapel.image/ImageFormat.WebP|null[0]
+
+    final val canCarryAlpha // stapel.image/ImageFormat.canCarryAlpha|{}canCarryAlpha[0]
+        final fun <get-canCarryAlpha>(): kotlin/Boolean // stapel.image/ImageFormat.canCarryAlpha.<get-canCarryAlpha>|<get-canCarryAlpha>(){}[0]
+    final val entries // stapel.image/ImageFormat.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.image/ImageFormat> // stapel.image/ImageFormat.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val extension // stapel.image/ImageFormat.extension|{}extension[0]
+        final fun <get-extension>(): kotlin/String // stapel.image/ImageFormat.extension.<get-extension>|<get-extension>(){}[0]
+    final val mime // stapel.image/ImageFormat.mime|{}mime[0]
+        final fun <get-mime>(): kotlin/String // stapel.image/ImageFormat.mime.<get-mime>|<get-mime>(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.image/ImageFormat // stapel.image/ImageFormat.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.image/ImageFormat> // stapel.image/ImageFormat.values|values#static(){}[0]
+}
+
+final enum class stapel.image/OutputFormat : kotlin/Enum<stapel.image/OutputFormat> { // stapel.image/OutputFormat|null[0]
+    enum entry Jpeg // stapel.image/OutputFormat.Jpeg|null[0]
+    enum entry Png // stapel.image/OutputFormat.Png|null[0]
+
+    final val entries // stapel.image/OutputFormat.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.image/OutputFormat> // stapel.image/OutputFormat.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val format // stapel.image/OutputFormat.format|{}format[0]
+        final fun <get-format>(): stapel.image/ImageFormat // stapel.image/OutputFormat.format.<get-format>|<get-format>(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.image/OutputFormat // stapel.image/OutputFormat.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.image/OutputFormat> // stapel.image/OutputFormat.values|values#static(){}[0]
 }
 
 final enum class stapel.image/PreviewKind : kotlin/Enum<stapel.image/PreviewKind> { // stapel.image/PreviewKind|null[0]
@@ -47,6 +111,15 @@ final enum class stapel.image/PreviewKind : kotlin/Enum<stapel.image/PreviewKind
     final object Companion : kotlinx.serialization.internal/SerializerFactory { // stapel.image/PreviewKind.Companion|null[0]
         final fun serializer(): kotlinx.serialization/KSerializer<stapel.image/PreviewKind> // stapel.image/PreviewKind.Companion.serializer|serializer(){}[0]
         final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // stapel.image/PreviewKind.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+abstract fun interface stapel.image/ImageTranscoder { // stapel.image/ImageTranscoder|null[0]
+    abstract suspend fun prepare(stapel.image/ImageSource, stapel.image/DownscalePolicy): stapel.image/PreparedImage // stapel.image/ImageTranscoder.prepare|prepare(stapel.image.ImageSource;stapel.image.DownscalePolicy){}[0]
+
+    final object Companion { // stapel.image/ImageTranscoder.Companion|null[0]
+        final val Passthrough // stapel.image/ImageTranscoder.Companion.Passthrough|{}Passthrough[0]
+            final fun <get-Passthrough>(): stapel.image/ImageTranscoder // stapel.image/ImageTranscoder.Companion.Passthrough.<get-Passthrough>|<get-Passthrough>(){}[0]
     }
 }
 
@@ -126,6 +199,202 @@ sealed interface stapel.image/ImagePlaceholder { // stapel.image/ImagePlaceholde
     }
 }
 
+sealed interface stapel.image/KeepReason { // stapel.image/KeepReason|null[0]
+    final class Undecodable : stapel.image/KeepReason { // stapel.image/KeepReason.Undecodable|null[0]
+        constructor <init>(kotlin/String) // stapel.image/KeepReason.Undecodable.<init>|<init>(kotlin.String){}[0]
+
+        final val detail // stapel.image/KeepReason.Undecodable.detail|{}detail[0]
+            final fun <get-detail>(): kotlin/String // stapel.image/KeepReason.Undecodable.detail.<get-detail>|<get-detail>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.image/KeepReason.Undecodable.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): stapel.image/KeepReason.Undecodable // stapel.image/KeepReason.Undecodable.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/KeepReason.Undecodable.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image/KeepReason.Undecodable.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image/KeepReason.Undecodable.toString|toString(){}[0]
+    }
+
+    final object AlreadyCompliant : stapel.image/KeepReason { // stapel.image/KeepReason.AlreadyCompliant|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/KeepReason.AlreadyCompliant.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image/KeepReason.AlreadyCompliant.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image/KeepReason.AlreadyCompliant.toString|toString(){}[0]
+    }
+
+    final object Animated : stapel.image/KeepReason { // stapel.image/KeepReason.Animated|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/KeepReason.Animated.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image/KeepReason.Animated.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image/KeepReason.Animated.toString|toString(){}[0]
+    }
+
+    final object NoTranscoder : stapel.image/KeepReason { // stapel.image/KeepReason.NoTranscoder|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/KeepReason.NoTranscoder.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image/KeepReason.NoTranscoder.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image/KeepReason.NoTranscoder.toString|toString(){}[0]
+    }
+
+    final object SmallerAsIs : stapel.image/KeepReason { // stapel.image/KeepReason.SmallerAsIs|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/KeepReason.SmallerAsIs.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image/KeepReason.SmallerAsIs.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image/KeepReason.SmallerAsIs.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.image/PrepareOutcome { // stapel.image/PrepareOutcome|null[0]
+    final class Kept : stapel.image/PrepareOutcome { // stapel.image/PrepareOutcome.Kept|null[0]
+        constructor <init>(stapel.image/KeepReason) // stapel.image/PrepareOutcome.Kept.<init>|<init>(stapel.image.KeepReason){}[0]
+
+        final val reason // stapel.image/PrepareOutcome.Kept.reason|{}reason[0]
+            final fun <get-reason>(): stapel.image/KeepReason // stapel.image/PrepareOutcome.Kept.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): stapel.image/KeepReason // stapel.image/PrepareOutcome.Kept.component1|component1(){}[0]
+        final fun copy(stapel.image/KeepReason = ...): stapel.image/PrepareOutcome.Kept // stapel.image/PrepareOutcome.Kept.copy|copy(stapel.image.KeepReason){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/PrepareOutcome.Kept.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image/PrepareOutcome.Kept.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image/PrepareOutcome.Kept.toString|toString(){}[0]
+    }
+
+    final class Reencoded : stapel.image/PrepareOutcome { // stapel.image/PrepareOutcome.Reencoded|null[0]
+        constructor <init>(stapel.image/PixelSize, stapel.image/PixelSize, stapel.image/OutputFormat) // stapel.image/PrepareOutcome.Reencoded.<init>|<init>(stapel.image.PixelSize;stapel.image.PixelSize;stapel.image.OutputFormat){}[0]
+
+        final val format // stapel.image/PrepareOutcome.Reencoded.format|{}format[0]
+            final fun <get-format>(): stapel.image/OutputFormat // stapel.image/PrepareOutcome.Reencoded.format.<get-format>|<get-format>(){}[0]
+        final val from // stapel.image/PrepareOutcome.Reencoded.from|{}from[0]
+            final fun <get-from>(): stapel.image/PixelSize // stapel.image/PrepareOutcome.Reencoded.from.<get-from>|<get-from>(){}[0]
+        final val to // stapel.image/PrepareOutcome.Reencoded.to|{}to[0]
+            final fun <get-to>(): stapel.image/PixelSize // stapel.image/PrepareOutcome.Reencoded.to.<get-to>|<get-to>(){}[0]
+
+        final fun component1(): stapel.image/PixelSize // stapel.image/PrepareOutcome.Reencoded.component1|component1(){}[0]
+        final fun component2(): stapel.image/PixelSize // stapel.image/PrepareOutcome.Reencoded.component2|component2(){}[0]
+        final fun component3(): stapel.image/OutputFormat // stapel.image/PrepareOutcome.Reencoded.component3|component3(){}[0]
+        final fun copy(stapel.image/PixelSize = ..., stapel.image/PixelSize = ..., stapel.image/OutputFormat = ...): stapel.image/PrepareOutcome.Reencoded // stapel.image/PrepareOutcome.Reencoded.copy|copy(stapel.image.PixelSize;stapel.image.PixelSize;stapel.image.OutputFormat){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/PrepareOutcome.Reencoded.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image/PrepareOutcome.Reencoded.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image/PrepareOutcome.Reencoded.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.image/TranscodePlan { // stapel.image/TranscodePlan|null[0]
+    final class Keep : stapel.image/TranscodePlan { // stapel.image/TranscodePlan.Keep|null[0]
+        constructor <init>(stapel.image/KeepReason) // stapel.image/TranscodePlan.Keep.<init>|<init>(stapel.image.KeepReason){}[0]
+
+        final val reason // stapel.image/TranscodePlan.Keep.reason|{}reason[0]
+            final fun <get-reason>(): stapel.image/KeepReason // stapel.image/TranscodePlan.Keep.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): stapel.image/KeepReason // stapel.image/TranscodePlan.Keep.component1|component1(){}[0]
+        final fun copy(stapel.image/KeepReason = ...): stapel.image/TranscodePlan.Keep // stapel.image/TranscodePlan.Keep.copy|copy(stapel.image.KeepReason){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/TranscodePlan.Keep.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image/TranscodePlan.Keep.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image/TranscodePlan.Keep.toString|toString(){}[0]
+    }
+
+    final class Reencode : stapel.image/TranscodePlan { // stapel.image/TranscodePlan.Reencode|null[0]
+        constructor <init>(stapel.image/PixelSize) // stapel.image/TranscodePlan.Reencode.<init>|<init>(stapel.image.PixelSize){}[0]
+
+        final val target // stapel.image/TranscodePlan.Reencode.target|{}target[0]
+            final fun <get-target>(): stapel.image/PixelSize // stapel.image/TranscodePlan.Reencode.target.<get-target>|<get-target>(){}[0]
+
+        final fun component1(): stapel.image/PixelSize // stapel.image/TranscodePlan.Reencode.component1|component1(){}[0]
+        final fun copy(stapel.image/PixelSize = ...): stapel.image/TranscodePlan.Reencode // stapel.image/TranscodePlan.Reencode.copy|copy(stapel.image.PixelSize){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/TranscodePlan.Reencode.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image/TranscodePlan.Reencode.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image/TranscodePlan.Reencode.toString|toString(){}[0]
+    }
+}
+
+final class stapel.image/DownscalePolicy { // stapel.image/DownscalePolicy|null[0]
+    constructor <init>(kotlin/Int = ..., kotlin/Int = ..., kotlin/Float = ..., kotlin/Long = ...) // stapel.image/DownscalePolicy.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Float;kotlin.Long){}[0]
+
+    final val jpegQuality // stapel.image/DownscalePolicy.jpegQuality|{}jpegQuality[0]
+        final fun <get-jpegQuality>(): kotlin/Float // stapel.image/DownscalePolicy.jpegQuality.<get-jpegQuality>|<get-jpegQuality>(){}[0]
+    final val keepUnderBytes // stapel.image/DownscalePolicy.keepUnderBytes|{}keepUnderBytes[0]
+        final fun <get-keepUnderBytes>(): kotlin/Long // stapel.image/DownscalePolicy.keepUnderBytes.<get-keepUnderBytes>|<get-keepUnderBytes>(){}[0]
+    final val maxLongEdge // stapel.image/DownscalePolicy.maxLongEdge|{}maxLongEdge[0]
+        final fun <get-maxLongEdge>(): kotlin/Int // stapel.image/DownscalePolicy.maxLongEdge.<get-maxLongEdge>|<get-maxLongEdge>(){}[0]
+    final val maxShortEdge // stapel.image/DownscalePolicy.maxShortEdge|{}maxShortEdge[0]
+        final fun <get-maxShortEdge>(): kotlin/Int // stapel.image/DownscalePolicy.maxShortEdge.<get-maxShortEdge>|<get-maxShortEdge>(){}[0]
+
+    final fun component1(): kotlin/Int // stapel.image/DownscalePolicy.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // stapel.image/DownscalePolicy.component2|component2(){}[0]
+    final fun component3(): kotlin/Float // stapel.image/DownscalePolicy.component3|component3(){}[0]
+    final fun component4(): kotlin/Long // stapel.image/DownscalePolicy.component4|component4(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/Float = ..., kotlin/Long = ...): stapel.image/DownscalePolicy // stapel.image/DownscalePolicy.copy|copy(kotlin.Int;kotlin.Int;kotlin.Float;kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/DownscalePolicy.equals|equals(kotlin.Any?){}[0]
+    final fun fit(stapel.image/PixelSize): stapel.image/PixelSize // stapel.image/DownscalePolicy.fit|fit(stapel.image.PixelSize){}[0]
+    final fun hashCode(): kotlin/Int // stapel.image/DownscalePolicy.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.image/DownscalePolicy.toString|toString(){}[0]
+
+    final object Companion { // stapel.image/DownscalePolicy.Companion|null[0]
+        final const val DEFAULT_JPEG_QUALITY // stapel.image/DownscalePolicy.Companion.DEFAULT_JPEG_QUALITY|{}DEFAULT_JPEG_QUALITY[0]
+            final fun <get-DEFAULT_JPEG_QUALITY>(): kotlin/Float // stapel.image/DownscalePolicy.Companion.DEFAULT_JPEG_QUALITY.<get-DEFAULT_JPEG_QUALITY>|<get-DEFAULT_JPEG_QUALITY>(){}[0]
+        final const val DEFAULT_KEEP_UNDER_BYTES // stapel.image/DownscalePolicy.Companion.DEFAULT_KEEP_UNDER_BYTES|{}DEFAULT_KEEP_UNDER_BYTES[0]
+            final fun <get-DEFAULT_KEEP_UNDER_BYTES>(): kotlin/Long // stapel.image/DownscalePolicy.Companion.DEFAULT_KEEP_UNDER_BYTES.<get-DEFAULT_KEEP_UNDER_BYTES>|<get-DEFAULT_KEEP_UNDER_BYTES>(){}[0]
+        final const val FULL_HD_LONG_EDGE // stapel.image/DownscalePolicy.Companion.FULL_HD_LONG_EDGE|{}FULL_HD_LONG_EDGE[0]
+            final fun <get-FULL_HD_LONG_EDGE>(): kotlin/Int // stapel.image/DownscalePolicy.Companion.FULL_HD_LONG_EDGE.<get-FULL_HD_LONG_EDGE>|<get-FULL_HD_LONG_EDGE>(){}[0]
+        final const val FULL_HD_SHORT_EDGE // stapel.image/DownscalePolicy.Companion.FULL_HD_SHORT_EDGE|{}FULL_HD_SHORT_EDGE[0]
+            final fun <get-FULL_HD_SHORT_EDGE>(): kotlin/Int // stapel.image/DownscalePolicy.Companion.FULL_HD_SHORT_EDGE.<get-FULL_HD_SHORT_EDGE>|<get-FULL_HD_SHORT_EDGE>(){}[0]
+
+        final val FullHd // stapel.image/DownscalePolicy.Companion.FullHd|{}FullHd[0]
+            final fun <get-FullHd>(): stapel.image/DownscalePolicy // stapel.image/DownscalePolicy.Companion.FullHd.<get-FullHd>|<get-FullHd>(){}[0]
+    }
+}
+
+final class stapel.image/ImageHeader { // stapel.image/ImageHeader|null[0]
+    constructor <init>(stapel.image/ImageFormat, stapel.image/PixelSize? = ..., stapel.image/ExifOrientation? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ...) // stapel.image/ImageHeader.<init>|<init>(stapel.image.ImageFormat;stapel.image.PixelSize?;stapel.image.ExifOrientation?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?){}[0]
+
+    final val animated // stapel.image/ImageHeader.animated|{}animated[0]
+        final fun <get-animated>(): kotlin/Boolean? // stapel.image/ImageHeader.animated.<get-animated>|<get-animated>(){}[0]
+    final val format // stapel.image/ImageHeader.format|{}format[0]
+        final fun <get-format>(): stapel.image/ImageFormat // stapel.image/ImageHeader.format.<get-format>|<get-format>(){}[0]
+    final val hasAlpha // stapel.image/ImageHeader.hasAlpha|{}hasAlpha[0]
+        final fun <get-hasAlpha>(): kotlin/Boolean? // stapel.image/ImageHeader.hasAlpha.<get-hasAlpha>|<get-hasAlpha>(){}[0]
+    final val hasLocation // stapel.image/ImageHeader.hasLocation|{}hasLocation[0]
+        final fun <get-hasLocation>(): kotlin/Boolean? // stapel.image/ImageHeader.hasLocation.<get-hasLocation>|<get-hasLocation>(){}[0]
+    final val orientation // stapel.image/ImageHeader.orientation|{}orientation[0]
+        final fun <get-orientation>(): stapel.image/ExifOrientation? // stapel.image/ImageHeader.orientation.<get-orientation>|<get-orientation>(){}[0]
+    final val size // stapel.image/ImageHeader.size|{}size[0]
+        final fun <get-size>(): stapel.image/PixelSize? // stapel.image/ImageHeader.size.<get-size>|<get-size>(){}[0]
+
+    final fun component1(): stapel.image/ImageFormat // stapel.image/ImageHeader.component1|component1(){}[0]
+    final fun component2(): stapel.image/PixelSize? // stapel.image/ImageHeader.component2|component2(){}[0]
+    final fun component3(): stapel.image/ExifOrientation? // stapel.image/ImageHeader.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean? // stapel.image/ImageHeader.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean? // stapel.image/ImageHeader.component5|component5(){}[0]
+    final fun component6(): kotlin/Boolean? // stapel.image/ImageHeader.component6|component6(){}[0]
+    final fun copy(stapel.image/ImageFormat = ..., stapel.image/PixelSize? = ..., stapel.image/ExifOrientation? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ...): stapel.image/ImageHeader // stapel.image/ImageHeader.copy|copy(stapel.image.ImageFormat;stapel.image.PixelSize?;stapel.image.ExifOrientation?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/ImageHeader.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.image/ImageHeader.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.image/ImageHeader.toString|toString(){}[0]
+}
+
+final class stapel.image/ImageProbe { // stapel.image/ImageProbe|null[0]
+    constructor <init>(stapel.image/ImageFormat, stapel.image/PixelSize, stapel.image/ExifOrientation, kotlin/Long?, kotlin/Boolean?, kotlin/Boolean?) // stapel.image/ImageProbe.<init>|<init>(stapel.image.ImageFormat;stapel.image.PixelSize;stapel.image.ExifOrientation;kotlin.Long?;kotlin.Boolean?;kotlin.Boolean?){}[0]
+
+    final val animated // stapel.image/ImageProbe.animated|{}animated[0]
+        final fun <get-animated>(): kotlin/Boolean? // stapel.image/ImageProbe.animated.<get-animated>|<get-animated>(){}[0]
+    final val byteSize // stapel.image/ImageProbe.byteSize|{}byteSize[0]
+        final fun <get-byteSize>(): kotlin/Long? // stapel.image/ImageProbe.byteSize.<get-byteSize>|<get-byteSize>(){}[0]
+    final val display // stapel.image/ImageProbe.display|{}display[0]
+        final fun <get-display>(): stapel.image/PixelSize // stapel.image/ImageProbe.display.<get-display>|<get-display>(){}[0]
+    final val format // stapel.image/ImageProbe.format|{}format[0]
+        final fun <get-format>(): stapel.image/ImageFormat // stapel.image/ImageProbe.format.<get-format>|<get-format>(){}[0]
+    final val hasLocation // stapel.image/ImageProbe.hasLocation|{}hasLocation[0]
+        final fun <get-hasLocation>(): kotlin/Boolean? // stapel.image/ImageProbe.hasLocation.<get-hasLocation>|<get-hasLocation>(){}[0]
+    final val orientation // stapel.image/ImageProbe.orientation|{}orientation[0]
+        final fun <get-orientation>(): stapel.image/ExifOrientation // stapel.image/ImageProbe.orientation.<get-orientation>|<get-orientation>(){}[0]
+    final val stored // stapel.image/ImageProbe.stored|{}stored[0]
+        final fun <get-stored>(): stapel.image/PixelSize // stapel.image/ImageProbe.stored.<get-stored>|<get-stored>(){}[0]
+
+    final fun component1(): stapel.image/ImageFormat // stapel.image/ImageProbe.component1|component1(){}[0]
+    final fun component2(): stapel.image/PixelSize // stapel.image/ImageProbe.component2|component2(){}[0]
+    final fun component3(): stapel.image/ExifOrientation // stapel.image/ImageProbe.component3|component3(){}[0]
+    final fun component4(): kotlin/Long? // stapel.image/ImageProbe.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean? // stapel.image/ImageProbe.component5|component5(){}[0]
+    final fun component6(): kotlin/Boolean? // stapel.image/ImageProbe.component6|component6(){}[0]
+    final fun copy(stapel.image/ImageFormat = ..., stapel.image/PixelSize = ..., stapel.image/ExifOrientation = ..., kotlin/Long? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ...): stapel.image/ImageProbe // stapel.image/ImageProbe.copy|copy(stapel.image.ImageFormat;stapel.image.PixelSize;stapel.image.ExifOrientation;kotlin.Long?;kotlin.Boolean?;kotlin.Boolean?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/ImageProbe.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.image/ImageProbe.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.image/ImageProbe.toString|toString(){}[0]
+}
+
 final class stapel.image/ImageRequest { // stapel.image/ImageRequest|null[0]
     constructor <init>(kotlin/String, kotlin/Int? = ..., kotlin/Int? = ..., stapel.image/ImagePlaceholder = ..., stapel.image/VariantMeta? = ...) // stapel.image/ImageRequest.<init>|<init>(kotlin.String;kotlin.Int?;kotlin.Int?;stapel.image.ImagePlaceholder;stapel.image.VariantMeta?){}[0]
 
@@ -149,6 +418,92 @@ final class stapel.image/ImageRequest { // stapel.image/ImageRequest|null[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/ImageRequest.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.image/ImageRequest.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.image/ImageRequest.toString|toString(){}[0]
+}
+
+final class stapel.image/ImageSource { // stapel.image/ImageSource|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/Long?, kotlin/Function0<kotlinx.io/RawSource>) // stapel.image/ImageSource.<init>|<init>(kotlin.String;kotlin.String?;kotlin.Long?;kotlin.Function0<kotlinx.io.RawSource>){}[0]
+
+    final val contentType // stapel.image/ImageSource.contentType|{}contentType[0]
+        final fun <get-contentType>(): kotlin/String? // stapel.image/ImageSource.contentType.<get-contentType>|<get-contentType>(){}[0]
+    final val fileName // stapel.image/ImageSource.fileName|{}fileName[0]
+        final fun <get-fileName>(): kotlin/String // stapel.image/ImageSource.fileName.<get-fileName>|<get-fileName>(){}[0]
+    final val open // stapel.image/ImageSource.open|{}open[0]
+        final fun <get-open>(): kotlin/Function0<kotlinx.io/RawSource> // stapel.image/ImageSource.open.<get-open>|<get-open>(){}[0]
+    final val size // stapel.image/ImageSource.size|{}size[0]
+        final fun <get-size>(): kotlin/Long? // stapel.image/ImageSource.size.<get-size>|<get-size>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.image/ImageSource.toString|toString(){}[0]
+}
+
+final class stapel.image/OrientationMatrix { // stapel.image/OrientationMatrix|null[0]
+    constructor <init>(kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Double) // stapel.image/OrientationMatrix.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+
+    final val a // stapel.image/OrientationMatrix.a|{}a[0]
+        final fun <get-a>(): kotlin/Double // stapel.image/OrientationMatrix.a.<get-a>|<get-a>(){}[0]
+    final val b // stapel.image/OrientationMatrix.b|{}b[0]
+        final fun <get-b>(): kotlin/Double // stapel.image/OrientationMatrix.b.<get-b>|<get-b>(){}[0]
+    final val c // stapel.image/OrientationMatrix.c|{}c[0]
+        final fun <get-c>(): kotlin/Double // stapel.image/OrientationMatrix.c.<get-c>|<get-c>(){}[0]
+    final val d // stapel.image/OrientationMatrix.d|{}d[0]
+        final fun <get-d>(): kotlin/Double // stapel.image/OrientationMatrix.d.<get-d>|<get-d>(){}[0]
+    final val tx // stapel.image/OrientationMatrix.tx|{}tx[0]
+        final fun <get-tx>(): kotlin/Double // stapel.image/OrientationMatrix.tx.<get-tx>|<get-tx>(){}[0]
+    final val ty // stapel.image/OrientationMatrix.ty|{}ty[0]
+        final fun <get-ty>(): kotlin/Double // stapel.image/OrientationMatrix.ty.<get-ty>|<get-ty>(){}[0]
+
+    final fun apply(kotlin/Double, kotlin/Double): kotlin/Pair<kotlin/Double, kotlin/Double> // stapel.image/OrientationMatrix.apply|apply(kotlin.Double;kotlin.Double){}[0]
+    final fun component1(): kotlin/Double // stapel.image/OrientationMatrix.component1|component1(){}[0]
+    final fun component2(): kotlin/Double // stapel.image/OrientationMatrix.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // stapel.image/OrientationMatrix.component3|component3(){}[0]
+    final fun component4(): kotlin/Double // stapel.image/OrientationMatrix.component4|component4(){}[0]
+    final fun component5(): kotlin/Double // stapel.image/OrientationMatrix.component5|component5(){}[0]
+    final fun component6(): kotlin/Double // stapel.image/OrientationMatrix.component6|component6(){}[0]
+    final fun copy(kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ...): stapel.image/OrientationMatrix // stapel.image/OrientationMatrix.copy|copy(kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/OrientationMatrix.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.image/OrientationMatrix.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.image/OrientationMatrix.toString|toString(){}[0]
+}
+
+final class stapel.image/PixelSize { // stapel.image/PixelSize|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int) // stapel.image/PixelSize.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+    final val height // stapel.image/PixelSize.height|{}height[0]
+        final fun <get-height>(): kotlin/Int // stapel.image/PixelSize.height.<get-height>|<get-height>(){}[0]
+    final val longEdge // stapel.image/PixelSize.longEdge|{}longEdge[0]
+        final fun <get-longEdge>(): kotlin/Int // stapel.image/PixelSize.longEdge.<get-longEdge>|<get-longEdge>(){}[0]
+    final val shortEdge // stapel.image/PixelSize.shortEdge|{}shortEdge[0]
+        final fun <get-shortEdge>(): kotlin/Int // stapel.image/PixelSize.shortEdge.<get-shortEdge>|<get-shortEdge>(){}[0]
+    final val width // stapel.image/PixelSize.width|{}width[0]
+        final fun <get-width>(): kotlin/Int // stapel.image/PixelSize.width.<get-width>|<get-width>(){}[0]
+
+    final fun component1(): kotlin/Int // stapel.image/PixelSize.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // stapel.image/PixelSize.component2|component2(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ...): stapel.image/PixelSize // stapel.image/PixelSize.copy|copy(kotlin.Int;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/PixelSize.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.image/PixelSize.hashCode|hashCode(){}[0]
+    final fun swapped(): stapel.image/PixelSize // stapel.image/PixelSize.swapped|swapped(){}[0]
+    final fun toString(): kotlin/String // stapel.image/PixelSize.toString|toString(){}[0]
+}
+
+final class stapel.image/PreparedImage { // stapel.image/PreparedImage|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/Long?, stapel.image/PrepareOutcome, kotlin/Function0<kotlinx.io/RawSource>) // stapel.image/PreparedImage.<init>|<init>(kotlin.String;kotlin.String?;kotlin.Long?;stapel.image.PrepareOutcome;kotlin.Function0<kotlinx.io.RawSource>){}[0]
+
+    final val contentType // stapel.image/PreparedImage.contentType|{}contentType[0]
+        final fun <get-contentType>(): kotlin/String? // stapel.image/PreparedImage.contentType.<get-contentType>|<get-contentType>(){}[0]
+    final val fileName // stapel.image/PreparedImage.fileName|{}fileName[0]
+        final fun <get-fileName>(): kotlin/String // stapel.image/PreparedImage.fileName.<get-fileName>|<get-fileName>(){}[0]
+    final val open // stapel.image/PreparedImage.open|{}open[0]
+        final fun <get-open>(): kotlin/Function0<kotlinx.io/RawSource> // stapel.image/PreparedImage.open.<get-open>|<get-open>(){}[0]
+    final val outcome // stapel.image/PreparedImage.outcome|{}outcome[0]
+        final fun <get-outcome>(): stapel.image/PrepareOutcome // stapel.image/PreparedImage.outcome.<get-outcome>|<get-outcome>(){}[0]
+    final val size // stapel.image/PreparedImage.size|{}size[0]
+        final fun <get-size>(): kotlin/Long? // stapel.image/PreparedImage.size.<get-size>|<get-size>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.image/PreparedImage.toString|toString(){}[0]
+
+    final object Companion { // stapel.image/PreparedImage.Companion|null[0]
+        final fun kept(stapel.image/ImageSource, stapel.image/KeepReason, stapel.image/ImageFormat = ...): stapel.image/PreparedImage // stapel.image/PreparedImage.Companion.kept|kept(stapel.image.ImageSource;stapel.image.KeepReason;stapel.image.ImageFormat){}[0]
+    }
 }
 
 final class stapel.image/StapelImage { // stapel.image/StapelImage|null[0]
@@ -271,6 +626,8 @@ final class stapel.image/VariantMeta { // stapel.image/VariantMeta|null[0]
 final const val stapel.image/ORIGINAL_TIER // stapel.image/ORIGINAL_TIER|{}ORIGINAL_TIER[0]
     final fun <get-ORIGINAL_TIER>(): kotlin/String // stapel.image/ORIGINAL_TIER.<get-ORIGINAL_TIER>|<get-ORIGINAL_TIER>(){}[0]
 
+final val stapel.image/KEEPABLE_FORMATS // stapel.image/KEEPABLE_FORMATS|{}KEEPABLE_FORMATS[0]
+    final fun <get-KEEPABLE_FORMATS>(): kotlin.collections/Set<stapel.image/ImageFormat> // stapel.image/KEEPABLE_FORMATS.<get-KEEPABLE_FORMATS>|<get-KEEPABLE_FORMATS>(){}[0]
 final val stapel.image/rank // stapel.image/rank|@stapel.image.VariantMeta{}rank[0]
     final fun (stapel.image/VariantMeta).<get-rank>(): kotlin/Int // stapel.image/rank.<get-rank>|<get-rank>@stapel.image.VariantMeta(){}[0]
 
@@ -279,6 +636,13 @@ final fun (stapel.image/StapelImage).stapel.image/placeholder(): stapel.image/Im
 final fun (stapel.image/StapelImage).stapel.image/requestFor(kotlin/Float, kotlin/Float, kotlin/Float, stapel.image/Fit): stapel.image/ImageRequest? // stapel.image/requestFor|requestFor@stapel.image.StapelImage(kotlin.Float;kotlin.Float;kotlin.Float;stapel.image.Fit){}[0]
 final fun stapel.image/chooseVariant(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Double, stapel.image/Fit, stapel.image/StapelImage): stapel.image/VariantMeta? // stapel.image/chooseVariant|chooseVariant(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Double;stapel.image.Fit;stapel.image.StapelImage){}[0]
 final fun stapel.image/decodePreview(kotlin/String, stapel.image/PreviewKind = ...): stapel.image/ImagePlaceholder.Preview? // stapel.image/decodePreview|decodePreview(kotlin.String;stapel.image.PreviewKind){}[0]
+final fun stapel.image/extensionOf(kotlin/String): kotlin/String // stapel.image/extensionOf|extensionOf(kotlin.String){}[0]
+final fun stapel.image/keepSourceInstead(stapel.image/ImageProbe, stapel.image/TranscodePlan.Reencode, kotlin/Long): kotlin/Boolean // stapel.image/keepSourceInstead|keepSourceInstead(stapel.image.ImageProbe;stapel.image.TranscodePlan.Reencode;kotlin.Long){}[0]
 final fun stapel.image/limitingAxis(kotlin/Double, kotlin/Double, stapel.image/Fit): stapel.image/Branch // stapel.image/limitingAxis|limitingAxis(kotlin.Double;kotlin.Double;stapel.image.Fit){}[0]
+final fun stapel.image/normalizedFileName(kotlin/String, stapel.image/ImageFormat): kotlin/String // stapel.image/normalizedFileName|normalizedFileName(kotlin.String;stapel.image.ImageFormat){}[0]
+final fun stapel.image/outputFormatFor(stapel.image/ImageFormat, kotlin/Boolean?): stapel.image/OutputFormat // stapel.image/outputFormatFor|outputFormatFor(stapel.image.ImageFormat;kotlin.Boolean?){}[0]
 final fun stapel.image/pickTier(kotlin/Double, kotlin.collections/Collection<kotlin/Int>): kotlin/Int // stapel.image/pickTier|pickTier(kotlin.Double;kotlin.collections.Collection<kotlin.Int>){}[0]
+final fun stapel.image/planTranscode(stapel.image/ImageProbe, stapel.image/DownscalePolicy): stapel.image/TranscodePlan // stapel.image/planTranscode|planTranscode(stapel.image.ImageProbe;stapel.image.DownscalePolicy){}[0]
+final fun stapel.image/readImageHeader(kotlin/ByteArray): stapel.image/ImageHeader // stapel.image/readImageHeader|readImageHeader(kotlin.ByteArray){}[0]
+final fun stapel.image/sampleSizeFor(stapel.image/PixelSize, stapel.image/PixelSize): kotlin/Int // stapel.image/sampleSizeFor|sampleSizeFor(stapel.image.PixelSize;stapel.image.PixelSize){}[0]
 final fun stapel.image/upgradeOnly(stapel.image/ImageRequest?, stapel.image/ImageRequest?): stapel.image/ImageRequest? // stapel.image/upgradeOnly|upgradeOnly(stapel.image.ImageRequest?;stapel.image.ImageRequest?){}[0]

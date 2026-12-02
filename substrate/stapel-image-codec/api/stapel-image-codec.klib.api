@@ -1,0 +1,15 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-image-codec>
+final class stapel.image.codec/PlatformImageTranscoder : stapel.image/ImageTranscoder { // stapel.image.codec/PlatformImageTranscoder|null[0]
+    constructor <init>(kotlin.coroutines/CoroutineContext) // stapel.image.codec/PlatformImageTranscoder.<init>|<init>(kotlin.coroutines.CoroutineContext){}[0]
+
+    final suspend fun prepare(stapel.image/ImageSource, stapel.image/DownscalePolicy): stapel.image/PreparedImage // stapel.image.codec/PlatformImageTranscoder.prepare|prepare(stapel.image.ImageSource;stapel.image.DownscalePolicy){}[0]
+}
+
+final fun stapel.image.codec.di/imageCodecModule(): org.koin.core.module/Module // stapel.image.codec.di/imageCodecModule|imageCodecModule(){}[0]
