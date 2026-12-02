@@ -1,3 +1,9 @@
+public final class stapel/image/codec/PlatformImageEditRenderer : stapel/image/edit/ImageEditRenderer {
+	public fun <init> (Lkotlin/coroutines/CoroutineContext;)V
+	public fun render (Lstapel/image/ImageSource;Lstapel/image/edit/ImageEdit;Lstapel/image/DownscalePolicy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun workingCopy (Lstapel/image/ImageSource;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class stapel/image/codec/PlatformImageTranscoder : stapel/image/ImageTranscoder {
 	public fun <init> (Lkotlin/coroutines/CoroutineContext;)V
 	public fun prepare (Lstapel/image/ImageSource;Lstapel/image/DownscalePolicy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

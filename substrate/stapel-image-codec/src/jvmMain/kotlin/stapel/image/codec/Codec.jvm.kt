@@ -10,7 +10,16 @@ import stapel.image.ImageSource
 import stapel.image.OutputFormat
 import stapel.image.PixelSize
 import stapel.image.sampleSizeFor
+import stapel.image.edit.DrawOp
+import stapel.image.edit.PathSegment
+import stapel.image.edit.RenderPlan
+import java.awt.BasicStroke
+import java.awt.Color
+import java.awt.Font
+import java.awt.Graphics2D
 import java.awt.RenderingHints
+import java.awt.font.TextLayout
+import java.awt.geom.Path2D
 import java.awt.geom.AffineTransform
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
@@ -69,6 +78,66 @@ internal object JvmCodec : Codec {
             g.dispose()
         }
         return JvmRendered(out, if (alphaChannel) anyTransparent(out) else false)
+    }
+
+    override fun draw(source: ImageSource, probe: ImageProbe, editSource: PixelSize, plan: RenderPlan): Rendered? {
+        val n = editSampleSize(probe.stored, neededLongEdge(probe, editSource, plan))
+        val decoded = withReader(source) { reader ->
+            val param = reader.defaultReadParam
+            param.setSourceSubsampling(n, n, 0, 0)
+            reader.read(0, param)
+        } ?: return null
+        val alphaChannel = decoded.colorModel.hasAlpha()
+        val out = BufferedImage(plan.output.width, plan.output.height, if (alphaChannel) BufferedImage.TYPE_INT_ARGB else BufferedImage.TYPE_INT_RGB)
+        val g = out.createGraphics()
+        try {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+            g.setRenderingHint(RenderingHints.KEY_ALPHA_INTERPOLATION, RenderingHints.VALUE_ALPHA_INTERPOLATION_QUALITY)
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE)
+            val m = decodedToOutput(probe, PixelSize(decoded.width, decoded.height), decodedUpright = false, editSource, plan)
+            g.drawImage(decoded, AffineTransform(m.a, m.b, m.c, m.d, m.tx, m.ty), null)
+            drawOps(g, plan.ops)
+        } finally {
+            g.dispose()
+            decoded.flush()
+        }
+        return JvmRendered(out, if (alphaChannel) anyTransparent(out) else false)
+    }
+
+    private fun drawOps(g: Graphics2D, ops: List<DrawOp>) {
+        for (op in ops) {
+            when (op) {
+                is DrawOp.Stroke -> {
+                    g.color = Color(op.color.argb, true)
+                    g.stroke = BasicStroke(op.width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+                    g.draw(path(op.path))
+                }
+                is DrawOp.TextLine -> {
+                    val font = Font(Font.SANS_SERIF, Font.BOLD, 1).deriveFont(op.size)
+                    val outline = TextLayout(op.text, font, g.fontRenderContext)
+                        .getOutline(AffineTransform.getTranslateInstance(op.x.toDouble(), op.baseline.toDouble()))
+                    g.color = Color(op.outline.argb, true)
+                    g.stroke = BasicStroke(op.outlineWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+                    g.draw(outline)
+                    g.color = Color(op.color.argb, true)
+                    g.fill(outline)
+                }
+            }
+        }
+    }
+
+    private fun path(segments: List<PathSegment>): Path2D.Float = Path2D.Float().apply {
+        for (s in segments) {
+            when (s) {
+                is PathSegment.MoveTo -> moveTo(s.x, s.y)
+                is PathSegment.LineTo -> lineTo(s.x, s.y)
+                is PathSegment.QuadTo -> quadTo(s.cx, s.cy, s.x, s.y)
+                PathSegment.Close -> closePath()
+            }
+        }
     }
 
     private fun anyTransparent(image: BufferedImage): Boolean {

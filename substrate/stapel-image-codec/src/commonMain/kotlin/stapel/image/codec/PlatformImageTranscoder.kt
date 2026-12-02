@@ -45,6 +45,13 @@ internal interface Codec {
 
     /** [source] decoded, upright and resized to exactly [target]; null when the decode fails. */
     fun render(source: ImageSource, probe: ImageProbe, target: PixelSize): Rendered?
+
+    /**
+     * [source] decoded bounded ([neededLongEdge], [editSampleSize]), drawn through [plan] onto a canvas of
+     * `plan.output` pixels ([decodedToOutput]; the edit was made against [editSource] upright pixels), then
+     * every op of the plan over it; null when the decode fails.
+     */
+    fun draw(source: ImageSource, probe: ImageProbe, editSource: PixelSize, plan: stapel.image.edit.RenderPlan): Rendered? = null
 }
 
 /** Upright pixels of the target size, held until encoded. */

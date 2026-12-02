@@ -5,6 +5,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Typeface
 import android.media.ExifInterface
 import kotlinx.io.asInputStream
 import kotlinx.io.buffered
@@ -15,6 +17,9 @@ import stapel.image.ImageProbe
 import stapel.image.ImageSource
 import stapel.image.OutputFormat
 import stapel.image.PixelSize
+import stapel.image.edit.DrawOp
+import stapel.image.edit.PathSegment
+import stapel.image.edit.RenderPlan
 import stapel.image.sampleSizeFor
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -83,6 +88,78 @@ internal object AndroidCodec : Codec {
             return AndroidRendered(out, alpha)
         } finally {
             decoded.recycle()
+        }
+    }
+
+    override fun draw(source: ImageSource, probe: ImageProbe, editSource: PixelSize, plan: RenderPlan): Rendered? {
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = editSampleSize(probe.stored, neededLongEdge(probe, editSource, plan))
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val decoded = decode(source, options) ?: return null
+        try {
+            val m = decodedToOutput(probe, PixelSize(decoded.width, decoded.height), decodedUpright = false, editSource, plan)
+            val matrix = Matrix().apply {
+                setValues(
+                    floatArrayOf(
+                        m.a.toFloat(), m.c.toFloat(), m.tx.toFloat(),
+                        m.b.toFloat(), m.d.toFloat(), m.ty.toFloat(),
+                        0f, 0f, 1f,
+                    ),
+                )
+            }
+            val out = Bitmap.createBitmap(plan.output.width, plan.output.height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(out)
+            canvas.drawBitmap(decoded, matrix, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+            drawOps(canvas, plan.ops)
+            val alpha = if (decoded.hasAlpha()) anyTransparent(out) else false
+            if (!alpha) out.setHasAlpha(false)
+            return AndroidRendered(out, alpha)
+        } finally {
+            decoded.recycle()
+        }
+    }
+
+    private fun drawOps(canvas: Canvas, ops: List<DrawOp>) {
+        for (op in ops) {
+            when (op) {
+                is DrawOp.Stroke -> canvas.drawPath(
+                    path(op.path),
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        style = Paint.Style.STROKE
+                        strokeCap = Paint.Cap.ROUND
+                        strokeJoin = Paint.Join.ROUND
+                        strokeWidth = op.width
+                        color = op.color.argb
+                    },
+                )
+                is DrawOp.TextLine -> {
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                        textSize = op.size
+                        textAlign = Paint.Align.LEFT
+                    }
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeJoin = Paint.Join.ROUND
+                    paint.strokeWidth = op.outlineWidth
+                    paint.color = op.outline.argb
+                    canvas.drawText(op.text, op.x, op.baseline, paint)
+                    paint.style = Paint.Style.FILL
+                    paint.color = op.color.argb
+                    canvas.drawText(op.text, op.x, op.baseline, paint)
+                }
+            }
+        }
+    }
+
+    private fun path(segments: List<PathSegment>): Path = Path().apply {
+        for (s in segments) {
+            when (s) {
+                is PathSegment.MoveTo -> moveTo(s.x, s.y)
+                is PathSegment.LineTo -> lineTo(s.x, s.y)
+                is PathSegment.QuadTo -> quadTo(s.cx, s.cy, s.x, s.y)
+                PathSegment.Close -> close()
+            }
         }
     }
 

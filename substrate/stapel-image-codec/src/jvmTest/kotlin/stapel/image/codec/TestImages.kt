@@ -43,6 +43,30 @@ object TestImages {
         return bytes.toByteArray()
     }
 
+    /** A JPEG of four flat quadrants (top-left, top-right, bottom-left, bottom-right; 0xRRGGBB). */
+    fun quadrantsJpeg(width: Int, height: Int, colors: List<Int>): ByteArray {
+        val image = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
+        val g = image.createGraphics()
+        val hw = width / 2
+        val hh = height / 2
+        listOf(Triple(0, 0, colors[0]), Triple(hw, 0, colors[1]), Triple(0, hh, colors[2]), Triple(hw, hh, colors[3])).forEach { (x, y, c) ->
+            g.color = Color(c)
+            g.fillRect(x, y, if (x == 0) hw else width - hw, if (y == 0) hh else height - hh)
+        }
+        g.dispose()
+        val bytes = ByteArrayOutputStream()
+        val writer = ImageIO.getImageWritersByFormatName("jpeg").next()
+        MemoryCacheImageOutputStream(bytes).use { out ->
+            val param = writer.defaultWriteParam
+            param.compressionMode = ImageWriteParam.MODE_EXPLICIT
+            param.compressionQuality = 0.92f
+            writer.output = out
+            writer.write(null, IIOImage(image, null, null), param)
+        }
+        writer.dispose()
+        return bytes.toByteArray()
+    }
+
     fun png(width: Int, height: Int, left: Int, right: Int): ByteArray {
         val bytes = ByteArrayOutputStream()
         ImageIO.write(halves(width, height, left, right, BufferedImage.TYPE_INT_ARGB), "png", bytes)

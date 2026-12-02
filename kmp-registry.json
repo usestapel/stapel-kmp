@@ -172,6 +172,11 @@
       "family": "substrate",
       "released": false
     },
+    "stapel-image-editor": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
     "stapel-input": {
       "version": "0.0.1",
       "family": "substrate",

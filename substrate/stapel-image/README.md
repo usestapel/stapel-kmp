@@ -24,3 +24,14 @@ val header = readImageHeader(firstBytes)                    // Jpeg, 4032x3024, 
 planTranscode(probe, DownscalePolicy.FullHd)                // Reencode(1080x1440) — turned, then measured
 outputFormatFor(ImageFormat.Png, realAlpha = true)          // Png; opaque → Jpeg at 0.80
 ```
+
+Edit model and the shared edit format (`stapel.image.edit`; the spec is in `MODULE.md`):
+
+```kotlin
+var edit = ImageEdit(PixelSize(4032, 3024))                         // upright source size
+edit = edit.copy(shapes = edit.shapes + EditShape.Arrow(EditGeometry.PALETTE[0], 24f, from, to))
+edit = edit.rotatedClockwise().copy(crop = EditRect(200f, 400f, 2400f, 2400f))
+val json = ImageEditFormat.encode(edit)                             // {"format":"stapel.image-edit","version":1,…}
+val same = ImageEditFormat.decode(json)
+val prepared = renderer.render(source, edit)                        // ImageEditRenderer: stapel-image-codec on device
+```

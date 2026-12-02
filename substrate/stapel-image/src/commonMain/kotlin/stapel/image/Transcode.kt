@@ -95,6 +95,9 @@ public sealed interface KeepReason {
 
     /** No transcoder is installed ([ImageTranscoder.Passthrough]). */
     public data object NoTranscoder : KeepReason
+
+    /** An edit that changes nothing ([stapel.image.edit.ImageEdit.isEmpty]): the original bytes go untouched. */
+    public data object Unedited : KeepReason
 }
 
 /**

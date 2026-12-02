@@ -42,6 +42,20 @@ object TestImages {
     fun jpeg(width: Int, height: Int, left: Int, right: Int): ByteArray =
         ByteArrayOutputStream().also { halves(width, height, left, right).compress(Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()
 
+    /** A JPEG of four flat quadrants (top-left, top-right, bottom-left, bottom-right; 0xRRGGBB). */
+    fun quadrantsJpeg(width: Int, height: Int, colors: List<Int>): ByteArray {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint()
+        val hw = width / 2f
+        val hh = height / 2f
+        listOf(Triple(0f, 0f, colors[0]), Triple(hw, 0f, colors[1]), Triple(0f, hh, colors[2]), Triple(hw, hh, colors[3])).forEach { (x, y, c) ->
+            paint.color = c or (0xFF shl 24)
+            canvas.drawRect(x, y, if (x == 0f) hw else width.toFloat(), if (y == 0f) hh else height.toFloat(), paint)
+        }
+        return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()
+    }
+
     fun png(width: Int, height: Int, left: Int, right: Int): ByteArray =
         ByteArrayOutputStream().also { halves(width, height, left, right).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
 

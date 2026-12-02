@@ -89,6 +89,34 @@ object TestImages {
 
     fun jpeg(width: Int, height: Int, left: Int, right: Int): ByteArray = encode(width, height, left, right, "public.jpeg")
 
+    /** A JPEG of four flat quadrants (top-left, top-right, bottom-left, bottom-right; 0xRRGGBB). */
+    fun quadrantsJpeg(width: Int, height: Int, colors: List<Int>): ByteArray {
+        val ctx = context(width, height)
+        val hw = width / 2
+        val hh = height / 2
+        // CoreGraphics' origin is the bottom left: the picture's top half is the upper y range.
+        listOf(Triple(0, hh, colors[0]), Triple(hw, hh, colors[1]), Triple(0, 0, colors[2]), Triple(hw, 0, colors[3])).forEach { (x, y, c) ->
+            CGContextSetRGBFillColor(ctx, ((c shr 16) and 0xFF) / 255.0, ((c shr 8) and 0xFF) / 255.0, (c and 0xFF) / 255.0, 1.0)
+            val w = if (x == 0) hw else width - hw
+            val h = if (y == 0) hh else height - hh
+            CGContextFillRect(ctx, CGRectMake(x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble()))
+        }
+        val image = CGBitmapContextCreateImage(ctx)
+        CGContextRelease(ctx)
+        val data = CFDataCreateMutable(null, 0)
+        val type = CFStringCreateWithCString(null, "public.jpeg", kCFStringEncodingUTF8)
+        val dest = CGImageDestinationCreateWithData(data, type, 1u, null) ?: error("no destination")
+        CGImageDestinationAddImage(dest, image, null)
+        check(CGImageDestinationFinalize(dest))
+        CFRelease(dest)
+        CFRelease(type)
+        CGImageRelease(image)
+        val ptr = CFDataGetBytePtr(data)!!
+        val out = ByteArray(CFDataGetLength(data).toInt()) { ptr[it].toByte() }
+        CFRelease(data)
+        return out
+    }
+
     fun png(width: Int, height: Int, left: Int, right: Int): ByteArray = encode(width, height, left, right, "public.png")
 
     private fun <T> withSource(bytes: ByteArray, block: (platform.ImageIO.CGImageSourceRef) -> T): T {

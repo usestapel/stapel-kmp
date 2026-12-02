@@ -6,6 +6,52 @@
 // - Show declarations: true
 
 // Library unique name: <io.github.usestapel:stapel-image>
+final enum class stapel.image.edit/CropHandle : kotlin/Enum<stapel.image.edit/CropHandle> { // stapel.image.edit/CropHandle|null[0]
+    enum entry BottomLeft // stapel.image.edit/CropHandle.BottomLeft|null[0]
+    enum entry BottomRight // stapel.image.edit/CropHandle.BottomRight|null[0]
+    enum entry Inside // stapel.image.edit/CropHandle.Inside|null[0]
+    enum entry TopLeft // stapel.image.edit/CropHandle.TopLeft|null[0]
+    enum entry TopRight // stapel.image.edit/CropHandle.TopRight|null[0]
+
+    final val entries // stapel.image.edit/CropHandle.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.image.edit/CropHandle> // stapel.image.edit/CropHandle.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.image.edit/CropHandle // stapel.image.edit/CropHandle.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.image.edit/CropHandle> // stapel.image.edit/CropHandle.values|values#static(){}[0]
+}
+
+final enum class stapel.image.edit/EditThickness : kotlin/Enum<stapel.image.edit/EditThickness> { // stapel.image.edit/EditThickness|null[0]
+    enum entry Bold // stapel.image.edit/EditThickness.Bold|null[0]
+    enum entry Medium // stapel.image.edit/EditThickness.Medium|null[0]
+    enum entry Thin // stapel.image.edit/EditThickness.Thin|null[0]
+
+    final val baseFont // stapel.image.edit/EditThickness.baseFont|{}baseFont[0]
+        final fun <get-baseFont>(): kotlin/Float // stapel.image.edit/EditThickness.baseFont.<get-baseFont>|<get-baseFont>(){}[0]
+    final val baseLine // stapel.image.edit/EditThickness.baseLine|{}baseLine[0]
+        final fun <get-baseLine>(): kotlin/Float // stapel.image.edit/EditThickness.baseLine.<get-baseLine>|<get-baseLine>(){}[0]
+    final val entries // stapel.image.edit/EditThickness.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.image.edit/EditThickness> // stapel.image.edit/EditThickness.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.image.edit/EditThickness // stapel.image.edit/EditThickness.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.image.edit/EditThickness> // stapel.image.edit/EditThickness.values|values#static(){}[0]
+}
+
+final enum class stapel.image.edit/EditTool : kotlin/Enum<stapel.image.edit/EditTool> { // stapel.image.edit/EditTool|null[0]
+    enum entry Arrow // stapel.image.edit/EditTool.Arrow|null[0]
+    enum entry Line // stapel.image.edit/EditTool.Line|null[0]
+    enum entry Pencil // stapel.image.edit/EditTool.Pencil|null[0]
+    enum entry Rect // stapel.image.edit/EditTool.Rect|null[0]
+    enum entry Text // stapel.image.edit/EditTool.Text|null[0]
+
+    final val entries // stapel.image.edit/EditTool.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.image.edit/EditTool> // stapel.image.edit/EditTool.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val wire // stapel.image.edit/EditTool.wire|{}wire[0]
+        final fun <get-wire>(): kotlin/String // stapel.image.edit/EditTool.wire.<get-wire>|<get-wire>(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.image.edit/EditTool // stapel.image.edit/EditTool.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.image.edit/EditTool> // stapel.image.edit/EditTool.values|values#static(){}[0]
+}
+
 final enum class stapel.image/Branch : kotlin/Enum<stapel.image/Branch> { // stapel.image/Branch|null[0]
     enum entry H // stapel.image/Branch.H|null[0]
     enum entry W // stapel.image/Branch.W|null[0]
@@ -123,6 +169,252 @@ abstract fun interface stapel.image/ImageTranscoder { // stapel.image/ImageTrans
     }
 }
 
+abstract interface stapel.image.edit/ImageEditRenderer { // stapel.image.edit/ImageEditRenderer|null[0]
+    abstract suspend fun render(stapel.image/ImageSource, stapel.image.edit/ImageEdit, stapel.image/DownscalePolicy = ...): stapel.image/PreparedImage // stapel.image.edit/ImageEditRenderer.render|render(stapel.image.ImageSource;stapel.image.edit.ImageEdit;stapel.image.DownscalePolicy){}[0]
+    abstract suspend fun workingCopy(stapel.image/ImageSource, kotlin/Int = ...): stapel.image.edit/WorkingCopy? // stapel.image.edit/ImageEditRenderer.workingCopy|workingCopy(stapel.image.ImageSource;kotlin.Int){}[0]
+}
+
+sealed interface stapel.image.edit/DrawOp { // stapel.image.edit/DrawOp|null[0]
+    final class Stroke : stapel.image.edit/DrawOp { // stapel.image.edit/DrawOp.Stroke|null[0]
+        constructor <init>(kotlin.collections/List<stapel.image.edit/PathSegment>, stapel.image.edit/EditColor, kotlin/Float) // stapel.image.edit/DrawOp.Stroke.<init>|<init>(kotlin.collections.List<stapel.image.edit.PathSegment>;stapel.image.edit.EditColor;kotlin.Float){}[0]
+
+        final val color // stapel.image.edit/DrawOp.Stroke.color|{}color[0]
+            final fun <get-color>(): stapel.image.edit/EditColor // stapel.image.edit/DrawOp.Stroke.color.<get-color>|<get-color>(){}[0]
+        final val path // stapel.image.edit/DrawOp.Stroke.path|{}path[0]
+            final fun <get-path>(): kotlin.collections/List<stapel.image.edit/PathSegment> // stapel.image.edit/DrawOp.Stroke.path.<get-path>|<get-path>(){}[0]
+        final val width // stapel.image.edit/DrawOp.Stroke.width|{}width[0]
+            final fun <get-width>(): kotlin/Float // stapel.image.edit/DrawOp.Stroke.width.<get-width>|<get-width>(){}[0]
+
+        final fun component1(): kotlin.collections/List<stapel.image.edit/PathSegment> // stapel.image.edit/DrawOp.Stroke.component1|component1(){}[0]
+        final fun component2(): stapel.image.edit/EditColor // stapel.image.edit/DrawOp.Stroke.component2|component2(){}[0]
+        final fun component3(): kotlin/Float // stapel.image.edit/DrawOp.Stroke.component3|component3(){}[0]
+        final fun copy(kotlin.collections/List<stapel.image.edit/PathSegment> = ..., stapel.image.edit/EditColor = ..., kotlin/Float = ...): stapel.image.edit/DrawOp.Stroke // stapel.image.edit/DrawOp.Stroke.copy|copy(kotlin.collections.List<stapel.image.edit.PathSegment>;stapel.image.edit.EditColor;kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/DrawOp.Stroke.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image.edit/DrawOp.Stroke.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image.edit/DrawOp.Stroke.toString|toString(){}[0]
+    }
+
+    final class TextLine : stapel.image.edit/DrawOp { // stapel.image.edit/DrawOp.TextLine|null[0]
+        constructor <init>(kotlin/String, kotlin/Float, kotlin/Float, kotlin/Float, stapel.image.edit/EditColor, stapel.image.edit/EditColor, kotlin/Float) // stapel.image.edit/DrawOp.TextLine.<init>|<init>(kotlin.String;kotlin.Float;kotlin.Float;kotlin.Float;stapel.image.edit.EditColor;stapel.image.edit.EditColor;kotlin.Float){}[0]
+
+        final val baseline // stapel.image.edit/DrawOp.TextLine.baseline|{}baseline[0]
+            final fun <get-baseline>(): kotlin/Float // stapel.image.edit/DrawOp.TextLine.baseline.<get-baseline>|<get-baseline>(){}[0]
+        final val color // stapel.image.edit/DrawOp.TextLine.color|{}color[0]
+            final fun <get-color>(): stapel.image.edit/EditColor // stapel.image.edit/DrawOp.TextLine.color.<get-color>|<get-color>(){}[0]
+        final val outline // stapel.image.edit/DrawOp.TextLine.outline|{}outline[0]
+            final fun <get-outline>(): stapel.image.edit/EditColor // stapel.image.edit/DrawOp.TextLine.outline.<get-outline>|<get-outline>(){}[0]
+        final val outlineWidth // stapel.image.edit/DrawOp.TextLine.outlineWidth|{}outlineWidth[0]
+            final fun <get-outlineWidth>(): kotlin/Float // stapel.image.edit/DrawOp.TextLine.outlineWidth.<get-outlineWidth>|<get-outlineWidth>(){}[0]
+        final val size // stapel.image.edit/DrawOp.TextLine.size|{}size[0]
+            final fun <get-size>(): kotlin/Float // stapel.image.edit/DrawOp.TextLine.size.<get-size>|<get-size>(){}[0]
+        final val text // stapel.image.edit/DrawOp.TextLine.text|{}text[0]
+            final fun <get-text>(): kotlin/String // stapel.image.edit/DrawOp.TextLine.text.<get-text>|<get-text>(){}[0]
+        final val x // stapel.image.edit/DrawOp.TextLine.x|{}x[0]
+            final fun <get-x>(): kotlin/Float // stapel.image.edit/DrawOp.TextLine.x.<get-x>|<get-x>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.image.edit/DrawOp.TextLine.component1|component1(){}[0]
+        final fun component2(): kotlin/Float // stapel.image.edit/DrawOp.TextLine.component2|component2(){}[0]
+        final fun component3(): kotlin/Float // stapel.image.edit/DrawOp.TextLine.component3|component3(){}[0]
+        final fun component4(): kotlin/Float // stapel.image.edit/DrawOp.TextLine.component4|component4(){}[0]
+        final fun component5(): stapel.image.edit/EditColor // stapel.image.edit/DrawOp.TextLine.component5|component5(){}[0]
+        final fun component6(): stapel.image.edit/EditColor // stapel.image.edit/DrawOp.TextLine.component6|component6(){}[0]
+        final fun component7(): kotlin/Float // stapel.image.edit/DrawOp.TextLine.component7|component7(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., stapel.image.edit/EditColor = ..., stapel.image.edit/EditColor = ..., kotlin/Float = ...): stapel.image.edit/DrawOp.TextLine // stapel.image.edit/DrawOp.TextLine.copy|copy(kotlin.String;kotlin.Float;kotlin.Float;kotlin.Float;stapel.image.edit.EditColor;stapel.image.edit.EditColor;kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/DrawOp.TextLine.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image.edit/DrawOp.TextLine.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image.edit/DrawOp.TextLine.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.image.edit/EditShape { // stapel.image.edit/EditShape|null[0]
+    abstract val color // stapel.image.edit/EditShape.color|{}color[0]
+        abstract fun <get-color>(): stapel.image.edit/EditColor? // stapel.image.edit/EditShape.color.<get-color>|<get-color>(){}[0]
+
+    final class Arrow : stapel.image.edit/EditShape { // stapel.image.edit/EditShape.Arrow|null[0]
+        constructor <init>(stapel.image.edit/EditColor, kotlin/Float, stapel.image.edit/EditPoint, stapel.image.edit/EditPoint) // stapel.image.edit/EditShape.Arrow.<init>|<init>(stapel.image.edit.EditColor;kotlin.Float;stapel.image.edit.EditPoint;stapel.image.edit.EditPoint){}[0]
+
+        final val color // stapel.image.edit/EditShape.Arrow.color|{}color[0]
+            final fun <get-color>(): stapel.image.edit/EditColor // stapel.image.edit/EditShape.Arrow.color.<get-color>|<get-color>(){}[0]
+        final val from // stapel.image.edit/EditShape.Arrow.from|{}from[0]
+            final fun <get-from>(): stapel.image.edit/EditPoint // stapel.image.edit/EditShape.Arrow.from.<get-from>|<get-from>(){}[0]
+        final val to // stapel.image.edit/EditShape.Arrow.to|{}to[0]
+            final fun <get-to>(): stapel.image.edit/EditPoint // stapel.image.edit/EditShape.Arrow.to.<get-to>|<get-to>(){}[0]
+        final val width // stapel.image.edit/EditShape.Arrow.width|{}width[0]
+            final fun <get-width>(): kotlin/Float // stapel.image.edit/EditShape.Arrow.width.<get-width>|<get-width>(){}[0]
+
+        final fun component1(): stapel.image.edit/EditColor // stapel.image.edit/EditShape.Arrow.component1|component1(){}[0]
+        final fun component2(): kotlin/Float // stapel.image.edit/EditShape.Arrow.component2|component2(){}[0]
+        final fun component3(): stapel.image.edit/EditPoint // stapel.image.edit/EditShape.Arrow.component3|component3(){}[0]
+        final fun component4(): stapel.image.edit/EditPoint // stapel.image.edit/EditShape.Arrow.component4|component4(){}[0]
+        final fun copy(stapel.image.edit/EditColor = ..., kotlin/Float = ..., stapel.image.edit/EditPoint = ..., stapel.image.edit/EditPoint = ...): stapel.image.edit/EditShape.Arrow // stapel.image.edit/EditShape.Arrow.copy|copy(stapel.image.edit.EditColor;kotlin.Float;stapel.image.edit.EditPoint;stapel.image.edit.EditPoint){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/EditShape.Arrow.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image.edit/EditShape.Arrow.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image.edit/EditShape.Arrow.toString|toString(){}[0]
+    }
+
+    final class Line : stapel.image.edit/EditShape { // stapel.image.edit/EditShape.Line|null[0]
+        constructor <init>(stapel.image.edit/EditColor, kotlin/Float, stapel.image.edit/EditPoint, stapel.image.edit/EditPoint) // stapel.image.edit/EditShape.Line.<init>|<init>(stapel.image.edit.EditColor;kotlin.Float;stapel.image.edit.EditPoint;stapel.image.edit.EditPoint){}[0]
+
+        final val color // stapel.image.edit/EditShape.Line.color|{}color[0]
+            final fun <get-color>(): stapel.image.edit/EditColor // stapel.image.edit/EditShape.Line.color.<get-color>|<get-color>(){}[0]
+        final val from // stapel.image.edit/EditShape.Line.from|{}from[0]
+            final fun <get-from>(): stapel.image.edit/EditPoint // stapel.image.edit/EditShape.Line.from.<get-from>|<get-from>(){}[0]
+        final val to // stapel.image.edit/EditShape.Line.to|{}to[0]
+            final fun <get-to>(): stapel.image.edit/EditPoint // stapel.image.edit/EditShape.Line.to.<get-to>|<get-to>(){}[0]
+        final val width // stapel.image.edit/EditShape.Line.width|{}width[0]
+            final fun <get-width>(): kotlin/Float // stapel.image.edit/EditShape.Line.width.<get-width>|<get-width>(){}[0]
+
+        final fun component1(): stapel.image.edit/EditColor // stapel.image.edit/EditShape.Line.component1|component1(){}[0]
+        final fun component2(): kotlin/Float // stapel.image.edit/EditShape.Line.component2|component2(){}[0]
+        final fun component3(): stapel.image.edit/EditPoint // stapel.image.edit/EditShape.Line.component3|component3(){}[0]
+        final fun component4(): stapel.image.edit/EditPoint // stapel.image.edit/EditShape.Line.component4|component4(){}[0]
+        final fun copy(stapel.image.edit/EditColor = ..., kotlin/Float = ..., stapel.image.edit/EditPoint = ..., stapel.image.edit/EditPoint = ...): stapel.image.edit/EditShape.Line // stapel.image.edit/EditShape.Line.copy|copy(stapel.image.edit.EditColor;kotlin.Float;stapel.image.edit.EditPoint;stapel.image.edit.EditPoint){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/EditShape.Line.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image.edit/EditShape.Line.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image.edit/EditShape.Line.toString|toString(){}[0]
+    }
+
+    final class Pencil : stapel.image.edit/EditShape { // stapel.image.edit/EditShape.Pencil|null[0]
+        constructor <init>(stapel.image.edit/EditColor, kotlin/Float, kotlin.collections/List<stapel.image.edit/EditPoint>) // stapel.image.edit/EditShape.Pencil.<init>|<init>(stapel.image.edit.EditColor;kotlin.Float;kotlin.collections.List<stapel.image.edit.EditPoint>){}[0]
+
+        final val color // stapel.image.edit/EditShape.Pencil.color|{}color[0]
+            final fun <get-color>(): stapel.image.edit/EditColor // stapel.image.edit/EditShape.Pencil.color.<get-color>|<get-color>(){}[0]
+        final val points // stapel.image.edit/EditShape.Pencil.points|{}points[0]
+            final fun <get-points>(): kotlin.collections/List<stapel.image.edit/EditPoint> // stapel.image.edit/EditShape.Pencil.points.<get-points>|<get-points>(){}[0]
+        final val width // stapel.image.edit/EditShape.Pencil.width|{}width[0]
+            final fun <get-width>(): kotlin/Float // stapel.image.edit/EditShape.Pencil.width.<get-width>|<get-width>(){}[0]
+
+        final fun component1(): stapel.image.edit/EditColor // stapel.image.edit/EditShape.Pencil.component1|component1(){}[0]
+        final fun component2(): kotlin/Float // stapel.image.edit/EditShape.Pencil.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<stapel.image.edit/EditPoint> // stapel.image.edit/EditShape.Pencil.component3|component3(){}[0]
+        final fun copy(stapel.image.edit/EditColor = ..., kotlin/Float = ..., kotlin.collections/List<stapel.image.edit/EditPoint> = ...): stapel.image.edit/EditShape.Pencil // stapel.image.edit/EditShape.Pencil.copy|copy(stapel.image.edit.EditColor;kotlin.Float;kotlin.collections.List<stapel.image.edit.EditPoint>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/EditShape.Pencil.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image.edit/EditShape.Pencil.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image.edit/EditShape.Pencil.toString|toString(){}[0]
+    }
+
+    final class Rect : stapel.image.edit/EditShape { // stapel.image.edit/EditShape.Rect|null[0]
+        constructor <init>(stapel.image.edit/EditColor, kotlin/Float, stapel.image.edit/EditRect) // stapel.image.edit/EditShape.Rect.<init>|<init>(stapel.image.edit.EditColor;kotlin.Float;stapel.image.edit.EditRect){}[0]
+
+        final val color // stapel.image.edit/EditShape.Rect.color|{}color[0]
+            final fun <get-color>(): stapel.image.edit/EditColor // stapel.image.edit/EditShape.Rect.color.<get-color>|<get-color>(){}[0]
+        final val rect // stapel.image.edit/EditShape.Rect.rect|{}rect[0]
+            final fun <get-rect>(): stapel.image.edit/EditRect // stapel.image.edit/EditShape.Rect.rect.<get-rect>|<get-rect>(){}[0]
+        final val width // stapel.image.edit/EditShape.Rect.width|{}width[0]
+            final fun <get-width>(): kotlin/Float // stapel.image.edit/EditShape.Rect.width.<get-width>|<get-width>(){}[0]
+
+        final fun component1(): stapel.image.edit/EditColor // stapel.image.edit/EditShape.Rect.component1|component1(){}[0]
+        final fun component2(): kotlin/Float // stapel.image.edit/EditShape.Rect.component2|component2(){}[0]
+        final fun component3(): stapel.image.edit/EditRect // stapel.image.edit/EditShape.Rect.component3|component3(){}[0]
+        final fun copy(stapel.image.edit/EditColor = ..., kotlin/Float = ..., stapel.image.edit/EditRect = ...): stapel.image.edit/EditShape.Rect // stapel.image.edit/EditShape.Rect.copy|copy(stapel.image.edit.EditColor;kotlin.Float;stapel.image.edit.EditRect){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/EditShape.Rect.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image.edit/EditShape.Rect.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image.edit/EditShape.Rect.toString|toString(){}[0]
+    }
+
+    final class Text : stapel.image.edit/EditShape { // stapel.image.edit/EditShape.Text|null[0]
+        constructor <init>(stapel.image.edit/EditColor, kotlin/Float, stapel.image.edit/EditPoint, kotlin/String) // stapel.image.edit/EditShape.Text.<init>|<init>(stapel.image.edit.EditColor;kotlin.Float;stapel.image.edit.EditPoint;kotlin.String){}[0]
+
+        final val at // stapel.image.edit/EditShape.Text.at|{}at[0]
+            final fun <get-at>(): stapel.image.edit/EditPoint // stapel.image.edit/EditShape.Text.at.<get-at>|<get-at>(){}[0]
+        final val color // stapel.image.edit/EditShape.Text.color|{}color[0]
+            final fun <get-color>(): stapel.image.edit/EditColor // stapel.image.edit/EditShape.Text.color.<get-color>|<get-color>(){}[0]
+        final val size // stapel.image.edit/EditShape.Text.size|{}size[0]
+            final fun <get-size>(): kotlin/Float // stapel.image.edit/EditShape.Text.size.<get-size>|<get-size>(){}[0]
+        final val text // stapel.image.edit/EditShape.Text.text|{}text[0]
+            final fun <get-text>(): kotlin/String // stapel.image.edit/EditShape.Text.text.<get-text>|<get-text>(){}[0]
+
+        final fun component1(): stapel.image.edit/EditColor // stapel.image.edit/EditShape.Text.component1|component1(){}[0]
+        final fun component2(): kotlin/Float // stapel.image.edit/EditShape.Text.component2|component2(){}[0]
+        final fun component3(): stapel.image.edit/EditPoint // stapel.image.edit/EditShape.Text.component3|component3(){}[0]
+        final fun component4(): kotlin/String // stapel.image.edit/EditShape.Text.component4|component4(){}[0]
+        final fun copy(stapel.image.edit/EditColor = ..., kotlin/Float = ..., stapel.image.edit/EditPoint = ..., kotlin/String = ...): stapel.image.edit/EditShape.Text // stapel.image.edit/EditShape.Text.copy|copy(stapel.image.edit.EditColor;kotlin.Float;stapel.image.edit.EditPoint;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/EditShape.Text.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image.edit/EditShape.Text.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image.edit/EditShape.Text.toString|toString(){}[0]
+    }
+
+    final class Unknown : stapel.image.edit/EditShape { // stapel.image.edit/EditShape.Unknown|null[0]
+        constructor <init>(kotlin/String, kotlinx.serialization.json/JsonObject) // stapel.image.edit/EditShape.Unknown.<init>|<init>(kotlin.String;kotlinx.serialization.json.JsonObject){}[0]
+
+        final val color // stapel.image.edit/EditShape.Unknown.color|{}color[0]
+            final fun <get-color>(): stapel.image.edit/EditColor? // stapel.image.edit/EditShape.Unknown.color.<get-color>|<get-color>(){}[0]
+        final val json // stapel.image.edit/EditShape.Unknown.json|{}json[0]
+            final fun <get-json>(): kotlinx.serialization.json/JsonObject // stapel.image.edit/EditShape.Unknown.json.<get-json>|<get-json>(){}[0]
+        final val type // stapel.image.edit/EditShape.Unknown.type|{}type[0]
+            final fun <get-type>(): kotlin/String // stapel.image.edit/EditShape.Unknown.type.<get-type>|<get-type>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.image.edit/EditShape.Unknown.component1|component1(){}[0]
+        final fun component2(): kotlinx.serialization.json/JsonObject // stapel.image.edit/EditShape.Unknown.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlinx.serialization.json/JsonObject = ...): stapel.image.edit/EditShape.Unknown // stapel.image.edit/EditShape.Unknown.copy|copy(kotlin.String;kotlinx.serialization.json.JsonObject){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/EditShape.Unknown.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image.edit/EditShape.Unknown.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image.edit/EditShape.Unknown.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.image.edit/PathSegment { // stapel.image.edit/PathSegment|null[0]
+    final class LineTo : stapel.image.edit/PathSegment { // stapel.image.edit/PathSegment.LineTo|null[0]
+        constructor <init>(kotlin/Float, kotlin/Float) // stapel.image.edit/PathSegment.LineTo.<init>|<init>(kotlin.Float;kotlin.Float){}[0]
+
+        final val x // stapel.image.edit/PathSegment.LineTo.x|{}x[0]
+            final fun <get-x>(): kotlin/Float // stapel.image.edit/PathSegment.LineTo.x.<get-x>|<get-x>(){}[0]
+        final val y // stapel.image.edit/PathSegment.LineTo.y|{}y[0]
+            final fun <get-y>(): kotlin/Float // stapel.image.edit/PathSegment.LineTo.y.<get-y>|<get-y>(){}[0]
+
+        final fun component1(): kotlin/Float // stapel.image.edit/PathSegment.LineTo.component1|component1(){}[0]
+        final fun component2(): kotlin/Float // stapel.image.edit/PathSegment.LineTo.component2|component2(){}[0]
+        final fun copy(kotlin/Float = ..., kotlin/Float = ...): stapel.image.edit/PathSegment.LineTo // stapel.image.edit/PathSegment.LineTo.copy|copy(kotlin.Float;kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/PathSegment.LineTo.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image.edit/PathSegment.LineTo.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image.edit/PathSegment.LineTo.toString|toString(){}[0]
+    }
+
+    final class MoveTo : stapel.image.edit/PathSegment { // stapel.image.edit/PathSegment.MoveTo|null[0]
+        constructor <init>(kotlin/Float, kotlin/Float) // stapel.image.edit/PathSegment.MoveTo.<init>|<init>(kotlin.Float;kotlin.Float){}[0]
+
+        final val x // stapel.image.edit/PathSegment.MoveTo.x|{}x[0]
+            final fun <get-x>(): kotlin/Float // stapel.image.edit/PathSegment.MoveTo.x.<get-x>|<get-x>(){}[0]
+        final val y // stapel.image.edit/PathSegment.MoveTo.y|{}y[0]
+            final fun <get-y>(): kotlin/Float // stapel.image.edit/PathSegment.MoveTo.y.<get-y>|<get-y>(){}[0]
+
+        final fun component1(): kotlin/Float // stapel.image.edit/PathSegment.MoveTo.component1|component1(){}[0]
+        final fun component2(): kotlin/Float // stapel.image.edit/PathSegment.MoveTo.component2|component2(){}[0]
+        final fun copy(kotlin/Float = ..., kotlin/Float = ...): stapel.image.edit/PathSegment.MoveTo // stapel.image.edit/PathSegment.MoveTo.copy|copy(kotlin.Float;kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/PathSegment.MoveTo.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image.edit/PathSegment.MoveTo.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image.edit/PathSegment.MoveTo.toString|toString(){}[0]
+    }
+
+    final class QuadTo : stapel.image.edit/PathSegment { // stapel.image.edit/PathSegment.QuadTo|null[0]
+        constructor <init>(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float) // stapel.image.edit/PathSegment.QuadTo.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+
+        final val cx // stapel.image.edit/PathSegment.QuadTo.cx|{}cx[0]
+            final fun <get-cx>(): kotlin/Float // stapel.image.edit/PathSegment.QuadTo.cx.<get-cx>|<get-cx>(){}[0]
+        final val cy // stapel.image.edit/PathSegment.QuadTo.cy|{}cy[0]
+            final fun <get-cy>(): kotlin/Float // stapel.image.edit/PathSegment.QuadTo.cy.<get-cy>|<get-cy>(){}[0]
+        final val x // stapel.image.edit/PathSegment.QuadTo.x|{}x[0]
+            final fun <get-x>(): kotlin/Float // stapel.image.edit/PathSegment.QuadTo.x.<get-x>|<get-x>(){}[0]
+        final val y // stapel.image.edit/PathSegment.QuadTo.y|{}y[0]
+            final fun <get-y>(): kotlin/Float // stapel.image.edit/PathSegment.QuadTo.y.<get-y>|<get-y>(){}[0]
+
+        final fun component1(): kotlin/Float // stapel.image.edit/PathSegment.QuadTo.component1|component1(){}[0]
+        final fun component2(): kotlin/Float // stapel.image.edit/PathSegment.QuadTo.component2|component2(){}[0]
+        final fun component3(): kotlin/Float // stapel.image.edit/PathSegment.QuadTo.component3|component3(){}[0]
+        final fun component4(): kotlin/Float // stapel.image.edit/PathSegment.QuadTo.component4|component4(){}[0]
+        final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ...): stapel.image.edit/PathSegment.QuadTo // stapel.image.edit/PathSegment.QuadTo.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/PathSegment.QuadTo.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image.edit/PathSegment.QuadTo.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image.edit/PathSegment.QuadTo.toString|toString(){}[0]
+    }
+
+    final object Close : stapel.image.edit/PathSegment { // stapel.image.edit/PathSegment.Close|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/PathSegment.Close.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image.edit/PathSegment.Close.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image.edit/PathSegment.Close.toString|toString(){}[0]
+    }
+}
+
 sealed interface stapel.image/ImageError { // stapel.image/ImageError|null[0]
     final class Http : stapel.image/ImageError { // stapel.image/ImageError.Http|null[0]
         constructor <init>(kotlin/Int) // stapel.image/ImageError.Http.<init>|<init>(kotlin.Int){}[0]
@@ -236,6 +528,12 @@ sealed interface stapel.image/KeepReason { // stapel.image/KeepReason|null[0]
         final fun hashCode(): kotlin/Int // stapel.image/KeepReason.SmallerAsIs.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.image/KeepReason.SmallerAsIs.toString|toString(){}[0]
     }
+
+    final object Unedited : stapel.image/KeepReason { // stapel.image/KeepReason.Unedited|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/KeepReason.Unedited.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.image/KeepReason.Unedited.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.image/KeepReason.Unedited.toString|toString(){}[0]
+    }
 }
 
 sealed interface stapel.image/PrepareOutcome { // stapel.image/PrepareOutcome|null[0]
@@ -298,6 +596,160 @@ sealed interface stapel.image/TranscodePlan { // stapel.image/TranscodePlan|null
         final fun hashCode(): kotlin/Int // stapel.image/TranscodePlan.Reencode.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.image/TranscodePlan.Reencode.toString|toString(){}[0]
     }
+}
+
+final class stapel.image.edit/ArrowHead { // stapel.image.edit/ArrowHead|null[0]
+    constructor <init>(stapel.image.edit/EditPoint, stapel.image.edit/EditPoint, kotlin/Float) // stapel.image.edit/ArrowHead.<init>|<init>(stapel.image.edit.EditPoint;stapel.image.edit.EditPoint;kotlin.Float){}[0]
+
+    final val left // stapel.image.edit/ArrowHead.left|{}left[0]
+        final fun <get-left>(): stapel.image.edit/EditPoint // stapel.image.edit/ArrowHead.left.<get-left>|<get-left>(){}[0]
+    final val length // stapel.image.edit/ArrowHead.length|{}length[0]
+        final fun <get-length>(): kotlin/Float // stapel.image.edit/ArrowHead.length.<get-length>|<get-length>(){}[0]
+    final val right // stapel.image.edit/ArrowHead.right|{}right[0]
+        final fun <get-right>(): stapel.image.edit/EditPoint // stapel.image.edit/ArrowHead.right.<get-right>|<get-right>(){}[0]
+
+    final fun component1(): stapel.image.edit/EditPoint // stapel.image.edit/ArrowHead.component1|component1(){}[0]
+    final fun component2(): stapel.image.edit/EditPoint // stapel.image.edit/ArrowHead.component2|component2(){}[0]
+    final fun component3(): kotlin/Float // stapel.image.edit/ArrowHead.component3|component3(){}[0]
+    final fun copy(stapel.image.edit/EditPoint = ..., stapel.image.edit/EditPoint = ..., kotlin/Float = ...): stapel.image.edit/ArrowHead // stapel.image.edit/ArrowHead.copy|copy(stapel.image.edit.EditPoint;stapel.image.edit.EditPoint;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/ArrowHead.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.image.edit/ArrowHead.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.image.edit/ArrowHead.toString|toString(){}[0]
+}
+
+final class stapel.image.edit/EditColor { // stapel.image.edit/EditColor|null[0]
+    constructor <init>(kotlin/Int) // stapel.image.edit/EditColor.<init>|<init>(kotlin.Int){}[0]
+
+    final val argb // stapel.image.edit/EditColor.argb|{}argb[0]
+        final fun <get-argb>(): kotlin/Int // stapel.image.edit/EditColor.argb.<get-argb>|<get-argb>(){}[0]
+    final val blue // stapel.image.edit/EditColor.blue|{}blue[0]
+        final fun <get-blue>(): kotlin/Int // stapel.image.edit/EditColor.blue.<get-blue>|<get-blue>(){}[0]
+    final val green // stapel.image.edit/EditColor.green|{}green[0]
+        final fun <get-green>(): kotlin/Int // stapel.image.edit/EditColor.green.<get-green>|<get-green>(){}[0]
+    final val hex // stapel.image.edit/EditColor.hex|{}hex[0]
+        final fun <get-hex>(): kotlin/String // stapel.image.edit/EditColor.hex.<get-hex>|<get-hex>(){}[0]
+    final val red // stapel.image.edit/EditColor.red|{}red[0]
+        final fun <get-red>(): kotlin/Int // stapel.image.edit/EditColor.red.<get-red>|<get-red>(){}[0]
+    final val rgb // stapel.image.edit/EditColor.rgb|{}rgb[0]
+        final fun <get-rgb>(): kotlin/Int // stapel.image.edit/EditColor.rgb.<get-rgb>|<get-rgb>(){}[0]
+
+    final fun component1(): kotlin/Int // stapel.image.edit/EditColor.component1|component1(){}[0]
+    final fun copy(kotlin/Int = ...): stapel.image.edit/EditColor // stapel.image.edit/EditColor.copy|copy(kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/EditColor.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.image.edit/EditColor.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.image.edit/EditColor.toString|toString(){}[0]
+
+    final object Companion { // stapel.image.edit/EditColor.Companion|null[0]
+        final fun parse(kotlin/String): stapel.image.edit/EditColor? // stapel.image.edit/EditColor.Companion.parse|parse(kotlin.String){}[0]
+    }
+}
+
+final class stapel.image.edit/EditPoint { // stapel.image.edit/EditPoint|null[0]
+    constructor <init>(kotlin/Float, kotlin/Float) // stapel.image.edit/EditPoint.<init>|<init>(kotlin.Float;kotlin.Float){}[0]
+
+    final val x // stapel.image.edit/EditPoint.x|{}x[0]
+        final fun <get-x>(): kotlin/Float // stapel.image.edit/EditPoint.x.<get-x>|<get-x>(){}[0]
+    final val y // stapel.image.edit/EditPoint.y|{}y[0]
+        final fun <get-y>(): kotlin/Float // stapel.image.edit/EditPoint.y.<get-y>|<get-y>(){}[0]
+
+    final fun component1(): kotlin/Float // stapel.image.edit/EditPoint.component1|component1(){}[0]
+    final fun component2(): kotlin/Float // stapel.image.edit/EditPoint.component2|component2(){}[0]
+    final fun copy(kotlin/Float = ..., kotlin/Float = ...): stapel.image.edit/EditPoint // stapel.image.edit/EditPoint.copy|copy(kotlin.Float;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/EditPoint.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.image.edit/EditPoint.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.image.edit/EditPoint.toString|toString(){}[0]
+}
+
+final class stapel.image.edit/EditRect { // stapel.image.edit/EditRect|null[0]
+    constructor <init>(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float) // stapel.image.edit/EditRect.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+
+    final val bottom // stapel.image.edit/EditRect.bottom|{}bottom[0]
+        final fun <get-bottom>(): kotlin/Float // stapel.image.edit/EditRect.bottom.<get-bottom>|<get-bottom>(){}[0]
+    final val height // stapel.image.edit/EditRect.height|{}height[0]
+        final fun <get-height>(): kotlin/Float // stapel.image.edit/EditRect.height.<get-height>|<get-height>(){}[0]
+    final val right // stapel.image.edit/EditRect.right|{}right[0]
+        final fun <get-right>(): kotlin/Float // stapel.image.edit/EditRect.right.<get-right>|<get-right>(){}[0]
+    final val width // stapel.image.edit/EditRect.width|{}width[0]
+        final fun <get-width>(): kotlin/Float // stapel.image.edit/EditRect.width.<get-width>|<get-width>(){}[0]
+    final val x // stapel.image.edit/EditRect.x|{}x[0]
+        final fun <get-x>(): kotlin/Float // stapel.image.edit/EditRect.x.<get-x>|<get-x>(){}[0]
+    final val y // stapel.image.edit/EditRect.y|{}y[0]
+        final fun <get-y>(): kotlin/Float // stapel.image.edit/EditRect.y.<get-y>|<get-y>(){}[0]
+
+    final fun component1(): kotlin/Float // stapel.image.edit/EditRect.component1|component1(){}[0]
+    final fun component2(): kotlin/Float // stapel.image.edit/EditRect.component2|component2(){}[0]
+    final fun component3(): kotlin/Float // stapel.image.edit/EditRect.component3|component3(){}[0]
+    final fun component4(): kotlin/Float // stapel.image.edit/EditRect.component4|component4(){}[0]
+    final fun contains(stapel.image.edit/EditPoint): kotlin/Boolean // stapel.image.edit/EditRect.contains|contains(stapel.image.edit.EditPoint){}[0]
+    final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ...): stapel.image.edit/EditRect // stapel.image.edit/EditRect.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/EditRect.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.image.edit/EditRect.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.image.edit/EditRect.toString|toString(){}[0]
+}
+
+final class stapel.image.edit/ImageEdit { // stapel.image.edit/ImageEdit|null[0]
+    constructor <init>(stapel.image/PixelSize, kotlin.collections/List<stapel.image.edit/EditShape> = ..., stapel.image.edit/EditRect? = ..., kotlin/Int = ..., kotlin/Boolean = ...) // stapel.image.edit/ImageEdit.<init>|<init>(stapel.image.PixelSize;kotlin.collections.List<stapel.image.edit.EditShape>;stapel.image.edit.EditRect?;kotlin.Int;kotlin.Boolean){}[0]
+
+    final val crop // stapel.image.edit/ImageEdit.crop|{}crop[0]
+        final fun <get-crop>(): stapel.image.edit/EditRect? // stapel.image.edit/ImageEdit.crop.<get-crop>|<get-crop>(){}[0]
+    final val frame // stapel.image.edit/ImageEdit.frame|{}frame[0]
+        final fun <get-frame>(): stapel.image/PixelSize // stapel.image.edit/ImageEdit.frame.<get-frame>|<get-frame>(){}[0]
+    final val isEmpty // stapel.image.edit/ImageEdit.isEmpty|{}isEmpty[0]
+        final fun <get-isEmpty>(): kotlin/Boolean // stapel.image.edit/ImageEdit.isEmpty.<get-isEmpty>|<get-isEmpty>(){}[0]
+    final val isFullFrame // stapel.image.edit/ImageEdit.isFullFrame|{}isFullFrame[0]
+        final fun <get-isFullFrame>(): kotlin/Boolean // stapel.image.edit/ImageEdit.isFullFrame.<get-isFullFrame>|<get-isFullFrame>(){}[0]
+    final val mirrored // stapel.image.edit/ImageEdit.mirrored|{}mirrored[0]
+        final fun <get-mirrored>(): kotlin/Boolean // stapel.image.edit/ImageEdit.mirrored.<get-mirrored>|<get-mirrored>(){}[0]
+    final val quarterTurns // stapel.image.edit/ImageEdit.quarterTurns|{}quarterTurns[0]
+        final fun <get-quarterTurns>(): kotlin/Int // stapel.image.edit/ImageEdit.quarterTurns.<get-quarterTurns>|<get-quarterTurns>(){}[0]
+    final val region // stapel.image.edit/ImageEdit.region|{}region[0]
+        final fun <get-region>(): stapel.image.edit/EditRect // stapel.image.edit/ImageEdit.region.<get-region>|<get-region>(){}[0]
+    final val shapes // stapel.image.edit/ImageEdit.shapes|{}shapes[0]
+        final fun <get-shapes>(): kotlin.collections/List<stapel.image.edit/EditShape> // stapel.image.edit/ImageEdit.shapes.<get-shapes>|<get-shapes>(){}[0]
+    final val source // stapel.image.edit/ImageEdit.source|{}source[0]
+        final fun <get-source>(): stapel.image/PixelSize // stapel.image.edit/ImageEdit.source.<get-source>|<get-source>(){}[0]
+
+    final fun component1(): stapel.image/PixelSize // stapel.image.edit/ImageEdit.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<stapel.image.edit/EditShape> // stapel.image.edit/ImageEdit.component2|component2(){}[0]
+    final fun component3(): stapel.image.edit/EditRect? // stapel.image.edit/ImageEdit.component3|component3(){}[0]
+    final fun component4(): kotlin/Int // stapel.image.edit/ImageEdit.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // stapel.image.edit/ImageEdit.component5|component5(){}[0]
+    final fun copy(stapel.image/PixelSize = ..., kotlin.collections/List<stapel.image.edit/EditShape> = ..., stapel.image.edit/EditRect? = ..., kotlin/Int = ..., kotlin/Boolean = ...): stapel.image.edit/ImageEdit // stapel.image.edit/ImageEdit.copy|copy(stapel.image.PixelSize;kotlin.collections.List<stapel.image.edit.EditShape>;stapel.image.edit.EditRect?;kotlin.Int;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image.edit/ImageEdit.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.image.edit/ImageEdit.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.image.edit/ImageEdit.toString|toString(){}[0]
+}
+
+final class stapel.image.edit/ImageEditFormatException : kotlin/IllegalArgumentException { // stapel.image.edit/ImageEditFormatException|null[0]
+    constructor <init>(kotlin/String) // stapel.image.edit/ImageEditFormatException.<init>|<init>(kotlin.String){}[0]
+}
+
+final class stapel.image.edit/RenderPlan { // stapel.image.edit/RenderPlan|null[0]
+    constructor <init>(stapel.image/PixelSize, stapel.image/OrientationMatrix, kotlin.collections/List<stapel.image.edit/DrawOp>) // stapel.image.edit/RenderPlan.<init>|<init>(stapel.image.PixelSize;stapel.image.OrientationMatrix;kotlin.collections.List<stapel.image.edit.DrawOp>){}[0]
+
+    final val ops // stapel.image.edit/RenderPlan.ops|{}ops[0]
+        final fun <get-ops>(): kotlin.collections/List<stapel.image.edit/DrawOp> // stapel.image.edit/RenderPlan.ops.<get-ops>|<get-ops>(){}[0]
+    final val output // stapel.image.edit/RenderPlan.output|{}output[0]
+        final fun <get-output>(): stapel.image/PixelSize // stapel.image.edit/RenderPlan.output.<get-output>|<get-output>(){}[0]
+    final val sourceToOutput // stapel.image.edit/RenderPlan.sourceToOutput|{}sourceToOutput[0]
+        final fun <get-sourceToOutput>(): stapel.image/OrientationMatrix // stapel.image.edit/RenderPlan.sourceToOutput.<get-sourceToOutput>|<get-sourceToOutput>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.image.edit/RenderPlan.toString|toString(){}[0]
+}
+
+final class stapel.image.edit/WorkingCopy { // stapel.image.edit/WorkingCopy|null[0]
+    constructor <init>(stapel.image/PixelSize, stapel.image/PixelSize, stapel.image/ImageFormat, kotlin/ByteArray) // stapel.image.edit/WorkingCopy.<init>|<init>(stapel.image.PixelSize;stapel.image.PixelSize;stapel.image.ImageFormat;kotlin.ByteArray){}[0]
+
+    final val bytes // stapel.image.edit/WorkingCopy.bytes|{}bytes[0]
+        final fun <get-bytes>(): kotlin/ByteArray // stapel.image.edit/WorkingCopy.bytes.<get-bytes>|<get-bytes>(){}[0]
+    final val display // stapel.image.edit/WorkingCopy.display|{}display[0]
+        final fun <get-display>(): stapel.image/PixelSize // stapel.image.edit/WorkingCopy.display.<get-display>|<get-display>(){}[0]
+    final val format // stapel.image.edit/WorkingCopy.format|{}format[0]
+        final fun <get-format>(): stapel.image/ImageFormat // stapel.image.edit/WorkingCopy.format.<get-format>|<get-format>(){}[0]
+    final val size // stapel.image.edit/WorkingCopy.size|{}size[0]
+        final fun <get-size>(): stapel.image/PixelSize // stapel.image.edit/WorkingCopy.size.<get-size>|<get-size>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.image.edit/WorkingCopy.toString|toString(){}[0]
 }
 
 final class stapel.image/DownscalePolicy { // stapel.image/DownscalePolicy|null[0]
@@ -623,17 +1075,110 @@ final class stapel.image/VariantMeta { // stapel.image/VariantMeta|null[0]
     }
 }
 
+final object stapel.image.edit/EditGeometry { // stapel.image.edit/EditGeometry|null[0]
+    final const val ARROW_HEAD_MAX_RATIO // stapel.image.edit/EditGeometry.ARROW_HEAD_MAX_RATIO|{}ARROW_HEAD_MAX_RATIO[0]
+        final fun <get-ARROW_HEAD_MAX_RATIO>(): kotlin/Float // stapel.image.edit/EditGeometry.ARROW_HEAD_MAX_RATIO.<get-ARROW_HEAD_MAX_RATIO>|<get-ARROW_HEAD_MAX_RATIO>(){}[0]
+    final const val ARROW_HEAD_MIN // stapel.image.edit/EditGeometry.ARROW_HEAD_MIN|{}ARROW_HEAD_MIN[0]
+        final fun <get-ARROW_HEAD_MIN>(): kotlin/Float // stapel.image.edit/EditGeometry.ARROW_HEAD_MIN.<get-ARROW_HEAD_MIN>|<get-ARROW_HEAD_MIN>(){}[0]
+    final const val ARROW_HEAD_PER_WIDTH // stapel.image.edit/EditGeometry.ARROW_HEAD_PER_WIDTH|{}ARROW_HEAD_PER_WIDTH[0]
+        final fun <get-ARROW_HEAD_PER_WIDTH>(): kotlin/Float // stapel.image.edit/EditGeometry.ARROW_HEAD_PER_WIDTH.<get-ARROW_HEAD_PER_WIDTH>|<get-ARROW_HEAD_PER_WIDTH>(){}[0]
+    final const val ARROW_SPREAD_RAD // stapel.image.edit/EditGeometry.ARROW_SPREAD_RAD|{}ARROW_SPREAD_RAD[0]
+        final fun <get-ARROW_SPREAD_RAD>(): kotlin/Float // stapel.image.edit/EditGeometry.ARROW_SPREAD_RAD.<get-ARROW_SPREAD_RAD>|<get-ARROW_SPREAD_RAD>(){}[0]
+    final const val BASE_SIDE // stapel.image.edit/EditGeometry.BASE_SIDE|{}BASE_SIDE[0]
+        final fun <get-BASE_SIDE>(): kotlin/Float // stapel.image.edit/EditGeometry.BASE_SIDE.<get-BASE_SIDE>|<get-BASE_SIDE>(){}[0]
+    final const val CROP_GRAB_DP // stapel.image.edit/EditGeometry.CROP_GRAB_DP|{}CROP_GRAB_DP[0]
+        final fun <get-CROP_GRAB_DP>(): kotlin/Float // stapel.image.edit/EditGeometry.CROP_GRAB_DP.<get-CROP_GRAB_DP>|<get-CROP_GRAB_DP>(){}[0]
+    final const val MIN_CROP // stapel.image.edit/EditGeometry.MIN_CROP|{}MIN_CROP[0]
+        final fun <get-MIN_CROP>(): kotlin/Float // stapel.image.edit/EditGeometry.MIN_CROP.<get-MIN_CROP>|<get-MIN_CROP>(){}[0]
+    final const val MIN_MARK // stapel.image.edit/EditGeometry.MIN_MARK|{}MIN_MARK[0]
+        final fun <get-MIN_MARK>(): kotlin/Float // stapel.image.edit/EditGeometry.MIN_MARK.<get-MIN_MARK>|<get-MIN_MARK>(){}[0]
+    final const val OUTLINE_LUMA_THRESHOLD // stapel.image.edit/EditGeometry.OUTLINE_LUMA_THRESHOLD|{}OUTLINE_LUMA_THRESHOLD[0]
+        final fun <get-OUTLINE_LUMA_THRESHOLD>(): kotlin/Float // stapel.image.edit/EditGeometry.OUTLINE_LUMA_THRESHOLD.<get-OUTLINE_LUMA_THRESHOLD>|<get-OUTLINE_LUMA_THRESHOLD>(){}[0]
+    final const val SCALE_CAP // stapel.image.edit/EditGeometry.SCALE_CAP|{}SCALE_CAP[0]
+        final fun <get-SCALE_CAP>(): kotlin/Float // stapel.image.edit/EditGeometry.SCALE_CAP.<get-SCALE_CAP>|<get-SCALE_CAP>(){}[0]
+    final const val TEXT_BASELINE_EM // stapel.image.edit/EditGeometry.TEXT_BASELINE_EM|{}TEXT_BASELINE_EM[0]
+        final fun <get-TEXT_BASELINE_EM>(): kotlin/Float // stapel.image.edit/EditGeometry.TEXT_BASELINE_EM.<get-TEXT_BASELINE_EM>|<get-TEXT_BASELINE_EM>(){}[0]
+    final const val TEXT_LINE_HEIGHT_EM // stapel.image.edit/EditGeometry.TEXT_LINE_HEIGHT_EM|{}TEXT_LINE_HEIGHT_EM[0]
+        final fun <get-TEXT_LINE_HEIGHT_EM>(): kotlin/Float // stapel.image.edit/EditGeometry.TEXT_LINE_HEIGHT_EM.<get-TEXT_LINE_HEIGHT_EM>|<get-TEXT_LINE_HEIGHT_EM>(){}[0]
+    final const val TEXT_WEIGHT // stapel.image.edit/EditGeometry.TEXT_WEIGHT|{}TEXT_WEIGHT[0]
+        final fun <get-TEXT_WEIGHT>(): kotlin/Int // stapel.image.edit/EditGeometry.TEXT_WEIGHT.<get-TEXT_WEIGHT>|<get-TEXT_WEIGHT>(){}[0]
+    final const val WORKING_LONG_EDGE // stapel.image.edit/EditGeometry.WORKING_LONG_EDGE|{}WORKING_LONG_EDGE[0]
+        final fun <get-WORKING_LONG_EDGE>(): kotlin/Int // stapel.image.edit/EditGeometry.WORKING_LONG_EDGE.<get-WORKING_LONG_EDGE>|<get-WORKING_LONG_EDGE>(){}[0]
+
+    final val OUTLINE_DARK // stapel.image.edit/EditGeometry.OUTLINE_DARK|{}OUTLINE_DARK[0]
+        final fun <get-OUTLINE_DARK>(): stapel.image.edit/EditColor // stapel.image.edit/EditGeometry.OUTLINE_DARK.<get-OUTLINE_DARK>|<get-OUTLINE_DARK>(){}[0]
+    final val OUTLINE_LIGHT // stapel.image.edit/EditGeometry.OUTLINE_LIGHT|{}OUTLINE_LIGHT[0]
+        final fun <get-OUTLINE_LIGHT>(): stapel.image.edit/EditColor // stapel.image.edit/EditGeometry.OUTLINE_LIGHT.<get-OUTLINE_LIGHT>|<get-OUTLINE_LIGHT>(){}[0]
+    final val PALETTE // stapel.image.edit/EditGeometry.PALETTE|{}PALETTE[0]
+        final fun <get-PALETTE>(): kotlin.collections/List<stapel.image.edit/EditColor> // stapel.image.edit/EditGeometry.PALETTE.<get-PALETTE>|<get-PALETTE>(){}[0]
+}
+
+final object stapel.image.edit/ImageEditFormat { // stapel.image.edit/ImageEditFormat|null[0]
+    final const val FORMAT // stapel.image.edit/ImageEditFormat.FORMAT|{}FORMAT[0]
+        final fun <get-FORMAT>(): kotlin/String // stapel.image.edit/ImageEditFormat.FORMAT.<get-FORMAT>|<get-FORMAT>(){}[0]
+    final const val VERSION // stapel.image.edit/ImageEditFormat.VERSION|{}VERSION[0]
+        final fun <get-VERSION>(): kotlin/Int // stapel.image.edit/ImageEditFormat.VERSION.<get-VERSION>|<get-VERSION>(){}[0]
+
+    final fun decode(kotlin/String): stapel.image.edit/ImageEdit // stapel.image.edit/ImageEditFormat.decode|decode(kotlin.String){}[0]
+    final fun decodeOrNull(kotlin/String): stapel.image.edit/ImageEdit? // stapel.image.edit/ImageEditFormat.decodeOrNull|decodeOrNull(kotlin.String){}[0]
+    final fun encode(stapel.image.edit/ImageEdit): kotlin/String // stapel.image.edit/ImageEditFormat.encode|encode(stapel.image.edit.ImageEdit){}[0]
+    final fun fromJson(kotlinx.serialization.json/JsonObject): stapel.image.edit/ImageEdit // stapel.image.edit/ImageEditFormat.fromJson|fromJson(kotlinx.serialization.json.JsonObject){}[0]
+    final fun toJson(stapel.image.edit/ImageEdit): kotlinx.serialization.json/JsonObject // stapel.image.edit/ImageEditFormat.toJson|toJson(stapel.image.edit.ImageEdit){}[0]
+}
+
 final const val stapel.image/ORIGINAL_TIER // stapel.image/ORIGINAL_TIER|{}ORIGINAL_TIER[0]
     final fun <get-ORIGINAL_TIER>(): kotlin/String // stapel.image/ORIGINAL_TIER.<get-ORIGINAL_TIER>|<get-ORIGINAL_TIER>(){}[0]
 
+final val stapel.image.edit/IdentityMatrix // stapel.image.edit/IdentityMatrix|{}IdentityMatrix[0]
+    final fun <get-IdentityMatrix>(): stapel.image/OrientationMatrix // stapel.image.edit/IdentityMatrix.<get-IdentityMatrix>|<get-IdentityMatrix>(){}[0]
 final val stapel.image/KEEPABLE_FORMATS // stapel.image/KEEPABLE_FORMATS|{}KEEPABLE_FORMATS[0]
     final fun <get-KEEPABLE_FORMATS>(): kotlin.collections/Set<stapel.image/ImageFormat> // stapel.image/KEEPABLE_FORMATS.<get-KEEPABLE_FORMATS>|<get-KEEPABLE_FORMATS>(){}[0]
 final val stapel.image/rank // stapel.image/rank|@stapel.image.VariantMeta{}rank[0]
     final fun (stapel.image/VariantMeta).<get-rank>(): kotlin/Int // stapel.image/rank.<get-rank>|<get-rank>@stapel.image.VariantMeta(){}[0]
 
+final fun (stapel.image.edit/EditShape).stapel.image.edit/mapped(stapel.image/OrientationMatrix): stapel.image.edit/EditShape // stapel.image.edit/mapped|mapped@stapel.image.edit.EditShape(stapel.image.OrientationMatrix){}[0]
+final fun (stapel.image.edit/ImageEdit).stapel.image.edit/exportPlan(stapel.image/DownscalePolicy?, kotlin/Int = ...): stapel.image.edit/RenderPlan // stapel.image.edit/exportPlan|exportPlan@stapel.image.edit.ImageEdit(stapel.image.DownscalePolicy?;kotlin.Int){}[0]
+final fun (stapel.image.edit/ImageEdit).stapel.image.edit/mirroredHorizontally(): stapel.image.edit/ImageEdit // stapel.image.edit/mirroredHorizontally|mirroredHorizontally@stapel.image.edit.ImageEdit(){}[0]
+final fun (stapel.image.edit/ImageEdit).stapel.image.edit/mirroredVertically(): stapel.image.edit/ImageEdit // stapel.image.edit/mirroredVertically|mirroredVertically@stapel.image.edit.ImageEdit(){}[0]
+final fun (stapel.image.edit/ImageEdit).stapel.image.edit/outputSize(stapel.image/DownscalePolicy?, kotlin/Int = ...): stapel.image/PixelSize // stapel.image.edit/outputSize|outputSize@stapel.image.edit.ImageEdit(stapel.image.DownscalePolicy?;kotlin.Int){}[0]
+final fun (stapel.image.edit/ImageEdit).stapel.image.edit/renderPlan(stapel.image/PixelSize, stapel.image.edit/EditRect = ...): stapel.image.edit/RenderPlan // stapel.image.edit/renderPlan|renderPlan@stapel.image.edit.ImageEdit(stapel.image.PixelSize;stapel.image.edit.EditRect){}[0]
+final fun (stapel.image.edit/ImageEdit).stapel.image.edit/rotatedClockwise(): stapel.image.edit/ImageEdit // stapel.image.edit/rotatedClockwise|rotatedClockwise@stapel.image.edit.ImageEdit(){}[0]
+final fun (stapel.image.edit/ImageEdit).stapel.image.edit/rotatedCounterClockwise(): stapel.image.edit/ImageEdit // stapel.image.edit/rotatedCounterClockwise|rotatedCounterClockwise@stapel.image.edit.ImageEdit(){}[0]
+final fun (stapel.image.edit/ImageEdit).stapel.image.edit/sourceToFrame(): stapel.image/OrientationMatrix // stapel.image.edit/sourceToFrame|sourceToFrame@stapel.image.edit.ImageEdit(){}[0]
+final fun (stapel.image/OrientationMatrix).stapel.image.edit/then(stapel.image/OrientationMatrix): stapel.image/OrientationMatrix // stapel.image.edit/then|then@stapel.image.OrientationMatrix(stapel.image.OrientationMatrix){}[0]
 final fun (stapel.image/PreviewKind).stapel.image/defaultAspect(): kotlin/Double? // stapel.image/defaultAspect|defaultAspect@stapel.image.PreviewKind(){}[0]
 final fun (stapel.image/StapelImage).stapel.image/placeholder(): stapel.image/ImagePlaceholder // stapel.image/placeholder|placeholder@stapel.image.StapelImage(){}[0]
 final fun (stapel.image/StapelImage).stapel.image/requestFor(kotlin/Float, kotlin/Float, kotlin/Float, stapel.image/Fit): stapel.image/ImageRequest? // stapel.image/requestFor|requestFor@stapel.image.StapelImage(kotlin.Float;kotlin.Float;kotlin.Float;stapel.image.Fit){}[0]
+final fun stapel.image.edit/anchorPoints(stapel.image.edit/EditShape): kotlin.collections/List<stapel.image.edit/EditPoint> // stapel.image.edit/anchorPoints|anchorPoints(stapel.image.edit.EditShape){}[0]
+final fun stapel.image.edit/arrowHead(stapel.image.edit/EditPoint, stapel.image.edit/EditPoint, kotlin/Float): stapel.image.edit/ArrowHead? // stapel.image.edit/arrowHead|arrowHead(stapel.image.edit.EditPoint;stapel.image.edit.EditPoint;kotlin.Float){}[0]
+final fun stapel.image.edit/centeredAspectCrop(stapel.image/PixelSize, kotlin/Float): stapel.image.edit/EditRect // stapel.image.edit/centeredAspectCrop|centeredAspectCrop(stapel.image.PixelSize;kotlin.Float){}[0]
+final fun stapel.image.edit/clampCrop(stapel.image.edit/EditRect, stapel.image/PixelSize): stapel.image.edit/EditRect // stapel.image.edit/clampCrop|clampCrop(stapel.image.edit.EditRect;stapel.image.PixelSize){}[0]
+final fun stapel.image.edit/cropHandleAt(stapel.image.edit/EditPoint, stapel.image.edit/EditRect, kotlin/Float): stapel.image.edit/CropHandle? // stapel.image.edit/cropHandleAt|cropHandleAt(stapel.image.edit.EditPoint;stapel.image.edit.EditRect;kotlin.Float){}[0]
+final fun stapel.image.edit/distance(stapel.image.edit/EditPoint, stapel.image.edit/EditPoint): kotlin/Float // stapel.image.edit/distance|distance(stapel.image.edit.EditPoint;stapel.image.edit.EditPoint){}[0]
+final fun stapel.image.edit/drawOps(kotlin.collections/List<stapel.image.edit/EditShape>, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float): kotlin.collections/List<stapel.image.edit/DrawOp> // stapel.image.edit/drawOps|drawOps(kotlin.collections.List<stapel.image.edit.EditShape>;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+final fun stapel.image.edit/fontSizeFor(stapel.image.edit/EditThickness, stapel.image/PixelSize): kotlin/Float // stapel.image.edit/fontSizeFor|fontSizeFor(stapel.image.edit.EditThickness;stapel.image.PixelSize){}[0]
+final fun stapel.image.edit/fullCrop(stapel.image/PixelSize): stapel.image.edit/EditRect // stapel.image.edit/fullCrop|fullCrop(stapel.image.PixelSize){}[0]
+final fun stapel.image.edit/grabRadius(kotlin/Float, kotlin/Float, kotlin/Float = ...): kotlin/Float // stapel.image.edit/grabRadius|grabRadius(kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+final fun stapel.image.edit/isFullFrame(stapel.image.edit/EditRect, stapel.image/PixelSize): kotlin/Boolean // stapel.image.edit/isFullFrame|isFullFrame(stapel.image.edit.EditRect;stapel.image.PixelSize){}[0]
+final fun stapel.image.edit/isMeaningful(stapel.image.edit/EditShape): kotlin/Boolean // stapel.image.edit/isMeaningful|isMeaningful(stapel.image.edit.EditShape){}[0]
+final fun stapel.image.edit/lineWidthFor(stapel.image.edit/EditThickness, stapel.image/PixelSize): kotlin/Float // stapel.image.edit/lineWidthFor|lineWidthFor(stapel.image.edit.EditThickness;stapel.image.PixelSize){}[0]
+final fun stapel.image.edit/mirrorMatrix(kotlin/Int): stapel.image/OrientationMatrix // stapel.image.edit/mirrorMatrix|mirrorMatrix(kotlin.Int){}[0]
+final fun stapel.image.edit/moveCrop(stapel.image.edit/EditRect, kotlin/Float, kotlin/Float, stapel.image/PixelSize): stapel.image.edit/EditRect // stapel.image.edit/moveCrop|moveCrop(stapel.image.edit.EditRect;kotlin.Float;kotlin.Float;stapel.image.PixelSize){}[0]
+final fun stapel.image.edit/outlineColorFor(stapel.image.edit/EditColor): stapel.image.edit/EditColor // stapel.image.edit/outlineColorFor|outlineColorFor(stapel.image.edit.EditColor){}[0]
+final fun stapel.image.edit/pencilPath(kotlin.collections/List<stapel.image.edit/EditPoint>): kotlin.collections/List<stapel.image.edit/PathSegment> // stapel.image.edit/pencilPath|pencilPath(kotlin.collections.List<stapel.image.edit.EditPoint>){}[0]
+final fun stapel.image.edit/quarterTurnMatrix(kotlin/Int): stapel.image/OrientationMatrix // stapel.image.edit/quarterTurnMatrix|quarterTurnMatrix(kotlin.Int){}[0]
+final fun stapel.image.edit/rectBetween(stapel.image.edit/EditPoint, stapel.image.edit/EditPoint): stapel.image.edit/EditRect // stapel.image.edit/rectBetween|rectBetween(stapel.image.edit.EditPoint;stapel.image.edit.EditPoint){}[0]
+final fun stapel.image.edit/resizeCrop(stapel.image.edit/EditRect, stapel.image.edit/CropHandle, stapel.image.edit/EditPoint, stapel.image/PixelSize): stapel.image.edit/EditRect // stapel.image.edit/resizeCrop|resizeCrop(stapel.image.edit.EditRect;stapel.image.edit.CropHandle;stapel.image.edit.EditPoint;stapel.image.PixelSize){}[0]
+final fun stapel.image.edit/resizeCropLocked(stapel.image.edit/EditRect, stapel.image.edit/CropHandle, stapel.image.edit/EditPoint, stapel.image/PixelSize, kotlin/Float): stapel.image.edit/EditRect // stapel.image.edit/resizeCropLocked|resizeCropLocked(stapel.image.edit.EditRect;stapel.image.edit.CropHandle;stapel.image.edit.EditPoint;stapel.image.PixelSize;kotlin.Float){}[0]
+final fun stapel.image.edit/scaleFactor(stapel.image/PixelSize): kotlin/Float // stapel.image.edit/scaleFactor|scaleFactor(stapel.image.PixelSize){}[0]
+final fun stapel.image.edit/scaleMatrix(kotlin/Double, kotlin/Double): stapel.image/OrientationMatrix // stapel.image.edit/scaleMatrix|scaleMatrix(kotlin.Double;kotlin.Double){}[0]
+final fun stapel.image.edit/shapeFor(stapel.image.edit/EditTool, stapel.image.edit/EditColor, kotlin/Float, kotlin.collections/List<stapel.image.edit/EditPoint>): stapel.image.edit/EditShape? // stapel.image.edit/shapeFor|shapeFor(stapel.image.edit.EditTool;stapel.image.edit.EditColor;kotlin.Float;kotlin.collections.List<stapel.image.edit.EditPoint>){}[0]
+final fun stapel.image.edit/shapesOutside(kotlin.collections/List<stapel.image.edit/EditShape>, stapel.image.edit/EditRect): kotlin/Boolean // stapel.image.edit/shapesOutside|shapesOutside(kotlin.collections.List<stapel.image.edit.EditShape>;stapel.image.edit.EditRect){}[0]
+final fun stapel.image.edit/textBaselines(stapel.image.edit/EditShape.Text): kotlin.collections/List<kotlin/Float> // stapel.image.edit/textBaselines|textBaselines(stapel.image.edit.EditShape.Text){}[0]
+final fun stapel.image.edit/textBlockHeight(stapel.image.edit/EditShape.Text): kotlin/Float // stapel.image.edit/textBlockHeight|textBlockHeight(stapel.image.edit.EditShape.Text){}[0]
+final fun stapel.image.edit/textLines(kotlin/String): kotlin.collections/List<kotlin/String> // stapel.image.edit/textLines|textLines(kotlin.String){}[0]
+final fun stapel.image.edit/textOutlineWidth(kotlin/Float): kotlin/Float // stapel.image.edit/textOutlineWidth|textOutlineWidth(kotlin.Float){}[0]
+final fun stapel.image.edit/translateMatrix(kotlin/Double, kotlin/Double): stapel.image/OrientationMatrix // stapel.image.edit/translateMatrix|translateMatrix(kotlin.Double;kotlin.Double){}[0]
 final fun stapel.image/chooseVariant(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Double, stapel.image/Fit, stapel.image/StapelImage): stapel.image/VariantMeta? // stapel.image/chooseVariant|chooseVariant(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Double;stapel.image.Fit;stapel.image.StapelImage){}[0]
 final fun stapel.image/decodePreview(kotlin/String, stapel.image/PreviewKind = ...): stapel.image/ImagePlaceholder.Preview? // stapel.image/decodePreview|decodePreview(kotlin.String;stapel.image.PreviewKind){}[0]
 final fun stapel.image/extensionOf(kotlin/String): kotlin/String // stapel.image/extensionOf|extensionOf(kotlin.String){}[0]

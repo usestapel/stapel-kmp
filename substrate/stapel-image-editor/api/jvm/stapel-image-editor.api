@@ -1,0 +1,291 @@
+public final class stapel/image/editor/ConfirmOverlayKt {
+	public static final fun EditedPicturePreview (Lstapel/image/editor/EditablePicture;Lstapel/image/edit/ImageEdit;Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ImageConfirmOverlay (Lstapel/image/editor/EditablePicture;Lstapel/image/edit/ImageEditRenderer;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lstapel/image/edit/ImageEdit;Lstapel/image/editor/ImageEditorOptions;Lstapel/image/DownscalePolicy;Lstapel/image/editor/EditorMode;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class stapel/image/editor/DrawingKt {
+	public static final fun drawEdited (Landroidx/compose/ui/graphics/drawscope/DrawScope;Landroidx/compose/ui/graphics/ImageBitmap;Lstapel/image/edit/ImageEdit;Lstapel/image/edit/EditRect;FFFLandroidx/compose/ui/text/TextMeasurer;Ljava/util/List;Z)V
+	public static synthetic fun drawEdited$default (Landroidx/compose/ui/graphics/drawscope/DrawScope;Landroidx/compose/ui/graphics/ImageBitmap;Lstapel/image/edit/ImageEdit;Lstapel/image/edit/EditRect;FFFLandroidx/compose/ui/text/TextMeasurer;Ljava/util/List;ZILjava/lang/Object;)V
+	public static final fun drawMarks (Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;)V
+	public static final fun rememberMarkTextMeasurer (Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/text/TextMeasurer;
+	public static final fun toColor (Lstapel/image/edit/EditColor;)J
+}
+
+public final class stapel/image/editor/EditHistory {
+	public static final field $stable I
+	public static final field Companion Lstapel/image/editor/EditHistory$Companion;
+	public static final field DEFAULT_LIMIT I
+	public fun <init> (Ljava/lang/Object;I)V
+	public synthetic fun <init> (Ljava/lang/Object;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCanRedo ()Z
+	public final fun getCanUndo ()Z
+	public final fun getLimit ()I
+	public final fun getPresent ()Ljava/lang/Object;
+	public final fun getUndoDepth ()I
+	public final fun push (Ljava/lang/Object;)V
+	public final fun redo ()Ljava/lang/Object;
+	public final fun undo ()Ljava/lang/Object;
+}
+
+public final class stapel/image/editor/EditHistory$Companion {
+}
+
+public final class stapel/image/editor/EditablePicture {
+	public static final field $stable I
+	public fun <init> (Lstapel/image/ImageSource;Landroidx/compose/ui/graphics/ImageBitmap;Lstapel/image/PixelSize;)V
+	public final fun getBitmap ()Landroidx/compose/ui/graphics/ImageBitmap;
+	public final fun getDisplay ()Lstapel/image/PixelSize;
+	public final fun getSource ()Lstapel/image/ImageSource;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/editor/EditedPicture {
+	public static final field $stable I
+	public fun <init> (Lstapel/image/ImageSource;Lstapel/image/edit/ImageEdit;Lstapel/image/PreparedImage;)V
+	public final fun getEdit ()Lstapel/image/edit/ImageEdit;
+	public final fun getImage ()Lstapel/image/ImageSource;
+	public final fun getOriginal ()Lstapel/image/ImageSource;
+	public final fun getPrepared ()Lstapel/image/PreparedImage;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/editor/EditorMode : java/lang/Enum {
+	public static final field Crop Lstapel/image/editor/EditorMode;
+	public static final field Draw Lstapel/image/editor/EditorMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/image/editor/EditorMode;
+	public static fun values ()[Lstapel/image/editor/EditorMode;
+}
+
+public final class stapel/image/editor/EditorStateKt {
+	public static final fun rememberImageEditorState (Lstapel/image/PixelSize;Lstapel/image/edit/ImageEdit;Lstapel/image/editor/ImageEditorOptions;Landroidx/compose/runtime/Composer;II)Lstapel/image/editor/ImageEditorState;
+}
+
+public final class stapel/image/editor/EditorViewport {
+	public static final field $stable I
+	public static final field Companion Lstapel/image/editor/EditorViewport$Companion;
+	public static final field MAX_ZOOM F
+	public fun <init> (Lstapel/image/edit/EditRect;FFFFFFF)V
+	public synthetic fun <init> (Lstapel/image/edit/EditRect;FFFFFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun clamped ()Lstapel/image/editor/EditorViewport;
+	public final fun component1 ()Lstapel/image/edit/EditRect;
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun component7 ()F
+	public final fun component8 ()F
+	public final fun copy (Lstapel/image/edit/EditRect;FFFFFFF)Lstapel/image/editor/EditorViewport;
+	public static synthetic fun copy$default (Lstapel/image/editor/EditorViewport;Lstapel/image/edit/EditRect;FFFFFFFILjava/lang/Object;)Lstapel/image/editor/EditorViewport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBoxHeight ()F
+	public final fun getBoxWidth ()F
+	public final fun getFitScale ()F
+	public final fun getInset ()F
+	public final fun getLeft ()F
+	public final fun getMaxFitScale ()F
+	public final fun getPanX ()F
+	public final fun getPanY ()F
+	public final fun getRegion ()Lstapel/image/edit/EditRect;
+	public final fun getScale ()F
+	public final fun getTop ()F
+	public final fun getZoom ()F
+	public fun hashCode ()I
+	public final fun toFrame (FF)Lstapel/image/edit/EditPoint;
+	public final fun toScreen (Lstapel/image/edit/EditPoint;)Lstapel/image/edit/EditPoint;
+	public fun toString ()Ljava/lang/String;
+	public final fun transformed (FFFFF)Lstapel/image/editor/EditorViewport;
+}
+
+public final class stapel/image/editor/EditorViewport$Companion {
+}
+
+public final class stapel/image/editor/IconsKt {
+	public static final fun getImageEditorIcons ()Lstapel/ui/StapelIconSet;
+}
+
+public final class stapel/image/editor/ImageConfirmTags {
+	public static final field $stable I
+	public static final field ANNOTATE Ljava/lang/String;
+	public static final field BACK Ljava/lang/String;
+	public static final field CROP Ljava/lang/String;
+	public static final field INSTANCE Lstapel/image/editor/ImageConfirmTags;
+	public static final field PRIMARY Ljava/lang/String;
+}
+
+public final class stapel/image/editor/ImageEditorIconIds {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/image/editor/ImageEditorIconIds;
+	public final fun getArrow ()Lstapel/ui/StapelIcon;
+	public final fun getCrop ()Lstapel/ui/StapelIcon;
+	public final fun getFlipHorizontal ()Lstapel/ui/StapelIcon;
+	public final fun getFlipVertical ()Lstapel/ui/StapelIcon;
+	public final fun getLine ()Lstapel/ui/StapelIcon;
+	public final fun getPencil ()Lstapel/ui/StapelIcon;
+	public final fun getRect ()Lstapel/ui/StapelIcon;
+	public final fun getRedo ()Lstapel/ui/StapelIcon;
+	public final fun getReset ()Lstapel/ui/StapelIcon;
+	public final fun getRotateLeft ()Lstapel/ui/StapelIcon;
+	public final fun getRotateRight ()Lstapel/ui/StapelIcon;
+	public final fun getText ()Lstapel/ui/StapelIcon;
+	public final fun getUndo ()Lstapel/ui/StapelIcon;
+}
+
+public final class stapel/image/editor/ImageEditorKt {
+	public static final fun ImageEditor (Landroidx/compose/ui/graphics/ImageBitmap;Lstapel/image/editor/ImageEditorState;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class stapel/image/editor/ImageEditorOptions {
+	public static final field $stable I
+	public static final field Companion Lstapel/image/editor/ImageEditorOptions$Companion;
+	public fun <init> ()V
+	public fun <init> (Lstapel/image/editor/EditorMode;Ljava/lang/Float;ZLjava/util/List;I)V
+	public synthetic fun <init> (Lstapel/image/editor/EditorMode;Ljava/lang/Float;ZLjava/util/List;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAspect ()Ljava/lang/Float;
+	public final fun getCircleGuide ()Z
+	public final fun getHistoryLimit ()I
+	public final fun getInitialMode ()Lstapel/image/editor/EditorMode;
+	public final fun getTools ()Ljava/util/List;
+	public final fun startEdit (Lstapel/image/PixelSize;)Lstapel/image/edit/ImageEdit;
+}
+
+public final class stapel/image/editor/ImageEditorOptions$Companion {
+	public final fun getAvatar ()Lstapel/image/editor/ImageEditorOptions;
+}
+
+public final class stapel/image/editor/ImageEditorState {
+	public static final field $stable I
+	public fun <init> (Lstapel/image/PixelSize;Lstapel/image/edit/ImageEdit;Lstapel/image/editor/ImageEditorOptions;)V
+	public synthetic fun <init> (Lstapel/image/PixelSize;Lstapel/image/edit/ImageEdit;Lstapel/image/editor/ImageEditorOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun apply (Lstapel/image/edit/ImageEdit;)V
+	public final fun cancelText ()V
+	public final fun commitText (Ljava/lang/String;)V
+	public final fun flipHorizontal ()V
+	public final fun flipVertical ()V
+	public final fun getCanRedo ()Z
+	public final fun getCanUndo ()Z
+	public final fun getColor ()Lstapel/image/edit/EditColor;
+	public final fun getConfirmingDiscard ()Z
+	public final fun getDisplay ()Lstapel/image/PixelSize;
+	public final fun getEdit ()Lstapel/image/edit/ImageEdit;
+	public final fun getFontSize ()F
+	public final fun getHasChanges ()Z
+	public final fun getLineWidth ()F
+	public final fun getMarksOutside ()Z
+	public final fun getMode ()Lstapel/image/editor/EditorMode;
+	public final fun getOptions ()Lstapel/image/editor/ImageEditorOptions;
+	public final fun getPanX ()F
+	public final fun getPanY ()F
+	public final fun getShownCrop ()Lstapel/image/edit/EditRect;
+	public final fun getStrokeShape ()Lstapel/image/edit/EditShape;
+	public final fun getTextAt ()Lstapel/image/edit/EditPoint;
+	public final fun getThickness ()Lstapel/image/edit/EditThickness;
+	public final fun getTool ()Lstapel/image/edit/EditTool;
+	public final fun getZoom ()F
+	public final fun openText (Lstapel/image/edit/EditPoint;)V
+	public final fun redo ()V
+	public final fun reset ()V
+	public final fun rotateLeft ()V
+	public final fun rotateRight ()V
+	public final fun setColor (Lstapel/image/edit/EditColor;)V
+	public final fun setMode (Lstapel/image/editor/EditorMode;)V
+	public final fun setThickness (Lstapel/image/edit/EditThickness;)V
+	public final fun setTool (Lstapel/image/edit/EditTool;)V
+	public final fun switchMode (Lstapel/image/editor/EditorMode;)V
+	public final fun undo ()V
+}
+
+public final class stapel/image/editor/ImageEditorStrings {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/image/editor/ImageEditorStrings;
+	public final fun getAnnotate-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBold-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCanvas-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getColorBlack-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getColorBlue-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getColorGreen-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getColorOrange-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getColorRed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getColorWhite-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCrop-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCropMode-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getDiscard-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getDiscardMessage-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getDiscardTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getDrawMode-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getFlipHorizontal-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getFlipVertical-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getKeepEditing-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMarksOutside-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMedium-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPalette-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPrepareFailed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPreview-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getRedo-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getReset-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getRotateLeft-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getRotateRight-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTextAdd-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTextLabel-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTextTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getThickness-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getThin-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getToolArrow-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getToolLine-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getToolPencil-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getToolRect-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getToolText-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTools-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getUndo-GpgQ0-4 ()Ljava/lang/String;
+}
+
+public final class stapel/image/editor/ImageEditorTags {
+	public static final field $stable I
+	public static final field CANCEL Ljava/lang/String;
+	public static final field CANVAS Ljava/lang/String;
+	public static final field DONE Ljava/lang/String;
+	public static final field INSTANCE Lstapel/image/editor/ImageEditorTags;
+	public static final field REDO Ljava/lang/String;
+	public static final field UNDO Ljava/lang/String;
+}
+
+public final class stapel/image/editor/PictureKt {
+	public static final fun rememberEditablePicture (Lstapel/image/ImageSource;Lstapel/image/edit/ImageEditRenderer;Landroidx/compose/runtime/Composer;I)Lstapel/image/editor/PictureLoad;
+}
+
+public abstract interface class stapel/image/editor/PictureLoad {
+}
+
+public final class stapel/image/editor/PictureLoad$Failed : stapel/image/editor/PictureLoad {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/image/editor/PictureLoad$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/editor/PictureLoad$Loading : stapel/image/editor/PictureLoad {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/image/editor/PictureLoad$Loading;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/editor/PictureLoad$Ready : stapel/image/editor/PictureLoad {
+	public static final field $stable I
+	public fun <init> (Lstapel/image/editor/EditablePicture;)V
+	public final fun component1 ()Lstapel/image/editor/EditablePicture;
+	public final fun copy (Lstapel/image/editor/EditablePicture;)Lstapel/image/editor/PictureLoad$Ready;
+	public static synthetic fun copy$default (Lstapel/image/editor/PictureLoad$Ready;Lstapel/image/editor/EditablePicture;ILjava/lang/Object;)Lstapel/image/editor/PictureLoad$Ready;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPicture ()Lstapel/image/editor/EditablePicture;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/editor/StringsKt {
+	public static final fun getImageEditorBundle ()Lstapel/i18n/I18nBundle;
+}
+

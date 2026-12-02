@@ -6,6 +6,13 @@
 // - Show declarations: true
 
 // Library unique name: <io.github.usestapel:stapel-image-codec>
+final class stapel.image.codec/PlatformImageEditRenderer : stapel.image.edit/ImageEditRenderer { // stapel.image.codec/PlatformImageEditRenderer|null[0]
+    constructor <init>(kotlin.coroutines/CoroutineContext) // stapel.image.codec/PlatformImageEditRenderer.<init>|<init>(kotlin.coroutines.CoroutineContext){}[0]
+
+    final suspend fun render(stapel.image/ImageSource, stapel.image.edit/ImageEdit, stapel.image/DownscalePolicy): stapel.image/PreparedImage // stapel.image.codec/PlatformImageEditRenderer.render|render(stapel.image.ImageSource;stapel.image.edit.ImageEdit;stapel.image.DownscalePolicy){}[0]
+    final suspend fun workingCopy(stapel.image/ImageSource, kotlin/Int): stapel.image.edit/WorkingCopy? // stapel.image.codec/PlatformImageEditRenderer.workingCopy|workingCopy(stapel.image.ImageSource;kotlin.Int){}[0]
+}
+
 final class stapel.image.codec/PlatformImageTranscoder : stapel.image/ImageTranscoder { // stapel.image.codec/PlatformImageTranscoder|null[0]
     constructor <init>(kotlin.coroutines/CoroutineContext) // stapel.image.codec/PlatformImageTranscoder.<init>|<init>(kotlin.coroutines.CoroutineContext){}[0]
 

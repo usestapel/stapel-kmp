@@ -36,7 +36,41 @@ import platform.CoreFoundation.kCFNumberIntType
 import platform.CoreFoundation.kCFStringEncodingUTF8
 import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
 import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
+import platform.CoreFoundation.CFAttributedStringCreate
+import platform.CoreGraphics.CGAffineTransformMake
+import platform.CoreGraphics.CGAffineTransformMakeScale
 import platform.CoreGraphics.CGBitmapContextCreate
+import platform.CoreGraphics.CGContextAddLineToPoint
+import platform.CoreGraphics.CGContextAddQuadCurveToPoint
+import platform.CoreGraphics.CGContextBeginPath
+import platform.CoreGraphics.CGContextClosePath
+import platform.CoreGraphics.CGContextConcatCTM
+import platform.CoreGraphics.CGContextMoveToPoint
+import platform.CoreGraphics.CGContextRestoreGState
+import platform.CoreGraphics.CGContextSaveGState
+import platform.CoreGraphics.CGContextScaleCTM
+import platform.CoreGraphics.CGContextSetLineCap
+import platform.CoreGraphics.CGContextSetLineJoin
+import platform.CoreGraphics.CGContextSetLineWidth
+import platform.CoreGraphics.CGContextSetRGBFillColor
+import platform.CoreGraphics.CGContextSetRGBStrokeColor
+import platform.CoreGraphics.CGContextSetShouldAntialias
+import platform.CoreGraphics.CGContextSetTextDrawingMode
+import platform.CoreGraphics.CGContextSetTextMatrix
+import platform.CoreGraphics.CGContextSetTextPosition
+import platform.CoreGraphics.CGContextStrokePath
+import platform.CoreGraphics.CGContextTranslateCTM
+import platform.CoreGraphics.CGImageGetHeight
+import platform.CoreGraphics.CGImageGetWidth
+import platform.CoreGraphics.CGLineCap
+import platform.CoreGraphics.CGLineJoin
+import platform.CoreGraphics.CGTextDrawingMode
+import platform.CoreText.CTFontCreateUIFontForLanguage
+import platform.CoreText.CTLineCreateWithAttributedString
+import platform.CoreText.CTLineDraw
+import platform.CoreText.kCTFontAttributeName
+import platform.CoreText.kCTFontUIFontEmphasizedSystem
+import platform.CoreText.kCTForegroundColorFromContextAttributeName
 import platform.CoreGraphics.CGBitmapContextCreateImage
 import platform.CoreGraphics.CGBitmapContextGetBytesPerRow
 import platform.CoreGraphics.CGBitmapContextGetData
@@ -76,6 +110,10 @@ import stapel.image.ImageProbe
 import stapel.image.ImageSource
 import stapel.image.OutputFormat
 import stapel.image.PixelSize
+import stapel.image.edit.DrawOp
+import stapel.image.edit.EditColor
+import stapel.image.edit.PathSegment
+import stapel.image.edit.RenderPlan
 
 internal actual fun platformCodec(): Codec = IosCodec
 
@@ -131,6 +169,119 @@ internal object IosCodec : Codec {
             draw(thumbnail, target)
         } finally {
             CGImageRelease(thumbnail)
+        }
+    }
+
+    override fun draw(source: ImageSource, probe: ImageProbe, editSource: PixelSize, plan: RenderPlan): Rendered? = withImageSource(readAll(source)) { src ->
+        val options = dictionary()
+        val maxPixels = number(neededLongEdge(probe, editSource, plan))
+        CFDictionarySetValue(options, kCGImageSourceCreateThumbnailFromImageAlways, kCFBooleanTrue)
+        CFDictionarySetValue(options, kCGImageSourceCreateThumbnailWithTransform, kCFBooleanTrue)
+        CFDictionarySetValue(options, kCGImageSourceShouldCacheImmediately, kCFBooleanTrue)
+        CFDictionarySetValue(options, kCGImageSourceThumbnailMaxPixelSize, maxPixels)
+        CFRelease(maxPixels)
+        val thumbnail = CGImageSourceCreateThumbnailAtIndex(src, 0u, options)
+        CFRelease(options)
+        thumbnail ?: return@withImageSource null
+        try {
+            drawEdit(thumbnail, probe, editSource, plan)
+        } finally {
+            CGImageRelease(thumbnail)
+        }
+    }
+
+    private fun drawEdit(image: CGImageRef, probe: ImageProbe, editSource: PixelSize, plan: RenderPlan): Rendered? {
+        val alphaInfo = CGImageGetAlphaInfo(image)
+        val alphaChannel = alphaInfo != CGImageAlphaInfo.kCGImageAlphaNone &&
+            alphaInfo != CGImageAlphaInfo.kCGImageAlphaNoneSkipFirst &&
+            alphaInfo != CGImageAlphaInfo.kCGImageAlphaNoneSkipLast
+        val w = CGImageGetWidth(image).toInt()
+        val h = CGImageGetHeight(image).toInt()
+        val out = plan.output
+        val space = CGColorSpaceCreateDeviceRGB()
+        val context = CGBitmapContextCreate(
+            null,
+            out.width.convert(),
+            out.height.convert(),
+            8u,
+            (out.width * 4).convert(),
+            space,
+            CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value,
+        )
+        CGColorSpaceRelease(space)
+        context ?: return null
+        CGContextSetInterpolationQuality(context, kCGInterpolationHigh)
+        CGContextSetShouldAntialias(context, true)
+        // CoreGraphics puts the origin at the bottom left: flip once so every coordinate below is top-left, y down.
+        CGContextTranslateCTM(context, 0.0, out.height.toDouble())
+        CGContextScaleCTM(context, 1.0, -1.0)
+        val m = decodedToOutput(probe, PixelSize(w, h), decodedUpright = true, editSource, plan)
+        CGContextSaveGState(context)
+        CGContextConcatCTM(context, CGAffineTransformMake(m.a, m.b, m.c, m.d, m.tx, m.ty))
+        // The image is drawn bottom-up into its rect: flip it within its own box.
+        CGContextTranslateCTM(context, 0.0, h.toDouble())
+        CGContextScaleCTM(context, 1.0, -1.0)
+        CGContextDrawImage(context, CGRectMake(0.0, 0.0, w.toDouble(), h.toDouble()), image)
+        CGContextRestoreGState(context)
+        drawOps(context, plan.ops)
+        return IosRendered(context, if (alphaChannel) anyTransparent(context, out) else false)
+    }
+
+    private fun drawOps(context: CGContextRef, ops: List<DrawOp>) {
+        CGContextSetLineCap(context, CGLineCap.kCGLineCapRound)
+        CGContextSetLineJoin(context, CGLineJoin.kCGLineJoinRound)
+        for (op in ops) {
+            when (op) {
+                is DrawOp.Stroke -> {
+                    CGContextBeginPath(context)
+                    for (s in op.path) {
+                        when (s) {
+                            is PathSegment.MoveTo -> CGContextMoveToPoint(context, s.x.toDouble(), s.y.toDouble())
+                            is PathSegment.LineTo -> CGContextAddLineToPoint(context, s.x.toDouble(), s.y.toDouble())
+                            is PathSegment.QuadTo -> CGContextAddQuadCurveToPoint(context, s.cx.toDouble(), s.cy.toDouble(), s.x.toDouble(), s.y.toDouble())
+                            PathSegment.Close -> CGContextClosePath(context)
+                        }
+                    }
+                    setStroke(context, op.color)
+                    CGContextSetLineWidth(context, op.width.toDouble())
+                    CGContextStrokePath(context)
+                }
+                is DrawOp.TextLine -> drawText(context, op)
+            }
+        }
+    }
+
+    private fun setStroke(context: CGContextRef, color: EditColor) =
+        CGContextSetRGBStrokeColor(context, color.red / 255.0, color.green / 255.0, color.blue / 255.0, 1.0)
+
+    private fun drawText(context: CGContextRef, op: DrawOp.TextLine) {
+        val font = CTFontCreateUIFontForLanguage(kCTFontUIFontEmphasizedSystem, op.size.toDouble(), null) ?: return
+        val attributes = dictionary()
+        CFDictionarySetValue(attributes, kCTFontAttributeName, font)
+        CFDictionarySetValue(attributes, kCTForegroundColorFromContextAttributeName, kCFBooleanTrue)
+        val string = CFStringCreateWithCString(null, op.text, kCFStringEncodingUTF8)
+        val attributed = CFAttributedStringCreate(null, string, attributes)
+        val line = attributed?.let { CTLineCreateWithAttributedString(it) }
+        try {
+            line ?: return
+            // Glyphs are drawn upright in the flipped space; the position is the baseline's left end.
+            CGContextSetTextMatrix(context, CGAffineTransformMakeScale(1.0, -1.0))
+            CGContextSetLineJoin(context, CGLineJoin.kCGLineJoinRound)
+            CGContextSetLineWidth(context, op.outlineWidth.toDouble())
+            setStroke(context, op.outline)
+            CGContextSetTextDrawingMode(context, CGTextDrawingMode.kCGTextStroke)
+            CGContextSetTextPosition(context, op.x.toDouble(), op.baseline.toDouble())
+            CTLineDraw(line, context)
+            CGContextSetRGBFillColor(context, op.color.red / 255.0, op.color.green / 255.0, op.color.blue / 255.0, 1.0)
+            CGContextSetTextDrawingMode(context, CGTextDrawingMode.kCGTextFill)
+            CGContextSetTextPosition(context, op.x.toDouble(), op.baseline.toDouble())
+            CTLineDraw(line, context)
+        } finally {
+            line?.let { CFRelease(it) }
+            attributed?.let { CFRelease(it) }
+            string?.let { CFRelease(it) }
+            CFRelease(attributes)
+            CFRelease(font)
         }
     }
 

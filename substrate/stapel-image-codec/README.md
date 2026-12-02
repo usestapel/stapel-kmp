@@ -21,3 +21,11 @@ val transcoder = PlatformImageTranscoder(dispatchers.io)
 val prepared = transcoder.prepare(ImageSource(name, mime, size) { openPicked() }, DownscalePolicy.FullHd)
 prepared.outcome   // Reencoded(from = 4032x3024, to = 1440x1080, Jpeg) | Kept(AlreadyCompliant | Animated | …)
 ```
+
+The image editor's export (`stapel-image-editor` calls it through `ImageEditRenderer`):
+
+```kotlin
+val renderer = PlatformImageEditRenderer(dispatchers.io)          // or get<ImageEditRenderer>() from imageCodecModule()
+val copy = renderer.workingCopy(source)                          // upright, ≤ 2048 px, for the editor to show
+val prepared = renderer.render(source, edit)                     // one encode inside the 1920 × 1080 box; empty edit → original bytes
+```

@@ -299,6 +299,13 @@ public final class stapel/image/KeepReason$Undecodable : stapel/image/KeepReason
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/image/KeepReason$Unedited : stapel/image/KeepReason {
+	public static final field INSTANCE Lstapel/image/KeepReason$Unedited;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/image/OrientationMatrix {
 	public fun <init> (DDDDDD)V
 	public final fun apply (DD)Lkotlin/Pair;
@@ -546,5 +553,444 @@ public final synthetic class stapel/image/VariantMeta$$serializer : kotlinx/seri
 
 public final class stapel/image/VariantMeta$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/image/edit/ArrowHead {
+	public fun <init> (Lstapel/image/edit/EditPoint;Lstapel/image/edit/EditPoint;F)V
+	public final fun component1 ()Lstapel/image/edit/EditPoint;
+	public final fun component2 ()Lstapel/image/edit/EditPoint;
+	public final fun component3 ()F
+	public final fun copy (Lstapel/image/edit/EditPoint;Lstapel/image/edit/EditPoint;F)Lstapel/image/edit/ArrowHead;
+	public static synthetic fun copy$default (Lstapel/image/edit/ArrowHead;Lstapel/image/edit/EditPoint;Lstapel/image/edit/EditPoint;FILjava/lang/Object;)Lstapel/image/edit/ArrowHead;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLeft ()Lstapel/image/edit/EditPoint;
+	public final fun getLength ()F
+	public final fun getRight ()Lstapel/image/edit/EditPoint;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/CropHandle : java/lang/Enum {
+	public static final field BottomLeft Lstapel/image/edit/CropHandle;
+	public static final field BottomRight Lstapel/image/edit/CropHandle;
+	public static final field Inside Lstapel/image/edit/CropHandle;
+	public static final field TopLeft Lstapel/image/edit/CropHandle;
+	public static final field TopRight Lstapel/image/edit/CropHandle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/image/edit/CropHandle;
+	public static fun values ()[Lstapel/image/edit/CropHandle;
+}
+
+public final class stapel/image/edit/CropKt {
+	public static final fun centeredAspectCrop (Lstapel/image/PixelSize;F)Lstapel/image/edit/EditRect;
+	public static final fun clampCrop (Lstapel/image/edit/EditRect;Lstapel/image/PixelSize;)Lstapel/image/edit/EditRect;
+	public static final fun cropHandleAt (Lstapel/image/edit/EditPoint;Lstapel/image/edit/EditRect;F)Lstapel/image/edit/CropHandle;
+	public static final fun fullCrop (Lstapel/image/PixelSize;)Lstapel/image/edit/EditRect;
+	public static final fun grabRadius (FFF)F
+	public static synthetic fun grabRadius$default (FFFILjava/lang/Object;)F
+	public static final fun isFullFrame (Lstapel/image/edit/EditRect;Lstapel/image/PixelSize;)Z
+	public static final fun moveCrop (Lstapel/image/edit/EditRect;FFLstapel/image/PixelSize;)Lstapel/image/edit/EditRect;
+	public static final fun resizeCrop (Lstapel/image/edit/EditRect;Lstapel/image/edit/CropHandle;Lstapel/image/edit/EditPoint;Lstapel/image/PixelSize;)Lstapel/image/edit/EditRect;
+	public static final fun resizeCropLocked (Lstapel/image/edit/EditRect;Lstapel/image/edit/CropHandle;Lstapel/image/edit/EditPoint;Lstapel/image/PixelSize;F)Lstapel/image/edit/EditRect;
+}
+
+public abstract interface class stapel/image/edit/DrawOp {
+}
+
+public final class stapel/image/edit/DrawOp$Stroke : stapel/image/edit/DrawOp {
+	public fun <init> (Ljava/util/List;Lstapel/image/edit/EditColor;F)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Lstapel/image/edit/EditColor;
+	public final fun component3 ()F
+	public final fun copy (Ljava/util/List;Lstapel/image/edit/EditColor;F)Lstapel/image/edit/DrawOp$Stroke;
+	public static synthetic fun copy$default (Lstapel/image/edit/DrawOp$Stroke;Ljava/util/List;Lstapel/image/edit/EditColor;FILjava/lang/Object;)Lstapel/image/edit/DrawOp$Stroke;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor ()Lstapel/image/edit/EditColor;
+	public final fun getPath ()Ljava/util/List;
+	public final fun getWidth ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/DrawOp$TextLine : stapel/image/edit/DrawOp {
+	public fun <init> (Ljava/lang/String;FFFLstapel/image/edit/EditColor;Lstapel/image/edit/EditColor;F)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()Lstapel/image/edit/EditColor;
+	public final fun component6 ()Lstapel/image/edit/EditColor;
+	public final fun component7 ()F
+	public final fun copy (Ljava/lang/String;FFFLstapel/image/edit/EditColor;Lstapel/image/edit/EditColor;F)Lstapel/image/edit/DrawOp$TextLine;
+	public static synthetic fun copy$default (Lstapel/image/edit/DrawOp$TextLine;Ljava/lang/String;FFFLstapel/image/edit/EditColor;Lstapel/image/edit/EditColor;FILjava/lang/Object;)Lstapel/image/edit/DrawOp$TextLine;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBaseline ()F
+	public final fun getColor ()Lstapel/image/edit/EditColor;
+	public final fun getOutline ()Lstapel/image/edit/EditColor;
+	public final fun getOutlineWidth ()F
+	public final fun getSize ()F
+	public final fun getText ()Ljava/lang/String;
+	public final fun getX ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/EditColor {
+	public static final field Companion Lstapel/image/edit/EditColor$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstapel/image/edit/EditColor;
+	public static synthetic fun copy$default (Lstapel/image/edit/EditColor;IILjava/lang/Object;)Lstapel/image/edit/EditColor;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArgb ()I
+	public final fun getBlue ()I
+	public final fun getGreen ()I
+	public final fun getHex ()Ljava/lang/String;
+	public final fun getRed ()I
+	public final fun getRgb ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/EditColor$Companion {
+	public final fun parse (Ljava/lang/String;)Lstapel/image/edit/EditColor;
+}
+
+public final class stapel/image/edit/EditGeometry {
+	public static final field ARROW_HEAD_MAX_RATIO F
+	public static final field ARROW_HEAD_MIN F
+	public static final field ARROW_HEAD_PER_WIDTH F
+	public static final field ARROW_SPREAD_RAD F
+	public static final field BASE_SIDE F
+	public static final field CROP_GRAB_DP F
+	public static final field INSTANCE Lstapel/image/edit/EditGeometry;
+	public static final field MIN_CROP F
+	public static final field MIN_MARK F
+	public static final field OUTLINE_LUMA_THRESHOLD F
+	public static final field SCALE_CAP F
+	public static final field TEXT_BASELINE_EM F
+	public static final field TEXT_LINE_HEIGHT_EM F
+	public static final field TEXT_WEIGHT I
+	public static final field WORKING_LONG_EDGE I
+	public final fun getOUTLINE_DARK ()Lstapel/image/edit/EditColor;
+	public final fun getOUTLINE_LIGHT ()Lstapel/image/edit/EditColor;
+	public final fun getPALETTE ()Ljava/util/List;
+}
+
+public final class stapel/image/edit/EditPoint {
+	public fun <init> (FF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Lstapel/image/edit/EditPoint;
+	public static synthetic fun copy$default (Lstapel/image/edit/EditPoint;FFILjava/lang/Object;)Lstapel/image/edit/EditPoint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getX ()F
+	public final fun getY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/EditRect {
+	public fun <init> (FFFF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun contains (Lstapel/image/edit/EditPoint;)Z
+	public final fun copy (FFFF)Lstapel/image/edit/EditRect;
+	public static synthetic fun copy$default (Lstapel/image/edit/EditRect;FFFFILjava/lang/Object;)Lstapel/image/edit/EditRect;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()F
+	public final fun getHeight ()F
+	public final fun getRight ()F
+	public final fun getWidth ()F
+	public final fun getX ()F
+	public final fun getY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/image/edit/EditShape {
+	public abstract fun getColor ()Lstapel/image/edit/EditColor;
+}
+
+public final class stapel/image/edit/EditShape$Arrow : stapel/image/edit/EditShape {
+	public fun <init> (Lstapel/image/edit/EditColor;FLstapel/image/edit/EditPoint;Lstapel/image/edit/EditPoint;)V
+	public final fun component1 ()Lstapel/image/edit/EditColor;
+	public final fun component2 ()F
+	public final fun component3 ()Lstapel/image/edit/EditPoint;
+	public final fun component4 ()Lstapel/image/edit/EditPoint;
+	public final fun copy (Lstapel/image/edit/EditColor;FLstapel/image/edit/EditPoint;Lstapel/image/edit/EditPoint;)Lstapel/image/edit/EditShape$Arrow;
+	public static synthetic fun copy$default (Lstapel/image/edit/EditShape$Arrow;Lstapel/image/edit/EditColor;FLstapel/image/edit/EditPoint;Lstapel/image/edit/EditPoint;ILjava/lang/Object;)Lstapel/image/edit/EditShape$Arrow;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getColor ()Lstapel/image/edit/EditColor;
+	public final fun getFrom ()Lstapel/image/edit/EditPoint;
+	public final fun getTo ()Lstapel/image/edit/EditPoint;
+	public final fun getWidth ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/EditShape$Line : stapel/image/edit/EditShape {
+	public fun <init> (Lstapel/image/edit/EditColor;FLstapel/image/edit/EditPoint;Lstapel/image/edit/EditPoint;)V
+	public final fun component1 ()Lstapel/image/edit/EditColor;
+	public final fun component2 ()F
+	public final fun component3 ()Lstapel/image/edit/EditPoint;
+	public final fun component4 ()Lstapel/image/edit/EditPoint;
+	public final fun copy (Lstapel/image/edit/EditColor;FLstapel/image/edit/EditPoint;Lstapel/image/edit/EditPoint;)Lstapel/image/edit/EditShape$Line;
+	public static synthetic fun copy$default (Lstapel/image/edit/EditShape$Line;Lstapel/image/edit/EditColor;FLstapel/image/edit/EditPoint;Lstapel/image/edit/EditPoint;ILjava/lang/Object;)Lstapel/image/edit/EditShape$Line;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getColor ()Lstapel/image/edit/EditColor;
+	public final fun getFrom ()Lstapel/image/edit/EditPoint;
+	public final fun getTo ()Lstapel/image/edit/EditPoint;
+	public final fun getWidth ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/EditShape$Pencil : stapel/image/edit/EditShape {
+	public fun <init> (Lstapel/image/edit/EditColor;FLjava/util/List;)V
+	public final fun component1 ()Lstapel/image/edit/EditColor;
+	public final fun component2 ()F
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Lstapel/image/edit/EditColor;FLjava/util/List;)Lstapel/image/edit/EditShape$Pencil;
+	public static synthetic fun copy$default (Lstapel/image/edit/EditShape$Pencil;Lstapel/image/edit/EditColor;FLjava/util/List;ILjava/lang/Object;)Lstapel/image/edit/EditShape$Pencil;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getColor ()Lstapel/image/edit/EditColor;
+	public final fun getPoints ()Ljava/util/List;
+	public final fun getWidth ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/EditShape$Rect : stapel/image/edit/EditShape {
+	public fun <init> (Lstapel/image/edit/EditColor;FLstapel/image/edit/EditRect;)V
+	public final fun component1 ()Lstapel/image/edit/EditColor;
+	public final fun component2 ()F
+	public final fun component3 ()Lstapel/image/edit/EditRect;
+	public final fun copy (Lstapel/image/edit/EditColor;FLstapel/image/edit/EditRect;)Lstapel/image/edit/EditShape$Rect;
+	public static synthetic fun copy$default (Lstapel/image/edit/EditShape$Rect;Lstapel/image/edit/EditColor;FLstapel/image/edit/EditRect;ILjava/lang/Object;)Lstapel/image/edit/EditShape$Rect;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getColor ()Lstapel/image/edit/EditColor;
+	public final fun getRect ()Lstapel/image/edit/EditRect;
+	public final fun getWidth ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/EditShape$Text : stapel/image/edit/EditShape {
+	public fun <init> (Lstapel/image/edit/EditColor;FLstapel/image/edit/EditPoint;Ljava/lang/String;)V
+	public final fun component1 ()Lstapel/image/edit/EditColor;
+	public final fun component2 ()F
+	public final fun component3 ()Lstapel/image/edit/EditPoint;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Lstapel/image/edit/EditColor;FLstapel/image/edit/EditPoint;Ljava/lang/String;)Lstapel/image/edit/EditShape$Text;
+	public static synthetic fun copy$default (Lstapel/image/edit/EditShape$Text;Lstapel/image/edit/EditColor;FLstapel/image/edit/EditPoint;Ljava/lang/String;ILjava/lang/Object;)Lstapel/image/edit/EditShape$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()Lstapel/image/edit/EditPoint;
+	public fun getColor ()Lstapel/image/edit/EditColor;
+	public final fun getSize ()F
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/EditShape$Unknown : stapel/image/edit/EditShape {
+	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun copy (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Lstapel/image/edit/EditShape$Unknown;
+	public static synthetic fun copy$default (Lstapel/image/edit/EditShape$Unknown;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Lstapel/image/edit/EditShape$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getColor ()Lstapel/image/edit/EditColor;
+	public final fun getJson ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/EditThickness : java/lang/Enum {
+	public static final field Bold Lstapel/image/edit/EditThickness;
+	public static final field Medium Lstapel/image/edit/EditThickness;
+	public static final field Thin Lstapel/image/edit/EditThickness;
+	public final fun getBaseFont ()F
+	public final fun getBaseLine ()F
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/image/edit/EditThickness;
+	public static fun values ()[Lstapel/image/edit/EditThickness;
+}
+
+public final class stapel/image/edit/EditTool : java/lang/Enum {
+	public static final field Arrow Lstapel/image/edit/EditTool;
+	public static final field Line Lstapel/image/edit/EditTool;
+	public static final field Pencil Lstapel/image/edit/EditTool;
+	public static final field Rect Lstapel/image/edit/EditTool;
+	public static final field Text Lstapel/image/edit/EditTool;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/image/edit/EditTool;
+	public static fun values ()[Lstapel/image/edit/EditTool;
+}
+
+public final class stapel/image/edit/GeometryKt {
+	public static final fun anchorPoints (Lstapel/image/edit/EditShape;)Ljava/util/List;
+	public static final fun arrowHead (Lstapel/image/edit/EditPoint;Lstapel/image/edit/EditPoint;F)Lstapel/image/edit/ArrowHead;
+	public static final fun distance (Lstapel/image/edit/EditPoint;Lstapel/image/edit/EditPoint;)F
+	public static final fun fontSizeFor (Lstapel/image/edit/EditThickness;Lstapel/image/PixelSize;)F
+	public static final fun isMeaningful (Lstapel/image/edit/EditShape;)Z
+	public static final fun lineWidthFor (Lstapel/image/edit/EditThickness;Lstapel/image/PixelSize;)F
+	public static final fun outlineColorFor (Lstapel/image/edit/EditColor;)Lstapel/image/edit/EditColor;
+	public static final fun rectBetween (Lstapel/image/edit/EditPoint;Lstapel/image/edit/EditPoint;)Lstapel/image/edit/EditRect;
+	public static final fun scaleFactor (Lstapel/image/PixelSize;)F
+	public static final fun shapeFor (Lstapel/image/edit/EditTool;Lstapel/image/edit/EditColor;FLjava/util/List;)Lstapel/image/edit/EditShape;
+	public static final fun shapesOutside (Ljava/util/List;Lstapel/image/edit/EditRect;)Z
+	public static final fun textBaselines (Lstapel/image/edit/EditShape$Text;)Ljava/util/List;
+	public static final fun textBlockHeight (Lstapel/image/edit/EditShape$Text;)F
+	public static final fun textLines (Ljava/lang/String;)Ljava/util/List;
+	public static final fun textOutlineWidth (F)F
+}
+
+public final class stapel/image/edit/ImageEdit {
+	public fun <init> (Lstapel/image/PixelSize;Ljava/util/List;Lstapel/image/edit/EditRect;IZ)V
+	public synthetic fun <init> (Lstapel/image/PixelSize;Ljava/util/List;Lstapel/image/edit/EditRect;IZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/image/PixelSize;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Lstapel/image/edit/EditRect;
+	public final fun component4 ()I
+	public final fun component5 ()Z
+	public final fun copy (Lstapel/image/PixelSize;Ljava/util/List;Lstapel/image/edit/EditRect;IZ)Lstapel/image/edit/ImageEdit;
+	public static synthetic fun copy$default (Lstapel/image/edit/ImageEdit;Lstapel/image/PixelSize;Ljava/util/List;Lstapel/image/edit/EditRect;IZILjava/lang/Object;)Lstapel/image/edit/ImageEdit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCrop ()Lstapel/image/edit/EditRect;
+	public final fun getFrame ()Lstapel/image/PixelSize;
+	public final fun getMirrored ()Z
+	public final fun getQuarterTurns ()I
+	public final fun getRegion ()Lstapel/image/edit/EditRect;
+	public final fun getShapes ()Ljava/util/List;
+	public final fun getSource ()Lstapel/image/PixelSize;
+	public fun hashCode ()I
+	public final fun isEmpty ()Z
+	public final fun isFullFrame ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/ImageEditFormat {
+	public static final field FORMAT Ljava/lang/String;
+	public static final field INSTANCE Lstapel/image/edit/ImageEditFormat;
+	public static final field VERSION I
+	public final fun decode (Ljava/lang/String;)Lstapel/image/edit/ImageEdit;
+	public final fun decodeOrNull (Ljava/lang/String;)Lstapel/image/edit/ImageEdit;
+	public final fun encode (Lstapel/image/edit/ImageEdit;)Ljava/lang/String;
+	public final fun fromJson (Lkotlinx/serialization/json/JsonObject;)Lstapel/image/edit/ImageEdit;
+	public final fun toJson (Lstapel/image/edit/ImageEdit;)Lkotlinx/serialization/json/JsonObject;
+}
+
+public final class stapel/image/edit/ImageEditFormatException : java/lang/IllegalArgumentException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public abstract interface class stapel/image/edit/ImageEditRenderer {
+	public abstract fun render (Lstapel/image/ImageSource;Lstapel/image/edit/ImageEdit;Lstapel/image/DownscalePolicy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun render$default (Lstapel/image/edit/ImageEditRenderer;Lstapel/image/ImageSource;Lstapel/image/edit/ImageEdit;Lstapel/image/DownscalePolicy;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun workingCopy (Lstapel/image/ImageSource;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun workingCopy$default (Lstapel/image/edit/ImageEditRenderer;Lstapel/image/ImageSource;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class stapel/image/edit/ImageEditRenderer$DefaultImpls {
+	public static synthetic fun render$default (Lstapel/image/edit/ImageEditRenderer;Lstapel/image/ImageSource;Lstapel/image/edit/ImageEdit;Lstapel/image/DownscalePolicy;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun workingCopy$default (Lstapel/image/edit/ImageEditRenderer;Lstapel/image/ImageSource;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public abstract interface class stapel/image/edit/PathSegment {
+}
+
+public final class stapel/image/edit/PathSegment$Close : stapel/image/edit/PathSegment {
+	public static final field INSTANCE Lstapel/image/edit/PathSegment$Close;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/PathSegment$LineTo : stapel/image/edit/PathSegment {
+	public fun <init> (FF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Lstapel/image/edit/PathSegment$LineTo;
+	public static synthetic fun copy$default (Lstapel/image/edit/PathSegment$LineTo;FFILjava/lang/Object;)Lstapel/image/edit/PathSegment$LineTo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getX ()F
+	public final fun getY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/PathSegment$MoveTo : stapel/image/edit/PathSegment {
+	public fun <init> (FF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Lstapel/image/edit/PathSegment$MoveTo;
+	public static synthetic fun copy$default (Lstapel/image/edit/PathSegment$MoveTo;FFILjava/lang/Object;)Lstapel/image/edit/PathSegment$MoveTo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getX ()F
+	public final fun getY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/PathSegment$QuadTo : stapel/image/edit/PathSegment {
+	public fun <init> (FFFF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy (FFFF)Lstapel/image/edit/PathSegment$QuadTo;
+	public static synthetic fun copy$default (Lstapel/image/edit/PathSegment$QuadTo;FFFFILjava/lang/Object;)Lstapel/image/edit/PathSegment$QuadTo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCx ()F
+	public final fun getCy ()F
+	public final fun getX ()F
+	public final fun getY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/RenderPlan {
+	public fun <init> (Lstapel/image/PixelSize;Lstapel/image/OrientationMatrix;Ljava/util/List;)V
+	public final fun getOps ()Ljava/util/List;
+	public final fun getOutput ()Lstapel/image/PixelSize;
+	public final fun getSourceToOutput ()Lstapel/image/OrientationMatrix;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/image/edit/TransformKt {
+	public static final fun drawOps (Ljava/util/List;FFFF)Ljava/util/List;
+	public static final fun exportPlan (Lstapel/image/edit/ImageEdit;Lstapel/image/DownscalePolicy;I)Lstapel/image/edit/RenderPlan;
+	public static synthetic fun exportPlan$default (Lstapel/image/edit/ImageEdit;Lstapel/image/DownscalePolicy;IILjava/lang/Object;)Lstapel/image/edit/RenderPlan;
+	public static final fun getIdentityMatrix ()Lstapel/image/OrientationMatrix;
+	public static final fun mapped (Lstapel/image/edit/EditShape;Lstapel/image/OrientationMatrix;)Lstapel/image/edit/EditShape;
+	public static final fun mirrorMatrix (I)Lstapel/image/OrientationMatrix;
+	public static final fun mirroredHorizontally (Lstapel/image/edit/ImageEdit;)Lstapel/image/edit/ImageEdit;
+	public static final fun mirroredVertically (Lstapel/image/edit/ImageEdit;)Lstapel/image/edit/ImageEdit;
+	public static final fun outputSize (Lstapel/image/edit/ImageEdit;Lstapel/image/DownscalePolicy;I)Lstapel/image/PixelSize;
+	public static synthetic fun outputSize$default (Lstapel/image/edit/ImageEdit;Lstapel/image/DownscalePolicy;IILjava/lang/Object;)Lstapel/image/PixelSize;
+	public static final fun pencilPath (Ljava/util/List;)Ljava/util/List;
+	public static final fun quarterTurnMatrix (I)Lstapel/image/OrientationMatrix;
+	public static final fun renderPlan (Lstapel/image/edit/ImageEdit;Lstapel/image/PixelSize;Lstapel/image/edit/EditRect;)Lstapel/image/edit/RenderPlan;
+	public static synthetic fun renderPlan$default (Lstapel/image/edit/ImageEdit;Lstapel/image/PixelSize;Lstapel/image/edit/EditRect;ILjava/lang/Object;)Lstapel/image/edit/RenderPlan;
+	public static final fun rotatedClockwise (Lstapel/image/edit/ImageEdit;)Lstapel/image/edit/ImageEdit;
+	public static final fun rotatedCounterClockwise (Lstapel/image/edit/ImageEdit;)Lstapel/image/edit/ImageEdit;
+	public static final fun scaleMatrix (DD)Lstapel/image/OrientationMatrix;
+	public static final fun sourceToFrame (Lstapel/image/edit/ImageEdit;)Lstapel/image/OrientationMatrix;
+	public static final fun then (Lstapel/image/OrientationMatrix;Lstapel/image/OrientationMatrix;)Lstapel/image/OrientationMatrix;
+	public static final fun translateMatrix (DD)Lstapel/image/OrientationMatrix;
+}
+
+public final class stapel/image/edit/WorkingCopy {
+	public fun <init> (Lstapel/image/PixelSize;Lstapel/image/PixelSize;Lstapel/image/ImageFormat;[B)V
+	public final fun getBytes ()[B
+	public final fun getDisplay ()Lstapel/image/PixelSize;
+	public final fun getFormat ()Lstapel/image/ImageFormat;
+	public final fun getSize ()Lstapel/image/PixelSize;
+	public fun toString ()Ljava/lang/String;
 }
 
