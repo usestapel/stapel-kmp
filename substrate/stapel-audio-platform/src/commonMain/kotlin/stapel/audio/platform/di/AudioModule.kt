@@ -13,7 +13,7 @@ import stapel.audio.platform.PlatformAudio
 import stapel.audio.platform.audioDirectories
 import stapel.network.HttpTransport
 import stapel.permissions.SystemPermissions
-import stapel.network.RequestAuthenticator
+import stapel.network.di.sessionAuthenticator
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 
@@ -24,12 +24,13 @@ import stapel.runtime.StapelDispatchers
  *
  * Needs `runtimeModule()`. The microphone permission is the bound `SystemPermissions` (`permissionsModule()`)
  * when there is one, else the platform's own over the same store. The session's bearer goes to [authHosts] only (bare host names: the app's API
- * and media hosts), through the bound `RequestAuthenticator` (`sessionModule()`); empty = no token.
+ * and media hosts), through the bound `RequestAuthenticator` (`sessionModule()`, or `noSessionsModule()`'s none;
+ * neither bound fails with that fix named); empty = no token.
  */
 public fun audioModule(authHosts: Set<String> = emptySet(), config: RecorderConfig = RecorderConfig()): Module = module {
     single<AudioFetcher> {
         val transport = getOrNull<HttpTransport>() ?: return@single AudioFetcher.None
-        val auth = if (authHosts.isEmpty()) null else AudioAuth(getOrNull<RequestAuthenticator>() ?: RequestAuthenticator.None, authHosts)
+        val auth = if (authHosts.isEmpty()) null else AudioAuth(sessionAuthenticator("audioModule(authHosts)"), authHosts)
         HttpAudioFetcher(transport, auth, audioDirectories(get<PlatformContext>()).downloads, get<StapelDispatchers>().io)
     }
     single<PlatformAudio> {

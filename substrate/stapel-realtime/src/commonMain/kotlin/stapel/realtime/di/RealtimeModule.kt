@@ -5,6 +5,7 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 import stapel.di.StapelQualifiers
 import stapel.network.RequestAuthenticator
+import stapel.network.di.sessionAuthenticator
 import stapel.realtime.CredentialExpiry
 import stapel.realtime.RealtimeClient
 import stapel.realtime.RealtimeConfig
@@ -16,7 +17,8 @@ import kotlin.time.Clock
 
 /**
  * Binds the platform [RealtimeTransport] (unless the app bound one) and one [RealtimeClient] on the app
- * scope, authenticated by the bound [RequestAuthenticator] (`sessionModule()`), or anonymous without one.
+ * scope, authenticated by the bound [RequestAuthenticator]: `sessionModule()`'s, or [RequestAuthenticator.None]
+ * when the app declares `noSessionsModule()` (anonymous sockets). Neither bound fails with that fix named.
  * Sockets are renewed ahead of their bearer's expiry as a bound [CredentialExpiry] answers it (default:
  * the JWT's `exp`). Needs `runtimeModule()`.
  */
@@ -27,7 +29,7 @@ public fun realtimeModule(config: RealtimeConfig = RealtimeConfig()): Module = m
         RealtimeClient(
             RealtimeDependencies(
                 transport = get(),
-                authenticator = getOrNull<RequestAuthenticator>() ?: RequestAuthenticator.None,
+                authenticator = sessionAuthenticator("realtimeModule()"),
                 scope = get<CoroutineScope>(StapelQualifiers.AppScope),
                 clock = clock,
                 random = Random(clock.now().toEpochMilliseconds()),

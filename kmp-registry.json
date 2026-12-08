@@ -7,6 +7,7 @@
   "app": {
     "artifact": "stapel-app",
     "builder": "stapel.app.di.stapelApp",
+    "withoutSessions": "withoutSessions",
     "content": "stapel.app.di.StapelAppContent",
     "brickInterface": "stapel.app.di.StapelBrick",
     "offline": {

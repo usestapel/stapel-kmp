@@ -21,6 +21,8 @@ Rank 0 substrate. Depends on `koin-core` and coroutines only.
 | Seam | Who |
 |---|---|
 | `stapelKoin` | the app's composition root (scaffold output), graph tests (`global = false`) |
+| `GraphCheck` (contributed) | whole-graph rules run by `stapelKoin` before eager creation: `networkModule()`'s session wiring, `sessionModule()`'s refresher |
+| `requiresSession(library)` / `SessionRequirement` | a library whose calls need a session declares it; the network check names it when the graph has none |
 | `StapelQualifiers.AppScope` | bound by `runtimeModule`; long-lived objects take it |
 | `sessionScoped` / `bindSessionScope` / `SessionScopeHandle` | `stapel-session`'s module binds the handle from its generation stream; per-user objects are declared `sessionScoped` |
 | `sessionScopeId(generation)` | scope id format `stapel.session.<generation>` (generation = `Long` from `SessionState`) |
@@ -31,6 +33,8 @@ Rank 0 substrate. Depends on `koin-core` and coroutines only.
   loaded into two applications shares them (`aSharedModuleValueSharesItsSingletons`). Factories are
   therefore functions called once per application, never `val`s.
 - A duplicate binding among `modules` is a start-time failure, never a silent last-wins.
+- A failing `GraphCheck` closes the application and fails `stapelKoin` before anything is created
+  eagerly or registered globally.
 - A new session generation closes the previous session scope (running `onClose`) before the new
   one opens; `null` closes it.
 

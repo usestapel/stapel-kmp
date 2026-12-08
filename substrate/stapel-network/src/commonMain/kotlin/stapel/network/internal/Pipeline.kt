@@ -183,7 +183,7 @@ internal class Pipeline(
                     break
                 }
                 used += AUTH_RECOVERY
-                when (authenticator.refresh(sentToken)) {
+                when (val verdict = authenticator.refresh(sentToken)) {
                     is RefreshVerdict.Refreshed -> {
                         transportAttempts-- // a recovery does not consume a transport attempt
                         continue@attempts
@@ -195,7 +195,12 @@ internal class Pipeline(
                     RefreshVerdict.Unavailable -> {
                         // No verdict on the session: the call failed for a transient reason, not
                         // because the user must sign in again.
-                        final = Final.Failed(TransportFailure.ConnectionFailed("session refresh reached no verdict"), null)
+                        final = Final.Failed(TransportFailure.ConnectionFailed("session refresh reached no server"), null)
+                        break@attempts
+                    }
+                    is RefreshVerdict.Deferred -> {
+                        // The server answered the refresh but could not renew now: its answer, not "connection".
+                        final = Final.Failed(verdict.failure, verdict.failure.envelope)
                         break@attempts
                     }
                 }

@@ -167,6 +167,17 @@ class SessionManagerTest {
     }
 
     @Test
+    fun anAnsweredTransientRefreshIsDeferredWithTheAnswerAndKeepsTheSession() = runTest {
+        val answer = stapel.result.TransportFailure.Unavailable(stapel.result.ErrorEnvelope(stapel.result.ErrorCode("error.503.test"), 503))
+        val h = Harness(this, answer = { RefreshOutcome.Transient("503", answer) })
+        h.manager.restore()
+        assertEquals(RefreshVerdict.Deferred(answer), h.manager.refresh("access-A"))
+        assertEquals(SessionState.Authenticated(1), h.manager.state.value)
+        assertEquals("refresh-A", h.vault.record!!.tokens.refreshToken)
+        assertEquals("access-A", h.manager.accessToken())
+    }
+
+    @Test
     fun aThrowingRefresherIsTransient() = runTest {
         val h = Harness(this, answer = { throw IllegalStateException("socket closed") })
         h.manager.restore()

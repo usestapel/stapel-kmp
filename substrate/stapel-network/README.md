@@ -16,5 +16,6 @@ when (val me = auth.getMe()) {
     is StapelResult.Ok -> show(me.value)
     is StapelResult.Err -> show(me.error)
 }
-// With Koin: networkModule(environment) — binds ApiTransport and the bare transport.
+// With Koin: networkModule(environment) — binds ApiTransport and the bare transport; the graph also needs
+// sessionModule() (stapel-session) or noSessionsModule() (an app without sessions), else it fails at start.
 ```

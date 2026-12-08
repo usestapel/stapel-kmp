@@ -124,7 +124,7 @@ internal class DefaultSessionManager(
         if (!needsProactiveRefresh(session)) return token
         return when (val verdict = refresh(token)) {
             is RefreshVerdict.Refreshed -> verdict.accessToken
-            RefreshVerdict.Unavailable -> token
+            RefreshVerdict.Unavailable, is RefreshVerdict.Deferred -> token
             RefreshVerdict.SessionEnded, RefreshVerdict.NoSession -> null
         }
     }
@@ -203,7 +203,7 @@ internal class DefaultSessionManager(
                     lock.withLock { if (current === session) persist(session) }
                     deps.logger.info(TAG) { "refresh reached no verdict: ${outcome.detail}" }
                     mutableEvents.tryEmit(SessionEvent.RefreshUnavailable)
-                    RefreshVerdict.Unavailable
+                    outcome.answer?.let { RefreshVerdict.Deferred(it) } ?: RefreshVerdict.Unavailable
                 }
             }
         } finally {

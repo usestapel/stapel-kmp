@@ -24,6 +24,7 @@ import stapel.session.SessionState
 import stapel.wire.ApiTransport
 import stapel.wire.MediaUploader
 import kotlin.time.Clock
+import stapel.di.requiresSession
 
 /**
  * The chat library's Koin module: [ChatApi] on the authenticated [ApiTransport], [StapelChat] (socket URLs
@@ -40,6 +41,7 @@ import kotlin.time.Clock
  */
 public fun chatModule(pageSize: Int = 50): Module = module {
     single<ChatApi> { ChatApiClient(get<ApiTransport>()) }
+    requiresSession("stapel-chat")
     single {
         val sessions: StateFlow<SessionState> = get<SessionManager>().state
         val environment = get<StapelEnvironment>()

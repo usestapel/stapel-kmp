@@ -1,9 +1,23 @@
+public abstract interface class stapel/di/GraphCheck {
+	public abstract fun verify (Lorg/koin/core/Koin;)V
+}
+
+public final class stapel/di/SessionRequirement {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getLibrary ()Ljava/lang/String;
+	public final fun getNeeds ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class stapel/di/SessionScopeHandle {
 	public abstract fun getCurrent ()Lkotlinx/coroutines/flow/StateFlow;
 }
 
 public final class stapel/di/SessionScopeKt {
 	public static final fun bindSessionScope (Lorg/koin/core/Koin;Lkotlinx/coroutines/flow/Flow;Lkotlinx/coroutines/CoroutineScope;)Lstapel/di/SessionScopeHandle;
+	public static final fun requiresSession (Lorg/koin/core/module/Module;Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun requiresSession$default (Lorg/koin/core/module/Module;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
 	public static final fun sessionScopeId (J)Ljava/lang/String;
 }
 

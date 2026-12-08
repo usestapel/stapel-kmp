@@ -8,6 +8,7 @@ import stapel.cdn.upload.CdnUploader
 import stapel.image.ImageTranscoder
 import stapel.wire.ApiTransport
 import stapel.wire.MediaUploader
+import stapel.di.requiresSession
 
 /**
  * The media library's Koin module: [CdnApi] on the app's authenticated [ApiTransport], the picture
@@ -22,6 +23,7 @@ import stapel.wire.MediaUploader
  */
 public fun cdnModule(imageType: String? = null): Module = module {
     single<CdnApi> { CdnApiClient(get<ApiTransport>()) }
+    requiresSession("stapel-cdn")
     single { CdnUploader(get(), getOrNull<ImageTranscoder>() ?: ImageTranscoder.Passthrough, imageType) }
     single<MediaUploader> { get<CdnUploader>() }
 }

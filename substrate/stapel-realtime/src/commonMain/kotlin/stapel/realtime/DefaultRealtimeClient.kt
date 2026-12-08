@@ -282,8 +282,8 @@ internal class DefaultRealtimeClient(
             when (verdict) {
                 // One immediate retry with the fresh credential: no backoff, a person is looking at the screen.
                 is RefreshVerdict.Refreshed -> publish()
-                // No verdict (network, 5xx): not evidence the credential is dead. Back off and keep it armed.
-                RefreshVerdict.Unavailable -> {
+                // No verdict (network, 5xx, 429): not evidence the credential is dead. Back off and keep it armed.
+                RefreshVerdict.Unavailable, is RefreshVerdict.Deferred -> {
                     refreshArmed = true
                     backoff(null)
                 }

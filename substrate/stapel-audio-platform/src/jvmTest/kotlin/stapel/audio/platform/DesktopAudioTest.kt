@@ -22,6 +22,7 @@ import stapel.audio.engine.PlayerEngineEvents
 import stapel.audio.engine.PlayerEngineOpen
 import stapel.audio.platform.di.audioModule
 import stapel.di.stapelKoin
+import stapel.network.di.noSessionsModule
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 import stapel.runtime.di.runtimeModule
@@ -43,6 +44,7 @@ import javax.sound.sampled.TargetDataLine
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -161,7 +163,7 @@ class DesktopAudioTest {
     @Test
     fun theKoinGraphResolves() = runTest {
         val app = stapelKoin(
-            modules = listOf(runtimeModule(object : PlatformContext {}), audioModule(authHosts = setOf("api.example.test"))),
+            modules = listOf(runtimeModule(object : PlatformContext {}), noSessionsModule(), audioModule(authHosts = setOf("api.example.test"))),
             overrides = listOf(
                 testOverridesModule(
                     appScope = backgroundScope,
@@ -180,6 +182,22 @@ class DesktopAudioTest {
             assertTrue(audio.recorder.available)
             assertTrue(audio.players.available)
             assertEquals(MicPermission.Granted, audio.recorder.permission())
+        } finally {
+            app.close()
+        }
+    }
+
+    @Test
+    fun authHostsWithoutADeclaredSessionWiringFailNamingTheFix() = runTest {
+        val app = stapelKoin(
+            modules = listOf(runtimeModule(object : PlatformContext {}), audioModule(authHosts = setOf("api.example.test"))),
+            overrides = listOf(testOverridesModule(backgroundScope, TestDispatchers(StandardTestDispatcher(testScheduler)), transport = FakeTransport())),
+            global = false,
+        )
+        try {
+            val e = assertFailsWith<Exception> { app.koin.get<AudioFetcher>() }
+            val messages = generateSequence<Throwable>(e) { it.cause }.mapNotNull { it.message }.joinToString(" | ")
+            assertTrue("audioModule(authHosts): no RequestAuthenticator is bound" in messages && "sessionModule()" in messages, messages)
         } finally {
             app.close()
         }

@@ -12,6 +12,7 @@ import stapel.analytics.collector.di.analyticsCollectorModule
 import stapel.analytics.di.analyticsModule
 import stapel.di.stapelKoin
 import stapel.network.di.networkModule
+import stapel.network.di.noSessionsModule
 import stapel.runtime.Analytics
 import stapel.runtime.PlatformContext
 import stapel.runtime.di.runtimeModule
@@ -32,6 +33,7 @@ class GraphTest {
             listOf(
                 runtimeModule(object : PlatformContext {}),
                 networkModule(testEnvironment()),
+                noSessionsModule(),
                 analyticsModule(),
                 analyticsCollectorModule(CollectorOptions(source = "desktop")),
                 module { single<AnalyticsStorage> { InMemoryAnalyticsStorage() } },

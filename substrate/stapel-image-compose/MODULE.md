@@ -1,6 +1,6 @@
 # stapel-image-compose — seams and invariants
 
-- **Provides:** `stapelImageLoader(context, httpClient, auth, configure)`, `ImageAuth(authenticator, hosts)`,
+- **Provides:** `stapelImageLoader(context, httpClient, auth, baseUrl, configure)` (`auth` has no default: `ImageAuth(sessions.authenticator, hosts)`, or null for an app without sessions), `ImageAuth(authenticator, hosts)`,
   `CoilStapelImages(loader)` (a `stapel.ui.StapelImages`), `ProvideStapelImages(loader) { … }`,
   `ImageLoader.clearStapelCaches()`, `ImageLoader.clearCachesOnSessionEnd(session)` (memory + disk caches
   cleared from the session's logout hook on every session end; `SessionEndClearsImagesTest`).

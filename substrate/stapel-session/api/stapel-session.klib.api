@@ -128,13 +128,16 @@ sealed interface stapel.session/RefreshOutcome { // stapel.session/RefreshOutcom
     }
 
     final class Transient : stapel.session/RefreshOutcome { // stapel.session/RefreshOutcome.Transient|null[0]
-        constructor <init>(kotlin/String? = ...) // stapel.session/RefreshOutcome.Transient.<init>|<init>(kotlin.String?){}[0]
+        constructor <init>(kotlin/String? = ..., stapel.result/TransportFailure.Answered? = ...) // stapel.session/RefreshOutcome.Transient.<init>|<init>(kotlin.String?;stapel.result.TransportFailure.Answered?){}[0]
 
+        final val answer // stapel.session/RefreshOutcome.Transient.answer|{}answer[0]
+            final fun <get-answer>(): stapel.result/TransportFailure.Answered? // stapel.session/RefreshOutcome.Transient.answer.<get-answer>|<get-answer>(){}[0]
         final val detail // stapel.session/RefreshOutcome.Transient.detail|{}detail[0]
             final fun <get-detail>(): kotlin/String? // stapel.session/RefreshOutcome.Transient.detail.<get-detail>|<get-detail>(){}[0]
 
         final fun component1(): kotlin/String? // stapel.session/RefreshOutcome.Transient.component1|component1(){}[0]
-        final fun copy(kotlin/String? = ...): stapel.session/RefreshOutcome.Transient // stapel.session/RefreshOutcome.Transient.copy|copy(kotlin.String?){}[0]
+        final fun component2(): stapel.result/TransportFailure.Answered? // stapel.session/RefreshOutcome.Transient.component2|component2(){}[0]
+        final fun copy(kotlin/String? = ..., stapel.result/TransportFailure.Answered? = ...): stapel.session/RefreshOutcome.Transient // stapel.session/RefreshOutcome.Transient.copy|copy(kotlin.String?;stapel.result.TransportFailure.Answered?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/RefreshOutcome.Transient.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.session/RefreshOutcome.Transient.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.session/RefreshOutcome.Transient.toString|toString(){}[0]

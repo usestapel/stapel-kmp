@@ -1,5 +1,6 @@
 package stapel.session
 
+import stapel.result.TransportFailure
 import kotlin.time.Instant
 
 /** Whether a session exists. Born [Initializing]: nothing may read "signed out" before the vault was read. */
@@ -128,10 +129,16 @@ public sealed interface RefreshOutcome {
         val code: String? = null,
     ) : RefreshOutcome
 
-    /** No verdict: transport fault, timeout, 5xx, 429. The session is untouched. */
+    /**
+     * No verdict on the credential. The session is untouched. With [answer] the endpoint answered (5xx, 429,
+     * another non-401 status) and the waiting calls fail with it; without, no server was reached (transport
+     * fault, timeout) and they fail as a connection problem.
+     */
     public data class Transient(
         /** Diagnostic text. */
         val detail: String? = null,
+        /** The endpoint's answer when there was one. */
+        val answer: TransportFailure.Answered? = null,
     ) : RefreshOutcome
 }
 

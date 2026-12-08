@@ -436,6 +436,7 @@ internal fun kmpRegistryJson(rows: List<String>, train: String, group: String, r
         "app" to linkedMapOf(
             "artifact" to "stapel-app",
             "builder" to "stapel.app.di.stapelApp",
+            "withoutSessions" to "withoutSessions",
             "content" to "stapel.app.di.StapelAppContent",
             "brickInterface" to "stapel.app.di.StapelBrick",
             "offline" to linkedMapOf("artifact" to "stapel-cache-room", "module" to "stapel.cache.room.di.cacheRoomModule"),

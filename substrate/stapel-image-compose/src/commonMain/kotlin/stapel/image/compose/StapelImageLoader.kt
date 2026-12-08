@@ -36,6 +36,9 @@ import stapel.ui.StapelImages
  * [ImageLoader.clearCachesOnSessionEnd] so that a sign-out clears them. Service-loaded Coil components
  * are off, so no default client is created behind the app's back.
  *
+ * @param auth the bearer rule: `ImageAuth(sessions.authenticator, hosts)` for an app with sessions;
+ *   null only for an app without sessions (no request carries a token). No default: forgetting it
+ *   would load every protected picture as a 401.
  * @param baseUrl the app's backend (`StapelEnvironment.baseUrl`): a host-relative image URL
  *   (`/avatar/<hash>/120.webp`, what stapel-cdn renders) is resolved against it, so it is fetched from —
  *   and authorized for — the app's own host. Null leaves relative URLs as they are (they fail).
@@ -45,7 +48,7 @@ import stapel.ui.StapelImages
 public fun stapelImageLoader(
     context: PlatformContext,
     httpClient: HttpClient,
-    auth: ImageAuth? = null,
+    auth: ImageAuth?,
     baseUrl: String? = null,
     configure: ImageLoader.Builder.() -> Unit = {},
 ): ImageLoader {

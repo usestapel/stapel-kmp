@@ -6,9 +6,24 @@
 // - Show declarations: true
 
 // Library unique name: <io.github.usestapel:stapel-di>
+abstract fun interface stapel.di/GraphCheck { // stapel.di/GraphCheck|null[0]
+    abstract fun verify(org.koin.core/Koin) // stapel.di/GraphCheck.verify|verify(org.koin.core.Koin){}[0]
+}
+
 abstract interface stapel.di/SessionScopeHandle { // stapel.di/SessionScopeHandle|null[0]
     abstract val current // stapel.di/SessionScopeHandle.current|{}current[0]
         abstract fun <get-current>(): kotlinx.coroutines.flow/StateFlow<org.koin.core.scope/Scope?> // stapel.di/SessionScopeHandle.current.<get-current>|<get-current>(){}[0]
+}
+
+final class stapel.di/SessionRequirement { // stapel.di/SessionRequirement|null[0]
+    constructor <init>(kotlin/String, kotlin/String = ...) // stapel.di/SessionRequirement.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val library // stapel.di/SessionRequirement.library|{}library[0]
+        final fun <get-library>(): kotlin/String // stapel.di/SessionRequirement.library.<get-library>|<get-library>(){}[0]
+    final val needs // stapel.di/SessionRequirement.needs|{}needs[0]
+        final fun <get-needs>(): kotlin/String // stapel.di/SessionRequirement.needs.<get-needs>|<get-needs>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.di/SessionRequirement.toString|toString(){}[0]
 }
 
 final object stapel.di/StapelQualifiers { // stapel.di/StapelQualifiers|null[0]
@@ -21,6 +36,7 @@ final object stapel.di/StapelQualifiers { // stapel.di/StapelQualifiers|null[0]
     final fun module(kotlin/String): org.koin.core.qualifier/Qualifier // stapel.di/StapelQualifiers.module|module(kotlin.String){}[0]
 }
 
+final fun (org.koin.core.module/Module).stapel.di/requiresSession(kotlin/String, kotlin/String = ...) // stapel.di/requiresSession|requiresSession@org.koin.core.module.Module(kotlin.String;kotlin.String){}[0]
 final fun (org.koin.core.module/Module).stapel.di/sessionScoped(kotlin/Function1<org.koin.dsl/ScopeDSL, kotlin/Unit>) // stapel.di/sessionScoped|sessionScoped@org.koin.core.module.Module(kotlin.Function1<org.koin.dsl.ScopeDSL,kotlin.Unit>){}[0]
 final fun (org.koin.core/Koin).stapel.di/bindSessionScope(kotlinx.coroutines.flow/Flow<kotlin/Long?>, kotlinx.coroutines/CoroutineScope): stapel.di/SessionScopeHandle // stapel.di/bindSessionScope|bindSessionScope@org.koin.core.Koin(kotlinx.coroutines.flow.Flow<kotlin.Long?>;kotlinx.coroutines.CoroutineScope){}[0]
 final fun stapel.di/sessionScopeId(kotlin/Long): kotlin/String // stapel.di/sessionScopeId|sessionScopeId(kotlin.Long){}[0]

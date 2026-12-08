@@ -29,6 +29,7 @@ import stapel.navigation.UnauthenticatedMode
 import stapel.navigation.compose.NavContribution
 import stapel.network.NetworkConfig
 import stapel.network.di.networkModule
+import stapel.network.di.noSessionsModule
 import stapel.result.text.ErrorTextResolver
 import stapel.runtime.LocaleProvider
 import stapel.runtime.LogLevel
@@ -66,6 +67,9 @@ public typealias AppTheme = @Composable (content: @Composable () -> Unit) -> Uni
  * }
  * ```
  *
+ * Every app gets `sessionModule()` (it needs the sign-in brick's token refresher) unless it declares
+ * [StapelAppBuilder.withoutSessions]; a graph that forgets either fails at start with the fix named.
+ *
  * The builder installs `cacheSessionModule()` itself, once: a brick never binds the cache to the
  * session (the duplicate `authModule(bindCacheToSession = true)` + `cacheSessionModule()` cannot
  * happen through the builder).
@@ -82,6 +86,7 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
     private var network = NetworkConfig()
     private var sessionConfig = SessionConfig()
     private var vaultConfig = TokenVaultConfig()
+    private var sessions = true
     private var storage: Module? = null
     private val bricks = mutableListOf<StapelBrick>()
     private val screens = mutableListOf<(BrickContext) -> NavContribution>()
@@ -117,6 +122,16 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
     public fun session(config: SessionConfig = SessionConfig(), vault: TokenVaultConfig = TokenVaultConfig()) {
         sessionConfig = config
         vaultConfig = vault
+    }
+
+    /**
+     * Declares an app without sessions: `noSessionsModule()` instead of `sessionModule()` and no
+     * cache-session binding, so no request carries a token. A brick that needs a session (one that
+     * declared `requiresSession`, e.g. auth, chat, profiles) then fails the build of the app by name.
+     * Without this call every app gets `sessionModule()`, which needs the brick that owns sign-in.
+     */
+    public fun withoutSessions() {
+        sessions = false
     }
 
     /**
@@ -200,10 +215,10 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
         val substrate = listOfNotNull(
             runtimeModule(platform, logger ?: platformLogger(LogLevel.Info)),
             networkModule(env, network),
-            sessionModule(sessionConfig, vaultConfig),
+            if (sessions) sessionModule(sessionConfig, vaultConfig) else noSessionsModule(),
             cacheModule(),
             storage,
-            cacheSessionModule(),
+            cacheSessionModule().takeIf { sessions },
         )
         val koinApp = stapelKoin(substrate + bricks.flatMap { it.modules() } + extraModules, overrideModules, global)
         val koin = koinApp.koin

@@ -1,5 +1,6 @@
 package stapel.di
 
+import org.koin.core.Koin
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.definition.Definition
@@ -43,12 +44,24 @@ public fun Module.sessionScoped(block: ScopeDSL.() -> Unit) {
 }
 
 /**
+ * A rule about the composed graph as a whole (a binding one library needs and only the app can add),
+ * contributed with `contribute<GraphCheck>(key)`. [stapelKoin] runs every check once the modules are
+ * loaded and before anything is created eagerly or started globally, so an omission fails the app's
+ * start with the check's message instead of surfacing later as a confusing runtime fault.
+ */
+public fun interface GraphCheck {
+    /** Throws `IllegalStateException` naming what is missing and how to add it; returns when the graph is whole. */
+    public fun verify(koin: Koin)
+}
+
+/**
  * Starts the app's Koin with the override semantics made explicit.
  *
  * [modules] are loaded with overrides **forbidden**: two libraries binding the same type and
  * qualifier fail here (`DefinitionOverrideException`) instead of silently letting the last one
  * win (Koin's own default allows it). [overrides] are loaded afterwards with overrides allowed —
- * the only place a redefinition is legal (tests, an app replacing a library default).
+ * the only place a redefinition is legal (tests, an app replacing a library default). Then every
+ * contributed [GraphCheck] runs; a failing one closes the application and its exception propagates.
  *
  * @param global true registers the application as the global Koin context (`startKoin`); false
  *   returns an isolated application (tests, previews). Libraries never call this; the app does.
@@ -63,6 +76,12 @@ public fun stapelKoin(
         modules(modules)
     }
     if (overrides.isNotEmpty()) app.koin.loadModules(overrides, allowOverride = true)
+    try {
+        app.koin.getAll<GraphCheck>().forEach { it.verify(app.koin) }
+    } catch (e: IllegalStateException) {
+        app.close()
+        throw e
+    }
     if (global) startKoin(app)
     app.createEagerInstances()
     return app

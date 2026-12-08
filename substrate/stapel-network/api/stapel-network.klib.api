@@ -6,6 +6,17 @@
 // - Show declarations: true
 
 // Library unique name: <io.github.usestapel:stapel-network>
+final enum class stapel.network/SessionSupport : kotlin/Enum<stapel.network/SessionSupport> { // stapel.network/SessionSupport|null[0]
+    enum entry NoSessions // stapel.network/SessionSupport.NoSessions|null[0]
+    enum entry Sessions // stapel.network/SessionSupport.Sessions|null[0]
+
+    final val entries // stapel.network/SessionSupport.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.network/SessionSupport> // stapel.network/SessionSupport.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.network/SessionSupport // stapel.network/SessionSupport.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.network/SessionSupport> // stapel.network/SessionSupport.values|values#static(){}[0]
+}
+
 abstract fun interface stapel.network/VerificationHandler { // stapel.network/VerificationHandler|null[0]
     abstract suspend fun resolve(stapel.result/VerificationChallenge, kotlin/String): stapel.network/VerificationOutcome // stapel.network/VerificationHandler.resolve|resolve(stapel.result.VerificationChallenge;kotlin.String){}[0]
 }
@@ -129,6 +140,19 @@ sealed interface stapel.network/Recovery { // stapel.network/Recovery|null[0]
 }
 
 sealed interface stapel.network/RefreshVerdict { // stapel.network/RefreshVerdict|null[0]
+    final class Deferred : stapel.network/RefreshVerdict { // stapel.network/RefreshVerdict.Deferred|null[0]
+        constructor <init>(stapel.result/TransportFailure.Answered) // stapel.network/RefreshVerdict.Deferred.<init>|<init>(stapel.result.TransportFailure.Answered){}[0]
+
+        final val failure // stapel.network/RefreshVerdict.Deferred.failure|{}failure[0]
+            final fun <get-failure>(): stapel.result/TransportFailure.Answered // stapel.network/RefreshVerdict.Deferred.failure.<get-failure>|<get-failure>(){}[0]
+
+        final fun component1(): stapel.result/TransportFailure.Answered // stapel.network/RefreshVerdict.Deferred.component1|component1(){}[0]
+        final fun copy(stapel.result/TransportFailure.Answered = ...): stapel.network/RefreshVerdict.Deferred // stapel.network/RefreshVerdict.Deferred.copy|copy(stapel.result.TransportFailure.Answered){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.network/RefreshVerdict.Deferred.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.network/RefreshVerdict.Deferred.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.network/RefreshVerdict.Deferred.toString|toString(){}[0]
+    }
+
     final class Refreshed : stapel.network/RefreshVerdict { // stapel.network/RefreshVerdict.Refreshed|null[0]
         constructor <init>(kotlin/String) // stapel.network/RefreshVerdict.Refreshed.<init>|<init>(kotlin.String){}[0]
 
@@ -392,6 +416,8 @@ final object stapel.network.di/NetworkQualifiers { // stapel.network.di/NetworkQ
         final fun <get-Bare>(): org.koin.core.qualifier/Qualifier // stapel.network.di/NetworkQualifiers.Bare.<get-Bare>|<get-Bare>(){}[0]
 }
 
+final fun (org.koin.core.scope/Scope).stapel.network.di/sessionAuthenticator(kotlin/String): stapel.network/RequestAuthenticator // stapel.network.di/sessionAuthenticator|sessionAuthenticator@org.koin.core.scope.Scope(kotlin.String){}[0]
 final fun stapel.network.di/networkModule(stapel.config/StapelEnvironment, stapel.network/NetworkConfig = ...): org.koin.core.module/Module // stapel.network.di/networkModule|networkModule(stapel.config.StapelEnvironment;stapel.network.NetworkConfig){}[0]
+final fun stapel.network.di/noSessionsModule(): org.koin.core.module/Module // stapel.network.di/noSessionsModule|noSessionsModule(){}[0]
 final fun stapel.network/StapelTransport(stapel.network/NetworkDependencies, stapel.network/NetworkConfig = ..., stapel.network/RequestAuthenticator = ..., stapel.network/VerificationHandler? = ..., kotlin.collections/List<stapel.network/NetworkPlugin> = ..., stapel.network/HttpTransport = ...): stapel.wire/ApiTransport // stapel.network/StapelTransport|StapelTransport(stapel.network.NetworkDependencies;stapel.network.NetworkConfig;stapel.network.RequestAuthenticator;stapel.network.VerificationHandler?;kotlin.collections.List<stapel.network.NetworkPlugin>;stapel.network.HttpTransport){}[0]
 final fun stapel.network/platformTransport(stapel.network/CertificatePins = ...): stapel.network/HttpTransport // stapel.network/platformTransport|platformTransport(stapel.network.CertificatePins){}[0]

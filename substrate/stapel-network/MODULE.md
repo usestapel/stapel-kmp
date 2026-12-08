@@ -8,7 +8,8 @@
   (+ `RequestContext`, `Recovery`, `CallEvent`; optional capabilities such as `stapel-captcha`).
 - The wire: `HttpTransport`, `WireRequest`, `WireBody`, `WirePart`, `WireOutcome`;
   `platformTransport(pins)`.
-- `di.networkModule(environment, config)`; `di.NetworkQualifiers.Bare`.
+- `di.networkModule(environment, config)`; `di.NetworkQualifiers.Bare`; `di.noSessionsModule()`;
+  `di.sessionAuthenticator(requiredBy)` (the bound authenticator or a named failure); `SessionSupport`.
 
 ## Invariants (each has a test)
 - **No cookie ever leaves the client** (the backend reads a cookie before the bearer header):
@@ -24,12 +25,20 @@
   engine) and the pipeline hands the listener over (`PipelineTest`).
 - **Recover once.** Per logical call each recovery fires at most once: refresh on a 401 that
   carried a token, step-up on a 403 with a `verification.challenge_id`, each plug-in. A second 401
-  is `Unauthenticated`. A refresh without verdict fails the call as `ConnectionFailed` (transient),
-  never as signed out. Recoveries do not consume transport attempts.
+  is `Unauthenticated`. A refresh that reached no server (`RefreshVerdict.Unavailable`) fails the call
+  as `ConnectionFailed`; one the server answered without renewing (`RefreshVerdict.Deferred`: 5xx, 429)
+  fails it with that answer (`Unavailable`/`ServerFault`/`RateLimited` with its `retryAfter`), never as a
+  connection problem; neither signs out nor replays the call. Recoveries do not consume transport attempts.
 - **One retry layer.** Transport faults: a request that provably never left is retried; a query is
   retried after a timeout/drop, 502/503/504, or a 429 whose wait ≤ `maxHonouredRetryAfter`; a
   mutation is never re-sent once it may have arrived (no idempotency key on the backend yet).
   TLS rejections are never retried. Full-jitter exponential backoff.
+- **Session wiring is declared, never inferred.** The authenticated `ApiTransport` takes the bound
+  `RequestAuthenticator` or fails naming the fix; there is no silent `RequestAuthenticator.None`.
+  `networkModule()` contributes a `GraphCheck`: a graph with no `SessionSupport` (`sessionModule()` or
+  `noSessionsModule()`) fails `stapelKoin` at start, listing every library that declared
+  `requiresSession(...)`; `noSessionsModule()` beside such a library fails the same way
+  (`stapel-app`'s `AssembledSessionTest`, `stapel-audio-platform`'s graph test).
 - `X-Request-ID` is the same on every attempt of one call; the echoed id ends up on the error.
 - `Offline` (from `Connectivity`) short-circuits without sending; every outcome reports
   reachability back.

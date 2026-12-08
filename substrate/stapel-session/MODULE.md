@@ -8,11 +8,13 @@
 - Vault: `TokenVault`, `StoredSession`, `VaultRead`, `TokenVaultConfig`, `InMemoryTokenVault`,
   `platformTokenVault(platform, dispatchers, config)`.
 - `di.sessionModule(config, vault)`: `SessionManager`, `RequestAuthenticator`, `TokenVault`,
-  `SessionScopeHandle` (needs a `TokenRefresher` binding).
+  `SessionScopeHandle`, `SessionSupport.Sessions` (needs a `TokenRefresher` binding: without one
+  `stapelKoin` fails at start naming the sign-in brick or `noSessionsModule()`).
 
 ## Invariants (each has a test; see the KDoc of `SessionManager` for the list)
 Born `Initializing`; single-flight refresh; compare-before-rotate; three outcomes (a transient
-refresh never signs out); rotated pair persisted before any waiter gets it, rotation marker before
+refresh never signs out: `RefreshOutcome.Transient` with the endpoint's `answer` gives
+`RefreshVerdict.Deferred`, so calls read as the server's answer; without one, `Unavailable`, read as the connection); rotated pair persisted before any waiter gets it, rotation marker before
 the call; explicit sign-out runs the farewell hooks first (once per session, concurrently, one shared budget;
 a refresh rejected meanwhile does not change the cause from `Logout`); teardown order vault → hooks → state → event, `sessionLost` a no-op during logout;
 proactive refresh before `exp` on the request path (none offline); unreadable vault (a record that

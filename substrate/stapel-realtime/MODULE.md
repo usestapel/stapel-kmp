@@ -9,7 +9,7 @@ both and invents no frame, field or code.
 | Seam | What | Default |
 |---|---|---|
 | `RealtimeTransport` | opens one socket: `open(SocketRequest) → Opened / Rejected(status) / Failed` | `platformRealtimeTransport()` (Ktor + OkHttp; `NSURLSessionWebSocketTask` on iOS); `KtorRealtimeTransport(client)` for an app-owned `HttpClient` (not over Ktor's Darwin engine: it loses a refused upgrade's status) |
-| `RequestAuthenticator` (`stapel-network`) | the bearer for the handshake, and the single-flight refresh after a 4401 | `SessionManager.authenticator`; `RequestAuthenticator.None` without sessions |
+| `RequestAuthenticator` (`stapel-network`) | the bearer for the handshake, and the single-flight refresh after a 4401 | `SessionManager.authenticator`; `RequestAuthenticator.None` only when the app declares `noSessionsModule()` (neither bound: `realtimeModule()` fails naming the fix) |
 | `RealtimeConfig` | heartbeat interval/timeout, `BackoffPolicy`, degradation thresholds, `renewBeforeExpiry` | backend defaults (25 s / 10 s), 1 s → 30 s backoff, renew 30 s before `exp` |
 | `CredentialExpiry` | when the bearer a socket was opened with expires (`RealtimeDependencies.credentialExpiry`; a bound one in `realtimeModule()`) | `CredentialExpiry.Jwt` (the unverified `exp` claim); `None` turns renewal off |
 | `Clock`, `Random` | degradation timestamps, backoff jitter | injected (G-R1) |

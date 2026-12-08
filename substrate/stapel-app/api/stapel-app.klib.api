@@ -78,6 +78,7 @@ final class stapel.app.di/StapelAppBuilder { // stapel.app.di/StapelAppBuilder|n
     final fun session(stapel.session/SessionConfig = ..., stapel.session.vault/TokenVaultConfig = ...) // stapel.app.di/StapelAppBuilder.session|session(stapel.session.SessionConfig;stapel.session.vault.TokenVaultConfig){}[0]
     final fun strings(kotlin/Function1<stapel.i18n/StapelStringsBuilder, kotlin/Unit>) // stapel.app.di/StapelAppBuilder.strings|strings(kotlin.Function1<stapel.i18n.StapelStringsBuilder,kotlin.Unit>){}[0]
     final fun theme(kotlin/Function3<kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // stapel.app.di/StapelAppBuilder.theme|theme(kotlin.Function3<kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+    final fun withoutSessions() // stapel.app.di/StapelAppBuilder.withoutSessions|withoutSessions(){}[0]
 }
 
 final const val stapel.app.di/APP_LOG_TAG // stapel.app.di/APP_LOG_TAG|{}APP_LOG_TAG[0]

@@ -4,10 +4,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.map
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import stapel.di.GraphCheck
 import stapel.di.SessionScopeHandle
 import stapel.di.StapelQualifiers
 import stapel.di.bindSessionScope
+import stapel.di.contribute
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionSupport
 import stapel.runtime.Connectivity
 import stapel.runtime.NoopLogger
 import stapel.runtime.StapelLogger
@@ -25,9 +28,10 @@ import kotlin.time.Clock
 
 /**
  * Binds [SessionManager] (with every contributed [LogoutHook] registered), the [RequestAuthenticator]
- * that turns bearer auth on in `networkModule()`, the platform [TokenVault] and the Koin
- * [SessionScopeHandle] (a session scope per generation, closed when the session ends). Needs
- * `runtimeModule()` and a [TokenRefresher] binding (the authenticating brick's module provides it).
+ * that turns bearer auth on in `networkModule()` (declared as [SessionSupport.Sessions]), the platform
+ * [TokenVault] and the Koin [SessionScopeHandle] (a session scope per generation, closed when the
+ * session ends). Needs `runtimeModule()` and a [TokenRefresher] binding (the authenticating brick's
+ * module provides it); without one, `stapelKoin` fails at start saying so.
  */
 public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVaultConfig = TokenVaultConfig()): Module = module {
     single<TokenVault> { platformTokenVault(get(), get(), vault) }
@@ -41,11 +45,15 @@ public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVa
                 logger = getOrNull<StapelLogger>() ?: NoopLogger,
                 telemetry = getOrNull<StapelTelemetry>() ?: StapelTelemetry.Noop,
             ),
-            refresher = get<TokenRefresher>(),
+            refresher = getOrNull<TokenRefresher>() ?: error(NO_REFRESHER),
             config = config,
         ).also { manager -> getAll<LogoutHook>().forEach { manager.registerLogoutHook(it) } }
     }
     single<RequestAuthenticator> { get<SessionManager>().authenticator }
+    single<SessionSupport> { SessionSupport.Sessions }
+    contribute<GraphCheck>("session.refresher") {
+        GraphCheck { koin -> if (koin.getOrNull<TokenRefresher>() == null) error(NO_REFRESHER) }
+    }
     single<SessionScopeHandle> {
         val generations = get<SessionManager>().state.map { state ->
             when (state) {
@@ -57,3 +65,8 @@ public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVa
         getKoin().bindSessionScope(generations, get(StapelQualifiers.AppScope))
     }
 }
+
+private const val NO_REFRESHER =
+    "sessionModule(): no TokenRefresher is bound, so an expired access token could never be renewed. Install the brick that " +
+        "owns sign-in (AuthBrick / authModule()), or declare an app without sessions (stapelApp { withoutSessions() } / " +
+        "noSessionsModule() instead of sessionModule())."

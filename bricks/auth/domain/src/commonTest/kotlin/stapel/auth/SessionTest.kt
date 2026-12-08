@@ -70,6 +70,9 @@ class SessionTest {
             refusal("error.400.bad_request", 400),
         )
         for (answer in transient) assertIs<RefreshOutcome.Transient>(refresherAnswering(answer))
+        // Only a refresh that reached no server carries no answer; every answered one carries the server's.
+        val answers = transient.map { (refresherAnswering(it) as RefreshOutcome.Transient).answer?.status }
+        assertEquals(listOf(null, 500, 429, 400), answers)
     }
 
     @Test

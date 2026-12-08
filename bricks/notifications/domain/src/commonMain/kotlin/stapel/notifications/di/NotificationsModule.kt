@@ -5,6 +5,7 @@ import org.koin.dsl.module
 import stapel.notifications.api.NotificationsApi
 import stapel.notifications.api.NotificationsApiClient
 import stapel.wire.ApiTransport
+import stapel.di.requiresSession
 
 /**
  * The notifications library's Koin module: binds [NotificationsApi] on the authenticated
@@ -12,4 +13,5 @@ import stapel.wire.ApiTransport
  */
 public fun notificationsModule(): Module = module {
     single<NotificationsApi> { NotificationsApiClient(get<ApiTransport>()) }
+    requiresSession("stapel-notifications")
 }

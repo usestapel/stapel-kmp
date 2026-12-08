@@ -14,5 +14,6 @@ val session = SessionManager(
 session.restore()                        // settles SessionState.Initializing
 val api = StapelTransport(deps, authenticator = session.authenticator)
 session.registerLogoutHook { cause -> cache.wipe() }
-// With Koin: sessionModule() — binds SessionManager, RequestAuthenticator, TokenVault, SessionScopeHandle.
+// With Koin: sessionModule() — binds SessionManager, RequestAuthenticator (SessionSupport.Sessions), TokenVault,
+// SessionScopeHandle; a graph without a TokenRefresher (the sign-in brick's) fails at start saying so.
 ```

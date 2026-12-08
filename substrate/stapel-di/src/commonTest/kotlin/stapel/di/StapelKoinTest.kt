@@ -124,4 +124,25 @@ class StapelKoinTest {
         assertEquals(named("stapel.auth"), StapelQualifiers.module("auth"))
         assertEquals(named("stapel.contribution.errors.auth"), StapelQualifiers.contribution("errors.auth"))
     }
+
+    @Test
+    fun aFailingGraphCheckFailsTheStartBeforeAnythingIsCreatedEagerly() {
+        var created = false
+        val lib = module {
+            single(createdAtStart = true) { created = true; Plain("eager") }
+            requiresSession("stapel-demo")
+            contribute<GraphCheck>("demo") {
+                GraphCheck { koin ->
+                    val needs = koin.getAll<SessionRequirement>().map { it.library }
+                    if (koin.getOrNull<Greeter>(named("session")) == null) error("no session for $needs")
+                }
+            }
+        }
+        val e = assertFailsWith<IllegalStateException> { stapelKoin(listOf(lib), global = false) }
+        assertEquals("no session for [stapel-demo]", e.message)
+        assertTrue(!created, "eager instances wait for the checks")
+        val app = stapelKoin(listOf(lib, module { single<Greeter>(named("session")) { Plain("s") } }), global = false)
+        assertTrue(created)
+        app.close()
+    }
 }

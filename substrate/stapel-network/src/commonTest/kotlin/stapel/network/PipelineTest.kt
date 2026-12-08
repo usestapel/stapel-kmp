@@ -131,6 +131,16 @@ class PipelineTest {
     }
 
     @Test
+    fun aRefreshTheServerAnsweredFailsWithItsAnswerNotAsTheConnection() = runTest {
+        val throttled = TransportFailure.RateLimited(7.seconds, stapel.result.ErrorEnvelope(ErrorCode("error.429.test"), 429))
+        val auth = FakeAuthenticator().apply { verdict = { RefreshVerdict.Deferred(throttled) } }
+        wire.enqueueEnvelope(401, "error.401.unauthorized", error = "text", language = "en")
+        val error = (transport(auth).execute(getMe, OperationCall()) as StapelResult.Err).error.failure()
+        assertEquals(throttled, error)
+        assertEquals(1, wire.requests.size, "no replay without a new token")
+    }
+
+    @Test
     fun endedSessionIsUnauthenticated() = runTest {
         val auth = FakeAuthenticator().apply { verdict = { RefreshVerdict.SessionEnded } }
         wire.enqueueEnvelope(401, "error.401.unauthorized", error = "text", language = "en")

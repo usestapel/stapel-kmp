@@ -1,5 +1,6 @@
 package stapel.network
 
+import stapel.result.TransportFailure
 import stapel.result.VerificationChallenge
 
 /**
@@ -45,8 +46,21 @@ public sealed interface RefreshVerdict {
     /** The server said the credential is dead; the session is already torn down. Do not retry. */
     public data object SessionEnded : RefreshVerdict
 
-    /** No verdict (network, 5xx, timeout, 429). The session is untouched. Do not retry. */
+    /**
+     * The refresh reached no server (network, timeout). The session is untouched. Do not retry; the call
+     * fails as a connection problem.
+     */
     public data object Unavailable : RefreshVerdict
+
+    /**
+     * The refresh endpoint answered without a verdict on the credential (5xx, 429, another non-401 status).
+     * The session is untouched. Do not retry; the call fails with [failure], the server's own answer (a
+     * [TransportFailure.RateLimited] keeps its `retryAfter`), never as a connection problem.
+     */
+    public data class Deferred(
+        /** The refresh endpoint's answer. */
+        val failure: TransportFailure.Answered,
+    ) : RefreshVerdict
 
     /** There is no session to refresh. */
     public data object NoSession : RefreshVerdict

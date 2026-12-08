@@ -136,6 +136,17 @@ public final class stapel/network/Recovery$Retry : stapel/network/Recovery {
 public abstract interface class stapel/network/RefreshVerdict {
 }
 
+public final class stapel/network/RefreshVerdict$Deferred : stapel/network/RefreshVerdict {
+	public fun <init> (Lstapel/result/TransportFailure$Answered;)V
+	public final fun component1 ()Lstapel/result/TransportFailure$Answered;
+	public final fun copy (Lstapel/result/TransportFailure$Answered;)Lstapel/network/RefreshVerdict$Deferred;
+	public static synthetic fun copy$default (Lstapel/network/RefreshVerdict$Deferred;Lstapel/result/TransportFailure$Answered;ILjava/lang/Object;)Lstapel/network/RefreshVerdict$Deferred;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lstapel/result/TransportFailure$Answered;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/network/RefreshVerdict$NoSession : stapel/network/RefreshVerdict {
 	public static final field INSTANCE Lstapel/network/RefreshVerdict$NoSession;
 	public fun equals (Ljava/lang/Object;)Z
@@ -211,6 +222,14 @@ public final class stapel/network/RetryPolicy {
 
 public final class stapel/network/RetryPolicy$Companion {
 	public final fun getNone ()Lstapel/network/RetryPolicy;
+}
+
+public final class stapel/network/SessionSupport : java/lang/Enum {
+	public static final field NoSessions Lstapel/network/SessionSupport;
+	public static final field Sessions Lstapel/network/SessionSupport;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/network/SessionSupport;
+	public static fun values ()[Lstapel/network/SessionSupport;
 }
 
 public final class stapel/network/StapelTransportKt {
@@ -335,6 +354,8 @@ public final class stapel/network/WireRequest {
 public final class stapel/network/di/NetworkModuleKt {
 	public static final fun networkModule (Lstapel/config/StapelEnvironment;Lstapel/network/NetworkConfig;)Lorg/koin/core/module/Module;
 	public static synthetic fun networkModule$default (Lstapel/config/StapelEnvironment;Lstapel/network/NetworkConfig;ILjava/lang/Object;)Lorg/koin/core/module/Module;
+	public static final fun noSessionsModule ()Lorg/koin/core/module/Module;
+	public static final fun sessionAuthenticator (Lorg/koin/core/scope/Scope;Ljava/lang/String;)Lstapel/network/RequestAuthenticator;
 }
 
 public final class stapel/network/di/NetworkQualifiers {

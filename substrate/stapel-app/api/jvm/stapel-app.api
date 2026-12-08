@@ -53,6 +53,7 @@ public final class stapel/app/di/StapelAppBuilder {
 	public static synthetic fun session$default (Lstapel/app/di/StapelAppBuilder;Lstapel/session/SessionConfig;Lstapel/session/vault/TokenVaultConfig;ILjava/lang/Object;)V
 	public final fun strings (Lkotlin/jvm/functions/Function1;)V
 	public final fun theme (Lkotlin/jvm/functions/Function3;)V
+	public final fun withoutSessions ()V
 }
 
 public final class stapel/app/di/StapelAppKt {

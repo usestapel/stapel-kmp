@@ -35,6 +35,7 @@ import stapel.session.TokenRefresher
 import stapel.session.platformInstallationIdentity
 import stapel.wire.ApiTransport
 import kotlin.time.Clock
+import stapel.di.requiresSession
 
 /**
  * The auth library's Koin module. Binds:
@@ -57,6 +58,7 @@ public fun authModule(
     bindCacheToSession: Boolean = true,
 ): Module = module {
     single<AuthApi> { AuthApiClient(get<ApiTransport>()) }
+    requiresSession("stapel-auth")
     single<TokenRefresher> { AuthTokenRefresher(AuthApiClient(get<ApiTransport>(NetworkQualifiers.Bare))) }
     single { StepUpController { get<AuthApi>() } } bind VerificationHandler::class
     single<InstallationIdentity> {

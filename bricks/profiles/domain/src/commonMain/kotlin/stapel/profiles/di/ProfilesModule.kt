@@ -25,6 +25,7 @@ import stapel.session.SessionManager
 import stapel.session.SessionState
 import stapel.wire.ApiTransport
 import stapel.wire.MediaUploader
+import stapel.di.requiresSession
 
 /** Which avatar uploader [profilesModule] binds. */
 public enum class AvatarUpload {
@@ -55,6 +56,7 @@ public enum class AvatarUpload {
  */
 public fun profilesModule(avatarUpload: AvatarUpload = AvatarUpload.Media): Module = module {
     single<ProfilesApi> { ProfilesApiClient(get<ApiTransport>()) }
+    requiresSession("stapel-profiles")
     single<AvatarUploader> {
         when (avatarUpload) {
             AvatarUpload.Off -> AvatarUploader.None
