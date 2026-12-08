@@ -21,7 +21,10 @@
 - **Two panes:** `StapelNavHost(width = …, windowWidth = …)`; from `WidthClass.Tablet` up the shown
   stack is drawn by the pure split (`NavState.panes`, stapel-navigation): the list part's top in a
   fixed-width list pane on the start side (`PaneMetrics`: 350 dp, 450 dp above a 1100 dp window),
-  the detail part's top beside it, or `detailPlaceholder`; a cover/dialog/sheet over both. One
+  the detail part's top beside it, or `detailPlaceholder`; a cover/dialog/sheet over both. In the wide
+  layout each pane is drawn through `StapelNavHost(paneFrame)` (`PaneFrame`: the pane's role, its top
+  entry or null for the placeholder, its content; default `PlainPaneFrame`), the seam the shell uses for
+  a bar per pane. One
   scene (`PaneScene`) exists at every width and its key ignores the width: crossing the breakpoint
   re-lays the same scene out instead of switching scenes (measured: switching scenes on a width
   change while the stack stays put left the display blank after a later back, intermittently; the

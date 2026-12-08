@@ -35,8 +35,16 @@ data class Variant(val skin: GallerySkin, val mode: ThemeMode) {
     val id: String get() = "${skin.name.lowercase()}-${mode.name.lowercase()}"
 }
 
-/** The baseline matrix: {Material3, Foundation} × {light, dark}. */
-val SNAPSHOT_VARIANTS: List<Variant> = GallerySkin.entries.flatMap { s -> listOf(ThemeMode.Light, ThemeMode.Dark).map { Variant(s, it) } }
+/** The baseline matrix of every story: {Material3, Foundation} × {light, dark}. */
+val SNAPSHOT_VARIANTS: List<Variant> = GallerySkin.entries.filter { it.always }.flatMap { s -> listOf(ThemeMode.Light, ThemeMode.Dark).map { Variant(s, it) } }
+
+/** The variants of [story]: [SNAPSHOT_VARIANTS] plus light and dark of every further skin it names; an unknown name fails. */
+fun variantsOf(story: Story): List<Variant> {
+    val extra = story.skins.map { name ->
+        requireNotNull(GallerySkin.entries.firstOrNull { it.name == name && !it.always }) { "story '${story.id}' names skin '$name', not an optional gallery skin" }
+    }
+    return SNAPSHOT_VARIANTS + extra.flatMap { s -> listOf(ThemeMode.Light, ThemeMode.Dark).map { Variant(s, it) } }
+}
 
 /**
  * The pinned render policy of baselines: phone frame (390 dp; a state's own `width` wins), density 1,
@@ -219,7 +227,7 @@ fun diffImage(a: BufferedImage, b: BufferedImage): BufferedImage {
 /** Every expected baseline of [entry]: file name → (story, state, variant). */
 fun expectedSnapshots(entry: DiscoveredCatalog): Map<String, Triple<Story, StoryState, Variant>> =
     entry.catalog.stories.flatMap { story ->
-        story.states.flatMap { state -> SNAPSHOT_VARIANTS.map { v -> snapshotName(story, state, v) to Triple(story, state, v) } }
+        story.states.flatMap { state -> variantsOf(story).map { v -> snapshotName(story, state, v) to Triple(story, state, v) } }
     }.toMap()
 
 /** Writes the baselines of [entry] under `<root>/<dir>/snapshots`; unchanged pixels keep the old file; stale files go. Returns (written, unchanged, removed). */

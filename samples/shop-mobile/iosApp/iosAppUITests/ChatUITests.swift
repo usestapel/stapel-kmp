@@ -60,15 +60,19 @@ final class ChatUITests: XCTestCase {
         let window = app.windows.firstMatch.frame
         // Recorded for the script (glass: the island is narrower than the window; material: docked).
         FileManager.default.createFile(atPath: "\(dir)/ios-bar.txt", contents: "bar=\(bar.frame.width) window=\(window.width)\n".data(using: .utf8))
-        let messages = bar.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["Messages", "Сообщения"])).firstMatch
-        if messages.waitForExistence(timeout: 5) {
-            messages.tap()
-        } else {
-            // Observed on iOS 27: the island's destinations are not exposed under the bar's element in the
-            // accessibility tree; the chat tab is the second of the island's five, tapped where it is drawn.
-            bar.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        // Every destination of the island is its own accessibility element (role tab, its label, a tap
+        // target of its own), addressed by the shell's per-destination tag.
+        let messages = node(app, "stapel.shell.nav.chat.conversations")
+        let found = messages.waitForExistence(timeout: timeout)
+        if !found {
+            FileManager.default.createFile(atPath: "\(dir)/ios-tree.txt", contents: app.debugDescription.data(using: .utf8))
         }
+        XCTAssertTrue(found, "the chat tab is an element of the window")
+        XCTAssertTrue(["Messages", "Сообщения"].contains(messages.label), "the tab is named by its label (\(messages.label))")
+        messages.tap()
+        // The list screen is tagged in every state: a fresh account has no conversations, no rows.
         _ = waitFor(app, "chat.list", "the conversation list")
+        XCTAssertTrue(messages.isSelected, "the chat tab is the selected one")
         shot(dir, "ios-03-chat-list")
     }
 }

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,6 +46,8 @@ import androidx.compose.ui.unit.Dp
 import stapel.i18n.CoreUiStrings
 import stapel.ui.skin.AvatarSize
 import stapel.ui.skin.LocalStapelBottomChromeInset
+import stapel.ui.skin.LocalStapelTopChromeInset
+import stapel.ui.skin.SkinChromeKey
 import stapel.ui.skin.PagerIndicatorSpec
 import stapel.ui.skin.SelectSpec
 import stapel.ui.skin.SkeletonShape
@@ -632,6 +636,10 @@ public fun StapelPage(
     val ownTitle = if (!nested && topBar == null && title != null) remember { StapelChromeTitle() } else null
     val hiding = topBarBehavior == TopBarBehavior.HideOnScroll && !collapsing && !nested && (topBar != null || title != null)
     val hidingBar = if (hiding) rememberCollapsingBarState() else null
+    // A skin whose top bars float lays the page's own bar over the content, which scrolls under it.
+    val skinChrome = StapelTheme.skin.extension(SkinChromeKey)
+    val floatingBar = skinChrome.floatingTopBar && !collapsing && !nested && (topBar != null || title != null)
+    var floatingBarHeight by remember { mutableStateOf(0.dp) }
     val titleBar: @Composable () -> Unit = {
         if (title != null) {
             val inner = ownTitle?.spec
@@ -646,10 +654,12 @@ public fun StapelPage(
             )
         }
     }
-    Box(modifier.fillMaxSize().background(StapelTheme.colors.surface).windowInsetsPadding(insets)) {
+    // A floating bar keeps the top inset itself (the content scrolls under the status bar too).
+    val boxInsets = if (floatingBar) insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom) else insets
+    Box(modifier.fillMaxSize().background(StapelTheme.colors.surface).windowInsetsPadding(boxInsets)) {
         Column(Modifier.fillMaxSize()) {
             when {
-                hiding -> Unit
+                hiding || floatingBar -> Unit
                 topBar != null -> topBar()
                 nested -> {
                     StapelScreenTitle(title, subtitle = subtitle, avatar = avatar)
@@ -666,6 +676,7 @@ public fun StapelPage(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     val scroll = rememberScrollState()
                     val chromeInset = LocalStapelBottomChromeInset.current
+                    val topInset = LocalStapelTopChromeInset.current
                     Column(
                         modifier = Modifier
                             .then(measure.maxWidthDp?.let { Modifier.widthIn(max = it.dp) } ?: Modifier)
@@ -675,9 +686,9 @@ public fun StapelPage(
                                     Modifier
                                         .stapelCollapsingBar({ scroll.value <= scroll.viewportSize }, scroll::scrollBy)
                                         .verticalScroll(scroll)
-                                        .padding(top = stapelPageBarInset(), bottom = chromeInset)
+                                        .padding(top = stapelPageBarInset() + topInset, bottom = chromeInset)
                                 } else if (!edgeToEdge) {
-                                    Modifier.padding(bottom = chromeInset)
+                                    Modifier.padding(top = topInset, bottom = chromeInset)
                                 } else {
                                     Modifier
                                 },
@@ -688,7 +699,8 @@ public fun StapelPage(
                     ) {
                         // The room is taken here unless the content is left to take it (edge to edge, scrolling itself).
                         val left = if (scrollable || !edgeToEdge) 0.dp else chromeInset
-                        CompositionLocalProvider(LocalStapelBottomChromeInset provides left) {
+                        val topLeft = if (scrollable || !edgeToEdge) 0.dp else topInset
+                        CompositionLocalProvider(LocalStapelBottomChromeInset provides left, LocalStapelTopChromeInset provides topLeft) {
                             if (ownTitle != null) {
                                 CompositionLocalProvider(LocalStapelChromeTitle provides ownTitle) { content() }
                             } else {
@@ -699,17 +711,34 @@ public fun StapelPage(
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(connection).then(if (hiding) Modifier.clipToBounds() else Modifier)) {
-                CompositionLocalProvider(LocalStapelCollapsingBar provides hidingBar) {
-                    if (refresh != null) StapelTheme.skin.PullToRefresh(refresh, Modifier.fillMaxSize(), body) else body()
+                val bar: @Composable () -> Unit = { if (topBar != null) topBar() else titleBar() }
+                val barInsets = if (floatingBar) Modifier.windowInsetsPadding(insets.only(WindowInsetsSides.Top)) else Modifier
+                val layers: @Composable (Modifier) -> Unit = { contentArea ->
+                    Box(Modifier.fillMaxSize().then(contentArea)) {
+                        // The floating bar's room (a hiding bar reports its own through the collapsing state).
+                        val covered = if (floatingBar && hidingBar == null) floatingBarHeight else 0.dp
+                        CompositionLocalProvider(
+                            LocalStapelCollapsingBar provides hidingBar,
+                            LocalStapelTopChromeInset provides LocalStapelTopChromeInset.current + covered,
+                        ) {
+                            if (refresh != null) StapelTheme.skin.PullToRefresh(refresh, Modifier.fillMaxSize(), body) else body()
+                        }
+                    }
+                    if (hidingBar != null) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .onSizeChanged { hidingBar.heightPx = it.height.toFloat() }
+                                .graphicsLayer { translationY = -hidingBar.offsetPx }
+                                .then(barInsets),
+                        ) { bar() }
+                    } else if (floatingBar) {
+                        Box(Modifier.fillMaxWidth().onSizeChanged { floatingBarHeight = with(density) { it.height.toDp() } }.then(barInsets)) { bar() }
+                    }
                 }
-                if (hidingBar != null) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .onSizeChanged { hidingBar.heightPx = it.height.toFloat() }
-                            .graphicsLayer { translationY = -hidingBar.offsetPx },
-                    ) { if (topBar != null) topBar() else titleBar() }
-                }
+                // Keyed on the skin, not on this page's state: the content keeps its place (and its state)
+                // when the bar starts or stops floating.
+                if (skinChrome.floatingTopBar) skinChrome.Host(layers) else layers(Modifier)
                 if (snackbars != null) {
                     StapelSnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).padding(horizontal = gutter))
                 }

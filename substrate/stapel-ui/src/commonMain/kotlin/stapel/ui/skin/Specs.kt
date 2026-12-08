@@ -912,11 +912,15 @@ public class NavigationItemSpec(
     public val icon: StapelIcon,
     /** Optional badge. */
     public val badge: BadgeSpec? = null,
+    /** Test tag of the destination's node. */
+    public val testTag: String? = null,
 )
 
 /**
  * The primary navigation (bar on a phone, rail on wider windows). Duties: every item is a node with
  * `Role.Tab`, `Selected` for [selectedId], its label as text; a tap calls [onSelect] with its id.
+ * [action], when given, is one action beside the destinations (a "create" button): a node with
+ * `Role.Button`, its content description as the name, a click calling it; it is never selected.
  */
 @Immutable
 public class NavigationSpec(
@@ -928,6 +932,8 @@ public class NavigationSpec(
     public val onSelect: (String) -> Unit,
     /** Test tag. */
     public val testTag: String? = null,
+    /** One action beside the destinations, or null. */
+    public val action: IconButtonSpec? = null,
 )
 
 /**

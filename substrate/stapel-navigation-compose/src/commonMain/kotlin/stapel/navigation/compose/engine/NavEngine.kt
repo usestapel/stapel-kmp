@@ -54,6 +54,8 @@ import stapel.navigation.compose.EmbedContent
 import stapel.navigation.compose.EmbedScopeImpl
 import stapel.navigation.compose.LocalNavigator
 import stapel.navigation.compose.LocalPaneLayout
+import stapel.navigation.compose.PaneFrame
+import stapel.navigation.PaneRole
 import stapel.navigation.compose.LocalSwipeBackOptOuts
 import stapel.navigation.compose.NavBackInterceptor
 import stapel.navigation.compose.NavContribution
@@ -89,6 +91,7 @@ internal fun NavEngine(
     listPaneWidth: Dp?,
     detailPlaceholder: @Composable () -> Unit,
     swipeBackEnabled: Boolean,
+    paneFrame: PaneFrame,
 ) {
     val state by navigator.state.collectAsState()
     val nav = navigator.nav
@@ -123,9 +126,10 @@ internal fun NavEngine(
         val decorator = remember(saveable, stores) { entryDecorator(nav, saveable, stores) }
         val placeholder by rememberUpdatedState(detailPlaceholder)
         val listWidth = rememberUpdatedState(listPaneWidth)
+        val frame = rememberUpdatedState(paneFrame)
         val tabRoot = rememberUpdatedState(state.selectedStack.firstOrNull())
         val strategies = remember(overlay) {
-            listOf(DialogSceneStrategy<StackEntry>(), SheetSceneStrategy(overlay), PaneSceneStrategy(nav, tabRoot, listWidth) { placeholder() }, SinglePaneSceneStrategy())
+            listOf(DialogSceneStrategy<StackEntry>(), SheetSceneStrategy(overlay), PaneSceneStrategy(nav, tabRoot, listWidth, frame) { placeholder() }, SinglePaneSceneStrategy())
         }
         NavDisplay(
             backStack = visible,
@@ -299,6 +303,7 @@ private class PaneSceneStrategy(
     private val nav: ResolvedNav,
     private val tabRoot: State<StackEntry?>,
     private val listWidth: State<Dp?>,
+    private val frame: State<PaneFrame>,
     private val placeholder: @Composable () -> Unit,
 ) : SceneStrategy<StackEntry> {
     override fun SceneStrategyScope<StackEntry>.calculateScene(entries: List<NavEntry<StackEntry>>): Scene<StackEntry>? {
@@ -307,7 +312,7 @@ private class PaneSceneStrategy(
         if (!split.twoPane || split.above.isNotEmpty()) return null
         val list = entries[split.list.size - 1]
         val detail = if (split.detail.isEmpty()) null else entries.last()
-        return PaneScene(list, detail, entries.dropLast(1), listWidth, placeholder)
+        return PaneScene(list, detail, entries.dropLast(1), listWidth, frame, placeholder)
     }
 }
 
@@ -316,6 +321,7 @@ private class PaneScene(
     private val detail: NavEntry<StackEntry>?,
     override val previousEntries: List<NavEntry<StackEntry>>,
     private val listWidth: State<Dp?>,
+    private val frame: State<PaneFrame>,
     private val placeholder: @Composable () -> Unit,
 ) : Scene<StackEntry> {
     // Keyed by both tops: the scene for "list alone" (what back returns to) differs from "list + detail".
@@ -326,8 +332,11 @@ private class PaneScene(
         val width = listWidth.value
         if (width != null) {
             Row(Modifier.fillMaxSize()) {
-                Box(Modifier.width(width).fillMaxHeight()) { draw(list) }
-                Box(Modifier.weight(1f).fillMaxHeight()) { if (detail != null) draw(detail) else placeholder() }
+                val wrap = frame.value
+                Box(Modifier.width(width).fillMaxHeight()) { wrap(PaneRole.List, list.metadata[ENTRY] as StackEntry) { draw(list) } }
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    wrap(PaneRole.Detail, detail?.metadata?.get(ENTRY) as StackEntry?) { if (detail != null) draw(detail) else placeholder() }
+                }
             }
         } else {
             Box(Modifier.fillMaxSize()) { draw(detail ?: list) }

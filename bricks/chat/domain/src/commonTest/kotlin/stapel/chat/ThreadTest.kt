@@ -245,6 +245,54 @@ class ThreadTest {
     }
 
     @Test
+    fun aMessageFromSomeoneEndsTheirTypingAtOnceAndOnlyTheirs() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        fx.api.on(Ops.GET) { FakeAnswer.Value(conversation()) }
+        fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page()) }
+        val thread = fx.chat.thread(CONV)
+        thread.open()
+        val c = fx.server.nextConnection().accept()
+        c.awaitHello()
+        fun activity(user: String) = JsonObject(
+            mapOf("conversation_id" to JsonPrimitive(CONV), "user_id" to JsonPrimitive(user), "state" to JsonPrimitive("typing"), "ttl_s" to JsonPrimitive(6)),
+        )
+        c.push(ServerFrames.signal(STREAM, "chat.activity", activity(PEER)))
+        c.push(ServerFrames.signal(STREAM, "chat.activity", activity("u3")))
+        runCurrent()
+        assertEquals(listOf(PEER, "u3"), thread.state.value.activity.map { it.userId })
+        // The peer's message arrives one second later: their "typing…" goes with it, not five seconds after.
+        advanceTimeBy(1.seconds)
+        c.live(1, wire(1, sender = PEER))
+        runCurrent()
+        assertEquals(listOf(1L), thread.state.value.messages.map { it.seq })
+        assertEquals(listOf("u3"), thread.state.value.activity.map { it.userId }, "someone else still typing keeps their line")
+    }
+
+    @Test
+    fun aLapsedActivityGoesEvenWhenTheClockLagsTheTimer() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        fx.api.on(Ops.GET) { FakeAnswer.Value(conversation()) }
+        fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page()) }
+        val thread = fx.chat.thread(CONV)
+        thread.open()
+        val c = fx.server.nextConnection().accept()
+        c.awaitHello()
+        c.push(
+            ServerFrames.signal(
+                STREAM, "chat.activity",
+                JsonObject(mapOf("conversation_id" to JsonPrimitive(CONV), "user_id" to JsonPrimitive(PEER), "state" to JsonPrimitive("typing"), "ttl_s" to JsonPrimitive(6))),
+            ),
+        )
+        runCurrent()
+        assertEquals(listOf(PEER), thread.state.value.activity.map { it.userId })
+        // The app's clock is a wall clock; the timer is not. One that has not quite reached the deadline
+        // when the timer fires must not keep the line for good.
+        fx.clockLag(1.seconds)
+        advanceTimeBy(7.seconds)
+        assertEquals(emptyList(), thread.state.value.activity)
+    }
+
+    @Test
     fun theViewersActivityIsThrottledToItsTtl() = runTest {
         val fx = Fixture(this).apply { signIn() }
         fx.api.on(Ops.GET) { FakeAnswer.Value(conversation()) }

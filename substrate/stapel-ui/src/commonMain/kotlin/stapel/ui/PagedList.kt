@@ -31,6 +31,7 @@ import stapel.result.state.Resource
 import stapel.ui.skin.ListStatusKind
 import stapel.ui.skin.ListStatusSpec
 import stapel.ui.skin.LocalStapelBottomChromeInset
+import stapel.ui.skin.LocalStapelTopChromeInset
 import stapel.ui.skin.PullToRefreshSpec
 
 /** Suffix of the test tag of a [LoadList]'s last-row status (appending, failed, end). */
@@ -109,12 +110,13 @@ public fun <T> LoadList(
             val body: @Composable () -> Unit = {
                 val direction = LocalLayoutDirection.current
                 val chromeInset = LocalStapelBottomChromeInset.current
-                val padding = if (barInset == 0.dp && chromeInset == 0.dp) {
+                val topChrome = LocalStapelTopChromeInset.current
+                val padding = if (barInset == 0.dp && chromeInset == 0.dp && topChrome == 0.dp) {
                     contentPadding
                 } else {
                     PaddingValues(
                         start = contentPadding.calculateStartPadding(direction),
-                        top = contentPadding.calculateTopPadding() + barInset,
+                        top = contentPadding.calculateTopPadding() + barInset + topChrome,
                         end = contentPadding.calculateEndPadding(direction),
                         bottom = contentPadding.calculateBottomPadding() + chromeInset,
                     )

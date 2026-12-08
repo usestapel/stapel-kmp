@@ -2,8 +2,11 @@ package stapel.chat.ui
 
 /** Test tags of the chat screens (stable: UI tests and the app's own tests address them). */
 public object ChatTestTags {
-    /** The conversation list. */
+    /** The conversation list screen (in every state: loading, empty, failed, rows). */
     public const val LIST: String = "chat.list"
+
+    /** The conversation list's scrolling rows (present while there are conversations). */
+    public const val LIST_ROWS: String = "chat.list.rows"
 
     /** The conversation's avatar in the thread's top bar (the skin's, or the app chrome's). */
     public const val HEADER_AVATAR: String = "chat.thread.header.avatar"

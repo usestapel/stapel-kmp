@@ -241,6 +241,7 @@ public final class stapel/chat/ui/ChatTestTags {
 	public static final field INSTANCE Lstapel/chat/ui/ChatTestTags;
 	public static final field LATEST Ljava/lang/String;
 	public static final field LIST Ljava/lang/String;
+	public static final field LIST_ROWS Ljava/lang/String;
 	public static final field LOCK_BADGE Ljava/lang/String;
 	public static final field MENU Ljava/lang/String;
 	public static final field MENU_COPY Ljava/lang/String;

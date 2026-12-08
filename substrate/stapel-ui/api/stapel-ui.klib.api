@@ -357,8 +357,11 @@ abstract fun interface stapel.ui/StapelImages { // stapel.ui/StapelImages|null[0
 abstract interface stapel.ui.skin/SkinChrome { // stapel.ui.skin/SkinChrome|null[0]
     abstract val floatingNavigation // stapel.ui.skin/SkinChrome.floatingNavigation|{}floatingNavigation[0]
         abstract fun <get-floatingNavigation>(): kotlin/Boolean // stapel.ui.skin/SkinChrome.floatingNavigation.<get-floatingNavigation>|<get-floatingNavigation>(){}[0]
+    open val floatingTopBar // stapel.ui.skin/SkinChrome.floatingTopBar|{}floatingTopBar[0]
+        open fun <get-floatingTopBar>(): kotlin/Boolean // stapel.ui.skin/SkinChrome.floatingTopBar.<get-floatingTopBar>|<get-floatingTopBar>(){}[0]
 
     abstract fun Host(kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.skin/SkinChrome.Host|Host(kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    open fun Surface(androidx.compose.ui.graphics/Shape, androidx.compose.ui/Modifier, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.skin/SkinChrome.Surface|Surface(androidx.compose.ui.graphics.Shape;androidx.compose.ui.Modifier;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
 abstract interface stapel.ui.skin/StapelSkin { // stapel.ui.skin/StapelSkin|null[0]
@@ -839,7 +842,7 @@ final class stapel.ui.skin/MenuSpec { // stapel.ui.skin/MenuSpec|null[0]
 }
 
 final class stapel.ui.skin/NavigationItemSpec { // stapel.ui.skin/NavigationItemSpec|null[0]
-    constructor <init>(kotlin/String, kotlin/String, stapel.ui/StapelIcon, stapel.ui.skin/BadgeSpec? = ...) // stapel.ui.skin/NavigationItemSpec.<init>|<init>(kotlin.String;kotlin.String;stapel.ui.StapelIcon;stapel.ui.skin.BadgeSpec?){}[0]
+    constructor <init>(kotlin/String, kotlin/String, stapel.ui/StapelIcon, stapel.ui.skin/BadgeSpec? = ..., kotlin/String? = ...) // stapel.ui.skin/NavigationItemSpec.<init>|<init>(kotlin.String;kotlin.String;stapel.ui.StapelIcon;stapel.ui.skin.BadgeSpec?;kotlin.String?){}[0]
 
     final val badge // stapel.ui.skin/NavigationItemSpec.badge|{}badge[0]
         final fun <get-badge>(): stapel.ui.skin/BadgeSpec? // stapel.ui.skin/NavigationItemSpec.badge.<get-badge>|<get-badge>(){}[0]
@@ -849,11 +852,15 @@ final class stapel.ui.skin/NavigationItemSpec { // stapel.ui.skin/NavigationItem
         final fun <get-id>(): kotlin/String // stapel.ui.skin/NavigationItemSpec.id.<get-id>|<get-id>(){}[0]
     final val label // stapel.ui.skin/NavigationItemSpec.label|{}label[0]
         final fun <get-label>(): kotlin/String // stapel.ui.skin/NavigationItemSpec.label.<get-label>|<get-label>(){}[0]
+    final val testTag // stapel.ui.skin/NavigationItemSpec.testTag|{}testTag[0]
+        final fun <get-testTag>(): kotlin/String? // stapel.ui.skin/NavigationItemSpec.testTag.<get-testTag>|<get-testTag>(){}[0]
 }
 
 final class stapel.ui.skin/NavigationSpec { // stapel.ui.skin/NavigationSpec|null[0]
-    constructor <init>(kotlin.collections/List<stapel.ui.skin/NavigationItemSpec>, kotlin/String?, kotlin/Function1<kotlin/String, kotlin/Unit>, kotlin/String? = ...) // stapel.ui.skin/NavigationSpec.<init>|<init>(kotlin.collections.List<stapel.ui.skin.NavigationItemSpec>;kotlin.String?;kotlin.Function1<kotlin.String,kotlin.Unit>;kotlin.String?){}[0]
+    constructor <init>(kotlin.collections/List<stapel.ui.skin/NavigationItemSpec>, kotlin/String?, kotlin/Function1<kotlin/String, kotlin/Unit>, kotlin/String? = ..., stapel.ui.skin/IconButtonSpec? = ...) // stapel.ui.skin/NavigationSpec.<init>|<init>(kotlin.collections.List<stapel.ui.skin.NavigationItemSpec>;kotlin.String?;kotlin.Function1<kotlin.String,kotlin.Unit>;kotlin.String?;stapel.ui.skin.IconButtonSpec?){}[0]
 
+    final val action // stapel.ui.skin/NavigationSpec.action|{}action[0]
+        final fun <get-action>(): stapel.ui.skin/IconButtonSpec? // stapel.ui.skin/NavigationSpec.action.<get-action>|<get-action>(){}[0]
     final val items // stapel.ui.skin/NavigationSpec.items|{}items[0]
         final fun <get-items>(): kotlin.collections/List<stapel.ui.skin/NavigationItemSpec> // stapel.ui.skin/NavigationSpec.items.<get-items>|<get-items>(){}[0]
     final val onSelect // stapel.ui.skin/NavigationSpec.onSelect|{}onSelect[0]
@@ -1700,6 +1707,8 @@ final const val stapel.ui/STAPEL_PAGE_TOP_BAR_TAG // stapel.ui/STAPEL_PAGE_TOP_B
 
 final val stapel.ui.skin/LocalStapelBottomChromeInset // stapel.ui.skin/LocalStapelBottomChromeInset|{}LocalStapelBottomChromeInset[0]
     final fun <get-LocalStapelBottomChromeInset>(): androidx.compose.runtime/ProvidableCompositionLocal<androidx.compose.ui.unit/Dp> // stapel.ui.skin/LocalStapelBottomChromeInset.<get-LocalStapelBottomChromeInset>|<get-LocalStapelBottomChromeInset>(){}[0]
+final val stapel.ui.skin/LocalStapelTopChromeInset // stapel.ui.skin/LocalStapelTopChromeInset|{}LocalStapelTopChromeInset[0]
+    final fun <get-LocalStapelTopChromeInset>(): androidx.compose.runtime/ProvidableCompositionLocal<androidx.compose.ui.unit/Dp> // stapel.ui.skin/LocalStapelTopChromeInset.<get-LocalStapelTopChromeInset>|<get-LocalStapelTopChromeInset>(){}[0]
 final val stapel.ui.skin/SkinChromeKey // stapel.ui.skin/SkinChromeKey|{}SkinChromeKey[0]
     final fun <get-SkinChromeKey>(): stapel.ui.skin/SkinExtensionKey<stapel.ui.skin/SkinChrome> // stapel.ui.skin/SkinChromeKey.<get-SkinChromeKey>|<get-SkinChromeKey>(){}[0]
 final val stapel.ui.skin/StapelSkinSlots // stapel.ui.skin/StapelSkinSlots|{}StapelSkinSlots[0]

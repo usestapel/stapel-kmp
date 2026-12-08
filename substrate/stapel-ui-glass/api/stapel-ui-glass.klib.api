@@ -9,14 +9,21 @@
 final object stapel.ui.glass/GlassChrome : stapel.ui.skin/SkinChrome { // stapel.ui.glass/GlassChrome|null[0]
     final val floatingNavigation // stapel.ui.glass/GlassChrome.floatingNavigation|{}floatingNavigation[0]
         final fun <get-floatingNavigation>(): kotlin/Boolean // stapel.ui.glass/GlassChrome.floatingNavigation.<get-floatingNavigation>|<get-floatingNavigation>(){}[0]
+    final val floatingTopBar // stapel.ui.glass/GlassChrome.floatingTopBar|{}floatingTopBar[0]
+        final fun <get-floatingTopBar>(): kotlin/Boolean // stapel.ui.glass/GlassChrome.floatingTopBar.<get-floatingTopBar>|<get-floatingTopBar>(){}[0]
 
     final fun Host(kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassChrome.Host|Host(kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Surface(androidx.compose.ui.graphics/Shape, androidx.compose.ui/Modifier, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.glass/GlassChrome.Surface|Surface(androidx.compose.ui.graphics.Shape;androidx.compose.ui.Modifier;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
 final object stapel.ui.glass/GlassDefaults { // stapel.ui.glass/GlassDefaults|null[0]
     final const val MAGNIFICATION // stapel.ui.glass/GlassDefaults.MAGNIFICATION|{}MAGNIFICATION[0]
         final fun <get-MAGNIFICATION>(): kotlin/Float // stapel.ui.glass/GlassDefaults.MAGNIFICATION.<get-MAGNIFICATION>|<get-MAGNIFICATION>(){}[0]
 
+    final val ActionGap // stapel.ui.glass/GlassDefaults.ActionGap|{}ActionGap[0]
+        final fun <get-ActionGap>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.ActionGap.<get-ActionGap>|<get-ActionGap>(){}[0]
+    final val ActionGlyph // stapel.ui.glass/GlassDefaults.ActionGlyph|{}ActionGlyph[0]
+        final fun <get-ActionGlyph>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.ActionGlyph.<get-ActionGlyph>|<get-ActionGlyph>(){}[0]
     final val BarHeight // stapel.ui.glass/GlassDefaults.BarHeight|{}BarHeight[0]
         final fun <get-BarHeight>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.BarHeight.<get-BarHeight>|<get-BarHeight>(){}[0]
     final val BarMargin // stapel.ui.glass/GlassDefaults.BarMargin|{}BarMargin[0]
@@ -33,6 +40,8 @@ final object stapel.ui.glass/GlassDefaults { // stapel.ui.glass/GlassDefaults|nu
         final fun <get-SwitchHeight>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.SwitchHeight.<get-SwitchHeight>|<get-SwitchHeight>(){}[0]
     final val SwitchWidth // stapel.ui.glass/GlassDefaults.SwitchWidth|{}SwitchWidth[0]
         final fun <get-SwitchWidth>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.SwitchWidth.<get-SwitchWidth>|<get-SwitchWidth>(){}[0]
+    final val TitleHeight // stapel.ui.glass/GlassDefaults.TitleHeight|{}TitleHeight[0]
+        final fun <get-TitleHeight>(): androidx.compose.ui.unit/Dp // stapel.ui.glass/GlassDefaults.TitleHeight.<get-TitleHeight>|<get-TitleHeight>(){}[0]
 }
 
 final object stapel.ui.glass/GlassSkin : stapel.ui.skin/StapelSkin { // stapel.ui.glass/GlassSkin|null[0]

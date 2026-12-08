@@ -82,7 +82,7 @@ fun StoryFrame(
         }
         when (controls.skin) {
             GallerySkin.Material3 -> StapelMaterialTheme(tokens = tokens, mode = mode, skin = controls.skin.skin, strings = strings, layout = layout, layoutDirection = direction, content = body)
-            GallerySkin.Foundation -> StapelTheme(skin = controls.skin.skin, tokens = tokens, mode = mode, strings = strings, layout = layout, reduceMotion = controls.reduceMotion, layoutDirection = direction, content = body)
+            GallerySkin.Foundation, GallerySkin.Glass -> StapelTheme(skin = controls.skin.skin, tokens = tokens, mode = mode, strings = strings, layout = layout, reduceMotion = controls.reduceMotion, layoutDirection = direction, content = body)
         }
     }
 }

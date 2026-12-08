@@ -27,10 +27,15 @@ import stapel.result.state.Resource
  * someone else's new message, one more unread; anything the signal cannot say exactly (an edit, a
  * tombstone, a row not on the page, a cleared history) refetches instead of guessing; every (re)`welcome`
  * of the inbox stream refetches, because a signal missed while away is owed by nobody.
+ *
+ * Read on this device: a thread that marks read up to a `seq` (an open thread showing its newest
+ * message) clears its row's count when that covers the row's last message, and a signal for a message
+ * at or below the marker never adds one, whichever arrives first.
  */
 public class ChatInbox internal constructor(private val chat: StapelChat) {
     private val deps = chat.deps
     private var subscription: RealtimeSubscription? = null
+    private val readMarks = HashMap<String, Long>()
     private val _stream = MutableStateFlow<StreamStatus?>(null)
 
     /** The inbox socket's status, or null before [start]. */
@@ -62,6 +67,17 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
         _stream.value = null
     }
 
+    /** The viewer read [conversationId] up to [uptoSeq] here: its row stops counting what that covers. */
+    internal suspend fun noteRead(conversationId: String, uptoSeq: Long) {
+        readMarks[conversationId] = maxOf(readMarks[conversationId] ?: 0L, uptoSeq)
+        deps.cache.update(ChatSpecs.conversations) { rows ->
+            rows.map { row ->
+                val last = row.lastMessage?.seq?.toLong() ?: row.lastSeq.toLong()
+                if (row.id == conversationId && row.unreadCount > 0 && uptoSeq >= last) row.copy(unreadCount = 0) else row
+            }
+        }
+    }
+
     /** Refetches the list. */
     public suspend fun refresh() {
         deps.cache.invalidate(ChatSpecs.conversationsPattern)
@@ -75,10 +91,11 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
                 val message = ChatSocket.message(signal.message) ?: return refresh()
                 if (message.edited || message.deleted) return refresh()
                 var found = false
+                val readUpTo = readMarks[signal.conversationId] ?: 0L
                 deps.cache.update(ChatSpecs.conversations) { rows ->
                     val row = rows.firstOrNull { it.id == signal.conversationId } ?: return@update rows
                     found = true
-                    listOf(applyInbox(row, message, chat.config.viewer())) + rows.filterNot { it.id == row.id }
+                    listOf(applyInbox(row, message, chat.config.viewer(), readUpTo)) + rows.filterNot { it.id == row.id }
                 }
                 if (!found) refresh()
             }
@@ -87,9 +104,9 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
 }
 
 /** A row after one new message, as the backend would draw it (`last_message`, `unread_count`). */
-internal fun applyInbox(row: ConversationResponse, message: ChatMessage, viewer: String?): ConversationResponse {
+internal fun applyInbox(row: ConversationResponse, message: ChatMessage, viewer: String?, readUpTo: Long = 0L): ConversationResponse {
     if (row.lastMessage != null && row.lastMessage.seq.toLong() >= message.seq) return row
-    val authoredByOther = message.kind != "system" && message.senderId != null && message.senderId != viewer
+    val authoredByOther = message.kind != "system" && message.senderId != null && message.senderId != viewer && message.seq > readUpTo
     val types = message.attachments.map { it.type }.distinct()
     val preview = message.body.takeIf { message.kind == "text" && it.isNotBlank() }?.lineSequence()?.first()?.take(PREVIEW_MAX)
     return row.copy(

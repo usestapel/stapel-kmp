@@ -41,6 +41,7 @@ internal val shellStories: List<Story> = listOf(
             "(the shell's bar shows back, the avatar and the status line), beside it on a tablet (the row highlighted).",
         states = listOf(StoryState.Default, StoryState("tablet", "Tablet, two panes", width = TABLET)),
         covers = setOf(StoryTarget.Screen("ConversationList"), StoryTarget.Screen("Thread")),
+        skins = setOf("Glass"),
     ) {
         val contribution = remember {
             chatNavContribution("0") { route ->

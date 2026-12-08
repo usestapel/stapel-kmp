@@ -1,19 +1,17 @@
 package stapel.chat.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
 import stapel.tokens.ThemeMode
 import stapel.ui.StapelColors
 import stapel.ui.StapelTheme
+import stapel.ui.skin.SkinChrome
+import stapel.ui.skin.SkinChromeKey
 import stapel.ui.skin.SkinExtensionKey
 
 /**
@@ -110,7 +108,8 @@ public interface ChatSkin {
 
     /**
      * The thread's message area, the content the floating chrome (composer, reply strip, scroll button)
-     * lies over. A glass skin captures it here; the default draws it as it is.
+     * lies over. It is already the content of the skin chrome's host (the thread screen captures it there
+     * for a glass skin); the default draws it as it is.
      */
     @Composable
     public fun Backdrop(modifier: Modifier, content: @Composable () -> Unit)
@@ -120,7 +119,14 @@ public interface ChatSkin {
     public fun Floating(shape: Shape, modifier: Modifier, content: @Composable () -> Unit)
 }
 
-/** The flat chat widgets: role colours, a raised fill with a hairline for floating chrome. */
+/**
+ * The chat widgets drawn through the skin's chrome ([SkinChromeKey]): role colours; the thread screen
+ * hosts its message area in the chrome's [SkinChrome.Host] and floating chrome is its [SkinChrome.Surface]
+ * (this [Backdrop] draws the area as it is). Under docked
+ * chrome (Material 3, Foundation) that is the message area as it is and a raised fill with a hairline;
+ * under a glass skin the thread is captured once and the composer, the strips and the round button are
+ * glass over it, while the bubbles stay opaque. The thread has no background picture.
+ */
 public object DefaultChatSkin : ChatSkin {
     @Composable
     override fun palette(): ChatPalette = ChatPalette.from(StapelTheme.colors, StapelTheme.mode)
@@ -132,8 +138,7 @@ public object DefaultChatSkin : ChatSkin {
 
     @Composable
     override fun Floating(shape: Shape, modifier: Modifier, content: @Composable () -> Unit) {
-        val colors = StapelTheme.colors
-        Box(modifier.clip(shape).background(colors.surfaceRaised).border(1.dp, colors.borderSubtle, shape)) { content() }
+        StapelTheme.skin.extension(SkinChromeKey).Surface(shape, modifier, content)
     }
 }
 

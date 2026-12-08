@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -45,6 +46,16 @@ import stapel.ui.StapelInput
 import stapel.ui.StapelTheme
 import stapel.ui.skin.FoundationSkin
 import stapel.ui.stapelLayout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import stapel.ui.StapelIconIds
+import stapel.ui.skin.LocalStapelTopChromeInset
+import stapel.ui.skin.SkinChrome
+import stapel.ui.skin.SkinChromeKey
+import stapel.ui.skin.SkinExtensionKey
+import stapel.ui.skin.StapelSkin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -150,15 +161,16 @@ class ShellInsetsAndPanesUiTest {
             val firstItem = if (tag == ShellTags.Drawer) h.bounds("stapel.shell.drawer.i.home") else side
             assertTrue(firstItem.top >= 24.dp - 0.5.dp, "$tag content below the status bar: ${firstItem.top}")
             assertTrue(firstItem.left >= 10.dp - 0.5.dp, "$tag content clear of the start inset: ${firstItem.left}")
-            val top = h.bounds(ShellTags.TopBar)
-            assertNear(24.dp, top.top, "top bar beside the $tag below the status bar")
+            // Two panes: the list pane has a bar of its own, as wide as the pane; no bar spans the window.
+            assertEquals(0, onAllNodesWithTag(ShellTags.TopBar).fetchSemanticsNodes().size, "$tag: no spanning bar in two panes")
+            val top = h.bounds(ShellTags.ListTopBar)
+            assertNear(24.dp, top.top, "the list pane's bar beside the $tag below the status bar")
             assertNear(side.right, top.left, "no second start inset beside the $tag")
-            // The test window may be narrower than w; the content area ends at the window's edge.
-            assertNear(h.bounds(ShellTags.Content).right - 12.dp, top.right, "top bar clear of the end inset beside the $tag")
+            assertNear(side.right + 350.dp, top.right, "the list pane's bar is as wide as the pane")
             val content = h.bounds(ShellTags.Content)
             val inner = h.bounds("inner")
-            // Two panes: the tab root sits in the fixed-width list pane, the empty detail pane beside it.
-            assertEquals(DpRect(content.left, content.top, content.left + 350.dp, inner.bottom), inner, "$tag: top and sides consumed")
+            // The tab root sits in the fixed-width list pane under its bar, the empty detail pane beside it.
+            assertEquals(DpRect(content.left, top.bottom, content.left + 350.dp, inner.bottom), inner, "$tag: top and sides consumed")
             onNodeWithTag(ShellTags.DetailPlaceholder).assertIsDisplayed()
             assertNear(content.bottom - 16.dp, inner.bottom, "$tag: no bar below, so the screen keeps the bottom inset")
         }
@@ -241,4 +253,87 @@ class ShellInsetsAndPanesUiTest {
         waitForIdle()
         onNodeWithTag(ShellTags.BottomBar).assertIsDisplayed()
     }
+
+    @Test
+    fun inTwoPanesEachPaneHasItsOwnBarNamingItsOwnScreen() = runComposeUiTest {
+        val h = InsetsHarness(this)
+        h.start()
+        h.at(900.dp)
+        runOnIdle { h.navigator.navigate(DrillRoute(1)) }
+        waitForIdle()
+        val list = h.bounds(ShellTags.ListTopBar)
+        val detail = h.bounds(ShellTags.DetailTopBar)
+        assertTrue(list.right <= detail.left + 0.5.dp, "the list pane's bar ($list) ends where the detail pane's ($detail) begins")
+        assertNear(h.bounds(ShellTags.Content).right - 12.dp, detail.right, "the detail pane's bar keeps the end inset")
+        assertNear(24.dp, detail.top, "both below the status bar")
+        // Each bar names its own pane's screen.
+        val titles = onAllNodesWithTag(ShellTags.Title).fetchSemanticsNodes().map { node ->
+            val text = node.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text }
+            text to node.boundsInRoot.left
+        }.sortedBy { it.second }.map { it.first }
+        assertEquals(listOf("i.home", "i.drill"), titles, "list pane: the tab; detail pane: the drilled screen")
+        // Back belongs to the detail pane's bar, and only once it has a screen of its own to return to.
+        runOnIdle { h.navigator.navigate(DrillRoute(2)) }
+        waitForIdle()
+        val back = onNodeWithContentDescription("shell.nav.back").getUnclippedBoundsInRoot()
+        assertTrue(back.left >= detail.left && back.right <= detail.right, "back sits in the detail pane's bar")
+        h.at(390.dp)
+        onNodeWithTag(ShellTags.TopBar).assertIsDisplayed()
+        assertEquals(0, onAllNodesWithTag(ShellTags.ListTopBar).fetchSemanticsNodes().size, "a phone has one bar")
+    }
+
+    @Test
+    fun aFloatingSkinLaysTheTopBarOverTheContentAndPublishesTheRoomItCovers() = runComposeUiTest {
+        var covered = (-1).dp
+        val floating = navContribution("test:floating-ui", "0") {
+            destination<InsetHomeRoute>(id = "f.home", path = "home", labelKey = "f.home", icon = NavIcons.Home, codec = PathCodec.constant(InsetHomeRoute), order = 1) {
+                covered = LocalStapelTopChromeInset.current
+                Box(Modifier.fillMaxSize().testTag("under"))
+            }
+            destination<InsetOtherRoute>(id = "f.other", path = "other", labelKey = "f.other", icon = NavIcons.Bell, codec = PathCodec.constant(InsetOtherRoute), order = 2) {
+                Box(Modifier.fillMaxSize())
+            }
+        }
+        var created = 0
+        val config = ShellConfig(
+            contributions = listOf(floating), slots = SlotPlan(emptyMap()), policy = NavPolicy(signIn = null),
+            auth = NavAuthSource { MutableStateFlow(NavAuthState.Member) }, label = { it },
+            action = ShellAction("f.create", StapelIconIds.Plus, { created++ }),
+        )
+        setContent {
+            StapelTheme(skin = FloatingTestSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp)) {
+                Box(Modifier.size(390.dp, HEIGHT)) { StapelShell(config, windowInsets = FAKE) }
+            }
+        }
+        waitForIdle()
+        val content = onNodeWithTag(ShellTags.Content).getUnclippedBoundsInRoot()
+        val bar = onNodeWithTag(ShellTags.TopBar).getUnclippedBoundsInRoot()
+        val under = onNodeWithTag("under").getUnclippedBoundsInRoot()
+        assertEquals(content.top, under.top, "the content starts under the bar, not below it")
+        assertNear(content.top + 24.dp, bar.top, "the bar lies over the content, its own padding keeping the status bar clear")
+        assertNear(bar.bottom - content.top, covered, "the room the bar covers is published to the screen")
+        // The action sits beside the navigation and is a button.
+        onNodeWithTag(ShellTags.Action).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
+        waitForIdle()
+        assertEquals(1, created)
+        onNodeWithTag(ShellTags.navItem("f.other")).performClick()
+        waitForIdle()
+        onNodeWithTag(ShellTags.navItem("f.other")).assertIsSelected()
+    }
+}
+
+/** Foundation slots with floating chrome (what a glass skin answers), without a glass dependency. */
+private object FloatingTestChrome : SkinChrome {
+    override val floatingNavigation: Boolean get() = true
+    override val floatingTopBar: Boolean get() = true
+
+    @androidx.compose.runtime.Composable
+    override fun Host(content: @androidx.compose.runtime.Composable (contentArea: Modifier) -> Unit) {
+        content(Modifier)
+    }
+}
+
+private object FloatingTestSkin : StapelSkin by FoundationSkin {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : Any> extension(key: SkinExtensionKey<T>): T = if (key == SkinChromeKey) FloatingTestChrome as T else key.default
 }

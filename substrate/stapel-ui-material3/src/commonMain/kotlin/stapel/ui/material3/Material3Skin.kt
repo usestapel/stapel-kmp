@@ -1035,6 +1035,7 @@ public object Material3Skin : StapelSkin {
                     NavigationBarItem(
                         selected = item.id == spec.selectedId,
                         onClick = { spec.onSelect(item.id) },
+                        modifier = Modifier.optionalTestTag(item.testTag),
                         icon = { NavIcon(item) },
                         label = { Text(item.label, textAlign = TextAlign.Center) },
                         colors = NavigationBarItemDefaults.colors(
@@ -1043,6 +1044,7 @@ public object Material3Skin : StapelSkin {
                         ),
                     )
                 }
+                spec.action?.let { IconButton(it, Modifier.padding(horizontal = StapelTheme.spacing.s2)) }
             }
         }
     }
@@ -1056,12 +1058,14 @@ public object Material3Skin : StapelSkin {
             containerColor = c.surfaceRaised,
             contentColor = c.text,
             windowInsets = WindowInsets(0, 0, 0, 0),
+            header = spec.action?.let { action -> { IconButton(action, Modifier) } },
         ) {
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
                 spec.items.forEach { item ->
                     NavigationRailItem(
                         selected = item.id == spec.selectedId,
                         onClick = { spec.onSelect(item.id) },
+                        modifier = Modifier.optionalTestTag(item.testTag),
                         icon = { NavIcon(item) },
                         label = { Text(item.label, textAlign = TextAlign.Center) },
                         colors = NavigationRailItemDefaults.colors(

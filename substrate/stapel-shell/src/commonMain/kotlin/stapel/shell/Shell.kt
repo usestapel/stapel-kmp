@@ -1,6 +1,22 @@
 package stapel.shell
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalLayoutDirection
+import stapel.navigation.PaneLayout
+import stapel.navigation.PaneRole
+import stapel.navigation.StackEntry
+import stapel.navigation.compose.PaneFrame
+import stapel.navigation.compose.PlainPaneFrame
+import stapel.ui.skin.IconButtonSpec
+import stapel.ui.skin.LocalStapelTopChromeInset
+import stapel.ui.skin.SkinChrome
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -89,8 +105,20 @@ public object ShellTags {
     /** The desktop drawer. */
     public const val Drawer: String = "stapel.shell.drawer"
 
-    /** The top bar. */
+    /** The top bar (one bar over the window: a phone, or a cover over both panes). */
     public const val TopBar: String = "stapel.shell.topbar"
+
+    /** The list pane's own top bar (two panes). */
+    public const val ListTopBar: String = "stapel.shell.topbar.list"
+
+    /** The detail pane's own top bar (two panes). */
+    public const val DetailTopBar: String = "stapel.shell.topbar.detail"
+
+    /** The app's one action beside the navigation ([ShellConfig.action]). */
+    public const val Action: String = "stapel.shell.action"
+
+    /** The tag of the primary navigation's item for destination [id] (bar and rail). */
+    public fun navItem(id: String): String = "stapel.shell.nav.$id"
 
     /** The top bar's title text. */
     public const val Title: String = "stapel.shell.topbar.title"
@@ -197,7 +225,7 @@ public fun StapelShell(
                 when (chrome) {
                     Chrome.Rail -> Column(Modifier.fillMaxHeight().windowInsetsPadding(side).testTag(ShellTags.Rail)) {
                         EmbedSlot(Slots.SidenavHead, navigator, config.contributions, filter = embedFilter)
-                        StapelTheme.skin.NavigationRail(navigationSpec(navigator, state.tabs, state.selectedTab?.value, badges, short = false), Modifier.weight(1f))
+                        StapelTheme.skin.NavigationRail(navigationSpec(navigator, state.tabs, state.selectedTab?.value, badges, short = false, action = config.action), Modifier.weight(1f))
                         EmbedSlot(Slots.SidenavFoot, navigator, config.contributions, filter = embedFilter)
                     }
                     Chrome.Drawer -> Drawer(navigator, config, state.tabs, state.selectedTab, embedFilter, Modifier.windowInsetsPadding(side))
@@ -206,15 +234,33 @@ public fun StapelShell(
                 // The rail / drawer took the start side (and the vertical sides on its own column).
                 val main = if (hasSide) Modifier.consumeWindowInsets(windowInsets.only(WindowInsetsSides.Start)) else Modifier
                 Column(main.weight(1f).fillMaxHeight()) {
+                    val skinChrome = StapelTheme.skin.extension(SkinChromeKey)
+                    // In two panes each pane has a bar of its own (its title, its back); one bar spans the
+                    // window only on a phone, or for a cover over both panes.
+                    val perPane = topBarShown && panes.twoPane && panes.above.isEmpty()
+                    val spanning = topBarShown && !perPane
+                    val floatTop = spanning && skinChrome.floatingTopBar
+                    val floatBottom = chrome == Chrome.BottomBar && skinChrome.floatingNavigation
                     // The bar names the hosted screen (its StapelScreenTitle, else the destination's label) unless
                     // a top-bar-center embed takes the title's place; then the screen draws its own heading.
-                    val titled = topBarShown && navigator.nav.embeds.none { it.slot == Slots.TopbarCenter && embedFilter(it) }
-                    if (topBarShown) {
-                        TopBar(navigator, config, embedFilter, panes.showsBack, Modifier.windowInsetsPadding(windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)), chromeTitle)
+                    val hasCenter = navigator.nav.embeds.any { it.slot == Slots.TopbarCenter && embedFilter(it) }
+                    val titled = spanning && !hasCenter
+                    // Measured before the content consumes them: bars drawn over the content pad themselves.
+                    val topSides = windowInsets.only(WindowInsetsSides.Top + if (hasSide) WindowInsetsSides.End else WindowInsetsSides.Horizontal).asPaddingValues()
+                    if (spanning && !floatTop) {
+                        TopBar(
+                            navigator, config, embedFilter, panes.showsBack, Modifier.windowInsetsPadding(windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                            chromeTitle, BarParts.All, floating = false,
+                        )
                     }
                     Refusal(navigator)
-                    val skinChrome = StapelTheme.skin.extension(SkinChromeKey)
-                    val floating = chrome == Chrome.BottomBar && skinChrome.floatingNavigation
+                    val paneFrame: PaneFrame = if (!perPane) {
+                        PlainPaneFrame
+                    } else {
+                        { pane, entry, content ->
+                            PaneChrome(navigator, config, embedFilter, panes, pane, entry, topSides, hasSide, skinChrome, content)
+                        }
+                    }
                     val host: @Composable (Modifier) -> Unit = { contentArea ->
                         StapelNavHost(
                             navigator = navigator,
@@ -229,13 +275,14 @@ public fun StapelShell(
                             windowWidth = windowWidth,
                             swipeBack = !overlays.active,
                             modifier = contentArea,
+                            paneFrame = paneFrame,
                         )
                     }
                     val bottomBar: @Composable () -> Unit = {
                         EmbedSlot(Slots.Bottombar, navigator, config.contributions, filter = embedFilter)
                         val (bar, overflow) = splitTabs(state.tabs, config.policy.maxTabs.coerceAtLeast(2))
                         val selected = state.selectedTab?.let { if (it in overflow) MORE_ID else it.value }
-                        val spec = navigationSpec(navigator, bar, selected, badges, short = true, more = overflow.isNotEmpty()) { id ->
+                        val spec = navigationSpec(navigator, bar, selected, badges, short = true, more = overflow.isNotEmpty(), action = config.action) { id ->
                             if (id == MORE_ID) moreOpen = true else navigator.selectTab(DestinationId(id))
                         }
                         Box(Modifier.windowInsetsPadding(windowInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
@@ -244,23 +291,36 @@ public fun StapelShell(
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(contentConsumes).testTag(ShellTags.Content)) {
                         CompositionLocalProvider(LocalStapelChromeTitle provides chromeTitle.takeIf { titled }) {
-                            if (floating) {
-                                // The bar lies over the content; the room it covers is the content's to keep clear.
-                                var covered by remember { mutableStateOf(0.dp) }
+                            // Keyed on the skin, never on the bars' state: the host keeps its place in the tree (and
+                            // every screen its state) when a bar appears, hides or stops floating.
+                            if (skinChrome.floatingTopBar || skinChrome.floatingNavigation) {
+                                // Floating bars lie over the content; the room they cover is the content's to keep clear.
+                                var coveredBottom by remember { mutableStateOf(0.dp) }
+                                var coveredTop by remember { mutableStateOf(0.dp) }
                                 val density = LocalDensity.current
                                 skinChrome.Host { contentArea ->
-                                    CompositionLocalProvider(LocalStapelBottomChromeInset provides covered) { host(contentArea.fillMaxSize()) }
-                                    Column(
-                                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { covered = with(density) { it.height.toDp() } },
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) { bottomBar() }
+                                    CompositionLocalProvider(
+                                        LocalStapelBottomChromeInset provides if (floatBottom) coveredBottom else 0.dp,
+                                        LocalStapelTopChromeInset provides if (floatTop) coveredTop else 0.dp,
+                                    ) { host(contentArea.fillMaxSize()) }
+                                    if (floatTop) {
+                                        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { coveredTop = with(density) { it.height.toDp() } }) {
+                                            TopBar(navigator, config, embedFilter, panes.showsBack, Modifier.padding(topSides), chromeTitle, BarParts.All, floating = true)
+                                        }
+                                    }
+                                    if (floatBottom) {
+                                        Column(
+                                            Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { coveredBottom = with(density) { it.height.toDp() } },
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                        ) { bottomBar() }
+                                    }
                                 }
                             } else {
                                 host(Modifier)
                             }
                         }
                     }
-                    if (chrome == Chrome.BottomBar && !floating) bottomBar()
+                    if (chrome == Chrome.BottomBar && !floatBottom) bottomBar()
                 }
             }
             if (moreOpen && chrome == Chrome.BottomBar) {
@@ -293,6 +353,7 @@ private fun navigationSpec(
     badges: Map<DestinationId, Int>,
     short: Boolean,
     more: Boolean = false,
+    action: ShellAction? = null,
     onSelect: (String) -> Unit = { navigator.selectTab(DestinationId(it)) },
 ): NavigationSpec {
     val label = LocalShellLabel.current
@@ -303,9 +364,11 @@ private fun navigationSpec(
             label = label(if (short) d.shortLabelKey ?: d.labelKey else d.labelKey),
             icon = d.icon.toStapelIcon(),
             badge = if (count > 0) BadgeSpec(count, contentDescription = count.toString()) else null,
+            testTag = ShellTags.navItem(d.id.value),
         )
-    } + listOfNotNull(if (more) NavigationItemSpec(MORE_ID, label("shell.nav.more"), StapelIconIds.More) else null)
-    return NavigationSpec(items, selectedId, onSelect)
+    } + listOfNotNull(if (more) NavigationItemSpec(MORE_ID, label("shell.nav.more"), StapelIconIds.More, testTag = ShellTags.navItem(MORE_ID)) else null)
+    val actionSpec = action?.let { IconButtonSpec(it.icon, label(it.labelKey), it.onClick, testTag = ShellTags.Action) }
+    return NavigationSpec(items, selectedId, onSelect, action = actionSpec)
 }
 
 /** The neutral nav icon key is a `StapelIcon` id (same vocabulary); an id the icon set lacks draws its fallback. */
@@ -318,6 +381,14 @@ private fun topBarShown(navigator: StapelNavigator, state: NavState): Boolean {
     return destination.presentation == Presentation.Screen || destination.presentation == Presentation.Cover
 }
 
+/** Which embeds a bar carries: the whole set on a spanning bar, split between the two pane bars. */
+private enum class BarParts(val start: Boolean, val center: Boolean, val end: Boolean) {
+    All(true, true, true),
+    ListPane(true, true, false),
+    ListPaneLast(true, true, true),
+    DetailPane(false, false, true),
+}
+
 @Composable
 private fun TopBar(
     navigator: StapelNavigator,
@@ -326,37 +397,134 @@ private fun TopBar(
     canGoBack: Boolean,
     modifier: Modifier,
     title: StapelChromeTitle,
+    parts: BarParts,
+    floating: Boolean,
+    entry: StackEntry? = null,
+    testTag: String = ShellTags.TopBar,
 ) {
     val state by navigator.state.collectAsState()
-    val top = state.top ?: return
-    val destination = navigator.nav.destinationOf(top.route) ?: return
+    val shown = entry ?: state.top ?: return
+    val destination = navigator.nav.destinationOf(shown.route) ?: return
     val label = LocalShellLabel.current
-    val hasCenter = navigator.nav.embeds.any { it.slot == Slots.TopbarCenter && filter(it) }
-    Row(
-        Modifier.fillMaxWidth().background(StapelTheme.colors.surfaceRaised).then(modifier).testTag(ShellTags.TopBar).padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (canGoBack) StapelIconButton(StapelIconIds.ArrowBack, label("shell.nav.back"), { navigator.back() })
-        EmbedSlot(Slots.TopbarStart, navigator, config.contributions, filter = filter)
-        Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-            if (hasCenter) {
-                EmbedSlot(Slots.TopbarCenter, navigator, config.contributions, filter = filter)
-            } else {
-                val published = title.spec
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    published?.avatar?.let { StapelTheme.skin.Avatar(it, Modifier.padding(end = 12.dp)) }
-                    Column {
-                        StapelText(published?.text ?: label(destination.labelKey), Modifier.testTag(ShellTags.Title), style = StapelTheme.type.title)
-                        published?.subtitle?.let {
-                            StapelText(it, Modifier.testTag(ShellTags.Subtitle), style = StapelTheme.type.caption, color = StapelTheme.colors.textMuted)
-                        }
+    val hasCenter = parts.center && navigator.nav.embeds.any { it.slot == Slots.TopbarCenter && filter(it) }
+    val titleBlock: @Composable () -> Unit = {
+        if (hasCenter) {
+            EmbedSlot(Slots.TopbarCenter, navigator, config.contributions, filter = filter)
+        } else {
+            val published = title.spec
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                published?.avatar?.let { StapelTheme.skin.Avatar(it, Modifier.padding(end = 12.dp)) }
+                Column {
+                    StapelText(published?.text ?: label(destination.labelKey), Modifier.testTag(ShellTags.Title), style = StapelTheme.type.title)
+                    published?.subtitle?.let {
+                        StapelText(it, Modifier.testTag(ShellTags.Subtitle), style = StapelTheme.type.caption, color = StapelTheme.colors.textMuted)
                     }
                 }
             }
         }
-        EmbedSlot(Slots.TopbarEnd, navigator, config.contributions, filter = filter)
+    }
+    if (floating) {
+        // Floating chrome: no row of its own; the back button, the title pill and the embeds lie over the content.
+        val chrome = StapelTheme.skin.extension(SkinChromeKey)
+        Row(
+            Modifier.fillMaxWidth().then(modifier).testTag(testTag).padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (canGoBack) StapelIconButton(StapelIconIds.ArrowBack, label("shell.nav.back"), { navigator.back() })
+            if (parts.start) EmbedSlot(Slots.TopbarStart, navigator, config.contributions, filter = filter)
+            Box(Modifier.weight(1f)) {
+                if (hasCenter) {
+                    titleBlock()
+                } else {
+                    val hasAvatar = title.spec?.avatar != null
+                    chrome.Surface(RoundedCornerShape(FLOATING_TITLE_RADIUS), Modifier.heightIn(min = FLOATING_TITLE_HEIGHT)) {
+                        Box(
+                            Modifier.heightIn(min = FLOATING_TITLE_HEIGHT).padding(start = if (hasAvatar) 2.dp else 16.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) { titleBlock() }
+                    }
+                }
+            }
+            if (parts.end) EmbedSlot(Slots.TopbarEnd, navigator, config.contributions, filter = filter)
+        }
+        return
+    }
+    Row(
+        Modifier.fillMaxWidth().background(StapelTheme.colors.surfaceRaised).then(modifier).testTag(testTag).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (canGoBack) StapelIconButton(StapelIconIds.ArrowBack, label("shell.nav.back"), { navigator.back() })
+        if (parts.start) EmbedSlot(Slots.TopbarStart, navigator, config.contributions, filter = filter)
+        Box(Modifier.weight(1f).padding(horizontal = 8.dp)) { titleBlock() }
+        if (parts.end) EmbedSlot(Slots.TopbarEnd, navigator, config.contributions, filter = filter)
     }
 }
+
+/**
+ * One pane of a two-pane layout with a bar of its own: the list pane's names its top entry (back only
+ * while the detail is empty and the list is deeper than its root), the detail pane's names the detail
+ * (back while the detail pane has its own screen to return to). The start and center embeds sit on the
+ * list pane's bar, the end embeds on the detail pane's (the list pane's while the detail is empty). An
+ * empty detail pane shows its placeholder without a bar. Under floating chrome each pane captures its
+ * own content and its bar lies over it.
+ */
+@Composable
+private fun PaneChrome(
+    navigator: StapelNavigator,
+    config: ShellConfig,
+    filter: (EmbedSpec) -> Boolean,
+    panes: PaneLayout,
+    pane: PaneRole,
+    entry: StackEntry?,
+    insets: PaddingValues,
+    hasSide: Boolean,
+    skinChrome: SkinChrome,
+    content: @Composable () -> Unit,
+) {
+    if (entry == null) return content()
+    val list = pane == PaneRole.List
+    val detailEmpty = panes.detail.isEmpty()
+    val parts = when {
+        !list -> BarParts.DetailPane
+        detailEmpty -> BarParts.ListPaneLast
+        else -> BarParts.ListPane
+    }
+    val back = if (list) detailEmpty && panes.list.size > 1 else panes.detail.size > 1
+    val title = remember { StapelChromeTitle() }
+    val hasCenter = parts.center && navigator.nav.embeds.any { it.slot == Slots.TopbarCenter && filter(it) }
+    val direction = LocalLayoutDirection.current
+    // The list pane is on the start side: its bar keeps the top (and the start, without a rail); the
+    // detail pane's keeps the top and the end.
+    val padding = PaddingValues(
+        start = if (list && !hasSide) insets.calculateStartPadding(direction) else 0.dp,
+        top = insets.calculateTopPadding(),
+        end = if (list) 0.dp else insets.calculateEndPadding(direction),
+    )
+    val tag = if (list) ShellTags.ListTopBar else ShellTags.DetailTopBar
+    CompositionLocalProvider(LocalStapelChromeTitle provides title.takeIf { !hasCenter }) {
+        if (skinChrome.floatingTopBar) {
+            var covered by remember { mutableStateOf(0.dp) }
+            val density = LocalDensity.current
+            skinChrome.Host { contentArea ->
+                Box(Modifier.fillMaxSize().then(contentArea)) {
+                    CompositionLocalProvider(LocalStapelTopChromeInset provides covered) { content() }
+                }
+                Box(Modifier.fillMaxWidth().onSizeChanged { covered = with(density) { it.height.toDp() } }) {
+                    TopBar(navigator, config, filter, back, Modifier.padding(padding), title, parts, floating = true, entry = entry, testTag = tag)
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                TopBar(navigator, config, filter, back, Modifier.padding(padding), title, parts, floating = false, entry = entry, testTag = tag)
+                Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+            }
+        }
+    }
+}
+
+private val FLOATING_TITLE_HEIGHT = 46.dp
+private val FLOATING_TITLE_RADIUS = 24.dp
 
 @Composable
 private fun Drawer(

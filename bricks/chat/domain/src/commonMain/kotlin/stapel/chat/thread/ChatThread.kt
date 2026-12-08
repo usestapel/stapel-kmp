@@ -305,6 +305,7 @@ public class ChatThread internal constructor(
     public suspend fun markRead(uptoSeq: Long) {
         if (uptoSeq <= localRead) return
         localRead = uptoSeq
+        chat.inbox.noteRead(conversationId, uptoSeq)
         viewer()?.let { me -> mutate { it.withRead(me, uptoSeq) } }
         val sent = subscription?.send(ChatWire.ClientFrames.READ, ChatSocket.encode(ClientReadPayload.serializer(), ClientReadPayload(uptoSeq))) == true
         if (!sent) api.conversationsRead(conversationId, MarkReadRequest(uptoSeq.toInt()))
@@ -339,6 +340,8 @@ public class ChatThread internal constructor(
         when (frame.type) {
             ChatWire.ServerFrames.REPLAY, ChatWire.ServerFrames.LIVE -> {
                 val message = ChatSocket.message(frame.payload) ?: return
+                // A message from someone ends what they were doing (typing it): their indicator goes at once.
+                message.senderId?.let { sender -> if (activities.containsKey(sender)) activities = activities - sender }
                 mutate { it.upsert(message, frame.envelopeSeq) }
                 val echo = message.clientMsgId
                 if (echo != null && chat.outbox.entries().any { it.clientMsgId == echo }) chat.outbox.remove(echo)
@@ -367,9 +370,12 @@ public class ChatThread internal constructor(
             activities = activities - signal.userId
         } else {
             val ttl = signal.ttlS.seconds
-            activities = activities + (signal.userId to Activity(signal.userId, signal.state, deps.clock.now() + ttl))
+            val activity = Activity(signal.userId, signal.state, deps.clock.now() + ttl)
+            activities = activities + (signal.userId to activity)
             scope.launch {
                 delay(ttl)
+                // This signal has lapsed: drop it unless a newer one replaced it (whatever the clock reads now).
+                if (activities[signal.userId] === activity) activities = activities - signal.userId
                 publish()
             }
         }

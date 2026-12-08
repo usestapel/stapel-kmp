@@ -11,7 +11,13 @@
 - **Chat skin extension** (`ChatSkinKey` → `ChatSkin`): `palette()` (the bubble pair and the chat's own
   colours), `Backdrop` (the message area floating chrome lies over: a glass skin captures it) and
   `Floating` (the composer pill, the strips, the round button: a glass skin draws glass). The default
-  (`DefaultChatSkin`) is flat. This library never sees `stapel-glass` or `stapel-ui-glass`.
+  (`DefaultChatSkin`) goes through the app skin's chrome (`SkinChromeKey`): the thread hosts its message
+  area in `SkinChrome.Host` and `Floating` is `SkinChrome.Surface`, so under the glass skin the composer
+  and strips are glass and the bubbles stay opaque, with no background picture; under docked skins it is
+  flat. The thread pads by `LocalStapelTopChromeInset` (a floating bar over it) and the composer keeps
+  clear of the IME / bottom safe area. This library never sees `stapel-glass` or `stapel-ui-glass`.
+- **Tags:** `ChatTestTags.LIST` is the conversation list screen in every state (empty too),
+  `LIST_ROWS` its rows.
 - **Palette** (`ChatPalette.from`, roles only, no literal): thread `surface-sunken`; own bubble
   `brand-subtle` + `text`; other bubble `surface-raised` + `text`; meta `text-muted`; quotes, read ticks
   and the send disc `brand` (glyph `text-on-accent`); chips `surface-raised` + `text-muted`; the picture

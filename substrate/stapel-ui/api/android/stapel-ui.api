@@ -831,6 +831,7 @@ public final class stapel/ui/skin/ChipSpec {
 
 public final class stapel/ui/skin/ChromeKt {
 	public static final fun getLocalStapelBottomChromeInset ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalStapelTopChromeInset ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getSkinChromeKey ()Lstapel/ui/skin/SkinExtensionKey;
 }
 
@@ -910,7 +911,9 @@ public final class stapel/ui/skin/DockedChrome : stapel/ui/skin/SkinChrome {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/ui/skin/DockedChrome;
 	public fun Host (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public fun Surface (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun getFloatingNavigation ()Z
+	public fun getFloatingTopBar ()Z
 }
 
 public final class stapel/ui/skin/ElevationStep : java/lang/Enum {
@@ -1098,18 +1101,20 @@ public final class stapel/ui/skin/MenuSpec {
 
 public final class stapel/ui/skin/NavigationItemSpec {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/ui/StapelIcon;Lstapel/ui/skin/BadgeSpec;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/ui/StapelIcon;Lstapel/ui/skin/BadgeSpec;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/ui/StapelIcon;Lstapel/ui/skin/BadgeSpec;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/ui/StapelIcon;Lstapel/ui/skin/BadgeSpec;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getBadge ()Lstapel/ui/skin/BadgeSpec;
 	public final fun getIcon ()Lstapel/ui/StapelIcon;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getLabel ()Ljava/lang/String;
+	public final fun getTestTag ()Ljava/lang/String;
 }
 
 public final class stapel/ui/skin/NavigationSpec {
 	public static final field $stable I
-	public fun <init> (Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAction ()Lstapel/ui/skin/IconButtonSpec;
 	public final fun getItems ()Ljava/util/List;
 	public final fun getOnSelect ()Lkotlin/jvm/functions/Function1;
 	public final fun getSelectedId ()Ljava/lang/String;
@@ -1196,7 +1201,14 @@ public final class stapel/ui/skin/SkeletonShape : java/lang/Enum {
 
 public abstract interface class stapel/ui/skin/SkinChrome {
 	public abstract fun Host (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public fun Surface (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun getFloatingNavigation ()Z
+	public fun getFloatingTopBar ()Z
+}
+
+public final class stapel/ui/skin/SkinChrome$DefaultImpls {
+	public static fun Surface (Lstapel/ui/skin/SkinChrome;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static fun getFloatingTopBar (Lstapel/ui/skin/SkinChrome;)Z
 }
 
 public final class stapel/ui/skin/SkinExtensionKey {

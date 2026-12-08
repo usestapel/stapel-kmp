@@ -130,6 +130,9 @@ public class CanvasOptions(
  * @property anatomy named parts for the anatomy view.
  * @property canvas presentation options.
  * @property snippet usage shown on the page and exported to the docs index.
+ * @property skins further skins the gallery records this story's baselines under, by the gallery's skin
+ *   name (`Glass`); the Material 3 and Foundation baselines are always recorded. A story names a skin
+ *   whose own chrome it is evidence for (a floating bar, a glass composer).
  * @property content draws the story; read knob values through the [StoryScope].
  */
 public class Story(
@@ -144,6 +147,7 @@ public class Story(
     public val anatomy: List<AnatomyPart> = emptyList(),
     public val canvas: CanvasOptions = CanvasOptions(),
     public val snippet: String? = null,
+    public val skins: Set<String> = emptySet(),
     public val content: @Composable StoryScope.() -> Unit,
 ) {
     /** The declared states, or [StoryState.Default] alone. */

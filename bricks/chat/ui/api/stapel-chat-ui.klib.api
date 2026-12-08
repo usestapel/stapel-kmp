@@ -345,6 +345,8 @@ final object stapel.chat.ui/ChatTestTags { // stapel.chat.ui/ChatTestTags|null[0
         final fun <get-LATEST>(): kotlin/String // stapel.chat.ui/ChatTestTags.LATEST.<get-LATEST>|<get-LATEST>(){}[0]
     final const val LIST // stapel.chat.ui/ChatTestTags.LIST|{}LIST[0]
         final fun <get-LIST>(): kotlin/String // stapel.chat.ui/ChatTestTags.LIST.<get-LIST>|<get-LIST>(){}[0]
+    final const val LIST_ROWS // stapel.chat.ui/ChatTestTags.LIST_ROWS|{}LIST_ROWS[0]
+        final fun <get-LIST_ROWS>(): kotlin/String // stapel.chat.ui/ChatTestTags.LIST_ROWS.<get-LIST_ROWS>|<get-LIST_ROWS>(){}[0]
     final const val LOCK_BADGE // stapel.chat.ui/ChatTestTags.LOCK_BADGE|{}LOCK_BADGE[0]
         final fun <get-LOCK_BADGE>(): kotlin/String // stapel.chat.ui/ChatTestTags.LOCK_BADGE.<get-LOCK_BADGE>|<get-LOCK_BADGE>(){}[0]
     final const val MENU // stapel.chat.ui/ChatTestTags.MENU|{}MENU[0]

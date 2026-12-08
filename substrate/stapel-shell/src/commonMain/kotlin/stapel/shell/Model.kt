@@ -1,5 +1,7 @@
 package stapel.shell
 
+import stapel.ui.StapelIcon
+
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
@@ -137,6 +139,9 @@ public fun interface BadgeSource {
  * @property badges badge counts by destination.
  * @property capabilities platform capabilities present.
  * @property label resolves an i18n key to text.
+ * @property action one app action beside the primary navigation (a "create" button): the glass skin
+ *   draws it as a round island beside the navigation island, docked skins as a button in the bar or
+ *   at the head of the rail; null: none. The desktop drawer does not show it.
  */
 public class ShellConfig(
     public val contributions: List<NavContribution>,
@@ -149,6 +154,20 @@ public class ShellConfig(
     public val badges: Map<DestinationId, BadgeSource> = emptyMap(),
     public val capabilities: Set<CapabilityKey> = emptySet(),
     public val label: @Composable (key: String) -> String,
+    public val action: ShellAction? = null,
+)
+
+/**
+ * The app's one action beside the primary navigation.
+ *
+ * @property labelKey i18n key of its accessible name.
+ * @property icon its glyph.
+ * @property onClick what it does.
+ */
+public class ShellAction(
+    public val labelKey: String,
+    public val icon: StapelIcon,
+    public val onClick: () -> Unit,
 )
 
 /** The `shell-templates.json` the scaffold mirrors: templates and the chrome slots each renders per width. */

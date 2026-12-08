@@ -127,7 +127,7 @@ class ShellOverlayUiTest {
         val photo = onNodeWithTag("photo").getUnclippedBoundsInRoot()
         assertTrue(list.right <= photo.left, "two panes: the tab root beside the drilled screen")
         val rail = onNodeWithTag(ShellTags.Rail).getUnclippedBoundsInRoot()
-        val bar = onNodeWithTag(ShellTags.TopBar).getUnclippedBoundsInRoot()
+        val bar = onNodeWithTag(ShellTags.ListTopBar).getUnclippedBoundsInRoot()
         h.viewer = true
         waitForIdle()
         val v = onNodeWithTag(MEDIA_VIEWER_TAG).getUnclippedBoundsInRoot()

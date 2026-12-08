@@ -21,9 +21,22 @@ abstract fun interface stapel.shell/BadgeSource { // stapel.shell/BadgeSource|nu
     abstract fun count(): kotlinx.coroutines.flow/Flow<kotlin/Int> // stapel.shell/BadgeSource.count|count(){}[0]
 }
 
-final class stapel.shell/ShellConfig { // stapel.shell/ShellConfig|null[0]
-    constructor <init>(kotlin.collections/List<stapel.navigation.compose/NavContribution>, stapel.shell/ShellTemplate = ..., stapel.shell/SlotPlan, stapel.navigation/NavPolicy, stapel.navigation/NavAuthSource, stapel.navigation/NavOverrides = ..., stapel.navigation/DeepLinkConfig? = ..., kotlin.collections/Map<stapel.navigation/DestinationId, stapel.shell/BadgeSource> = ..., kotlin.collections/Set<stapel.navigation/CapabilityKey> = ..., kotlin/Function3<kotlin/String, androidx.compose.runtime/Composer, kotlin/Int, kotlin/String>) // stapel.shell/ShellConfig.<init>|<init>(kotlin.collections.List<stapel.navigation.compose.NavContribution>;stapel.shell.ShellTemplate;stapel.shell.SlotPlan;stapel.navigation.NavPolicy;stapel.navigation.NavAuthSource;stapel.navigation.NavOverrides;stapel.navigation.DeepLinkConfig?;kotlin.collections.Map<stapel.navigation.DestinationId,stapel.shell.BadgeSource>;kotlin.collections.Set<stapel.navigation.CapabilityKey>;kotlin.Function3<kotlin.String,androidx.compose.runtime.Composer,kotlin.Int,kotlin.String>){}[0]
+final class stapel.shell/ShellAction { // stapel.shell/ShellAction|null[0]
+    constructor <init>(kotlin/String, stapel.ui/StapelIcon, kotlin/Function0<kotlin/Unit>) // stapel.shell/ShellAction.<init>|<init>(kotlin.String;stapel.ui.StapelIcon;kotlin.Function0<kotlin.Unit>){}[0]
 
+    final val icon // stapel.shell/ShellAction.icon|{}icon[0]
+        final fun <get-icon>(): stapel.ui/StapelIcon // stapel.shell/ShellAction.icon.<get-icon>|<get-icon>(){}[0]
+    final val labelKey // stapel.shell/ShellAction.labelKey|{}labelKey[0]
+        final fun <get-labelKey>(): kotlin/String // stapel.shell/ShellAction.labelKey.<get-labelKey>|<get-labelKey>(){}[0]
+    final val onClick // stapel.shell/ShellAction.onClick|{}onClick[0]
+        final fun <get-onClick>(): kotlin/Function0<kotlin/Unit> // stapel.shell/ShellAction.onClick.<get-onClick>|<get-onClick>(){}[0]
+}
+
+final class stapel.shell/ShellConfig { // stapel.shell/ShellConfig|null[0]
+    constructor <init>(kotlin.collections/List<stapel.navigation.compose/NavContribution>, stapel.shell/ShellTemplate = ..., stapel.shell/SlotPlan, stapel.navigation/NavPolicy, stapel.navigation/NavAuthSource, stapel.navigation/NavOverrides = ..., stapel.navigation/DeepLinkConfig? = ..., kotlin.collections/Map<stapel.navigation/DestinationId, stapel.shell/BadgeSource> = ..., kotlin.collections/Set<stapel.navigation/CapabilityKey> = ..., kotlin/Function3<kotlin/String, androidx.compose.runtime/Composer, kotlin/Int, kotlin/String>, stapel.shell/ShellAction? = ...) // stapel.shell/ShellConfig.<init>|<init>(kotlin.collections.List<stapel.navigation.compose.NavContribution>;stapel.shell.ShellTemplate;stapel.shell.SlotPlan;stapel.navigation.NavPolicy;stapel.navigation.NavAuthSource;stapel.navigation.NavOverrides;stapel.navigation.DeepLinkConfig?;kotlin.collections.Map<stapel.navigation.DestinationId,stapel.shell.BadgeSource>;kotlin.collections.Set<stapel.navigation.CapabilityKey>;kotlin.Function3<kotlin.String,androidx.compose.runtime.Composer,kotlin.Int,kotlin.String>;stapel.shell.ShellAction?){}[0]
+
+    final val action // stapel.shell/ShellConfig.action|{}action[0]
+        final fun <get-action>(): stapel.shell/ShellAction? // stapel.shell/ShellConfig.action.<get-action>|<get-action>(){}[0]
     final val auth // stapel.shell/ShellConfig.auth|{}auth[0]
         final fun <get-auth>(): stapel.navigation/NavAuthSource // stapel.shell/ShellConfig.auth.<get-auth>|<get-auth>(){}[0]
     final val badges // stapel.shell/ShellConfig.badges|{}badges[0]
@@ -63,14 +76,20 @@ final object stapel.shell/ShellDefaults { // stapel.shell/ShellDefaults|null[0]
 }
 
 final object stapel.shell/ShellTags { // stapel.shell/ShellTags|null[0]
+    final const val Action // stapel.shell/ShellTags.Action|{}Action[0]
+        final fun <get-Action>(): kotlin/String // stapel.shell/ShellTags.Action.<get-Action>|<get-Action>(){}[0]
     final const val BottomBar // stapel.shell/ShellTags.BottomBar|{}BottomBar[0]
         final fun <get-BottomBar>(): kotlin/String // stapel.shell/ShellTags.BottomBar.<get-BottomBar>|<get-BottomBar>(){}[0]
     final const val Content // stapel.shell/ShellTags.Content|{}Content[0]
         final fun <get-Content>(): kotlin/String // stapel.shell/ShellTags.Content.<get-Content>|<get-Content>(){}[0]
     final const val DetailPlaceholder // stapel.shell/ShellTags.DetailPlaceholder|{}DetailPlaceholder[0]
         final fun <get-DetailPlaceholder>(): kotlin/String // stapel.shell/ShellTags.DetailPlaceholder.<get-DetailPlaceholder>|<get-DetailPlaceholder>(){}[0]
+    final const val DetailTopBar // stapel.shell/ShellTags.DetailTopBar|{}DetailTopBar[0]
+        final fun <get-DetailTopBar>(): kotlin/String // stapel.shell/ShellTags.DetailTopBar.<get-DetailTopBar>|<get-DetailTopBar>(){}[0]
     final const val Drawer // stapel.shell/ShellTags.Drawer|{}Drawer[0]
         final fun <get-Drawer>(): kotlin/String // stapel.shell/ShellTags.Drawer.<get-Drawer>|<get-Drawer>(){}[0]
+    final const val ListTopBar // stapel.shell/ShellTags.ListTopBar|{}ListTopBar[0]
+        final fun <get-ListTopBar>(): kotlin/String // stapel.shell/ShellTags.ListTopBar.<get-ListTopBar>|<get-ListTopBar>(){}[0]
     final const val MoreSheet // stapel.shell/ShellTags.MoreSheet|{}MoreSheet[0]
         final fun <get-MoreSheet>(): kotlin/String // stapel.shell/ShellTags.MoreSheet.<get-MoreSheet>|<get-MoreSheet>(){}[0]
     final const val Rail // stapel.shell/ShellTags.Rail|{}Rail[0]
@@ -87,6 +106,8 @@ final object stapel.shell/ShellTags { // stapel.shell/ShellTags|null[0]
         final fun <get-Unavailable>(): kotlin/String // stapel.shell/ShellTags.Unavailable.<get-Unavailable>|<get-Unavailable>(){}[0]
     final const val Waiting // stapel.shell/ShellTags.Waiting|{}Waiting[0]
         final fun <get-Waiting>(): kotlin/String // stapel.shell/ShellTags.Waiting.<get-Waiting>|<get-Waiting>(){}[0]
+
+    final fun navItem(kotlin/String): kotlin/String // stapel.shell/ShellTags.navItem|navItem(kotlin.String){}[0]
 }
 
 final object stapel.shell/Slots { // stapel.shell/Slots|null[0]
@@ -110,6 +131,7 @@ final object stapel.shell/Slots { // stapel.shell/Slots|null[0]
         final fun <get-chrome>(): kotlin.collections/List<stapel.navigation/SlotId> // stapel.shell/Slots.chrome.<get-chrome>|<get-chrome>(){}[0]
 }
 
+final val stapel.shell/stapel_shell_ShellAction$stableprop // stapel.shell/stapel_shell_ShellAction$stableprop|#static{}stapel_shell_ShellAction$stableprop[0]
 final val stapel.shell/stapel_shell_ShellConfig$stableprop // stapel.shell/stapel_shell_ShellConfig$stableprop|#static{}stapel_shell_ShellConfig$stableprop[0]
 final val stapel.shell/stapel_shell_ShellDefaults$stableprop // stapel.shell/stapel_shell_ShellDefaults$stableprop|#static{}stapel_shell_ShellDefaults$stableprop[0]
 final val stapel.shell/stapel_shell_ShellTags$stableprop // stapel.shell/stapel_shell_ShellTags$stableprop|#static{}stapel_shell_ShellTags$stableprop[0]
@@ -121,6 +143,7 @@ final fun stapel.shell/StapelShell(stapel.navigation/StapelNavigator, stapel.she
 final fun stapel.shell/StapelShell(stapel.shell/ShellConfig, androidx.compose.ui/Modifier?, androidx.compose.foundation.layout/WindowInsets?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.shell/StapelShell|StapelShell(stapel.shell.ShellConfig;androidx.compose.ui.Modifier?;androidx.compose.foundation.layout.WindowInsets?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.shell/UnavailableScreen(stapel.navigation/ResolvedDestination, kotlin.collections/Set<stapel.navigation/CapabilityKey>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.shell/UnavailableScreen|UnavailableScreen(stapel.navigation.ResolvedDestination;kotlin.collections.Set<stapel.navigation.CapabilityKey>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.shell/shellTemplatesJson(): kotlin/String // stapel.shell/shellTemplatesJson|shellTemplatesJson(){}[0]
+final fun stapel.shell/stapel_shell_ShellAction$stableprop_getter(): kotlin/Int // stapel.shell/stapel_shell_ShellAction$stableprop_getter|stapel_shell_ShellAction$stableprop_getter(){}[0]
 final fun stapel.shell/stapel_shell_ShellConfig$stableprop_getter(): kotlin/Int // stapel.shell/stapel_shell_ShellConfig$stableprop_getter|stapel_shell_ShellConfig$stableprop_getter(){}[0]
 final fun stapel.shell/stapel_shell_ShellDefaults$stableprop_getter(): kotlin/Int // stapel.shell/stapel_shell_ShellDefaults$stableprop_getter|stapel_shell_ShellDefaults$stableprop_getter(){}[0]
 final fun stapel.shell/stapel_shell_ShellTags$stableprop_getter(): kotlin/Int // stapel.shell/stapel_shell_ShellTags$stableprop_getter|stapel_shell_ShellTags$stableprop_getter(){}[0]

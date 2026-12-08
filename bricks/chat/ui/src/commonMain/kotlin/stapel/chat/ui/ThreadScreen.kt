@@ -1,5 +1,12 @@
 package stapel.chat.ui
 
+import stapel.ui.skin.SkinChromeKey
+import stapel.ui.skin.LocalStapelTopChromeInset
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -165,21 +172,27 @@ public fun ThreadScreen(
             scrollable = false,
             edgeToEdge = true,
             snackbars = snackbars,
+            // The bottom stays with the composer: the messages run under the home indicator and the keyboard's edge.
+            insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         ) {
-            DegradationLine(thread.stream, state.realtime) { onIntent(ThreadIntent.Reconnect) }
+            // Floating top chrome lies over the thread: the messages scroll under it, the banner sits below it.
+            val topRoom = LocalStapelTopChromeInset.current
+            val degradation: @Composable () -> Unit = { DegradationLine(thread.stream, state.realtime) { onIntent(ThreadIntent.Reconnect) } }
+            if (topRoom == 0.dp) degradation()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val palette = chatSkin().palette()
                 when {
-                    !thread.shown && thread.error != null -> Box(Modifier.fillMaxSize().background(palette.background).padding(16.dp)) {
+                    !thread.shown && thread.error != null -> Box(Modifier.fillMaxSize().background(palette.background).padding(top = topRoom).padding(16.dp)) {
                         ErrorState(thread.error!!)
                     }
-                    !thread.shown -> Box(Modifier.fillMaxSize().background(palette.background), contentAlignment = Alignment.Center) {
+                    !thread.shown -> Box(Modifier.fillMaxSize().background(palette.background).padding(top = topRoom), contentAlignment = Alignment.Center) {
                         StapelProgress(label = stapelString(ChatStrings.ThreadLoading))
                     }
                     else -> CompositionLocalProvider(LocalOpenPicture provides { id -> viewing = id }) {
                         ThreadBody(state, onIntent, listState, voice, pictureConfirm.takeIf { renderer != null })
                     }
                 }
+                if (topRoom > 0.dp) Box(Modifier.fillMaxWidth().padding(top = topRoom)) { degradation() }
             }
         }
         val start = viewing?.let { id -> pictures.indexOfFirst { it.id == id } } ?: -1
@@ -236,6 +249,7 @@ private fun ThreadContent(
     val clock = LocalChatClock.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
+    val topRoom = LocalStapelTopChromeInset.current
     val thread = state.thread
     val rows = remember(state.items, clock.zone, thread.hasOlder) { threadRows(state.items, clock.zone, thread.hasOlder) }
     val newestFirst = remember(rows) { rows.asReversed() }
@@ -344,6 +358,9 @@ private fun ThreadContent(
     val canPick = picker.available && state.canAttach
     // The composer is measured first and the list is laid out under it in the same pass: its bottom
     // padding is a function of this frame's composer, never of a height remembered from an earlier one.
+    // The skin's chrome host: under a glass skin the message area is captured once and the composer, the
+    // strips and the round button drawn over it sample it; under docked chrome this is the layout as it is.
+    StapelTheme.skin.extension(SkinChromeKey).Host { contentArea ->
     SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
         val composer = subcompose(ThreadSlot.Composer) {
             Composer(
@@ -352,7 +369,7 @@ private fun ThreadContent(
                 { onIntent(ThreadIntent.ComposerChanged(it)) },
                 { onIntent(ThreadIntent.Send) },
                 { if (state.editing != null) onIntent(ThreadIntent.StartEdit(null)) else onIntent(ThreadIntent.ReplyTo(null)) },
-                Modifier,
+                Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
                 ComposerPictures(
                     staged = state.staged,
                     onAttach = if (canPick) attach else null,
@@ -368,7 +385,7 @@ private fun ThreadContent(
         val composerPx = composer.maxOfOrNull { it.height } ?: 0
         val composerHeight = composerPx.toDp()
         val body = subcompose(ThreadSlot.Body) {
-            skin.Backdrop(Modifier.fillMaxSize().background(palette.background)) {
+            skin.Backdrop(Modifier.fillMaxSize().then(contentArea).background(palette.background)) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val maxBubble = bubbleMaxWidth(maxWidth)
                     if (rows.isEmpty()) {
@@ -380,7 +397,7 @@ private fun ThreadContent(
                         Modifier.fillMaxSize().then(landOnUnread).testTag(ChatTestTags.THREAD),
                         state = listState,
                         reverseLayout = true,
-                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = composerHeight + 4.dp),
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp + topRoom, bottom = composerHeight + 4.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Bottom),
                     ) {
                         items(newestFirst, key = { it.key }) { row ->
@@ -416,6 +433,7 @@ private fun ThreadContent(
             latest.forEach { it.place(0, 0) }
             composer.forEach { it.place(0, constraints.maxHeight - it.height) }
         }
+    }
     }
 }
 

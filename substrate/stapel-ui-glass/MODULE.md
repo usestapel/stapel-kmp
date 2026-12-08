@@ -17,8 +17,18 @@
   (`Role.Tab`, selected, label as text, a click action) without a pointer handler of its own. The
   magnifier samples an unseen, accent-tinted copy of the glyphs — not the content under the island.
   It appears only with full glass support; under reduce motion the tap flourish is skipped.
+- **Tabs:** every destination of the island is its own node (role tab, selected, click action, its
+  label, `NavigationItemSpec.testTag`) with its own circular hit target; the long press on the row and
+  select-on-release stay. `NavigationSpec.action` is a round glass island (58 dp) beside the tabs, a
+  plain button node.
+- **Top bar:** `SkinChrome.floatingTopBar` is true: over a glass host (`LocalGlassBackdrop`) `TopBar`
+  draws round glass buttons and a 46 dp glass title pill (avatar, title, status line) over the content,
+  which scrolls under them; with no backdrop, or for a collapsing bar, it is Foundation's docked bar.
+  `SkinChrome.Surface` is a glass shape (the shell's bar title pill, the chat composer pill).
 - **Proven by:** `GlassSkinTest` — the skin contract (`assertSkinContract(GlassSkin)`), island width
-  and tap, long-press drag selecting on release, pixels of the island over striped content.
-- **Not here yet:** a glass top bar and text field; a separate action island beside the
-  tabs (`NavigationSpec` has no field for it); a navigation rail (the foundation rail is used);
-  screenshot baselines (the gallery records Material 3 and Foundation only).
+  and tap, a click action per tab node, the action island, long-press drag selecting on release, the
+  floating vs docked top bar, pixels of the island over striped content. Gallery baselines under the
+  `Glass` skin for the stories that name it (`Story.skins`): `page.bar_over_content`, the shell stories,
+  the chat list / thread / replying / two-pane stories.
+- **Not here yet:** a glass text field (form fields stay Foundation's: they are content, not chrome);
+  a glass navigation rail (the foundation rail is used, the action at its top).

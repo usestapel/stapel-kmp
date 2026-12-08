@@ -2,13 +2,17 @@ public final class stapel/ui/glass/GlassChrome : stapel/ui/skin/SkinChrome {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/ui/glass/GlassChrome;
 	public fun Host (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public fun Surface (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun getFloatingNavigation ()Z
+	public fun getFloatingTopBar ()Z
 }
 
 public final class stapel/ui/glass/GlassDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/ui/glass/GlassDefaults;
 	public static final field MAGNIFICATION F
+	public final fun getActionGap-D9Ej5fM ()F
+	public final fun getActionGlyph-D9Ej5fM ()F
 	public final fun getBarHeight-D9Ej5fM ()F
 	public final fun getBarMargin-D9Ej5fM ()F
 	public final fun getButtonSize-D9Ej5fM ()F
@@ -17,6 +21,7 @@ public final class stapel/ui/glass/GlassDefaults {
 	public final fun getSegmentedHeight-D9Ej5fM ()F
 	public final fun getSwitchHeight-D9Ej5fM ()F
 	public final fun getSwitchWidth-D9Ej5fM ()F
+	public final fun getTitleHeight-D9Ej5fM ()F
 }
 
 public final class stapel/ui/glass/GlassSkin : stapel/ui/skin/StapelSkin {

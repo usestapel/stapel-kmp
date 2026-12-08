@@ -6,9 +6,13 @@ import stapel.tokens.StapelPresetTokens
 import stapel.ui.skin.FoundationSkin
 import stapel.ui.skin.StapelSkin
 import stapel.ui.material3.Material3Skin
+import stapel.ui.glass.GlassSkin
 
-/** The skins the gallery switches between. */
-enum class GallerySkin(val skin: StapelSkin) { Material3(Material3Skin), Foundation(FoundationSkin) }
+/**
+ * The skins the gallery switches between. [always] skins get a baseline of every story; the others only
+ * of the stories that name them (`Story.skins`).
+ */
+enum class GallerySkin(val skin: StapelSkin, val always: Boolean) { Material3(Material3Skin, true), Foundation(FoundationSkin, true), Glass(GlassSkin, false) }
 
 /** Light, dark, or both side by side. */
 enum class ModeChoice { Light, Dark, Both }

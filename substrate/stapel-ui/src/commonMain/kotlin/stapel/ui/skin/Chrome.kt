@@ -1,15 +1,21 @@
 package stapel.ui.skin
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import stapel.ui.StapelTheme
 
 /**
- * How a skin's chrome sits on the content. A host of chrome (the app shell) asks the skin through
- * [SkinChromeKey]; a skin that draws docked, opaque bars needs nothing and gets [DockedChrome].
+ * How a skin's chrome sits on the content. A host of chrome (the app shell, `StapelPage`) asks the skin
+ * through [SkinChromeKey]; a skin that draws docked, opaque bars needs nothing and gets [DockedChrome].
  */
 public interface SkinChrome {
     /**
@@ -19,11 +25,29 @@ public interface SkinChrome {
     public val floatingNavigation: Boolean
 
     /**
+     * True: top bars float above the content instead of taking a row over it. The host lays the bar over
+     * the content (inside the same [Host]), so the content scrolls under it, and publishes the room it
+     * covers as [LocalStapelTopChromeInset]. False (the default): bars are docked rows.
+     */
+    public val floatingTopBar: Boolean get() = false
+
+    /**
      * Wraps a content area together with the chrome drawn over it. The host applies the modifier it is
      * given to the content area — and to nothing else — so a skin can capture what its chrome floats over.
      */
     @Composable
     public fun Host(content: @Composable (contentArea: Modifier) -> Unit)
+
+    /**
+     * A floating chrome surface of [shape] around [content] (a composer pill, a strip, a round button laid
+     * over content). Drawn inside a [Host]'s chrome it may sample the content under it; the default is a
+     * raised fill with a hairline.
+     */
+    @Composable
+    public fun Surface(shape: Shape, modifier: Modifier, content: @Composable () -> Unit) {
+        val colors = StapelTheme.colors
+        Box(modifier.clip(shape).background(colors.surfaceRaised).border(1.dp, colors.borderSubtle, shape)) { content() }
+    }
 }
 
 /** Docked, opaque chrome: nothing floats, nothing is captured. */
@@ -45,3 +69,10 @@ public val SkinChromeKey: SkinExtensionKey<SkinChrome> = SkinExtensionKey("stape
  * `LoadList` adds it to its content padding; other content that scrolls itself does the same.
  */
 public val LocalStapelBottomChromeInset: ProvidableCompositionLocal<Dp> = compositionLocalOf { 0.dp }
+
+/**
+ * The room floating top chrome covers at the top of the content area (zero under docked chrome): a
+ * floating top bar laid over the content ([SkinChrome.floatingTopBar]). `StapelPage` keeps it clear
+ * inside its own scroll; content that scrolls itself adds it to its top content padding.
+ */
+public val LocalStapelTopChromeInset: ProvidableCompositionLocal<Dp> = compositionLocalOf { 0.dp }

@@ -25,14 +25,20 @@
 - **Floating bar:** when the skin's `SkinChrome.floatingNavigation` is true the bottom bar is laid over
   the content (bottom centre, with its window insets), the content area gets the skin's capture
   modifier through `SkinChrome.Host`, and the height the bar covers is published as
-  `LocalStapelBottomChromeInset`. Docked skins are laid out exactly as before.
+  `LocalStapelBottomChromeInset`. Docked skins are laid out exactly as before. With
+  `SkinChrome.floatingTopBar` the top bar is laid over the content too (transparent row, the title in
+  `SkinChrome.Surface`), the content runs under it and the room it covers is `LocalStapelTopChromeInset`
+  (`StapelPage` and the chat screens pad by it).
+- **Action:** `ShellConfig.action` (`ShellAction`) is one action beside the destinations
+  (`NavigationSpec.action`; `ShellTags.Action`); destinations carry `ShellTags.navItem(id)`.
 - **Title:** the top bar names the screen on top: the text the screen published with
   `StapelScreenTitle` (stapel-ui; with its subtitle under it, `ShellTags.Subtitle`, and its avatar
   before it through the skin's `Avatar` — a `StapelPage(title, subtitle, avatar)` hosted here hands all
   three over; the shell provides `LocalStapelChromeTitle` to the content while the
   bar shows a title), else the destination's label (`ShellTags.Title`). With a `topbar.center` embed the
-  bar shows no title and screens draw their own heading. One chrome title serves the whole host: in
-  two-pane list-detail the bar shows the most recently composed pane's title (the detail).
+  bar shows no title and screens draw their own heading. In two-pane list-detail each pane has its own
+  bar (`ShellTags.ListTopBar`, `ShellTags.DetailTopBar`, through `StapelNavHost(paneFrame)`), each with
+  its own chrome title; the empty detail placeholder has none.
 - **Panes:** the shell passes its width class and its own width (it fills the window) to
   `StapelNavHost`; from `Tablet` up the tab root (plus `PaneRole.List` screens above it) sits in the
   fixed-width list pane (`PaneMetrics`) and drilled screens open in the detail pane beside it, with
@@ -47,12 +53,13 @@
   window's insets unconsumed, takes platform back before anything else, and turns the phone swipe back
   off while it is up (`ShellOverlayUiTest`, tablet and phone widths).
 - **Baselines:** `showcase/stories/shell` (`shell.tab_root`: phone, and a 1024 dp tablet state with the
-  rail, the tab root in the list pane and the detail placeholder); the chat demo's
+  rail, the tab root in the list pane and the detail placeholder; `shell.detail_open`: a drilled screen,
+  per-pane bars at 1024 dp; `shell.action`; each also under the `Glass` skin); the chat demo's
   `panes.thread_beside_list` shows the bar naming a thread with its avatar and status line.
 - **Not here yet:** baselines of the drawer (desktop width) and of every template; the shell's own
   top bar is a row of its own (embeds in start / center / end), not the skin's `TopBar` slot, so a
   skin's bar styling reaches only the avatar and the text styles; the skin's bar / rail colour does not extend under the system bars (the padded area
-  shows the shell surface); a top bar per pane (one bar serves both panes and names the detail); proof
+  shows the shell surface); proof
   that the iOS edge-swipe recognizer fires on a device — stapel-navigation-compose's MODULE.md
   lists what is proven (the in-app swipe and injected back through the same dispatcher, on the iOS
   simulator too) and what is left to an app's XCUITest.

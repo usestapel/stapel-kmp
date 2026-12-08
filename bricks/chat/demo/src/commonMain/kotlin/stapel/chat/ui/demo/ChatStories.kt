@@ -41,15 +41,25 @@ import androidx.compose.ui.graphics.painter.Painter
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-private fun chat(id: String, title: String, group: String, screen: String, states: List<StoryState> = emptyList(), content: @Composable StoryScope.() -> Unit): Story =
-    Story(id, title, group, StoryKind.Screen, states = states, covers = setOf(StoryTarget.Screen(screen)), content = content)
+private fun chat(
+    id: String,
+    title: String,
+    group: String,
+    screen: String,
+    states: List<StoryState> = emptyList(),
+    skins: Set<String> = emptySet(),
+    content: @Composable StoryScope.() -> Unit,
+): Story = Story(id, title, group, StoryKind.Screen, states = states, covers = setOf(StoryTarget.Screen(screen)), skins = skins, content = content)
+
+/** Stories also recorded under the glass skin (its floating bar and composer over the thread). */
+private val GLASS = setOf("Glass")
 
 private val ru = listOf(StoryState.Default, StoryState("ru", "Russian", locale = "ru"))
 
 private val S = ChatSamples
 
 private val chatStories: List<Story> = listOf(
-    chat("list.ready", "Conversations", "Conversations", "ConversationList", ru) {
+    chat("list.ready", "Conversations", "Conversations", "ConversationList", ru, GLASS) {
         ConversationListScreen(ConversationListState(S.conversations, loading = false, viewer = S.ME), { event(it.toString()) })
     },
     chat("list.selected", "Conversations, one open beside the list", "Conversations", "ConversationList") {
@@ -76,7 +86,7 @@ private val chatStories: List<Story> = listOf(
             { event(it.toString()) },
         )
     },
-    chat("thread.ready", "Thread", "Thread", "Thread", ru) {
+    chat("thread.ready", "Thread", "Thread", "Thread", ru, GLASS) {
         ThreadScreen(S.thread(), { event(it.toString()) }, { event("back") })
     },
     chat("thread.unread", "Thread, opened on the oldest unread message", "Thread", "Thread") {
@@ -91,7 +101,7 @@ private val chatStories: List<Story> = listOf(
             { event(it.toString()) }, { event("back") },
         )
     },
-    chat("thread.replying", "Thread, replying", "Thread", "Thread", ru) {
+    chat("thread.replying", "Thread, replying", "Thread", "Thread", ru, GLASS) {
         ThreadScreen(S.thread().copy(replyTo = "m7", composer = "Great, I'll be there"), { event(it.toString()) }, { event("back") })
     },
     chat("thread.editing", "Thread, editing a message", "Thread", "Thread") {

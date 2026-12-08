@@ -92,7 +92,18 @@ private object Auth : RequestAuthenticator {
 internal class Fixture(scope: TestScope, val viewer: String? = ME, media: stapel.wire.MediaUploader? = null) {
     val api = FakeApiTransport()
     val server = FakeRealtimeServer()
-    val clock = scope.virtualTimeClock()
+    private val virtual = scope.virtualTimeClock()
+    private var lag: kotlin.time.Duration = kotlin.time.Duration.ZERO
+
+    /** The app's wall clock: virtual time, behind it by [clockLag] (a wall clock and a timer need not agree). */
+    val clock: kotlin.time.Clock = object : kotlin.time.Clock {
+        override fun now(): kotlin.time.Instant = virtual.now() - lag
+    }
+
+    /** From now on the wall clock reads [by] behind virtual time. */
+    fun clockLag(by: kotlin.time.Duration) {
+        lag = by
+    }
     val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock))
     val realtime = RealtimeClient(RealtimeDependencies(server, Auth, scope.backgroundScope, clock, Random(3)))
     private var nextId = 0

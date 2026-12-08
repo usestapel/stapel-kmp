@@ -37,6 +37,8 @@ import stapel.navigation.PaneMetrics
 import stapel.navigation.Presentation
 import stapel.navigation.ResolvedDestination
 import stapel.navigation.StapelNavigator
+import stapel.navigation.PaneRole
+import stapel.navigation.StackEntry
 import stapel.navigation.WidthClass
 import stapel.navigation.compose.engine.NavEngine
 import stapel.navigation.resolveNav
@@ -120,6 +122,9 @@ public fun rememberStapelNavigator(
  * @param swipeBack on a phone, a horizontal swipe from anywhere on a screen that has one below it
  *   goes back (start → end, mirrored in RTL), through the same back channel as platform back.
  *   False turns it off for the whole host; a screen opts out with `DisableSwipeBack`.
+ * @param paneFrame wraps each pane of a two-pane layout (wide only): the list pane with its top entry,
+ *   the detail pane with its top entry or null while the placeholder shows. A host draws per-pane
+ *   chrome there (a top bar each); the default draws the pane's content as it is.
  */
 @Composable
 public fun StapelNavHost(
@@ -135,6 +140,7 @@ public fun StapelNavHost(
     detailPlaceholder: @Composable () -> Unit = {},
     windowWidth: Dp = Dp.Unspecified,
     swipeBack: Boolean = true,
+    paneFrame: PaneFrame = PlainPaneFrame,
 ) {
     val window = if (windowWidth.isSpecified) {
         windowWidth
@@ -142,8 +148,18 @@ public fun StapelNavHost(
         with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     }
     val listPaneWidth = PaneMetrics.listPaneWidthDp(width, window.value)?.dp
-    NavEngine(navigator, contributions, modifier, capabilities, overlay, unavailable, waiting, section, width, listPaneWidth, detailPlaceholder, swipeBack)
+    NavEngine(navigator, contributions, modifier, capabilities, overlay, unavailable, waiting, section, width, listPaneWidth, detailPlaceholder, swipeBack, paneFrame)
 }
+
+/**
+ * Wraps one pane of a two-pane layout: `pane` is `PaneRole.List` or `PaneRole.Detail`, `entry` the
+ * entry the pane draws (null for an empty detail pane, which shows the placeholder), `content` the
+ * pane's content, to be drawn exactly once.
+ */
+public typealias PaneFrame = @Composable (pane: PaneRole, entry: StackEntry?, content: @Composable () -> Unit) -> Unit
+
+/** The default [PaneFrame]: the content as it is. */
+public val PlainPaneFrame: PaneFrame = { _, _, content -> content() }
 
 /** Unskinned section screen: one row per child, opening it. */
 @Composable

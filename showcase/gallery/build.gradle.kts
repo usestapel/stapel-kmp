@@ -13,6 +13,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.stapelUiMaterial3)
+            api(projects.stapelUiGlass)
             implementation(projects.stapelNavigationCompose)
         }
         jvmMain.dependencies {

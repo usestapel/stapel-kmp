@@ -1,5 +1,6 @@
 package stapel.chat.ui
 
+import stapel.ui.skin.LocalStapelTopChromeInset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,7 +50,7 @@ public fun ConversationListScreen(
 ) {
     val listState = rememberLazyListState()
     StapelPage(
-        modifier = modifier,
+        modifier = modifier.testTag(ChatTestTags.LIST),
         title = stapelString(ChatStrings.ListTitle),
         scrollable = false,
         edgeToEdge = true,
@@ -57,8 +58,9 @@ public fun ConversationListScreen(
         refresh = PullToRefreshSpec(false, { onIntent(ConversationListIntent.Refresh) }, stapelString(stapel.i18n.CoreUiStrings.Refresh)),
     ) {
         val empty = state.conversations.isEmpty()
-        // The hiding bar lies over the content: the arms without the list start under it.
-        val underBar = Modifier.padding(top = stapelPageBarInset())
+        // The hiding bar (or floating chrome) lies over the content: the arms without the list start under it.
+        val topRoom = stapelPageBarInset() + LocalStapelTopChromeInset.current
+        val underBar = Modifier.padding(top = topRoom)
         when {
             empty && state.loading -> Box(Modifier.fillMaxSize().then(underBar), contentAlignment = Alignment.Center) { StapelProgress() }
             empty && state.error != null -> Box(Modifier.fillMaxSize().then(underBar).padding(horizontal = stapel.ui.StapelTheme.layout.pageGutter)) {
@@ -69,9 +71,9 @@ public fun ConversationListScreen(
                 Modifier
                     .fillMaxSize()
                     .stapelCollapsingBar({ listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }) { listState.scrollBy(it) }
-                    .testTag(ChatTestTags.LIST),
+                    .testTag(ChatTestTags.LIST_ROWS),
                 state = listState,
-                contentPadding = PaddingValues(top = stapelPageBarInset(), bottom = LocalStapelBottomChromeInset.current),
+                contentPadding = PaddingValues(top = topRoom, bottom = LocalStapelBottomChromeInset.current),
             ) {
                 item(key = "degraded") {
                     DegradationLine(null, state.realtime) {

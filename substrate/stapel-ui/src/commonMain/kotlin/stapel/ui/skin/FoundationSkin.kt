@@ -1157,8 +1157,10 @@ public object FoundationSkin : StapelSkin {
     override fun NavigationBar(spec: NavigationSpec, modifier: Modifier) {
         Row(
             modifier = modifier.fillMaxWidth().background(StapelTheme.colors.surfaceRaised).selectableGroup().optionalTestTag(spec.testTag),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             spec.items.forEach { item -> NavItem(item, item.id == spec.selectedId, { spec.onSelect(item.id) }, Modifier.weight(1f)) }
+            spec.action?.let { IconButton(it, Modifier.padding(horizontal = StapelTheme.spacing.s2)) }
         }
     }
 
@@ -1168,7 +1170,9 @@ public object FoundationSkin : StapelSkin {
             modifier = modifier.width(88.dp).background(StapelTheme.colors.surfaceRaised).selectableGroup().optionalTestTag(spec.testTag)
                 .padding(vertical = StapelTheme.spacing.s2),
             verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            spec.action?.let { IconButton(it, Modifier.padding(bottom = StapelTheme.spacing.s2)) }
             spec.items.forEach { item -> NavItem(item, item.id == spec.selectedId, { spec.onSelect(item.id) }, Modifier.fillMaxWidth()) }
         }
     }
@@ -1181,6 +1185,7 @@ public object FoundationSkin : StapelSkin {
                 .stapelTouchTarget()
                 .heightIn(min = 56.dp)
                 .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .optionalTestTag(item.testTag)
                 .padding(vertical = StapelTheme.spacing.s1),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,

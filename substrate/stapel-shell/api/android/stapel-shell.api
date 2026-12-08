@@ -6,10 +6,19 @@ public final class stapel/shell/ModelKt {
 	public static final fun shellTemplatesJson ()Ljava/lang/String;
 }
 
+public final class stapel/shell/ShellAction {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lstapel/ui/StapelIcon;Lkotlin/jvm/functions/Function0;)V
+	public final fun getIcon ()Lstapel/ui/StapelIcon;
+	public final fun getLabelKey ()Ljava/lang/String;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+}
+
 public final class stapel/shell/ShellConfig {
 	public static final field $stable I
-	public fun <init> (Ljava/util/List;Lstapel/shell/ShellTemplate;Lstapel/shell/SlotPlan;Lstapel/navigation/NavPolicy;Lstapel/navigation/NavAuthSource;Lstapel/navigation/NavOverrides;Lstapel/navigation/DeepLinkConfig;Ljava/util/Map;Ljava/util/Set;Lkotlin/jvm/functions/Function3;)V
-	public synthetic fun <init> (Ljava/util/List;Lstapel/shell/ShellTemplate;Lstapel/shell/SlotPlan;Lstapel/navigation/NavPolicy;Lstapel/navigation/NavAuthSource;Lstapel/navigation/NavOverrides;Lstapel/navigation/DeepLinkConfig;Ljava/util/Map;Ljava/util/Set;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Lstapel/shell/ShellTemplate;Lstapel/shell/SlotPlan;Lstapel/navigation/NavPolicy;Lstapel/navigation/NavAuthSource;Lstapel/navigation/NavOverrides;Lstapel/navigation/DeepLinkConfig;Ljava/util/Map;Ljava/util/Set;Lkotlin/jvm/functions/Function3;Lstapel/shell/ShellAction;)V
+	public synthetic fun <init> (Ljava/util/List;Lstapel/shell/ShellTemplate;Lstapel/shell/SlotPlan;Lstapel/navigation/NavPolicy;Lstapel/navigation/NavAuthSource;Lstapel/navigation/NavOverrides;Lstapel/navigation/DeepLinkConfig;Ljava/util/Map;Ljava/util/Set;Lkotlin/jvm/functions/Function3;Lstapel/shell/ShellAction;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAction ()Lstapel/shell/ShellAction;
 	public final fun getAuth ()Lstapel/navigation/NavAuthSource;
 	public final fun getBadges ()Ljava/util/Map;
 	public final fun getCapabilities ()Ljava/util/Set;
@@ -37,11 +46,14 @@ public final class stapel/shell/ShellKt {
 
 public final class stapel/shell/ShellTags {
 	public static final field $stable I
+	public static final field Action Ljava/lang/String;
 	public static final field BottomBar Ljava/lang/String;
 	public static final field Content Ljava/lang/String;
 	public static final field DetailPlaceholder Ljava/lang/String;
+	public static final field DetailTopBar Ljava/lang/String;
 	public static final field Drawer Ljava/lang/String;
 	public static final field INSTANCE Lstapel/shell/ShellTags;
+	public static final field ListTopBar Ljava/lang/String;
 	public static final field MoreSheet Ljava/lang/String;
 	public static final field Rail Ljava/lang/String;
 	public static final field Refusal Ljava/lang/String;
@@ -50,6 +62,7 @@ public final class stapel/shell/ShellTags {
 	public static final field TopBar Ljava/lang/String;
 	public static final field Unavailable Ljava/lang/String;
 	public static final field Waiting Ljava/lang/String;
+	public final fun navItem (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class stapel/shell/ShellTemplate : java/lang/Enum {

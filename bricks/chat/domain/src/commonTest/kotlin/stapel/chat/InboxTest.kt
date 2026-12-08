@@ -60,4 +60,42 @@ class InboxTest {
         runCurrent()
         assertEquals(before + 1, fetches)
     }
+
+    @Test
+    fun aThreadReadOnThisDeviceKeepsItsRowAtZeroWhicheverArrivesFirst() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        fx.api.on(Ops.LIST) { FakeAnswer.Value(list(CONV)) }
+        fx.api.on(Ops.GET) { FakeAnswer.Value(conversation(lastSeq = 4, myRead = 4)) }
+        fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page()) }
+        fx.api.on(Ops.READ) { FakeAnswer.Value(stapel.chat.api.model.MarkReadResponse(updated = true, delivered = false)) }
+        backgroundScope.launch { fx.chat.inbox.conversations.collect { } }
+        runCurrent()
+        fx.chat.inbox.start()
+        val inbox = fx.server.nextConnection().accept()
+        inbox.awaitHello()
+        val stream = ChatWire.Sockets.inboxStream(ME)
+        fun signal(seq: Long) = ServerFrames.signal(
+            stream, "chat.inbox",
+            JsonObject(mapOf("conversation_id" to JsonPrimitive(CONV), "conversation_kind" to JsonPrimitive("direct"), "last_seq" to JsonPrimitive(seq), "message" to wire(seq))),
+        )
+        suspend fun unread() = fx.cache.peek(ChatSpecs.conversations)!!.data.single().unreadCount
+        // The thread is open and shows the newest message: read before the inbox hears of it.
+        val thread = fx.chat.thread(CONV)
+        thread.open()
+        thread.markRead(5)
+        inbox.push(signal(5))
+        runCurrent()
+        assertEquals(0, unread(), "a message the open thread already read adds nothing")
+        // The inbox hears first, then the open thread reads it.
+        inbox.push(signal(6))
+        runCurrent()
+        assertEquals(1, unread())
+        thread.markRead(6)
+        runCurrent()
+        assertEquals(0, unread(), "reading up to the row's last message clears its count")
+        // Not visible (scrolled up): nothing is read, the count stays.
+        inbox.push(signal(7))
+        runCurrent()
+        assertEquals(1, unread())
+    }
 }

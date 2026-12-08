@@ -79,7 +79,7 @@ final class stapel.showcase/MatrixCell { // stapel.showcase/MatrixCell|null[0]
 }
 
 final class stapel.showcase/Story { // stapel.showcase/Story|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin/String, stapel.showcase/StoryKind = ..., kotlin/String? = ..., kotlin.collections/List<stapel.showcase/StoryState> = ..., kotlin.collections/List<stapel.showcase/Knob<*>> = ..., kotlin.collections/Set<stapel.showcase/StoryTarget> = ..., kotlin.collections/List<stapel.showcase/AnatomyPart> = ..., stapel.showcase/CanvasOptions = ..., kotlin/String? = ..., kotlin/Function3<stapel.showcase/StoryScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // stapel.showcase/Story.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;stapel.showcase.StoryKind;kotlin.String?;kotlin.collections.List<stapel.showcase.StoryState>;kotlin.collections.List<stapel.showcase.Knob<*>>;kotlin.collections.Set<stapel.showcase.StoryTarget>;kotlin.collections.List<stapel.showcase.AnatomyPart>;stapel.showcase.CanvasOptions;kotlin.String?;kotlin.Function3<stapel.showcase.StoryScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, stapel.showcase/StoryKind = ..., kotlin/String? = ..., kotlin.collections/List<stapel.showcase/StoryState> = ..., kotlin.collections/List<stapel.showcase/Knob<*>> = ..., kotlin.collections/Set<stapel.showcase/StoryTarget> = ..., kotlin.collections/List<stapel.showcase/AnatomyPart> = ..., stapel.showcase/CanvasOptions = ..., kotlin/String? = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/Function3<stapel.showcase/StoryScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // stapel.showcase/Story.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;stapel.showcase.StoryKind;kotlin.String?;kotlin.collections.List<stapel.showcase.StoryState>;kotlin.collections.List<stapel.showcase.Knob<*>>;kotlin.collections.Set<stapel.showcase.StoryTarget>;kotlin.collections.List<stapel.showcase.AnatomyPart>;stapel.showcase.CanvasOptions;kotlin.String?;kotlin.collections.Set<kotlin.String>;kotlin.Function3<stapel.showcase.StoryScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
 
     final val anatomy // stapel.showcase/Story.anatomy|{}anatomy[0]
         final fun <get-anatomy>(): kotlin.collections/List<stapel.showcase/AnatomyPart> // stapel.showcase/Story.anatomy.<get-anatomy>|<get-anatomy>(){}[0]
@@ -101,6 +101,8 @@ final class stapel.showcase/Story { // stapel.showcase/Story|null[0]
         final fun <get-kind>(): stapel.showcase/StoryKind // stapel.showcase/Story.kind.<get-kind>|<get-kind>(){}[0]
     final val knobs // stapel.showcase/Story.knobs|{}knobs[0]
         final fun <get-knobs>(): kotlin.collections/List<stapel.showcase/Knob<*>> // stapel.showcase/Story.knobs.<get-knobs>|<get-knobs>(){}[0]
+    final val skins // stapel.showcase/Story.skins|{}skins[0]
+        final fun <get-skins>(): kotlin.collections/Set<kotlin/String> // stapel.showcase/Story.skins.<get-skins>|<get-skins>(){}[0]
     final val snippet // stapel.showcase/Story.snippet|{}snippet[0]
         final fun <get-snippet>(): kotlin/String? // stapel.showcase/Story.snippet.<get-snippet>|<get-snippet>(){}[0]
     final val states // stapel.showcase/Story.states|{}states[0]

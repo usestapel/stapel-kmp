@@ -13,7 +13,16 @@ import stapel.navigation.NavIcons
 import stapel.navigation.NavPolicy
 import stapel.navigation.PathCodec
 import stapel.navigation.compose.navContribution
+import stapel.shell.ShellAction
 import stapel.shell.ShellConfig
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import stapel.navigation.RouteAddress
+import stapel.navigation.compose.rememberStapelNavigator
+import stapel.ui.StapelTheme
 import stapel.shell.SlotPlan
 import stapel.shell.ShellTemplate
 import stapel.shell.StapelShell
@@ -32,10 +41,14 @@ import stapel.ui.StapelPage
 
 @Serializable internal data object SettingsRoute : stapel.navigation.Route
 
+@Serializable internal data class ConversationRoute(val n: Int) : stapel.navigation.Route
+
 private val LABELS = mapOf(
     "demo.inbox" to "Inbox",
     "demo.files" to "Search",
     "demo.settings" to "Settings",
+    "demo.conversation" to "Conversation",
+    "demo.create" to "New conversation",
     "shell.detail.empty" to "Pick a conversation",
     "shell.nav.back" to "Back",
     "shell.nav.more" to "More",
@@ -58,6 +71,16 @@ private val demoContribution = navContribution("io.github.usestapel:stapel-shell
     destination<InboxRoute>(id = "demo.inbox", path = "inbox", labelKey = "demo.inbox", icon = NavIcons.Bell, codec = PathCodec.constant(InboxRoute), order = 1) {
         StapelPage(title = "Inbox") { Rows("Conversation", 6) }
     }
+    destination<ConversationRoute>(
+        id = "demo.conversation", path = "/inbox/:n", labelKey = "demo.conversation", icon = NavIcons.Message,
+        codec = PathCodec({ p, _ -> p["n"]?.toIntOrNull()?.let(::ConversationRoute) }, { RouteAddress(path = mapOf("n" to it.n.toString())) }),
+        menuVisibleDefault = false,
+    ) { route ->
+        StapelPage(title = "Conversation ${route.n}", subtitle = "3 participants") {
+            Box(Modifier.fillMaxWidth().height(96.dp).background(StapelTheme.colors.brandSubtle))
+            Rows("Message", 8)
+        }
+    }
     destination<FilesRoute>(id = "demo.files", path = "files", labelKey = "demo.files", icon = NavIcons.Search, codec = PathCodec.constant(FilesRoute), order = 2) {
         StapelPage(title = "Search") { Rows("Saved search", 3) }
     }
@@ -75,21 +98,48 @@ private val shellStories: List<Story> = listOf(
         description = "The adaptive-tabs shell around a tab root: the bottom bar on a phone; on a tablet the rail, " +
             "the tab root in the list pane and the detail placeholder beside it.",
         states = listOf(StoryState.Default, StoryState("tablet", "Tablet, two panes", width = TABLET)),
+        skins = setOf("Glass"),
     ) {
-        val member = remember { MutableStateFlow(NavAuthState.Member) }
-        val config = remember {
-            ShellConfig(
-                contributions = listOf(demoContribution),
-                template = ShellTemplate.AdaptiveTabs,
-                slots = SlotPlan.offered(ShellTemplate.AdaptiveTabs, listOf(demoContribution)),
-                policy = NavPolicy(signIn = null, home = DestinationId("demo.inbox")),
-                auth = NavAuthSource { member },
-                label = { LABELS[it] ?: it },
-            )
-        }
-        StapelShell(config, windowInsets = WindowInsets(0, 0, 0, 0))
+        StapelShell(demoConfig(), windowInsets = WindowInsets(0, 0, 0, 0))
+    },
+    Story(
+        "shell.detail_open", "Shell, a screen drilled from a tab", "Shell", StoryKind.Screen,
+        description = "A conversation opened from the inbox: on a phone it takes the window with the shell's one bar " +
+            "(back, title, status line); on a tablet each pane has its own bar, the list pane naming the tab and the " +
+            "detail pane the conversation.",
+        states = listOf(StoryState.Default, StoryState("tablet", "Tablet, two panes", width = TABLET)),
+        skins = setOf("Glass"),
+    ) {
+        val config = demoConfig()
+        val navigator = rememberStapelNavigator(config.contributions, config.policy, config.auth)
+        remember(navigator) { navigator.navigate(ConversationRoute(2)) }
+        StapelShell(navigator, config, windowInsets = WindowInsets(0, 0, 0, 0))
+    },
+    Story(
+        "shell.action", "Shell, an action beside the navigation", "Shell", StoryKind.Screen,
+        description = "The app's one action (ShellConfig.action) beside the destinations: a round island beside the " +
+            "glass navigation island, a button at the end of a docked bar.",
+        skins = setOf("Glass"),
+    ) {
+        StapelShell(demoConfig(ShellAction("demo.create", StapelIconIds.Plus, { event("create") })), windowInsets = WindowInsets(0, 0, 0, 0))
     },
 )
+
+@Composable
+private fun demoConfig(action: ShellAction? = null): ShellConfig {
+    val member = remember { MutableStateFlow(NavAuthState.Member) }
+    return remember {
+        ShellConfig(
+            contributions = listOf(demoContribution),
+            template = ShellTemplate.AdaptiveTabs,
+            slots = SlotPlan.offered(ShellTemplate.AdaptiveTabs, listOf(demoContribution)),
+            policy = NavPolicy(signIn = null, home = DestinationId("demo.inbox")),
+            auth = NavAuthSource { member },
+            label = { LABELS[it] ?: it },
+            action = action,
+        )
+    }
+}
 
 /** The shell's stories, discovered by the gallery. */
 val storyCatalog: StoryCatalog = StoryCatalog("shell", "Shell", shellStories)
