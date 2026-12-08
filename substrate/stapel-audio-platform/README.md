@@ -36,5 +36,6 @@ What the app adds:
 
 The microphone permission is `stapel-permissions`' (one prompt mechanism for the app): with
 `permissionsModule()` bound, `audioModule()` shares it; a feature asks through the layer
-(`permissions.request(PermissionScenario("chat.voice", PermissionKind.Microphone, ScenarioPurpose.Essential))`)
-before `recorder.start()`.
+(`permissions.request(PermissionScenario("chat.voice", PermissionKind.Microphone, ScenarioPurpose.Essential))`,
+`PermissionKind.Microphone` from `stapel-permissions-microphone`: a feature that names the kind depends on it) before
+`recorder.start()`.

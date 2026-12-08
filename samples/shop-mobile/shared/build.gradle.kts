@@ -142,6 +142,9 @@ kotlin {
                 implementation(libs.stapel.image.codec)
                 implementation(libs.stapel.audio.platform)
                 implementation(libs.stapel.permissions.platform)
+                // The kinds the app asks for; on iOS each links only its own framework.
+                implementation(libs.stapel.permissions.notifications)
+                implementation(libs.stapel.permissions.microphone)
                 implementation(libs.stapel.permissions.ui)
                 implementation(libs.stapel.wire)
                 implementation(libs.stapel.push)

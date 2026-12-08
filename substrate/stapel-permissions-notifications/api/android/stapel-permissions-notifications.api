@@ -1,0 +1,5 @@
+public final class stapel/permissions/notifications/NotificationsPermissionKt {
+	public static final fun getNotifications (Lstapel/permissions/PermissionKind$Companion;)Lstapel/permissions/platform/PlatformPermissionKind;
+	public static final fun getNotificationsProvisional (Lstapel/permissions/PermissionKind$Companion;)Lstapel/permissions/platform/PlatformPermissionKind;
+}
+

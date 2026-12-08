@@ -1,0 +1,4 @@
+public final class stapel/permissions/camera/CameraPermissionKt {
+	public static final fun getCamera (Lstapel/permissions/PermissionKind$Companion;)Lstapel/permissions/platform/PlatformPermissionKind;
+}
+

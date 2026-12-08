@@ -1,0 +1,4 @@
+public final class stapel/permissions/bluetooth/BluetoothPermissionKt {
+	public static final fun getBluetooth (Lstapel/permissions/PermissionKind$Companion;)Lstapel/permissions/platform/PlatformPermissionKind;
+}
+

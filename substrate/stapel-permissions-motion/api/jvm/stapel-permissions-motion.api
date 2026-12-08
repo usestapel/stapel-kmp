@@ -1,0 +1,4 @@
+public final class stapel/permissions/motion/MotionPermissionKt {
+	public static final fun getMotion (Lstapel/permissions/PermissionKind$Companion;)Lstapel/permissions/platform/PlatformPermissionKind;
+}
+

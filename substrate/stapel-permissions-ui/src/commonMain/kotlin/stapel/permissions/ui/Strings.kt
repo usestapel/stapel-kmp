@@ -5,7 +5,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import stapel.i18n.I18nBundle
 import stapel.i18n.I18nDictionary
-import stapel.permissions.PermissionKind
 import stapel.permissions.PermissionScenario
 import stapel.permissions.PromptStep
 import stapel.permissions.PromptTexts
@@ -213,4 +212,8 @@ internal val DEFAULT_KEYS_RU: Set<String> get() = RU.keys
 /** The kinds with their own copy. */
 internal val KINDS_WITH_COPY: Set<String> get() = EN_KINDS.keys - GENERIC
 
-internal fun predefinedIds(): Set<String> = PermissionKind.Predefined.map { it.id }.toSet()
+/** The ids of the predefined kinds (declared by the per-kind artifacts, which this module does not depend on). */
+internal fun predefinedIds(): Set<String> = setOf(
+    "notifications", "notifications.provisional", "microphone", "camera", "photos.read", "photos.add", "photos.pick",
+    "location.when_in_use", "location.always", "contacts", "calendar", "bluetooth", "motion", "tracking",
+)

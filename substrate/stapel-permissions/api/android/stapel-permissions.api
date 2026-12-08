@@ -62,31 +62,16 @@ public final class stapel/permissions/PermissionDecision$Suppressed : stapel/per
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/permissions/PermissionKind {
+public class stapel/permissions/PermissionKind {
 	public static final field Companion Lstapel/permissions/PermissionKind$Companion;
 	public fun <init> (Ljava/lang/String;)V
-	public fun equals (Ljava/lang/Object;)Z
+	public final fun equals (Ljava/lang/Object;)Z
 	public final fun getId ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
 }
 
 public final class stapel/permissions/PermissionKind$Companion {
-	public final fun getBluetooth ()Lstapel/permissions/PermissionKind;
-	public final fun getCalendar ()Lstapel/permissions/PermissionKind;
-	public final fun getCamera ()Lstapel/permissions/PermissionKind;
-	public final fun getContacts ()Lstapel/permissions/PermissionKind;
-	public final fun getLocationAlways ()Lstapel/permissions/PermissionKind;
-	public final fun getLocationWhenInUse ()Lstapel/permissions/PermissionKind;
-	public final fun getMicrophone ()Lstapel/permissions/PermissionKind;
-	public final fun getMotion ()Lstapel/permissions/PermissionKind;
-	public final fun getNotifications ()Lstapel/permissions/PermissionKind;
-	public final fun getNotificationsProvisional ()Lstapel/permissions/PermissionKind;
-	public final fun getPhotosAdd ()Lstapel/permissions/PermissionKind;
-	public final fun getPhotosPick ()Lstapel/permissions/PermissionKind;
-	public final fun getPhotosRead ()Lstapel/permissions/PermissionKind;
-	public final fun getPredefined ()Ljava/util/List;
-	public final fun getTracking ()Lstapel/permissions/PermissionKind;
 }
 
 public abstract interface class stapel/permissions/PermissionOutcome {

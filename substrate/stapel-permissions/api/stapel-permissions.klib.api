@@ -335,50 +335,6 @@ final class stapel.permissions/InMemoryPermissionPromptStore : stapel.permission
     final suspend fun save(stapel.permissions/PermissionPromptState) // stapel.permissions/InMemoryPermissionPromptStore.save|save(stapel.permissions.PermissionPromptState){}[0]
 }
 
-final class stapel.permissions/PermissionKind { // stapel.permissions/PermissionKind|null[0]
-    constructor <init>(kotlin/String) // stapel.permissions/PermissionKind.<init>|<init>(kotlin.String){}[0]
-
-    final val id // stapel.permissions/PermissionKind.id|{}id[0]
-        final fun <get-id>(): kotlin/String // stapel.permissions/PermissionKind.id.<get-id>|<get-id>(){}[0]
-
-    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionKind.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // stapel.permissions/PermissionKind.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // stapel.permissions/PermissionKind.toString|toString(){}[0]
-
-    final object Companion { // stapel.permissions/PermissionKind.Companion|null[0]
-        final val Bluetooth // stapel.permissions/PermissionKind.Companion.Bluetooth|{}Bluetooth[0]
-            final fun <get-Bluetooth>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Bluetooth.<get-Bluetooth>|<get-Bluetooth>(){}[0]
-        final val Calendar // stapel.permissions/PermissionKind.Companion.Calendar|{}Calendar[0]
-            final fun <get-Calendar>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Calendar.<get-Calendar>|<get-Calendar>(){}[0]
-        final val Camera // stapel.permissions/PermissionKind.Companion.Camera|{}Camera[0]
-            final fun <get-Camera>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Camera.<get-Camera>|<get-Camera>(){}[0]
-        final val Contacts // stapel.permissions/PermissionKind.Companion.Contacts|{}Contacts[0]
-            final fun <get-Contacts>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Contacts.<get-Contacts>|<get-Contacts>(){}[0]
-        final val LocationAlways // stapel.permissions/PermissionKind.Companion.LocationAlways|{}LocationAlways[0]
-            final fun <get-LocationAlways>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.LocationAlways.<get-LocationAlways>|<get-LocationAlways>(){}[0]
-        final val LocationWhenInUse // stapel.permissions/PermissionKind.Companion.LocationWhenInUse|{}LocationWhenInUse[0]
-            final fun <get-LocationWhenInUse>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.LocationWhenInUse.<get-LocationWhenInUse>|<get-LocationWhenInUse>(){}[0]
-        final val Microphone // stapel.permissions/PermissionKind.Companion.Microphone|{}Microphone[0]
-            final fun <get-Microphone>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Microphone.<get-Microphone>|<get-Microphone>(){}[0]
-        final val Motion // stapel.permissions/PermissionKind.Companion.Motion|{}Motion[0]
-            final fun <get-Motion>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Motion.<get-Motion>|<get-Motion>(){}[0]
-        final val Notifications // stapel.permissions/PermissionKind.Companion.Notifications|{}Notifications[0]
-            final fun <get-Notifications>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Notifications.<get-Notifications>|<get-Notifications>(){}[0]
-        final val NotificationsProvisional // stapel.permissions/PermissionKind.Companion.NotificationsProvisional|{}NotificationsProvisional[0]
-            final fun <get-NotificationsProvisional>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.NotificationsProvisional.<get-NotificationsProvisional>|<get-NotificationsProvisional>(){}[0]
-        final val PhotosAdd // stapel.permissions/PermissionKind.Companion.PhotosAdd|{}PhotosAdd[0]
-            final fun <get-PhotosAdd>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.PhotosAdd.<get-PhotosAdd>|<get-PhotosAdd>(){}[0]
-        final val PhotosPick // stapel.permissions/PermissionKind.Companion.PhotosPick|{}PhotosPick[0]
-            final fun <get-PhotosPick>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.PhotosPick.<get-PhotosPick>|<get-PhotosPick>(){}[0]
-        final val PhotosRead // stapel.permissions/PermissionKind.Companion.PhotosRead|{}PhotosRead[0]
-            final fun <get-PhotosRead>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.PhotosRead.<get-PhotosRead>|<get-PhotosRead>(){}[0]
-        final val Predefined // stapel.permissions/PermissionKind.Companion.Predefined|{}Predefined[0]
-            final fun <get-Predefined>(): kotlin.collections/List<stapel.permissions/PermissionKind> // stapel.permissions/PermissionKind.Companion.Predefined.<get-Predefined>|<get-Predefined>(){}[0]
-        final val Tracking // stapel.permissions/PermissionKind.Companion.Tracking|{}Tracking[0]
-            final fun <get-Tracking>(): stapel.permissions/PermissionKind // stapel.permissions/PermissionKind.Companion.Tracking.<get-Tracking>|<get-Tracking>(){}[0]
-    }
-}
-
 final class stapel.permissions/PermissionPrompt { // stapel.permissions/PermissionPrompt|null[0]
     constructor <init>(stapel.permissions/PermissionScenario, stapel.permissions/PromptStep, stapel.permissions/PermissionStatus) // stapel.permissions/PermissionPrompt.<init>|<init>(stapel.permissions.PermissionScenario;stapel.permissions.PromptStep;stapel.permissions.PermissionStatus){}[0]
 
@@ -583,6 +539,19 @@ final class stapel.permissions/SystemPermissions { // stapel.permissions/SystemP
     final suspend fun openSettings(stapel.permissions/PermissionKind): kotlin/Boolean // stapel.permissions/SystemPermissions.openSettings|openSettings(stapel.permissions.PermissionKind){}[0]
     final suspend fun request(stapel.permissions/PermissionKind): stapel.permissions/PermissionStatus // stapel.permissions/SystemPermissions.request|request(stapel.permissions.PermissionKind){}[0]
     final suspend fun status(stapel.permissions/PermissionKind): stapel.permissions/PermissionStatus // stapel.permissions/SystemPermissions.status|status(stapel.permissions.PermissionKind){}[0]
+}
+
+open class stapel.permissions/PermissionKind { // stapel.permissions/PermissionKind|null[0]
+    constructor <init>(kotlin/String) // stapel.permissions/PermissionKind.<init>|<init>(kotlin.String){}[0]
+
+    final val id // stapel.permissions/PermissionKind.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.permissions/PermissionKind.id.<get-id>|<get-id>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionKind.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.permissions/PermissionKind.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.permissions/PermissionKind.toString|toString(){}[0]
+
+    final object Companion // stapel.permissions/PermissionKind.Companion|null[0]
 }
 
 final val stapel.permissions/allowsUse // stapel.permissions/allowsUse|@stapel.permissions.PermissionStatus{}allowsUse[0]

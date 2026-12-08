@@ -5,7 +5,7 @@ import stapel.audio.engine.MicrophoneAccess
 import stapel.permissions.PermissionKind
 import stapel.permissions.PermissionStatus
 import stapel.permissions.SystemPermissions
-import stapel.permissions.platform.PermissionHandlers
+import stapel.permissions.microphone.Microphone
 import stapel.permissions.platform.platformPermissionStore
 import stapel.permissions.platform.platformPermissions
 import stapel.runtime.PlatformContext
@@ -13,7 +13,7 @@ import stapel.runtime.StapelDispatchers
 
 /**
  * The recorder's microphone permission answered by the permissions layer ([SystemPermissions], kind
- * [PermissionKind.Microphone]): one prompt mechanism for the whole app, and the layer's memory of past
+ * `PermissionKind.Microphone`): one prompt mechanism for the whole app, and the layer's memory of past
  * refusals tells Android's "never asked" from "refused for good".
  */
 public class PermissionsMicrophoneAccess(private val system: SystemPermissions) : MicrophoneAccess {
@@ -37,6 +37,6 @@ internal fun PermissionStatus.toMic(): MicPermission = when (this) {
     is PermissionStatus.Misconfigured -> MicPermission.Unsupported
 }
 
-/** The microphone alone over the platform's permissions and its store: what [PlatformAudio] uses when not given a layer. */
+/** The platform's permissions (the microphone answers through its own artifact) and its store: what [PlatformAudio] uses when not given a layer. */
 internal fun microphonePermissions(platform: PlatformContext, dispatchers: StapelDispatchers): SystemPermissions =
-    SystemPermissions(platformPermissions(platform, listOf(PermissionHandlers.microphone(platform))), platformPermissionStore(platform, dispatchers))
+    SystemPermissions(platformPermissions(platform), platformPermissionStore(platform, dispatchers))

@@ -1,0 +1,10 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-permissions-calendar>
+final val stapel.permissions.calendar/Calendar // stapel.permissions.calendar/Calendar|@stapel.permissions.PermissionKind.Companion{}Calendar[0]
+    final fun (stapel.permissions/PermissionKind.Companion).<get-Calendar>(): stapel.permissions.platform/PlatformPermissionKind // stapel.permissions.calendar/Calendar.<get-Calendar>|<get-Calendar>@stapel.permissions.PermissionKind.Companion(){}[0]

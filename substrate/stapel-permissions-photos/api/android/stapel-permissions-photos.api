@@ -1,0 +1,5 @@
+public final class stapel/permissions/photos/PhotosPermissionKt {
+	public static final fun getPhotosAdd (Lstapel/permissions/PermissionKind$Companion;)Lstapel/permissions/platform/PlatformPermissionKind;
+	public static final fun getPhotosRead (Lstapel/permissions/PermissionKind$Companion;)Lstapel/permissions/platform/PlatformPermissionKind;
+}
+

@@ -1,0 +1,12 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-permissions-notifications>
+final val stapel.permissions.notifications/Notifications // stapel.permissions.notifications/Notifications|@stapel.permissions.PermissionKind.Companion{}Notifications[0]
+    final fun (stapel.permissions/PermissionKind.Companion).<get-Notifications>(): stapel.permissions.platform/PlatformPermissionKind // stapel.permissions.notifications/Notifications.<get-Notifications>|<get-Notifications>@stapel.permissions.PermissionKind.Companion(){}[0]
+final val stapel.permissions.notifications/NotificationsProvisional // stapel.permissions.notifications/NotificationsProvisional|@stapel.permissions.PermissionKind.Companion{}NotificationsProvisional[0]
+    final fun (stapel.permissions/PermissionKind.Companion).<get-NotificationsProvisional>(): stapel.permissions.platform/PlatformPermissionKind // stapel.permissions.notifications/NotificationsProvisional.<get-NotificationsProvisional>|<get-NotificationsProvisional>@stapel.permissions.PermissionKind.Companion(){}[0]

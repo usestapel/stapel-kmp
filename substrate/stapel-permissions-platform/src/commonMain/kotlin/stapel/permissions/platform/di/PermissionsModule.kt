@@ -7,7 +7,6 @@ import stapel.permissions.PermissionPromptStore
 import stapel.permissions.Permissions
 import stapel.permissions.SystemPermissions
 import stapel.permissions.platform.PermissionHandler
-import stapel.permissions.platform.PermissionHandlers
 import stapel.permissions.platform.platformPermissionStore
 import stapel.permissions.platform.platformPermissions
 import stapel.runtime.PlatformContext
@@ -16,14 +15,17 @@ import kotlin.time.Clock
 
 /**
  * Binds the permissions layer: [PermissionPromptStore] (the platform store), [PermissionPlatform]
- * over [handlers] (created at start: on Android it must see the first activity resume), [SystemPermissions]
- * and [Permissions]. Needs `runtimeModule()` (platform context, dispatchers, clock).
+ * (created at start: on Android it must see the first activity resume), [SystemPermissions] and
+ * [Permissions]. Needs `runtimeModule()` (platform context, dispatchers, clock).
  *
- * @param handlers the kinds this app asks for, e.g. `{ listOf(PermissionHandlers.microphone(it), PermissionHandlers.notifications(it)) }`;
- *   the default is every predefined kind (on iOS that links every kind's framework — see MODULE.md).
+ * The predefined kinds need no list: each answers through the artifact that declares it (an app that
+ * names `PermissionKind.Microphone` depends on `stapel-permissions-microphone`).
+ *
+ * @param handlers the app's own kinds and overrides of a predefined kind's handler, e.g.
+ *   `{ listOf(NfcHandler(it)) }`; none by default.
  */
 public fun permissionsModule(
-    handlers: (PlatformContext) -> List<PermissionHandler> = { PermissionHandlers.all(it) },
+    handlers: (PlatformContext) -> List<PermissionHandler> = { emptyList() },
 ): Module = module {
     single<PermissionPromptStore> { platformPermissionStore(get<PlatformContext>(), get<StapelDispatchers>()) }
     single<PermissionPlatform>(createdAtStart = true) { platformPermissions(get<PlatformContext>(), handlers(get<PlatformContext>())) }

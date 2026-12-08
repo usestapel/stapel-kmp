@@ -5,6 +5,17 @@ import stapel.permissions.PermissionKind
 import stapel.permissions.PermissionScenario
 import stapel.permissions.PromptStep
 import stapel.permissions.ScenarioPurpose
+import stapel.permissions.bluetooth.Bluetooth
+import stapel.permissions.calendar.Calendar
+import stapel.permissions.camera.Camera
+import stapel.permissions.contacts.Contacts
+import stapel.permissions.location.LocationAlways
+import stapel.permissions.location.LocationWhenInUse
+import stapel.permissions.microphone.Microphone
+import stapel.permissions.motion.Motion
+import stapel.permissions.notifications.Notifications
+import stapel.permissions.photos.PhotosRead
+import stapel.permissions.tracking.Tracking
 import stapel.permissions.ui.PermissionPromptDialog
 import stapel.permissions.ui.PermissionsUiBundle
 import stapel.showcase.CanvasOptions

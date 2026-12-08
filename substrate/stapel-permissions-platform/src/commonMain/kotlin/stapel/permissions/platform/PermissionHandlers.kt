@@ -1,5 +1,9 @@
+@file:OptIn(InternalStapelApi::class)
+
 package stapel.permissions.platform
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import stapel.permissions.PermissionKind
 import stapel.permissions.PermissionPlatform
 import stapel.permissions.PermissionPromptStore
@@ -7,12 +11,13 @@ import stapel.permissions.PermissionRequestResult
 import stapel.permissions.PermissionStatus
 import stapel.permissions.SystemAnswer
 import stapel.permissions.UnsupportedReason
+import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 
 /**
- * One kind on this platform: how its status is read and how the system is asked. The predefined ones
- * come from [PermissionHandlers]; an app adds its own kinds by implementing this.
+ * One kind on this platform: how its status is read and how the system is asked. A [PlatformPermissionKind]
+ * brings its own; an app implements this for a kind of its own or to override a predefined one.
  */
 public interface PermissionHandler {
     /** The kind it answers. */
@@ -26,73 +31,36 @@ public interface PermissionHandler {
 }
 
 /**
- * The platform's handler of each predefined kind. Each is a separate function, so an app links only
- * the kinds it names: on iOS an unused handler and its framework classes are dropped from the binary
- * (what keeps, for example, `CBCentralManager` out of an app that never asks for Bluetooth — see
- * MODULE.md for what the linker can and cannot drop).
+ * A kind that carries its own platform handler. The predefined kinds are this, each declared by its
+ * per-kind artifact (`stapel-permissions-camera` → `PermissionKind.Camera`, …): naming a kind links the
+ * artifact that answers it, and on iOS only that artifact's framework. An app may declare its own the
+ * same way. Equal to any [PermissionKind] with the same [id].
  */
-public object PermissionHandlers {
-    /** [PermissionKind.Notifications]. */
-    public fun notifications(context: PlatformContext): PermissionHandler = platformNotifications(context, provisional = false)
+public abstract class PlatformPermissionKind(id: String) : PermissionKind(id) {
+    /** This kind's handler on the running platform; called once per [platformPermissions] instance. */
+    public abstract fun handler(context: PlatformContext): PermissionHandler
+}
 
-    /** [PermissionKind.NotificationsProvisional]. */
-    public fun notificationsProvisional(context: PlatformContext): PermissionHandler = platformNotifications(context, provisional = true)
-
-    /** [PermissionKind.Microphone]. */
-    public fun microphone(context: PlatformContext): PermissionHandler = platformMicrophone(context)
-
-    /** [PermissionKind.Camera]. */
-    public fun camera(context: PlatformContext): PermissionHandler = platformCamera(context)
-
-    /** [PermissionKind.PhotosRead]. */
-    public fun photosRead(context: PlatformContext): PermissionHandler = platformPhotos(context, addOnly = false)
-
-    /** [PermissionKind.PhotosAdd]. */
-    public fun photosAdd(context: PlatformContext): PermissionHandler = platformPhotos(context, addOnly = true)
-
-    /** [PermissionKind.PhotosPick]: no permission anywhere. */
-    public fun photosPick(): PermissionHandler = FixedHandler(PermissionKind.PhotosPick, PermissionStatus.Unsupported(UnsupportedReason.NotNeeded))
-
-    /** [PermissionKind.LocationWhenInUse]. */
-    public fun locationWhenInUse(context: PlatformContext): PermissionHandler = platformLocation(context, always = false)
-
-    /** [PermissionKind.LocationAlways]. */
-    public fun locationAlways(context: PlatformContext): PermissionHandler = platformLocation(context, always = true)
-
-    /** [PermissionKind.Contacts]. */
-    public fun contacts(context: PlatformContext): PermissionHandler = platformContacts(context)
-
-    /** [PermissionKind.Calendar]. */
-    public fun calendar(context: PlatformContext): PermissionHandler = platformCalendar(context)
-
-    /** [PermissionKind.Bluetooth]. */
-    public fun bluetooth(context: PlatformContext): PermissionHandler = platformBluetooth(context)
-
-    /** [PermissionKind.Motion]. */
-    public fun motion(context: PlatformContext): PermissionHandler = platformMotion(context)
-
-    /** [PermissionKind.Tracking]. */
-    public fun tracking(context: PlatformContext): PermissionHandler = platformTracking(context)
-
-    /**
-     * Every predefined kind. Convenient, but on iOS it links every framework of every kind (Contacts,
-     * EventKit, CoreBluetooth, CoreMotion, App Tracking Transparency, …): an app should list the kinds
-     * it uses instead.
-     */
-    public fun all(context: PlatformContext): List<PermissionHandler> = listOf(
-        notifications(context), notificationsProvisional(context), microphone(context), camera(context),
-        photosRead(context), photosAdd(context), photosPick(), locationWhenInUse(context), locationAlways(context),
-        contacts(context), calendar(context), bluetooth(context), motion(context), tracking(context),
-    )
+/** The system photo picker: no permission on any platform (Android photo picker, iOS `PHPicker`). */
+private object PhotosPickKind : PlatformPermissionKind("photos.pick") {
+    override fun handler(context: PlatformContext): PermissionHandler =
+        FixedPermissionHandler(this, PermissionStatus.Unsupported(UnsupportedReason.NotNeeded))
 }
 
 /**
- * The [PermissionPlatform] of this platform over [handlers]; a kind without a handler is
- * [UnsupportedReason.NoSuchPermission]. Create it once, at app start (on Android it watches the
- * application's activities to show the system prompt over the one on screen).
+ * Picking photos through the system picker: no permission on any platform (Android photo picker, iOS
+ * `PHPicker`), so no framework either. Declared so a feature does not ask for `PhotosRead` by mistake.
  */
-public fun platformPermissions(context: PlatformContext, handlers: List<PermissionHandler>): PermissionPlatform =
-    HandlerPermissionPlatform(handlers, platformSettingsOpener(context))
+public val PermissionKind.Companion.PhotosPick: PlatformPermissionKind get() = PhotosPickKind
+
+/**
+ * The [PermissionPlatform] of this platform. A [PlatformPermissionKind] is answered by its own handler
+ * (created on first use, then kept); [handlers] answer the app's own kinds and override a predefined
+ * kind's handler. Any other kind is [UnsupportedReason.NoSuchPermission]. Create it once, at app start
+ * (on Android it watches the application's activities to show the system prompt over the one on screen).
+ */
+public fun platformPermissions(context: PlatformContext, handlers: List<PermissionHandler> = emptyList()): PermissionPlatform =
+    HandlerPermissionPlatform(context, handlers, platformSettingsOpener(context))
 
 /**
  * The platform's [PermissionPromptStore]: Android `SharedPreferences` (`stapel.permissions`), iOS
@@ -106,20 +74,29 @@ internal fun interface SettingsOpener {
 }
 
 internal class HandlerPermissionPlatform(
+    private val context: PlatformContext,
     handlers: List<PermissionHandler>,
     private val settings: SettingsOpener,
 ) : PermissionPlatform {
-    private val byKind: Map<PermissionKind, PermissionHandler> = handlers.associateBy { it.kind }
+    private val explicit: Map<PermissionKind, PermissionHandler> = handlers.associateBy { it.kind }
+    private val lock = Mutex()
+    private val own = mutableMapOf<String, PermissionHandler>()
 
     init {
-        require(byKind.size == handlers.size) { "two handlers for one kind: ${handlers.groupBy { it.kind }.filterValues { it.size > 1 }.keys}" }
+        require(explicit.size == handlers.size) { "two handlers for one kind: ${handlers.groupBy { it.kind }.filterValues { it.size > 1 }.keys}" }
+    }
+
+    private suspend fun handler(kind: PermissionKind): PermissionHandler? {
+        explicit[kind]?.let { return it }
+        if (kind !is PlatformPermissionKind) return null
+        return lock.withLock { own.getOrPut(kind.id) { kind.handler(context) } }
     }
 
     override suspend fun status(kind: PermissionKind, previous: SystemAnswer?): PermissionStatus =
-        byKind[kind]?.status(previous) ?: NO_SUCH
+        handler(kind)?.status(previous) ?: NO_SUCH
 
     override suspend fun request(kind: PermissionKind, previous: SystemAnswer?): PermissionRequestResult =
-        byKind[kind]?.request(previous) ?: PermissionRequestResult(NO_SUCH, prompted = false)
+        handler(kind)?.request(previous) ?: PermissionRequestResult(NO_SUCH, prompted = false)
 
     override suspend fun openSettings(kind: PermissionKind): Boolean = settings.open(kind)
 
@@ -128,32 +105,16 @@ internal class HandlerPermissionPlatform(
     }
 }
 
-/** A kind whose answer never changes on this platform. */
-internal class FixedHandler(override val kind: PermissionKind, private val fixed: PermissionStatus) : PermissionHandler {
+/** A kind whose answer never changes on this platform; for the kind artifacts. */
+@InternalStapelApi
+public class FixedPermissionHandler(override val kind: PermissionKind, private val fixed: PermissionStatus) : PermissionHandler {
     override suspend fun status(previous: SystemAnswer?): PermissionStatus = fixed
 
     override suspend fun request(previous: SystemAnswer?): PermissionRequestResult = PermissionRequestResult(fixed, prompted = false)
 }
 
-internal expect fun platformNotifications(context: PlatformContext, provisional: Boolean): PermissionHandler
-
-internal expect fun platformMicrophone(context: PlatformContext): PermissionHandler
-
-internal expect fun platformCamera(context: PlatformContext): PermissionHandler
-
-internal expect fun platformPhotos(context: PlatformContext, addOnly: Boolean): PermissionHandler
-
-internal expect fun platformLocation(context: PlatformContext, always: Boolean): PermissionHandler
-
-internal expect fun platformContacts(context: PlatformContext): PermissionHandler
-
-internal expect fun platformCalendar(context: PlatformContext): PermissionHandler
-
-internal expect fun platformBluetooth(context: PlatformContext): PermissionHandler
-
-internal expect fun platformMotion(context: PlatformContext): PermissionHandler
-
-internal expect fun platformTracking(context: PlatformContext): PermissionHandler
+/** The ids of the notification kinds, whose settings page differs on Android and the desktop. */
+internal fun isNotifications(kind: PermissionKind): Boolean = kind.id == "notifications" || kind.id == "notifications.provisional"
 
 internal expect fun platformSettingsOpener(context: PlatformContext): SettingsOpener
 

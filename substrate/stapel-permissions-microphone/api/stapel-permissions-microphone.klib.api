@@ -1,0 +1,10 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-permissions-microphone>
+final val stapel.permissions.microphone/Microphone // stapel.permissions.microphone/Microphone|@stapel.permissions.PermissionKind.Companion{}Microphone[0]
+    final fun (stapel.permissions/PermissionKind.Companion).<get-Microphone>(): stapel.permissions.platform/PlatformPermissionKind // stapel.permissions.microphone/Microphone.<get-Microphone>|<get-Microphone>@stapel.permissions.PermissionKind.Companion(){}[0]

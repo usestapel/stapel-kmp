@@ -1,32 +1,31 @@
 package stapel.permissions.ui
 
 import androidx.compose.runtime.Composable
-import stapel.permissions.PermissionKind
 import stapel.ui.StapelIcon
 import stapel.ui.StapelIconIds
 import stapel.ui.StapelTheme
 
 /**
- * The icon of each predefined kind, keyed by the kind's id (a scenario's default icon id): ids of
- * stapel-ui's default set (`microphone`, `camera`, `image`, `map-pin`, `users`, `calendar`, `bluetooth`,
+ * The icon of each predefined kind, keyed by the kind's id (a scenario's default icon id; no kind artifact
+ * is needed): ids of stapel-ui's default set (`microphone`, `camera`, `image`, `map-pin`, `users`, `calendar`, `bluetooth`,
  * `activity`, `target`, `bell`). This module draws no glyph of its own; an app restyles them through its
  * theme icon set.
  */
 public val PermissionKindIcons: Map<String, StapelIcon> = mapOf(
-    PermissionKind.Notifications.id to StapelIconIds.Bell,
-    PermissionKind.NotificationsProvisional.id to StapelIconIds.Bell,
-    PermissionKind.Microphone.id to StapelIconIds.Microphone,
-    PermissionKind.Camera.id to StapelIconIds.Camera,
-    PermissionKind.PhotosRead.id to StapelIconIds.Image,
-    PermissionKind.PhotosAdd.id to StapelIconIds.Image,
-    PermissionKind.PhotosPick.id to StapelIconIds.Image,
-    PermissionKind.LocationWhenInUse.id to StapelIconIds.MapPin,
-    PermissionKind.LocationAlways.id to StapelIconIds.MapPin,
-    PermissionKind.Contacts.id to StapelIconIds.Users,
-    PermissionKind.Calendar.id to StapelIconIds.Calendar,
-    PermissionKind.Bluetooth.id to StapelIconIds.Bluetooth,
-    PermissionKind.Motion.id to StapelIconIds.Activity,
-    PermissionKind.Tracking.id to StapelIconIds.Target,
+    "notifications" to StapelIconIds.Bell,
+    "notifications.provisional" to StapelIconIds.Bell,
+    "microphone" to StapelIconIds.Microphone,
+    "camera" to StapelIconIds.Camera,
+    "photos.read" to StapelIconIds.Image,
+    "photos.add" to StapelIconIds.Image,
+    "photos.pick" to StapelIconIds.Image,
+    "location.when_in_use" to StapelIconIds.MapPin,
+    "location.always" to StapelIconIds.MapPin,
+    "contacts" to StapelIconIds.Users,
+    "calendar" to StapelIconIds.Calendar,
+    "bluetooth" to StapelIconIds.Bluetooth,
+    "motion" to StapelIconIds.Activity,
+    "tracking" to StapelIconIds.Target,
 )
 
 /** The icon of a custom scenario whose icon id no set draws. */

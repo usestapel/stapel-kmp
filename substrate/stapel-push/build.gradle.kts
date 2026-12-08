@@ -15,6 +15,8 @@ kotlin {
             api(projects.stapelRuntime)
             api(projects.stapelSession)
             api(projects.stapelPermissions)
+            // The kinds it asks for: on iOS this links UserNotifications and no other kind's framework.
+            implementation(projects.stapelPermissionsNotifications)
             implementation(projects.stapelDi)
             implementation(libs.kotlinx.coroutines.core)
         }

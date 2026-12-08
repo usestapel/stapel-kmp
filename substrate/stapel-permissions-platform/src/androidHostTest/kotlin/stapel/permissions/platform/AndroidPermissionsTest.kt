@@ -1,3 +1,5 @@
+@file:OptIn(InternalStapelApi::class)
+
 package stapel.permissions.platform
 
 import android.Manifest
@@ -24,6 +26,7 @@ import stapel.permissions.PermissionStatus
 import stapel.permissions.SystemAnswer
 import stapel.permissions.SystemPermissions
 import stapel.permissions.UnsupportedReason
+import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -59,7 +62,7 @@ class AndroidPermissionsTest {
     @Test
     fun aKindTheManifestDoesNotDeclareIsMisconfiguredAndNeverPrompts() = runBlocking(Dispatchers.Unconfined) {
         declare()
-        val platform = platformPermissions(context, listOf(PermissionHandlers.camera(context)))
+        val platform = platformPermissions(context, listOf(AndroidPermissionHandlers.camera(context, PermissionKind.Camera)))
         val host = Robolectric.buildActivity(Activity::class.java).setup().get()
         assertEquals(PermissionStatus.Misconfigured(listOf(Manifest.permission.CAMERA)), platform.status(PermissionKind.Camera, null))
         val result = platform.request(PermissionKind.Camera, null)
@@ -71,7 +74,7 @@ class AndroidPermissionsTest {
     @Test
     fun theAskedOnceInferenceThroughTheRealPromptActivity() = runBlocking(Dispatchers.Unconfined) {
         declare(Manifest.permission.CAMERA)
-        val (store, system) = system(PermissionHandlers.camera(context))
+        val (store, system) = system(AndroidPermissionHandlers.camera(context, PermissionKind.Camera))
         shadowOf(app).denyPermissions(Manifest.permission.CAMERA)
         assertEquals(PermissionStatus.CanAsk, system.status(PermissionKind.Camera), "never asked")
         assertEquals(PermissionStatus.CanAsk, system.request(PermissionKind.Camera), "no activity on screen: no prompt")
@@ -112,7 +115,7 @@ class AndroidPermissionsTest {
     @Test
     fun aGrantInThePromptIsGranted() = runBlocking(Dispatchers.Unconfined) {
         declare(Manifest.permission.RECORD_AUDIO)
-        val (_, system) = system(PermissionHandlers.microphone(context))
+        val (_, system) = system(AndroidPermissionHandlers.microphone(context, PermissionKind.Microphone))
         val host = Robolectric.buildActivity(Activity::class.java).setup().get()
         val answer = async(start = CoroutineStart.UNDISPATCHED) { system.request(PermissionKind.Microphone) }
         val prompt = Robolectric.buildActivity(StapelPermissionActivity::class.java, assertNotNull(shadowOf(host).nextStartedActivity)).create().get()
@@ -124,7 +127,7 @@ class AndroidPermissionsTest {
     @Test
     fun locationAsksTheDeclaredHalvesAndCoarseIsApproximate() = runBlocking(Dispatchers.Unconfined) {
         declare(Manifest.permission.ACCESS_COARSE_LOCATION)
-        val platform = platformPermissions(context, listOf(PermissionHandlers.locationWhenInUse(context)))
+        val platform = platformPermissions(context, listOf(AndroidPermissionHandlers.locationWhenInUse(context, PermissionKind.LocationWhenInUse)))
         val host = Robolectric.buildActivity(Activity::class.java).setup().get()
         val pending = async(start = CoroutineStart.UNDISPATCHED) { platform.request(PermissionKind.LocationWhenInUse, null) }
         val prompt = Robolectric.buildActivity(StapelPermissionActivity::class.java, assertNotNull(shadowOf(host).nextStartedActivity)).create().get()
@@ -137,7 +140,7 @@ class AndroidPermissionsTest {
     @Test
     fun aPartialMediaSelectionIsALimitedGrant() = runBlocking(Dispatchers.Unconfined) {
         declare("android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VISUAL_USER_SELECTED")
-        val platform = platformPermissions(context, listOf(PermissionHandlers.photosRead(context)))
+        val platform = platformPermissions(context, listOf(AndroidPermissionHandlers.photosRead(context, PermissionKind.PhotosRead)))
         shadowOf(app).grantPermissions("android.permission.READ_MEDIA_VISUAL_USER_SELECTED")
         assertEquals(PermissionStatus.Granted(setOf(GrantLimit.LimitedSelection)), platform.status(PermissionKind.PhotosRead, null))
         shadowOf(app).grantPermissions("android.permission.READ_MEDIA_IMAGES")
@@ -147,7 +150,7 @@ class AndroidPermissionsTest {
     @Test
     fun kindsThatNeedNoPermissionOnThisApiLevel() = runBlocking(Dispatchers.Unconfined) {
         declare()
-        val platform = platformPermissions(context, listOf(PermissionHandlers.photosAdd(context), PermissionHandlers.photosPick(), PermissionHandlers.tracking(context)))
+        val platform = platformPermissions(context, listOf(AndroidPermissionHandlers.photosAdd(context, PermissionKind.PhotosAdd), FixedPermissionHandler(PermissionKind.PhotosPick, PermissionStatus.Unsupported(UnsupportedReason.NotNeeded)), AndroidPermissionHandlers.tracking(PermissionKind.Tracking)))
         assertEquals(PermissionStatus.Unsupported(UnsupportedReason.NotNeeded), platform.status(PermissionKind.PhotosAdd, null))
         assertEquals(PermissionStatus.Unsupported(UnsupportedReason.NotNeeded), platform.status(PermissionKind.PhotosPick, null))
         assertEquals(PermissionStatus.Unsupported(UnsupportedReason.NoSuchPermission), platform.status(PermissionKind.Tracking, null))
@@ -156,7 +159,7 @@ class AndroidPermissionsTest {
     @Test
     fun notificationsGrantedButSwitchedOffReadDenied() = runBlocking(Dispatchers.Unconfined) {
         declare("android.permission.POST_NOTIFICATIONS")
-        val platform = platformPermissions(context, listOf(PermissionHandlers.notifications(context)))
+        val platform = platformPermissions(context, listOf(AndroidPermissionHandlers.notifications(context, PermissionKind.Notifications)))
         assertEquals(PermissionStatus.CanAsk, platform.status(PermissionKind.Notifications, null))
         shadowOf(app).grantPermissions("android.permission.POST_NOTIFICATIONS")
         assertEquals(PermissionStatus.Granted(), platform.status(PermissionKind.Notifications, null))
@@ -168,7 +171,7 @@ class AndroidPermissionsTest {
     @Config(sdk = [32])
     fun beforeAndroid13NotificationsAreTheSwitchAloneAndNeverPrompt() = runBlocking(Dispatchers.Unconfined) {
         declare()
-        val platform = platformPermissions(context, listOf(PermissionHandlers.notifications(context)))
+        val platform = platformPermissions(context, listOf(AndroidPermissionHandlers.notifications(context, PermissionKind.Notifications)))
         val host = Robolectric.buildActivity(Activity::class.java).setup().get()
         assertEquals(PermissionStatus.Granted(), platform.request(PermissionKind.Notifications, null).status)
         assertEquals(0, promptsStarted(host))
@@ -179,7 +182,7 @@ class AndroidPermissionsTest {
     @Test
     fun bluetoothOnAndroid12AsksWhatTheAppDeclared() = runBlocking(Dispatchers.Unconfined) {
         declare("android.permission.BLUETOOTH_CONNECT")
-        val platform = platformPermissions(context, listOf(PermissionHandlers.bluetooth(context)))
+        val platform = platformPermissions(context, listOf(AndroidPermissionHandlers.bluetooth(context, PermissionKind.Bluetooth)))
         assertEquals(PermissionStatus.CanAsk, platform.status(PermissionKind.Bluetooth, null))
         shadowOf(app).grantPermissions("android.permission.BLUETOOTH_CONNECT")
         assertEquals(PermissionStatus.Granted(), platform.status(PermissionKind.Bluetooth, null), "every declared one granted")

@@ -1,0 +1,4 @@
+public final class stapel/permissions/tracking/TrackingPermissionKt {
+	public static final fun getTracking (Lstapel/permissions/PermissionKind$Companion;)Lstapel/permissions/platform/PlatformPermissionKind;
+}
+

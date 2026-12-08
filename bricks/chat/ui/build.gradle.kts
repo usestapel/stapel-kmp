@@ -22,6 +22,8 @@ kotlin {
             api(projects.stapelImageEditor)
             // The voice button asks through the app's permissions layer when one is bound (optional at run time).
             api(projects.stapelPermissions)
+            // The kind the voice button names (on iOS it links AVFAudio and no other kind's framework).
+            implementation(projects.stapelPermissionsMicrophone)
             implementation(libs.kotlinx.datetime)
         }
         getByName("skikoTest").dependencies {

@@ -1,0 +1,4 @@
+public final class stapel/permissions/calendar/CalendarPermissionKt {
+	public static final fun getCalendar (Lstapel/permissions/PermissionKind$Companion;)Lstapel/permissions/platform/PlatformPermissionKind;
+}
+

@@ -29,7 +29,9 @@ import stapel.permissions.PermissionScenario
 import stapel.permissions.Permissions
 import stapel.permissions.ScenarioPurpose
 import stapel.permissions.granted
-import stapel.permissions.platform.PermissionHandlers
+import stapel.permissions.microphone.Microphone
+import stapel.permissions.notifications.Notifications
+import stapel.permissions.platform.PhotosPick
 import stapel.permissions.platform.di.permissionsModule
 import stapel.permissions.ui.StapelPermissionsHost
 import stapel.profiles.StapelProfiles
@@ -81,18 +83,14 @@ val ShopPushOnTap: PermissionScenario = PermissionScenario("shop.push.button", P
 val ShopPushAfterSignIn: PermissionScenario = PermissionScenario("shop.push.after_sign_in", PermissionKind.Notifications, ScenarioPurpose.Opportunistic)
 
 /**
- * The permissions layer with exactly the kinds this app asks for: notifications (push), the microphone
- * (the chat's voice messages) and the system photo picker (needs no permission; named so the layer
- * answers it instead of "no such permission"). Their declarations: androidApp's manifest
- * (`POST_NOTIFICATIONS`, `RECORD_AUDIO`) and iosApp's Info.plist (`NSMicrophoneUsageDescription`).
+ * The permissions layer. The kinds this app asks for answer through their own artifacts, which are the
+ * app's dependencies: notifications (push, `stapel-permissions-notifications`), the microphone (the chat's
+ * voice messages, `stapel-permissions-microphone`) and the system photo picker (no permission, in
+ * `stapel-permissions-platform`). On iOS only those kinds' frameworks are linked. Their declarations:
+ * androidApp's manifest (`POST_NOTIFICATIONS`, `RECORD_AUDIO`) and iosApp's Info.plist
+ * (`NSMicrophoneUsageDescription`).
  */
-internal fun shopPermissionsModule(): Module = permissionsModule { context ->
-    listOf(
-        PermissionHandlers.notifications(context),
-        PermissionHandlers.microphone(context),
-        PermissionHandlers.photosPick(),
-    )
-}
+internal fun shopPermissionsModule(): Module = permissionsModule()
 
 /** Push's rationale = the layer's prompt for [ShopPushOnTap] (bound only when push is installed). */
 internal fun shopPushRationaleModule(): Module = module {

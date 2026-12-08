@@ -9,11 +9,13 @@ import stapel.permissions.Permissions
 import stapel.permissions.SystemPermissions
 import stapel.permissions.UnsupportedReason
 import stapel.permissions.granted
+import stapel.permissions.notifications.Notifications
+import stapel.permissions.notifications.NotificationsProvisional
 import stapel.result.StapelResult
 
 /**
  * This provider with its notification permission answered by the permissions layer ([system], kinds
- * [PermissionKind.Notifications] and [PermissionKind.NotificationsProvisional]): one prompt mechanism
+ * `PermissionKind.Notifications` and `PermissionKind.NotificationsProvisional`): one prompt mechanism
  * for the whole app instead of the provider's own. Everything else is the provider's. A provider that
  * is not [ProviderAvailability.Ready] keeps answering as it does. `pushModule()` applies it when a
  * [SystemPermissions] is bound.
@@ -22,7 +24,7 @@ public fun PushProvider.withPermissions(system: SystemPermissions): PushProvider
     this as? PermissionsPushProvider ?: PermissionsPushProvider(this, system)
 
 /**
- * A [PushRationale] that is the layer's prompt for [scenario] (a [PermissionKind.Notifications]
+ * A [PushRationale] that is the layer's prompt for [scenario] (a `PermissionKind.Notifications`
  * scenario): `enable()` shows it (our prompt, then the system's, then the refusal step when due) and
  * continues only when notifications were granted.
  */

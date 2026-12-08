@@ -14,7 +14,8 @@
   `SystemPermissions` is bound (`permissionsModule()`), the provider is wrapped with `withPermissions`.
 - Permissions layer adapters: `PushProvider.withPermissions(SystemPermissions)` (the provider's
   notification permission read and asked through `stapel-permissions`, kinds `Notifications` /
-  `NotificationsProvisional`; everything else the provider's; a provider that is not ready keeps its
+  `NotificationsProvisional` from `stapel-permissions-notifications`, a dependency: on iOS it links
+  UserNotifications and no other kind's framework; everything else the provider's; a provider that is not ready keeps its
   own answers) and `permissionsPushRationale(Permissions, scenario)` (the layer's prompt as the
   rationale: `enable()` continues only when notifications were granted). Tests: `PushPermissionsTest`.
 

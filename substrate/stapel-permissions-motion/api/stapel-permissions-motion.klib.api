@@ -1,0 +1,10 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-permissions-motion>
+final val stapel.permissions.motion/Motion // stapel.permissions.motion/Motion|@stapel.permissions.PermissionKind.Companion{}Motion[0]
+    final fun (stapel.permissions/PermissionKind.Companion).<get-Motion>(): stapel.permissions.platform/PlatformPermissionKind // stapel.permissions.motion/Motion.<get-Motion>|<get-Motion>@stapel.permissions.PermissionKind.Companion(){}[0]

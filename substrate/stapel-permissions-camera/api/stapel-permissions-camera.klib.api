@@ -1,0 +1,10 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-permissions-camera>
+final val stapel.permissions.camera/Camera // stapel.permissions.camera/Camera|@stapel.permissions.PermissionKind.Companion{}Camera[0]
+    final fun (stapel.permissions/PermissionKind.Companion).<get-Camera>(): stapel.permissions.platform/PlatformPermissionKind // stapel.permissions.camera/Camera.<get-Camera>|<get-Camera>@stapel.permissions.PermissionKind.Companion(){}[0]

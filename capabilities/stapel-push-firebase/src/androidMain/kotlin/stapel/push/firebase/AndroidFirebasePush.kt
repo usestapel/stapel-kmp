@@ -3,7 +3,6 @@ package stapel.push.firebase
 import android.content.Intent
 import stapel.push.DevicePlatform
 import stapel.permissions.SystemPermissions
-import stapel.permissions.platform.PermissionHandlers
 import stapel.permissions.platform.platformPermissionStore
 import stapel.permissions.platform.platformPermissions
 import stapel.push.PushProvider
@@ -43,9 +42,9 @@ public fun androidFirebasePushProvider(
     logger,
 ).withPermissions(permissions)
 
-/** The notification kinds over the platform's permissions and store. */
+/** The platform's permissions and store (the notification kinds answer through their own artifact). */
 internal fun notificationPermissions(platform: PlatformContext, dispatchers: StapelDispatchers): SystemPermissions = SystemPermissions(
-    platformPermissions(platform, listOf(PermissionHandlers.notifications(platform), PermissionHandlers.notificationsProvisional(platform))),
+    platformPermissions(platform),
     platformPermissionStore(platform, dispatchers),
 )
 

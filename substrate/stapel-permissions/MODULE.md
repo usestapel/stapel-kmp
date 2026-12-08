@@ -1,10 +1,11 @@
 # stapel-permissions — module map
 
 ## Provides
-- `PermissionKind` — an open registry (`PermissionKind("acme.nfc")`) with the predefined kinds:
-  `Notifications`, `NotificationsProvisional`, `Microphone`, `Camera`, `PhotosRead`, `PhotosAdd`,
-  `PhotosPick`, `LocationWhenInUse`, `LocationAlways`, `Contacts`, `Calendar`, `Bluetooth`, `Motion`,
-  `Tracking` (`Predefined`).
+- `PermissionKind` — an open class, equal by id (`PermissionKind("acme.nfc")` for an app's own kind).
+  The predefined kinds are not declared here: each is an extension on `PermissionKind.Companion` in its
+  per-kind artifact (`stapel-permissions-{notifications,microphone,camera,photos,location,contacts,
+  calendar,bluetooth,motion,tracking}`; `PhotosPick` in `stapel-permissions-platform`), which carries its
+  platform handler — see stapel-permissions-platform's MODULE.md, "Linking per kind".
 - `PermissionStatus` as data: `Granted(limits)` (`GrantLimit.LimitedSelection` / `Approximate` /
   `Provisional` / `WriteOnly`), `CanAsk`, `Denied` (only the settings help), `Restricted` (policy),
   `Unsupported(reason)` (`NotNeeded` / `NoSuchPermission` / `Undetectable`; `allowsUse` is true), and

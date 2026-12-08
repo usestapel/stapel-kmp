@@ -1,0 +1,5 @@
+public final class stapel/permissions/location/LocationPermissionKt {
+	public static final fun getLocationAlways (Lstapel/permissions/PermissionKind$Companion;)Lstapel/permissions/platform/PlatformPermissionKind;
+	public static final fun getLocationWhenInUse (Lstapel/permissions/PermissionKind$Companion;)Lstapel/permissions/platform/PlatformPermissionKind;
+}
+

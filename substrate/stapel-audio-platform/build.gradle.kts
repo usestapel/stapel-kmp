@@ -18,6 +18,8 @@ kotlin {
             api(projects.stapelNetwork)
             api(projects.stapelPermissions)
             implementation(projects.stapelPermissionsPlatform)
+            // The kind it asks for: on iOS this links AVFAudio and no other kind's framework.
+            implementation(projects.stapelPermissionsMicrophone)
             implementation(projects.stapelRuntime)
             implementation(projects.stapelDi)
             implementation(libs.kotlinx.coroutines.core)

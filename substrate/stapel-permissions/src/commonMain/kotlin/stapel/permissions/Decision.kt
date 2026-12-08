@@ -88,7 +88,7 @@ public fun decide(
         is PermissionStatus.Misconfigured -> PermissionDecision.Suppressed(SuppressReason.Misconfigured(status.missing))
         PermissionStatus.Restricted -> PermissionDecision.Suppressed(SuppressReason.Restricted)
         PermissionStatus.CanAsk -> {
-            val ask = if (scenario.explain && scenario.kind != PermissionKind.NotificationsProvisional) {
+            val ask = if (scenario.explain && scenario.kind.id != PermissionKind.NOTIFICATIONS_PROVISIONAL_ID) {
                 PermissionDecision.Show(PromptStep.Ask)
             } else {
                 PermissionDecision.AskSystem

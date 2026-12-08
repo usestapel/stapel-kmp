@@ -17,6 +17,8 @@ import stapel.permissions.ScenarioPurpose
 import stapel.permissions.SystemAnswer
 import stapel.permissions.SystemPermissions
 import stapel.permissions.UnsupportedReason
+import stapel.permissions.notifications.Notifications
+import stapel.permissions.notifications.NotificationsProvisional
 import stapel.push.testing.FakePushProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,7 +58,7 @@ class PushPermissionsTest {
         layer.statuses[PermissionKind.Notifications] = PermissionStatus.CanAsk
         assertEquals(PushPermission.NotDetermined, provider.permission())
         assertEquals(PushPermission.Granted, provider.requestPermission(provisional = false))
-        assertEquals(listOf(PermissionKind.Notifications), layer.asked)
+        assertEquals(listOf<PermissionKind>(PermissionKind.Notifications), layer.asked)
         assertEquals(0, fake.prompts, "the provider's own prompt is not used")
         assertSame(provider, provider.withPermissions(system), "applied once")
     }
@@ -87,7 +89,7 @@ class PushPermissionsTest {
         layer.answer = PermissionStatus.Granted(setOf(GrantLimit.Provisional))
         layer.statuses[PermissionKind.Notifications] = PermissionStatus.CanAsk
         provider.requestPermission(provisional = true)
-        assertEquals(listOf(PermissionKind.NotificationsProvisional), layer.asked)
+        assertEquals(listOf<PermissionKind>(PermissionKind.NotificationsProvisional), layer.asked)
     }
 
     @Test
@@ -116,7 +118,7 @@ class PushPermissionsTest {
         assertFalse(rationale.explain(), "not now: the OS prompt stays unspent")
 
         assertFailsWith<IllegalArgumentException> {
-            permissionsPushRationale(permissions, PermissionScenario("mic", PermissionKind.Microphone, ScenarioPurpose.Essential))
+            permissionsPushRationale(permissions, PermissionScenario("mic", PermissionKind("microphone"), ScenarioPurpose.Essential))
         }
     }
 }

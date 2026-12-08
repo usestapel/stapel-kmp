@@ -10,6 +10,10 @@ Pure Kotlin: no Compose, no platform code. `stapel-permissions-platform` asks th
 Coordinates: `io.github.usestapel:stapel-permissions` (all targets).
 
 ```kotlin
+// A predefined kind comes from its artifact (stapel-permissions-microphone, -notifications, …).
+import stapel.permissions.microphone.Microphone
+import stapel.permissions.notifications.Notifications
+
 // Declare an entry point once.
 val voice = PermissionScenario("chat.voice", PermissionKind.Microphone, ScenarioPurpose.Essential)
 val afterMessage = PermissionScenario("notify.message_sent", PermissionKind.Notifications, ScenarioPurpose.Opportunistic)

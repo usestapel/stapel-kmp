@@ -1,0 +1,4 @@
+public final class stapel/permissions/microphone/MicrophonePermissionKt {
+	public static final fun getMicrophone (Lstapel/permissions/PermissionKind$Companion;)Lstapel/permissions/platform/PlatformPermissionKind;
+}
+

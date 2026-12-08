@@ -1,24 +1,52 @@
 # stapel-permissions-platform — module map
 
 ## Provides
-- `PermissionHandler` (one kind: `status(previous)`, `request(previous)`) and `PermissionHandlers`
-  (one function per predefined kind; `all(context)`), `platformPermissions(context, handlers)` (the
-  `PermissionPlatform`; a kind without a handler is `Unsupported(NoSuchPermission)`, two handlers for
-  one kind are refused), `platformPermissionStore(context, dispatchers)` (Android `SharedPreferences`
-  `stapel.permissions`, iOS `NSUserDefaults`, desktop memory).
-- `di.permissionsModule(handlers)`: `PermissionPromptStore`, `PermissionPlatform` (created at start),
-  `SystemPermissions`, `Permissions` (needs `runtimeModule()`).
+- `PermissionHandler` (one kind: `status(previous)`, `request(previous)`) and `PlatformPermissionKind` (a
+  `PermissionKind` that carries its handler: `handler(context)`).
+- `platformPermissions(context, handlers = emptyList())` (the `PermissionPlatform`): a
+  `PlatformPermissionKind` is answered by its own handler, created on first use and kept per platform;
+  `handlers` answer an app's own kinds and override a predefined kind's handler (matched by id; two for one
+  kind are refused); any other kind is `Unsupported(NoSuchPermission)`. `platformPermissionStore(context,
+  dispatchers)` (Android `SharedPreferences` `stapel.permissions`, iOS `NSUserDefaults`, desktop memory).
+- `PermissionKind.PhotosPick` (the system picker: `NotNeeded` everywhere, no framework).
+- `di.permissionsModule(handlers = { emptyList() })`: `PermissionPromptStore`, `PermissionPlatform`
+  (created at start), `SystemPermissions`, `Permissions` (needs `runtimeModule()`).
+- For the kind artifacts only (`@InternalStapelApi`): `FixedPermissionHandler`; Android
+  `AndroidPermissionHandlers` (the runtime permission handler of every predefined kind, taking the kind
+  object); iOS `IosPermissionHandler` (usage-key check, read, ask), `awaitSystemCallback`,
+  `runOnMainQueue`, `IosDelegates`, `isInAppBundle`, `iosMajorVersion`; desktop `DesktopPermissionHandlers`.
+
+## The kinds are artifacts
+
+| Kind (`PermissionKind.…`) | Artifact / package | iOS framework |
+|---|---|---|
+| `Notifications`, `NotificationsProvisional` | `stapel-permissions-notifications` / `stapel.permissions.notifications` | UserNotifications |
+| `Microphone` | `stapel-permissions-microphone` / `stapel.permissions.microphone` | AVFAudio |
+| `Camera` | `stapel-permissions-camera` / `stapel.permissions.camera` | AVFoundation |
+| `PhotosRead`, `PhotosAdd` | `stapel-permissions-photos` / `stapel.permissions.photos` | Photos |
+| `PhotosPick` | this artifact / `stapel.permissions.platform` | none |
+| `LocationWhenInUse`, `LocationAlways` | `stapel-permissions-location` / `stapel.permissions.location` | CoreLocation |
+| `Contacts` | `stapel-permissions-contacts` / `stapel.permissions.contacts` | Contacts |
+| `Calendar` | `stapel-permissions-calendar` / `stapel.permissions.calendar` | EventKit |
+| `Bluetooth` | `stapel-permissions-bluetooth` / `stapel.permissions.bluetooth` | CoreBluetooth |
+| `Motion` | `stapel-permissions-motion` / `stapel.permissions.motion` | CoreMotion |
+| `Tracking` | `stapel-permissions-tracking` / `stapel.permissions.tracking` | AppTrackingTransparency |
+
+Each kind is an extension property on `PermissionKind.Companion` (`import stapel.permissions.camera.Camera`
+→ `PermissionKind.Camera`) whose value is a `PlatformPermissionKind`: its `iosMain` holds that kind's
+framework code (the only framework the artifact imports), its `androidMain` delegates to
+`AndroidPermissionHandlers` here, its `jvmMain` to `DesktopPermissionHandlers`. This artifact's `iosMain`
+imports only Foundation, UIKit and darwin.
 
 ## What an app declares, per kind
 
 Nothing reaches an app's merged manifest from this library except the prompt activity: a kind whose
 permission the app did not declare reads `Misconfigured([...])` (checked against the package's
 `requestedPermissions` before every read and request) instead of a prompt that cannot appear.
-**Decision: a documented snippet per kind, not per-kind artifacts.** Per-kind artifacts would be
-fourteen published modules each carrying one `<uses-permission>` line and the same activity, a
-version to keep in step per kind, and they would still not cover the variants an app chooses (fine
-or coarse location, which Bluetooth roles); the runtime check names a missing line at the first
-read. Modules whose feature needs a permission declare it themselves (`stapel-audio-platform`:
+**Decision: the manifest lines stay the app's (a documented snippet per kind), even though the kinds
+are now artifacts.** A kind artifact carrying `<uses-permission>` would still not cover the variants an
+app chooses (fine or coarse location, which Bluetooth roles, write access to contacts); the runtime check
+names a missing line at the first read. Modules whose feature needs a permission declare it themselves (`stapel-audio-platform`:
 `RECORD_AUDIO`, `stapel-push-firebase`: `POST_NOTIFICATIONS`).
 
 | Kind | Android manifest (`<uses-permission android:name="…"/>`) | iOS `Info.plist` key |
@@ -52,7 +80,7 @@ read. Modules whose feature needs a permission declare it themselves (`stapel-au
   `ACTION_APP_NOTIFICATION_SETTINGS`.
 
 ## iOS
-- Classes used, all present on iOS 15: `UNUserNotificationCenter`, `AVAudioSession` (the deprecated
+- Classes used by the kind artifacts, all present on iOS 15: `UNUserNotificationCenter`, `AVAudioSession` (the deprecated
   `recordPermission` path; `AVAudioApplication` is iOS 17 and Kotlin/Native imports classes as strong
   symbols, so it would stop the app loading on 15–16), `AVCaptureDevice`, `PHPhotoLibrary` (access
   levels, iOS 14), `CLLocationManager` (instance `authorizationStatus` / `accuracyAuthorization`, iOS
@@ -66,17 +94,33 @@ read. Modules whose feature needs a permission declare it themselves (`stapel-au
   process): no bundle id → `Misconfigured(["CFBundleIdentifier"])`.
 - Each kind is asked once per install by iOS; a refusal is `Denied`. Location always after when-in-use:
   `CanAsk` until asked once (the upgrade prompt), then `Denied`.
-- **Linking per kind (measured 2026-12-02, `nm -m` / `otool -L` on `stapel-audio-platform`'s simulator
-  test binary, which names only the microphone handler).** Avoidable, and avoided: class references.
-  The binary imports `AVAudioSession` and `UIApplication` (settings) and no class of any other kind — no
-  `CBCentralManager`, `CNContactStore`, `EKEventStore`, `CMMotionActivityManager`, `ATTrackingManager`,
-  `PHPhotoLibrary`, `CLLocationManager`, `AVCaptureDevice`, `UNUserNotificationCenter` — because each
-  kind is its own handler function and Kotlin/Native drops unreferenced code. Not avoidable in one
-  artifact: the load commands. The same binary still links `CoreBluetooth`, `Contacts`, `EventKit`,
-  `CoreMotion`, `AppTrackingTransparency`, `Photos`, `CoreLocation`, `UserNotifications` (Kotlin/Native
-  adds every platform framework a linked klib imports). Whether App Store Connect's usage-string and
-  privacy checks read linked frameworks or referenced symbols is not measured here; an app that must not
-  link a framework at all would need per-kind artifacts (one framework each) — an open decision.
+- **Linking per kind (measured 2026-12-09, `otool -L` / `nm -m`).** Kotlin/Native adds every platform
+  framework that a linked klib imports to the link, whether or not the code that uses it is kept; it drops
+  unreferenced code, so class references were already per kind, but load commands were not. With one
+  artifact per kind (one framework family each) and this artifact importing only Foundation, UIKit and
+  darwin, an app links the frameworks of the kinds it depends on and no other.
+  - `stapel-audio-platform`'s simulator test binary (names only the microphone). Before: `Foundation`,
+    `UIKit`, `UserNotifications`, `AVFAudio`, `AVFoundation`, `AppTrackingTransparency`, `Contacts`,
+    `CoreBluetooth`, `CoreLocation`, `CoreMotion`, `EventKit`, `Photos`, `CoreFoundation`, `Security`.
+    After: `Foundation`, `UIKit`, `AVFAudio`, `CoreFoundation`, `Security`. Its Objective-C class imports
+    are identical before and after (`AVAudioSession`, `AVAudioRecorder`, `AVAudioPlayer`, `UIApplication`
+    and Foundation classes).
+  - `samples/shop-mobile` (names notifications, the microphone and the picker), the frameworks its static
+    Kotlin framework asks the app link for (`LC_LINKER_OPTION` of `Shared.framework.o`). Before, among the
+    kind frameworks: `UserNotifications`, `AVFAudio`, `AVFoundation`, `AppTrackingTransparency`,
+    `Contacts`, `CoreBluetooth`, `CoreLocation`, `CoreMotion`, `EventKit`, `Photos`. After: none of the
+    last eight; the kind frameworks left are
+    `UserNotifications` and `AVFAudio` (the rest is Compose, Foundation, networking, and `PhotosUI` from
+    the sample's own picker). The app built with `xcodebuild` (simulator) agrees: `otool -L` of its binary
+    lists `UserNotifications` and `AVFAudio` and none of the eight.
+- **The guarantee: a kind cannot be asked for without its artifact.** `PermissionKind.Bluetooth` exists
+  only as an extension declared by `stapel-permissions-bluetooth`: a module that names it without that
+  dependency fails to compile (`Unresolved reference 'bluetooth'` on the import, `Unresolved reference
+  'Bluetooth'` on the use; checked 2026-12-09 with a scratch file in a module that depends only on the
+  microphone artifact, which compiled once the Bluetooth lines were removed). The kind brings its handler,
+  so a dependency is also the whole wiring: there is no handler list to forget. What it does not cover: a
+  kind built by hand from its id (`PermissionKind("bluetooth")`) is a plain kind with no handler and reads
+  `Unsupported(NoSuchPermission)`, and the iOS usage string stays a run-time check (`Misconfigured`).
 
 ## Desktop JVM
 No runtime permission API. Microphone and camera on macOS and Windows: `Unsupported(Undetectable)` —
@@ -87,7 +131,9 @@ notifications pane) through `open`; Windows `ms-settings:privacy-microphone|priv
 through `cmd /c start`; Linux → false.
 
 ## Proven where
-- common (jvm, Android host, iOS simulator): the Android inference tables, the handler platform.
+- common (jvm, Android host, iOS simulator): the Android inference tables, the handler platform (a
+  `PlatformPermissionKind` answered with no handler list and its handler created once; an explicit handler
+  overrides it by id; a plain kind without a handler is `NoSuchPermission`; two handlers for one kind fail).
 - Android (Robolectric, API 34 and 32): the manifest check (`Misconfigured`), the prompt activity
   started from the resumed activity with exactly the declared permissions, grant, first refusal with
   rationale → `CanAsk` + `MayAskAgain`, second refusal → `Denied` + `Final` and no further prompt, a
@@ -98,11 +144,13 @@ through `cmd /c start`; Linux → false.
   (no emulator image). API ≤ 30 paths (Bluetooth install-time, photos ≤ 12) are compiled, not run: no
   Robolectric android-all 30 image is available offline here.
 - iOS simulator (the bare test executable, which has no usage strings and no bundle id): every kind
-  answers the named `Misconfigured` for status and request, without a prompt or a crash; the picker
-  `NotNeeded`; settings refuse outside an app; the store round-trips through `NSUserDefaults`. Real
+  answers the named `Misconfigured` for status and request, without a prompt or a crash (each kind
+  artifact's `iosTest`, with no handler list); here the picker `NotNeeded`, settings refuse outside an
+  app, the store round-trips through `NSUserDefaults`. Real
   status reads of configured kinds and every system prompt are app-only (a prompt cannot be answered
   in a unit test): compiled, not proven here.
-- Desktop: every kind's answer, the capture-device reasons per OS, the settings commands, the Koin graph.
+- Desktop: the capture-device reasons per OS, the settings commands, the Koin graph with no list (each
+  kind's answer in its artifact's `jvmTest`).
 
 ## What not to do
 - Do not declare permissions in this manifest; do not reference an Objective-C class newer than iOS 15.

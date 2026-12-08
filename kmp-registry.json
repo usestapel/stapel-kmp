@@ -227,7 +227,57 @@
       "family": "substrate",
       "released": false
     },
+    "stapel-permissions-bluetooth": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-permissions-calendar": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-permissions-camera": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-permissions-contacts": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-permissions-location": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-permissions-microphone": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-permissions-motion": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-permissions-notifications": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-permissions-photos": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
     "stapel-permissions-platform": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false
+    },
+    "stapel-permissions-tracking": {
       "version": "0.0.1",
       "family": "substrate",
       "released": false

@@ -14,24 +14,15 @@ abstract interface stapel.permissions.platform/PermissionHandler { // stapel.per
     abstract suspend fun status(stapel.permissions/SystemAnswer?): stapel.permissions/PermissionStatus // stapel.permissions.platform/PermissionHandler.status|status(stapel.permissions.SystemAnswer?){}[0]
 }
 
-final object stapel.permissions.platform/PermissionHandlers { // stapel.permissions.platform/PermissionHandlers|null[0]
-    final fun all(stapel.runtime/PlatformContext): kotlin.collections/List<stapel.permissions.platform/PermissionHandler> // stapel.permissions.platform/PermissionHandlers.all|all(stapel.runtime.PlatformContext){}[0]
-    final fun bluetooth(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.bluetooth|bluetooth(stapel.runtime.PlatformContext){}[0]
-    final fun calendar(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.calendar|calendar(stapel.runtime.PlatformContext){}[0]
-    final fun camera(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.camera|camera(stapel.runtime.PlatformContext){}[0]
-    final fun contacts(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.contacts|contacts(stapel.runtime.PlatformContext){}[0]
-    final fun locationAlways(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.locationAlways|locationAlways(stapel.runtime.PlatformContext){}[0]
-    final fun locationWhenInUse(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.locationWhenInUse|locationWhenInUse(stapel.runtime.PlatformContext){}[0]
-    final fun microphone(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.microphone|microphone(stapel.runtime.PlatformContext){}[0]
-    final fun motion(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.motion|motion(stapel.runtime.PlatformContext){}[0]
-    final fun notifications(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.notifications|notifications(stapel.runtime.PlatformContext){}[0]
-    final fun notificationsProvisional(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.notificationsProvisional|notificationsProvisional(stapel.runtime.PlatformContext){}[0]
-    final fun photosAdd(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.photosAdd|photosAdd(stapel.runtime.PlatformContext){}[0]
-    final fun photosPick(): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.photosPick|photosPick(){}[0]
-    final fun photosRead(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.photosRead|photosRead(stapel.runtime.PlatformContext){}[0]
-    final fun tracking(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PermissionHandlers.tracking|tracking(stapel.runtime.PlatformContext){}[0]
+abstract class stapel.permissions.platform/PlatformPermissionKind : stapel.permissions/PermissionKind { // stapel.permissions.platform/PlatformPermissionKind|null[0]
+    constructor <init>(kotlin/String) // stapel.permissions.platform/PlatformPermissionKind.<init>|<init>(kotlin.String){}[0]
+
+    abstract fun handler(stapel.runtime/PlatformContext): stapel.permissions.platform/PermissionHandler // stapel.permissions.platform/PlatformPermissionKind.handler|handler(stapel.runtime.PlatformContext){}[0]
 }
+
+final val stapel.permissions.platform/PhotosPick // stapel.permissions.platform/PhotosPick|@stapel.permissions.PermissionKind.Companion{}PhotosPick[0]
+    final fun (stapel.permissions/PermissionKind.Companion).<get-PhotosPick>(): stapel.permissions.platform/PlatformPermissionKind // stapel.permissions.platform/PhotosPick.<get-PhotosPick>|<get-PhotosPick>@stapel.permissions.PermissionKind.Companion(){}[0]
 
 final fun stapel.permissions.platform.di/permissionsModule(kotlin/Function1<stapel.runtime/PlatformContext, kotlin.collections/List<stapel.permissions.platform/PermissionHandler>> = ...): org.koin.core.module/Module // stapel.permissions.platform.di/permissionsModule|permissionsModule(kotlin.Function1<stapel.runtime.PlatformContext,kotlin.collections.List<stapel.permissions.platform.PermissionHandler>>){}[0]
 final fun stapel.permissions.platform/platformPermissionStore(stapel.runtime/PlatformContext, stapel.runtime/StapelDispatchers): stapel.permissions/PermissionPromptStore // stapel.permissions.platform/platformPermissionStore|platformPermissionStore(stapel.runtime.PlatformContext;stapel.runtime.StapelDispatchers){}[0]
-final fun stapel.permissions.platform/platformPermissions(stapel.runtime/PlatformContext, kotlin.collections/List<stapel.permissions.platform/PermissionHandler>): stapel.permissions/PermissionPlatform // stapel.permissions.platform/platformPermissions|platformPermissions(stapel.runtime.PlatformContext;kotlin.collections.List<stapel.permissions.platform.PermissionHandler>){}[0]
+final fun stapel.permissions.platform/platformPermissions(stapel.runtime/PlatformContext, kotlin.collections/List<stapel.permissions.platform/PermissionHandler> = ...): stapel.permissions/PermissionPlatform // stapel.permissions.platform/platformPermissions|platformPermissions(stapel.runtime.PlatformContext;kotlin.collections.List<stapel.permissions.platform.PermissionHandler>){}[0]

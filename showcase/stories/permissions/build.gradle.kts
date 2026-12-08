@@ -10,6 +10,17 @@ kotlin {
         commonMain.dependencies {
             api(projects.stapelShowcase)
             api(projects.stapelPermissionsUi)
+            // The kinds the playground switches between: a kind is named only through its artifact.
+            implementation(projects.stapelPermissionsNotifications)
+            implementation(projects.stapelPermissionsMicrophone)
+            implementation(projects.stapelPermissionsCamera)
+            implementation(projects.stapelPermissionsPhotos)
+            implementation(projects.stapelPermissionsLocation)
+            implementation(projects.stapelPermissionsContacts)
+            implementation(projects.stapelPermissionsCalendar)
+            implementation(projects.stapelPermissionsBluetooth)
+            implementation(projects.stapelPermissionsMotion)
+            implementation(projects.stapelPermissionsTracking)
         }
     }
 }

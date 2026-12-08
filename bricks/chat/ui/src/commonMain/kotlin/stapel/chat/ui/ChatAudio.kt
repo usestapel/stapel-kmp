@@ -10,6 +10,7 @@ import stapel.permissions.PermissionScenario
 import stapel.permissions.Permissions
 import stapel.permissions.PromptTexts
 import stapel.permissions.ScenarioPurpose
+import stapel.permissions.microphone.Microphone
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 

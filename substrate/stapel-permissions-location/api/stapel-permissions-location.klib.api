@@ -1,0 +1,12 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-permissions-location>
+final val stapel.permissions.location/LocationAlways // stapel.permissions.location/LocationAlways|@stapel.permissions.PermissionKind.Companion{}LocationAlways[0]
+    final fun (stapel.permissions/PermissionKind.Companion).<get-LocationAlways>(): stapel.permissions.platform/PlatformPermissionKind // stapel.permissions.location/LocationAlways.<get-LocationAlways>|<get-LocationAlways>@stapel.permissions.PermissionKind.Companion(){}[0]
+final val stapel.permissions.location/LocationWhenInUse // stapel.permissions.location/LocationWhenInUse|@stapel.permissions.PermissionKind.Companion{}LocationWhenInUse[0]
+    final fun (stapel.permissions/PermissionKind.Companion).<get-LocationWhenInUse>(): stapel.permissions.platform/PlatformPermissionKind // stapel.permissions.location/LocationWhenInUse.<get-LocationWhenInUse>|<get-LocationWhenInUse>@stapel.permissions.PermissionKind.Companion(){}[0]

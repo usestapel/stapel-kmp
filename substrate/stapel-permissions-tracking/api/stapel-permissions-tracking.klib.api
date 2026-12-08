@@ -1,0 +1,10 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-permissions-tracking>
+final val stapel.permissions.tracking/Tracking // stapel.permissions.tracking/Tracking|@stapel.permissions.PermissionKind.Companion{}Tracking[0]
+    final fun (stapel.permissions/PermissionKind.Companion).<get-Tracking>(): stapel.permissions.platform/PlatformPermissionKind // stapel.permissions.tracking/Tracking.<get-Tracking>|<get-Tracking>@stapel.permissions.PermissionKind.Companion(){}[0]

@@ -5,7 +5,7 @@
   `HttpAudioFetcher` + `AudioAuth`, `AudioDirectories` / `audioDirectories(platform)`, and
   `stapel.audio.platform.di.audioModule(authHosts, config)` (binds `PlatformAudio` — closed with the
   application — `AudioRecorder`, `AudioPlayers`, and `HttpAudioFetcher` as `AudioFetcher` when an
-  `HttpTransport` is bound; needs `runtimeModule()`, uses `networkModule()` / `sessionModule()` when present).
+  `HttpTransport` is bound; needs `runtimeModule()`, uses `networkModule()` / `sessionModule()` when present; with `authHosts` it needs a declared session wiring — `sessionModule()` or `noSessionsModule()` — and fails naming the fix without one).
   The rules (too short, interruptions, one sounding player, bounded levels) are `stapel-audio`'s; this
   module only implements its engine SPI.
 - **Formats:** Android and iOS record AAC in MPEG-4 (`.m4a`, `audio/mp4`), 44.1 kHz mono, 96 kbps (about
@@ -33,7 +33,8 @@
   maps the layer's status (granted or unsupported → `Granted`, can ask → `CanAsk`, denied or restricted →
   `DeniedPermanently`, misconfigured → `Unsupported`). `PlatformAudio(…, permissions: SystemPermissions, …)` and
   `audioModule()` (when `permissionsModule()` binds one) share the app's layer; the constructor without it builds
-  the microphone kind alone over the same store. One prompt mechanism for the whole app: Android's prompt is
+  the platform's permissions over the same store. The kind is `stapel-permissions-microphone`'s (a dependency of
+  this artifact), so on iOS the permissions layer links AVFAudio and no other kind's framework. One prompt mechanism for the whole app: Android's prompt is
   `stapel-permissions-platform`'s activity (this artifact keeps only `RECORD_AUDIO` in its manifest; its own prompt
   activity and its private preferences are gone — an install that had recorded "denied for good" there asks once
   more, and Android answers without a dialog), "never asked" vs "refused for good" is the layer's memory. iOS:

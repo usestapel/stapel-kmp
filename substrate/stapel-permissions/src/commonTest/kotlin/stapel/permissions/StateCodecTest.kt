@@ -42,6 +42,7 @@ class StateCodecTest {
         assertFailsWith<IllegalArgumentException> { PermissionScenario("has space", PermissionKind.Camera, ScenarioPurpose.Essential) }
         assertFailsWith<IllegalArgumentException> { PermissionScenario("s", PermissionKind.Camera, ScenarioPurpose.Essential, maxAsks = 0) }
         assertEquals(PermissionKind("camera"), PermissionKind.Camera)
+        assertEquals<PermissionKind>(PermissionKind("camera"), object : PermissionKind("camera") {}, "a subclass is equal by id")
     }
 
     @Test

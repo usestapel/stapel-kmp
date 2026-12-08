@@ -1,3 +1,5 @@
+@file:OptIn(InternalStapelApi::class)
+
 package stapel.permissions.platform
 
 import android.Manifest
@@ -16,6 +18,7 @@ import stapel.permissions.PermissionRequestResult
 import stapel.permissions.PermissionStatus
 import stapel.permissions.SystemAnswer
 import stapel.permissions.UnsupportedReason
+import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 import stapel.runtime.application
@@ -131,11 +134,10 @@ internal class NotificationsHandler(
  * the foreground grant.
  */
 internal class BackgroundLocationHandler(
+    override val kind: PermissionKind,
     private val requests: AndroidPermissionRequests,
     private val foreground: RuntimeHandler,
 ) : PermissionHandler {
-    override val kind: PermissionKind = PermissionKind.LocationAlways
-
     private val background = RuntimeHandler(
         kind, requests,
         candidates = { sdk -> if (sdk >= 29) listOf(BACKGROUND) else emptyList() },
@@ -191,38 +193,34 @@ private fun foregroundLocation(kind: PermissionKind, requests: AndroidPermission
     },
 )
 
-internal actual fun platformNotifications(context: PlatformContext, provisional: Boolean): PermissionHandler =
-    NotificationsHandler(if (provisional) PermissionKind.NotificationsProvisional else PermissionKind.Notifications, requests(context))
+/**
+ * The Android handler of each predefined kind, for the per-kind artifacts (whose `androidMain` delegates
+ * here). The `kind` argument is the artifact's kind object; the handler answers it.
+ */
+@InternalStapelApi
+public object AndroidPermissionHandlers {
+    /** Notifications (`POST_NOTIFICATIONS` on 13+, the app's notification switch); provisional reads the same. */
+    public fun notifications(context: PlatformContext, kind: PermissionKind): PermissionHandler = NotificationsHandler(kind, requests(context))
 
-internal actual fun platformMicrophone(context: PlatformContext): PermissionHandler = RuntimeHandler(
-    PermissionKind.Microphone, requests(context),
-    candidates = { listOf(Manifest.permission.RECORD_AUDIO) },
-    required = { listOf(Manifest.permission.RECORD_AUDIO) },
-    grant = single(Manifest.permission.RECORD_AUDIO),
-)
-
-internal actual fun platformCamera(context: PlatformContext): PermissionHandler = RuntimeHandler(
-    PermissionKind.Camera, requests(context),
-    candidates = { listOf(Manifest.permission.CAMERA) },
-    required = { listOf(Manifest.permission.CAMERA) },
-    grant = single(Manifest.permission.CAMERA),
-)
-
-private const val READ_MEDIA_IMAGES = "android.permission.READ_MEDIA_IMAGES"
-private const val READ_MEDIA_VIDEO = "android.permission.READ_MEDIA_VIDEO"
-private const val READ_MEDIA_VISUAL_USER_SELECTED = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
-
-internal actual fun platformPhotos(context: PlatformContext, addOnly: Boolean): PermissionHandler = if (addOnly) {
-    RuntimeHandler(
-        PermissionKind.PhotosAdd, requests(context),
-        // Android 10+ adds to MediaStore without a permission.
-        candidates = { sdk -> if (sdk >= 29) emptyList() else listOf(Manifest.permission.WRITE_EXTERNAL_STORAGE) },
-        required = { listOf(Manifest.permission.WRITE_EXTERNAL_STORAGE) },
-        grant = single(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+    /** `RECORD_AUDIO`. */
+    public fun microphone(context: PlatformContext, kind: PermissionKind): PermissionHandler = RuntimeHandler(
+        kind, requests(context),
+        candidates = { listOf(Manifest.permission.RECORD_AUDIO) },
+        required = { listOf(Manifest.permission.RECORD_AUDIO) },
+        grant = single(Manifest.permission.RECORD_AUDIO),
     )
-} else {
-    RuntimeHandler(
-        PermissionKind.PhotosRead, requests(context),
+
+    /** `CAMERA`. */
+    public fun camera(context: PlatformContext, kind: PermissionKind): PermissionHandler = RuntimeHandler(
+        kind, requests(context),
+        candidates = { listOf(Manifest.permission.CAMERA) },
+        required = { listOf(Manifest.permission.CAMERA) },
+        grant = single(Manifest.permission.CAMERA),
+    )
+
+    /** Reading photos and videos: 13+ `READ_MEDIA_*` (14+ partial selection), below `READ_EXTERNAL_STORAGE`. */
+    public fun photosRead(context: PlatformContext, kind: PermissionKind): PermissionHandler = RuntimeHandler(
+        kind, requests(context),
         candidates = { sdk ->
             when {
                 sdk >= 34 -> listOf(READ_MEDIA_IMAGES, READ_MEDIA_VIDEO, READ_MEDIA_VISUAL_USER_SELECTED)
@@ -240,74 +238,101 @@ internal actual fun platformPhotos(context: PlatformContext, addOnly: Boolean): 
             }
         },
     )
-}
 
-internal actual fun platformLocation(context: PlatformContext, always: Boolean): PermissionHandler {
-    val requests = requests(context)
-    return if (always) {
-        BackgroundLocationHandler(requests, foregroundLocation(PermissionKind.LocationAlways, requests))
-    } else {
-        foregroundLocation(PermissionKind.LocationWhenInUse, requests)
+    /** Adding photos: ≤9 `WRITE_EXTERNAL_STORAGE`, 10+ nothing. */
+    public fun photosAdd(context: PlatformContext, kind: PermissionKind): PermissionHandler = RuntimeHandler(
+        kind, requests(context),
+        // Android 10+ adds to MediaStore without a permission.
+        candidates = { sdk -> if (sdk >= 29) emptyList() else listOf(Manifest.permission.WRITE_EXTERNAL_STORAGE) },
+        required = { listOf(Manifest.permission.WRITE_EXTERNAL_STORAGE) },
+        grant = single(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+    )
+
+    /** Location while in use: fine and/or coarse (coarse only → approximate). */
+    public fun locationWhenInUse(context: PlatformContext, kind: PermissionKind): PermissionHandler = foregroundLocation(kind, requests(context))
+
+    /** Location in the background: the foreground grant first, then `ACCESS_BACKGROUND_LOCATION` (10+). */
+    public fun locationAlways(context: PlatformContext, kind: PermissionKind): PermissionHandler {
+        val requests = requests(context)
+        return BackgroundLocationHandler(kind, requests, foregroundLocation(kind, requests))
     }
+
+    /** `READ_CONTACTS` (+ `WRITE_CONTACTS` when declared). */
+    public fun contacts(context: PlatformContext, kind: PermissionKind): PermissionHandler = RuntimeHandler(
+        kind, requests(context),
+        candidates = { listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS) },
+        required = { listOf(Manifest.permission.READ_CONTACTS) },
+        grant = single(Manifest.permission.READ_CONTACTS),
+    )
+
+    /** `READ_CALENDAR` and/or `WRITE_CALENDAR` (write only → write-only grant). */
+    public fun calendar(context: PlatformContext, kind: PermissionKind): PermissionHandler = RuntimeHandler(
+        kind, requests(context),
+        candidates = { listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR) },
+        required = { listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR) },
+        grant = { granted, _ ->
+            when {
+                Manifest.permission.READ_CALENDAR in granted -> PermissionStatus.Granted()
+                Manifest.permission.WRITE_CALENDAR in granted -> PermissionStatus.Granted(setOf(GrantLimit.WriteOnly))
+                else -> null
+            }
+        },
+    )
+
+    /** 12+ the declared `BLUETOOTH_CONNECT` / `_SCAN` / `_ADVERTISE`; below install-time. */
+    public fun bluetooth(context: PlatformContext, kind: PermissionKind): PermissionHandler = RuntimeHandler(
+        kind, requests(context),
+        // Below Android 12 Bluetooth is an install-time permission (scanning also needs location: ask that kind).
+        candidates = { sdk -> if (sdk >= 31) listOf(BLUETOOTH_CONNECT, BLUETOOTH_SCAN, BLUETOOTH_ADVERTISE) else emptyList() },
+        required = { listOf(BLUETOOTH_CONNECT, BLUETOOTH_SCAN, BLUETOOTH_ADVERTISE) },
+        grant = { granted, declared -> if (declared.isNotEmpty() && granted.containsAll(declared)) PermissionStatus.Granted() else null },
+    )
+
+    /** 10+ `ACTIVITY_RECOGNITION`; below none. */
+    public fun motion(context: PlatformContext, kind: PermissionKind): PermissionHandler = RuntimeHandler(
+        kind, requests(context),
+        candidates = { sdk -> if (sdk >= 29) listOf(ACTIVITY_RECOGNITION) else emptyList() },
+        required = { listOf(ACTIVITY_RECOGNITION) },
+        grant = single(ACTIVITY_RECOGNITION),
+    )
+
+    /** No runtime permission on Android. */
+    public fun tracking(kind: PermissionKind): PermissionHandler =
+        FixedPermissionHandler(kind, PermissionStatus.Unsupported(UnsupportedReason.NoSuchPermission))
 }
 
-internal actual fun platformContacts(context: PlatformContext): PermissionHandler = RuntimeHandler(
-    PermissionKind.Contacts, requests(context),
-    candidates = { listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS) },
-    required = { listOf(Manifest.permission.READ_CONTACTS) },
-    grant = single(Manifest.permission.READ_CONTACTS),
-)
-
-internal actual fun platformCalendar(context: PlatformContext): PermissionHandler = RuntimeHandler(
-    PermissionKind.Calendar, requests(context),
-    candidates = { listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR) },
-    required = { listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR) },
-    grant = { granted, _ ->
-        when {
-            Manifest.permission.READ_CALENDAR in granted -> PermissionStatus.Granted()
-            Manifest.permission.WRITE_CALENDAR in granted -> PermissionStatus.Granted(setOf(GrantLimit.WriteOnly))
-            else -> null
-        }
-    },
-)
-
+private const val READ_MEDIA_IMAGES = "android.permission.READ_MEDIA_IMAGES"
+private const val READ_MEDIA_VIDEO = "android.permission.READ_MEDIA_VIDEO"
+private const val READ_MEDIA_VISUAL_USER_SELECTED = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
 private const val BLUETOOTH_CONNECT = "android.permission.BLUETOOTH_CONNECT"
 private const val BLUETOOTH_SCAN = "android.permission.BLUETOOTH_SCAN"
 private const val BLUETOOTH_ADVERTISE = "android.permission.BLUETOOTH_ADVERTISE"
-
-internal actual fun platformBluetooth(context: PlatformContext): PermissionHandler = RuntimeHandler(
-    PermissionKind.Bluetooth, requests(context),
-    // Below Android 12 Bluetooth is an install-time permission (scanning also needs location: ask that kind).
-    candidates = { sdk -> if (sdk >= 31) listOf(BLUETOOTH_CONNECT, BLUETOOTH_SCAN, BLUETOOTH_ADVERTISE) else emptyList() },
-    required = { listOf(BLUETOOTH_CONNECT, BLUETOOTH_SCAN, BLUETOOTH_ADVERTISE) },
-    grant = { granted, declared -> if (declared.isNotEmpty() && granted.containsAll(declared)) PermissionStatus.Granted() else null },
-)
-
 private const val ACTIVITY_RECOGNITION = "android.permission.ACTIVITY_RECOGNITION"
-
-internal actual fun platformMotion(context: PlatformContext): PermissionHandler = RuntimeHandler(
-    PermissionKind.Motion, requests(context),
-    candidates = { sdk -> if (sdk >= 29) listOf(ACTIVITY_RECOGNITION) else emptyList() },
-    required = { listOf(ACTIVITY_RECOGNITION) },
-    grant = single(ACTIVITY_RECOGNITION),
-)
-
-internal actual fun platformTracking(context: PlatformContext): PermissionHandler =
-    FixedHandler(PermissionKind.Tracking, PermissionStatus.Unsupported(UnsupportedReason.NoSuchPermission))
 
 /**
  * The app's page in the system settings (`ACTION_APPLICATION_DETAILS_SETTINGS`); for notifications on
  * Android 8+ the app's notification page (`ACTION_APP_NOTIFICATION_SETTINGS`).
  */
-internal actual fun platformSettingsOpener(context: PlatformContext): SettingsOpener = SettingsOpener { kind ->
+internal actual fun platformSettingsOpener(context: PlatformContext): SettingsOpener {
+    // Created with the platform, before the first activity resumes: the prompt is started from the resumed one.
+    // A context made without an application (a common test's) has no activities to watch.
+    try {
+        requests(context)
+    } catch (e: IllegalStateException) {
+        return SettingsOpener { false }
+    }
+    return SettingsOpener { kind -> openSettings(context, kind) }
+}
+
+private fun openSettings(context: PlatformContext, kind: PermissionKind): Boolean {
     val app = context.application
-    val notifications = kind == PermissionKind.Notifications || kind == PermissionKind.NotificationsProvisional
+    val notifications = isNotifications(kind)
     val intent = if (notifications && android.os.Build.VERSION.SDK_INT >= 26) {
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, app.packageName)
     } else {
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null))
     }
-    try {
+    return try {
         app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (e: ActivityNotFoundException) {

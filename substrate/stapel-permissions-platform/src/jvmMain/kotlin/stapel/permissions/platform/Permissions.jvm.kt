@@ -1,3 +1,5 @@
+@file:OptIn(InternalStapelApi::class)
+
 package stapel.permissions.platform
 
 import stapel.permissions.InMemoryPermissionPromptStore
@@ -5,6 +7,7 @@ import stapel.permissions.PermissionKind
 import stapel.permissions.PermissionPromptStore
 import stapel.permissions.PermissionStatus
 import stapel.permissions.UnsupportedReason
+import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 
@@ -16,37 +19,22 @@ import stapel.runtime.StapelDispatchers
 public actual fun platformPermissionStore(context: PlatformContext, dispatchers: StapelDispatchers): PermissionPromptStore =
     InMemoryPermissionPromptStore()
 
-private fun none(kind: PermissionKind) = FixedHandler(kind, PermissionStatus.Unsupported(UnsupportedReason.NoSuchPermission))
+/** The desktop JVM's handlers, for the per-kind artifacts (whose `jvmMain` delegates here). */
+@InternalStapelApi
+public object DesktopPermissionHandlers {
+    /** A kind with no counterpart a JVM app could use: [UnsupportedReason.NoSuchPermission]. */
+    public fun unsupported(kind: PermissionKind): PermissionHandler =
+        FixedPermissionHandler(kind, PermissionStatus.Unsupported(UnsupportedReason.NoSuchPermission))
 
-private fun gated(kind: PermissionKind) = FixedHandler(kind, desktopCaptureStatus(System.getProperty("os.name").orEmpty()))
+    /** A capture device (microphone, camera): undetectable where the OS gates it, else not needed. */
+    public fun captureDevice(kind: PermissionKind): PermissionHandler =
+        FixedPermissionHandler(kind, desktopCaptureStatus(System.getProperty("os.name").orEmpty()))
+}
 
 /** macOS and Windows gate capture devices without a JVM API: undetectable; elsewhere no permission exists. */
 internal fun desktopCaptureStatus(osName: String): PermissionStatus = PermissionStatus.Unsupported(
     if (osFamily(osName) == null) UnsupportedReason.NotNeeded else UnsupportedReason.Undetectable,
 )
-
-internal actual fun platformNotifications(context: PlatformContext, provisional: Boolean): PermissionHandler =
-    none(if (provisional) PermissionKind.NotificationsProvisional else PermissionKind.Notifications)
-
-internal actual fun platformMicrophone(context: PlatformContext): PermissionHandler = gated(PermissionKind.Microphone)
-
-internal actual fun platformCamera(context: PlatformContext): PermissionHandler = gated(PermissionKind.Camera)
-
-internal actual fun platformPhotos(context: PlatformContext, addOnly: Boolean): PermissionHandler =
-    none(if (addOnly) PermissionKind.PhotosAdd else PermissionKind.PhotosRead)
-
-internal actual fun platformLocation(context: PlatformContext, always: Boolean): PermissionHandler =
-    none(if (always) PermissionKind.LocationAlways else PermissionKind.LocationWhenInUse)
-
-internal actual fun platformContacts(context: PlatformContext): PermissionHandler = none(PermissionKind.Contacts)
-
-internal actual fun platformCalendar(context: PlatformContext): PermissionHandler = none(PermissionKind.Calendar)
-
-internal actual fun platformBluetooth(context: PlatformContext): PermissionHandler = none(PermissionKind.Bluetooth)
-
-internal actual fun platformMotion(context: PlatformContext): PermissionHandler = none(PermissionKind.Motion)
-
-internal actual fun platformTracking(context: PlatformContext): PermissionHandler = none(PermissionKind.Tracking)
 
 internal actual fun platformSettingsOpener(context: PlatformContext): SettingsOpener = SettingsOpener { kind ->
     val command = desktopSettingsCommand(System.getProperty("os.name").orEmpty(), kind) ?: return@SettingsOpener false
@@ -74,18 +62,18 @@ private fun osFamily(osName: String): OsFamily? = when {
 internal fun desktopSettingsCommand(osName: String, kind: PermissionKind): List<String>? {
     val family = osFamily(osName) ?: return null
     val url = when (family) {
-        OsFamily.Mac -> when (kind) {
-            PermissionKind.Microphone -> "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
-            PermissionKind.Camera -> "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera"
-            PermissionKind.LocationWhenInUse, PermissionKind.LocationAlways -> "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices"
-            PermissionKind.Notifications, PermissionKind.NotificationsProvisional -> "x-apple.systempreferences:com.apple.preference.notifications"
+        OsFamily.Mac -> when (kind.id) {
+            "microphone" -> "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
+            "camera" -> "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera"
+            "location.when_in_use", "location.always" -> "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices"
+            "notifications", "notifications.provisional" -> "x-apple.systempreferences:com.apple.preference.notifications"
             else -> "x-apple.systempreferences:com.apple.preference.security?Privacy"
         }
-        OsFamily.Windows -> when (kind) {
-            PermissionKind.Microphone -> "ms-settings:privacy-microphone"
-            PermissionKind.Camera -> "ms-settings:privacy-webcam"
-            PermissionKind.LocationWhenInUse, PermissionKind.LocationAlways -> "ms-settings:privacy-location"
-            PermissionKind.Notifications, PermissionKind.NotificationsProvisional -> "ms-settings:notifications"
+        OsFamily.Windows -> when (kind.id) {
+            "microphone" -> "ms-settings:privacy-microphone"
+            "camera" -> "ms-settings:privacy-webcam"
+            "location.when_in_use", "location.always" -> "ms-settings:privacy-location"
+            "notifications", "notifications.provisional" -> "ms-settings:notifications"
             else -> "ms-settings:privacy"
         }
     }

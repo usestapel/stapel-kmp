@@ -1,0 +1,12 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-permissions-photos>
+final val stapel.permissions.photos/PhotosAdd // stapel.permissions.photos/PhotosAdd|@stapel.permissions.PermissionKind.Companion{}PhotosAdd[0]
+    final fun (stapel.permissions/PermissionKind.Companion).<get-PhotosAdd>(): stapel.permissions.platform/PlatformPermissionKind // stapel.permissions.photos/PhotosAdd.<get-PhotosAdd>|<get-PhotosAdd>@stapel.permissions.PermissionKind.Companion(){}[0]
+final val stapel.permissions.photos/PhotosRead // stapel.permissions.photos/PhotosRead|@stapel.permissions.PermissionKind.Companion{}PhotosRead[0]
+    final fun (stapel.permissions/PermissionKind.Companion).<get-PhotosRead>(): stapel.permissions.platform/PlatformPermissionKind // stapel.permissions.photos/PhotosRead.<get-PhotosRead>|<get-PhotosRead>@stapel.permissions.PermissionKind.Companion(){}[0]

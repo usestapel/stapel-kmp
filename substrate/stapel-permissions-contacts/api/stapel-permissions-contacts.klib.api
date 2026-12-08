@@ -1,0 +1,10 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-permissions-contacts>
+final val stapel.permissions.contacts/Contacts // stapel.permissions.contacts/Contacts|@stapel.permissions.PermissionKind.Companion{}Contacts[0]
+    final fun (stapel.permissions/PermissionKind.Companion).<get-Contacts>(): stapel.permissions.platform/PlatformPermissionKind // stapel.permissions.contacts/Contacts.<get-Contacts>|<get-Contacts>@stapel.permissions.PermissionKind.Companion(){}[0]
