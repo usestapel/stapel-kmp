@@ -100,8 +100,12 @@ sleep 2
 
 app_pid() { sed -n 's/^.*: \([0-9][0-9]*\)$/\1/p' "$OUT/launch.txt" | tail -1; }
 alive() { # the launched process still runs
-    local pid; pid="$(app_pid)"
-    [[ -n "$pid" ]] && xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "^$pid[[:space:]].*$BUNDLE_ID"
+    # The list is read whole before grep: under pipefail, `launchctl list | grep -q` fails whenever grep
+    # matches early and the writer dies of SIGPIPE, which reported a running app as gone.
+    local pid list; pid="$(app_pid)"
+    [[ -n "$pid" ]] || return 1
+    list="$(xcrun simctl spawn "$UDID" launchctl list 2>/dev/null)" || return 1
+    grep -q "^$pid[[:space:]].*$BUNDLE_ID" <<<"$list"
 }
 diagnose() { # what the app did, when a marker did not come (never fails itself)
     set +e +o pipefail
