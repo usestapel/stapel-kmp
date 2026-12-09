@@ -48,6 +48,14 @@ class IosFloorTest {
     }
 
     @Test
+    fun `an executable counts as an Apple binary only beside an Apple target`() {
+        val web = "kotlin {\n    wasmJs {\n        browser()\n        binaries.executable()\n    }\n}"
+        assertEquals(emptyList(), iosFloorViolations("web/build.gradle.kts", web, "15.0"))
+        val native = "kotlin {\n    macosArm64 { binaries.executable() }\n}"
+        assertEquals(2, iosFloorViolations("tool/build.gradle.kts", native, "15.0").size)
+    }
+
+    @Test
     fun `the library compiler argument pins both targets to the floor`() {
         assertEquals(
             "-Xoverride-konan-properties=osVersionMin.ios_arm64=15.0;osVersionMin.ios_simulator_arm64=15.0",

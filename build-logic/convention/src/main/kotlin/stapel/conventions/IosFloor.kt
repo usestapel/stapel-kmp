@@ -105,7 +105,11 @@ private val XCCONFIG_TARGET = Regex("""^\s*IPHONEOS_DEPLOYMENT_TARGET\s*=\s*([0-
 private val PLIST_MIN = Regex("""<key>MinimumOSVersion</key>\s*<string>([^<]*)</string>""")
 private val KONAN_MIN = Regex("""osVersionMin\.(ios_[a-z0-9_]+)=([^;"\s]+)""")
 private val FLOOR_VAL = Regex("""val\s+IOS_FLOOR\s*(?::\s*String)?\s*=\s*"([0-9.]+)"""")
-private val LINKS_APPLE_BINARY = Regex("""\.framework\s*[({]|binaries\s*\.\s*framework|\bexecutable\s*[({]|XCFramework\(""")
+private val LINKS_APPLE_FRAMEWORK = Regex("""\.framework\s*[({]|binaries\s*\.\s*framework|XCFramework\(""")
+
+// An executable is an Apple binary only in a build that declares an Apple target (a wasm or JS app has one too).
+private val LINKS_EXECUTABLE = Regex("""\bexecutable\s*[({]""")
+private val APPLE_TARGET = Regex("""\b(ios|macos|tvos|watchos)[A-Z]\w*\s*[({]""")
 
 /** The rule violations of one file (path relative to the repository root). */
 internal fun iosFloorViolations(path: String, text: String, floor: String): List<String> {
@@ -135,7 +139,9 @@ internal fun iosFloorViolations(path: String, text: String, floor: String): List
             declared.filterNot { sameVersion(it.second, floor) }.distinct().forEach { (t, v) ->
                 out += "$path: osVersionMin.$t=$v (must be $floor)"
             }
-            if (LINKS_APPLE_BINARY.containsMatchIn(text)) {
+            val linksApple = LINKS_APPLE_FRAMEWORK.containsMatchIn(text) ||
+                (LINKS_EXECUTABLE.containsMatchIn(text) && APPLE_TARGET.containsMatchIn(text))
+            if (linksApple) {
                 IOS_KONAN_TARGETS.filter { t -> declared.none { it.first == t } }.forEach { t ->
                     out += "$path links an Apple binary but does not pin osVersionMin.$t " +
                         "(add `freeCompilerArgs += \"${iosFloorCompilerArg("\$IOS_FLOOR")}\"` to its binaries)"
