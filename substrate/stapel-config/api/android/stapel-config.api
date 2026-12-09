@@ -34,6 +34,7 @@ public final class stapel/config/ClientPlatform : java/lang/Enum {
 	public static final field Android Lstapel/config/ClientPlatform;
 	public static final field Desktop Lstapel/config/ClientPlatform;
 	public static final field Ios Lstapel/config/ClientPlatform;
+	public static final field Web Lstapel/config/ClientPlatform;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public final fun getHintName ()Ljava/lang/String;
 	public static fun valueOf (Ljava/lang/String;)Lstapel/config/ClientPlatform;

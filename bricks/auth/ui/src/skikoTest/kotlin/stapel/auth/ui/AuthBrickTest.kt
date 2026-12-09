@@ -67,11 +67,11 @@ class AuthBrickTest {
         global(false)
     }
 
-    private fun androidx.compose.ui.test.ComposeUiTest.firstLaunch(vault: () -> TokenVault): AuthState {
+    private suspend fun androidx.compose.ui.test.ComposeUiTest.firstLaunch(vault: () -> TokenVault): AuthState {
         val app = app(AuthBrick(), vault = vault)
         try {
             setContent { StapelAppContent(app) }
-            waitUntil(timeoutMillis = 10_000) { onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().isNotEmpty() }
+            awaitUntil(10_000) { onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().isNotEmpty() }
             waitForIdle()
             return app.koin.get<StapelAuth>().session.state.value
         } finally {
@@ -133,13 +133,13 @@ class AuthBrickTest {
         val app = app(AuthBrick())
         try {
             setContent { StapelAppContent(app) }
-            waitUntil(timeoutMillis = 10_000) { onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().isNotEmpty() }
+            awaitUntil(10_000) { onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().isNotEmpty() }
             assertEquals(AuthState.SignedOut(null), app.koin.get<StapelAuth>().session.state.value)
             assertEquals(NavAuthState.Anonymous, app.navAuth.authState().value)
             // Hosted in the shell, the chrome owns the title: the top bar shows the screen's title, the
             // screen draws no second heading.
             val title = app.strings.t(AuthUiStrings.LoginTitle.key)
-            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasTestTag(ShellTags.Title) and hasText(title)).fetchSemanticsNodes().isNotEmpty() }
+            awaitUntil(5_000) { onAllNodes(hasTestTag(ShellTags.Title) and hasText(title)).fetchSemanticsNodes().isNotEmpty() }
             assertEquals(0, onAllNodes(hasTestTag(AuthTestTags.TITLE)).fetchSemanticsNodes().size)
             assertEquals(1, onAllNodes(hasText(title)).fetchSemanticsNodes().size, "the sign-in title is drawn once")
         } finally {

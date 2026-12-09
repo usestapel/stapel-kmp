@@ -211,7 +211,7 @@ private class ChatHost(private val test: ComposeUiTest, private val pictures: Bo
         scope.launch { cache.setAccount(ME) }
     }
 
-    fun start(deepLinks: DeepLinkConfig? = null) {
+    suspend fun start(deepLinks: DeepLinkConfig? = null) {
         test.setContent {
             val layout = stapelLayout(StapelDefaultTokens, 1000.dp, platformTouchFloor = 48.dp)
             CompositionLocalProvider(
@@ -248,7 +248,7 @@ private class ChatHost(private val test: ComposeUiTest, private val pictures: Bo
                 }
             }
         }
-        test.waitUntil(timeoutMillis = 5_000) { test.onAllNodes(hasTestTag(ChatTestTags.row("c1")), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        test.awaitUntil(5_000) { test.onAllNodes(hasTestTag(ChatTestTags.row("c1")), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     fun close() = scope.cancel()
@@ -264,13 +264,13 @@ private class ChatHost(private val test: ComposeUiTest, private val pictures: Bo
     fun hasBack() = test.onAllNodes(hasContentDescription("Back"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     /** Taps a row and waits for its thread's messages. */
-    fun open(conversation: String) {
+    suspend fun open(conversation: String) {
         node(ChatTestTags.row(conversation)).performClick()
         awaitThread(conversation)
     }
 
-    fun awaitThread(conversation: String) {
-        test.waitUntil(timeoutMillis = 5_000) { exists(ChatTestTags.bubble("$conversation-m$LONG")) || exists(ChatTestTags.bubble("$conversation-m${READ_AT + 1}")) }
+    suspend fun awaitThread(conversation: String) {
+        test.awaitUntil(5_000) { exists(ChatTestTags.bubble("$conversation-m$LONG")) || exists(ChatTestTags.bubble("$conversation-m${READ_AT + 1}")) }
         test.waitForIdle()
     }
 
@@ -284,8 +284,8 @@ private class ChatHost(private val test: ComposeUiTest, private val pictures: Bo
     }
 
     /** The click action of [tag], once it exists. */
-    fun tap(tag: String) {
-        test.waitUntil(timeoutMillis = 5_000) { exists(tag) }
+    suspend fun tap(tag: String) {
+        test.awaitUntil(5_000) { exists(tag) }
         node(tag).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         test.waitForIdle()
     }
@@ -310,7 +310,7 @@ class PanesTest {
         host?.close()
     }
 
-    private fun ComposeUiTest.chat(width: WidthClass, deepLinks: DeepLinkConfig? = null, pictures: Boolean = false, overlayHost: Boolean = false): ChatHost =
+    private suspend fun ComposeUiTest.chat(width: WidthClass, deepLinks: DeepLinkConfig? = null, pictures: Boolean = false, overlayHost: Boolean = false): ChatHost =
         ChatHost(this, pictures, overlayHost).also { host = it; it.width = width; it.start(deepLinks) }
 
     @Test
@@ -375,10 +375,10 @@ class PanesTest {
         h.node(ChatTestTags.HEADER_AVATAR).assertIsDisplayed()
     }
 
-    private fun ComposeUiTest.linkOpensTheThread(width: WidthClass) {
+    private suspend fun ComposeUiTest.linkOpensTheThread(width: WidthClass) {
         val h = chat(width, DeepLinkConfig(schemes = setOf("demo"), hosts = setOf("demo.example")))
         ExternalUris.offer("demo://app/chat?c=c2")
-        waitUntil(timeoutMillis = 5_000) { h.navigator.state.value.top?.route == ChatRoute("c2") }
+        awaitUntil(5_000) { h.navigator.state.value.top?.route == ChatRoute("c2") }
         h.awaitThread("c2")
         h.node(ChatTestTags.THREAD).assertIsDisplayed()
         val state = h.navigator.state.value
@@ -428,7 +428,7 @@ class PanesTest {
         h.open("c2")
         val bubble = ChatTestTags.bubble("c2-m${LONG - 2}")
         h.swipe(bubble, (-80).dp)
-        waitUntil(timeoutMillis = 3_000) { h.exists(ChatTestTags.REPLY_STRIP) }
+        awaitUntil(3_000) { h.exists(ChatTestTags.REPLY_STRIP) }
         assertEquals(listOf<Any>(ChatRoute(), ChatRoute("c2")), h.routes(), "a pull toward the start replies, it does not go back")
         h.swipe(bubble, 140.dp)
         assertEquals(listOf<Any>(ChatRoute()), h.routes(), "a swipe toward the end on the same bubble goes back")
@@ -439,7 +439,7 @@ class PanesTest {
         val h = chat(WidthClass.Phone)
         h.open("c3")
         h.node(ChatTestTags.picture("c3-m$LONG")).performClick()
-        waitUntil(timeoutMillis = 3_000) { h.exists(ChatTestTags.VIEWER) }
+        awaitUntil(3_000) { h.exists(ChatTestTags.VIEWER) }
         h.swipe(ChatTestTags.VIEWER, 140.dp)
         assertTrue(h.exists(ChatTestTags.VIEWER), "a sideways swipe in the viewer does not close it")
         // Started on the viewer's own back button no pager consumes the drag: only the opt-out keeps it from the host.
@@ -482,7 +482,7 @@ class PanesTest {
         assertEquals(1f, h.progress(wave), "the drag sought: to the end, where the finger left it")
         // The same bubble outside the waveform still replies.
         h.swipe(ChatTestTags.voicePlay("m:c2-m$VOICE_SEQ#0"), (-80).dp)
-        waitUntil(timeoutMillis = 3_000) { h.exists(ChatTestTags.REPLY_STRIP) }
+        awaitUntil(3_000) { h.exists(ChatTestTags.REPLY_STRIP) }
     }
 
     @Test
@@ -528,7 +528,7 @@ class PanesTest {
         h.tap(ChatTestTags.ATTACH)
         h.tap(stapel.image.editor.ImageConfirmTags.PRIMARY)
         val send = "chat_api_v1_conversations_messages_create"
-        waitUntil(timeoutMillis = 5_000) { h.api.calls.any { it.first == send } }
+        awaitUntil(5_000) { h.api.calls.any { it.first == send } }
         val body = h.api.calls.last { it.first == send }.second.body as stapel.chat.api.model.SendMessageRequest
         assertEquals("the receipt", body.body, "the composer's text is the caption")
         assertEquals(1, body.attachments?.size)
@@ -556,7 +556,7 @@ class PanesTest {
 
         val bubble = ChatTestTags.bubble("c2-m${LONG - 2}")
         h.swipe(bubble, (-80).dp)
-        waitUntil(timeoutMillis = 3_000) { h.exists(ChatTestTags.REPLY_STRIP) }
+        awaitUntil(3_000) { h.exists(ChatTestTags.REPLY_STRIP) }
         h.swipe(bubble, 140.dp)
         assertEquals(listOf<Any>(ChatRoute()), h.routes(), "with the preview closed the swipe goes back again")
     }

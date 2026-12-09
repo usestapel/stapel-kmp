@@ -34,15 +34,13 @@ import kotlin.test.assertTrue
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class SessionTest {
-    private fun refresherAnswering(answer: FakeAnswer): RefreshOutcome {
+    private suspend fun refresherAnswering(answer: FakeAnswer): RefreshOutcome {
         val transport = FakeApiTransport().apply { on(Ops.REFRESH) { answer } }
-        var out: RefreshOutcome? = null
-        kotlinx.coroutines.test.runTest { out = AuthTokenRefresher(AuthApiClient(transport)).refresh(TokenPair("a", "r")) }
-        return out!!
+        return AuthTokenRefresher(AuthApiClient(transport)).refresh(TokenPair("a", "r"))
     }
 
     @Test
-    fun refreshCodesMapToSessionEnds() {
+    fun refreshCodesMapToSessionEnds() = runTest {
         val table = mapOf(
             "error.401.refresh_revoked" to SessionEnd.Revoked,
             "error.401.token_revoked" to SessionEnd.Revoked,
@@ -62,7 +60,7 @@ class SessionTest {
     }
 
     @Test
-    fun anUnmeasuredRefreshIsTransientNeverAnEnd() {
+    fun anUnmeasuredRefreshIsTransientNeverAnEnd() = runTest {
         val transient = listOf(
             FakeAnswer.Failure(TransportFailure.Offline("down")),
             FakeAnswer.Failure(TransportFailure.ServerFault(ErrorEnvelope(ErrorCode("stapel.http.500"), 500, ErrorParams.Empty))),
@@ -76,7 +74,7 @@ class SessionTest {
     }
 
     @Test
-    fun rotationReturnsBothNewTokens() {
+    fun rotationReturnsBothNewTokens() = runTest {
         val outcome = refresherAnswering(FakeAnswer.Value(TokenPairResponse(refresh = "r2", access = "a2")))
         assertEquals(RefreshOutcome.Rotated(TokenPair("a2", "r2")), outcome)
     }

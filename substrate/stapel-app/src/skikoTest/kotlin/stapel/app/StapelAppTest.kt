@@ -132,10 +132,10 @@ class StapelAppTest {
             val device = locales.locale.value.value
             assertEquals(normalized(device), app.strings.locale.value, "the strings start in the effective locale")
             locales.setAppLocale(LocaleTag("ar"))
-            waitUntil(timeoutMillis = 5_000) { app.strings.locale.value == "ar" }
+            awaitUntil(5_000) { app.strings.locale.value == "ar" }
             assertEquals(LayoutDirection.Rtl, layoutDirectionOf(app.strings.locale.value))
             locales.setAppLocale(null)
-            waitUntil(timeoutMillis = 5_000) { app.strings.locale.value == normalized(device) }
+            awaitUntil(5_000) { app.strings.locale.value == normalized(device) }
         }
     }
 
@@ -157,10 +157,10 @@ class StapelAppTest {
         try {
             app.openUrl("elsewhere://nowhere/login")
             setContent { StapelAppContent(app) }
-            waitUntil(timeoutMillis = 10_000) { onAllNodes(hasTestTag("demo.login")).fetchSemanticsNodes().isNotEmpty() }
+            awaitUntil(10_000) { onAllNodes(hasTestTag("demo.login")).fetchSemanticsNodes().isNotEmpty() }
             assertEquals(1, brick.restored)
             brick.auth.value = NavAuthState.Member
-            waitUntil(timeoutMillis = 10_000) { onAllNodes(hasTestTag("demo.home")).fetchSemanticsNodes().isNotEmpty() }
+            awaitUntil(10_000) { onAllNodes(hasTestTag("demo.home")).fetchSemanticsNodes().isNotEmpty() }
             val messages = logger.records.filter { it.tag == APP_LOG_TAG }.map { it.message }
             assertTrue("stapel.app.ready" in messages, "$messages")
             assertTrue("stapel.nav demo.login" in messages && "stapel.nav demo.home" in messages, "$messages")
@@ -189,9 +189,9 @@ class StapelAppTest {
         val app = app(brick, extra = listOf(module { single<stapel.runtime.Analytics> { recorder } }))
         try {
             setContent { StapelAppContent(app) }
-            waitUntil(timeoutMillis = 10_000) { onAllNodes(hasTestTag("demo.login")).fetchSemanticsNodes().isNotEmpty() }
+            awaitUntil(10_000) { onAllNodes(hasTestTag("demo.login")).fetchSemanticsNodes().isNotEmpty() }
             brick.auth.value = NavAuthState.Member
-            waitUntil(timeoutMillis = 10_000) { recorder.pages.contains("demo.home") }
+            awaitUntil(10_000) { recorder.pages.contains("demo.home") }
             assertEquals(listOf("demo.login", "demo.home"), recorder.pages)
         } finally {
             app.close()

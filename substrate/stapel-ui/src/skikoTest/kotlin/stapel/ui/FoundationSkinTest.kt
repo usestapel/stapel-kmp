@@ -19,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.runBlocking
 import stapel.i18n.CoreUiBundle
 import stapel.i18n.CoreUiStrings
 import stapel.i18n.StapelStrings
@@ -29,6 +28,7 @@ import stapel.result.state.Freshness
 import stapel.result.state.Resource
 import stapel.showcase.contract.assertSkinContract
 import stapel.showcase.contract.assertSlotsMirrorInRtl
+import stapel.showcase.contract.awaitStapelIcons
 import stapel.showcase.contract.assertTopBarSurvivesLargeText
 import stapel.tokens.StapelDefaultTokens
 import stapel.tokens.ThemeMode
@@ -658,7 +658,7 @@ class FoundationSkinTest {
             }
         }
         onNodeWithText("Try again").assertExists()
-        runBlocking { strings.setLocale("ru") }
+        strings.setLocale("ru")
         waitForIdle()
         onNodeWithText("Ещё раз").assertExists()
     }
@@ -691,7 +691,10 @@ private fun assertDutyBroken(name: String, block: () -> Unit) {
 @OptIn(ExperimentalTestApi::class)
 class FoundationRtlTest {
     @Test
-    fun theSlotsMirrorInRtl() = runComposeUiTest { assertSlotsMirrorInRtl(FoundationSkin) }
+    fun theSlotsMirrorInRtl() = runComposeUiTest {
+        awaitStapelIcons()
+        assertSlotsMirrorInRtl(FoundationSkin)
+    }
 }
 
 /** A project icon set whose back arrow does not declare itself auto-mirrored. */

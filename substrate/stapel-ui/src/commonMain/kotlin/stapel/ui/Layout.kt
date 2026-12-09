@@ -75,6 +75,10 @@ public class StapelLayout(
 internal expect val platformInput: StapelInput
 internal expect val platformMinTouchTarget: Dp
 
+/** [platformInput] as composition state: recomposes where the platform reports a change (the browser). */
+@Composable
+internal expect fun observedPlatformInput(): StapelInput
+
 /** The platform's reduce-motion accessibility setting (Android: animations removed; iOS: Reduce Motion; desktop: false). */
 @Composable
 internal expect fun platformReduceMotion(): Boolean
@@ -115,7 +119,9 @@ public fun currentWindowWidth(): Dp {
     return with(density) { size.width.toDp() }
 }
 
-/** [stapelLayout] for the current window, recomputed when the width crosses into another size class. */
+/** [stapelLayout] for the current window, recomputed when the width or the platform's input kind changes. */
 @Composable
-public fun rememberStapelLayout(tokens: StapelTokens, windowWidth: Dp = currentWindowWidth()): StapelLayout =
-    remember(tokens, windowWidth) { stapelLayout(tokens, windowWidth) }
+public fun rememberStapelLayout(tokens: StapelTokens, windowWidth: Dp = currentWindowWidth()): StapelLayout {
+    val input = observedPlatformInput()
+    return remember(tokens, windowWidth, input) { stapelLayout(tokens, windowWidth, input) }
+}

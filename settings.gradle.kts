@@ -44,6 +44,40 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // The wasmJs toolchain: the Kotlin Gradle plugin resolves Node.js, Yarn and binaryen as Ivy
+        // modules (`org.nodejs:node`, `com.yarnpkg:yarn`, `com.github.webassembly:binaryen`) from these
+        // release pages; build-logic sets its download base URLs to null so it adds no project repository.
+        // Each repository serves exactly its one module and nothing else is looked up there.
+        exclusiveContent {
+            forRepository {
+                ivy("https://nodejs.org/dist") {
+                    name = "Node.js distributions"
+                    patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("org.nodejs", "node") }
+        }
+        exclusiveContent {
+            forRepository {
+                ivy("https://github.com/yarnpkg/yarn/releases/download") {
+                    name = "Yarn distributions"
+                    patternLayout { artifact("v[revision]/[artifact](-v[revision]).[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("com.yarnpkg", "yarn") }
+        }
+        exclusiveContent {
+            forRepository {
+                ivy("https://github.com/WebAssembly/binaryen/releases/download") {
+                    name = "binaryen distributions"
+                    patternLayout { artifact("version_[revision]/binaryen-version_[revision]-[classifier].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("com.github.webassembly", "binaryen") }
+        }
     }
 }
 

@@ -10,6 +10,7 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
+import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 import java.io.File
 
 /** Fully-qualified names of the opt-in markers excluded from ABI dumps and docs (CORE owns the class). */
@@ -67,7 +68,7 @@ internal fun Project.registerLifecycleTasks() {
 
 internal const val STAPEL_GATES = "stapel gates"
 
-/** `stapel.kmp`: the four D2 targets, explicit API, warnings as errors, test wiring. */
+/** `stapel.kmp`: the D2 targets (android, jvm, iOS, wasmJs unless opted out), explicit API, warnings as errors, test wiring. */
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
 internal fun Project.applyStapelKmp(ext: StapelExtension, explicitApi: Boolean = true) {
     pluginManager.apply("org.jetbrains.kotlin.multiplatform")
@@ -91,6 +92,10 @@ internal fun Project.applyStapelKmp(ext: StapelExtension, explicitApi: Boolean =
     kmp.iosArm64()
     kmp.iosSimulatorArm64()
     applyIosFloor(kmp)
+    applyStapelWasm(kmp)
+    // Tests that need a file system live in `src/filesTest`: every target's tests but the browser's.
+    val filesTest = file("src/filesTest/kotlin")
+    kmp.sourceSets.matching { it.name in FILE_SYSTEM_TEST_SETS }.configureEach { kotlin.srcDir(filesTest) }
 
     kmp.extensions.configure(KotlinMultiplatformAndroidLibraryTarget::class.java) {
         namespace = moduleNamespace(names)
@@ -166,16 +171,21 @@ internal fun Project.applyStapelCompose() {
     val names = stapelNames()
     val kmp = extensions.getByType(KotlinMultiplatformExtension::class.java)
 
-    // jvm + iOS share Skiko: `skikoMain`/`skikoTest` hold code (and Compose UI tests) that do not
-    // run on Android host tests.
+    // jvm, iOS and the browser share Skiko: `skikoMain`/`skikoTest` hold code (and Compose UI tests)
+    // that do not run on Android host tests.
     kmp.applyDefaultHierarchyTemplate {
         common {
             group("skiko") {
                 withJvm()
+                withWasmJs()
                 group("ios") { withIos() }
             }
         }
     }
+
+    // Compose UI tests in the browser load Skiko through the webpack bundle, which only an executable
+    // binary produces; the published klib is the same either way.
+    kmp.targets.withType(KotlinJsIrTarget::class.java).configureEach { binaries.executable() }
 
     kmp.sourceSets.getByName("commonMain").dependencies {
         api(lib("compose-runtime"))
@@ -258,3 +268,6 @@ internal fun Project.applyStapelAbi() {
         }
     }
 }
+
+/** The test source sets that see `src/filesTest`: the targets with a file system. */
+private val FILE_SYSTEM_TEST_SETS = setOf("jvmTest", "androidHostTest", "iosTest")

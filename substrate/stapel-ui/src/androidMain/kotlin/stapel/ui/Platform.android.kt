@@ -6,6 +6,10 @@ import androidx.compose.ui.unit.dp
 internal actual val platformInput: StapelInput = StapelInput.Touch
 
 // Android accessibility guidance: 48 dp minimum touch target.
+// The input kind does not change while the app runs.
+@androidx.compose.runtime.Composable
+internal actual fun observedPlatformInput(): StapelInput = platformInput
+
 internal actual val platformMinTouchTarget: Dp = 48.dp
 
 // "Remove animations" in the accessibility settings sets the animator duration scale to 0.

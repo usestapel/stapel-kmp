@@ -28,6 +28,13 @@ class CiWorkflowTest {
     private val pr2 = pr1 + ("github.sha" to "ddd")
 
     @Test
+    fun `the fast job names a Chrome before stapelCheckFast, whose wasmJs tests fail without one`() {
+        val fast = ci.substringAfter("\n  fast:\n").substringBefore("\n  ios:\n")
+        val chrome = fast.indexOf("CHROME_BIN=")
+        assertTrue(chrome >= 0 && chrome < fast.indexOf("stapelCheckFast"), fast)
+    }
+
+    @Test
     fun `pushes to main never share a group and are never cancelled`() {
         assertEquals(emptyList(), concurrencyViolations(ci))
     }

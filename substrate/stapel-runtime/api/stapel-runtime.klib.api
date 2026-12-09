@@ -1,5 +1,6 @@
 // Klib ABI Dump
-// Targets: [iosArm64, iosSimulatorArm64]
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Alias: ios => [iosArm64, iosSimulatorArm64]
 // Rendering settings:
 // - Signature version: 2
 // - Show manifest properties: true
@@ -43,10 +44,6 @@ final enum class stapel.runtime/LogLevel : kotlin/Enum<stapel.runtime/LogLevel> 
 
     final fun valueOf(kotlin/String): stapel.runtime/LogLevel // stapel.runtime/LogLevel.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<stapel.runtime/LogLevel> // stapel.runtime/LogLevel.values|values#static(){}[0]
-}
-
-abstract fun interface stapel.runtime/Cancellable { // stapel.runtime/Cancellable|null[0]
-    abstract fun cancel() // stapel.runtime/Cancellable.cancel|cancel(){}[0]
 }
 
 abstract fun interface stapel.runtime/IdGenerator { // stapel.runtime/IdGenerator|null[0]
@@ -285,7 +282,6 @@ final object stapel.runtime/NoopLogger : stapel.runtime/StapelLogger { // stapel
 
 final fun (stapel.runtime/Analytics).stapel.runtime/track(stapel.runtime/Tracking, kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // stapel.runtime/track|track@stapel.runtime.Analytics(stapel.runtime.Tracking;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
 final fun (stapel.runtime/Analytics).stapel.runtime/trackFlowStep(kotlin/String, kotlin/String, stapel.runtime/FlowStepPhase, kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // stapel.runtime/trackFlowStep|trackFlowStep@stapel.runtime.Analytics(kotlin.String;kotlin.String;stapel.runtime.FlowStepPhase;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
-final fun <#A: kotlin/Any> (kotlinx.coroutines.flow/Flow<#A>).stapel.runtime/watch(kotlinx.coroutines/CoroutineScope, kotlin/Function1<#A, kotlin/Unit>): stapel.runtime/Cancellable // stapel.runtime/watch|watch@kotlinx.coroutines.flow.Flow<0:0>(kotlinx.coroutines.CoroutineScope;kotlin.Function1<0:0,kotlin.Unit>){0§<kotlin.Any>}[0]
 final fun stapel.runtime.di/runtimeModule(stapel.runtime/PlatformContext, stapel.runtime/StapelLogger = ...): org.koin.core.module/Module // stapel.runtime.di/runtimeModule|runtimeModule(stapel.runtime.PlatformContext;stapel.runtime.StapelLogger){}[0]
 final fun stapel.runtime/PlatformContext(): stapel.runtime/PlatformContext // stapel.runtime/PlatformContext|PlatformContext(){}[0]
 final fun stapel.runtime/defaultDispatchers(): stapel.runtime/StapelDispatchers // stapel.runtime/defaultDispatchers|defaultDispatchers(){}[0]
@@ -302,3 +298,11 @@ final inline fun (stapel.runtime/StapelLogger).stapel.runtime/debug(kotlin/Strin
 final inline fun (stapel.runtime/StapelLogger).stapel.runtime/error(kotlin/String, kotlin/Throwable? = ..., kotlin/Function0<kotlin/String>) // stapel.runtime/error|error@stapel.runtime.StapelLogger(kotlin.String;kotlin.Throwable?;kotlin.Function0<kotlin.String>){}[0]
 final inline fun (stapel.runtime/StapelLogger).stapel.runtime/info(kotlin/String, kotlin/Function0<kotlin/String>) // stapel.runtime/info|info@stapel.runtime.StapelLogger(kotlin.String;kotlin.Function0<kotlin.String>){}[0]
 final inline fun (stapel.runtime/StapelLogger).stapel.runtime/warn(kotlin/String, kotlin/Throwable? = ..., kotlin/Function0<kotlin/String>) // stapel.runtime/warn|warn@stapel.runtime.StapelLogger(kotlin.String;kotlin.Throwable?;kotlin.Function0<kotlin.String>){}[0]
+
+// Targets: [ios]
+abstract fun interface stapel.runtime/Cancellable { // stapel.runtime/Cancellable|null[0]
+    abstract fun cancel() // stapel.runtime/Cancellable.cancel|cancel(){}[0]
+}
+
+// Targets: [ios]
+final fun <#A: kotlin/Any> (kotlinx.coroutines.flow/Flow<#A>).stapel.runtime/watch(kotlinx.coroutines/CoroutineScope, kotlin/Function1<#A, kotlin/Unit>): stapel.runtime/Cancellable // stapel.runtime/watch|watch@kotlinx.coroutines.flow.Flow<0:0>(kotlinx.coroutines.CoroutineScope;kotlin.Function1<0:0,kotlin.Unit>){0§<kotlin.Any>}[0]

@@ -4,6 +4,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 internal actual val platformInput: StapelInput = StapelInput.Pointer
+// The input kind does not change while the app runs.
+@androidx.compose.runtime.Composable
+internal actual fun observedPlatformInput(): StapelInput = platformInput
+
 internal actual val platformMinTouchTarget: Dp = 0.dp
 
 // Desktop has no portable reduce-motion setting; an app passes `reduceMotion` to StapelTheme itself.

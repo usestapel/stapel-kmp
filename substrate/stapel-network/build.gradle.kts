@@ -41,6 +41,10 @@ kotlin {
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
         }
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.client.js)
+            implementation(libs.kotlinx.browser)
+        }
         // Per-engine wire tests: a real in-process server on a loopback socket (jvm + iOS simulator).
         jvmTest {
             kotlin.srcDir("src/engineTest/kotlin")

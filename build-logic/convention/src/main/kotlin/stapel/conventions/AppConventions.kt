@@ -333,7 +333,7 @@ internal fun registryFamily(f: StapelFamily): String = when (f) {
     else -> error("$f is not published")
 }
 
-/** `artifactId|family|brick|descriptorFqn|descriptorPresent|manifestPath|pluginId` per published feature module. */
+/** `artifactId|family|brick|descriptorFqn|descriptorPresent|manifestPath|pluginId|web` per published feature module. */
 internal fun Project.registryRows(): List<String> = rootProject.subprojects
     .filter { it.extensions.extraProperties.has(FAMILY_PROPERTY) }
     .mapNotNull { p ->
@@ -349,7 +349,7 @@ internal fun Project.registryRows(): List<String> = rootProject.subprojects
         val present = f == StapelFamily.BRICK_UI && p.brickDescriptorFile().isFile
         val manifest = if (f == StapelFamily.BRICK_UI) p.file(NAV_MANIFEST).absolutePath else ""
         val pluginId = if (f == StapelFamily.GRADLE_PLUGIN) gradlePluginId(p) else ""
-        "$artifact|${registryFamily(f)}|$brick|$descriptor|$present|$manifest|$pluginId"
+        "$artifact|${registryFamily(f)}|$brick|$descriptor|$present|$manifest|$pluginId|${p.webColumn()}"
     }
     .sortedBy { it.substringBefore('|') }
 
@@ -408,6 +408,16 @@ internal fun kmpRegistryJson(rows: List<String>, train: String, group: String, r
     val parsed = rows.map { it.split("|") }
     for ((artifact, family, _, _, _, _, _) in parsed.map { Row(it) }) {
         artifacts[artifact] = linkedMapOf("version" to train, "family" to family, "released" to (artifact in released))
+    }
+    for (r in parsed.map { Row(it) }) {
+        val entry = artifacts.getValue(r.artifact) as MutableMap<String, Any?>
+        when {
+            r.web == "true" -> entry["wasmJs"] = true
+            r.web.startsWith("false") -> {
+                entry["wasmJs"] = false
+                entry["wasmJsGap"] = r.web.substringAfter(':', "")
+            }
+        }
     }
     for (r in parsed.map { Row(it) }) {
         if (r.family == "gradle-plugin") {
@@ -502,6 +512,9 @@ private class Row(p: List<String>) {
     val present = p[4].toBoolean()
     val manifest = p[5]
     val pluginId = p[6]
+
+    /** `true`, `false:<opt-out reason>`, or empty for a module that is not Kotlin multiplatform. */
+    val web = p.getOrElse(7) { "" }
     operator fun component1() = artifact
     operator fun component2() = family
     operator fun component3() = brick

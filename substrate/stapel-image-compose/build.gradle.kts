@@ -26,8 +26,10 @@ kotlin {
             implementation(libs.coil.test)
         }
         // Wire tests: a real in-process server on a loopback socket, reached by the platform engine.
+        // Disk-cache tests: Coil has no disk cache in the browser.
         jvmTest {
             kotlin.srcDir("src/wireTest/kotlin")
+            kotlin.srcDir("src/diskCacheTest/kotlin")
             dependencies {
                 implementation(libs.ktor.client.okhttp)
                 implementation(libs.ktor.server.core)
@@ -36,6 +38,7 @@ kotlin {
         }
         iosTest {
             kotlin.srcDir("src/wireTest/kotlin")
+            kotlin.srcDir("src/diskCacheTest/kotlin")
             dependencies {
                 implementation(libs.ktor.client.darwin)
                 implementation(libs.ktor.server.core)

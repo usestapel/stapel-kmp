@@ -65,6 +65,7 @@ gradlePlugin {
         plugin("stapel.jvm-tool", "JvmToolPlugin")
         plugin("stapel.showcase", "ShowcasePlugin")
         plugin("stapel.showcase-gallery", "ShowcaseGalleryPlugin")
+        plugin("stapel.web-app", "WebAppPlugin")
         plugin("stapel.lint-rules", "LintRulesPlugin")
         plugin("stapel.bom", "BomPlugin")
         plugin("stapel.root", "RootPlugin")

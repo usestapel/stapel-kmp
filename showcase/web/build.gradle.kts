@@ -1,0 +1,40 @@
+// The gallery as a web app (unpublished), Kotlin/Wasm + Compose in a <canvas>:
+//   ./gradlew :showcase:web:wasmJsBrowserDevelopmentRun        a dev server with the development build
+//   ./gradlew :showcase:web:wasmJsBrowserDistribution          the production build (binaryen-optimised)
+//   ./gradlew :showcase:web:checkWebSize                       the production build against web-size-budget.properties
+//   ./gradlew :showcase:web:webSmoke                           headless Chromium over the production build (CHROME_BIN)
+// The page is templates/web-app (browser check + loader); see MODULE.md.
+plugins {
+    id("stapel.showcase")
+    id("stapel.web-app")
+}
+
+kotlin {
+    wasmJs {
+        browser {
+            commonWebpackConfig { outputFileName = "app.js" }
+        }
+    }
+    sourceSets {
+        wasmJsMain.dependencies {
+            implementation(projects.showcase.gallery)
+            implementation(projects.stapelShowcase)
+            implementation(libs.kotlinx.browser)
+        }
+        // The smoke drives the Chrome in CHROME_BIN; playwright-core downloads no browser.
+        wasmJsTest.dependencies {
+            implementation(devNpm("playwright-core", libs.versions.playwright.core.get()))
+        }
+    }
+}
+
+tasks.named<ProcessResources>("wasmJsProcessResources") {
+    from(rootProject.file("templates/web-app")) {
+        filesMatching("index.html") { filter { it.replace("<title>Stapel app</title>", "<title>Stapel showcase</title>") } }
+    }
+}
+
+stapelWebApp {
+    sizeBudget = file("web-size-budget.properties")
+    smokeScript = file("scripts/smoke.mjs")
+}

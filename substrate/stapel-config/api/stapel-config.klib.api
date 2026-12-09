@@ -1,5 +1,5 @@
 // Klib ABI Dump
-// Targets: [iosArm64, iosSimulatorArm64]
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
 // Rendering settings:
 // - Signature version: 2
 // - Show manifest properties: true
@@ -10,6 +10,7 @@ final enum class stapel.config/ClientPlatform : kotlin/Enum<stapel.config/Client
     enum entry Android // stapel.config/ClientPlatform.Android|null[0]
     enum entry Desktop // stapel.config/ClientPlatform.Desktop|null[0]
     enum entry Ios // stapel.config/ClientPlatform.Ios|null[0]
+    enum entry Web // stapel.config/ClientPlatform.Web|null[0]
 
     final val entries // stapel.config/ClientPlatform.entries|#static{}entries[0]
         final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.config/ClientPlatform> // stapel.config/ClientPlatform.entries.<get-entries>|<get-entries>#static(){}[0]

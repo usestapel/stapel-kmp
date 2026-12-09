@@ -8,7 +8,7 @@ rule and must fail) in `build-logic/convention/src/functionalTest`.
 
 | Command | Runs | Where |
 |---|---|---|
-| `./gradlew stapelCheckFast` | jvm tests, Android host tests, every `check*` gate, `checkKotlinAbi`, `stapelGenerateCheck` | any OS (CI: Linux) |
+| `./gradlew stapelCheckFast` | jvm tests, Android host tests, `wasmJsBrowserTest` (headless Chrome, `CHROME_BIN`), every `check*` gate, `checkKotlinAbi`, `stapelGenerateCheck` | any OS (CI: Linux) |
 | `./gradlew stapelCheck` | `stapelCheckFast` + `iosSimulatorArm64Test` + Dokka gate + staging publish | macOS |
 | `./gradlew -p build-logic check` | TestKit inversion tests of the gates | any OS |
 | `./gradlew publishAllPublicationsToStagingRepository && scripts/verify-artifacts.sh && ./gradlew -p consumer-smoke check` | staging repo, artifact layout, a separate build consuming by coordinates | macOS (all targets) |
@@ -30,6 +30,11 @@ covers all modules.
 | `checkPublishedDescription` (published) | Central | `stapel { description }` missing | — |
 | `checkKoinLeak` | R6 | `org.koin` appears in main sources outside `<pkg>.di` | — |
 | `checkWasmReady` (pure families) | D2 | a `commonMain` external dependency is not in `gradle/wasm-ready.txt` | `gradle/wasm-ready.txt` |
+| `checkWasmTargets` (root) | web | a Kotlin multiplatform module has no `wasmJs` target and no line in the opt-out file; a line has no reason, names no module, or names a module that has the target; a module with the target depends on one without it | `gradle/wasm-opt-out.properties` |
+| `wasmJsBrowserTest` (every module with the target) | web | a test fails in headless Chrome (Karma + Mocha, 60 s per test; `gradle/karma.config.d`), or `CHROME_BIN` is unset / not executable (the task fails with the fix, never skips) | `CHROME_BIN` |
+| `kotlinWasmStoreYarnLock` (root) | R1 | the npm dependencies resolve to anything other than `kotlin-js-store/wasm/yarn.lock` (`./gradlew kotlinWasmUpgradeYarnLock` after a deliberate change) | `kotlin-js-store/wasm/yarn.lock` |
+| `checkWebSize` (`:showcase:web`, in `check`) | web | the production build's `.wasm` or `.js` (raw or gzip -9) exceeds its line, a line is missing or unknown | `showcase/web/web-size-budget.properties` |
+| `webSmoke` (`:showcase:web`, in `check`; skipped when `CHROME_BIN` is unset) | web | in headless Chrome over the production build: the browser check does not load the app on the real browser, or does load it (or shows no localised page) with WebAssembly, WasmGC, the exception encoding or WebGL 2 stubbed away; no story is announced; a console error on the home page or the glass story | `showcase/web/scripts/smoke.mjs`; report and screenshots in `showcase/web/build/reports/web-smoke` |
 | `checkSourceRules` | G-R1/G-R2/G-T1 | library main sources outside `stapel-runtime` use `Dispatchers.*`, `Clock.System`, `System.currentTimeMillis`, `Random.Default` (or the `Random` companion as a value), `Uuid.random()`, platform locale or time zone (G-R1); any library main source uses `runCatching`, a `catch (Throwable/Exception)` not preceded by a rethrowing `CancellationException` clause (and not rethrowing itself), or a `CancellationException` clause that does not rethrow (G-R2); a JUnit 5 test (tools, e2e) with an expression body lacks `: Unit` (G-T1). Comments and strings are ignored. | `gradle/source-rules-baseline.txt` (dated exceptions; a stale line fails) |
 | `checkSourceRules` G-X2 (vendor-free families: substrate, substrate-ui, brick domain/UI/adapter/testing) | ARCH-PUSH-ANALYTICS G-X2 | a main-source identifier (import, package, type, function — not a comment or string) contains `firebase` or `appmetrica`; any library's `build.gradle.kts` declares `cinterop(s)`, `swiftPMDependencies` or `cocoapods` (ruling K3: vendor SDKs reach iOS through an app-shell Swift bridge) | — |
 | `checkStapelLint` (every module with Kotlin sources) | docs/lint.md | a Stapel detekt rule (`stapel-lint-rules`: raw colours, hard-coded copy, untracked interactions, non-English source, mixed-script words, rebuilt permission kinds, iOS post-floor symbols, session fallbacks, raw network/storage/socket outside their seams, suppressions without a reason, direct skin slots) finds something its module's baseline does not hold, or the baseline holds a finding that no longer occurs | `<module>/lint-baseline.txt` (ratchet; `stapelLintBaseline` rewrites it), `gradle/stapel-lint.yml` (path exemptions) |
@@ -132,8 +137,8 @@ Multiplatform moves, re-read the `.module` files and move the catalog's
 
 ### Tests that did not run
 
-- `verifyTestsRan` (in every test task) fails a module whose `commonTest` has
-  tests but whose target executed none.
+- `verifyTestsRan` (in every test task, `wasmJsBrowserTest` included) fails a
+  module whose `commonTest` has tests but whose target executed none.
 - JUnit 4 (Kotlin multiplatform tests on jvm/Android) fails a non-void test
   method loudly; JUnit 5 (tools, e2e) skips it silently, which G-T1 prevents
   statically. Counting declared `@Test` functions against executed ones per
@@ -148,8 +153,12 @@ Multiplatform moves, re-read the `.module` files and move the catalog's
 - Whether a KDoc is *true* — Dokka only proves it exists.
 - Ambient state reached indirectly (a third-party library reading the clock),
   or through an alias the source scan does not know (`import … as X`).
-- Whether `wasm-ready.txt` is honest: the line is a reviewed claim with an
-  evidence URL; there is no `wasmJs` compile in v0.
+- Whether `wasm-ready.txt` is honest beyond what compiles: every module with
+  the target is compiled and tested for `wasmJs`, so a line that is wrong for
+  a used API fails there, but a line is still a claim about the whole library.
+- The browser beyond one headless Chromium: Firefox, Safari, mobile browsers
+  and a real GPU are not run (WebGL runs on SwiftShader). The browser check
+  probes features, so an untested browser that has them is admitted.
 - Android device behaviour: there is no emulator image; device tests are not
   enabled and report "not run".
 - The exposure lint (private names) runs in the pre-push hook on the pushing

@@ -16,5 +16,13 @@ kotlin {
             api(projects.stapelDi)
             api(libs.kotlinx.coroutines.core)
         }
+        // The browser has no IANA rules of its own for kotlinx-datetime (it reads them through js-joda):
+        // the platform time zone this module reports is only usable with the rules loaded.
+        wasmJsMain.dependencies {
+            implementation(npm("@js-joda/timezone", libs.versions.js.joda.timezone.get()))
+        }
+        wasmJsTest.dependencies {
+            implementation(libs.kotlinx.datetime)
+        }
     }
 }

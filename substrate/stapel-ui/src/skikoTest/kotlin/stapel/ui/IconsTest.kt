@@ -10,6 +10,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import stapel.showcase.contract.awaitStapelIcons
 import stapel.tokens.ThemeMode
 import stapel.ui.skin.FoundationSkin
 import kotlin.test.Test
@@ -21,6 +22,8 @@ import kotlin.test.assertTrue
 class IconsTest {
     @Test
     fun everyDefaultIdLoadsFromTheBundledResourcesAndDraws() = runComposeUiTest {
+        // In the browser the resources arrive by fetch; on jvm and iOS this returns at once.
+        awaitStapelIcons()
         val ids = StapelIconIdsDrawn.toList()
         val resolved = mutableMapOf<String, ImageVector?>()
         setContent {

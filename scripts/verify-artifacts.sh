@@ -2,8 +2,9 @@
 # Asserts the staging repository (build/staging-repo, from
 # `./gradlew publishAllPublicationsToStagingRepository`) holds what Maven Central
 # and a consumer need. Every POM carries the fields Central requires. Per artifact kind:
-#   KMP library      .module, .pom, sources + javadoc jars, the JVM jar, the Android AAR and
-#                    klibs for iosArm64 and iosSimulatorArm64
+#   KMP library      .module, .pom, sources + javadoc jars, the JVM jar, the Android AAR,
+#                    klibs for iosArm64 and iosSimulatorArm64, and the wasmJs klib unless the
+#                    module has a line in gradle/wasm-opt-out.properties (then it must have none)
 #   stapel-bom       .pom only
 #   stapel-catalog   a version catalog: .toml, .module, .pom (no code)
 #   *-gradle-plugin  a JVM Gradle plugin: .jar, .module, .pom, sources + javadoc jars, and its
@@ -33,7 +34,7 @@ pom_fields() { # pom-path label
 for mdir in "$gdir"/*/; do
     a="$(basename "$mdir")"
     case "$a" in
-        *-jvm|*-android|*-iosarm64|*-iossimulatorarm64) continue ;;
+        *-jvm|*-android|*-iosarm64|*-iossimulatorarm64|*-wasm-js) continue ;;
     esac
     # A plugin id's marker group (<group>.<id>): <group>.<id>.gradle.plugin/<version>/*.pom.
     if ls -d "$mdir"*.gradle.plugin >/dev/null 2>&1; then
@@ -72,6 +73,11 @@ for mdir in "$gdir"/*/; do
             need "$gdir/$a-android/$version/$a-android-$version.aar"
             need "$gdir/$a-iosarm64/$version/$a-iosarm64-$version.klib"
             need "$gdir/$a-iossimulatorarm64/$version/$a-iossimulatorarm64-$version.klib"
+            if grep -q "^$a=" gradle/wasm-opt-out.properties 2>/dev/null; then
+                [ ! -e "$gdir/$a-wasm-js" ] || { echo "  $a is opted out of wasmJs but publishes $a-wasm-js"; fail=1; }
+            else
+                need "$gdir/$a-wasm-js/$version/$a-wasm-js-$version.klib"
+            fi
             ;;
     esac
 done

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Stapel app</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    #stapel-unsupported { box-sizing: border-box; max-width: 36rem; margin: 0 auto; padding: 3rem 1.5rem;
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; }
+    #stapel-unsupported h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 1rem; }
+    #stapel-unsupported [data-stapel-text="missing"] { color: #59636e; font-size: 0.875rem; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #0d1117; }
+      #stapel-unsupported { color: #e6edf3; }
+      #stapel-unsupported [data-stapel-text="missing"] { color: #9198a1; }
+    }
+  </style>
+  <!-- The check runs first and loads the app only when the browser can run it. -->
+  <script src="browser-check.js" data-app="app.js" data-exceptions="legacy"></script>
+</head>
+<body>
+  <div id="stapel-unsupported" hidden>
+    <h1 data-stapel-text="title"></h1>
+    <p data-stapel-text="body"></p>
+    <p data-stapel-text="missing"></p>
+  </div>
+</body>
+</html>

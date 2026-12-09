@@ -6,6 +6,10 @@ import androidx.compose.ui.unit.dp
 internal actual val platformInput: StapelInput = StapelInput.Touch
 
 // Human Interface Guidelines: 44 pt minimum hit target.
+// The input kind does not change while the app runs.
+@androidx.compose.runtime.Composable
+internal actual fun observedPlatformInput(): StapelInput = platformInput
+
 internal actual val platformMinTouchTarget: Dp = 44.dp
 
 // Settings › Accessibility › Motion › Reduce Motion.

@@ -39,6 +39,12 @@ kotlinx-io = "0.9.3"
 
 # --- network / di / images -------------------------------------------------
 ktor = "3.6.1"
+# Browser DOM / fetch bindings for wasmJs (the version Ktor 3.6.1's Js engine is built against).
+kotlinx-browser = "0.5.0"
+# npm, for the web smoke (showcase/web): the playwright-core that drives Chromium 131 (CHROME_BIN); no browser download.
+playwright-core = "1.49.1"
+# npm: the IANA time-zone rules kotlinx-datetime reads in the browser (stapel-runtime); 2.x matches its @js-joda/core 3.
+js-joda-timezone = "2.26.0"
 okhttp = "5.5.1"
 koin = "4.2.2"
 coil = "3.6.3"
@@ -128,10 +134,12 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 
-# --- Ktor (CORE: OkHttp on android+jvm, Darwin on iOS, no CIO client) ----------
+# --- Ktor (CORE: OkHttp on android+jvm, Darwin on iOS, Js (fetch) in the browser, no CIO client) --
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
+ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
+kotlinx-browser = { module = "org.jetbrains.kotlinx:kotlinx-browser", version.ref = "kotlinx-browser" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 ktor-client-websockets = { module = "io.ktor:ktor-client-websockets", version.ref = "ktor" }
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }

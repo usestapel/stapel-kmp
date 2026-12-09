@@ -18,7 +18,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.runBlocking
 import stapel.i18n.CoreUiBundle
 import stapel.i18n.StapelStrings
 import stapel.tokens.ThemeMode
@@ -57,12 +56,12 @@ class LayoutDirectionTest {
         assertEquals(LayoutDirection.Ltr, seen)
         assertTrue(!firstIsRightOfSecond())
 
-        runBlocking { strings.setLocale("ar") }
+        strings.setLocale("ar")
         waitForIdle()
         assertEquals(LayoutDirection.Rtl, seen)
         assertTrue(firstIsRightOfSecond(), "start is on the right after switching to Arabic")
 
-        runBlocking { strings.setLocale("ru") }
+        strings.setLocale("ru")
         waitForIdle()
         assertEquals(LayoutDirection.Ltr, seen)
     }

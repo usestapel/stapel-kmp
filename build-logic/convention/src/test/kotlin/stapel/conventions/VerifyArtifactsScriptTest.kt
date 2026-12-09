@@ -43,6 +43,7 @@ class VerifyArtifactsScriptTest {
         put("stapel-lib-android/$v/stapel-lib-android-$v.aar")
         put("stapel-lib-iosarm64/$v/stapel-lib-iosarm64-$v.klib")
         val klib = put("stapel-lib-iossimulatorarm64/$v/stapel-lib-iossimulatorarm64-$v.klib")
+        val wasm = put("stapel-lib-wasm-js/$v/stapel-lib-wasm-js-$v.klib")
         val bom = put("stapel-bom/$v/stapel-bom-$v.pom", pom)
         put("stapel-catalog/$v/stapel-catalog-$v.pom", pom)
         put("stapel-catalog/$v/stapel-catalog-$v.module")
@@ -54,7 +55,7 @@ class VerifyArtifactsScriptTest {
         val jar = put("stapel-demo-gradle-plugin/$v/stapel-demo-gradle-plugin-$v.jar")
         val marker = "$group.demo.gradle.plugin"
         val markerPom = put("demo/$marker/$v/$marker-$v.pom", pom)
-        return mapOf("klib" to klib, "bom" to bom, "toml" to toml, "jar" to jar, "marker" to markerPom)
+        return mapOf("klib" to klib, "wasm" to wasm, "bom" to bom, "toml" to toml, "jar" to jar, "marker" to markerPom)
     }
 
     private fun run(): Pair<Int, String> {
@@ -75,7 +76,7 @@ class VerifyArtifactsScriptTest {
 
     @Test
     fun `a missing file of each kind fails and is named`() {
-        for (kind in listOf("klib", "bom", "toml", "jar", "marker")) {
+        for (kind in listOf("klib", "wasm", "bom", "toml", "jar", "marker")) {
             repo.listFiles()!!.forEach { it.deleteRecursively() }
             val path = complete().getValue(kind)
             File(g, path).delete()
@@ -83,6 +84,24 @@ class VerifyArtifactsScriptTest {
             assertNotEquals(0, code, "$kind: $out")
             assertTrue("MISSING" in out && path.substringAfterLast('/') in out, "$kind: $out")
         }
+    }
+
+    @Test
+    fun `a module opted out of wasmJs needs no wasm klib and may not publish one`() {
+        val v = version
+        val optedOut = "stapel-cache-room"
+        complete()
+        put("$optedOut/$v/$optedOut-$v.pom", pom)
+        for (suffix in listOf("", "-sources", "-javadoc")) put("$optedOut/$v/$optedOut-$v$suffix.${if (suffix.isEmpty()) "module" else "jar"}")
+        put("$optedOut-jvm/$v/$optedOut-jvm-$v.jar")
+        put("$optedOut-android/$v/$optedOut-android-$v.aar")
+        put("$optedOut-iosarm64/$v/$optedOut-iosarm64-$v.klib")
+        put("$optedOut-iossimulatorarm64/$v/$optedOut-iossimulatorarm64-$v.klib")
+        assertEquals(0, run().first, run().second)
+        put("$optedOut-wasm-js/$v/$optedOut-wasm-js-$v.klib")
+        val (code, out) = run()
+        assertNotEquals(0, code, out)
+        assertTrue("opted out of wasmJs but publishes" in out, out)
     }
 
     @Test

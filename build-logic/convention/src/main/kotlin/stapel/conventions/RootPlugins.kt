@@ -107,6 +107,8 @@ class RootPlugin : Plugin<Project> {
         tasks.named("stapelCheckFast").configure { dependsOn(catalogCheck) }
         registerKmpRegistryTasks()
         registerIosFloorTasks()
+        registerWasmTargetsCheck()
+        configureWebToolchains()
         tasks.register("stapelVersion") {
             group = "stapel release"
             description = "Prints the train version (VERSION_NAME)."

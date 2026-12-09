@@ -1,0 +1,176 @@
+@file:OptIn(InternalStapelApi::class)
+
+package stapel.permissions.platform
+
+import kotlinx.coroutines.test.runTest
+import stapel.permissions.PermissionKind
+import stapel.permissions.PermissionPromptState
+import stapel.permissions.PermissionRequestResult
+import stapel.permissions.PermissionStatus
+import stapel.permissions.SystemAnswer
+import stapel.permissions.UnsupportedReason
+import stapel.result.InternalStapelApi
+import stapel.runtime.PlatformContext
+import stapel.runtime.defaultDispatchers
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.measureTime
+
+@JsFun("() => localStorage.removeItem('stapel.permissions.state')")
+private external fun clearStore()
+
+/** The browser rules of `@stapel/permissions-react`'s platform, case by case, on stubbed Web APIs. */
+class BrowserPermissionsTest {
+    private val camera = PermissionKind("test.camera")
+    private val mic = PermissionKind("test.microphone")
+    private val geo = PermissionKind("test.geolocation")
+    private val notify = PermissionKind("test.notifications")
+    private val granted = PermissionStatus.Granted()
+    private val noSuch = PermissionStatus.Unsupported(UnsupportedReason.NoSuchPermission)
+
+    @AfterTest
+    fun restore() {
+        restoreStubs()
+        clearStore()
+    }
+
+    @Test
+    fun aGrantedQueryIsGrantedWithoutAPrompt() = runTest {
+        installStubs("""{"query":{"camera":"granted"},"media":"grant"}""")
+        assertEquals(granted, BrowserPermissionHandlers.camera(camera).status(null))
+        assertEquals("query:camera", stubCalls(), "reading the status never opens the device")
+    }
+
+    @Test
+    fun withoutAPermissionsAnswerOnlyARememberedFinalRefusalIsDenied() = runTest {
+        // Rule 3: Safari throws for media names; the layer's memory decides.
+        installStubs("""{"query":{"camera":"throw"},"media":"grant"}""")
+        val handler = BrowserPermissionHandlers.camera(camera)
+        assertEquals(PermissionStatus.CanAsk, handler.status(null))
+        assertEquals(PermissionStatus.CanAsk, handler.status(SystemAnswer.MayAskAgain))
+        assertEquals(PermissionStatus.Denied, handler.status(SystemAnswer.Final))
+    }
+
+    @Test
+    fun aGrantedStreamIsStoppedAtOnce() = runTest {
+        installStubs("""{"query":{"microphone":"prompt"},"media":"grant"}""")
+        val result = BrowserPermissionHandlers.microphone(mic).request(null)
+        assertEquals(PermissionRequestResult(granted, prompted = true), result)
+        assertEquals("getUserMedia:audio", stubCalls())
+        assertEquals(1, stoppedTracks(), "a live track keeps the recording light on")
+    }
+
+    @Test
+    fun aBlockedPromptIsDeniedAndADismissedOneAsksAgain() = runTest {
+        installStubs("""{"query":{"camera":"denied"},"media":"NotAllowedError"}""")
+        assertEquals(PermissionRequestResult(PermissionStatus.Denied, true), BrowserPermissionHandlers.camera(camera).request(null))
+        restoreStubs()
+        installStubs("""{"query":{"camera":"prompt"},"media":"NotAllowedError"}""")
+        assertEquals(PermissionRequestResult(PermissionStatus.CanAsk, true), BrowserPermissionHandlers.camera(camera).request(null))
+    }
+
+    @Test
+    fun noDeviceIsAbsentNotRefused() = runTest {
+        installStubs("""{"query":{"camera":"prompt"},"media":"NotFoundError"}""")
+        assertEquals(PermissionRequestResult(noSuch, false), BrowserPermissionHandlers.camera(camera).request(null))
+    }
+
+    @Test
+    fun aDeviceInUseSaysNothingAboutPermission() = runTest {
+        installStubs("""{"query":{"camera":"granted"},"media":"NotReadableError"}""")
+        assertEquals(PermissionRequestResult(granted, false), BrowserPermissionHandlers.camera(camera).request(null))
+    }
+
+    @Test
+    fun anUnansweredPromptIsStillOpenAfterTheDecisionTimeout() = runTest {
+        // Rule 5: the prompt was swiped away and never calls back.
+        installStubs("""{"query":{"camera":"prompt"},"media":"hang"}""")
+        lateinit var result: PermissionRequestResult
+        val took = measureTime { result = BrowserPermissionHandlers.camera(camera, decisionTimeoutMs = 50).request(null) }
+        assertEquals(PermissionRequestResult(PermissionStatus.CanAsk, prompted = false), result)
+        assertTrue(took < 5_000.milliseconds, "bounded by the decision timeout, took $took")
+    }
+
+    @Test
+    fun noMediaDevicesIsNoSuchPermission() = runTest {
+        installStubs("""{"media":"absent"}""")
+        assertEquals(noSuch, BrowserPermissionHandlers.camera(camera).status(null))
+        assertEquals(PermissionRequestResult(noSuch, false), BrowserPermissionHandlers.camera(camera).request(null))
+    }
+
+    @Test
+    fun anInsecureOriginIsMisconfigured() = runTest {
+        // Rule 7: an app bug named, not a refusal nobody gave.
+        installStubs("""{"secure":false,"media":"grant","query":{"camera":"granted"}}""")
+        val misconfigured = PermissionStatus.Misconfigured(listOf("secure-context"))
+        assertEquals(misconfigured, BrowserPermissionHandlers.camera(camera).status(null))
+        assertEquals(PermissionRequestResult(misconfigured, false), BrowserPermissionHandlers.camera(camera).request(null))
+        assertEquals("", stubCalls(), "nothing is asked on an insecure origin")
+    }
+
+    @Test
+    fun aPermissionsPolicyThatForbidsTheFeatureIsRestricted() = runTest {
+        installStubs("""{"policyDeny":["microphone"],"media":"grant","query":{"microphone":"prompt"}}""")
+        assertEquals(PermissionStatus.Restricted, BrowserPermissionHandlers.microphone(mic).status(null))
+    }
+
+    @Test
+    fun notificationsReadThePermissionAndAsk() = runTest {
+        installStubs("""{"notification":{"permission":"default","answer":"denied"}}""")
+        val handler = BrowserPermissionHandlers.notifications(notify)
+        assertEquals(PermissionStatus.CanAsk, handler.status(null))
+        assertEquals(PermissionRequestResult(PermissionStatus.Denied, true), handler.request(null))
+        assertEquals("requestPermission", stubCalls())
+        restoreStubs()
+        installStubs("""{"notification":"absent"}""")
+        assertEquals(noSuch, handler.status(null), "iOS Safari outside an installed web app has no Notification")
+    }
+
+    @Test
+    fun geolocationRefusalAndAMissingFix() = runTest {
+        installStubs("""{"geo":1,"query":{"geolocation":"denied"}}""")
+        assertEquals(PermissionRequestResult(PermissionStatus.Denied, true), BrowserPermissionHandlers.geolocation(geo).request(null))
+        restoreStubs()
+        // Position unavailable (code 2) after an allow: the permission is granted, the fix is not.
+        installStubs("""{"geo":2,"query":{"geolocation":"granted"}}""")
+        assertEquals(PermissionRequestResult(granted, true), BrowserPermissionHandlers.geolocation(geo).request(null))
+        restoreStubs()
+        installStubs("""{"geo":"grant","query":{"geolocation":"prompt"}}""")
+        assertEquals(PermissionRequestResult(granted, true), BrowserPermissionHandlers.geolocation(geo).request(null))
+    }
+
+    @Test
+    fun theRealBrowserAnswersWithoutThrowing() = runTest {
+        // No stubs: the headless browser's own Permissions API. Whatever it says, it is a status, never a throw.
+        val answers = listOf(
+            BrowserPermissionHandlers.camera(camera).status(null),
+            BrowserPermissionHandlers.microphone(mic).status(null),
+            BrowserPermissionHandlers.geolocation(geo).status(null),
+            BrowserPermissionHandlers.notifications(notify).status(null),
+        )
+        assertTrue(answers.none { it is PermissionStatus.Misconfigured }, "the test page is a secure context: $answers")
+    }
+
+    @Test
+    fun theSettingsCannotBeOpenedFromAPage() = runTest {
+        assertFalse(platformPermissions(PlatformContext()).openSettings(camera))
+    }
+
+    @Test
+    fun anUnknownKindIsNoSuchPermission() = runTest {
+        assertEquals(noSuch, platformPermissions(PlatformContext()).status(PermissionKind("app.unknown"), null))
+    }
+
+    @Test
+    fun thePromptStateIsKeptPerOrigin() = runTest {
+        val store = platformPermissionStore(PlatformContext(), defaultDispatchers())
+        assertEquals(PermissionPromptState(), store.load())
+        val state = PermissionPromptState().withAnswer(camera, SystemAnswer.Final)
+        store.save(state)
+        assertEquals(state, platformPermissionStore(PlatformContext(), defaultDispatchers()).load(), "a new page reads it")
+    }
+}

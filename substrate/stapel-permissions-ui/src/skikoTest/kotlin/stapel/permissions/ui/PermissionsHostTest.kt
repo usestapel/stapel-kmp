@@ -30,7 +30,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.runBlocking
 import stapel.i18n.StapelStrings
 import stapel.permissions.InMemoryPermissionPromptStore
 import stapel.permissions.PermissionKind
@@ -101,15 +100,15 @@ class PermissionsHostTest {
         return permissions
     }
 
-    private fun ComposeUiTest.launch(block: suspend () -> PermissionOutcome): Deferred<PermissionOutcome> {
+    private suspend fun ComposeUiTest.launch(block: suspend () -> PermissionOutcome): Deferred<PermissionOutcome> {
         val deferred = CoroutineScope(Dispatchers.Default).async { block() }
-        waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag(PermissionPromptTags.PROMPT).fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil(5_000) { onAllNodesWithTag(PermissionPromptTags.PROMPT).fetchSemanticsNodes().isNotEmpty() }
         return deferred
     }
 
-    private fun ComposeUiTest.outcome(deferred: Deferred<PermissionOutcome>): PermissionOutcome {
-        waitUntil(timeoutMillis = 5_000) { deferred.isCompleted }
-        return runBlocking { deferred.await() }
+    private suspend fun ComposeUiTest.outcome(deferred: Deferred<PermissionOutcome>): PermissionOutcome {
+        awaitUntil(5_000) { deferred.isCompleted }
+        return deferred.await()
     }
 
     @Test
@@ -180,9 +179,7 @@ class PermissionsHostTest {
         val platform = ScriptedPlatform(PermissionStatus.Denied)
         val store = InMemoryPermissionPromptStore()
         val permissions = Permissions(platform, store, FixedClock)
-        runBlocking {
-            store.save(store.load().with(nudge, stapel.permissions.ScenarioRecord(deniedShown = 1)))
-        }
+        store.save(store.load().with(nudge, stapel.permissions.ScenarioRecord(deniedShown = 1)))
         setContent { Themed { StapelPermissionsHost(permissions) } }
         val pending = launch { permissions.nudge(nudge) }
         onNodeWithText("Don't show again").performClick()
@@ -234,7 +231,7 @@ class PermissionsHostTest {
         waitForIdle()
         assertTrue(onAllNodesWithTag(PermissionPromptTags.PROMPT).fetchSemanticsNodes().isEmpty(), "held while the toast is up")
         toast = false
-        waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag(PermissionPromptTags.PROMPT).fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil(5_000) { onAllNodesWithTag(PermissionPromptTags.PROMPT).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag(PermissionPromptTags.SECONDARY).performClick()
         assertEquals(PermissionOutcome.Dismissed(PromptStep.Ask), outcome(pending))
     }

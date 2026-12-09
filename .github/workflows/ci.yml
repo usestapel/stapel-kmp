@@ -58,6 +58,9 @@ jobs:
       - name: Android platform 37
         run: |
           ls "$ANDROID_HOME/platforms" | grep -q '^android-37' || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"
+      # wasmJs browser tests run in the runner image's Chrome, always headless with its own profile.
+      - name: Chrome for wasmJs tests
+        run: echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
       # Compose desktop UI tests run under a virtual display until pure headless is proven on Linux.
       - run: xvfb-run -a ./gradlew stapelCheckFast --continue
 

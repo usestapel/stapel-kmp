@@ -13,6 +13,12 @@ public enum class ClientPlatform(
 
     /** Desktop JVM (any OS; [ClientInfo.osName] says which). */
     Desktop("Desktop"),
+
+    /**
+     * A browser (Kotlin/Wasm). The browser sends its own `User-Agent` and client hints and refuses to let
+     * a page set them; the values here describe the client in logs and in bodies, not in those headers.
+     */
+    Web("Web"),
 }
 
 /**
@@ -60,6 +66,6 @@ public data class ClientInfo(
 
 /**
  * The [ClientInfo] of the running device: OS name and version and the device model read from the
- * platform (Android `Build`, iOS `UIDevice`, JVM system properties).
+ * platform (Android `Build`, iOS `UIDevice`, JVM system properties, the browser's `navigator`).
  */
 public expect fun platformClientInfo(appId: String, appVersion: String, build: String): ClientInfo
