@@ -55,7 +55,7 @@ internal fun listen(target: String, type: String, onEvent: () -> Unit): () -> Un
     return { callRemover(remover) }
 }
 
-/** Removes the listeners when [scope]'s job completes (a scope without a job keeps them for the page's life). */
+/** Removes the listeners when this scope's job completes (a scope without a job keeps them for the page's life). */
 internal fun CoroutineScope.removeOnCompletion(vararg removers: () -> Unit) {
     coroutineContext[Job]?.invokeOnCompletion { removers.forEach { it() } }
 }

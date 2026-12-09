@@ -60,11 +60,13 @@ private class Refused(status: Int) : StapelError {
     override val envelope: ErrorEnvelope? = null
 }
 
+// jvm and Android host tests run at once on one machine: each test process names its own files.
+private val run = kotlin.random.Random.nextLong().toULong().toString(16)
 private var files = 0
 
 /** A real file in the temporary directory, as the recorder leaves one. */
 private fun recording(levels: List<Float> = listOf(0.1f, 0.9f, 0.4f)): RecordedAudio {
-    val path = Path(SystemTemporaryDirectory, "chat-voice-test-${files++}.m4a")
+    val path = Path(SystemTemporaryDirectory, "chat-voice-test-$run-${files++}.m4a")
     SystemFileSystem.sink(path).buffered().use { it.write(byteArrayOf(7, 7, 7)) }
     return RecordedAudio(path.toString(), AudioFileFormat.M4aAac, 4200.milliseconds, 3, levels, 100.milliseconds)
 }
