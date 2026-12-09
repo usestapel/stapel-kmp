@@ -2,10 +2,9 @@ package stapel.audio.platform
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 import stapel.audio.AudioFailure
+import stapel.audio.AudioHandle
+import stapel.audio.AudioStorage
 import stapel.audio.engine.AudioFetcher
 import stapel.audio.engine.FetchResult
 import stapel.network.HttpTransport
@@ -46,21 +45,23 @@ public class AudioAuth(
 }
 
 /**
- * Downloads audio URLs into [directory] once and answers the cached file afterwards (the file name is a
- * hash of the URL, the extension from the response's media type or the URL). One GET through
+ * Downloads audio URLs into [storage] once and answers the cached item afterwards (the name is a hash of
+ * the URL, the extension from the response's media type or the URL). One GET through
  * [transport] (stapel-network's wire: no cookies, no automatic redirects); the bearer token only for
  * [auth]'s hosts, one refresh and retry on a 401; up to [maxRedirects] redirects followed by hand,
  * each target judged by [auth] again. Bodies over [maxBytes] are refused. A host-relative URL (`/path`, the
  * `href` a backend renders for an attachment) is resolved against [baseUrl], the same rule as the image
  * loader's; without a [baseUrl] it fails as a network error.
  *
- * @param ioContext where files are written: `StapelDispatchers.io`.
+ * @param storage the download cache (Android `cacheDir/stapel-audio`, iOS `Library/Caches/stapel-audio`,
+ *   the desktop's temporary directory, a browser's origin-private file system).
+ * @param ioContext where the storage is written: `StapelDispatchers.io`.
  * @param baseUrl the app's backend (`StapelEnvironment.baseUrl`), absolute.
  */
 public class HttpAudioFetcher(
     private val transport: HttpTransport,
     private val auth: AudioAuth?,
-    private val directory: String,
+    private val storage: AudioStorage,
     private val ioContext: CoroutineContext,
     private val maxBytes: Long = DEFAULT_MAX_BYTES,
     private val maxRedirects: Int = 3,
@@ -72,7 +73,7 @@ public class HttpAudioFetcher(
         "$scheme://" + base.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
     }
 
-    /** The cached file for [url], or downloads it (see the class description). */
+    /** The cached item for [url], or downloads it (see the class description). */
     override suspend fun fetch(url: String): FetchResult {
         val key = cacheKey(url)
         cached(key)?.let { return FetchResult.Fetched(it) }
@@ -96,12 +97,9 @@ public class HttpAudioFetcher(
         }
     }
 
-    /** Deletes every downloaded file (call it when the session ends: downloads may be private). */
+    /** Deletes every download (call it when the session ends: downloads may be private). */
     public suspend fun clear() {
-        withContext(ioContext) {
-            val dir = Path(directory)
-            if (SystemFileSystem.exists(dir)) SystemFileSystem.list(dir).forEach { SystemFileSystem.delete(it, mustExist = false) }
-        }
+        withContext(ioContext) { storage.clear() }
     }
 
     private suspend fun send(url: String): WireOutcome {
@@ -125,25 +123,21 @@ public class HttpAudioFetcher(
         },
     )
 
-    private suspend fun cached(key: String): String? = withContext(ioContext) {
-        val dir = Path(directory)
-        if (!SystemFileSystem.exists(dir)) return@withContext null
-        SystemFileSystem.list(dir).firstOrNull { it.name.substringBefore('.') == key && !it.name.endsWith(".part") && (SystemFileSystem.metadataOrNull(it)?.size ?: 0) > 0 }?.toString()
+    private suspend fun cached(key: String): AudioHandle? = withContext(ioContext) {
+        for (extension in CACHE_EXTENSIONS) {
+            val handle = storage.create("$key.$extension")
+            if (storage.length(handle) > 0) return@withContext handle
+        }
+        null
     }
 
     private suspend fun store(key: String, extension: String, bytes: ByteArray): FetchResult = withContext(ioContext) {
-        val dir = Path(directory)
-        val target = Path(dir, "$key.$extension")
-        val partial = Path(dir, "$key.$extension.part")
         try {
-            SystemFileSystem.createDirectories(dir)
-            SystemFileSystem.sink(partial).buffered().use { it.write(bytes) }
-            SystemFileSystem.atomicMove(partial, target)
-            FetchResult.Fetched(target.toString())
+            val handle = storage.create("$key.$extension")
+            if (storage.write(handle, bytes)) FetchResult.Fetched(handle) else FetchResult.Failed(AudioFailure.Io("cannot store ${handle.id}"))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            SystemFileSystem.delete(partial, mustExist = false)
             FetchResult.Failed(AudioFailure.Io(e.message ?: e.toString()))
         }
     }
@@ -200,3 +194,6 @@ internal fun extensionFor(contentType: String?, url: String): String {
 }
 
 private val KNOWN_EXTENSIONS = setOf("m4a", "mp4", "aac", "wav", "mp3", "ogg", "oga", "opus", "webm")
+
+/** Every extension [extensionFor] can answer: where a cached download is looked for. */
+private val CACHE_EXTENSIONS = listOf("m4a", "wav", "mp3", "ogg", "webm", "mp4", "aac", "oga", "opus", "bin")

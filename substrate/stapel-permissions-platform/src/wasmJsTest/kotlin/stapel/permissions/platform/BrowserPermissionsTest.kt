@@ -23,6 +23,9 @@ import kotlin.time.measureTime
 @JsFun("() => localStorage.removeItem('stapel.permissions.state')")
 private external fun clearStore()
 
+@JsFun("() => { if (globalThis.__stapelPermissions) globalThis.__stapelPermissions.grantedInPage.clear(); }")
+private external fun forgetPageGrants()
+
 /** The browser rules of `@stapel/permissions-react`'s platform, case by case, on stubbed Web APIs. */
 class BrowserPermissionsTest {
     private val camera = PermissionKind("test.camera")
@@ -36,6 +39,7 @@ class BrowserPermissionsTest {
     fun restore() {
         restoreStubs()
         clearStore()
+        forgetPageGrants()
     }
 
     @Test
@@ -62,6 +66,25 @@ class BrowserPermissionsTest {
         assertEquals(PermissionRequestResult(granted, prompted = true), result)
         assertEquals("getUserMedia:audio", stubCalls())
         assertEquals(1, stoppedTracks(), "a live track keeps the recording light on")
+    }
+
+    @Test
+    fun aMediaGrantHoldsForThePageUntilTheBrowserSaysDenied() = runTest {
+        // Rule 9: a one-time grant keeps answering "prompt"; Safari has no answer at all.
+        installStubs("""{"query":{"microphone":"prompt"},"media":"grant"}""")
+        val handler = BrowserPermissionHandlers.microphone(mic)
+        assertEquals(PermissionStatus.CanAsk, handler.status(null))
+        handler.request(null)
+        assertEquals(granted, handler.status(null))
+        restoreStubs()
+        installStubs("""{"query":{"microphone":"throw"},"media":"grant"}""")
+        assertEquals(granted, handler.status(null), "no Permissions answer: the page's grant decides")
+        restoreStubs()
+        installStubs("""{"query":{"microphone":"denied"},"media":"grant"}""")
+        assertEquals(PermissionStatus.Denied, handler.status(null), "revoked in the site settings")
+        restoreStubs()
+        installStubs("""{"query":{"microphone":"prompt"},"media":"grant"}""")
+        assertEquals(PermissionStatus.CanAsk, handler.status(null), "the revocation forgot the grant")
     }
 
     @Test

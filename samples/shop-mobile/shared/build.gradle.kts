@@ -130,9 +130,9 @@ kotlin {
         }
     }
     jvm { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
-    // The web build (Kotlin/Wasm in the browser; webApp is its page). Voice messages and push are device
-    // features here: stapel-audio-platform and stapel-push have no browser target yet, so their wiring lives in
-    // src/deviceMain (compiled into the Android, iOS and desktop source sets) and the web build has neither.
+    // The web build (Kotlin/Wasm in the browser; webApp is its page). Push is a device feature here:
+    // stapel-push has no browser target yet, so its wiring lives in src/deviceMain (compiled into the
+    // Android, iOS and desktop source sets) and the web build has none.
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     // Its tests run in headless Chrome (CHROME_BIN); an executable binary bundles Skiko for Compose UI tests.
     wasmJs {
@@ -154,6 +154,7 @@ kotlin {
                 implementation(libs.stapel.ui.material3)
                 implementation(libs.stapel.ui.glass)
                 implementation(libs.stapel.chat.ui)
+                implementation(libs.stapel.audio.platform)
                 implementation(libs.stapel.image.codec)
                 implementation(libs.stapel.permissions.platform)
                 // The kinds the app asks for; on iOS each links only its own framework.
@@ -164,12 +165,11 @@ kotlin {
                 implementation(libs.koin.core)
             }
         }
-        // Voice messages and push: the device builds only (see wasmJs above).
+        // Push: the device builds only (see wasmJs above).
         matching { it.name in setOf("androidMain", "iosMain", "jvmMain") }.configureEach {
             run {
                 kotlin.srcDir("src/deviceMain/kotlin")
                 dependencies {
-                    implementation(libs.stapel.audio.platform)
                     implementation(libs.stapel.push)
                     implementation(libs.stapel.push.firebase)
                     implementation(libs.stapel.notifications.push)

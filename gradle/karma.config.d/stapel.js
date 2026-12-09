@@ -23,7 +23,13 @@ config.set({
         "--disable-background-timer-throttling",
         "--disable-renderer-backgrounding",
         "--enable-unsafe-swiftshader",
-      ],
+      ].concat(
+        // A module whose tests record (stapel-audio-platform) sets STAPEL_FAKE_MEDIA=1 on its test task:
+        // Chrome's synthetic microphone (a beep) and the permission prompt answered "allow".
+        process.env.STAPEL_FAKE_MEDIA === "1"
+          ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"]
+          : [],
+      ),
     },
   },
   client: Object.assign({}, config.client, {

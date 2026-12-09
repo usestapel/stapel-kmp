@@ -192,9 +192,11 @@ new reference; an edit is always of the pristine pick).
 ## Voice messages (`ThreadPresenter`, the outbox)
 
 A finished recording (`stapel.audio.RecordedAudio`) is sent with `ThreadIntent.SendVoice`: the outbox
-entry carries it as `OutboxEntry.voice` (`OutboxVoice`: path, name, media type, size, the recorder's
-duration and its level trace in 64 bars), so the pending bubble plays the file and draws the waveform at
-once. In its turn the outbox uploads the file through `ChatDependencies.media` (`MediaPurpose.Audio`;
+entry carries it as `OutboxEntry.voice` (`OutboxVoice`: the recording's handle id, name, media type, size,
+the recorder's duration and its level trace in 64 bars), so the pending bubble plays it and draws the
+waveform at once. The bytes are read and deleted through `ChatDependencies.recordings` (the recorder's
+`AudioStorage`, which `audioModule()` binds; null = files, the handle being an absolute path). In its
+turn the outbox uploads the recording through `ChatDependencies.media` (`MediaPurpose.Audio`;
 stapel-cdn: `POST /cdn/api/v1/upload/audio/`, reference `audio/<sha256>`), writes the reference back
 into the entry (a retry never uploads twice) and posts the message with the attachment
 `{key, type: "audio", duration_ms}` (the contract's `{key, type}` plus the recorded length: the send
@@ -225,6 +227,7 @@ Support queue / assign / resolve, leave / rejoin / clear and creating conversati
 API but have no repository or presenter. The inbox holds the first page only (no paging). Pictures are
 uploaded through the `ChatUploads` seam and voice messages through the outbox; video and documents are not
 staged yet (sent as given, `List<JsonElement>`). A voice entry restored after a process restart still
-uploads (its file is in the recorder's directory), but its presenter-side `localVoices` is gone: the
+uploads (its recording is in the recorder's storage; the browser's survives a reload, but the sample's
+web cache is in memory, so there the entry itself does not), but its presenter-side `localVoices` is gone: the
 committed bubble then waits for the server's waveform. A restored outbox entry has no local picture (it is not persisted): its bubble shows
 a neutral box until the server's picture.

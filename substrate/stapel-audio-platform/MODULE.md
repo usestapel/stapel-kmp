@@ -1,16 +1,42 @@
 # stapel-audio-platform — seams and invariants
 
-- **Provides:** `PlatformAudio(platform, lifecycle, clock, ids, dispatchers, fetcher, config, directories)`
-  (one `AudioCoordinator` shared by its `recorder: AudioRecorder` and `players: AudioPlayers`),
-  `HttpAudioFetcher` + `AudioAuth`, `AudioDirectories` / `audioDirectories(platform)`, and
+- **Provides:** `PlatformAudio(platform, lifecycle, clock, ids, dispatchers, fetcher, config, storages)`
+  (one `AudioCoordinator` shared by its `recorder: AudioRecorder` and `players: AudioPlayers`; `storage` is
+  where its recordings live), `HttpAudioFetcher` + `AudioAuth`, `AudioStorages(recordings, downloads)` /
+  `audioStorages(platform)`, and
   `stapel.audio.platform.di.audioModule(authHosts, config, baseUrl)` (binds `PlatformAudio` — closed with the
-  application — `AudioRecorder`, `AudioPlayers`, and `HttpAudioFetcher` as `AudioFetcher` when an
+  application — `AudioRecorder`, `AudioPlayers`, the recordings `AudioStorage` (the chat outbox reads and
+  deletes voice through it), and `HttpAudioFetcher` as `AudioFetcher` when an
   `HttpTransport` is bound; needs `runtimeModule()`, uses `networkModule()` / `sessionModule()` when present; with `authHosts` it needs a declared session wiring — `sessionModule()` or `noSessionsModule()` — and fails naming the fix without one).
   A host-relative audio URL (`/path`: the `href` a backend renders for an attachment) is resolved against
   `baseUrl` (the app's backend; the same rule as the image loader's), so a voice message from the server
   plays; without `baseUrl` such a URL fails as a network error (`HttpAudioFetcherTest`).
   The rules (too short, interruptions, one sounding player, bounded levels) are `stapel-audio`'s; this
   module only implements its engine SPI.
+- **Storage (`AudioStorages`):** Android, iOS and the desktop keep files (`AudioStorage.files`, a handle is
+  the absolute path): recordings in `noBackupFilesDir/stapel-audio`, `Application Support/stapel-audio`,
+  `<tmp>/stapel-audio/recordings`; downloads in the cache directory. The browser keeps both in the
+  origin-private file system (`navigator.storage.getDirectory()`, `stapel-audio/recordings`,
+  `stapel-audio/downloads`; a handle is the path below the OPFS root, so it survives a reload), and in
+  memory where the page has none (an insecure origin). `OpfsAudioStorage` never throws: a quota or a lock
+  answers false / -1 / null.
+- **Browser (wasmJs):** recording is `getUserMedia({audio: {echoCancellation, noiseSuppression}})` +
+  `MediaRecorder` with 250 ms chunks, assembled and written to storage on stop; the type is negotiated
+  with `MediaRecorder.isTypeSupported` in the order `audio/mp4;codecs=mp4a.40.2` (AAC, `.m4a`),
+  `audio/webm;codecs=opus` (`.webm`), `audio/ogg;codecs=opus` (`.ogg`), `audio/webm`. Plain `audio/mp4`
+  is never asked for (Chromium muxes Opus into it, which Apple players cannot open). The level is the peak
+  of a Web Audio `AnalyserNode` on the same stream. Playback is an `<audio>` element over a `blob:` URL of
+  the stored bytes: seek is `currentTime`, speed `playbackRate` (`speedSupported`), a WebM without a
+  duration is seeked past its end once so the browser computes it. Focus is `AudioFocus.Always` (a page has
+  no shared session; leaving the page is the coordinator's lifecycle rule). The microphone is the
+  permissions layer's `microphone` kind: a grant the page received holds until the browser reports
+  `denied` (Chrome's "allow this time" and Safari never report `granted`).
+  Tests (`BrowserAudioTest`, ChromeHeadless with `--use-fake-device-for-media-stream
+  --use-fake-ui-for-media-stream`, set by `STAPEL_FAKE_MEDIA=1` on this module's test task): the format
+  matrix printed, OPFS kept for a fresh instance and cleared, a 2.5 s recording through `PlatformAudio`
+  (real encoded bytes, analyser levels from the fake beep, the upload part), reopened by its id and played
+  to the end at 2× after a seek, a forced WebM recording's duration, a missing item failing without a throw.
+  Firefox and Safari are not run.
 - **Formats:** Android and iOS record AAC in MPEG-4 (`.m4a`, `audio/mp4`), 44.1 kHz mono, 96 kbps (about
   12 KB per second). The desktop JVM has no AAC encoder: it records 16-bit PCM WAV (`.wav`, `audio/wav`),
   44.1 kHz mono, about 88 KB per second (≈ 8× larger), streamed to disk by a reader thread (no in-memory
@@ -19,6 +45,12 @@
   desktop plays `.wav` (its own recordings, a WAV from anywhere) but **not `.m4a`** — a phone's voice
   message on the desktop is `PlaybackState.Failed(AudioFailure.Unsupported)` (the JDK has no AAC decoder;
   no JavaFX or codec library is added). A server-side transcode or a desktop codec is the way out.
+  **The browser matrix** (Chrome 151 measured; the rest from the vendors' documentation, not run): Chromium
+  records AAC `.m4a` and plays m4a / WebM / Ogg Opus; Firefox records Opus only (Ogg or WebM) and plays
+  all three; Safari records AAC `.m4a` and plays m4a and WebM Opus. **The contract problem:** a Firefox
+  voice message is Opus, which `AVAudioPlayer` on iOS and the desktop JVM cannot play
+  (`AudioFailure.Unsupported`); Android plays it. stapel-cdn stores audio as uploaded (no transcode), so
+  only a server-side transcode to AAC closes it.
 - **Levels:** Android `MediaRecorder.getMaxAmplitude() / 32767` (peak since the previous read); iOS
   `AVAudioRecorder.averagePower(forChannel: 0)` → `10^(dB/20)` (metering enabled, `updateMeters()` per
   sample); desktop the peak |sample| / 32767 since the previous read.

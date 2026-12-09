@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.StateFlow
 import stapel.audio.ActiveRecording
 import stapel.audio.AudioFailure
 import stapel.audio.AudioFileFormat
+import stapel.audio.AudioHandle
+import stapel.audio.AudioStorage
 import stapel.audio.AudioPlayer
 import stapel.audio.AudioPlayers
 import stapel.audio.AudioRecorder
@@ -24,9 +26,11 @@ import kotlin.time.Duration.Companion.seconds
 
 private var recorded = 0
 
-/** A recording result with no file behind it (deleting it is a no-op). */
+/** A recording result with no bytes behind it (deleting it is a no-op). */
 fun fakeAudio(duration: Duration = 3.seconds): RecordedAudio =
-    RecordedAudio("/nonexistent/stapel-chat-test/voice-${recorded++}.m4a", AudioFileFormat.M4aAac, duration, 36_000, listOf(0.2f, 0.8f, 0.5f, 1f, 0.3f), 100.milliseconds)
+    RecordedAudio(AudioHandle("fake/voice-${recorded++}.m4a"), AudioFileFormat.M4aAac, duration, 36_000, listOf(0.2f, 0.8f, 0.5f, 1f, 0.3f), 100.milliseconds, fakeStorage)
+
+private val fakeStorage = AudioStorage.memory("fake")
 
 /** One recording the test ends: [stop] answers [outcome]; [interrupt] ends it by itself. */
 class FakeRecording(private val outcome: RecordingOutcome) : ActiveRecording {
@@ -101,7 +105,7 @@ class FakePlayers(
 
     override fun create(): AudioPlayer = FakePlayer(this).also { created += it }
 
-    internal fun failureOf(source: AudioSource): AudioFailure? = failing[(source as? AudioSource.Url)?.url ?: (source as AudioSource.File).path]
+    internal fun failureOf(source: AudioSource): AudioFailure? = failing[(source as? AudioSource.Url)?.url ?: (source as AudioSource.Stored).handle.id]
 
     internal fun duration(): Duration = duration
 

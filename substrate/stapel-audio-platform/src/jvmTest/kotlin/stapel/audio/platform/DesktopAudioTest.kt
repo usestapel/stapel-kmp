@@ -1,5 +1,7 @@
 package stapel.audio.platform
 
+import stapel.audio.AudioHandle
+import stapel.audio.AudioStorage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
@@ -62,7 +64,7 @@ class DesktopAudioTest {
     }
 
     private fun hasOutput(): Boolean {
-        val probe = ClipPlayerEngines().open(tempFile("probe.wav", sineWav(50)), noEvents)
+        val probe = ClipPlayerEngines().openNow(tempFile("probe.wav", sineWav(50)), noEvents)
         (probe as? PlayerEngineOpen.Opened)?.engine?.release()
         return probe is PlayerEngineOpen.Opened
     }
@@ -78,7 +80,7 @@ class DesktopAudioTest {
     @Test
     fun m4aIsUnsupportedOnTheDesktop() {
         val m4a = tempFile("voice.m4a", byteArrayOf(0, 0, 0, 24) + "ftypM4A ".encodeToByteArray() + ByteArray(64))
-        val opened = ClipPlayerEngines().open(m4a, noEvents)
+        val opened = ClipPlayerEngines().openNow(m4a, noEvents)
         assertEquals(AudioFailure.Unsupported("the desktop JVM cannot decode m4a"), assertIs<PlayerEngineOpen.Failed>(opened).failure)
         assertEquals(false, ClipPlayerEngines().speedSupported)
     }
@@ -92,7 +94,7 @@ class DesktopAudioTest {
 
             override fun failed(failure: AudioFailure) = error("failed: $failure")
         }
-        val engine = assertIs<PlayerEngineOpen.Opened>(ClipPlayerEngines().open(tempFile("tone.wav", sineWav(400)), events)).engine
+        val engine = assertIs<PlayerEngineOpen.Opened>(ClipPlayerEngines().openNow(tempFile("tone.wav", sineWav(400)), events)).engine
         assertEquals(400.milliseconds, engine.duration)
         engine.play()
         assertTrue(done.await(5, TimeUnit.SECONDS), "the clip reported its end")
@@ -107,12 +109,12 @@ class DesktopAudioTest {
         assumeTrue("no capture line for 44.1 kHz 16-bit mono on this machine", hasInput())
         val engine = WavRecorderEngine()
         val path = "${tempDir()}/voice.wav"
-        val failure = engine.start(path)
+        val failure = engine.startNow(path)
         assumeTrue("the capture line exists but could not be opened: $failure", failure == null)
         Thread.sleep(600)
         val level = engine.level()
         assertTrue(level in 0f..1f)
-        assertTrue(engine.stop())
+        assertTrue(engine.stopNow())
         val bytes = File(path).readBytes()
         val header = ByteBuffer.wrap(bytes, 0, WAV_HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
         assertEquals("RIFF", String(bytes, 0, 4, Charsets.US_ASCII))
@@ -135,7 +137,7 @@ class DesktopAudioTest {
             override val default = single
             override val io = io
         }
-        val audio = PlatformAudio(object : PlatformContext {}, FakeAppLifecycle(), systemClock(), SequentialIdGenerator(), dispatchers, AudioFetcher.None, directories = AudioDirectories(tempDir(), tempDir()))
+        val audio = PlatformAudio(object : PlatformContext {}, FakeAppLifecycle(), systemClock(), SequentialIdGenerator(), dispatchers, AudioFetcher.None, storages = AudioStorages(AudioStorage.files(tempDir()), AudioStorage.files(tempDir())))
         try {
             runBlocking {
                 assertEquals(MicPermission.Granted, audio.recorder.permission())
@@ -147,7 +149,7 @@ class DesktopAudioTest {
                 val recorded = assertIs<RecordingOutcome.Recorded>(recording.stop()).audio
                 assertTrue(recorded.levels.size in 5..8, "levels every 100 ms: ${recorded.levels}")
                 val player = audio.players.create()
-                player.play(AudioSource.File(recorded.path))
+                player.play(AudioSource.Stored(recorded.handle))
                 val ended = withTimeout(5_000) { player.state.first { it is PlaybackState.Ended || it is PlaybackState.Failed } }
                 assertIs<PlaybackState.Ended>(ended, "the recorded WAV plays back on the desktop")
                 player.close()

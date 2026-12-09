@@ -1,5 +1,7 @@
 package stapel.audio.platform
 
+import stapel.audio.AudioHandle
+import stapel.audio.AudioStorage
 import android.Manifest
 import android.app.Activity
 import android.app.Application
@@ -53,7 +55,7 @@ class AndroidAudioTest {
         val engine = MediaRecorderEngine(app)
         assertEquals(AudioFileFormat.M4aAac, engine.format)
         val path = File(app.cacheDir, "voice.m4a").path
-        assertNull(engine.start(path))
+        assertNull(engine.startNow(path))
         val recorder = assertNotNull(recorderOf(engine))
         val shadow = shadowOf(recorder)
         assertEquals(MediaRecorder.AudioSource.MIC, shadow.audioSource)
@@ -65,7 +67,7 @@ class AndroidAudioTest {
         assertEquals(path, shadow.outputPath)
         assertEquals(org.robolectric.shadows.ShadowMediaRecorder.STATE_RECORDING, shadow.state)
         assertTrue(engine.level() in 0f..1f)
-        engine.stop()
+        engine.stopNow()
         assertEquals(org.robolectric.shadows.ShadowMediaRecorder.STATE_RELEASED, shadow.state, "stop releases the recorder")
     }
 
@@ -120,7 +122,7 @@ class AndroidAudioTest {
                 failures += failure
             }
         }
-        val engine = assertIs<PlayerEngineOpen.Opened>(MediaPlayerEngines().open(path, events)).engine
+        val engine = assertIs<PlayerEngineOpen.Opened>(MediaPlayerEngines().openNow(path, events)).engine
         assertEquals(2.seconds, engine.duration)
         assertTrue(engine.setSpeed(1.5f), "a paused player keeps the speed for play")
         engine.play()
@@ -134,7 +136,7 @@ class AndroidAudioTest {
 
         val missing = File(app.cacheDir, "missing.m4a").path
         ShadowMediaPlayer.addException(org.robolectric.shadows.util.DataSource.toDataSource(missing), java.io.IOException("unsupported"))
-        assertIs<AudioFailure.Unsupported>(assertIs<PlayerEngineOpen.Failed>(MediaPlayerEngines().open(missing, events)).failure)
+        assertIs<AudioFailure.Unsupported>(assertIs<PlayerEngineOpen.Failed>(MediaPlayerEngines().openNow(missing, events)).failure)
     }
 
     @Test

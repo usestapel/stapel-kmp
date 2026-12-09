@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import stapel.audio.AudioFailure
 import stapel.audio.AudioFileFormat
+import stapel.audio.AudioHandle
+import stapel.audio.AudioStorage
 import stapel.audio.AudioPlayer
 import stapel.audio.AudioPlayers
 import stapel.audio.AudioRecorder
@@ -91,7 +93,9 @@ private fun voice(n: Int, durationMs: Int, preview: Boolean = true) = Attachment
 )
 
 private fun recording(path: String, duration: Duration): RecordedAudio =
-    RecordedAudio(path, AudioFileFormat.M4aAac, duration, duration.inWholeSeconds * 12_000, levels, 100.milliseconds)
+    RecordedAudio(AudioHandle(path), AudioFileFormat.M4aAac, duration, duration.inWholeSeconds * 12_000, levels, 100.milliseconds, demoStorage)
+
+private val demoStorage = AudioStorage.memory("demo")
 
 /** Players that are all idle: no shared counter, the same answer for every story and render. */
 private object IdlePlayers : AudioPlayers {
@@ -123,7 +127,7 @@ private val voiceMessages = S.directMessages.take(3) + listOf(
 
 private val pendingVoice = OutboxEntry(
     clientMsgId = "p-voice", conversationId = "c-ana", body = "", createdAt = S.now - 1.minutes,
-    voice = OutboxVoice("/local/voice-1.m4a", "voice-1.m4a", "audio/mp4", 48_000, 4_000, levels),
+    voice = OutboxVoice("demo/voice-1.m4a", "voice-1.m4a", "audio/mp4", 48_000, 4_000, levels),
 )
 
 /** The voice stories: the button, a recording held, cancel armed, locked, a draft, the bubbles. */
@@ -146,7 +150,7 @@ internal val voiceStories: List<Story> = listOf(
         Voice { ThreadScreen(recordable, { event(it.toString()) }, { event("back") }, voice = ChatVoiceState.preview(VoicePhase.Locked, 12_340.milliseconds)) }
     },
     voiceStory("thread.voice_draft", "Thread, an interrupted recording kept as a draft", ru) {
-        Voice { ThreadScreen(recordable.copy(voiceDraft = recording("/local/draft.m4a", 9.seconds)), { event(it.toString()) }, { event("back") }) }
+        Voice { ThreadScreen(recordable.copy(voiceDraft = recording("demo/draft.m4a", 9.seconds)), { event(it.toString()) }, { event("back") }) }
     },
     voiceStory("thread.voice_permission", "Thread, the microphone refused for good", ru) {
         Voice { ThreadScreen(recordable, { event(it.toString()) }, { event("back") }, voice = ChatVoiceState.preview(hint = VoiceHint.NeedsSettings)) }
@@ -155,7 +159,7 @@ internal val voiceStories: List<Story> = listOf(
         Voice {
             ThreadScreen(
                 S.thread(messages = voiceMessages, pending = listOf(pendingVoice), peerRead = 9)
-                    .copy(canRecord = true, localVoices = mapOf("cid-9" to OutboxVoice("/gone.m4a", "v.m4a", "audio/mp4", 1, 6_000, levels))),
+                    .copy(canRecord = true, localVoices = mapOf("cid-9" to OutboxVoice("demo/gone.m4a", "v.m4a", "audio/mp4", 1, 6_000, levels))),
                 { event(it.toString()) }, { event("back") },
             )
         }

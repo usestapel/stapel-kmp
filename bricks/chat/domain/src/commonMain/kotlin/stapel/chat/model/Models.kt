@@ -1,6 +1,8 @@
 package stapel.chat.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import stapel.audio.AudioHandle
 import stapel.audio.RecordedAudio
 import kotlinx.serialization.json.JsonElement
 import stapel.chat.api.model.AttachmentResponse
@@ -126,7 +128,9 @@ public data class OutboxEntry(
  * the pending bubble plays it and draws its waveform at once, and so the committed bubble can keep
  * showing them until the server's own `duration_ms` and waveform preview exist.
  *
- * @property path the local file (deleted by the outbox once the message is committed or discarded).
+ * @property recording the recording's [AudioHandle] id in the recorder's storage (deleted by the outbox
+ *   once the message is committed or discarded); serialized as `path`, the key outboxes already on
+ *   devices carry.
  * @property fileName the name the upload reports.
  * @property contentType the media type of the file (`audio/mp4`, `audio/wav`).
  * @property sizeBytes the file size.
@@ -136,7 +140,7 @@ public data class OutboxEntry(
  */
 @Serializable
 public data class OutboxVoice(
-    val path: String,
+    @SerialName("path") val recording: String,
     val fileName: String,
     val contentType: String,
     val sizeBytes: Long,
@@ -144,11 +148,14 @@ public data class OutboxVoice(
     val waveform: List<Float>,
     val key: String? = null,
 ) {
+    /** [recording] as a handle of the recorder's storage. */
+    public val handle: AudioHandle get() = AudioHandle(recording)
+
     /** Constants and the factory. */
     public companion object {
         /** The outbox form of [audio]: its file, duration and its level trace in [WAVEFORM_BARS] bars. */
         public fun of(audio: RecordedAudio): OutboxVoice = OutboxVoice(
-            path = audio.path,
+            recording = audio.handle.id,
             fileName = audio.fileName,
             contentType = audio.format.mimeType,
             sizeBytes = audio.sizeBytes,
@@ -165,7 +172,7 @@ public data class OutboxVoice(
         /** [OutboxEntry.failure] when no media uploader is bound (the app did not install one). */
         public const val UNAVAILABLE: String = "voice_upload_unavailable"
 
-        /** [OutboxEntry.failure] when the recording's file is gone before it was uploaded. */
+        /** [OutboxEntry.failure] when the recording is gone from its storage before it was uploaded. */
         public const val FILE_MISSING: String = "voice_file_missing"
     }
 }

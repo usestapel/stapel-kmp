@@ -116,8 +116,8 @@ public class ChatVoiceState internal constructor(
     private var permissions: Permissions? = null
     private var scenario: PermissionScenario = ChatVoicePermission
     private var maxDuration: Duration = ChatAudio.DefaultMaxDuration
-    private var onSend: (RecordedAudio) -> Unit = { it.delete() }
-    private var onDraft: (RecordedAudio) -> Unit = { it.delete() }
+    private var onSend: (RecordedAudio) -> Unit = { discard(it) }
+    private var onDraft: (RecordedAudio) -> Unit = { discard(it) }
     private var scope: CoroutineScope? = null
     private var track: Track = Track { _, _ -> }
     private var recording: ActiveRecording? = null
@@ -126,6 +126,10 @@ public class ChatVoiceState internal constructor(
     private var pending: Pending? = null
 
     private enum class Pending { Send, Cancel, Lock }
+
+    private fun discard(audio: RecordedAudio) {
+        scope?.launch { audio.delete() }
+    }
 
     /** Binds the recorder and what to do with finished recordings; [own] lives as long as the composer. */
     internal fun bind(

@@ -14,7 +14,6 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 import stapel.app.di.BrickContext
 import stapel.app.di.StapelApp
-import stapel.audio.platform.di.audioModule
 import stapel.auth.StapelAuth
 import stapel.auth.session.AuthState
 import stapel.di.StapelQualifiers
@@ -37,13 +36,12 @@ import stapel.ui.stapelString
 
 // Compiled into androidMain, iosMain and jvmMain (shared/build.gradle.kts): the device builds' half of ShopDevice.kt.
 
-internal actual fun deviceModules(authHosts: Set<String>, chatBaseUrl: String, pushProvider: Module?): List<Module> =
-    listOf(audioModule(authHosts = authHosts, baseUrl = chatBaseUrl)) +
-        if (pushProvider == null) {
-            emptyList()
-        } else {
-            listOf(pushModule(PushOptions(routing = notificationsPushRouting())), notificationsPushModule(), pushProvider, shopPushRationaleModule())
-        }
+internal actual fun deviceModules(pushProvider: Module?): List<Module> =
+    if (pushProvider == null) {
+        emptyList()
+    } else {
+        listOf(pushModule(PushOptions(routing = notificationsPushRouting())), notificationsPushModule(), pushProvider, shopPushRationaleModule())
+    }
 
 /** Push's rationale = the layer's prompt for [ShopPushOnTap] (bound only when push is installed). */
 internal fun shopPushRationaleModule(): Module = module {

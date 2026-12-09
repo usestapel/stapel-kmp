@@ -320,7 +320,7 @@ public class ThreadPresenter(
                 }
                 val previous = state.value.voiceDraft
                 reduce { copy(voiceDraft = intent.audio) }
-                if (previous != null && previous.path != intent.audio.path) previous.delete()
+                if (previous != null && previous.handle != intent.audio.handle) previous.delete()
             }
             ThreadIntent.SendVoiceDraft -> {
                 val current = state.value

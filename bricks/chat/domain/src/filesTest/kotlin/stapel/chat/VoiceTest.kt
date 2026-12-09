@@ -13,6 +13,8 @@ import kotlinx.io.readByteArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import stapel.audio.AudioFileFormat
+import stapel.audio.AudioHandle
+import stapel.audio.AudioStorage
 import stapel.audio.RecordedAudio
 import stapel.chat.api.model.SendMessageRequest
 import stapel.chat.model.OutboxVoice
@@ -68,10 +70,10 @@ private var files = 0
 private fun recording(levels: List<Float> = listOf(0.1f, 0.9f, 0.4f)): RecordedAudio {
     val path = Path(SystemTemporaryDirectory, "chat-voice-test-$run-${files++}.m4a")
     SystemFileSystem.sink(path).buffered().use { it.write(byteArrayOf(7, 7, 7)) }
-    return RecordedAudio(path.toString(), AudioFileFormat.M4aAac, 4200.milliseconds, 3, levels, 100.milliseconds)
+    return RecordedAudio(AudioHandle(path.toString()), AudioFileFormat.M4aAac, 4200.milliseconds, 3, levels, 100.milliseconds, AudioStorage.files(SystemTemporaryDirectory.toString()))
 }
 
-private fun exists(audio: RecordedAudio) = SystemFileSystem.exists(Path(audio.path))
+private fun exists(audio: RecordedAudio) = SystemFileSystem.exists(Path(audio.handle.id))
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoiceTest {
@@ -101,7 +103,7 @@ class VoiceTest {
 
         val pending = presenter.state.value.thread.pending.single()
         val voice = assertNotNull(pending.voice, "the pending bubble has the recording before any upload answers")
-        assertEquals(audio.path, voice.path)
+        assertEquals(audio.handle.id, voice.recording)
         assertEquals(4200, voice.durationMs)
         assertEquals(audio.waveform(OutboxVoice.WAVEFORM_BARS), voice.waveform, "the recorder's own levels")
         assertEquals("m1", pending.replyTo)
@@ -218,7 +220,7 @@ class VoiceTest {
         presenter.dispatch(ThreadIntent.SendVoiceDraft)
         runCurrent()
         assertNull(presenter.state.value.voiceDraft)
-        assertEquals(third.path, presenter.state.value.thread.pending.single().voice?.path)
+        assertEquals(third.handle.id, presenter.state.value.thread.pending.single().voice?.recording)
         assertEquals(listOf(MediaPurpose.Audio), store.purposes)
     }
 

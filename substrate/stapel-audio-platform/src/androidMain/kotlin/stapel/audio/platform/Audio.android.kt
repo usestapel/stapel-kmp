@@ -12,6 +12,8 @@ import android.media.MediaRecorder
 import android.media.PlaybackParams
 import android.os.Build
 import stapel.audio.AudioFailure
+import stapel.audio.AudioHandle
+import stapel.audio.AudioStorage
 import stapel.audio.AudioFileFormat
 import stapel.audio.Interruption
 import stapel.audio.engine.AudioFocus
@@ -29,7 +31,12 @@ import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-public actual fun audioDirectories(platform: PlatformContext): AudioDirectories {
+/** The platform's audio storages: files in [audioDirectories]. */
+public actual fun audioStorages(platform: PlatformContext): AudioStorages = audioDirectories(platform).let {
+    AudioStorages(AudioStorage.files(it.recordings), AudioStorage.files(it.downloads))
+}
+
+internal fun audioDirectories(platform: PlatformContext): AudioDirectories {
     val app = platform.application
     return AudioDirectories(
         recordings = File(app.noBackupFilesDir, "stapel-audio").path,
@@ -104,7 +111,8 @@ internal class MediaRecorderEngine(private val context: Context) : RecorderEngin
     @Volatile
     private var failed = false
 
-    override fun start(path: String): AudioFailure? {
+    override suspend fun start(target: AudioHandle): AudioFailure? {
+        val path = target.id
         val r = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             MediaRecorder(context)
         } else {
@@ -147,7 +155,7 @@ internal class MediaRecorderEngine(private val context: Context) : RecorderEngin
         }
     }
 
-    override fun stop(): Boolean {
+    override suspend fun stop(): Boolean {
         val r = recorder ?: return false
         recorder = null
         return try {
@@ -163,7 +171,7 @@ internal class MediaRecorderEngine(private val context: Context) : RecorderEngin
         }
     }
 
-    override fun abort() {
+    override suspend fun abort() {
         val r = recorder ?: return
         recorder = null
         try {
@@ -186,7 +194,8 @@ internal class MediaRecorderEngine(private val context: Context) : RecorderEngin
 internal class MediaPlayerEngines : PlayerEngineFactory {
     override val speedSupported: Boolean get() = true
 
-    override fun open(path: String, events: PlayerEngineEvents): PlayerEngineOpen {
+    override suspend fun open(handle: AudioHandle, events: PlayerEngineEvents): PlayerEngineOpen {
+        val path = handle.id
         val player = MediaPlayer()
         try {
             player.setAudioAttributes(SPEECH)

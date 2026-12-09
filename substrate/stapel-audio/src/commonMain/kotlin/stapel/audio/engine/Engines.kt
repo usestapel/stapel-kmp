@@ -2,30 +2,32 @@ package stapel.audio.engine
 
 import stapel.audio.AudioFailure
 import stapel.audio.AudioFileFormat
+import stapel.audio.AudioHandle
 import stapel.audio.Interruption
 import stapel.audio.MicPermission
 import kotlin.time.Duration
 
 /**
  * The platform's microphone encoder, driven by [stapel.audio.EngineAudioRecorder]. One recording at a
- * time. [start], [stop] and [abort] block and are called on the I/O context; [level] is called on the
- * recorder's context every sample interval. Implementations never throw.
+ * time. [start], [stop] and [abort] are called on the I/O context (a device engine blocks there, a browser
+ * engine suspends); [level] is called on the recorder's context every sample interval. Implementations
+ * never throw.
  */
 public interface RecorderEngine {
     /** The format [start] writes. */
     public val format: AudioFileFormat
 
-    /** Opens the microphone and starts writing [path] (its directory exists). Null on success. */
-    public fun start(path: String): AudioFailure?
+    /** Opens the microphone and starts recording into [target] (an item of the recorder's storage). Null on success. */
+    public suspend fun start(target: AudioHandle): AudioFailure?
 
     /** The peak amplitude since the previous call (or since [start]), 0..1. */
     public fun level(): Float
 
-    /** Stops and finalises the file; false when the file is not usable. Releases the microphone. */
-    public fun stop(): Boolean
+    /** Stops and finalises [start]'s target; false when it is not usable. Releases the microphone. */
+    public suspend fun stop(): Boolean
 
-    /** Stops without finalising (the caller deletes the file). Releases the microphone. */
-    public fun abort()
+    /** Stops without finalising (the caller deletes the target). Releases the microphone. */
+    public suspend fun abort()
 }
 
 /** The platform's microphone permission, as data. */
@@ -38,15 +40,15 @@ public interface MicrophoneAccess {
 }
 
 /**
- * Opens local files for playback. [open] blocks and is called on the I/O context; the engine it returns
- * is driven on the player's context.
+ * Opens stored audio for playback. [open] is called on the I/O context; the engine it returns is driven on
+ * the player's context.
  */
 public interface PlayerEngineFactory {
     /** Whether [PlayerEngine.setSpeed] can change the rate. */
     public val speedSupported: Boolean
 
-    /** Opens [path], prepared and paused at 0. [events] may be called on any thread. */
-    public fun open(path: String, events: PlayerEngineEvents): PlayerEngineOpen
+    /** Opens [handle] (an item of the players' storage), prepared and paused at 0. [events] may be called on any thread. */
+    public suspend fun open(handle: AudioHandle, events: PlayerEngineEvents): PlayerEngineOpen
 }
 
 /** What [PlayerEngineFactory.open] did. */
@@ -132,7 +134,7 @@ public fun interface AudioFocusLease {
     public fun release()
 }
 
-/** Turns a URL into a local file the player engine can open. */
+/** Turns a URL into a stored item the player engine can open. */
 public fun interface AudioFetcher {
     /** Downloads (or finds cached) [url]. */
     public suspend fun fetch(url: String): FetchResult
@@ -146,13 +148,13 @@ public fun interface AudioFetcher {
 
 /** What [AudioFetcher.fetch] did. */
 public sealed interface FetchResult {
-    /** The local file. */
+    /** The stored download. */
     public class Fetched(
-        /** Its absolute path. */
-        public val path: String,
+        /** Where it is. */
+        public val handle: AudioHandle,
     ) : FetchResult
 
-    /** Why there is no file. */
+    /** Why there is nothing to play. */
     public class Failed(
         /** Why. */
         public val failure: AudioFailure,

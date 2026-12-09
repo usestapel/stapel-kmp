@@ -41,6 +41,8 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSUserDomainMask
 import platform.darwin.NSObject
 import stapel.audio.AudioFailure
+import stapel.audio.AudioHandle
+import stapel.audio.AudioStorage
 import stapel.audio.AudioFileFormat
 import stapel.audio.Interruption
 import stapel.audio.engine.AudioFocus
@@ -57,7 +59,12 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-public actual fun audioDirectories(platform: PlatformContext): AudioDirectories = AudioDirectories(
+/** The platform's audio storages: files in [audioDirectories]. */
+public actual fun audioStorages(platform: PlatformContext): AudioStorages = audioDirectories(platform).let {
+    AudioStorages(AudioStorage.files(it.recordings), AudioStorage.files(it.downloads))
+}
+
+internal fun audioDirectories(platform: PlatformContext): AudioDirectories = AudioDirectories(
     recordings = "${userDirectory(NSApplicationSupportDirectory)}/stapel-audio",
     downloads = "${userDirectory(NSCachesDirectory)}/stapel-audio",
 )
@@ -140,7 +147,8 @@ internal class AvRecorderEngine : RecorderEngine {
     private var recorder: AVAudioRecorder? = null
     private var delegate: RecorderDelegate? = null
 
-    override fun start(path: String): AudioFailure? {
+    override suspend fun start(target: AudioHandle): AudioFailure? {
+        val path = target.id
         val settings: Map<Any?, Any?> = mapOf(
             AVFormatIDKey to kAudioFormatMPEG4AAC,
             AVSampleRateKey to SAMPLE_RATE,
@@ -172,7 +180,7 @@ internal class AvRecorderEngine : RecorderEngine {
         return 10.0.pow(decibels / 20.0).toFloat().coerceIn(0f, 1f)
     }
 
-    override fun stop(): Boolean {
+    override suspend fun stop(): Boolean {
         val r = recorder ?: return false
         recorder = null
         r.stop()
@@ -182,7 +190,7 @@ internal class AvRecorderEngine : RecorderEngine {
         return ok
     }
 
-    override fun abort() {
+    override suspend fun abort() {
         val r = recorder ?: return
         recorder = null
         r.stop()
@@ -210,7 +218,8 @@ private class RecorderDelegate : NSObject(), AVAudioRecorderDelegateProtocol {
 internal class AvPlayerEngines : PlayerEngineFactory {
     override val speedSupported: Boolean get() = true
 
-    override fun open(path: String, events: PlayerEngineEvents): PlayerEngineOpen {
+    override suspend fun open(handle: AudioHandle, events: PlayerEngineEvents): PlayerEngineOpen {
+        val path = handle.id
         val (created, message) = memScoped {
             val error = alloc<ObjCObjectVar<NSError?>>()
             val p = initOrNull { AVAudioPlayer(NSURL.fileURLWithPath(path), error.ptr) }

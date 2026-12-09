@@ -25,18 +25,20 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * [AudioPlayers] over a platform [PlayerEngineFactory]: URLs go through [fetcher] to a local file,
+ * [AudioPlayers] over a platform [PlayerEngineFactory]: URLs go through [fetcher] to a stored item,
  * every player shares [coordinator] (one sounds at a time; at most one platform player is open — the
  * one that played last), positions tick every [tick] while playing, and the platform player is
  * released when a player ends, fails, stops, is closed or another player takes over.
  *
- * @param ioContext where files are opened: `StapelDispatchers.io`.
+ * @param ioContext where items are opened: `StapelDispatchers.io`.
+ * @param storage holds [AudioSource.Stored] items (the recorder's storage).
  */
 public class EngineAudioPlayers(
     private val factory: PlayerEngineFactory,
     private val fetcher: AudioFetcher,
     private val coordinator: AudioCoordinator,
     private val ioContext: CoroutineContext,
+    private val storage: AudioStorage,
     private val tick: Duration = 100.milliseconds,
 ) : AudioPlayers {
     override val available: Boolean get() = true
@@ -52,7 +54,7 @@ public class EngineAudioPlayers(
         override val speed: StateFlow<PlaybackSpeed> = mutableSpeed.asStateFlow()
 
         private var source: AudioSource? = null
-        private var path: String? = null
+        private var path: AudioHandle? = null
         private var engine: PlayerEngine? = null
         private var generation = 0
         private var duration: Duration = Duration.ZERO
@@ -84,7 +86,7 @@ public class EngineAudioPlayers(
                     if (generation != myGeneration) return@launch
                     when (resolved) {
                         is FetchResult.Fetched -> {
-                            path = resolved.path
+                            path = resolved.handle
                             sound()
                         }
                         is FetchResult.Failed -> mutableState.value = PlaybackState.Failed(source, resolved.failure)
@@ -156,9 +158,9 @@ public class EngineAudioPlayers(
         }
 
         private suspend fun resolve(source: AudioSource): FetchResult = when (source) {
-            is AudioSource.File ->
-                if (fileSize(source.path) > 0) FetchResult.Fetched(source.path)
-                else FetchResult.Failed(AudioFailure.Io("no file at ${source.path}"))
+            is AudioSource.Stored ->
+                if (withContext(ioContext) { storage.length(source.handle) } > 0) FetchResult.Fetched(source.handle)
+                else FetchResult.Failed(AudioFailure.Io("nothing stored at ${source.handle.id}"))
             is AudioSource.Url -> try {
                 fetcher.fetch(source.url)
             } catch (e: CancellationException) {

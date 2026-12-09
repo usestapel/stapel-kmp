@@ -19,7 +19,9 @@ final enum class stapel.audio.engine/AudioPurpose : kotlin/Enum<stapel.audio.eng
 
 final enum class stapel.audio/AudioFileFormat : kotlin/Enum<stapel.audio/AudioFileFormat> { // stapel.audio/AudioFileFormat|null[0]
     enum entry M4aAac // stapel.audio/AudioFileFormat.M4aAac|null[0]
+    enum entry OggOpus // stapel.audio/AudioFileFormat.OggOpus|null[0]
     enum entry Wav // stapel.audio/AudioFileFormat.Wav|null[0]
+    enum entry WebmOpus // stapel.audio/AudioFileFormat.WebmOpus|null[0]
 
     final val entries // stapel.audio/AudioFileFormat.entries|#static{}entries[0]
         final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.audio/AudioFileFormat> // stapel.audio/AudioFileFormat.entries.<get-entries>|<get-entries>#static(){}[0]
@@ -121,17 +123,17 @@ abstract interface stapel.audio.engine/PlayerEngineFactory { // stapel.audio.eng
     abstract val speedSupported // stapel.audio.engine/PlayerEngineFactory.speedSupported|{}speedSupported[0]
         abstract fun <get-speedSupported>(): kotlin/Boolean // stapel.audio.engine/PlayerEngineFactory.speedSupported.<get-speedSupported>|<get-speedSupported>(){}[0]
 
-    abstract fun open(kotlin/String, stapel.audio.engine/PlayerEngineEvents): stapel.audio.engine/PlayerEngineOpen // stapel.audio.engine/PlayerEngineFactory.open|open(kotlin.String;stapel.audio.engine.PlayerEngineEvents){}[0]
+    abstract suspend fun open(stapel.audio/AudioHandle, stapel.audio.engine/PlayerEngineEvents): stapel.audio.engine/PlayerEngineOpen // stapel.audio.engine/PlayerEngineFactory.open|open(stapel.audio.AudioHandle;stapel.audio.engine.PlayerEngineEvents){}[0]
 }
 
 abstract interface stapel.audio.engine/RecorderEngine { // stapel.audio.engine/RecorderEngine|null[0]
     abstract val format // stapel.audio.engine/RecorderEngine.format|{}format[0]
         abstract fun <get-format>(): stapel.audio/AudioFileFormat // stapel.audio.engine/RecorderEngine.format.<get-format>|<get-format>(){}[0]
 
-    abstract fun abort() // stapel.audio.engine/RecorderEngine.abort|abort(){}[0]
     abstract fun level(): kotlin/Float // stapel.audio.engine/RecorderEngine.level|level(){}[0]
-    abstract fun start(kotlin/String): stapel.audio/AudioFailure? // stapel.audio.engine/RecorderEngine.start|start(kotlin.String){}[0]
-    abstract fun stop(): kotlin/Boolean // stapel.audio.engine/RecorderEngine.stop|stop(){}[0]
+    abstract suspend fun abort() // stapel.audio.engine/RecorderEngine.abort|abort(){}[0]
+    abstract suspend fun start(stapel.audio/AudioHandle): stapel.audio/AudioFailure? // stapel.audio.engine/RecorderEngine.start|start(stapel.audio.AudioHandle){}[0]
+    abstract suspend fun stop(): kotlin/Boolean // stapel.audio.engine/RecorderEngine.stop|stop(){}[0]
 }
 
 abstract interface stapel.audio/ActiveRecording { // stapel.audio/ActiveRecording|null[0]
@@ -186,6 +188,20 @@ abstract interface stapel.audio/AudioRecorder { // stapel.audio/AudioRecorder|nu
     }
 }
 
+abstract interface stapel.audio/AudioStorage { // stapel.audio/AudioStorage|null[0]
+    abstract suspend fun clear() // stapel.audio/AudioStorage.clear|clear(){}[0]
+    abstract suspend fun create(kotlin/String): stapel.audio/AudioHandle // stapel.audio/AudioStorage.create|create(kotlin.String){}[0]
+    abstract suspend fun delete(stapel.audio/AudioHandle): kotlin/Boolean // stapel.audio/AudioStorage.delete|delete(stapel.audio.AudioHandle){}[0]
+    abstract suspend fun length(stapel.audio/AudioHandle): kotlin/Long // stapel.audio/AudioStorage.length|length(stapel.audio.AudioHandle){}[0]
+    abstract suspend fun opener(stapel.audio/AudioHandle): kotlin/Function0<kotlinx.io/RawSource>? // stapel.audio/AudioStorage.opener|opener(stapel.audio.AudioHandle){}[0]
+    abstract suspend fun write(stapel.audio/AudioHandle, kotlin/ByteArray): kotlin/Boolean // stapel.audio/AudioStorage.write|write(stapel.audio.AudioHandle;kotlin.ByteArray){}[0]
+
+    final object Companion { // stapel.audio/AudioStorage.Companion|null[0]
+        final fun files(kotlin/String): stapel.audio/AudioStorage // stapel.audio/AudioStorage.Companion.files|files(kotlin.String){}[0]
+        final fun memory(kotlin/String = ...): stapel.audio/AudioStorage // stapel.audio/AudioStorage.Companion.memory|memory(kotlin.String){}[0]
+    }
+}
+
 sealed interface stapel.audio.engine/FetchResult { // stapel.audio.engine/FetchResult|null[0]
     final class Failed : stapel.audio.engine/FetchResult { // stapel.audio.engine/FetchResult.Failed|null[0]
         constructor <init>(stapel.audio/AudioFailure) // stapel.audio.engine/FetchResult.Failed.<init>|<init>(stapel.audio.AudioFailure){}[0]
@@ -195,10 +211,10 @@ sealed interface stapel.audio.engine/FetchResult { // stapel.audio.engine/FetchR
     }
 
     final class Fetched : stapel.audio.engine/FetchResult { // stapel.audio.engine/FetchResult.Fetched|null[0]
-        constructor <init>(kotlin/String) // stapel.audio.engine/FetchResult.Fetched.<init>|<init>(kotlin.String){}[0]
+        constructor <init>(stapel.audio/AudioHandle) // stapel.audio.engine/FetchResult.Fetched.<init>|<init>(stapel.audio.AudioHandle){}[0]
 
-        final val path // stapel.audio.engine/FetchResult.Fetched.path|{}path[0]
-            final fun <get-path>(): kotlin/String // stapel.audio.engine/FetchResult.Fetched.path.<get-path>|<get-path>(){}[0]
+        final val handle // stapel.audio.engine/FetchResult.Fetched.handle|{}handle[0]
+            final fun <get-handle>(): stapel.audio/AudioHandle // stapel.audio.engine/FetchResult.Fetched.handle.<get-handle>|<get-handle>(){}[0]
     }
 }
 
@@ -317,17 +333,17 @@ sealed interface stapel.audio/AudioFailure { // stapel.audio/AudioFailure|null[0
 }
 
 sealed interface stapel.audio/AudioSource { // stapel.audio/AudioSource|null[0]
-    final class File : stapel.audio/AudioSource { // stapel.audio/AudioSource.File|null[0]
-        constructor <init>(kotlin/String) // stapel.audio/AudioSource.File.<init>|<init>(kotlin.String){}[0]
+    final class Stored : stapel.audio/AudioSource { // stapel.audio/AudioSource.Stored|null[0]
+        constructor <init>(stapel.audio/AudioHandle) // stapel.audio/AudioSource.Stored.<init>|<init>(stapel.audio.AudioHandle){}[0]
 
-        final val path // stapel.audio/AudioSource.File.path|{}path[0]
-            final fun <get-path>(): kotlin/String // stapel.audio/AudioSource.File.path.<get-path>|<get-path>(){}[0]
+        final val handle // stapel.audio/AudioSource.Stored.handle|{}handle[0]
+            final fun <get-handle>(): stapel.audio/AudioHandle // stapel.audio/AudioSource.Stored.handle.<get-handle>|<get-handle>(){}[0]
 
-        final fun component1(): kotlin/String // stapel.audio/AudioSource.File.component1|component1(){}[0]
-        final fun copy(kotlin/String = ...): stapel.audio/AudioSource.File // stapel.audio/AudioSource.File.copy|copy(kotlin.String){}[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.audio/AudioSource.File.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // stapel.audio/AudioSource.File.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // stapel.audio/AudioSource.File.toString|toString(){}[0]
+        final fun component1(): stapel.audio/AudioHandle // stapel.audio/AudioSource.Stored.component1|component1(){}[0]
+        final fun copy(stapel.audio/AudioHandle = ...): stapel.audio/AudioSource.Stored // stapel.audio/AudioSource.Stored.copy|copy(stapel.audio.AudioHandle){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.audio/AudioSource.Stored.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.audio/AudioSource.Stored.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.audio/AudioSource.Stored.toString|toString(){}[0]
     }
 
     final class Url : stapel.audio/AudioSource { // stapel.audio/AudioSource.Url|null[0]
@@ -598,8 +614,23 @@ final class stapel.audio/AudioCoordinator : kotlin/AutoCloseable { // stapel.aud
     final fun close() // stapel.audio/AudioCoordinator.close|close(){}[0]
 }
 
+final class stapel.audio/AudioHandle { // stapel.audio/AudioHandle|null[0]
+    constructor <init>(kotlin/String) // stapel.audio/AudioHandle.<init>|<init>(kotlin.String){}[0]
+
+    final val id // stapel.audio/AudioHandle.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.audio/AudioHandle.id.<get-id>|<get-id>(){}[0]
+    final val name // stapel.audio/AudioHandle.name|{}name[0]
+        final fun <get-name>(): kotlin/String // stapel.audio/AudioHandle.name.<get-name>|<get-name>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.audio/AudioHandle.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): stapel.audio/AudioHandle // stapel.audio/AudioHandle.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.audio/AudioHandle.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.audio/AudioHandle.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.audio/AudioHandle.toString|toString(){}[0]
+}
+
 final class stapel.audio/EngineAudioPlayers : stapel.audio/AudioPlayers { // stapel.audio/EngineAudioPlayers|null[0]
-    constructor <init>(stapel.audio.engine/PlayerEngineFactory, stapel.audio.engine/AudioFetcher, stapel.audio/AudioCoordinator, kotlin.coroutines/CoroutineContext, kotlin.time/Duration = ...) // stapel.audio/EngineAudioPlayers.<init>|<init>(stapel.audio.engine.PlayerEngineFactory;stapel.audio.engine.AudioFetcher;stapel.audio.AudioCoordinator;kotlin.coroutines.CoroutineContext;kotlin.time.Duration){}[0]
+    constructor <init>(stapel.audio.engine/PlayerEngineFactory, stapel.audio.engine/AudioFetcher, stapel.audio/AudioCoordinator, kotlin.coroutines/CoroutineContext, stapel.audio/AudioStorage, kotlin.time/Duration = ...) // stapel.audio/EngineAudioPlayers.<init>|<init>(stapel.audio.engine.PlayerEngineFactory;stapel.audio.engine.AudioFetcher;stapel.audio.AudioCoordinator;kotlin.coroutines.CoroutineContext;stapel.audio.AudioStorage;kotlin.time.Duration){}[0]
 
     final val available // stapel.audio/EngineAudioPlayers.available|{}available[0]
         final fun <get-available>(): kotlin/Boolean // stapel.audio/EngineAudioPlayers.available.<get-available>|<get-available>(){}[0]
@@ -610,7 +641,7 @@ final class stapel.audio/EngineAudioPlayers : stapel.audio/AudioPlayers { // sta
 }
 
 final class stapel.audio/EngineAudioRecorder : kotlin/AutoCloseable, stapel.audio/AudioRecorder { // stapel.audio/EngineAudioRecorder|null[0]
-    constructor <init>(stapel.audio.engine/RecorderEngine, stapel.audio.engine/MicrophoneAccess, stapel.audio/AudioCoordinator, kotlin/String, kotlin.time/Clock, stapel.runtime/IdGenerator, kotlin.coroutines/CoroutineContext, stapel.audio/RecorderConfig = ...) // stapel.audio/EngineAudioRecorder.<init>|<init>(stapel.audio.engine.RecorderEngine;stapel.audio.engine.MicrophoneAccess;stapel.audio.AudioCoordinator;kotlin.String;kotlin.time.Clock;stapel.runtime.IdGenerator;kotlin.coroutines.CoroutineContext;stapel.audio.RecorderConfig){}[0]
+    constructor <init>(stapel.audio.engine/RecorderEngine, stapel.audio.engine/MicrophoneAccess, stapel.audio/AudioCoordinator, stapel.audio/AudioStorage, kotlin.time/Clock, stapel.runtime/IdGenerator, kotlin.coroutines/CoroutineContext, stapel.audio/RecorderConfig = ...) // stapel.audio/EngineAudioRecorder.<init>|<init>(stapel.audio.engine.RecorderEngine;stapel.audio.engine.MicrophoneAccess;stapel.audio.AudioCoordinator;stapel.audio.AudioStorage;kotlin.time.Clock;stapel.runtime.IdGenerator;kotlin.coroutines.CoroutineContext;stapel.audio.RecorderConfig){}[0]
 
     final val available // stapel.audio/EngineAudioRecorder.available|{}available[0]
         final fun <get-available>(): kotlin/Boolean // stapel.audio/EngineAudioRecorder.available.<get-available>|<get-available>(){}[0]
@@ -624,7 +655,7 @@ final class stapel.audio/EngineAudioRecorder : kotlin/AutoCloseable, stapel.audi
 }
 
 final class stapel.audio/RecordedAudio { // stapel.audio/RecordedAudio|null[0]
-    constructor <init>(kotlin/String, stapel.audio/AudioFileFormat, kotlin.time/Duration, kotlin/Long, kotlin.collections/List<kotlin/Float>, kotlin.time/Duration) // stapel.audio/RecordedAudio.<init>|<init>(kotlin.String;stapel.audio.AudioFileFormat;kotlin.time.Duration;kotlin.Long;kotlin.collections.List<kotlin.Float>;kotlin.time.Duration){}[0]
+    constructor <init>(stapel.audio/AudioHandle, stapel.audio/AudioFileFormat, kotlin.time/Duration, kotlin/Long, kotlin.collections/List<kotlin/Float>, kotlin.time/Duration, stapel.audio/AudioStorage) // stapel.audio/RecordedAudio.<init>|<init>(stapel.audio.AudioHandle;stapel.audio.AudioFileFormat;kotlin.time.Duration;kotlin.Long;kotlin.collections.List<kotlin.Float>;kotlin.time.Duration;stapel.audio.AudioStorage){}[0]
 
     final val duration // stapel.audio/RecordedAudio.duration|{}duration[0]
         final fun <get-duration>(): kotlin.time/Duration // stapel.audio/RecordedAudio.duration.<get-duration>|<get-duration>(){}[0]
@@ -632,19 +663,21 @@ final class stapel.audio/RecordedAudio { // stapel.audio/RecordedAudio|null[0]
         final fun <get-fileName>(): kotlin/String // stapel.audio/RecordedAudio.fileName.<get-fileName>|<get-fileName>(){}[0]
     final val format // stapel.audio/RecordedAudio.format|{}format[0]
         final fun <get-format>(): stapel.audio/AudioFileFormat // stapel.audio/RecordedAudio.format.<get-format>|<get-format>(){}[0]
+    final val handle // stapel.audio/RecordedAudio.handle|{}handle[0]
+        final fun <get-handle>(): stapel.audio/AudioHandle // stapel.audio/RecordedAudio.handle.<get-handle>|<get-handle>(){}[0]
     final val levelInterval // stapel.audio/RecordedAudio.levelInterval|{}levelInterval[0]
         final fun <get-levelInterval>(): kotlin.time/Duration // stapel.audio/RecordedAudio.levelInterval.<get-levelInterval>|<get-levelInterval>(){}[0]
     final val levels // stapel.audio/RecordedAudio.levels|{}levels[0]
         final fun <get-levels>(): kotlin.collections/List<kotlin/Float> // stapel.audio/RecordedAudio.levels.<get-levels>|<get-levels>(){}[0]
-    final val path // stapel.audio/RecordedAudio.path|{}path[0]
-        final fun <get-path>(): kotlin/String // stapel.audio/RecordedAudio.path.<get-path>|<get-path>(){}[0]
     final val sizeBytes // stapel.audio/RecordedAudio.sizeBytes|{}sizeBytes[0]
         final fun <get-sizeBytes>(): kotlin/Long // stapel.audio/RecordedAudio.sizeBytes.<get-sizeBytes>|<get-sizeBytes>(){}[0]
+    final val storage // stapel.audio/RecordedAudio.storage|{}storage[0]
+        final fun <get-storage>(): stapel.audio/AudioStorage // stapel.audio/RecordedAudio.storage.<get-storage>|<get-storage>(){}[0]
 
-    final fun asFilePart(): stapel.wire/FilePart // stapel.audio/RecordedAudio.asFilePart|asFilePart(){}[0]
-    final fun delete(): kotlin/Boolean // stapel.audio/RecordedAudio.delete|delete(){}[0]
     final fun toString(): kotlin/String // stapel.audio/RecordedAudio.toString|toString(){}[0]
     final fun waveform(kotlin/Int): kotlin.collections/List<kotlin/Float> // stapel.audio/RecordedAudio.waveform|waveform(kotlin.Int){}[0]
+    final suspend fun asFilePart(): stapel.wire/FilePart? // stapel.audio/RecordedAudio.asFilePart|asFilePart(){}[0]
+    final suspend fun delete(): kotlin/Boolean // stapel.audio/RecordedAudio.delete|delete(){}[0]
 }
 
 final class stapel.audio/RecorderConfig { // stapel.audio/RecorderConfig|null[0]

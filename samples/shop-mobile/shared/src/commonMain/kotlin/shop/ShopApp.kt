@@ -23,6 +23,7 @@ import stapel.app.di.StapelApp
 import stapel.app.di.StapelAppBuilder
 import stapel.app.di.StapelAppContent
 import stapel.app.di.stapelApp
+import stapel.audio.platform.di.audioModule
 import stapel.auth.ui.di.AuthBrick
 import stapel.cdn.di.cdnModule
 import stapel.profiles.ui.AvatarPicker
@@ -159,7 +160,9 @@ fun createShopApp(
     val mediaHost = environment.endpoint("cdn").host
     val chat = environment.endpoint("chat")
     modules(imageCodecModule(), shopPermissionsModule())
-    modules(*deviceModules(setOfNotNull(mediaHost, chat.host, environment.defaultEndpoint?.host), chat.baseUrl, pushProvider).toTypedArray())
+    val authHosts = setOfNotNull(mediaHost, chat.host, environment.defaultEndpoint?.host)
+    modules(audioModule(authHosts = authHosts, baseUrl = chat.baseUrl))
+    modules(*deviceModules(pushProvider).toTypedArray())
     modules(*shopAnalyticsModules().toTypedArray())
     // Images: one Coil loader through stapel-image-compose, bearer only for the app's host, caches go with the session.
     modules(shopImagesModule(platform))

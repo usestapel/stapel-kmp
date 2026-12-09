@@ -25,14 +25,14 @@ class PlayerTest {
         val focus = FakeFocus()
         val lifecycle = FakeAppLifecycle(AppPhase.Foreground)
         val factory = FakePlayerFactory()
-        val directory = tempDirectory()
-        val fileA = "$directory/a.m4a".also { writeFile(it, byteArrayOf(1)) }
-        val fileB = "$directory/b.m4a".also { writeFile(it, byteArrayOf(2)) }
+        val storage = testStorage()
+        val fileA = storage.seeded("a.m4a", byteArrayOf(1))
+        val fileB = storage.seeded("b.m4a", byteArrayOf(2))
         val fetcher = FakeFetcher(mapOf("https://api.example.test/media/v.m4a" to fileA))
         val coordinator = AudioCoordinator(focus, lifecycle, dispatcher)
-        val players = EngineAudioPlayers(factory, fetcher, coordinator, dispatcher)
-        val a = AudioSource.File(fileA)
-        val b = AudioSource.File(fileB)
+        val players = EngineAudioPlayers(factory, fetcher, coordinator, dispatcher, storage)
+        val a = AudioSource.Stored(fileA)
+        val b = AudioSource.Stored(fileB)
         private val created = mutableListOf<AudioPlayer>()
 
         fun player(): AudioPlayer = players.create().also { created += it }
@@ -187,7 +187,7 @@ class PlayerTest {
     @Test
     fun failuresAreStates() = audioTest({ Rig(it) }) { rig ->
         val player = rig.player()
-        val nowhere = AudioSource.File("${rig.directory}/nowhere.m4a")
+        val nowhere = AudioSource.Stored(AudioHandle("rec/nowhere.m4a"))
         player.play(nowhere)
         runCurrent()
         assertIs<AudioFailure.Io>(assertIs<PlaybackState.Failed>(player.state.value).failure)
@@ -251,7 +251,7 @@ class PlayerTest {
     fun noneIsNotAvailable() {
         assertFalse(AudioPlayers.None.available)
         val player = AudioPlayers.None.create()
-        player.play(AudioSource.File("x"))
+        player.play(AudioSource.Stored(AudioHandle("x")))
         assertIs<PlaybackState.Failed>(player.state.value)
         player.close()
     }

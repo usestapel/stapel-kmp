@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import stapel.audio.AudioStorage
 import stapel.cache.ManagedStapelCache
 import stapel.chat.ChatConfig
 import stapel.chat.ChatDependencies
@@ -54,6 +55,7 @@ public fun chatModule(pageSize: Int = 50): Module = module {
                 clock = get<Clock>(),
                 ids = get<IdGenerator>(),
                 media = getOrNull<MediaUploader>(),
+                recordings = getOrNull<AudioStorage>(),
             ),
             ChatConfig(
                 socketBaseUrl = { environment.endpoint("chat").baseUrl },

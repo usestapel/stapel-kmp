@@ -1,6 +1,8 @@
 package stapel.audio.platform
 
 import stapel.audio.AudioFailure
+import stapel.audio.AudioHandle
+import stapel.audio.AudioStorage
 import stapel.audio.AudioFileFormat
 import stapel.audio.engine.AudioFocus
 import stapel.audio.engine.PlayerEngine
@@ -26,7 +28,12 @@ import kotlin.math.max
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
-public actual fun audioDirectories(platform: PlatformContext): AudioDirectories {
+/** The platform's audio storages: files in [audioDirectories]. */
+public actual fun audioStorages(platform: PlatformContext): AudioStorages = audioDirectories(platform).let {
+    AudioStorages(AudioStorage.files(it.recordings), AudioStorage.files(it.downloads))
+}
+
+internal fun audioDirectories(platform: PlatformContext): AudioDirectories {
     val root = File(System.getProperty("java.io.tmpdir"), "stapel-audio")
     return AudioDirectories(recordings = File(root, "recordings").path, downloads = File(root, "downloads").path)
 }
@@ -59,7 +66,8 @@ internal class WavRecorderEngine : RecorderEngine {
     @Volatile
     private var writeFailed = false
 
-    override fun start(path: String): AudioFailure? {
+    override suspend fun start(target: AudioHandle): AudioFailure? {
+        val path = target.id
         val info = DataLine.Info(TargetDataLine::class.java, RECORDING_FORMAT)
         if (!AudioSystem.isLineSupported(info)) return AudioFailure.NoInput
         val opened = try {
@@ -117,7 +125,7 @@ internal class WavRecorderEngine : RecorderEngine {
 
     override fun level(): Float = (peak.getAndSet(0) / 32_767f).coerceIn(0f, 1f)
 
-    override fun stop(): Boolean {
+    override suspend fun stop(): Boolean {
         val out = file ?: return false
         halt()
         return try {
@@ -132,7 +140,7 @@ internal class WavRecorderEngine : RecorderEngine {
         }
     }
 
-    override fun abort() {
+    override suspend fun abort() {
         halt()
         closeFile()
     }
@@ -195,7 +203,8 @@ internal fun wavHeader(dataBytes: Long): ByteArray {
 internal class ClipPlayerEngines : PlayerEngineFactory {
     override val speedSupported: Boolean get() = false
 
-    override fun open(path: String, events: PlayerEngineEvents): PlayerEngineOpen {
+    override suspend fun open(handle: AudioHandle, events: PlayerEngineEvents): PlayerEngineOpen {
+        val path = handle.id
         // Decode first: an undecodable file is Unsupported whether or not this machine has an output.
         val stream = try {
             AudioSystem.getAudioInputStream(File(path))

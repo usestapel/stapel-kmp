@@ -3954,10 +3954,12 @@ final class stapel.chat.model/OutboxVoice { // stapel.chat.model/OutboxVoice|nul
         final fun <get-durationMs>(): kotlin/Long // stapel.chat.model/OutboxVoice.durationMs.<get-durationMs>|<get-durationMs>(){}[0]
     final val fileName // stapel.chat.model/OutboxVoice.fileName|{}fileName[0]
         final fun <get-fileName>(): kotlin/String // stapel.chat.model/OutboxVoice.fileName.<get-fileName>|<get-fileName>(){}[0]
+    final val handle // stapel.chat.model/OutboxVoice.handle|{}handle[0]
+        final fun <get-handle>(): stapel.audio/AudioHandle // stapel.chat.model/OutboxVoice.handle.<get-handle>|<get-handle>(){}[0]
     final val key // stapel.chat.model/OutboxVoice.key|{}key[0]
         final fun <get-key>(): kotlin/String? // stapel.chat.model/OutboxVoice.key.<get-key>|<get-key>(){}[0]
-    final val path // stapel.chat.model/OutboxVoice.path|{}path[0]
-        final fun <get-path>(): kotlin/String // stapel.chat.model/OutboxVoice.path.<get-path>|<get-path>(){}[0]
+    final val recording // stapel.chat.model/OutboxVoice.recording|{}recording[0]
+        final fun <get-recording>(): kotlin/String // stapel.chat.model/OutboxVoice.recording.<get-recording>|<get-recording>(){}[0]
     final val sizeBytes // stapel.chat.model/OutboxVoice.sizeBytes|{}sizeBytes[0]
         final fun <get-sizeBytes>(): kotlin/Long // stapel.chat.model/OutboxVoice.sizeBytes.<get-sizeBytes>|<get-sizeBytes>(){}[0]
     final val waveform // stapel.chat.model/OutboxVoice.waveform|{}waveform[0]
@@ -4314,7 +4316,7 @@ final class stapel.chat/ChatConfig { // stapel.chat/ChatConfig|null[0]
 }
 
 final class stapel.chat/ChatDependencies { // stapel.chat/ChatDependencies|null[0]
-    constructor <init>(stapel.chat.api/ChatApi, stapel.cache/StapelCache, stapel.realtime/RealtimeClient, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, stapel.runtime/IdGenerator, stapel.wire/MediaUploader? = ...) // stapel.chat/ChatDependencies.<init>|<init>(stapel.chat.api.ChatApi;stapel.cache.StapelCache;stapel.realtime.RealtimeClient;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;stapel.runtime.IdGenerator;stapel.wire.MediaUploader?){}[0]
+    constructor <init>(stapel.chat.api/ChatApi, stapel.cache/StapelCache, stapel.realtime/RealtimeClient, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, stapel.runtime/IdGenerator, stapel.wire/MediaUploader? = ..., stapel.audio/AudioStorage? = ...) // stapel.chat/ChatDependencies.<init>|<init>(stapel.chat.api.ChatApi;stapel.cache.StapelCache;stapel.realtime.RealtimeClient;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;stapel.runtime.IdGenerator;stapel.wire.MediaUploader?;stapel.audio.AudioStorage?){}[0]
 
     final val api // stapel.chat/ChatDependencies.api|{}api[0]
         final fun <get-api>(): stapel.chat.api/ChatApi // stapel.chat/ChatDependencies.api.<get-api>|<get-api>(){}[0]
@@ -4328,6 +4330,8 @@ final class stapel.chat/ChatDependencies { // stapel.chat/ChatDependencies|null[
         final fun <get-media>(): stapel.wire/MediaUploader? // stapel.chat/ChatDependencies.media.<get-media>|<get-media>(){}[0]
     final val realtime // stapel.chat/ChatDependencies.realtime|{}realtime[0]
         final fun <get-realtime>(): stapel.realtime/RealtimeClient // stapel.chat/ChatDependencies.realtime.<get-realtime>|<get-realtime>(){}[0]
+    final val recordings // stapel.chat/ChatDependencies.recordings|{}recordings[0]
+        final fun <get-recordings>(): stapel.audio/AudioStorage? // stapel.chat/ChatDependencies.recordings.<get-recordings>|<get-recordings>(){}[0]
     final val scope // stapel.chat/ChatDependencies.scope|{}scope[0]
         final fun <get-scope>(): kotlinx.coroutines/CoroutineScope // stapel.chat/ChatDependencies.scope.<get-scope>|<get-scope>(){}[0]
 }

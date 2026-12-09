@@ -38,44 +38,57 @@ public enum class AudioFileFormat(public val mimeType: String, public val extens
 
     /** 16-bit PCM in a RIFF WAVE container (`.wav`): desktop recordings, about 8× larger than AAC. */
     Wav("audio/wav", "wav"),
+
+    /**
+     * Opus in a WebM container (`.webm`): what Chromium's and Firefox's `MediaRecorder` produce when they
+     * cannot write AAC. iOS's `AVAudioPlayer` does not play it (see stapel-audio-platform's format matrix).
+     */
+    WebmOpus("audio/webm", "webm"),
+
+    /** Opus in an Ogg container (`.ogg`): Firefox's `MediaRecorder` alternative; iOS does not play it either. */
+    OggOpus("audio/ogg", "ogg"),
 }
 
 /**
- * A finished recording on local storage. The caller owns the file: upload it with [asFilePart], keep it
- * as a draft, or [delete] it.
+ * A finished recording in an [AudioStorage]. The caller owns it: upload it with [asFilePart], keep it as a
+ * draft (persist [handle]'s id), or [delete] it.
  *
- * @property path the absolute file path.
+ * @property handle where the bytes are, in [storage].
  * @property format container and codec of the bytes.
  * @property duration how long the recording ran (from the injected clock, start to stop).
- * @property sizeBytes the file size.
+ * @property sizeBytes the stored size.
  * @property levels the sampled amplitude trace, each value 0..1, at most [RecorderConfig.levelCapacity]
  *   values covering the whole recording (see [levelInterval]).
  * @property levelInterval the time each value of [levels] covers: the sample interval, doubled each
  *   time a long recording made the trace halve its resolution.
+ * @property storage the storage that holds [handle].
  */
 public class RecordedAudio(
-    public val path: String,
+    public val handle: AudioHandle,
     public val format: AudioFileFormat,
     public val duration: Duration,
     public val sizeBytes: Long,
     public val levels: List<Float>,
     public val levelInterval: Duration,
+    public val storage: AudioStorage,
 ) {
-    /** The file name (last path segment), which the upload reports to the server. */
-    public val fileName: String get() = Path(path).name
+    /** The file name (the handle's last segment), which the upload reports to the server. */
+    public val fileName: String get() = handle.name
 
     /**
-     * The file as an upload part (`stapel.wire.MediaUploader` takes it): streamed from disk, no copy.
-     * Each call of its `open` reads the file afresh.
+     * The recording as an upload part (`stapel.wire.MediaUploader` takes it), or null when it is gone.
+     * Streamed from a file where the storage can; each call of the part's `open` reads afresh.
      */
-    public fun asFilePart(): FilePart =
-        FilePart(fileName = fileName, contentType = format.mimeType, size = sizeBytes) { SystemFileSystem.source(Path(path)) }
+    public suspend fun asFilePart(): FilePart? {
+        val open = storage.opener(handle) ?: return null
+        return FilePart(fileName = fileName, contentType = format.mimeType, size = sizeBytes, open = open)
+    }
 
     /** [levels] in [buckets] bars normalised to the loudest ([waveformOf]). */
     public fun waveform(buckets: Int): List<Float> = waveformOf(levels, buckets)
 
-    /** Deletes the file; true when it is gone afterwards. */
-    public fun delete(): Boolean = deleteQuietly(path)
+    /** Deletes the bytes; true when they are gone afterwards. */
+    public suspend fun delete(): Boolean = storage.delete(handle)
 
     /** Debug form. */
     override fun toString(): String = "RecordedAudio($fileName, $format, $duration, $sizeBytes bytes, ${levels.size} levels)"
@@ -171,10 +184,10 @@ public sealed interface AudioSource {
         val url: String,
     ) : AudioSource
 
-    /** A local file (a recording before or after upload). */
-    public data class File(
-        /** The absolute path. */
-        val path: String,
+    /** A stored item (a recording before or after upload) of the players' [AudioStorage]. */
+    public data class Stored(
+        /** Where it is. */
+        val handle: AudioHandle,
     ) : AudioSource
 }
 

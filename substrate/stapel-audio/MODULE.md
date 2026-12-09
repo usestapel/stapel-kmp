@@ -2,14 +2,20 @@
 
 - **Provides:** `AudioRecorder` / `ActiveRecording` (+ `StartOutcome`, `RecordingState`, `RecordingOutcome`,
   `EndCause`, `RecorderConfig`), `AudioPlayers` / `AudioPlayer` (+ `PlaybackState`, `PlaybackSpeed`,
-  `AudioSource`), `MicPermission`, `AudioFailure`, `Interruption`, `RecordedAudio` (a file on disk;
-  `asFilePart()` is the `stapel.wire.FilePart` an uploader takes, streamed from the file, no copy),
+  `AudioSource`), `MicPermission`, `AudioFailure`, `Interruption`, `RecordedAudio` (an `AudioHandle` in an
+  `AudioStorage`; `suspend asFilePart()` is the `stapel.wire.FilePart` an uploader takes, streamed from a
+  file where the storage has one, null when the recording is gone), `AudioStorage` (`create`, `write`,
+  `length`, `opener`, `delete`, `clear`; `AudioStorage.files(directory)` and `AudioStorage.memory()`; the
+  browser's is stapel-audio-platform's), `AudioHandle(id)` (the id is what a caller persists),
   `waveformOf` / `waveformOfPcm16`; the `None` defaults; the reference implementations
   `EngineAudioRecorder`, `EngineAudioPlayers` and `AudioCoordinator` over the engine SPI in
   `stapel.audio.engine` (`RecorderEngine`, `MicrophoneAccess`, `PlayerEngineFactory` / `PlayerEngine`,
   `AudioFocus`, `AudioFetcher`), which `stapel-audio-platform` implements per platform.
-- **Recording rules (each a test in `src/commonTest`, run on jvm, Android host and the iOS simulator
-  with fakes and virtual time):** `start()` never prompts — without `Granted` it answers
+- **Nobody addresses audio by path:** engines record into and play from an `AudioHandle` the storage made
+  (`RecorderEngine.start(target)`, `PlayerEngineFactory.open(handle, events)`, `FetchResult.Fetched(handle)`,
+  `AudioSource.Stored(handle)`); the SPI suspends, because a browser's storage is asynchronous.
+- **Recording rules (each a test in `src/commonTest`, run on jvm, Android host, the iOS simulator and
+  in Chrome with fakes, a memory storage and virtual time; `src/filesTest` covers the file storage):** `start()` never prompts — without `Granted` it answers
   `NeedsPermission(permission)` and opens nothing; one recording at a time (`Busy`); the level is
   sampled every `sampleInterval` (100 ms) on the injected clock and clamped to 0..1 (NaN → 0); the trace
   is bounded (`levelCapacity`, default 1024 values): when full, adjacent pairs merge into their peak and

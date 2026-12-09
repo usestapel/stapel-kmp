@@ -1,5 +1,7 @@
 package stapel.audio.platform
 
+import stapel.audio.AudioHandle
+import stapel.audio.AudioStorage
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,7 +72,7 @@ class IosAudioTest {
                 failures += failure
             }
         }
-        val opened = AvPlayerEngines().open(tempFile("tone.wav", sineWav(600)), events)
+        val opened = AvPlayerEngines().openNow(tempFile("tone.wav", sineWav(600)), events)
         val engine = assertIs<PlayerEngineOpen.Opened>(opened, "opened: ${(opened as? PlayerEngineOpen.Failed)?.failure}").engine
         val duration = assertNotNull(engine.duration)
         assertTrue(duration in 590.milliseconds..610.milliseconds, "duration $duration")
@@ -93,7 +95,7 @@ class IosAudioTest {
     @Test
     fun anUndecodableFileIsUnsupportedNotACrash() {
         val garbage = tempFile("voice.m4a", ByteArray(256) { it.toByte() })
-        val opened = AvPlayerEngines().open(garbage, object : PlayerEngineEvents {
+        val opened = AvPlayerEngines().openNow(garbage, object : PlayerEngineEvents {
             override fun completed() = Unit
 
             override fun failed(failure: AudioFailure) = Unit
@@ -137,10 +139,10 @@ class IosAudioTest {
             override val default = main
             override val io = io
         }
-        val audio = PlatformAudio(object : PlatformContext {}, FakeAppLifecycle(), systemClock(), SequentialIdGenerator(), dispatchers, directories = AudioDirectories(tempDir(), tempDir()))
+        val audio = PlatformAudio(object : PlatformContext {}, FakeAppLifecycle(), systemClock(), SequentialIdGenerator(), dispatchers, storages = AudioStorages(AudioStorage.files(tempDir()), AudioStorage.files(tempDir())))
         try {
             val player = audio.players.create()
-            val tone = AudioSource.File(tempFile("tone.wav", sineWav(500)))
+            val tone = AudioSource.Stored(AudioHandle(tempFile("tone.wav", sineWav(500))))
             player.setSpeed(PlaybackSpeed.OneAndHalf)
             player.play(tone)
             assertTrue(spinUntil(5_000) { player.state.value.let { it is PlaybackState.Ended || it is PlaybackState.Failed } }, "state ${player.state.value}")
@@ -164,7 +166,7 @@ class IosAudioTest {
                         println("iOS live mic: $outcome")
                         val recorded = assertIs<RecordingOutcome.Recorded>(outcome).audio
                         val replay = audio.players.create()
-                        replay.play(AudioSource.File(recorded.path))
+                        replay.play(AudioSource.Stored(recorded.handle))
                         spinUntil(5_000) { replay.state.value.let { it is PlaybackState.Ended || it is PlaybackState.Failed } }
                         println("iOS live mic replay: ${replay.state.value}")
                         assertIs<PlaybackState.Ended>(replay.state.value)

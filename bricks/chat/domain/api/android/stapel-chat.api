@@ -8,14 +8,15 @@ public final class stapel/chat/ChatConfig {
 }
 
 public final class stapel/chat/ChatDependencies {
-	public fun <init> (Lstapel/chat/api/ChatApi;Lstapel/cache/StapelCache;Lstapel/realtime/RealtimeClient;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/wire/MediaUploader;)V
-	public synthetic fun <init> (Lstapel/chat/api/ChatApi;Lstapel/cache/StapelCache;Lstapel/realtime/RealtimeClient;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/wire/MediaUploader;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/chat/api/ChatApi;Lstapel/cache/StapelCache;Lstapel/realtime/RealtimeClient;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/wire/MediaUploader;Lstapel/audio/AudioStorage;)V
+	public synthetic fun <init> (Lstapel/chat/api/ChatApi;Lstapel/cache/StapelCache;Lstapel/realtime/RealtimeClient;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/wire/MediaUploader;Lstapel/audio/AudioStorage;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getApi ()Lstapel/chat/api/ChatApi;
 	public final fun getCache ()Lstapel/cache/StapelCache;
 	public final fun getClock ()Lkotlin/time/Clock;
 	public final fun getIds ()Lstapel/runtime/IdGenerator;
 	public final fun getMedia ()Lstapel/wire/MediaUploader;
 	public final fun getRealtime ()Lstapel/realtime/RealtimeClient;
+	public final fun getRecordings ()Lstapel/audio/AudioStorage;
 	public final fun getScope ()Lkotlinx/coroutines/CoroutineScope;
 }
 
@@ -3477,8 +3478,9 @@ public final class stapel/chat/model/OutboxVoice {
 	public final fun getContentType ()Ljava/lang/String;
 	public final fun getDurationMs ()J
 	public final fun getFileName ()Ljava/lang/String;
+	public final fun getHandle ()Lstapel/audio/AudioHandle;
 	public final fun getKey ()Ljava/lang/String;
-	public final fun getPath ()Ljava/lang/String;
+	public final fun getRecording ()Ljava/lang/String;
 	public final fun getSizeBytes ()J
 	public final fun getWaveform ()Ljava/util/List;
 	public fun hashCode ()I

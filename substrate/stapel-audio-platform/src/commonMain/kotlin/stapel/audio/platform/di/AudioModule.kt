@@ -5,12 +5,13 @@ import org.koin.dsl.module
 import org.koin.dsl.onClose
 import stapel.audio.AudioPlayers
 import stapel.audio.AudioRecorder
+import stapel.audio.AudioStorage
 import stapel.audio.RecorderConfig
 import stapel.audio.engine.AudioFetcher
 import stapel.audio.platform.AudioAuth
 import stapel.audio.platform.HttpAudioFetcher
 import stapel.audio.platform.PlatformAudio
-import stapel.audio.platform.audioDirectories
+import stapel.audio.platform.audioStorages
 import stapel.network.HttpTransport
 import stapel.permissions.SystemPermissions
 import stapel.network.di.sessionAuthenticator
@@ -19,7 +20,7 @@ import stapel.runtime.StapelDispatchers
 
 /**
  * The platform audio's Koin module: binds [PlatformAudio] (closed with the application), its
- * [AudioRecorder] and [AudioPlayers], and an [HttpAudioFetcher] as the [AudioFetcher] when an
+ * [AudioRecorder], [AudioPlayers] and recordings [AudioStorage] (the chat's outbox reads voice through it), and an [HttpAudioFetcher] as the [AudioFetcher] when an
  * `HttpTransport` is bound (`networkModule()`); without one, players take local files only.
  *
  * Needs `runtimeModule()`. The microphone permission is the bound `SystemPermissions` (`permissionsModule()`)
@@ -36,7 +37,7 @@ public fun audioModule(
     single<AudioFetcher> {
         val transport = getOrNull<HttpTransport>() ?: return@single AudioFetcher.None
         val auth = if (authHosts.isEmpty()) null else AudioAuth(sessionAuthenticator("audioModule(authHosts)"), authHosts)
-        HttpAudioFetcher(transport, auth, audioDirectories(get<PlatformContext>()).downloads, get<StapelDispatchers>().io, baseUrl = baseUrl)
+        HttpAudioFetcher(transport, auth, audioStorages(get<PlatformContext>()).downloads, get<StapelDispatchers>().io, baseUrl = baseUrl)
     }
     single<PlatformAudio> {
         val permissions = getOrNull<SystemPermissions>()
@@ -48,4 +49,5 @@ public fun audioModule(
     } onClose { it?.close() }
     single<AudioRecorder> { get<PlatformAudio>().recorder }
     single<AudioPlayers> { get<PlatformAudio>().players }
+    single<AudioStorage> { get<PlatformAudio>().storage }
 }

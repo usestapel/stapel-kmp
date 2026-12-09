@@ -28,7 +28,10 @@ import kotlin.js.Promise
 //  6. browsers prompt only inside a user gesture: each request calls the browser API before its first
 //     `await` (here: synchronously inside the JS function the handler calls);
 //  7. an insecure origin cannot ask at all: `Misconfigured(["secure-context"])`;
-//  8. a frame's Permissions-Policy can forbid a feature: `Restricted`.
+//  8. a frame's Permissions-Policy can forbid a feature: `Restricted`;
+//  9. a media grant holds for the page: once the page got a stream, the status is granted until the
+//     Permissions API says denied (Chrome's "allow this time" and Firefox's unremembered grant keep
+//     answering `prompt`; Safari has no answer at all), so a recorder asks once, not on every start.
 // The JS below is that module's logic; answers cross the boundary as `<status>|<prompted>` strings.
 
 @JsFun(
@@ -77,6 +80,7 @@ import kotlin.js.Promise
     const notificationApi = () =>
         typeof Notification === 'undefined' || typeof Notification.requestPermission !== 'function' ? undefined : Notification;
     const readNotification = (n) => (n.permission === 'granted' ? 'granted' : n.permission === 'denied' ? 'denied' : 'can_ask');
+    const grantedInPage = new Set();
     const mediaAvailable = () => { const n = nav(); return !!(n && n.mediaDevices && typeof n.mediaDevices.getUserMedia === 'function'); };
     const geoAvailable = () => { const n = nav(); return !!(n && n.geolocation && typeof n.geolocation.getCurrentPosition === 'function'); };
 
@@ -89,7 +93,10 @@ import kotlin.js.Promise
         if (kind === 'camera' || kind === 'microphone') {
             if (!mediaAvailable()) return 'no_such';
             if (!policyAllows(kind)) return 'restricted';
-            return fromQuery(await query(kind), previousFinal);
+            const state = await query(kind);
+            if (state === 'denied') { grantedInPage.delete(kind); return 'denied'; }
+            if (grantedInPage.has(kind)) return 'granted';
+            return fromQuery(state, previousFinal);
         }
         if (kind === 'geolocation') {
             if (!geoAvailable()) return 'no_such';
@@ -124,7 +131,7 @@ import kotlin.js.Promise
                 started = Promise.reject(reason);
             }
             const attempt = started.then(
-                (stream) => { stream.getTracks().forEach((t) => t.stop()); return 'granted|1'; },
+                (stream) => { stream.getTracks().forEach((t) => t.stop()); grantedInPage.add(kind); return 'granted|1'; },
                 async (reason) => {
                     const name = errorName(reason);
                     if (name === 'NotAllowedError' || name === 'SecurityError') return afterRefusal(kind);
@@ -157,6 +164,7 @@ import kotlin.js.Promise
     globalThis.__stapelPermissions = {
         status: (kind, previousFinal) => status(kind, previousFinal).catch(() => 'no_such'),
         request: (kind, previousFinal, timeoutMs) => request(kind, previousFinal, timeoutMs).catch(() => 'can_ask|0'),
+        grantedInPage: grantedInPage,
     };
 }""",
 )

@@ -3,11 +3,9 @@ package stapel.chat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.io.IOException
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import stapel.audio.AudioStorage
 import stapel.cache.StapelCache
 import stapel.chat.api.ChatApi
 import stapel.chat.api.error.ChatApiError
@@ -63,6 +61,9 @@ public class ChatConfig(
  * @property ids `client_msg_id` source.
  * @property media stores voice recordings before their message is sent ([MediaPurpose.Audio]; stapel-cdn's
  *   `cdnModule()` binds one); null = voice messages cannot be sent ([StapelChat.canSendVoice] false).
+ * @property recordings where the outbox's voice recordings are read for upload and deleted: the recorder's
+ *   own storage (stapel-audio-platform's `audioModule()` binds it). Null = files, a handle being the
+ *   recording's absolute path (Android, iOS, the desktop JVM).
  */
 public class ChatDependencies(
     public val api: ChatApi,
@@ -72,6 +73,7 @@ public class ChatDependencies(
     public val clock: Clock,
     public val ids: IdGenerator,
     public val media: MediaUploader? = null,
+    public val recordings: AudioStorage? = null,
 )
 
 /**
@@ -172,6 +174,9 @@ internal class ThreadRegistry(private val chat: StapelChat) {
 internal class Outbox(private val deps: ChatDependencies) {
     val media: MediaUploader? get() = deps.media
 
+    /** Where voice recordings live; a file storage reads any absolute-path handle. */
+    val recordings: AudioStorage by lazy { deps.recordings ?: AudioStorage.files(".") }
+
     private val mutex = Mutex()
     private val flushing = Mutex()
     private var loaded: List<OutboxEntry>? = null
@@ -200,7 +205,7 @@ internal class Outbox(private val deps: ChatDependencies) {
             gone = list.firstOrNull { it.clientMsgId == clientMsgId }
             list.filterNot { it.clientMsgId == clientMsgId }
         }
-        gone?.voice?.let { deleteRecording(it.path) }
+        gone?.voice?.let { recordings.delete(it.handle) }
     }
 
     suspend fun replaceEntry(entry: OutboxEntry) =
@@ -219,7 +224,7 @@ internal class Outbox(private val deps: ChatDependencies) {
             gone = list.filter { it.conversationId == conversationId }
             list.filterNot { it.conversationId == conversationId }
         }
-        gone.forEach { entry -> entry.voice?.let { deleteRecording(it.path) } }
+        gone.forEach { entry -> entry.voice?.let { recordings.delete(it.handle) } }
     }
 
     /**
@@ -277,11 +282,12 @@ private suspend fun Outbox.uploadVoice(entry: OutboxEntry): VoiceStep {
         markFailed(entry.clientMsgId, OutboxVoice.UNAVAILABLE)
         return VoiceStep.Refused
     }
-    if (!SystemFileSystem.exists(Path(voice.path))) {
+    val open = recordings.opener(voice.handle)
+    if (open == null) {
         markFailed(entry.clientMsgId, OutboxVoice.FILE_MISSING)
         return VoiceStep.Refused
     }
-    val file = FilePart(voice.fileName, voice.contentType, voice.sizeBytes) { SystemFileSystem.source(Path(voice.path)) }
+    val file = FilePart(voice.fileName, voice.contentType, voice.sizeBytes, open)
     return when (val stored = media.upload(MediaPurpose.Audio, file, null)) {
         is StapelResult.Ok -> {
             val key = stored.value.ref
@@ -310,15 +316,6 @@ internal fun voiceAttachment(key: String, durationMs: Long): JsonObject = JsonOb
 private fun uploadIsTransient(error: StapelError): Boolean {
     val status = error.status ?: return true
     return status >= 500 || status == 429 || status == 408
-}
-
-/** Deletes a recording's file; a file already gone is fine. */
-internal fun deleteRecording(path: String) {
-    try {
-        SystemFileSystem.delete(Path(path), mustExist = false)
-    } catch (_: IOException) {
-        // A file that cannot be deleted is left to the platform's cleanup of the recordings directory.
-    }
 }
 
 /** No answer, or a server fault: the send is retried later, never reported as refused. */

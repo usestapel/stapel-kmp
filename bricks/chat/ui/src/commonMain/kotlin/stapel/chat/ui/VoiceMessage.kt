@@ -98,7 +98,7 @@ internal fun voiceSpec(id: String, attachment: AttachmentResponse, local: Outbox
 
 /** The voice spec of a recording still on this device (a pending send). */
 internal fun voiceSpec(id: String, voice: OutboxVoice): VoiceSpec =
-    VoiceSpec(id, AudioSource.File(voice.path), voice.durationMs, null, voice.waveform)
+    VoiceSpec(id, AudioSource.Stored(voice.handle), voice.durationMs, null, voice.waveform)
 
 /** `m:ss` of [ms]. */
 internal fun voiceClock(ms: Long): String {

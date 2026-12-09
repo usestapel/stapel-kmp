@@ -1,11 +1,10 @@
 package stapel.audio.platform
 
+import stapel.audio.AudioHandle
+import stapel.audio.AudioStorage
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.readByteArray
 import stapel.audio.AudioFailure
 import stapel.audio.engine.FetchResult
@@ -14,7 +13,6 @@ import stapel.network.RequestAuthenticator
 import stapel.network.WireOutcome
 import stapel.result.TransportFailure
 import stapel.testing.FakeTransport
-import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -40,9 +38,11 @@ class HttpAudioFetcherTest {
 
     private val audio = byteArrayOf(0, 0, 0, 24, 'f'.code.toByte(), 't'.code.toByte(), 'y'.code.toByte(), 'p'.code.toByte())
 
-    private fun directory(): String = Path(SystemTemporaryDirectory, "stapel-audio-fetch-${Random.nextLong().toULong()}").toString()
+    private val storage = AudioStorage.memory("downloads")
 
-    private fun read(path: String): ByteArray = SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }
+    private fun directory(): AudioStorage = storage
+
+    private suspend fun read(handle: AudioHandle): ByteArray = storage.opener(handle)!!().buffered().use { it.readByteArray() }
 
     private fun ok(contentType: String = "audio/mp4"): (stapel.network.WireRequest) -> WireOutcome =
         { WireOutcome.Response(200, listOf("Content-Type" to contentType), audio) }
@@ -55,14 +55,14 @@ class HttpAudioFetcherTest {
         transport.enqueue(ok())
         val url = "https://api.example.test/media/voice/1"
         val first = assertIs<FetchResult.Fetched>(fetcher.fetch(url))
-        assertTrue(first.path.endsWith(".m4a"), "the extension comes from the media type: ${first.path}")
-        assertContentEquals(audio, read(first.path))
+        assertTrue(first.handle.id.endsWith(".m4a"), "the extension comes from the media type: ${first.handle.id}")
+        assertContentEquals(audio, read(first.handle))
         assertEquals("Bearer t1", transport.requests.single().header("Authorization"))
         val second = assertIs<FetchResult.Fetched>(fetcher.fetch(url))
-        assertEquals(first.path, second.path)
+        assertEquals(first.handle, second.handle)
         assertEquals(1, transport.requests.size, "the second fetch is served from the cache")
         fetcher.clear()
-        assertFalse(SystemFileSystem.exists(Path(first.path)))
+        assertEquals(-1, storage.length(first.handle))
     }
 
     @Test
@@ -86,7 +86,7 @@ class HttpAudioFetcherTest {
         val fetcher = HttpAudioFetcher(transport, AudioAuth(Session(), setOf("api.example.test")), directory(), StandardTestDispatcher(testScheduler))
         transport.enqueue(ok("audio/wav"))
         val fetched = assertIs<FetchResult.Fetched>(fetcher.fetch("https://cdn.example.test/v/2"))
-        assertTrue(fetched.path.endsWith(".wav"))
+        assertTrue(fetched.handle.id.endsWith(".wav"))
         assertNull(transport.requests.single().header("Authorization"))
         transport.enqueue(ok())
         fetcher.fetch("http://api.example.test.evil.test/v/3")

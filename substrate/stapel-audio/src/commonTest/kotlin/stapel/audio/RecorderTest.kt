@@ -18,6 +18,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -31,10 +32,10 @@ class RecorderTest {
         val microphone = FakeMicrophone()
         val focus = FakeFocus()
         val lifecycle = FakeAppLifecycle(AppPhase.Foreground)
-        val directory = tempDirectory()
+        val storage = testStorage().also { engine.storage = it }
         val coordinator = AudioCoordinator(focus, lifecycle, dispatcher)
-        val recorder = EngineAudioRecorder(engine, microphone, coordinator, directory, scope.virtualTimeClock(), SequentialIdGenerator(), dispatcher, config)
-        val players = EngineAudioPlayers(FakePlayerFactory(), FakeFetcher(emptyMap()), coordinator, dispatcher)
+        val recorder = EngineAudioRecorder(engine, microphone, coordinator, storage, scope.virtualTimeClock(), SequentialIdGenerator(), dispatcher, config)
+        val players = EngineAudioPlayers(FakePlayerFactory(), FakeFetcher(emptyMap()), coordinator, dispatcher, storage)
         private val created = mutableListOf<AudioPlayer>()
 
         fun player(): AudioPlayer = players.create().also { created += it }
@@ -87,10 +88,10 @@ class RecorderTest {
         val audio = assertIs<RecordingOutcome.Recorded>(outcome).audio
         assertEquals(RecordingState.Ended(outcome, EndCause.Stopped), recording.state.value)
         assertEquals(listOf("start", "stop"), rig.engine.calls)
-        assertTrue(exists(audio.path))
-        assertEquals("${rig.directory}/voice-00000000-0000-4000-8000-000000000001.m4a", audio.path)
+        assertTrue(rig.storage.exists(audio.handle))
+        assertEquals(AudioHandle("rec/voice-00000000-0000-4000-8000-000000000001.m4a"), audio.handle)
         assertEquals(1500.milliseconds, audio.duration)
-        val part = audio.asFilePart()
+        val part = assertNotNull(audio.asFilePart())
         assertEquals("voice-00000000-0000-4000-8000-000000000001.m4a", part.fileName)
         assertEquals("audio/mp4", part.contentType)
         assertEquals(rig.engine.content.size.toLong(), part.size)
@@ -98,7 +99,7 @@ class RecorderTest {
         assertNull(rig.focus.held, "the session is given back")
         assertEquals(listOf("acquire Recording", "release Recording"), rig.focus.log)
         assertTrue(audio.delete())
-        assertFalse(exists(audio.path))
+        assertFalse(rig.storage.exists(audio.handle))
     }
 
     @Test
@@ -107,7 +108,7 @@ class RecorderTest {
         advanceTimeBy(299.milliseconds)
         assertEquals(RecordingOutcome.TooShort(299.milliseconds), recording.stop())
         assertEquals(listOf("start", "abort"), rig.engine.calls)
-        assertFalse(exists(rig.engine.path!!), "the too-short file is deleted")
+        assertFalse(rig.storage.exists(rig.engine.path!!), "the too-short file is deleted")
         assertNull(rig.focus.held)
     }
 
@@ -123,9 +124,9 @@ class RecorderTest {
         val recording = rig.started()
         advanceTimeBy(2.seconds)
         val path = rig.engine.path!!
-        assertTrue(exists(path))
+        assertTrue(rig.storage.exists(path))
         recording.cancel()
-        assertFalse(exists(path))
+        assertFalse(rig.storage.exists(path))
         assertEquals(RecordingState.Ended(RecordingOutcome.Discarded, EndCause.Cancelled), recording.state.value)
         assertEquals(listOf("start", "abort"), rig.engine.calls)
         assertNull(rig.focus.held)
@@ -141,10 +142,10 @@ class RecorderTest {
         assertEquals(EndCause.Interrupted(Interruption.FocusLost), ended.cause)
         val audio = assertIs<RecordingOutcome.Recorded>(ended.outcome).audio
         assertEquals(800.milliseconds, audio.duration)
-        assertTrue(exists(audio.path))
+        assertTrue(rig.storage.exists(audio.handle))
         assertEquals(ended.outcome, recording.stop(), "a later stop answers the same outcome")
         recording.cancel()
-        assertFalse(exists(audio.path), "cancel after an interruption still deletes the file")
+        assertFalse(rig.storage.exists(audio.handle), "cancel after an interruption still deletes the file")
         assertEquals(RecordingState.Ended(RecordingOutcome.Discarded, EndCause.Cancelled), recording.state.value)
     }
 
@@ -196,7 +197,7 @@ class RecorderTest {
     fun aFailedStartLeavesNothingBehind() = audioTest({ Rig(it, engine = FakeRecorderEngine(startFailure = AudioFailure.NoInput)) }) { rig ->
         assertEquals(StartOutcome.Failed(AudioFailure.NoInput), rig.recorder.start())
         assertEquals(listOf("start", "abort"), rig.engine.calls)
-        assertFalse(exists(rig.engine.path!!))
+        assertFalse(rig.storage.exists(rig.engine.path!!))
         assertNull(rig.focus.held)
     }
 
@@ -212,26 +213,25 @@ class RecorderTest {
         val recording = rig.started()
         advanceTimeBy(1.seconds)
         assertIs<RecordingOutcome.Failed>(recording.stop())
-        assertFalse(exists(rig.engine.path!!))
+        assertFalse(rig.storage.exists(rig.engine.path!!))
     }
 
     @Test
     fun recordingPausesThePlayerAndHoldsPlaybackOff() = audioTest({ Rig(it) }) { rig ->
-        val file = "${rig.directory}/message.m4a"
-        writeFile(file, byteArrayOf(1, 2, 3))
+        val file = rig.storage.seeded("message.m4a", byteArrayOf(1, 2, 3))
         val player = rig.player()
-        player.play(AudioSource.File(file))
+        player.play(AudioSource.Stored(file))
         runCurrent()
         assertIs<PlaybackState.Playing>(player.state.value)
         val recording = rig.started()
         assertIs<PlaybackState.Paused>(player.state.value, "a recording pauses the sounding player")
-        player.play(AudioSource.File(file))
+        player.play(AudioSource.Stored(file))
         runCurrent()
         assertIs<PlaybackState.Paused>(player.state.value, "no playback while recording")
         assertEquals(AudioPurpose.Recording, rig.focus.held)
         advanceTimeBy(1.seconds)
         recording.cancel()
-        player.play(AudioSource.File(file))
+        player.play(AudioSource.Stored(file))
         runCurrent()
         assertIs<PlaybackState.Playing>(player.state.value)
         player.close()

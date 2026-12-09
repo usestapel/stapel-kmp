@@ -267,7 +267,7 @@ internal fun DraftPill(draft: RecordedAudio, onDiscard: () -> Unit, modifier: Mo
 @Composable
 private fun DraftVoice(draft: RecordedAudio, modifier: Modifier) {
     val spec = androidx.compose.runtime.remember(draft) {
-        VoiceSpec(DRAFT_VOICE_ID, AudioSource.File(draft.path), draft.duration.inWholeMilliseconds, null, draft.levels)
+        VoiceSpec(DRAFT_VOICE_ID, AudioSource.Stored(draft.handle), draft.duration.inWholeMilliseconds, null, draft.levels)
     }
     Box(modifier, contentAlignment = Alignment.CenterStart) {
         VoiceLine(spec, compact = true)

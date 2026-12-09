@@ -6,21 +6,21 @@ public final class stapel/audio/platform/AudioAuth {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/audio/platform/AudioDirectories {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun getDownloads ()Ljava/lang/String;
-	public final fun getRecordings ()Ljava/lang/String;
+public final class stapel/audio/platform/AudioStorages {
+	public fun <init> (Lstapel/audio/AudioStorage;Lstapel/audio/AudioStorage;)V
+	public final fun getDownloads ()Lstapel/audio/AudioStorage;
+	public final fun getRecordings ()Lstapel/audio/AudioStorage;
 }
 
 public final class stapel/audio/platform/Audio_jvmKt {
-	public static final fun audioDirectories (Lstapel/runtime/PlatformContext;)Lstapel/audio/platform/AudioDirectories;
+	public static final fun audioStorages (Lstapel/runtime/PlatformContext;)Lstapel/audio/platform/AudioStorages;
 }
 
 public final class stapel/audio/platform/HttpAudioFetcher : stapel/audio/engine/AudioFetcher {
 	public static final field Companion Lstapel/audio/platform/HttpAudioFetcher$Companion;
 	public static final field DEFAULT_MAX_BYTES J
-	public fun <init> (Lstapel/network/HttpTransport;Lstapel/audio/platform/AudioAuth;Ljava/lang/String;Lkotlin/coroutines/CoroutineContext;JILjava/lang/String;)V
-	public synthetic fun <init> (Lstapel/network/HttpTransport;Lstapel/audio/platform/AudioAuth;Ljava/lang/String;Lkotlin/coroutines/CoroutineContext;JILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/network/HttpTransport;Lstapel/audio/platform/AudioAuth;Lstapel/audio/AudioStorage;Lkotlin/coroutines/CoroutineContext;JILjava/lang/String;)V
+	public synthetic fun <init> (Lstapel/network/HttpTransport;Lstapel/audio/platform/AudioAuth;Lstapel/audio/AudioStorage;Lkotlin/coroutines/CoroutineContext;JILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun clear (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun fetch (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -35,14 +35,15 @@ public final class stapel/audio/platform/PermissionsMicrophoneAccess : stapel/au
 }
 
 public final class stapel/audio/platform/PlatformAudio : java/lang/AutoCloseable {
-	public fun <init> (Lstapel/runtime/PlatformContext;Lstapel/runtime/AppLifecycle;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/runtime/StapelDispatchers;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/RecorderConfig;Lstapel/audio/platform/AudioDirectories;)V
-	public synthetic fun <init> (Lstapel/runtime/PlatformContext;Lstapel/runtime/AppLifecycle;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/runtime/StapelDispatchers;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/RecorderConfig;Lstapel/audio/platform/AudioDirectories;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (Lstapel/runtime/PlatformContext;Lstapel/runtime/AppLifecycle;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/runtime/StapelDispatchers;Lstapel/permissions/SystemPermissions;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/RecorderConfig;Lstapel/audio/platform/AudioDirectories;)V
-	public synthetic fun <init> (Lstapel/runtime/PlatformContext;Lstapel/runtime/AppLifecycle;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/runtime/StapelDispatchers;Lstapel/permissions/SystemPermissions;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/RecorderConfig;Lstapel/audio/platform/AudioDirectories;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/runtime/PlatformContext;Lstapel/runtime/AppLifecycle;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/runtime/StapelDispatchers;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/RecorderConfig;Lstapel/audio/platform/AudioStorages;)V
+	public synthetic fun <init> (Lstapel/runtime/PlatformContext;Lstapel/runtime/AppLifecycle;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/runtime/StapelDispatchers;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/RecorderConfig;Lstapel/audio/platform/AudioStorages;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/runtime/PlatformContext;Lstapel/runtime/AppLifecycle;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/runtime/StapelDispatchers;Lstapel/permissions/SystemPermissions;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/RecorderConfig;Lstapel/audio/platform/AudioStorages;)V
+	public synthetic fun <init> (Lstapel/runtime/PlatformContext;Lstapel/runtime/AppLifecycle;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/runtime/StapelDispatchers;Lstapel/permissions/SystemPermissions;Lstapel/audio/engine/AudioFetcher;Lstapel/audio/RecorderConfig;Lstapel/audio/platform/AudioStorages;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
 	public final fun getCoordinator ()Lstapel/audio/AudioCoordinator;
 	public final fun getPlayers ()Lstapel/audio/AudioPlayers;
 	public final fun getRecorder ()Lstapel/audio/AudioRecorder;
+	public final fun getStorage ()Lstapel/audio/AudioStorage;
 }
 
 public final class stapel/audio/platform/di/AudioModuleKt {
