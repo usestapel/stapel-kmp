@@ -1,8 +1,12 @@
 // stapel-chat-e2e: the chat domain and the realtime transport against a REAL backend (auth + chat scaffolded
-// locally, served by daphne), on the JVM (Ktor OkHttp) and on the iOS simulator (Ktor Darwin). Never published.
+// locally, served by daphne), on the JVM (Ktor OkHttp), on the iOS simulator (Ktor Darwin) and in a headless
+// Chrome (Kotlin/Wasm, the web's cookie session). Never published.
 // Stand: bricks/chat/e2e/stand/stand.sh up. Run:
-//   ./gradlew :stapel-chat-e2e:jvmTest :stapel-chat-e2e:iosSimulatorArm64Test \
+//   ./gradlew :stapel-chat-e2e:jvmTest :stapel-chat-e2e:iosSimulatorArm64Test :stapel-chat-e2e:wasmJsBrowserTest \
 //       -Pstapel.e2e.baseUrl=http://127.0.0.1:18781/ -Pstapel.e2e.shortBaseUrl=http://127.0.0.1:18782/
+// The browser runs only `WebSessionTest` (one page is one cookie jar, so the multi-device scenarios of the
+// other suites cannot be one browser's sessions); it calls the stand as http://localhost:18781 from a page on
+// http://localhost:18790 (karma.config.d/e2e.js) and needs $CHROME_BIN.
 // Without -Pstapel.e2e.baseUrl the test tasks are skipped, so `check` stays hermetic.
 //
 // Kotlin multiplatform rather than `stapel.brick-e2e`: that family is JVM-only, and the Darwin engine's
@@ -43,6 +47,19 @@ kotlin {
             freeCompilerArgs += "-Xoverride-konan-properties=osVersionMin.ios_arm64=15.0;osVersionMin.ios_simulator_arm64=15.0"
         }
     }
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs {
+        browser {
+            testTask {
+                useKarma {
+                    useChromeHeadless()
+                    useConfigDirectory(project.file("karma.config.d"))
+                }
+                filter.includeTestsMatching("stapel.chat.e2e.WebSessionTest")
+            }
+        }
+        compilerOptions { optIn.add("kotlin.js.ExperimentalWasmJsInterop") }
+    }
     compilerOptions {
         allWarningsAsErrors.set(true)
         optIn.add("kotlin.uuid.ExperimentalUuidApi")
@@ -69,6 +86,16 @@ kotlin {
             }
         }
     }
+}
+
+// The web toolchain (Node.js, Yarn, binaryen) from the settings' repositories, as build-logic's
+// configureWebToolchains does for the published modules: a null base URL keeps the Kotlin plugin from adding
+// its own download repository, which the build forbids.
+plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsPlugin> {
+    extensions.findByType<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec>()?.downloadBaseUrl?.set(null as String?)
+}
+plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenPlugin> {
+    extensions.findByType<org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenEnvSpec>()?.downloadBaseUrl?.set(null as String?)
 }
 
 tasks.withType<org.gradle.api.tasks.testing.AbstractTestTask>().configureEach {

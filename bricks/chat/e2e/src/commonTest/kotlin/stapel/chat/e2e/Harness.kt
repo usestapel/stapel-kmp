@@ -37,7 +37,10 @@ import stapel.config.StapelEnvironment
 import stapel.mvi.PresenterContext
 import stapel.network.NetworkDependencies
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionMode
 import stapel.network.StapelTransport
+import stapel.network.di.apiOrigins
+import stapel.network.platformTransport
 import stapel.realtime.CredentialExpiry
 import stapel.realtime.RealtimeClient
 import stapel.realtime.RealtimeDependencies
@@ -51,7 +54,9 @@ import stapel.result.StapelResult
 import stapel.runtime.randomIdGenerator
 import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
+import stapel.session.SessionHint
 import stapel.session.SessionManager
+import stapel.session.platformSessionHint
 import stapel.session.vault.InMemoryTokenVault
 import stapel.wire.WireJson
 import kotlin.random.Random
@@ -204,7 +209,8 @@ internal class CountingAuthenticator(private val inner: RequestAuthenticator) : 
 
 /**
  * One app installation against the stand: the pipeline over the platform engine, a session manager with
- * an in-memory vault, the cache bound to the session, the auth façade (sign-in by the mock e-mail code),
+ * an in-memory vault (with [cookies], the web's cookie session instead: no token kept, the browser's jar
+ * holds the httpOnly cookies, credentials included for the stand's origin only), the cache bound to the session, the auth façade (sign-in by the mock e-mail code),
  * the realtime client over the platform WebSocket transport (recorded) and the chat library. [renewal]
  * off leaves the realtime client to the server's 4401 (no renewal ahead of the token's `exp`).
  */
@@ -213,6 +219,7 @@ internal class Device(
     val baseUrl: String = Stand.baseUrl,
     pageSize: Int = 50,
     renewal: Boolean = true,
+    cookies: Boolean = false,
 ) : AutoCloseable {
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val environment = StapelEnvironment.single(
@@ -231,13 +238,17 @@ internal class Device(
         ),
     )
     private val network = NetworkDependencies(environment, Clock.System, randomIdGenerator())
-    private val bareAuth = AuthApiClient(StapelTransport(network))
+    private val http = if (cookies) platformTransport(cookieOrigins = apiOrigins(environment)) else platformTransport()
+    private val bareAuth = AuthApiClient(StapelTransport(network, transport = http))
     val sessions: SessionManager = SessionManager(
-        SessionDependencies(InMemoryTokenVault(), scope, Clock.System),
+        SessionDependencies(InMemoryTokenVault(), scope, Clock.System, hint = if (cookies) platformSessionHint() else SessionHint.Absent),
         AuthTokenRefresher(bareAuth),
-        SessionConfig(proactiveRefreshWindow = 1.seconds),
+        SessionConfig(
+            proactiveRefreshWindow = 1.seconds,
+            mode = if (cookies) SessionMode.HttpOnlyCookies else SessionMode.BearerTokens,
+        ),
     )
-    private val transport = StapelTransport(network, authenticator = sessions.authenticator)
+    private val transport = StapelTransport(network, authenticator = sessions.authenticator, transport = http)
     val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope, clock = Clock.System))
     private val binding = CacheSessionBinding(cache, sessions, scope)
     val auth = StapelAuth(AuthApiClient(transport), sessions, cache, scope, AuthConfig())

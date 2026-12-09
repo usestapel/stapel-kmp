@@ -18,3 +18,21 @@ DATABASES = {
 }
 
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+
+# The browser suite (`wasmJsTest`, `WebSessionTest`): a page served by its Karma server at http://localhost:18790
+# calls this API at http://localhost:18781 (another origin of the same site) in the web's cookie mode. The
+# minimal preset ships no CORS middleware: add it, admit that origin with credentials and the headers the
+# client sends, and admit it on both socket origin gates: stapel-realtime's ASGI guard (any handshake that
+# carries an Origin) and core's cookie-credential gate (fails closed).
+from config.settings import INSTALLED_APPS, MIDDLEWARE  # noqa: E402
+from corsheaders.defaults import default_headers  # noqa: E402
+
+WEB_E2E_ORIGIN = "http://localhost:18790"
+INSTALLED_APPS = [*INSTALLED_APPS, "corsheaders"]
+MIDDLEWARE = ["corsheaders.middleware.CorsMiddleware", *MIDDLEWARE]
+CORS_ALLOWED_ORIGINS = [WEB_E2E_ORIGIN]
+CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = [*default_headers, "x-request-id", "x-verification-token", "idempotency-key"]
+CORS_EXPOSE_HEADERS = ["x-request-id", "retry-after"]
+STAPEL_WS_ALLOWED_ORIGINS = [WEB_E2E_ORIGIN]
+STAPEL_REALTIME = {**STAPEL_REALTIME, "ALLOWED_ORIGINS": [*STAPEL_REALTIME.get("ALLOWED_ORIGINS", []), WEB_E2E_ORIGIN]}

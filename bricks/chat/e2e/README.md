@@ -1,7 +1,8 @@
 # stapel-chat-e2e
 
 The chat domain (`stapel-chat`) and the realtime transport (`stapel-realtime`) against a REAL backend, on
-the JVM (Ktor over OkHttp) and on the iOS simulator (`NSURLSessionWebSocketTask`). No mocked server.
+the JVM (Ktor over OkHttp), on the iOS simulator (`NSURLSessionWebSocketTask`) and in a headless Chrome
+(Kotlin/Wasm, the web's cookie session). No mocked server.
 Never published.
 
 ```sh
@@ -9,7 +10,7 @@ bricks/chat/e2e/stand/stand.sh up        # stapel-tools 0.89.1 from PyPI, --type
                                          # prototype posture; stapel-chat 0.15.2 / stapel-realtime 0.2.4 /
                                          # stapel-core 0.100.0 (chat's floors) / stapel-auth 0.54.1 (the
                                          # pinned auth contract; it admits core 0.100), served by daphne
-./gradlew :stapel-chat-e2e:jvmTest :stapel-chat-e2e:iosSimulatorArm64Test \
+./gradlew :stapel-chat-e2e:jvmTest :stapel-chat-e2e:iosSimulatorArm64Test :stapel-chat-e2e:wasmJsBrowserTest \
     -Pstapel.e2e.baseUrl=http://127.0.0.1:18781/ \
     -Pstapel.e2e.shortBaseUrl=http://127.0.0.1:18782/
 bricks/chat/e2e/stand/stand.sh down      # stops only what the script started (pid files)
@@ -33,7 +34,24 @@ the test tasks are skipped, so `check` stays hermetic; without `-Pstapel.e2e.sho
 expiry scenarios print `SKIPPED` and pass. A device renews its sockets before the token's `exp` (the
 default, `CredentialExpiry.Jwt`) unless built with `renewal = false`.
 
-## Scenarios (both engines)
+## In the browser (`wasmJsBrowserTest`, `WebSessionTest`)
+
+The page is served by Karma on the fixed origin `http://localhost:18790` (`karma.config.d/e2e.js`) and calls
+the stand as `http://localhost:<port>`: the same site, so the httpOnly `SameSite=Lax` cookies travel. The
+stand admits that origin in `e2e_settings.py`: CORS with credentials (the minimal preset ships no CORS
+middleware; the overlay adds django-cors-headers), stapel-realtime's ASGI origin guard
+(`STAPEL_REALTIME["ALLOWED_ORIGINS"]`, which refuses any handshake whose `Origin` is not listed) and core's
+cookie-credential origin gate (`STAPEL_WS_ALLOWED_ORIGINS`). `$CHROME_BIN` names the browser.
+
+One page is one cookie jar, so the multi-device suites below do not run in the browser (the task's filter
+runs `WebSessionTest` only); the second party is a bearer session in the same page that only calls REST.
+
+| Test | What the live server proves |
+|---|---|
+| `aCookieSessionSignsInChatsLiveAndSignsOut` | e-mail code sign-in in `SessionMode.HttpOnlyCookies`: no token kept, the page sees only `stapel_auth_hint`; the thread's socket opens on the cookie (no subprotocol) from the page's origin; the peer's message arrives as a `live` frame; a send from the page is read by the peer; a cold start finds the session through the hint (one refresh probe, `Authenticated` with the account id); logout clears the cookies and a new start is signed out |
+| `anExpiredCookieIsRefreshedForCallsAndTheCutSocket` | short instance: after the 5-second access cookie expires the session refreshes through the bodiless `POST /token/refresh/` (the refresh cookie), the server cuts the socket with 4401, the client spends one refresh and is `Live` again, and a message sent after expiry arrives |
+
+## Scenarios (JVM and iOS)
 
 | Test | What the live server proves |
 |---|---|
