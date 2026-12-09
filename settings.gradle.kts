@@ -94,16 +94,27 @@ fun includeAt(path: String, dir: File) {
 
 val skipNames = setOf("build", ".gradle", ".kotlin", "src", "schemas", "api")
 
-/** Every module directory below [root], mapped to a nested project path `:<prefix>:<a>:<b>`. */
+/**
+ * Every module directory below [root], mapped to a nested project path `:<prefix>:<a>:<b>`.
+ *
+ * The recursion calls `listFiles()` here, never through a standard-library walker (`walkTopDown`): the
+ * configuration cache records the directory listings this script makes and none made inside a library,
+ * so a module added below [root] would otherwise reuse a cached configuration without it (and the
+ * published catalog would miss its plugin alias). Guarded by `SettingsDiscoveryTest`.
+ */
 fun includeTree(root: File, prefix: String) {
-    if (!root.isDirectory) return
-    root.walkTopDown()
-        .onEnter { it == root || it.name !in skipNames && !it.name.startsWith(".") }
-        .filter { it != root && isProjectDir(it) }
-        .forEach { dir ->
-            val rel = dir.relativeTo(root).invariantSeparatorsPath.replace('/', ':')
-            includeAt(":$prefix:$rel", dir)
-        }
+    fun visit(dir: File) {
+        dir.listFiles().orEmpty()
+            .filter { it.isDirectory && it.name !in skipNames && !it.name.startsWith(".") }
+            .sortedBy { it.name }
+            .forEach { child ->
+                if (isProjectDir(child)) {
+                    includeAt(":$prefix:" + child.relativeTo(root).invariantSeparatorsPath.replace('/', ':'), child)
+                }
+                visit(child)
+            }
+    }
+    if (root.isDirectory) visit(root)
 }
 
 // substrate/ and capabilities/: one level, directory name == artifact id.

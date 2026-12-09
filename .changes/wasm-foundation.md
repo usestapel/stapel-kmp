@@ -25,3 +25,7 @@ Kotlin/Wasm in the browser (`wasmJs`).
 - `templates/web-app`: the page and `browser-check.js` for a Kotlin/Wasm Compose app (WasmGC, the
   exception-handling encoding and WebGL 2 probed before anything is fetched; a static, localised page
   otherwise). `showcase/web`: the gallery as a web app with a size budget and a headless smoke.
+- Build fix: a module added under `tools/` or `showcase/` no longer reuses a cached configuration that
+  lacks it (the staging publish shipped a version catalog without a new Gradle plugin's alias). Module
+  discovery in `settings.gradle.kts` lists directories itself instead of through `walkTopDown()`, whose
+  reads the configuration cache does not record.
