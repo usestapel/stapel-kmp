@@ -19,3 +19,21 @@
 # Owner: brigade KA, 2026-11-20; drop when the measurement SDK depends on a stable ad-services.
 androidx.privacysandbox.ads:ads-adservices:1.1.0-beta11 via com.google.android.gms:play-services-measurement-impl in stapel-analytics-firebase
 androidx.privacysandbox.ads:ads-adservices-java:1.1.0-beta11 via com.google.android.gms:play-services-measurement-impl in stapel-analytics-firebase
+
+# detekt 2.0.0-alpha.7: the only detekt line built on the Kotlin 2.4 compiler (1.23.8, the last 1.x, is
+# built on Kotlin 2.0). The rule set (stapel-lint-rules) compiles against detekt-api as compileOnly and the
+# lint runners resolve detekt-cli themselves, so no published POM names detekt (checkReleaseCoordinates).
+# Owner: build owner, 2026-12-09; replace with the stable 2.0.0 when it is released.
+dev.detekt:detekt-api:2.0.0-alpha.7
+dev.detekt:detekt-cli:2.0.0-alpha.7
+dev.detekt:detekt-test:2.0.0-alpha.7
+dev.detekt:detekt-core:2.0.0-alpha.7
+dev.detekt:detekt-kotlin-analysis-api:2.0.0-alpha.7
+dev.detekt:detekt-psi-utils:2.0.0-alpha.7
+dev.detekt:detekt-report-checkstyle:2.0.0-alpha.7
+dev.detekt:detekt-report-html:2.0.0-alpha.7
+dev.detekt:detekt-report-markdown:2.0.0-alpha.7
+dev.detekt:detekt-report-sarif:2.0.0-alpha.7
+dev.detekt:detekt-rules:2.0.0-alpha.7
+dev.detekt:detekt-tooling:2.0.0-alpha.7
+dev.detekt:detekt-utils:2.0.0-alpha.7

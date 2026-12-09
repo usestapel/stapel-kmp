@@ -1,0 +1,11 @@
+# Stapel lint baseline (a ratchet): findings this module carried when the gate landed.
+# New findings fail checkStapelLint; so does an entry that no longer occurs. Never add lines by hand:
+# fix the code, then shrink this file with ./gradlew <module>:stapelLintBaseline.
+# rule	file	count	subject
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/profiles/ui/ContactsScreen.kt	1	ChipSpec.onClick
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/profiles/ui/ContactsScreen.kt	1	StapelToggle.onCheckedChange
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/profiles/ui/PeopleScreens.kt	1	StapelListItem.onClick
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/profiles/ui/PeopleScreens.kt	1	StapelTabs.onSelect
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/profiles/ui/SettingsScreens.kt	1	StapelListItem.onClick
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/profiles/ui/SettingsScreens.kt	1	StapelTabs.onSelect
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/profiles/ui/SettingsScreens.kt	4	StapelToggle.onCheckedChange

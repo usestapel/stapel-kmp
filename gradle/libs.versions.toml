@@ -84,6 +84,11 @@ vanniktech-publish = "0.37.0"
 kover = "0.9.11"
 roborazzi = "1.79.0"
 skie = "0.10.16"
+# detekt 2.x: the first line built on the Kotlin 2.4 compiler (2.0.0-alpha.7, 2026-11-29: kotlin-compiler
+# 2.4.10). The 1.23 line is built on Kotlin 2.0 and has no newer release. Never in a published POM: the rule
+# set compiles against detekt-api as compileOnly, and the runtime (detekt-cli) is resolved by the build
+# that runs the lint (build-logic here, io.github.usestapel.lint in an app).
+detekt = "2.0.0-alpha.7"
 
 # --- JVM tools (tools/*) -----------------------------------------------------
 kotlinpoet = "2.4.0"
@@ -216,6 +221,10 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
+detekt-api = { module = "dev.detekt:detekt-api", version.ref = "detekt" }
+detekt-cli = { module = "dev.detekt:detekt-cli", version.ref = "detekt" }
+detekt-test = { module = "dev.detekt:detekt-test", version.ref = "detekt" }
+detekt-tooling = { module = "dev.detekt:detekt-tooling", version.ref = "detekt" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-compose-desktop = { module = "io.github.takahirom.roborazzi:roborazzi-compose-desktop", version.ref = "roborazzi" }
 

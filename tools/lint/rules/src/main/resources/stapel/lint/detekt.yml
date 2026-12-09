@@ -1,0 +1,35 @@
+# Default configuration of the Stapel rule set (stapel-lint-rules). Every rule is on; lists are data a
+# project extends through its own overlay (this repository: gradle/stapel-lint.yml). Path globs match the
+# file's absolute path ("**" any directories). `exemptPaths` replaces a rule's defaults,
+# `extraExemptPaths` adds to them.
+config:
+  validation: false
+
+stapel:
+  active: true
+  StapelRawColor:
+    active: true
+  StapelHardcodedText:
+    active: true
+  StapelUntrackedInteraction:
+    active: true
+  StapelNonEnglishSource:
+    active: true
+  StapelMixedScriptWord:
+    active: true
+  StapelPermissionKindLiteral:
+    active: true
+  StapelIosFloorSymbol:
+    active: true
+  StapelSessionFallback:
+    active: true
+  StapelRawNetwork:
+    active: true
+  StapelRawStorage:
+    active: true
+  StapelRawSocket:
+    active: true
+  StapelSuppressionReason:
+    active: true
+  StapelDirectSkinSlot:
+    active: true

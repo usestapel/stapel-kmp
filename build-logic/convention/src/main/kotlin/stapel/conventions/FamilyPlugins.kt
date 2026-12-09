@@ -14,6 +14,7 @@ internal fun Project.applyLibrary(family: StapelFamily): StapelExtension {
     applyStapelDokka(ext)
     applyStapelPublish(ext)
     applyStapelDepcheck(ext)
+    applyIosUsageKeys()
     return ext
 }
 

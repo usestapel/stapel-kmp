@@ -21,11 +21,42 @@
       "artifact": "stapel-codegen-gradle-plugin",
       "version": "0.0.1"
     },
+    "ios-permissions": {
+      "id": "io.github.usestapel.ios-permissions",
+      "artifact": "stapel-ios-permissions-gradle-plugin",
+      "version": "0.0.1"
+    },
+    "lint": {
+      "id": "io.github.usestapel.lint",
+      "artifact": "stapel-lint-gradle-plugin",
+      "version": "0.0.1"
+    },
     "tokens": {
       "id": "io.github.usestapel.tokens",
       "artifact": "stapel-tokens-gradle-plugin",
       "version": "0.0.1"
     }
+  },
+  "lint": {
+    "plugin": "io.github.usestapel.lint",
+    "pluginAlias": "stapel-lint",
+    "rules": "stapel-lint-rules",
+    "detekt": {
+      "cli": "dev.detekt:detekt-cli",
+      "version": "2.0.0-alpha.7"
+    },
+    "config": "stapel/lint/detekt.yml",
+    "overlay": "stapel-lint.yml",
+    "baseline": "lint-baseline.txt",
+    "task": "stapelLint",
+    "baselineTask": "stapelLintBaseline"
+  },
+  "iosPermissions": {
+    "plugin": "io.github.usestapel.ios-permissions",
+    "pluginAlias": "stapel-ios-permissions",
+    "task": "checkIosPermissionKeys",
+    "infoPlist": "iosApp/iosApp/Info.plist",
+    "pomProperty": "stapel.ios.usageDescriptionKeys"
   },
   "artifacts": {
     "stapel-analytics": {
@@ -186,6 +217,21 @@
     "stapel-input-compose": {
       "version": "0.0.1",
       "family": "substrate",
+      "released": false
+    },
+    "stapel-ios-permissions-gradle-plugin": {
+      "version": "0.0.1",
+      "family": "gradle-plugin",
+      "released": false
+    },
+    "stapel-lint-gradle-plugin": {
+      "version": "0.0.1",
+      "family": "gradle-plugin",
+      "released": false
+    },
+    "stapel-lint-rules": {
+      "version": "0.0.1",
+      "family": "lint-rules",
       "released": false
     },
     "stapel-mvi": {

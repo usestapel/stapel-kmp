@@ -1,0 +1,9 @@
+# Stapel lint baseline (a ratchet): findings this module carried when the gate landed.
+# New findings fail checkStapelLint; so does an entry that no longer occurs. Never add lines by hand:
+# fix the code, then shrink this file with ./gradlew <module>:stapelLintBaseline.
+# rule	file	count	subject
+StapelRawColor	src/commonMain/kotlin/stapel/chat/ui/ChatIcons.kt	2	Color.Black
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/chat/ui/ThreadBubbles.kt	2	clickable.onClick
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/chat/ui/ThreadBubbles.kt	1	detectTapGestures.onLongPress
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/chat/ui/VoiceComposer.kt	4	clickable.onClick
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/chat/ui/VoiceMessage.kt	1	clickable.onClick

@@ -1,0 +1,5 @@
+# Stapel lint baseline (a ratchet): findings this module carried when the gate landed.
+# New findings fail checkStapelLint; so does an entry that no longer occurs. Never add lines by hand:
+# fix the code, then shrink this file with ./gradlew <module>:stapelLintBaseline.
+# rule	file	count	subject
+StapelSessionFallback	src/commonMain/kotlin/stapel/push/di/PushModule.kt	1	getOrNull<InstallationIdentity>() ?:

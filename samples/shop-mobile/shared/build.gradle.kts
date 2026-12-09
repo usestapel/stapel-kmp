@@ -9,6 +9,10 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.stapel.codegen)
     alias(libs.plugins.stapel.tokens)
+    // The Stapel lint (stapelLint, part of check; ratchet in lint-baseline.txt) and the Info.plist
+    // usage-description check for the permission kinds on the iOS graph (checkIosPermissionKeys).
+    alias(libs.plugins.stapel.lint)
+    alias(libs.plugins.stapel.ios.permissions)
 }
 
 // The minimum iOS version of the app (Kotlin/Native binaries and iosApp's IPHONEOS_DEPLOYMENT_TARGET).

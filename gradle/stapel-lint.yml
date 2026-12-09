@@ -1,0 +1,63 @@
+# stapel-kmp's overlay on the Stapel rule set's defaults (stapel-lint-rules: stapel/lint/detekt.yml).
+# Owned by the build. Exemptions here are by module or path and say why; a single finding is suppressed in
+# source with a reason (@Suppress("Stapel…") // why), never here.
+stapel:
+  StapelRawColor:
+    extraExemptPaths:
+      # The token source: generated values and the generator that writes them.
+      - '**/substrate/stapel-tokens/**'
+      - '**/tools/tokens-gen/**'
+      # Story tooling (checkerboards, swatches) and stories, as the React rules exempt stories.
+      - '**/substrate/stapel-showcase/**'
+      - '**/showcase/**'
+      - '**/bricks/*/demo/**'
+  StapelHardcodedText:
+    extraExemptPaths:
+      - '**/substrate/stapel-showcase/**'
+      - '**/tools/**'
+      # Testing artifacts: contract fixtures, never shown to a person.
+      - '**/substrate/stapel-*-testing/**'
+      - '**/bricks/*/testing/**'
+  StapelUntrackedInteraction:
+    extraExemptPaths:
+      - '**/substrate/stapel-showcase/**'
+      - '**/tools/**'
+  StapelPermissionKindLiteral:
+    extraExemptPaths:
+      # The kind artifacts declare their kinds; the platform layer declares photos.pick.
+      - '**/substrate/stapel-permissions-*/src/*Main/**'
+  StapelSessionFallback:
+    extraExemptPaths:
+      # noSessionsModule() and the bare transport a refresh call uses.
+      - '**/substrate/stapel-network/src/commonMain/kotlin/stapel/network/di/NetworkModule.kt'
+      - '**/substrate/stapel-network/src/commonMain/kotlin/stapel/network/StapelTransport.kt'
+  StapelRawNetwork:
+    extraExemptPaths:
+      - '**/substrate/stapel-network/**'
+      - '**/substrate/stapel-realtime/**'
+      # Coil's network fetcher: the image loader owns its transport (authenticated through ImageAuth).
+      - '**/substrate/stapel-image-compose/**'
+      # End-to-end suites talk to a real backend.
+      - '**/bricks/*/e2e/**'
+      - '**/tools/**'
+  StapelRawStorage:
+    extraExemptPaths:
+      # The stores: locale preference, installation id and token vault, push and permission stores.
+      - '**/substrate/stapel-runtime/**'
+      - '**/substrate/stapel-session/**'
+      - '**/substrate/stapel-push/**'
+      - '**/substrate/stapel-permissions-platform/**'
+      - '**/substrate/stapel-cache*/**'
+  StapelRawSocket:
+    extraExemptPaths:
+      - '**/substrate/stapel-realtime/**'
+      # The realtime fake server: the seam's own test double.
+      - '**/substrate/stapel-realtime-testing/**'
+      - '**/tools/**'
+  StapelDirectSkinSlot:
+    extraExemptPaths:
+      # The wrappers and the skins themselves; the skin contract and stories exercise slots directly.
+      - '**/substrate/stapel-ui/**'
+      - '**/showcase/**'
+      - '**/substrate/stapel-ui-*/**'
+      - '**/substrate/stapel-glass/**'

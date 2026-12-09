@@ -47,6 +47,7 @@ val LAYERS: List<LayerRule> = listOf(
     ),
     LayerRule(StapelFamily.TOOL, setOf(StapelFamily.TOOL)),
     LayerRule(StapelFamily.GRADLE_PLUGIN, setOf(StapelFamily.TOOL)),
+    LayerRule(StapelFamily.LINT_RULES, emptySet()),
     LayerRule(StapelFamily.BOM, FEATURE_FAMILIES),
     LayerRule(StapelFamily.CATALOG, FEATURE_FAMILIES),
 ) + CONSUMER_FAMILIES.map { LayerRule(it, FEATURE_FAMILIES + CONSUMER_FAMILIES) }

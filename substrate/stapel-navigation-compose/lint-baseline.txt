@@ -1,0 +1,7 @@
+# Stapel lint baseline (a ratchet): findings this module carried when the gate landed.
+# New findings fail checkStapelLint; so does an entry that no longer occurs. Never add lines by hand:
+# fix the code, then shrink this file with ./gradlew <module>:stapelLintBaseline.
+# rule	file	count	subject
+StapelRawColor	src/commonMain/kotlin/stapel/navigation/compose/Host.kt	1	Color.Black
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/navigation/compose/Host.kt	1	clickable.onClick
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/navigation/compose/Host.kt	1	detectTapGestures.onTap

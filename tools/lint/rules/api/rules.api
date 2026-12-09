@@ -1,0 +1,181 @@
+public abstract class stapel/tools/lint/StapelRule : dev/detekt/api/Rule {
+	public static final field Companion Lstapel/tools/lint/StapelRule$Companion;
+	public fun <init> (Ldev/detekt/api/Config;Ljava/lang/String;)V
+	protected fun getDefaultExemptPaths ()Ljava/util/List;
+	protected final fun getFile ()Lorg/jetbrains/kotlin/psi/KtFile;
+	protected final fun getPath ()Ljava/lang/String;
+	protected final fun report (Lcom/intellij/psi/PsiElement;Ljava/lang/String;Ljava/lang/String;)V
+	public fun visit (Lorg/jetbrains/kotlin/psi/KtFile;)V
+}
+
+public final class stapel/tools/lint/StapelRule$Companion {
+	public final fun getTEST_PATHS ()Ljava/util/List;
+}
+
+public final class stapel/tools/lint/StapelRuleSetProvider : dev/detekt/api/RuleSetProvider {
+	public static final field Companion Lstapel/tools/lint/StapelRuleSetProvider$Companion;
+	public static final field ID Ljava/lang/String;
+	public fun <init> ()V
+	public fun getRuleSetId ()Ldev/detekt/api/RuleSetId;
+	public fun instance ()Ldev/detekt/api/RuleSet;
+}
+
+public final class stapel/tools/lint/StapelRuleSetProvider$Companion {
+}
+
+public final class stapel/tools/lint/SupportKt {
+	public static final fun filePath (Lorg/jetbrains/kotlin/psi/KtFile;)Ljava/lang/String;
+	public static final fun globRegex (Ljava/lang/String;)Lkotlin/text/Regex;
+	public static final fun keyValues (Ljava/util/List;)Ljava/util/Map;
+	public static final fun sourceSetOf (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class stapel/tools/lint/cli/Baseline {
+	public static final field HEADER Ljava/lang/String;
+	public static final field INSTANCE Lstapel/tools/lint/cli/Baseline;
+	public final fun compare (Ljava/util/List;Ljava/util/Map;)Lstapel/tools/lint/cli/Verdict;
+	public final fun read (Ljava/io/File;)Ljava/util/Map;
+	public final fun render (Ljava/util/List;)Ljava/lang/String;
+}
+
+public final class stapel/tools/lint/cli/Finding {
+	public fun <init> (Lstapel/tools/lint/cli/FindingKey;ILjava/lang/String;)V
+	public final fun component1 ()Lstapel/tools/lint/cli/FindingKey;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Lstapel/tools/lint/cli/FindingKey;ILjava/lang/String;)Lstapel/tools/lint/cli/Finding;
+	public static synthetic fun copy$default (Lstapel/tools/lint/cli/Finding;Lstapel/tools/lint/cli/FindingKey;ILjava/lang/String;ILjava/lang/Object;)Lstapel/tools/lint/cli/Finding;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKey ()Lstapel/tools/lint/cli/FindingKey;
+	public final fun getLine ()I
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/tools/lint/cli/FindingKey : java/lang/Comparable {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public fun compareTo (Lstapel/tools/lint/cli/FindingKey;)I
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/tools/lint/cli/FindingKey;
+	public static synthetic fun copy$default (Lstapel/tools/lint/cli/FindingKey;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/tools/lint/cli/FindingKey;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFile ()Ljava/lang/String;
+	public final fun getRule ()Ljava/lang/String;
+	public final fun getSubject ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/tools/lint/cli/StapelLint {
+	public static final field DEFAULT_CONFIG Ljava/lang/String;
+	public static final field INSTANCE Lstapel/tools/lint/cli/StapelLint;
+	public static final fun main ([Ljava/lang/String;)V
+	public final fun run (Ljava/util/List;Ljava/lang/Appendable;Ljava/lang/Appendable;)I
+	public final fun subjectOf (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class stapel/tools/lint/cli/Verdict {
+	public fun <init> (Ljava/util/List;Ljava/util/Map;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/List;Ljava/util/Map;)Lstapel/tools/lint/cli/Verdict;
+	public static synthetic fun copy$default (Lstapel/tools/lint/cli/Verdict;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Lstapel/tools/lint/cli/Verdict;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGreen ()Z
+	public final fun getNew ()Ljava/util/List;
+	public final fun getStale ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class stapel/tools/lint/rules/SeamRule : stapel/tools/lint/StapelRule {
+	public fun <init> (Ldev/detekt/api/Config;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	protected abstract fun getFix ()Ljava/lang/String;
+	public fun visitCallExpression (Lorg/jetbrains/kotlin/psi/KtCallExpression;)V
+	public fun visitImportDirective (Lorg/jetbrains/kotlin/psi/KtImportDirective;)V
+	public fun visitReferenceExpression (Lorg/jetbrains/kotlin/psi/KtReferenceExpression;)V
+}
+
+public final class stapel/tools/lint/rules/StapelDirectSkinSlot : stapel/tools/lint/StapelRule {
+	public fun <init> (Ldev/detekt/api/Config;)V
+	public fun visitCallExpression (Lorg/jetbrains/kotlin/psi/KtCallExpression;)V
+}
+
+public final class stapel/tools/lint/rules/StapelHardcodedText : stapel/tools/lint/StapelRule {
+	public static final field Companion Lstapel/tools/lint/rules/StapelHardcodedText$Companion;
+	public fun <init> (Ldev/detekt/api/Config;)V
+	public fun visitBinaryExpression (Lorg/jetbrains/kotlin/psi/KtBinaryExpression;)V
+	public fun visitCallExpression (Lorg/jetbrains/kotlin/psi/KtCallExpression;)V
+}
+
+public final class stapel/tools/lint/rules/StapelHardcodedText$Companion {
+	public final fun looksLikeProse (Ljava/lang/String;)Z
+}
+
+public final class stapel/tools/lint/rules/StapelIosFloorSymbol : stapel/tools/lint/StapelRule {
+	public fun <init> (Ldev/detekt/api/Config;)V
+	public fun visitImportDirective (Lorg/jetbrains/kotlin/psi/KtImportDirective;)V
+	public fun visitKtFile (Lorg/jetbrains/kotlin/psi/KtFile;)V
+	public fun visitReferenceExpression (Lorg/jetbrains/kotlin/psi/KtReferenceExpression;)V
+}
+
+public final class stapel/tools/lint/rules/StapelMixedScriptWord : stapel/tools/lint/StapelRule {
+	public static final field Companion Lstapel/tools/lint/rules/StapelMixedScriptWord$Companion;
+	public fun <init> (Ldev/detekt/api/Config;)V
+	public fun visitLiteralStringTemplateEntry (Lorg/jetbrains/kotlin/psi/KtLiteralStringTemplateEntry;)V
+}
+
+public final class stapel/tools/lint/rules/StapelMixedScriptWord$Companion {
+	public final fun isMixedScript (Ljava/lang/String;)Z
+}
+
+public final class stapel/tools/lint/rules/StapelNonEnglishSource : stapel/tools/lint/StapelRule {
+	public fun <init> (Ldev/detekt/api/Config;)V
+	public fun visitKtFile (Lorg/jetbrains/kotlin/psi/KtFile;)V
+}
+
+public final class stapel/tools/lint/rules/StapelPermissionKindLiteral : stapel/tools/lint/StapelRule {
+	public fun <init> (Ldev/detekt/api/Config;)V
+	public fun visitCallExpression (Lorg/jetbrains/kotlin/psi/KtCallExpression;)V
+	public fun visitSuperTypeCallEntry (Lorg/jetbrains/kotlin/psi/KtSuperTypeCallEntry;)V
+}
+
+public final class stapel/tools/lint/rules/StapelRawColor : stapel/tools/lint/StapelRule {
+	public fun <init> (Ldev/detekt/api/Config;)V
+	public fun visitCallExpression (Lorg/jetbrains/kotlin/psi/KtCallExpression;)V
+	public fun visitDotQualifiedExpression (Lorg/jetbrains/kotlin/psi/KtDotQualifiedExpression;)V
+	public fun visitStringTemplateExpression (Lorg/jetbrains/kotlin/psi/KtStringTemplateExpression;)V
+}
+
+public final class stapel/tools/lint/rules/StapelRawNetwork : stapel/tools/lint/rules/SeamRule {
+	public fun <init> (Ldev/detekt/api/Config;)V
+}
+
+public final class stapel/tools/lint/rules/StapelRawSocket : stapel/tools/lint/rules/SeamRule {
+	public fun <init> (Ldev/detekt/api/Config;)V
+}
+
+public final class stapel/tools/lint/rules/StapelRawStorage : stapel/tools/lint/rules/SeamRule {
+	public fun <init> (Ldev/detekt/api/Config;)V
+}
+
+public final class stapel/tools/lint/rules/StapelSessionFallback : stapel/tools/lint/StapelRule {
+	public fun <init> (Ldev/detekt/api/Config;)V
+	public fun visitBinaryExpression (Lorg/jetbrains/kotlin/psi/KtBinaryExpression;)V
+	public fun visitDotQualifiedExpression (Lorg/jetbrains/kotlin/psi/KtDotQualifiedExpression;)V
+}
+
+public final class stapel/tools/lint/rules/StapelSuppressionReason : stapel/tools/lint/StapelRule {
+	public fun <init> (Ldev/detekt/api/Config;)V
+	public fun visitAnnotationEntry (Lorg/jetbrains/kotlin/psi/KtAnnotationEntry;)V
+}
+
+public final class stapel/tools/lint/rules/StapelUntrackedInteraction : stapel/tools/lint/StapelRule {
+	public fun <init> (Ldev/detekt/api/Config;)V
+	public fun visitCallExpression (Lorg/jetbrains/kotlin/psi/KtCallExpression;)V
+}
+

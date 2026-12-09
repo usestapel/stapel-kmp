@@ -55,6 +55,9 @@ enum class StapelFamily(val published: Boolean, val compose: Boolean, val role: 
 
     /** A published Gradle plugin for apps (`tools/<x>/gradle-plugin`): codegen, tokens. */
     GRADLE_PLUGIN(published = true, compose = false),
+
+    /** The published detekt rule set (`tools/lint/rules` -> `stapel-lint-rules`), a JVM jar loaded by detekt. */
+    LINT_RULES(published = true, compose = false),
 }
 
 /** Families whose main classpath must stay free of Compose, navigation and Koin-compose (D6). */

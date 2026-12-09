@@ -1,0 +1,9 @@
+# Stapel lint baseline (a ratchet): findings this module carried when the gate landed.
+# New findings fail checkStapelLint; so does an entry that no longer occurs. Never add lines by hand:
+# fix the code, then shrink this file with ./gradlew <module>:stapelLintBaseline.
+# rule	file	count	subject
+StapelDirectSkinSlot	src/commonMain/kotlin/stapel/auth/ui/AccountScreens.kt	1	StapelTheme.skin.PullToRefresh(
+StapelDirectSkinSlot	src/commonMain/kotlin/stapel/auth/ui/SignInScreen.kt	1	StapelTheme.skin.Tabs(
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/auth/ui/SignInScreen.kt	6	StapelButton.onClick
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/auth/ui/SignInScreen.kt	1	TabsSpec.onSelect
+StapelUntrackedInteraction	src/commonMain/kotlin/stapel/auth/ui/StepScreens.kt	4	StapelButton.onClick

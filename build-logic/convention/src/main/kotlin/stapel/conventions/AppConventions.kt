@@ -329,6 +329,7 @@ internal fun registryFamily(f: StapelFamily): String = when (f) {
     StapelFamily.BOM -> "bom"
     StapelFamily.CATALOG -> "catalog"
     StapelFamily.GRADLE_PLUGIN -> "gradle-plugin"
+    StapelFamily.LINT_RULES -> "lint-rules"
     else -> error("$f is not published")
 }
 
@@ -338,7 +339,11 @@ internal fun Project.registryRows(): List<String> = rootProject.subprojects
     .mapNotNull { p ->
         val f = StapelFamily.valueOf(p.extensions.extraProperties.get(FAMILY_PROPERTY).toString())
         if (!f.published || f.role != FamilyRole.FEATURE) return@mapNotNull null
-        val artifact = if (f == StapelFamily.GRADLE_PLUGIN) gradlePluginArtifact(p) else p.name
+        val artifact = when (f) {
+            StapelFamily.GRADLE_PLUGIN -> gradlePluginArtifact(p)
+            StapelFamily.LINT_RULES -> lintRulesArtifact(p)
+            else -> p.name
+        }
         val brick = p.extensions.extraProperties.get(BRICK_PROPERTY).toString()
         val descriptor = if (f == StapelFamily.BRICK_UI) p.brickDescriptor() else ""
         val present = f == StapelFamily.BRICK_UI && p.brickDescriptorFile().isFile
@@ -371,12 +376,15 @@ abstract class KmpRegistryTask : DefaultTask() {
     /** True = drift check, false = write. */
     @get:Input abstract val check: Property<Boolean>
 
+    /** detekt version the rule set is built and tested with (the `lint` block of the registry). */
+    @get:Input @get:Optional abstract val detektVersion: Property<String>
+
     /** Stamp (check mode). */
     @get:OutputFile @get:Optional abstract val stamp: RegularFileProperty
 
     @TaskAction
     fun run() {
-        val text = kmpRegistryJson(rows.get(), train.get(), mavenGroupName.get(), releasedSet())
+        val text = kmpRegistryJson(rows.get(), train.get(), mavenGroupName.get(), releasedSet(), detektVersion.orNull)
         val file = target.get().asFile
         if (check.get()) {
             if (!file.isFile || file.readText() != text) {
@@ -393,7 +401,7 @@ abstract class KmpRegistryTask : DefaultTask() {
 }
 
 @Suppress("UNCHECKED_CAST")
-internal fun kmpRegistryJson(rows: List<String>, train: String, group: String, released: Set<String>): String {
+internal fun kmpRegistryJson(rows: List<String>, train: String, group: String, released: Set<String>, detekt: String? = null): String {
     val artifacts = linkedMapOf<String, Any?>()
     val bricks = sortedMapOf<String, Any?>()
     val plugins = sortedMapOf<String, Any?>()
@@ -442,11 +450,48 @@ internal fun kmpRegistryJson(rows: List<String>, train: String, group: String, r
             "offline" to linkedMapOf("artifact" to "stapel-cache-room", "module" to "stapel.cache.room.di.cacheRoomModule"),
         ),
         "plugins" to plugins,
+        "lint" to lintRegistryBlock(plugins, artifacts, detekt),
+        "iosPermissions" to iosPermissionsRegistryBlock(plugins),
         "artifacts" to artifacts,
         "bricks" to bricks,
     )
     return JsonOutput.prettyPrint(JsonOutput.toJson(doc)).replace("    ", "  ")
         .replace(Regex("""\{\s+\}"""), "{}").replace(Regex("""\[\s+\]"""), "[]") + "\n"
+}
+
+/**
+ * What the scaffold needs to give an app the Stapel lint: the plugin that runs it, the rule set, the detekt
+ * runtime the rules are tested with, the default configuration resource inside the rule set and the files
+ * the app owns (overlay, baseline). Null while the rule set or its plugin is not part of the train.
+ */
+internal fun lintRegistryBlock(plugins: Map<String, Any?>, artifacts: Map<String, Any?>, detekt: String?): Map<String, Any?>? {
+    @Suppress("UNCHECKED_CAST")
+    val plugin = plugins["lint"] as Map<String, Any?>? ?: return null
+    if ("stapel-lint-rules" !in artifacts || detekt == null) return null
+    return linkedMapOf(
+        "plugin" to plugin["id"],
+        "pluginAlias" to "stapel-lint",
+        "rules" to "stapel-lint-rules",
+        "detekt" to linkedMapOf("cli" to "dev.detekt:detekt-cli", "version" to detekt),
+        "config" to "stapel/lint/detekt.yml",
+        "overlay" to "stapel-lint.yml",
+        "baseline" to LINT_BASELINE,
+        "task" to "stapelLint",
+        "baselineTask" to "stapelLintBaseline",
+    )
+}
+
+/** The Info.plist usage-key check an iOS app applies; null while the plugin is not part of the train. */
+internal fun iosPermissionsRegistryBlock(plugins: Map<String, Any?>): Map<String, Any?>? {
+    @Suppress("UNCHECKED_CAST")
+    val plugin = plugins["ios-permissions"] as Map<String, Any?>? ?: return null
+    return linkedMapOf(
+        "plugin" to plugin["id"],
+        "pluginAlias" to "stapel-ios-permissions",
+        "task" to "checkIosPermissionKeys",
+        "infoPlist" to "iosApp/iosApp/Info.plist",
+        "pomProperty" to IOS_USAGE_KEYS_POM_PROPERTY,
+    )
 }
 
 private class Row(p: List<String>) {
@@ -477,6 +522,7 @@ internal fun Project.registerKmpRegistryTasks() {
         rows.set(provider { registryRows() })
         train.set(versionName(project))
         mavenGroupName.set(mavenGroup(project))
+        detektVersion.set(catalogVersion("detekt"))
         released.from(file("gradle/released-artifacts.txt"))
         // Every brick UI library's manifest, present or not yet, and after its export when both run in one
         // invocation: the registry reads the manifests' entries.
