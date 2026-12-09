@@ -2,8 +2,9 @@
 
 The cache every Stapel repository reads through: four read policies, `Flow<Resource<T>>` results,
 single-flight fetches, invalidation by key prefix, account partitions and physical wipe. Pure
-Kotlin (`commonMain` only), every target. Storage is pluggable and chosen explicitly: memory by
-default, durable with `stapel-cache-room`.
+Kotlin, every target. Storage is pluggable and chosen explicitly: memory by default, durable with
+`stapel-cache-room` (Android, iOS, desktop) or, in the browser, this artifact's
+`IndexedDbCacheStoreFactory` (`cacheIndexedDbModule()`).
 
 Coordinates: `io.github.usestapel:stapel-cache` (group provisional until the first publish).
 

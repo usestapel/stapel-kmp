@@ -8,7 +8,9 @@
   (`revisioned`, `RevisionSpec`, `RevisionRequest`, `RevisionPage`, `RevisionCollection`, `SyncReport`);
   the storage SPI `CacheStore`, `ListStore` (list heads, rows in window order, `Long` cursors),
   `CacheStoreFactory`, `PartitionId`, `PartitionStores`, `StoredEntry`, `StoredListHead`,
-  `StoredListItem`; `MemoryCacheStoreFactory`.
+  `StoredListItem`; `MemoryCacheStoreFactory`; on the web (`wasmJsMain`) the durable
+  `IndexedDbCacheStoreFactory` and `cacheIndexedDbModule()` (Room's SQLite has no browser build, so
+  `stapel-cache-room` has no web target).
 - **Consumes:** `Resource`/`Freshness`/`StapelResult`/`StapelError` (`stapel-result`), `CacheKey`/
   `KeyPattern`/`CacheScope` (`stapel-wire`), an injected `kotlin.time.Clock`.
 - **Seams:** a durable store implements `CacheStoreFactory` and passes `CacheStoreContract` and
@@ -33,6 +35,18 @@
     deleted ids on a delta; a schema-hash change or an undecodable row drops the list and its revision;
     `invalidate` marks stale (observed → delta sync), `remove` drops rows and revision (next sync full).
     With the memory store the first sync of a process is full, later ones deltas (same contract suite).
+- **The browser store** (`IndexedDbCacheStoreFactory`): one IndexedDB database per partition
+  (`stapel-cache/<partition>`), object stores `entry`, `meta`, `list_head`, `list_item` (keyed
+  `[list, id]`, a `pos` index), `cursor`; every write call is one transaction run entirely in the page
+  script (no Kotlin suspension inside a transaction, which IndexedDB would auto-commit); prefix ranges
+  are `[p, successor(p))` by UTF-16 code unit (exact for any key, `\uFFFF` tails included); payloads
+  are one character per byte; cursors are decimal strings (a `Long` does not fit a JS number); a newer
+  schema version or another store format is deleted and recreated (`onDiscarded`); another tab's
+  delete closes this tab's connection and the next call reopens it; a handle destroyed here throws.
+  `listPartitions` reads `indexedDB.databases()` (without it: the partitions this factory opened).
+  Tests (Chrome): both contract suites (`stapel-cache-testing`'s `IndexedDbContractTest`), data across
+  factory instances and through `StapelCache`, destroy, another tab's delete, discard
+  (`IndexedDbCacheStoreTest`). Not run: Firefox, Safari, storage eviction, quota errors.
 - **Not here yet (later slices):** mutations with optimistic overlays and the outbox (offline
   queue), the cache-level paged window (`PagedList`; its storage, `ListStore`, exists — the UI paging
   state machine is `stapel-mvi`'s `PagingMachine`), realtime bridge (cursors are stored by `ListStore`), typed stores, budgets/eviction

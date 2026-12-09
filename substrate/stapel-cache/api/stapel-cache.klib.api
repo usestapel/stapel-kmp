@@ -600,3 +600,23 @@ final class stapel.cache/WipeReport { // stapel.cache/WipeReport|null[0]
 final fun stapel.cache.di/cacheModule(kotlinx.serialization.json/Json = ..., kotlin/Long = ...): org.koin.core.module/Module // stapel.cache.di/cacheModule|cacheModule(kotlinx.serialization.json.Json;kotlin.Long){}[0]
 final fun stapel.cache/StapelCache(stapel.cache/StapelCacheConfig): stapel.cache/ManagedStapelCache // stapel.cache/StapelCache|StapelCache(stapel.cache.StapelCacheConfig){}[0]
 final suspend fun <#A: kotlin/Any?> (kotlinx.coroutines.flow/Flow<stapel.result.state/Resource<#A>>).stapel.cache/firstSettled(): stapel.result/StapelResult<#A, stapel.result/StapelError> // stapel.cache/firstSettled|firstSettled@kotlinx.coroutines.flow.Flow<stapel.result.state.Resource<0:0>>(){0§<kotlin.Any?>}[0]
+
+// Targets: [wasmJs]
+final class stapel.cache/IndexedDbCacheStoreFactory : stapel.cache/CacheStoreFactory { // stapel.cache/IndexedDbCacheStoreFactory|null[0]
+    constructor <init>(kotlin/String = ..., kotlin/Function2<stapel.cache/PartitionId, kotlin/Throwable, kotlin/Unit> = ...) // stapel.cache/IndexedDbCacheStoreFactory.<init>|<init>(kotlin.String;kotlin.Function2<stapel.cache.PartitionId,kotlin.Throwable,kotlin.Unit>){}[0]
+
+    final val durable // stapel.cache/IndexedDbCacheStoreFactory.durable|{}durable[0]
+        final fun <get-durable>(): kotlin/Boolean // stapel.cache/IndexedDbCacheStoreFactory.durable.<get-durable>|<get-durable>(){}[0]
+
+    final suspend fun destroy(stapel.cache/PartitionId) // stapel.cache/IndexedDbCacheStoreFactory.destroy|destroy(stapel.cache.PartitionId){}[0]
+    final suspend fun listPartitions(): kotlin.collections/List<stapel.cache/PartitionId> // stapel.cache/IndexedDbCacheStoreFactory.listPartitions|listPartitions(){}[0]
+    final suspend fun open(stapel.cache/PartitionId): stapel.cache/PartitionStores // stapel.cache/IndexedDbCacheStoreFactory.open|open(stapel.cache.PartitionId){}[0]
+
+    final object Companion { // stapel.cache/IndexedDbCacheStoreFactory.Companion|null[0]
+        final const val DEFAULT_NAME // stapel.cache/IndexedDbCacheStoreFactory.Companion.DEFAULT_NAME|{}DEFAULT_NAME[0]
+            final fun <get-DEFAULT_NAME>(): kotlin/String // stapel.cache/IndexedDbCacheStoreFactory.Companion.DEFAULT_NAME.<get-DEFAULT_NAME>|<get-DEFAULT_NAME>(){}[0]
+    }
+}
+
+// Targets: [wasmJs]
+final fun stapel.cache.di/cacheIndexedDbModule(kotlin/String = ...): org.koin.core.module/Module // stapel.cache.di/cacheIndexedDbModule|cacheIndexedDbModule(kotlin.String){}[0]

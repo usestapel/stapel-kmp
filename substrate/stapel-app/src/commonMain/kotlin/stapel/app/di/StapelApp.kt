@@ -138,7 +138,7 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
 
     /**
      * Durable cache storage (offline support): pass the storage library's module, e.g.
-     * `cacheRoomModule()`. Without it the cache keeps entries in memory. The only line that changes
+     * `cacheRoomModule()` (or `cacheIndexedDbModule()` in the browser). Without it the cache keeps entries in memory. The only line that changes
      * when an app turns offline on.
      */
     public fun offline(storage: Module) {
