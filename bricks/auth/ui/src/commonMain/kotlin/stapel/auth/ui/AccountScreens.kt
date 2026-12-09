@@ -22,6 +22,7 @@ import stapel.ui.ConfirmDialog
 import stapel.ui.EmptyState
 import stapel.ui.ErrorState
 import stapel.ui.LoadList
+import stapel.ui.TrackedAction
 import stapel.ui.PaneMeasure
 import stapel.ui.StapelButton
 import stapel.ui.StapelDialog
@@ -112,7 +113,7 @@ public fun SessionsScreen(state: SessionsState, onEvent: (SessionsEvent) -> Unit
                 LoadList(
                     state.sessions,
                     empty = { EmptyState(stapelString(AuthUiStrings.SessionsEmpty), description = stapelString(AuthUiStrings.SessionsEmptyHint)) },
-                    onRetry = { onEvent(SessionsEvent.Refresh) },
+                    retry = TrackedAction({ onEvent(SessionsEvent.Refresh) }, AuthUiEvents.SessionsRefreshed.with("via" to "retry")),
                 ) { row ->
                     val actions = SessionRowActions(
                         lastUsed = stapelString(AuthUiStrings.SessionsLastUsed, "when" to relativeTime(row.lastUsedAt, state.now)),

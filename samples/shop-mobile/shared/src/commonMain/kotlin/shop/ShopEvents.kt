@@ -2,6 +2,7 @@ package shop
 
 import stapel.auth.api.AuthEvents
 import stapel.auth.ui.AuthUiEvents
+import stapel.chat.ui.ChatUiEvents
 import stapel.image.editor.ImageEditorEvents
 import stapel.permissions.ui.PermissionsUiEvents
 import stapel.profiles.ui.ProfilesUiEvents
@@ -28,4 +29,5 @@ object ShopEvents : EventCatalog("shop") {
  */
 val SHOP_EVENT_REGISTRY: Set<String> = AuthEvents.registry + StapelUiEvents.registry + ShellEvents.registry +
     AuthUiEvents.registry + ProfilesUiEvents.registry + ImageEditorEvents.registry + PermissionsUiEvents.registry +
+    ChatUiEvents.registry +
     ShopEvents.registry

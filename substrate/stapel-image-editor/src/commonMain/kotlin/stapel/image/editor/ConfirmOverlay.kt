@@ -155,11 +155,20 @@ public fun ImageConfirmOverlay(
     }
     Column(modifier.fillMaxSize().background(colors.surface).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            StapelIconButton(StapelIconIds.ArrowBack, stapelString(CoreUiStrings.Back), onCancel, enabled = !busy, testTag = ImageConfirmTags.BACK)
+            StapelIconButton(
+                StapelIconIds.ArrowBack, stapelString(CoreUiStrings.Back), onCancel, enabled = !busy, testTag = ImageConfirmTags.BACK,
+                event = ImageEditorEvents.PreviewCancelled.with("via" to "back"),
+            )
             Spacer(Modifier.weight(1f))
-            StapelIconButton(ImageEditorIconIds.Crop, editorString(ImageEditorStrings.Crop), { editing = EditorMode.Crop }, enabled = !busy, testTag = ImageConfirmTags.CROP)
+            StapelIconButton(
+                ImageEditorIconIds.Crop, editorString(ImageEditorStrings.Crop), { editing = EditorMode.Crop }, enabled = !busy, testTag = ImageConfirmTags.CROP,
+                event = ImageEditorEvents.PreviewEditorOpened.with("mode" to "crop"),
+            )
             if (options.tools.isNotEmpty()) {
-                StapelIconButton(ImageEditorIconIds.Pencil, editorString(ImageEditorStrings.Annotate), { editing = EditorMode.Draw }, enabled = !busy, testTag = ImageConfirmTags.ANNOTATE)
+                StapelIconButton(
+                    ImageEditorIconIds.Pencil, editorString(ImageEditorStrings.Annotate), { editing = EditorMode.Draw }, enabled = !busy, testTag = ImageConfirmTags.ANNOTATE,
+                    event = ImageEditorEvents.PreviewEditorOpened.with("mode" to "draw"),
+                )
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth().background(backdrop)) {
@@ -173,7 +182,10 @@ public fun ImageConfirmOverlay(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StapelButton(stapelString(CoreUiStrings.Cancel), onCancel, variant = ButtonVariant.Text, enabled = !busy)
+            StapelButton(
+                stapelString(CoreUiStrings.Cancel), onCancel, variant = ButtonVariant.Text, enabled = !busy,
+                event = ImageEditorEvents.PreviewCancelled.with("via" to "cancel"),
+            )
             StapelButton(
                 primaryLabel,
                 {
@@ -194,6 +206,7 @@ public fun ImageConfirmOverlay(
                 },
                 loading = busy,
                 testTag = ImageConfirmTags.PRIMARY,
+                event = ImageEditorEvents.PreviewConfirmed,
             )
         }
     }

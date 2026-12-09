@@ -69,6 +69,18 @@
   first (the host registers at the navigation event dispatcher's overlay priority); without a host it
   draws in place (a bare screen, a test, a story — never nothing). The app shell installs the host at
   the window's root and turns its swipe back off while one is up. `StapelMediaViewer` is one.
+- **Every interaction names its event** (`Specs.kt`, `Analytics.kt`). The rule per spec, by whether the
+  spec can be static: `ButtonSpec`, `IconButtonSpec`, `ToggleSpec`, `TabsSpec`, `SelectSpec`,
+  `MenuItemSpec`, `StepperSpec`, `NavigationSpec`, `PullToRefreshSpec` are always interactive, so
+  `event: Tracking` is a required constructor parameter (a declared event, `FlowStep(...)`,
+  `Untracked("reason")`). `SurfaceSpec`, `ListItemSpec`, `ChipSpec`, `AvatarSpec`, `SnackbarSpec`,
+  `PagerIndicatorSpec`, `ListStatusSpec` are mostly static: the primary constructor takes the nullable
+  handler and a required `event`, and a secondary static constructor (no handler, no event) is the
+  decoration; the `Stapel*` wrappers have the same two overloads. A handler already wrapped by
+  `tracked(...)` takes `event = HandlerRecords`; a spec a skin builds itself takes `SkinDrawn`
+  (`TrackingSkin` arms a handler only when the event is a recordable one). Optional actions travel as
+  `TrackedAction(onAction, event)` (`ErrorState(retry = ...)`, `LoadBoundary`, `LoadList(refresh = ...)`).
+  The compiler holds this where the lint rule (named handlers only) cannot see a positional one.
 - **Top bar avatar:** `TopBarSpec.avatar` (an `AvatarSpec`; `StapelPage(avatar = …)`) sits between the
   navigation and the title, at the spec's size, mirrored in right to left (contract duty `TopBar.avatar`).
 - **Picture picker seam** (`StapelImagePicker`, `LocalStapelImagePicker`, `PickedImage`): placed here next

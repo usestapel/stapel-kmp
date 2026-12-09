@@ -52,10 +52,13 @@ import stapel.chat.model.OutboxVoice
 import stapel.image.PreviewKind
 import stapel.image.decodePreview
 import stapel.ui.StapelIconIds
+import stapel.ui.Track
 import stapel.ui.StapelProgress
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
+import stapel.ui.rememberTrack
 import stapel.ui.stapelString
+import stapel.ui.tracked
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 
@@ -200,9 +203,13 @@ private fun PlayDisc(spec: VoiceSpec, state: PlaybackState, failure: AudioFailur
             else -> ChatUiStrings.VoicePlay
         },
     )
+    val pausing = state is PlaybackState.Playing || state is PlaybackState.Loading
+    val toggle = tracked(
+        if (pausing) ChatUiEvents.VoicePaused else ChatUiEvents.VoicePlayed.with("retry" to (failure != null).toString()),
+    ) { if (track != null && source != null) track.toggle(source) }
     Box(
         Modifier.size(disc).clip(CircleShape).background(if (enabled) palette.accent else palette.accent.copy(alpha = 0.5f))
-            .clickable(role = Role.Button, enabled = enabled) { if (track != null && source != null) track.toggle(source) }
+            .clickable(role = Role.Button, enabled = enabled, onClick = toggle)
             .semantics { contentDescription = label }
             .testTag(ChatTestTags.voicePlay(spec.id)),
         contentAlignment = Alignment.Center,
@@ -225,10 +232,16 @@ private fun SpeedChip(id: String, speed: PlaybackSpeed, ink: Color, onClick: () 
         PlaybackSpeed.Twice -> "2×"
     }
     val label = stapelString(ChatUiStrings.VoiceSpeed, "speed" to text)
+    val next = when (speed.next()) {
+        PlaybackSpeed.Normal -> "1"
+        PlaybackSpeed.OneAndHalf -> "1.5"
+        PlaybackSpeed.Twice -> "2"
+    }
+    val step = tracked(ChatUiEvents.VoiceSpeedChanged.with("speed" to next)) { onClick() }
     StapelText(
         text,
         Modifier.padding(start = 6.dp).clip(RoundedCornerShape(8.dp)).background(ink.copy(alpha = 0.12f))
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = step)
             .semantics { contentDescription = label }
             .padding(horizontal = 5.dp, vertical = 1.dp)
             .testTag(ChatTestTags.voiceSpeed(id)),
@@ -262,13 +275,14 @@ private fun Waveform(spec: VoiceSpec, fraction: Float, ink: Color, track: VoiceT
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val levels = spec.levels
     val seekable = track != null && spec.source != null
+    val record = rememberTrack()
     Canvas(
         modifier
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
-                if (seekable) setProgress { target -> track.seek(target); true }
+                if (seekable) setProgress { target -> record(ChatUiEvents.VoiceSought, mapOf("via" to "accessibility")); track.seek(target); true }
             }
-            .then(if (seekable) Modifier.pointerInput(track, rtl) { seekGesture(track, rtl) } else Modifier),
+            .then(if (seekable) Modifier.pointerInput(track, rtl, record) { seekGesture(track, rtl, record) } else Modifier),
     ) {
         val played = ink
         val rest = ink.copy(alpha = ink.alpha * VoiceMetrics.UNPLAYED_ALPHA)
@@ -294,7 +308,7 @@ private fun Waveform(spec: VoiceSpec, fraction: Float, ink: Color, track: VoiceT
     }
 }
 
-private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.seekGesture(track: VoiceTrack, rtl: Boolean) {
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.seekGesture(track: VoiceTrack, rtl: Boolean, record: Track) {
     fun fractionAt(x: Float): Float {
         val f = (x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
         return if (rtl) 1f - f else f
@@ -312,7 +326,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.seekGest
                 track.scrub(fractionAt(change.position.x))
             }
         } finally {
-            track.commitScrub()
+            if (track.commitScrub()) record(ChatUiEvents.VoiceSought, mapOf("via" to "gesture"))
         }
     }
 }

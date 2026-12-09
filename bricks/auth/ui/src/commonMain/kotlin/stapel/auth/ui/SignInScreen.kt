@@ -1,5 +1,7 @@
 package stapel.auth.ui
 
+import stapel.ui.TrackedAction
+import stapel.ui.HandlerRecords
 import stapel.ui.tracked
 import stapel.ui.StapelTabs
 import stapel.runtime.Untracked
@@ -68,7 +70,7 @@ public fun SignInScreen(
             val method = state.activeMethod
             when {
                 state.loading -> StapelProgress(label = stapelString(stapel.i18n.CoreUiStrings.Loading))
-                state.loadError != null -> ErrorState(state.loadError, onRetry = { onEvent(SignInEvent.Retry) })
+                state.loadError != null -> ErrorState(state.loadError, retry = TrackedAction({ onEvent(SignInEvent.Retry) }, AuthUiEvents.MethodsRetried))
                 method == null -> StapelBanner(StapelTone.Error, stapelString(AuthUiStrings.NoMethods))
                 else -> Step(state, method, onEvent, screens)
             }
@@ -112,6 +114,7 @@ private fun Step(state: SignInState, method: SignInMethod, onEvent: (SignInEvent
                     },
                     modifier = Modifier.fillMaxWidth(),
                     testTag = AuthTestTags.METHOD_TABS,
+                    event = HandlerRecords,
                 )
             }
             key(method, state.variant) {
@@ -161,6 +164,7 @@ private fun IdentifierForm(method: SignInMethod, step: SignInStep.Form, onEvent:
         loading = step.busy,
         fillWidth = true,
         testTag = AuthTestTags.SEND_CODE,
+        event = HandlerRecords,
     )
 }
 
@@ -201,6 +205,7 @@ private fun PasswordForm(step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) 
         loading = step.busy,
         fillWidth = true,
         testTag = AuthTestTags.SUBMIT,
+        event = HandlerRecords,
     )
 }
 
@@ -243,6 +248,7 @@ private fun RegisterForm(step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) 
         loading = step.busy,
         fillWidth = true,
         testTag = AuthTestTags.SUBMIT,
+        event = HandlerRecords,
     )
 }
 
@@ -383,5 +389,5 @@ internal fun DefaultMethodButton(method: SignInMethod, label: String, onClick: (
         SignInMethod.Phone -> stapel.ui.StapelIconIds.Phone
         SignInMethod.Password -> stapel.ui.StapelIconIds.Lock
     }
-    StapelButton(label, onClick, modifier, variant = ButtonVariant.Secondary, leadingIcon = icon, fillWidth = true)
+    StapelButton(label, onClick, modifier, variant = ButtonVariant.Secondary, leadingIcon = icon, fillWidth = true, event = Untracked("the caller's handler records"))
 }

@@ -24,6 +24,7 @@ import stapel.i18n.CoreUiStrings
 import stapel.result.StapelError
 import stapel.result.state.Resource
 import stapel.result.text.LocaleTag
+import stapel.runtime.Untracked
 import stapel.ui.skin.ButtonSpec
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.SnackbarSpec
@@ -31,13 +32,13 @@ import kotlin.coroutines.resume
 
 /**
  * An error as a banner: the sentence and detail line come from [LocalStapelErrorText]'s ladder in the
- * current locale; a retry action when [onRetry] is given.
+ * current locale; a retry action when [retry] is given.
  */
 @Composable
 public fun ErrorState(
     error: StapelError,
     modifier: Modifier = Modifier,
-    onRetry: (() -> Unit)? = null,
+    retry: TrackedAction? = null,
     onDismiss: (() -> Unit)? = null,
     testTag: String? = null,
 ) {
@@ -49,7 +50,7 @@ public fun ErrorState(
         message = text.message,
         modifier = modifier,
         detail = text.detail,
-        action = onRetry?.let { ButtonSpec(stapelString(CoreUiStrings.Retry), it, variant = ButtonVariant.Secondary) },
+        action = retry?.let { ButtonSpec(stapelString(CoreUiStrings.Retry), it.onAction, variant = ButtonVariant.Secondary, event = it.event) },
         onDismiss = onDismiss,
         testTag = testTag,
     )
@@ -78,14 +79,14 @@ public fun EmptyState(
 public fun <T> LoadBoundary(
     state: Resource<T>,
     modifier: Modifier = Modifier,
-    onRetry: (() -> Unit)? = null,
+    retry: TrackedAction? = null,
     loading: @Composable () -> Unit = { StapelProgress(label = stapelString(CoreUiStrings.Loading)) },
     content: @Composable (T) -> Unit,
 ) {
     Box(modifier) {
         when (state) {
             is Resource.Loading -> loading()
-            is Resource.Failed -> ErrorState(state.error, onRetry = onRetry)
+            is Resource.Failed -> ErrorState(state.error, retry = retry)
             is Resource.Ready -> content(state.data)
         }
     }
@@ -101,13 +102,13 @@ public fun <T> LoadList(
     state: Resource<List<T>>,
     empty: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    onRetry: (() -> Unit)? = null,
+    retry: TrackedAction? = null,
     item: @Composable (T) -> Unit,
 ) {
     Column(modifier) {
         when (state) {
             is Resource.Loading -> StapelProgress(label = stapelString(CoreUiStrings.Loading))
-            is Resource.Failed -> ErrorState(state.error, onRetry = onRetry)
+            is Resource.Failed -> ErrorState(state.error, retry = retry)
             is Resource.Ready -> if (state.data.isEmpty()) empty() else state.data.forEach { item(it) }
         }
     }
@@ -128,7 +129,7 @@ public fun ConfirmDialog(
     danger: Boolean = false,
     busy: Boolean = false,
     testTag: String? = null,
-    event: stapel.runtime.Tracking? = null,
+    event: stapel.runtime.Tracking,
 ) {
     StapelDialog(
         onDismiss = onDismiss,
@@ -137,7 +138,7 @@ public fun ConfirmDialog(
         dismissible = !busy,
         testTag = testTag,
         footer = {
-            StapelButton(cancelLabel, onDismiss, variant = ButtonVariant.Text, enabled = !busy)
+            StapelButton(cancelLabel, onDismiss, variant = ButtonVariant.Text, enabled = !busy, event = Untracked("a dismissal"))
             StapelButton(confirmLabel, onConfirm, variant = if (danger) ButtonVariant.Danger else ButtonVariant.Primary, loading = busy, event = event)
         },
     ) {
@@ -183,6 +184,7 @@ public fun StapelSnackbarHost(state: StapelSnackbarHostState, modifier: Modifier
             onAction = spec.onAction?.let { action -> { action(); state.dismissCurrent() } },
             onDismiss = { spec.onDismiss?.invoke(); state.dismissCurrent() },
             testTag = spec.testTag,
+            event = spec.event,
         ),
         modifier.padding(StapelTheme.spacing.s2),
     )

@@ -65,6 +65,7 @@ import kotlinx.coroutines.launch
 import stapel.ui.LocalStapelReduceMotion
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
+import stapel.ui.rememberTrack
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -277,6 +278,7 @@ internal fun SwipeToReply(enabled: Boolean, accent: Color, onReply: () -> Unit, 
         return
     }
     val scope = rememberCoroutineScope()
+    val track = rememberTrack()
     val trigger = with(LocalDensity.current) { ReplySwipeTrigger.toPx() }
     val sign = if (LocalLayoutDirection.current == LayoutDirection.Ltr) -1f else 1f
     val pull = remember { Animatable(0f) }
@@ -310,7 +312,10 @@ internal fun SwipeToReply(enabled: Boolean, accent: Color, onReply: () -> Unit, 
                         val fired = pulled >= trigger
                         scope.launch {
                             pull.animateTo(0f)
-                            if (fired) onReply()
+                            if (fired) {
+                                track(ChatUiEvents.ReplyStarted, mapOf("via" to "swipe"))
+                                onReply()
+                            }
                         }
                     }
                 },

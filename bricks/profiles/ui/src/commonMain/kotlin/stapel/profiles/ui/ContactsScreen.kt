@@ -22,6 +22,7 @@ import stapel.profiles.model.ContactPolicy
 import stapel.profiles.model.maskPhoneNumber
 import stapel.profiles.presentation.ContactsIntent
 import stapel.profiles.presentation.ContactsState
+import stapel.runtime.Untracked
 import stapel.ui.ConfirmDialog
 import stapel.ui.EmptyState
 import stapel.ui.ErrorState
@@ -86,6 +87,7 @@ public fun ContactsScreen(state: ContactsState, onIntent: (ContactsIntent) -> Un
             },
             onDismiss = { confirmDelete = null },
             danger = true,
+            event = ProfilesUiEvents.ContactDeleted,
         )
     }
 }
@@ -108,6 +110,7 @@ private fun ContactCard(
                     stapelString(if (shown) ProfilesStrings.ContactsHideNumber else ProfilesStrings.ContactsShowNumber),
                     { shown = !shown },
                     variant = ButtonVariant.Text,
+                    event = ProfilesUiEvents.NumberToggled.with("shown" to (!shown).toString()),
                 )
             }
             if (contact.label.isNotBlank()) StapelText(contact.label, color = StapelTheme.colors.textMuted)
@@ -145,9 +148,13 @@ private fun ContactCard(
                     { onIntent(ContactsIntent.RequestCode(contact.id)) },
                     variant = ButtonVariant.Secondary,
                     loading = busy,
+                    event = ProfilesUiEvents.VerificationRequested,
                 )
             }
-            StapelButton(stapelString(ProfilesStrings.ContactsDelete), onDelete, variant = ButtonVariant.Danger, enabled = !busy)
+            StapelButton(
+                stapelString(ProfilesStrings.ContactsDelete), onDelete, variant = ButtonVariant.Danger, enabled = !busy,
+                event = Untracked("asks for the confirmation; confirming records"),
+            )
         }
     }
 }
@@ -173,8 +180,12 @@ private fun Verification(expiresIn: Int?, confirming: Boolean, state: ContactsSt
             { onIntent(ContactsIntent.ConfirmCode(code.text.toString())) },
             enabled = code.text.isNotBlank(),
             loading = confirming,
+            event = ProfilesUiEvents.VerificationConfirmed,
         )
-        StapelButton(stapelString(ProfilesStrings.ContactsVerifyCancel), { onIntent(ContactsIntent.CancelVerification) }, variant = ButtonVariant.Text)
+        StapelButton(
+            stapelString(ProfilesStrings.ContactsVerifyCancel), { onIntent(ContactsIntent.CancelVerification) }, variant = ButtonVariant.Text,
+            event = ProfilesUiEvents.VerificationCancelled,
+        )
     }
 }
 
@@ -207,6 +218,7 @@ private fun AddNumber(state: ContactsState, onIntent: (ContactsIntent) -> Unit) 
         enabled = number.text.isNotBlank(),
         loading = state.adding,
         testTag = ProfilesTestTags.CONTACT_ADD,
+        event = ProfilesUiEvents.ContactAdded,
     )
 }
 

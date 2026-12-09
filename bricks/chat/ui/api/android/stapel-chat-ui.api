@@ -306,6 +306,43 @@ public final class stapel/chat/ui/ChatThreadSlots$Companion {
 	public final fun getNone ()Lstapel/chat/ui/ChatThreadSlots;
 }
 
+public final class stapel/chat/ui/ChatUiEvents : stapel/runtime/EventCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/chat/ui/ChatUiEvents;
+	public final fun getAttachOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getConversationOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getConversationsRefreshed ()Lstapel/runtime/StapelEvent;
+	public final fun getEditCancelled ()Lstapel/runtime/StapelEvent;
+	public final fun getEditSaved ()Lstapel/runtime/StapelEvent;
+	public final fun getEditStarted ()Lstapel/runtime/StapelEvent;
+	public final fun getLatestTapped ()Lstapel/runtime/StapelEvent;
+	public final fun getMenuOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getMessageCopied ()Lstapel/runtime/StapelEvent;
+	public final fun getMessageDeleted ()Lstapel/runtime/StapelEvent;
+	public final fun getMessageSent ()Lstapel/runtime/StapelEvent;
+	public final fun getPhotoOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getQuoteTapped ()Lstapel/runtime/StapelEvent;
+	public final fun getReconnected ()Lstapel/runtime/StapelEvent;
+	public final fun getReplyCancelled ()Lstapel/runtime/StapelEvent;
+	public final fun getReplyStarted ()Lstapel/runtime/StapelEvent;
+	public final fun getSendDiscarded ()Lstapel/runtime/StapelEvent;
+	public final fun getSendRetried ()Lstapel/runtime/StapelEvent;
+	public final fun getStagedOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getStagedRemoved ()Lstapel/runtime/StapelEvent;
+	public final fun getStagedRetried ()Lstapel/runtime/StapelEvent;
+	public final fun getThreadClosed ()Lstapel/runtime/StapelEvent;
+	public final fun getVoiceDraftDiscarded ()Lstapel/runtime/StapelEvent;
+	public final fun getVoicePaused ()Lstapel/runtime/StapelEvent;
+	public final fun getVoicePlayed ()Lstapel/runtime/StapelEvent;
+	public final fun getVoiceRecordCancelled ()Lstapel/runtime/StapelEvent;
+	public final fun getVoiceRecordLocked ()Lstapel/runtime/StapelEvent;
+	public final fun getVoiceRecordStarted ()Lstapel/runtime/StapelEvent;
+	public final fun getVoiceSent ()Lstapel/runtime/StapelEvent;
+	public final fun getVoiceSettingsOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getVoiceSought ()Lstapel/runtime/StapelEvent;
+	public final fun getVoiceSpeedChanged ()Lstapel/runtime/StapelEvent;
+}
+
 public final class stapel/chat/ui/ChatUiStrings {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/chat/ui/ChatUiStrings;
@@ -347,6 +384,12 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public final fun getStatusFailed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getStatusRead-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getStatusSent-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSystemParticipantLeft-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSystemRoomClosed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSystemRoomReopened-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSystemSupportAssigned-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSystemSupportReopened-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSystemSupportResolved-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getToday-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTransportNeverConnected-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTyping-GpgQ0-4 ()Ljava/lang/String;

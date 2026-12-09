@@ -281,14 +281,14 @@ public object FoundationSkin : StapelSkin {
                 if (spec.kind == TextFieldKind.Password) {
                     val label = stapelString(if (revealed) CoreUiStrings.HidePassword else CoreUiStrings.ShowPassword)
                     IconButton(
-                        IconButtonSpec(if (revealed) StapelIconIds.EyeOff else StapelIconIds.Eye, label, { revealed = !revealed }),
+                        IconButtonSpec(if (revealed) StapelIconIds.EyeOff else StapelIconIds.Eye, label, { revealed = !revealed }, event = SkinDrawn),
                         Modifier,
                     )
                 }
                 if (spec.loading) Progress(ProgressSpec(ProgressKind.Spinner, label = stapelString(CoreUiStrings.Loading)), Modifier.padding(horizontal = StapelTheme.spacing.s1))
                 val clear = spec.clearLabel
                 if (spec.kind == TextFieldKind.Search && clear != null && spec.state.text.isNotEmpty()) {
-                    IconButton(IconButtonSpec(StapelIconIds.Close, clear, { spec.state.clearText() }, enabled = spec.enabled), Modifier)
+                    IconButton(IconButtonSpec(StapelIconIds.Close, clear, { spec.state.clearText() }, enabled = spec.enabled, event = SkinDrawn), Modifier)
                 }
                 spec.trailingAction?.let { IconButton(it, Modifier) }
             }
@@ -446,7 +446,7 @@ public object FoundationSkin : StapelSkin {
                     verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4),
                 ) {
                     if (spec.hasHero) {
-                        DialogHeroHeader(spec, close = { IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss), it) }) { title, align, m ->
+                        DialogHeroHeader(spec, close = { IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss, event = SkinDrawn), it) }) { title, align, m ->
                             StapelText(title, style = StapelTheme.type.title, textAlign = align, modifier = m.semantics { heading() })
                         }
                     } else if (spec.title != null || spec.dismissible) {
@@ -455,7 +455,7 @@ public object FoundationSkin : StapelSkin {
                                 spec.title?.let { StapelText(it, style = StapelTheme.type.title, modifier = Modifier.semantics { heading() }) }
                             }
                             if (spec.dismissible) {
-                                IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss), Modifier)
+                                IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss, event = SkinDrawn), Modifier)
                             }
                         }
                     }
@@ -495,7 +495,7 @@ public object FoundationSkin : StapelSkin {
                 }
             }
             if (spec.onDismiss != null) {
-                IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel ?: stapelString(CoreUiStrings.Dismiss), spec.onDismiss), Modifier)
+                IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel ?: stapelString(CoreUiStrings.Dismiss), spec.onDismiss, event = SkinDrawn), Modifier)
             }
         }
     }
@@ -827,7 +827,7 @@ public object FoundationSkin : StapelSkin {
                 .optionalTestTag(spec.testTag),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(IconButtonSpec(StapelIconIds.Minus, spec.decrementLabel, { spec.onValueChange(spec.stepperValue(-1)) }, enabled = spec.canDecrement), Modifier)
+            IconButton(IconButtonSpec(StapelIconIds.Minus, spec.decrementLabel, { spec.onValueChange(spec.stepperValue(-1)) }, enabled = spec.canDecrement, event = SkinDrawn), Modifier)
             StapelText(
                 shown,
                 modifier = Modifier.widthIn(min = 32.dp).padding(horizontal = StapelTheme.spacing.s2).semantics { hideFromAccessibility() },
@@ -835,7 +835,7 @@ public object FoundationSkin : StapelSkin {
                 color = if (spec.enabled) colors.text else colors.textSubtle,
                 textAlign = TextAlign.Center,
             )
-            IconButton(IconButtonSpec(StapelIconIds.Plus, spec.incrementLabel, { spec.onValueChange(spec.stepperValue(1)) }, enabled = spec.canIncrement), Modifier)
+            IconButton(IconButtonSpec(StapelIconIds.Plus, spec.incrementLabel, { spec.onValueChange(spec.stepperValue(1)) }, enabled = spec.canIncrement, event = SkinDrawn), Modifier)
         }
     }
 
@@ -867,7 +867,7 @@ public object FoundationSkin : StapelSkin {
                 textAlign = if (action == null) TextAlign.Center else null,
             )
             if (action != null) {
-                Button(ButtonSpec(spec.actionLabel.orEmpty(), action, variant = ButtonVariant.Text, size = ControlSize.Small), Modifier)
+                Button(ButtonSpec(spec.actionLabel.orEmpty(), action, variant = ButtonVariant.Text, size = ControlSize.Small, event = SkinDrawn), Modifier)
             }
         }
     }
@@ -918,9 +918,9 @@ public object FoundationSkin : StapelSkin {
         ) {
             StapelText(spec.message, style = StapelTheme.type.bodySmall, modifier = Modifier.weight(1f))
             if (spec.actionLabel != null && spec.onAction != null) {
-                Button(ButtonSpec(spec.actionLabel, spec.onAction, variant = ButtonVariant.Text, size = ControlSize.Small), Modifier)
+                Button(ButtonSpec(spec.actionLabel, spec.onAction, variant = ButtonVariant.Text, size = ControlSize.Small, event = SkinDrawn), Modifier)
             }
-            spec.onDismiss?.let { IconButton(IconButtonSpec(StapelIconIds.Close, stapelString(CoreUiStrings.Dismiss), it), Modifier) }
+            spec.onDismiss?.let { IconButton(IconButtonSpec(StapelIconIds.Close, stapelString(CoreUiStrings.Dismiss), it, event = SkinDrawn), Modifier) }
         }
     }
 
@@ -1051,7 +1051,7 @@ public object FoundationSkin : StapelSkin {
                 }
                 StapelText(spec.label, style = StapelTheme.type.label, modifier = Modifier.padding(vertical = StapelTheme.spacing.s1))
                 spec.onRemove?.let { remove ->
-                    IconButton(IconButtonSpec(StapelIconIds.Close, spec.removeLabel ?: stapelString(CoreUiStrings.Dismiss), remove, enabled = spec.enabled), Modifier)
+                    IconButton(IconButtonSpec(StapelIconIds.Close, spec.removeLabel ?: stapelString(CoreUiStrings.Dismiss), remove, enabled = spec.enabled, event = SkinDrawn), Modifier)
                 }
             }
         }
@@ -1204,7 +1204,7 @@ public object FoundationSkin : StapelSkin {
             spec = spec,
             modifier = modifier,
             pointerControl = { onClick ->
-                Button(ButtonSpec(spec.label, onClick, variant = ButtonVariant.Text, size = ControlSize.Small, leadingIcon = StapelIconIds.Refresh), Modifier)
+                Button(ButtonSpec(spec.label, onClick, variant = ButtonVariant.Text, size = ControlSize.Small, leadingIcon = StapelIconIds.Refresh, event = SkinDrawn), Modifier)
             },
             content = content,
         )

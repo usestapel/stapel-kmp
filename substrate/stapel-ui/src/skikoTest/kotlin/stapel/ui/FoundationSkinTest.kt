@@ -1,6 +1,8 @@
 package stapel.ui
 
 import androidx.compose.ui.graphics.graphicsLayer
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -127,7 +129,7 @@ private object MainFirstDialogSkin : StapelSkin by FoundationSkin {
 private object LeakyLoadingSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun Button(spec: ButtonSpec, modifier: Modifier) {
-        FoundationSkin.Button(ButtonSpec(spec.label, spec.onClick, spec.variant, spec.size, spec.enabled, false, spec.gatedReason, testTag = spec.testTag), modifier)
+        FoundationSkin.Button(ButtonSpec(spec.label, spec.onClick, spec.variant, spec.size, spec.enabled, false, spec.gatedReason, testTag = spec.testTag, event = TestEvent), modifier)
     }
 }
 
@@ -162,7 +164,7 @@ private object UncheckingRadioSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun Toggle(spec: ToggleSpec, modifier: Modifier) {
         val kind = if (spec.kind == ToggleKind.Radio) ToggleKind.Checkbox else spec.kind
-        FoundationSkin.Toggle(ToggleSpec(kind, spec.checked, spec.onCheckedChange, spec.label, spec.enabled, spec.testTag, spec.supporting, spec.indeterminate, spec.error, spec.controlAtEnd), modifier)
+        FoundationSkin.Toggle(ToggleSpec(kind, spec.checked, spec.onCheckedChange, spec.label, spec.enabled, spec.testTag, spec.supporting, spec.indeterminate, spec.error, spec.controlAtEnd, event = TestEvent), modifier)
     }
 }
 
@@ -170,7 +172,7 @@ private object UncheckingRadioSkin : StapelSkin by FoundationSkin {
 private object ClickableStatusChipSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun Chip(spec: ChipSpec, modifier: Modifier) {
-        FoundationSkin.Chip(ChipSpec(spec.label, ChipKind.Choice, spec.selected, spec.onClick ?: {}, spec.tone, spec.testTag, spec.leadingIcon, spec.onRemove, spec.removeLabel, spec.enabled, spec.size), modifier)
+        FoundationSkin.Chip(ChipSpec(spec.label, ChipKind.Choice, spec.selected, spec.onClick ?: {}, spec.tone, spec.testTag, spec.leadingIcon, spec.onRemove, spec.removeLabel, spec.enabled, spec.size, spec.event), modifier)
     }
 }
 
@@ -178,7 +180,7 @@ private object ClickableStatusChipSkin : StapelSkin by FoundationSkin {
 private object BlankAvatarSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun Avatar(spec: AvatarSpec, modifier: Modifier) {
-        FoundationSkin.Avatar(AvatarSpec(if (spec.image != null) null else spec.initials, spec.contentDescription, spec.size, spec.icon, spec.image, spec.badge, spec.badgePlacement, spec.onClick, spec.testTag), modifier)
+        FoundationSkin.Avatar(AvatarSpec(if (spec.image != null) null else spec.initials, spec.contentDescription, spec.size, spec.icon, spec.image, spec.badge, spec.badgePlacement, spec.onClick, spec.testTag, spec.event), modifier)
     }
 }
 
@@ -208,6 +210,7 @@ private object CrampedValueSkin : StapelSkin by FoundationSkin {
                 spec.headline, spec.supporting, spec.overline, spec.leading,
                 value?.let { { StapelText(it.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(8.dp)) } } ?: spec.trailing,
                 spec.onClick, spec.selected, spec.enabled, spec.testTag, spec.media, null, spec.accessory,
+                event = spec.event,
             ),
             modifier,
         )
@@ -264,7 +267,7 @@ private object FilterFirstCodeSkin : StapelSkin by FoundationSkin {
 private object ButtonSelectSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun Select(spec: SelectSpec, modifier: Modifier) {
-        FoundationSkin.Button(ButtonSpec(spec.value ?: spec.placeholder.orEmpty(), spec.onClick, enabled = spec.enabled, testTag = spec.testTag), modifier)
+        FoundationSkin.Button(ButtonSpec(spec.value ?: spec.placeholder.orEmpty(), spec.onClick, enabled = spec.enabled, testTag = spec.testTag, event = TestEvent), modifier)
     }
 }
 
@@ -272,7 +275,7 @@ private object ButtonSelectSkin : StapelSkin by FoundationSkin {
 private object UnwindowedPagerSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun PagerIndicator(spec: PagerIndicatorSpec, modifier: Modifier) {
-        FoundationSkin.PagerIndicator(PagerIndicatorSpec(spec.count, spec.current, spec.description, spec.onSelect, spec.dotLabel, Int.MAX_VALUE, spec.testTag), modifier)
+        FoundationSkin.PagerIndicator(PagerIndicatorSpec(spec.count, spec.current, spec.description, spec.onSelect, spec.dotLabel, Int.MAX_VALUE, spec.testTag, spec.event), modifier)
     }
 }
 
@@ -337,7 +340,7 @@ private object UnboundedStepperSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun Stepper(spec: StepperSpec, modifier: Modifier) {
         FoundationSkin.Stepper(
-            StepperSpec(spec.value, spec.onValueChange, spec.label, spec.decrementLabel, spec.incrementLabel, Int.MIN_VALUE, spec.max, spec.step, spec.valueText, spec.enabled, spec.testTag),
+            StepperSpec(spec.value, spec.onValueChange, spec.label, spec.decrementLabel, spec.incrementLabel, Int.MIN_VALUE, spec.max, spec.step, spec.valueText, spec.enabled, spec.testTag, event = TestEvent),
             modifier,
         )
     }
@@ -348,7 +351,7 @@ private object ActionAtTheEndSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun ListStatus(spec: ListStatusSpec, modifier: Modifier) {
         val kind = if (spec.kind == ListStatusKind.End) ListStatusKind.AppendFailed else spec.kind
-        FoundationSkin.ListStatus(ListStatusSpec(kind, spec.message, spec.actionLabel, spec.onAction, spec.testTag), modifier)
+        FoundationSkin.ListStatus(ListStatusSpec(kind, spec.message, spec.actionLabel, spec.onAction, spec.testTag, spec.event), modifier)
     }
 }
 
@@ -357,7 +360,7 @@ private object SpinnerlessListStatusSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun ListStatus(spec: ListStatusSpec, modifier: Modifier) {
         val kind = if (spec.kind == ListStatusKind.Appending) ListStatusKind.End else spec.kind
-        FoundationSkin.ListStatus(ListStatusSpec(kind, spec.message, spec.actionLabel, spec.onAction, spec.testTag), modifier)
+        FoundationSkin.ListStatus(ListStatusSpec(kind, spec.message, spec.actionLabel, spec.onAction, spec.testTag, spec.event), modifier)
     }
 }
 
@@ -366,7 +369,7 @@ private object SilentFailureListStatusSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun ListStatus(spec: ListStatusSpec, modifier: Modifier) {
         val kind = if (spec.kind == ListStatusKind.AppendFailed) ListStatusKind.Stale else spec.kind
-        FoundationSkin.ListStatus(ListStatusSpec(kind, spec.message, spec.actionLabel, spec.onAction, spec.testTag), modifier)
+        FoundationSkin.ListStatus(ListStatusSpec(kind, spec.message, spec.actionLabel, spec.onAction, spec.testTag, spec.event), modifier)
     }
 }
 
@@ -438,7 +441,7 @@ class FoundationSkinTest {
         var picked = -1
         setContent {
             StapelTheme(skin = MarkedTabsSkin, mode = ThemeMode.Light) {
-                StapelTabs(listOf("Phone", "E-mail"), 0, { picked = it }, testTag = "tabs")
+                StapelTabs(listOf("Phone", "E-mail"), 0, { picked = it }, testTag = "tabs", event = TestEvent)
             }
         }
         onNodeWithTag("marked.tabs").assertExists()
@@ -548,11 +551,11 @@ class FoundationSkinTest {
 
     @Test
     fun aStepperClampsAndNeverOverflows() {
-        val spec = StepperSpec(Int.MAX_VALUE - 1, {}, "q", "-", "+", min = 0, max = Int.MAX_VALUE, step = 5)
+        val spec = StepperSpec(Int.MAX_VALUE - 1, {}, "q", "-", "+", min = 0, max = Int.MAX_VALUE, step = 5, event = TestEvent)
         assertEquals(Int.MAX_VALUE, spec.stepperValue(1))
         assertEquals(Int.MAX_VALUE - 6, spec.stepperValue(-1))
-        assertEquals(0, StepperSpec(3, {}, "q", "-", "+", min = 0, step = 5).stepperValue(-1))
-        assertTrue(!StepperSpec(0, {}, "q", "-", "+").canDecrement)
+        assertEquals(0, StepperSpec(3, {}, "q", "-", "+", min = 0, step = 5, event = TestEvent).stepperValue(-1))
+        assertTrue(!StepperSpec(0, {}, "q", "-", "+", event = TestEvent).canDecrement)
     }
 
     @Test
@@ -611,8 +614,8 @@ class FoundationSkinTest {
         var back = 0
         setContent {
             StapelTheme(skin = BrandButtonSkin, mode = ThemeMode.Light) {
-                StapelButton("Pay", {})
-                StapelIconButton(StapelIconIds.ArrowBack, "Back", { back++ }, testTag = "icon")
+                StapelButton("Pay", {}, event = TestEvent)
+                StapelIconButton(StapelIconIds.ArrowBack, "Back", { back++ }, testTag = "icon", event = TestEvent)
             }
         }
         onNodeWithText("BRAND Pay").assertExists()
@@ -665,7 +668,7 @@ class FoundationSkinTest {
         var state by mutableStateOf<Resource<String>>(Resource.Loading)
         setContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = StapelStrings { initialLocale = "en"; register(CoreUiBundle) }) {
-                LoadBoundary(state, onRetry = {}) { StapelText("Data: $it") }
+                LoadBoundary(state, retry = TrackedAction({}, TestEvent)) { StapelText("Data: $it") }
             }
         }
         onNodeWithText("Data", substring = true).assertDoesNotExist()
@@ -729,3 +732,5 @@ class IconMirrorTest {
         assertEquals(0, same, "an icon that is not directional is never flipped")
     }
 }
+
+private val TestEvent: Tracking = Untracked("test")

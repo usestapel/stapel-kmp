@@ -1,6 +1,8 @@
 package stapel.auth.ui.demo
 
 import androidx.compose.foundation.layout.Column
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -135,9 +137,11 @@ fun HomeScreen(auth: StapelAuth, onSecurity: () -> Unit) {
                         is StapelResult.Err -> error = r.error.code.value
                     }
                 }
-            }, testTag = DemoTags.RELOAD)
-            StapelButton("Security", onSecurity, variant = ButtonVariant.Secondary, testTag = DemoTags.SECURITY)
-            StapelButton("Sign out", signOut, variant = ButtonVariant.Text, testTag = DemoTags.SIGN_OUT)
+            }, testTag = DemoTags.RELOAD, event = DemoEvent)
+            StapelButton("Security", onSecurity, variant = ButtonVariant.Secondary, testTag = DemoTags.SECURITY, event = DemoEvent)
+            StapelButton("Sign out", signOut, variant = ButtonVariant.Text, testTag = DemoTags.SIGN_OUT, event = DemoEvent)
         }
     }
 }
+
+private val DemoEvent: Tracking = Untracked("demo")

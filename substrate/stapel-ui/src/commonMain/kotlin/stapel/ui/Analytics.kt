@@ -9,6 +9,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import stapel.runtime.Analytics
 import stapel.runtime.StapelEvent
 import stapel.runtime.Tracking
+import stapel.runtime.Untracked
 import stapel.runtime.track
 
 /**
@@ -59,6 +60,20 @@ public fun <T> tracked(event: StapelEvent, props: (T) -> Map<String, String>, ha
         }
     }
 }
+
+/**
+ * The outcome for a spec whose handler already records: it is wrapped by [tracked], or emits through
+ * [rememberTrack], where the committed value is known. Name the event once, where the handler is born.
+ */
+public val HandlerRecords: Tracking = Untracked("the handler records")
+
+/** A handler with the event it records: an optional action of a component is a nullable [TrackedAction], so the two are never apart. */
+public class TrackedAction(
+    /** What the action does. */
+    public val onAction: () -> Unit,
+    /** What it records (`Untracked(reason)` to opt out). */
+    public val event: Tracking,
+)
 
 /** Records one interaction outcome; see [rememberTrack]. */
 public fun interface Track {

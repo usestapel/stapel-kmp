@@ -1,6 +1,8 @@
 package stapel.ui
 
 import androidx.compose.foundation.layout.Box
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.Modifier
@@ -35,7 +37,7 @@ class CoreStringDefaultsTest {
     @Test
     fun pickerDefaultsCloseClearAndNoMatches() = runComposeUiTest {
         themed("en") {
-            PickerSheet("Country", listOf("Austria", "Belgium"), { it }, emptySet(), {}, {}, searchLabel = "Find", testTag = "p")
+            PickerSheet("Country", listOf("Austria", "Belgium"), { it }, emptySet(), {}, TestEvent, {}, searchLabel = "Find", testTag = "p")
         }
         onNodeWithContentDescription("Close").assertExists()
         onNodeWithTag("p$PICKER_SEARCH_TAG").performTextInput("zzz")
@@ -46,7 +48,7 @@ class CoreStringDefaultsTest {
     @Test
     fun multiSelectDefaultsToDoneInRussian() = runComposeUiTest {
         themed("ru") {
-            StapelMultiSelect("Страны", listOf("A", "B"), setOf("A"), {}, { it }, testTag = "m")
+            StapelMultiSelect("Страны", listOf("A", "B"), setOf("A"), {}, { it }, testTag = "m", event = TestEvent)
         }
         onNodeWithTag("m").performClick()
         onNodeWithText("Готово").assertExists()
@@ -58,7 +60,7 @@ class CoreStringDefaultsTest {
         themed("en") {
             StapelTextField(TextFieldState("shoes"), "Search", kind = TextFieldKind.Search)
             StapelChip("Ada", onRemove = {})
-            ConfirmDialog("Sign out?", onConfirm = {}, onDismiss = {})
+            ConfirmDialog("Sign out?", onConfirm = {}, onDismiss = {}, event = TestEvent)
         }
         onNodeWithContentDescription("Clear").assertExists()
         onNodeWithContentDescription("Remove").assertExists()
@@ -69,7 +71,7 @@ class CoreStringDefaultsTest {
     @Test
     fun pullToRefreshDefaultsItsName() = runComposeUiTest {
         themed("es") {
-            StapelPullToRefresh(refreshing = false, onRefresh = {}) { androidx.compose.foundation.text.BasicText("x") }
+            StapelPullToRefresh(refreshing = false, onRefresh = {}, event = TestEvent) { androidx.compose.foundation.text.BasicText("x") }
         }
         val named = androidx.compose.ui.test.SemanticsMatcher("refresh action named Actualizar") { node ->
             node.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.CustomActions) { null }.orEmpty().any { it.label == "Actualizar" }
@@ -77,3 +79,5 @@ class CoreStringDefaultsTest {
         onNode(named).assertExists()
     }
 }
+
+private val TestEvent: Tracking = Untracked("test")

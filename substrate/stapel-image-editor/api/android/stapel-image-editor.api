@@ -119,6 +119,9 @@ public final class stapel/image/editor/ImageEditorEvents : stapel/runtime/EventC
 	public final fun getDone ()Lstapel/runtime/StapelEvent;
 	public final fun getFlipped ()Lstapel/runtime/StapelEvent;
 	public final fun getModeSwitched ()Lstapel/runtime/StapelEvent;
+	public final fun getPreviewCancelled ()Lstapel/runtime/StapelEvent;
+	public final fun getPreviewConfirmed ()Lstapel/runtime/StapelEvent;
+	public final fun getPreviewEditorOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getRedone ()Lstapel/runtime/StapelEvent;
 	public final fun getReset ()Lstapel/runtime/StapelEvent;
 	public final fun getRotated ()Lstapel/runtime/StapelEvent;

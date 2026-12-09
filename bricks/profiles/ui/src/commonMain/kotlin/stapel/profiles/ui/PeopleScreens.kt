@@ -1,5 +1,8 @@
 package stapel.profiles.ui
 
+import stapel.runtime.Untracked
+import stapel.ui.HandlerRecords
+import stapel.ui.TrackedAction
 import stapel.ui.tracked
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,7 +65,10 @@ public fun PublicProfileScreen(
                 profile == null && state.loadError?.reason == ProfilesErrorReason.NotFound ->
                     EmptyState(stapelString(ProfilesUiStrings.PublicNotFound), description = stapelString(ProfilesStrings.PublicUnwritten))
                 profile == null && state.loadError != null ->
-                    ErrorState(state.loadError!!, onRetry = { onIntent(PublicProfileIntent.Refresh) }, testTag = ProfilesTestTags.ERROR)
+                    ErrorState(
+                        state.loadError!!, retry = TrackedAction({ onIntent(PublicProfileIntent.Refresh) }, ProfilesUiEvents.LoadRetried.with("screen" to "profile")),
+                        testTag = ProfilesTestTags.ERROR,
+                    )
                 profile == null -> StapelProgress(modifier = Modifier.fillMaxWidth())
                 else -> {
                     val name = profile.displayName.ifBlank { stapelString(ProfilesStrings.PersonUnnamed) }
@@ -91,6 +97,11 @@ public fun PublicProfileScreen(
                                     variant = if (action == RelationshipAction.Follow) ButtonVariant.Primary else ButtonVariant.Secondary,
                                     enabled = !state.acting,
                                     testTag = "${ProfilesTestTags.PUBLIC_ACTION}.${action.name.lowercase()}",
+                                    event = if (action == RelationshipAction.Block) {
+                                        Untracked("asks for the confirmation; confirming records")
+                                    } else {
+                                        ProfilesUiEvents.RelationshipChanged.with("action" to action.name.lowercase())
+                                    },
                                 )
                             }
                         }
@@ -109,6 +120,7 @@ public fun PublicProfileScreen(
                             },
                             onDismiss = { confirmBlock = false },
                             danger = true,
+                            event = ProfilesUiEvents.RelationshipChanged.with("action" to "block"),
                         )
                     }
                 }
@@ -148,12 +160,16 @@ public fun ConnectionsScreen(
                     onIntent(ConnectionsIntent.Show(kinds[it]))
                 },
                 variant = TabsVariant.Segmented,
+                event = HandlerRecords,
             )
             state.actionError?.let { ErrorState(it, testTag = ProfilesTestTags.ERROR) }
             val people = state.people
             when {
                 people == null && state.error != null ->
-                    ErrorState(state.error!!, onRetry = { onIntent(ConnectionsIntent.Refresh) }, testTag = ProfilesTestTags.ERROR)
+                    ErrorState(
+                        state.error!!, retry = TrackedAction({ onIntent(ConnectionsIntent.Refresh) }, ProfilesUiEvents.LoadRetried.with("screen" to "connections")),
+                        testTag = ProfilesTestTags.ERROR,
+                    )
                 people == null -> StapelProgress(modifier = Modifier.fillMaxWidth())
                 people.isEmpty() -> EmptyState(stapelString(emptyTitle(state.kind)), description = stapelString(emptyHint(state.kind)))
                 else -> Column(Modifier.fillMaxWidth()) {

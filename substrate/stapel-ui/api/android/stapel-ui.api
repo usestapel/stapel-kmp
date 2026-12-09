@@ -1,4 +1,5 @@
 public final class stapel/ui/AnalyticsKt {
+	public static final fun getHandlerRecords ()Lstapel/runtime/Tracking;
 	public static final fun getLocalStapelAnalytics ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun rememberTrack (Landroidx/compose/runtime/Composer;I)Lstapel/ui/Track;
 	public static final fun tracked (Lstapel/runtime/StapelEvent;Ljava/util/Map;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
@@ -10,7 +11,8 @@ public final class stapel/ui/AsyncImageKt {
 	public static final field ASYNC_IMAGE_ERROR_TAG Ljava/lang/String;
 	public static final field ASYNC_IMAGE_PLACEHOLDER_TAG Ljava/lang/String;
 	public static final fun StapelAsyncImage (Lstapel/image/StapelImage;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/image/Fit;Ljava/lang/Float;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun StapelAvatar (Ljava/lang/String;Lstapel/image/StapelImage;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/ui/skin/AvatarSize;Lstapel/ui/StapelIcon;Lstapel/ui/skin/BadgeSpec;Lstapel/ui/skin/BadgePlacement;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun StapelAvatar (Ljava/lang/String;Lstapel/image/StapelImage;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/ui/skin/AvatarSize;Lstapel/ui/StapelIcon;Lstapel/ui/skin/BadgeSpec;Lstapel/ui/skin/BadgePlacement;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun StapelAvatar (Ljava/lang/String;Lstapel/image/StapelImage;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/ui/skin/AvatarSize;Lstapel/ui/StapelIcon;Lstapel/ui/skin/BadgeSpec;Lstapel/ui/skin/BadgePlacement;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class stapel/ui/ChromeTitleSpec {
@@ -56,18 +58,21 @@ public final class stapel/ui/ComponentsKt {
 	public static final field STAPEL_PAGE_CONTENT_TAG Ljava/lang/String;
 	public static final field STAPEL_PAGE_TOP_BAR_TAG Ljava/lang/String;
 	public static final field STAPEL_STATUS_BAR_SCRIM_TAG Ljava/lang/String;
+	public static final fun StapelAvatar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/ui/skin/AvatarSize;Lstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/BadgeSpec;Lstapel/ui/skin/BadgePlacement;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelAvatar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/ui/skin/AvatarSize;Lstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/BadgeSpec;Lstapel/ui/skin/BadgePlacement;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;III)V
 	public static final fun StapelAvatar (Lstapel/ui/skin/AvatarSpec;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelBadge (Landroidx/compose/ui/Modifier;Ljava/lang/Integer;Ljava/lang/String;Lstapel/ui/StapelTone;Lstapel/ui/skin/BadgeSize;Lstapel/ui/skin/BadgeEmphasis;ILstapel/ui/StapelIcon;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelBanner (Lstapel/ui/StapelTone;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lstapel/ui/skin/ButtonSpec;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelButton (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/ButtonVariant;Lstapel/ui/skin/ControlSize;ZZLjava/lang/String;Lstapel/ui/StapelIcon;ZLjava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;III)V
 	public static final fun StapelChip (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/ChipKind;ZLkotlin/jvm/functions/Function0;Lstapel/ui/StapelTone;Lstapel/ui/StapelIcon;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZLstapel/ui/skin/ControlSize;Ljava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;III)V
+	public static final fun StapelChip (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/ChipKind;ZLstapel/ui/StapelTone;Lstapel/ui/StapelIcon;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZLstapel/ui/skin/ControlSize;Ljava/lang/String;Landroidx/compose/runtime/Composer;III)V
 	public static final fun StapelChipGroup (Ljava/util/List;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/ChipGroupLayout;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelCodeField (Landroidx/compose/foundation/text/input/TextFieldState;ILjava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelDialog (Lkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Ljava/lang/String;Lstapel/ui/skin/DialogIcon;Lstapel/ui/skin/DialogHeaderAlignment;Ljava/util/List;Lstapel/ui/skin/DialogActionsLayout;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 	public static final fun StapelDivider (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelIconButton (Lstapel/ui/StapelIcon;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLstapel/ui/StapelTone;Ljava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelListItem (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ZZLjava/lang/String;Lstapel/ui/skin/ListItemMedia;Lstapel/ui/skin/ListItemValue;Lstapel/ui/skin/ListItemAccessory;IILstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;III)V
+	public static final fun StapelListItem (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZZLjava/lang/String;Lstapel/ui/skin/ListItemMedia;Lstapel/ui/skin/ListItemValue;Lstapel/ui/skin/ListItemAccessory;IILandroidx/compose/runtime/Composer;III)V
 	public static final fun StapelMenu (ZLkotlin/jvm/functions/Function0;Ljava/util/List;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelNavigationBar (Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelNavigationBar (Lstapel/ui/skin/NavigationSpec;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
@@ -75,11 +80,13 @@ public final class stapel/ui/ComponentsKt {
 	public static final fun StapelNavigationRail (Lstapel/ui/skin/NavigationSpec;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelOverflowMenu (Ljava/util/List;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLjava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelPage (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lstapel/ui/PaneMeasure;ZZLjava/lang/String;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;Ljava/util/List;ZLstapel/ui/skin/PullToRefreshSpec;Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/foundation/layout/WindowInsets;Lstapel/ui/TopBarBehavior;Lstapel/ui/skin/AvatarSpec;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun StapelPagerIndicator (IILjava/lang/String;Landroidx/compose/ui/Modifier;ILjava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelPagerIndicator (IILjava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelProgress (Lstapel/ui/skin/ProgressKind;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/Float;Ljava/lang/String;Lstapel/ui/skin/SkeletonShape;ILandroidx/compose/runtime/Composer;II)V
 	public static final fun StapelPullToRefresh (ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/runtime/Tracking;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelSelectField (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;III)V
 	public static final fun StapelStepper (ILkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;IIILjava/lang/String;ZLjava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;III)V
+	public static final fun StapelSurface (Landroidx/compose/ui/Modifier;Lstapel/ui/skin/SurfaceTone;Lstapel/ui/skin/ElevationStep;ZLjava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelSurface (Landroidx/compose/ui/Modifier;Lstapel/ui/skin/SurfaceTone;Lstapel/ui/skin/ElevationStep;ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Lstapel/runtime/Tracking;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelTabs (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/TabsVariant;Ljava/lang/String;Ljava/util/List;ZZLstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelTextField-k0YeMRI (Landroidx/compose/foundation/text/input/TextFieldState;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/TextFieldKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;ILkotlin/jvm/functions/Function0;Landroidx/compose/ui/autofill/ContentType;IILjava/lang/String;ZLjava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/foundation/text/input/OutputTransformation;Landroidx/compose/runtime/Composer;IIII)V
@@ -91,9 +98,9 @@ public final class stapel/ui/ComponentsKt {
 public final class stapel/ui/CompositesKt {
 	public static final fun ConfirmDialog (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZLjava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;II)V
 	public static final fun EmptyState (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/ui/StapelIcon;Lstapel/ui/skin/ButtonSpec;Ljava/lang/String;Lstapel/ui/skin/ButtonSpec;Lstapel/ui/StatusSize;Landroidx/compose/runtime/Composer;II)V
-	public static final fun ErrorState (Lstapel/result/StapelError;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
-	public static final fun LoadBoundary (Lstapel/result/state/Resource;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun LoadList (Lstapel/result/state/Resource;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ErrorState (Lstapel/result/StapelError;Landroidx/compose/ui/Modifier;Lstapel/ui/TrackedAction;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun LoadBoundary (Lstapel/result/state/Resource;Landroidx/compose/ui/Modifier;Lstapel/ui/TrackedAction;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun LoadList (Lstapel/result/state/Resource;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Lstapel/ui/TrackedAction;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelSnackbarHost (Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
@@ -182,8 +189,9 @@ public final class stapel/ui/OverlayKt {
 public final class stapel/ui/PagedListKt {
 	public static final field LOAD_LIST_APPEND_TAG Ljava/lang/String;
 	public static final field LOAD_LIST_STALE_TAG Ljava/lang/String;
-	public static final fun LoadList (Lstapel/mvi/paging/PagingState;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/lazy/LazyListState;ILandroidx/compose/foundation/layout/PaddingValues;ZLjava/lang/String;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;III)V
-	public static final fun StapelListStatus (Lstapel/ui/skin/ListStatusKind;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun LoadList (Lstapel/mvi/paging/PagingState;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lstapel/runtime/Tracking;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Lstapel/ui/TrackedAction;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/lazy/LazyListState;ILandroidx/compose/foundation/layout/PaddingValues;ZLjava/lang/String;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;III)V
+	public static final fun StapelListStatus (Lstapel/ui/skin/ListStatusKind;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun StapelListStatus (Lstapel/ui/skin/ListStatusKind;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lstapel/runtime/Tracking;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class stapel/ui/PaneMeasure : java/lang/Enum {
@@ -211,9 +219,9 @@ public final class stapel/ui/PickedImage {
 public final class stapel/ui/PickersKt {
 	public static final field PICKER_OPTION_TAG Ljava/lang/String;
 	public static final field PICKER_SEARCH_TAG Ljava/lang/String;
-	public static final fun PickerSheet (Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;Ljava/util/Set;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;III)V
-	public static final fun StapelMultiSelect (Ljava/lang/String;Ljava/util/List;Ljava/util/Set;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;III)V
-	public static final fun StapelSelect (Ljava/lang/String;Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLstapel/ui/StapelIcon;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;III)V
+	public static final fun PickerSheet (Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;Ljava/util/Set;Lkotlin/jvm/functions/Function1;Lstapel/runtime/Tracking;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;III)V
+	public static final fun StapelMultiSelect (Ljava/lang/String;Ljava/util/List;Ljava/util/Set;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lstapel/runtime/Tracking;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;III)V
+	public static final fun StapelSelect (Ljava/lang/String;Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lstapel/runtime/Tracking;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLstapel/ui/StapelIcon;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/runtime/Composer;III)V
 	public static final fun getPICKER_LIST_MAX_HEIGHT ()F
 	public static final fun pickerMatches (Ljava/lang/String;Ljava/lang/String;)Z
 }
@@ -282,7 +290,8 @@ public final class stapel/ui/SectionHeaderAction$Icon : stapel/ui/SectionHeaderA
 
 public final class stapel/ui/SectionHeaderAction$Link : stapel/ui/SectionHeaderAction {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lstapel/runtime/Tracking;)V
+	public final fun getEvent ()Lstapel/runtime/Tracking;
 	public final fun getLabel ()Ljava/lang/String;
 	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
 }
@@ -711,6 +720,13 @@ public final class stapel/ui/Track$DefaultImpls {
 	public static fun invoke (Lstapel/ui/Track;Lstapel/runtime/Tracking;)V
 }
 
+public final class stapel/ui/TrackedAction {
+	public static final field $stable I
+	public fun <init> (Lkotlin/jvm/functions/Function0;Lstapel/runtime/Tracking;)V
+	public final fun getEvent ()Lstapel/runtime/Tracking;
+	public final fun getOnAction ()Lkotlin/jvm/functions/Function0;
+}
+
 public final class stapel/ui/skin/AvatarSize : java/lang/Enum {
 	public static final field Large Lstapel/ui/skin/AvatarSize;
 	public static final field Medium Lstapel/ui/skin/AvatarSize;
@@ -724,6 +740,8 @@ public final class stapel/ui/skin/AvatarSize : java/lang/Enum {
 
 public final class stapel/ui/skin/AvatarSpec {
 	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/ui/skin/AvatarSize;Lstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/BadgeSpec;Lstapel/ui/skin/BadgePlacement;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/ui/skin/AvatarSize;Lstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/BadgeSpec;Lstapel/ui/skin/BadgePlacement;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/ui/skin/AvatarSize;Lstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/BadgeSpec;Lstapel/ui/skin/BadgePlacement;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lstapel/runtime/Tracking;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/ui/skin/AvatarSize;Lstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/BadgeSpec;Lstapel/ui/skin/BadgePlacement;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lstapel/runtime/Tracking;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getBadge ()Lstapel/ui/skin/BadgeSpec;
@@ -851,6 +869,8 @@ public final class stapel/ui/skin/ChipSpec {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Lstapel/ui/skin/ChipKind;ZLkotlin/jvm/functions/Function0;Lstapel/ui/StapelTone;Ljava/lang/String;Lstapel/ui/StapelIcon;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZLstapel/ui/skin/ControlSize;Lstapel/runtime/Tracking;)V
 	public synthetic fun <init> (Ljava/lang/String;Lstapel/ui/skin/ChipKind;ZLkotlin/jvm/functions/Function0;Lstapel/ui/StapelTone;Ljava/lang/String;Lstapel/ui/StapelIcon;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZLstapel/ui/skin/ControlSize;Lstapel/runtime/Tracking;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lstapel/ui/skin/ChipKind;ZLstapel/ui/StapelTone;Ljava/lang/String;Lstapel/ui/StapelIcon;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZLstapel/ui/skin/ControlSize;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/ui/skin/ChipKind;ZLstapel/ui/StapelTone;Ljava/lang/String;Lstapel/ui/StapelIcon;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZLstapel/ui/skin/ControlSize;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getEnabled ()Z
 	public final fun getEvent ()Lstapel/runtime/Tracking;
 	public final fun getKind ()Lstapel/ui/skin/ChipKind;
@@ -1068,6 +1088,8 @@ public final class stapel/ui/skin/ListItemSpec {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ZZLjava/lang/String;Lstapel/ui/skin/ListItemMedia;Lstapel/ui/skin/ListItemValue;Lstapel/ui/skin/ListItemAccessory;IILstapel/runtime/Tracking;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ZZLjava/lang/String;Lstapel/ui/skin/ListItemMedia;Lstapel/ui/skin/ListItemValue;Lstapel/ui/skin/ListItemAccessory;IILstapel/runtime/Tracking;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZZLjava/lang/String;Lstapel/ui/skin/ListItemMedia;Lstapel/ui/skin/ListItemValue;Lstapel/ui/skin/ListItemAccessory;II)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZZLjava/lang/String;Lstapel/ui/skin/ListItemMedia;Lstapel/ui/skin/ListItemValue;Lstapel/ui/skin/ListItemAccessory;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAccessory ()Lstapel/ui/skin/ListItemAccessory;
 	public final fun getEnabled ()Z
 	public final fun getEvent ()Lstapel/runtime/Tracking;
@@ -1106,6 +1128,8 @@ public final class stapel/ui/skin/ListStatusKind : java/lang/Enum {
 
 public final class stapel/ui/skin/ListStatusSpec {
 	public static final field $stable I
+	public fun <init> (Lstapel/ui/skin/ListStatusKind;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Lstapel/ui/skin/ListStatusKind;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lstapel/ui/skin/ListStatusKind;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lstapel/runtime/Tracking;)V
 	public synthetic fun <init> (Lstapel/ui/skin/ListStatusKind;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lstapel/runtime/Tracking;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAction ()Lkotlin/jvm/functions/Function0;
@@ -1176,6 +1200,8 @@ public final class stapel/ui/skin/PagerDot {
 
 public final class stapel/ui/skin/PagerIndicatorSpec {
 	public static final field $stable I
+	public fun <init> (IILjava/lang/String;ILjava/lang/String;)V
+	public synthetic fun <init> (IILjava/lang/String;ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (IILjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/String;Lstapel/runtime/Tracking;)V
 	public synthetic fun <init> (IILjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/String;Lstapel/runtime/Tracking;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getCount ()I
@@ -1290,6 +1316,8 @@ public final class stapel/ui/skin/SnackbarSpec {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Lstapel/ui/StapelTone;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lstapel/runtime/Tracking;)V
 	public synthetic fun <init> (Ljava/lang/String;Lstapel/ui/StapelTone;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lstapel/runtime/Tracking;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lstapel/ui/StapelTone;Lkotlin/jvm/functions/Function0;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/ui/StapelTone;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getActionLabel ()Ljava/lang/String;
 	public final fun getEvent ()Lstapel/runtime/Tracking;
 	public final fun getMessage ()Ljava/lang/String;
@@ -1297,6 +1325,10 @@ public final class stapel/ui/skin/SnackbarSpec {
 	public final fun getOnDismiss ()Lkotlin/jvm/functions/Function0;
 	public final fun getTestTag ()Ljava/lang/String;
 	public final fun getTone ()Lstapel/ui/StapelTone;
+}
+
+public final class stapel/ui/skin/SpecsKt {
+	public static final fun getSkinDrawn ()Lstapel/runtime/Tracking;
 }
 
 public abstract interface class stapel/ui/skin/StapelSkin {
@@ -1371,7 +1403,8 @@ public final class stapel/ui/skin/StepperSpec {
 
 public final class stapel/ui/skin/SurfaceSpec {
 	public static final field $stable I
-	public fun <init> ()V
+	public fun <init> (Lstapel/ui/skin/SurfaceTone;Lstapel/ui/skin/ElevationStep;ZLjava/lang/String;)V
+	public synthetic fun <init> (Lstapel/ui/skin/SurfaceTone;Lstapel/ui/skin/ElevationStep;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lstapel/ui/skin/SurfaceTone;Lstapel/ui/skin/ElevationStep;ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Lstapel/runtime/Tracking;)V
 	public synthetic fun <init> (Lstapel/ui/skin/SurfaceTone;Lstapel/ui/skin/ElevationStep;ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Lstapel/runtime/Tracking;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getBordered ()Z

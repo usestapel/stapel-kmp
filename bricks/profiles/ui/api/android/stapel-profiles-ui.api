@@ -291,15 +291,24 @@ public final class stapel/profiles/ui/ProfilesUiEvents : stapel/runtime/EventCat
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/profiles/ui/ProfilesUiEvents;
 	public final fun getAutoTranslateToggled ()Lstapel/runtime/StapelEvent;
+	public final fun getAvatarChangeRequested ()Lstapel/runtime/StapelEvent;
 	public final fun getConnectionsFiltered ()Lstapel/runtime/StapelEvent;
+	public final fun getContactAdded ()Lstapel/runtime/StapelEvent;
+	public final fun getContactDeleted ()Lstapel/runtime/StapelEvent;
 	public final fun getContactPolicyChanged ()Lstapel/runtime/StapelEvent;
 	public final fun getContactToggled ()Lstapel/runtime/StapelEvent;
+	public final fun getDisplayNameSaved ()Lstapel/runtime/StapelEvent;
 	public final fun getLanguageChanged ()Lstapel/runtime/StapelEvent;
+	public final fun getLoadRetried ()Lstapel/runtime/StapelEvent;
 	public final fun getNotificationToggled ()Lstapel/runtime/StapelEvent;
+	public final fun getNumberToggled ()Lstapel/runtime/StapelEvent;
 	public final fun getPersonOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getRelationshipChanged ()Lstapel/runtime/StapelEvent;
 	public final fun getSectionOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getThemeChanged ()Lstapel/runtime/StapelEvent;
+	public final fun getVerificationCancelled ()Lstapel/runtime/StapelEvent;
+	public final fun getVerificationConfirmed ()Lstapel/runtime/StapelEvent;
+	public final fun getVerificationRequested ()Lstapel/runtime/StapelEvent;
 }
 
 public final class stapel/profiles/ui/ProfilesUiStrings {

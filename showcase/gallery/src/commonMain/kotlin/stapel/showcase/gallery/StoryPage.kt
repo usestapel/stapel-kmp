@@ -1,6 +1,8 @@
 package stapel.showcase.gallery
 
 import androidx.compose.foundation.horizontalScroll
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,7 +68,7 @@ internal fun ControlsBar(state: GalleryState) {
             options.forEach { o ->
                 StapelChip(
                     label(o), selected = o == current, size = ControlSize.Small, testTag = "gallery.control.$key.${label(o)}",
-                    onClick = { state.controls = set(o) },
+                    onClick = { state.controls = set(o) }, event = DemoEvent,
                 )
             }
             StapelText(" ")
@@ -78,9 +80,9 @@ internal fun ControlsBar(state: GalleryState) {
         group("size", SizeChoice.entries, c.size, { it.name }) { c.copy(size = it) }
         group("scale", TEXT_SCALES, c.textScale, { "$it%" }) { c.copy(textScale = it) }
         StapelChip("Reduce motion", selected = c.reduceMotion, size = ControlSize.Small, testTag = "gallery.control.motion",
-            onClick = { state.controls = c.copy(reduceMotion = !c.reduceMotion) })
+            onClick = { state.controls = c.copy(reduceMotion = !c.reduceMotion) }, event = DemoEvent)
         StapelChip("RTL", selected = c.rtl, size = ControlSize.Small, testTag = "gallery.control.rtl",
-            onClick = { state.controls = c.copy(rtl = !c.rtl) })
+            onClick = { state.controls = c.copy(rtl = !c.rtl) }, event = DemoEvent)
     }
 }
 
@@ -114,14 +116,14 @@ internal fun StoryPage(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag("gallery.page.story.$qid"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(story.title, caption = "$qid · ${story.group} · ${story.kind}", description = story.description)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StapelButton("Copy story id", { copyText(qid); state.log("copied $qid") }, variant = ButtonVariant.Secondary, size = ControlSize.Small, testTag = "gallery.copy-id")
+            StapelButton("Copy story id", { copyText(qid); state.log("copied $qid") }, variant = ButtonVariant.Secondary, size = ControlSize.Small, testTag = "gallery.copy-id", event = DemoEvent)
             StapelButton(
                 "Copy link",
                 { link(route.copy(controls = state.controls.toQuery()))?.let { copyText(it); state.log("copied $it") } },
-                variant = ButtonVariant.Text, size = ControlSize.Small, testTag = "gallery.copy-link",
+                variant = ButtonVariant.Text, size = ControlSize.Small, testTag = "gallery.copy-link", event = DemoEvent,
             )
         }
-        StapelTabs(tabs.map { it.title }, tabs.indexOf(tab), { i -> navigator.navigate(route.copy(tab = tabs[i].id, controls = emptyMap()), singleTop = true) }, testTag = "gallery.tabs")
+        StapelTabs(tabs.map { it.title }, tabs.indexOf(tab), { i -> navigator.navigate(route.copy(tab = tabs[i].id, controls = emptyMap()), singleTop = true) }, testTag = "gallery.tabs", event = DemoEvent)
         when (tab) {
             StoryTab.Playground -> Playground(state, catalog, story)
             StoryTab.States -> story.states.forEach { s ->
@@ -165,7 +167,7 @@ private fun Playground(state: GalleryState, catalog: StoryCatalog, story: Story)
     if (story.knobs.isNotEmpty()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionHeader("Knobs", Modifier.weight(1f), size = SectionHeaderSize.Small)
-            StapelButton("Reset all", { values.reset() }, variant = ButtonVariant.Text, size = ControlSize.Small, enabled = values.modified.isNotEmpty(), testTag = "gallery.knobs.reset")
+            StapelButton("Reset all", { values.reset() }, variant = ButtonVariant.Text, size = ControlSize.Small, enabled = values.modified.isNotEmpty(), testTag = "gallery.knobs.reset", event = DemoEvent)
         }
         story.knobs.forEach { KnobControl(it, values) }
     }
@@ -183,19 +185,19 @@ private fun KnobControl(knob: Knob<*>, values: KnobValues) {
         val scroll = if (knob is Knob.Choice<*>) Modifier.horizontalScroll(rememberScrollState()) else Modifier
         Row(Modifier.weight(1f).then(scroll), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             when (knob) {
-                is Knob.Flag -> StapelToggle(ToggleKind.Checkbox, values[knob], { values[knob] = it }, if (values[knob]) "On" else "Off", testTag = tag)
+                is Knob.Flag -> StapelToggle(ToggleKind.Checkbox, values[knob], { values[knob] = it }, if (values[knob]) "On" else "Off", testTag = tag, event = DemoEvent)
                 is Knob.Choice<*> -> ChoiceControl(knob, values, tag)
                 is Knob.Text -> TextControl(knob, values, tag)
                 is Knob.Number -> {
                     val v = values[knob]
-                    StapelButton("−", { values[knob] = (v - knob.step).coerceAtLeast(knob.range.first) }, variant = ButtonVariant.Secondary, size = ControlSize.Small, enabled = v > knob.range.first, testTag = "$tag.dec")
+                    StapelButton("−", { values[knob] = (v - knob.step).coerceAtLeast(knob.range.first) }, variant = ButtonVariant.Secondary, size = ControlSize.Small, enabled = v > knob.range.first, testTag = "$tag.dec", event = DemoEvent)
                     StapelText("$v", Modifier.testTag("$tag.value"))
-                    StapelButton("+", { values[knob] = (v + knob.step).coerceAtMost(knob.range.last) }, variant = ButtonVariant.Secondary, size = ControlSize.Small, enabled = v < knob.range.last, testTag = "$tag.inc")
+                    StapelButton("+", { values[knob] = (v + knob.step).coerceAtMost(knob.range.last) }, variant = ButtonVariant.Secondary, size = ControlSize.Small, enabled = v < knob.range.last, testTag = "$tag.inc", event = DemoEvent)
                 }
-                is Knob.Color -> StapelSelect(knob.label, knob.roles, values[knob], { values[knob] = it }, { it.key }, testTag = tag)
+                is Knob.Color -> StapelSelect(knob.label, knob.roles, values[knob], { values[knob] = it }, { it.key }, testTag = tag, event = DemoEvent)
             }
         }
-        if (knob.key in values.modified) StapelButton("Reset", { values.reset(knob) }, variant = ButtonVariant.Text, size = ControlSize.Small, testTag = "$tag.reset")
+        if (knob.key in values.modified) StapelButton("Reset", { values.reset(knob) }, variant = ButtonVariant.Text, size = ControlSize.Small, testTag = "$tag.reset", event = DemoEvent)
     }
 }
 
@@ -203,7 +205,7 @@ private fun KnobControl(knob: Knob<*>, values: KnobValues) {
 private fun <T> ChoiceControl(knob: Knob.Choice<T>, values: KnobValues, tag: String) {
     val current = values[knob]
     knob.options.forEach { (label, value) ->
-        StapelChip(label, selected = value == current, size = ControlSize.Small, testTag = "$tag.$label", onClick = { values[knob] = value })
+        StapelChip(label, selected = value == current, size = ControlSize.Small, testTag = "$tag.$label", onClick = { values[knob] = value }, event = DemoEvent)
     }
 }
 
@@ -218,7 +220,9 @@ private fun TextControl(knob: Knob.Text, values: KnobValues, tag: String) {
         if (current != null && field.text.toString() != current) field.setTextAndPlaceCursorAtEnd(current)
     }
     if (knob.optional) {
-        StapelToggle(ToggleKind.Checkbox, current != null, { on -> values[knob] = if (on) field.text.toString() else null }, "Shown", testTag = "$tag.on")
+        StapelToggle(ToggleKind.Checkbox, current != null, { on -> values[knob] = if (on) field.text.toString() else null }, "Shown", testTag = "$tag.on", event = DemoEvent)
     }
     if (current != null) StapelTextField(field, knob.label, Modifier.width(260.dp), testTag = tag)
 }
+
+private val DemoEvent: Tracking = Untracked("demo")

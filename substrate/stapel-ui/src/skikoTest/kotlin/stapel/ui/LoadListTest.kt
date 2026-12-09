@@ -1,5 +1,7 @@
 package stapel.ui
 
+import stapel.runtime.Tracking
+import stapel.runtime.Untracked
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -76,8 +78,9 @@ class LoadListTest {
                         state = state(),
                         onLoadMore = { loadMore++ },
                         onRetry = { retry++ },
+                        retryEvent = TestEvent,
                         empty = { StapelText("Nothing yet", Modifier.testTag("empty")) },
-                        onRefresh = if (refreshable) ({ refresh++ }) else null,
+                        refresh = if (refreshable) TrackedAction({ refresh++ }, TestEvent) else null,
                         key = { it },
                         testTag = "list",
                     ) { row -> Row(row) }
@@ -198,7 +201,7 @@ class LoadListTest {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, reduceMotion = true) {
                 val state by machine.state.collectAsState()
                 Box(Modifier.size(390.dp, 600.dp)) {
-                    LoadList(state, machine::loadMore, machine::retry, { StapelText("Nothing yet") }, onRefresh = machine::refresh, key = { it }, testTag = "list") { Row(it) }
+                    LoadList(state, machine::loadMore, machine::retry, TestEvent, { StapelText("Nothing yet") }, refresh = TrackedAction(machine::refresh, TestEvent), key = { it }, testTag = "list") { Row(it) }
                 }
             }
         }
@@ -219,3 +222,5 @@ class LoadListTest {
         scope.cancel()
     }
 }
+
+private val TestEvent: Tracking = Untracked("test")

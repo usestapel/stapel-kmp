@@ -848,6 +848,8 @@ final object stapel.auth.ui/AuthUiEvents : stapel.runtime/EventCatalog { // stap
         final fun <get-GuestWallAnswered>(): stapel.runtime/StapelEvent // stapel.auth.ui/AuthUiEvents.GuestWallAnswered.<get-GuestWallAnswered>|<get-GuestWallAnswered>(){}[0]
     final val MethodSelected // stapel.auth.ui/AuthUiEvents.MethodSelected|{}MethodSelected[0]
         final fun <get-MethodSelected>(): stapel.runtime/StapelEvent // stapel.auth.ui/AuthUiEvents.MethodSelected.<get-MethodSelected>|<get-MethodSelected>(){}[0]
+    final val MethodsRetried // stapel.auth.ui/AuthUiEvents.MethodsRetried|{}MethodsRetried[0]
+        final fun <get-MethodsRetried>(): stapel.runtime/StapelEvent // stapel.auth.ui/AuthUiEvents.MethodsRetried.<get-MethodsRetried>|<get-MethodsRetried>(){}[0]
     final val NewPasswordSubmitted // stapel.auth.ui/AuthUiEvents.NewPasswordSubmitted|{}NewPasswordSubmitted[0]
         final fun <get-NewPasswordSubmitted>(): stapel.runtime/StapelEvent // stapel.auth.ui/AuthUiEvents.NewPasswordSubmitted.<get-NewPasswordSubmitted>|<get-NewPasswordSubmitted>(){}[0]
     final val PasswordSubmitted // stapel.auth.ui/AuthUiEvents.PasswordSubmitted|{}PasswordSubmitted[0]

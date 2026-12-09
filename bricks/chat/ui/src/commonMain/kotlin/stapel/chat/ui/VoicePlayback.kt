@@ -92,11 +92,12 @@ internal class VoiceTrack(private val players: AudioPlayers, private val scope: 
         scrubFraction = fraction.coerceIn(0f, 1f)
     }
 
-    /** The finger lifted: seek to where it was. */
-    fun commitScrub() {
-        val fraction = scrubFraction ?: return
+    /** The finger lifted: seek to where it was; false when nothing was being scrubbed. */
+    fun commitScrub(): Boolean {
+        val fraction = scrubFraction ?: return false
         scrubFraction = null
         seek(fraction)
+        return true
     }
 
     /** Moves to [fraction] of the message: now when the duration is known, else when playback starts. */

@@ -1,6 +1,8 @@
 package stapel.ui
 
 import androidx.compose.foundation.layout.Box
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -76,7 +78,7 @@ class ScreenTitleTest {
         val chrome = StapelChromeTitle()
         themed {
             CompositionLocalProvider(LocalStapelChromeTitle provides chrome) {
-                StapelPage(title = "Orders", actions = listOf(stapel.ui.skin.IconButtonSpec(StapelIconIds.Search, "Search", {}))) {
+                StapelPage(title = "Orders", actions = listOf(stapel.ui.skin.IconButtonSpec(StapelIconIds.Search, "Search", {}, event = TestEvent))) {
                     StapelText("body")
                 }
             }
@@ -87,3 +89,5 @@ class ScreenTitleTest {
         onNodeWithTag(STAPEL_PAGE_ACTIONS_TAG).assertExists()
     }
 }
+
+private val TestEvent: Tracking = Untracked("test")

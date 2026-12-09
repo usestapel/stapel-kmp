@@ -43,4 +43,21 @@ public object ImageEditorEvents : EventCatalog("image_editor") {
 
     /** Discarding the changes was confirmed. */
     public val Discarded: StapelEvent = event("image_editor.edit.discarded", "Discarding the changes was confirmed")
+
+    /** The preview was left without confirming. */
+    public val PreviewCancelled: StapelEvent = event(
+        "image_editor.preview.cancelled",
+        "The picture preview was left without confirming",
+        "via" to "back (the top bar) or cancel (the bottom action)",
+    )
+
+    /** The preview's editor was opened. */
+    public val PreviewEditorOpened: StapelEvent = event(
+        "image_editor.preview.editor_opened",
+        "The crop or draw editor was opened from the picture preview",
+        "mode" to "crop or draw",
+    )
+
+    /** The preview was confirmed. */
+    public val PreviewConfirmed: StapelEvent = event("image_editor.preview.confirmed", "The picture preview was confirmed (sent or kept)")
 }

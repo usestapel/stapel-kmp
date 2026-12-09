@@ -19,6 +19,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import stapel.runtime.Tracking
 import stapel.ui.skin.AvatarSpec
 import stapel.ui.skin.BadgeSpec
 import stapel.ui.skin.ButtonSpec
@@ -54,6 +55,8 @@ public sealed interface SectionHeaderAction {
         public val label: String,
         /** The action. */
         public val onClick: () -> Unit,
+        /** What a tap records (a declared event, a flow step or `Untracked(reason)`). */
+        public val event: Tracking,
     ) : SectionHeaderAction
 
     /** An icon button. */
@@ -122,7 +125,7 @@ public fun SectionHeader(
         }
         val skin = StapelTheme.skin
         when (action) {
-            is SectionHeaderAction.Link -> skin.Button(ButtonSpec(action.label, action.onClick, ButtonVariant.Text, ControlSize.Small), Modifier)
+            is SectionHeaderAction.Link -> skin.Button(ButtonSpec(action.label, action.onClick, ButtonVariant.Text, ControlSize.Small, event = action.event), Modifier)
             is SectionHeaderAction.Icon -> skin.IconButton(action.spec, Modifier)
             is SectionHeaderAction.Chip -> skin.Chip(action.spec, Modifier)
             is SectionHeaderAction.Avatar -> skin.Avatar(action.spec, Modifier)

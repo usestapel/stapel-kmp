@@ -55,7 +55,9 @@ import stapel.ui.StapelIconIds
 import stapel.ui.StapelInput
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
+import stapel.runtime.Untracked
 import stapel.ui.stapelString
+import stapel.ui.tracked
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
@@ -109,14 +111,16 @@ internal fun MicButton(voice: ComposerVoice) {
     val progress = (slideX / cancelPx).coerceIn(0f, 1f)
     val scale by animateFloatAsState(if (held) 2f - 0.5f * progress else 1f, if (still) snap() else tween(180), label = "mic-scale")
     val label = stapelString(if (held || sends) ChatUiStrings.VoiceSend else ChatUiStrings.VoiceRecord)
+    val sendTap = tracked(VOICE_STATE_RECORDS) { if (voice.draft != null) voice.onSendDraft() else state.sendLocked() }
+    val pressTap = tracked(VOICE_STATE_RECORDS) { state.press(lockOnStart = true) }
     // A click's pressed state is the round button's, not the square slot's (the held gesture draws none).
     val gesture = when {
-        sends -> Modifier.clip(CircleShape).clickable(role = Role.Button) { if (voice.draft != null) voice.onSendDraft() else state.sendLocked() }
-        pointer -> Modifier.clip(CircleShape).clickable(role = Role.Button) { state.press(lockOnStart = true) }
+        sends -> Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = sendTap)
+        pointer -> Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = pressTap)
         else -> Modifier
             .semantics {
                 role = Role.Button
-                onClick { state.press(lockOnStart = true); true }
+                onClick { pressTap(); true }
             }
             .pointerInput(state, rtl, cancelPx, lockPx) { holdToRecord(state, rtl, cancelPx, lockPx, still) }
     }
@@ -144,6 +148,9 @@ internal fun MicButton(voice: ComposerVoice) {
         }
     }
 }
+
+/** The voice state records started, locked, cancelled and sent itself once the outcome is known. */
+private val VOICE_STATE_RECORDS: Untracked = Untracked("the voice state records the outcome: started, locked, cancelled, sent")
 
 /** The press-and-hold gesture: one pointer from down to up, never a hold delay. */
 private suspend fun PointerInputScope.holdToRecord(state: ChatVoiceState, rtl: Boolean, cancelPx: Float, lockPx: Float, still: Boolean) {
@@ -189,6 +196,7 @@ internal fun RecordingPill(state: ChatVoiceState, modifier: Modifier = Modifier)
     val density = LocalDensity.current
     val still = LocalStapelReduceMotion.current
     val time = recordingClock(state.elapsed)
+    val cancelTap = tracked(VOICE_STATE_RECORDS) { state.cancelLocked() }
     val spoken = stapelString(ChatUiStrings.VoiceRecording, "time" to time)
     skin.Floating(RoundedCornerShape(ComposerMetrics.Corner), modifier.semantics { stateDescription = spoken }.testTag(ChatTestTags.RECORDING)) {
         Box(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
@@ -209,7 +217,7 @@ internal fun RecordingPill(state: ChatVoiceState, modifier: Modifier = Modifier)
                 StapelText(
                     stapelString(ChatUiStrings.VoiceCancel),
                     Modifier.align(Alignment.Center).offset { IntOffset(shift.roundToInt(), 0) }
-                        .clip(RoundedCornerShape(50)).clickable(role = Role.Button) { state.cancelLocked() }
+                        .clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = cancelTap)
                         .padding(horizontal = 16.dp, vertical = 6.dp).testTag(ChatTestTags.RECORDING_CANCEL),
                     style = StapelTheme.type.bodySmall,
                     color = palette.accent,
@@ -244,7 +252,8 @@ internal fun DraftPill(draft: RecordedAudio, onDiscard: () -> Unit, modifier: Mo
         Row(Modifier.fillMaxSize().padding(start = 3.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             val label = stapelString(ChatUiStrings.VoiceDiscardDraft)
             Box(
-                Modifier.size(ComposerMetrics.Disc).clip(CircleShape).clickable(role = Role.Button, onClick = onDiscard)
+                Modifier.size(ComposerMetrics.Disc).clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = tracked(ChatUiEvents.VoiceDraftDiscarded) { onDiscard() })
                     .semantics { contentDescription = label }.testTag(ChatTestTags.VOICE_DRAFT_DISCARD),
                 contentAlignment = Alignment.Center,
             ) { ChatGlyph(ChatIconIds.Trash, colors.error, size = 20.dp) }
@@ -282,6 +291,10 @@ internal fun VoiceHintStrip(voice: ComposerVoice) {
     }
     val skin = chatSkin()
     val colors = StapelTheme.colors
+    val openSettings = tracked(ChatUiEvents.VoiceSettingsOpened) {
+        voice.state.hint = null
+        voice.onOpenSettings?.invoke()
+    }
     val text = stapelString(
         when (hint) {
             VoiceHint.TooShort -> ChatUiStrings.VoiceTooShort
@@ -296,10 +309,7 @@ internal fun VoiceHintStrip(voice: ComposerVoice) {
             if (hint == VoiceHint.NeedsSettings && open != null) {
                 StapelText(
                     stapelString(ChatUiStrings.VoiceOpenSettings),
-                    Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button) {
-                        voice.state.hint = null
-                        open()
-                    }.padding(horizontal = 10.dp, vertical = 6.dp).testTag(ChatTestTags.VOICE_SETTINGS),
+                    Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = openSettings).padding(horizontal = 10.dp, vertical = 6.dp).testTag(ChatTestTags.VOICE_SETTINGS),
                     style = StapelTheme.type.label,
                     color = chatSkin().palette().accent,
                     maxLines = 1,

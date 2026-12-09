@@ -1,6 +1,8 @@
 package stapel.showcase.contract
 
 import androidx.compose.foundation.layout.Column
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -159,7 +161,7 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
       CompositionLocalProvider(LocalStapelImages provides ContractImages) {
         val s = StapelTheme.skin
         if (phase == Phase.Gestures) {
-            s.PullToRefresh(PullToRefreshSpec(false, { hits.hit("ptr.swipe") }, "Refresh by pull", testTag = "c.ptr.swipe"), Modifier.fillMaxWidth()) {
+            s.PullToRefresh(PullToRefreshSpec(false, { hits.hit("ptr.swipe") }, "Refresh by pull", testTag = "c.ptr.swipe", event = FixtureEvent), Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().height(320.dp).verticalScroll(rememberScrollState()).testTag("c.ptr.swipe.content")) {
                     StapelText("Pull me")
                 }
@@ -173,22 +175,22 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
                     MenuSpec(
                         open, { open = false; hits.hit("menu.dismiss") },
                         listOf(
-                            MenuItemSpec("Reply", { hits.hit("menu.reply") }, icon = StapelIconIds.ArrowBack, testTag = "c.menu.reply"),
-                            MenuItemSpec("Forward", { hits.hit("menu.forward") }, enabled = false, testTag = "c.menu.forward"),
-                            MenuItemSpec("Delete", { hits.hit("menu.delete") }, destructive = true, testTag = "c.menu.delete"),
+                            MenuItemSpec("Reply", { hits.hit("menu.reply") }, icon = StapelIconIds.ArrowBack, testTag = "c.menu.reply", event = FixtureEvent),
+                            MenuItemSpec("Forward", { hits.hit("menu.forward") }, enabled = false, testTag = "c.menu.forward", event = FixtureEvent),
+                            MenuItemSpec("Delete", { hits.hit("menu.delete") }, destructive = true, testTag = "c.menu.delete", event = FixtureEvent),
                         ),
                         "Message actions", testTag = "c.menu",
                     ),
                     Modifier.align(androidx.compose.ui.Alignment.TopEnd),
                 ) {
-                    s.IconButton(IconButtonSpec(StapelIconIds.More, "More actions", { open = true }, testTag = "c.menu.anchor"), Modifier)
+                    s.IconButton(IconButtonSpec(StapelIconIds.More, "More actions", { open = true }, testTag = "c.menu.anchor", event = FixtureEvent), Modifier)
                 }
             }
             return@CompositionLocalProvider
         }
         if (phase == Phase.Bars) {
-            val back = IconButtonSpec(StapelIconIds.ArrowBack, "Bar back", {})
-            val more = listOf(IconButtonSpec(StapelIconIds.More, "Bar more", {}))
+            val back = IconButtonSpec(StapelIconIds.ArrowBack, "Bar back", {}, event = FixtureEvent)
+            val more = listOf(IconButtonSpec(StapelIconIds.More, "Bar more", {}, event = FixtureEvent))
             Column(Modifier.fillMaxWidth()) {
                 s.TopBar(
                     TopBarSpec(
@@ -221,24 +223,24 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
                 DialogSpec(
                     { hits.hit("hero.dismiss") }, DialogSurface.Modal, title = "Hero title", dismissLabel = "Close hero", testTag = "c.dialog.hero",
                     icon = DialogIcon(StapelIconIds.Bell, testTag = "c.dialog.icon"), headerAlignment = DialogHeaderAlignment.Center,
-                    actions = listOf(ButtonSpec("Main action", { hits.hit("hero.main") }, testTag = "c.dialog.main"), ButtonSpec("Other action", { hits.hit("hero.other") }, ButtonVariant.Secondary, testTag = "c.dialog.other")),
+                    actions = listOf(ButtonSpec("Main action", { hits.hit("hero.main") }, testTag = "c.dialog.main", event = FixtureEvent), ButtonSpec("Other action", { hits.hit("hero.other") }, ButtonVariant.Secondary, testTag = "c.dialog.other", event = FixtureEvent)),
                 ),
             ) { StapelText("Hero body") }
             s.Dialog(
                 DialogSpec(
                     { hits.hit("stacked.dismiss") }, DialogSurface.Sheet, title = "Stacked title", dismissLabel = "Close stacked", testTag = "c.dialog.stacked",
-                    actions = listOf(ButtonSpec("Sheet main", { hits.hit("stacked.main") }, testTag = "c.dialog.stacked.main"), ButtonSpec("Sheet other", { hits.hit("stacked.other") }, ButtonVariant.Text, testTag = "c.dialog.stacked.other")),
+                    actions = listOf(ButtonSpec("Sheet main", { hits.hit("stacked.main") }, testTag = "c.dialog.stacked.main", event = FixtureEvent), ButtonSpec("Sheet other", { hits.hit("stacked.other") }, ButtonVariant.Text, testTag = "c.dialog.stacked.other", event = FixtureEvent)),
                     actionsLayout = DialogActionsLayout.Stacked,
                 ),
             ) { StapelText("Stacked body") }
             return@CompositionLocalProvider
         }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            s.Button(ButtonSpec("Go", { hits.hit("button") }, testTag = "c.button"), Modifier)
-            s.Button(ButtonSpec("Off", { hits.hit("button.disabled") }, enabled = false, testTag = "c.button.disabled"), Modifier)
-            s.Button(ButtonSpec("Busy", { hits.hit("button.loading") }, loading = true, testTag = "c.button.loading"), Modifier)
-            s.Button(ButtonSpec("Gated", { hits.hit("button.gated") }, gatedReason = "Verify your e-mail first", testTag = "c.button.gated"), Modifier)
-            s.IconButton(IconButtonSpec(StapelIconIds.Settings, "Open settings", { hits.hit("iconbutton") }, testTag = "c.iconbutton"), Modifier)
+            s.Button(ButtonSpec("Go", { hits.hit("button") }, testTag = "c.button", event = FixtureEvent), Modifier)
+            s.Button(ButtonSpec("Off", { hits.hit("button.disabled") }, enabled = false, testTag = "c.button.disabled", event = FixtureEvent), Modifier)
+            s.Button(ButtonSpec("Busy", { hits.hit("button.loading") }, loading = true, testTag = "c.button.loading", event = FixtureEvent), Modifier)
+            s.Button(ButtonSpec("Gated", { hits.hit("button.gated") }, gatedReason = "Verify your e-mail first", testTag = "c.button.gated", event = FixtureEvent), Modifier)
+            s.IconButton(IconButtonSpec(StapelIconIds.Settings, "Open settings", { hits.hit("iconbutton") }, testTag = "c.iconbutton", event = FixtureEvent), Modifier)
             s.TextField(TextFieldSpec(fields.text, "Your name", testTag = "c.textfield"), Modifier)
             s.TextField(TextFieldSpec(fields.invalid, "E-mail", kind = TextFieldKind.Email, error = "Enter a valid e-mail", testTag = "c.textfield.error"), Modifier)
             s.TextField(TextFieldSpec(fields.password, "Password", kind = TextFieldKind.Password, testTag = "c.textfield.password"), Modifier)
@@ -246,71 +248,71 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
             s.Banner(
                 BannerSpec(
                     StapelTone.Warning, "Banner message", title = "Banner title", detail = "HTTP 503 · req-42",
-                    action = ButtonSpec("Fix it", { hits.hit("banner.action") }), onDismiss = { hits.hit("banner.dismiss") },
+                    action = ButtonSpec("Fix it", { hits.hit("banner.action") }, event = FixtureEvent), onDismiss = { hits.hit("banner.dismiss") },
                     dismissLabel = "Dismiss banner", testTag = "c.banner",
                 ),
                 Modifier,
             )
             s.Progress(ProgressSpec(ProgressKind.Spinner, label = "Loading things", testTag = "c.progress"), Modifier)
             s.Progress(ProgressSpec(ProgressKind.Linear, label = "Upload", fraction = 0.4f, testTag = "c.progress.linear"), Modifier)
-            s.Surface(SurfaceSpec(onClick = { hits.hit("surface") }, testTag = "c.surface"), Modifier) { StapelText("Surface body") }
-            s.ListItem(ListItemSpec("Row headline", supporting = "Row supporting", onClick = { hits.hit("listitem") }, testTag = "c.listitem"), Modifier)
-            s.ListItem(ListItemSpec("Picked row", onClick = {}, selected = true, testTag = "c.listitem.selected"), Modifier)
+            s.Surface(SurfaceSpec(onClick = { hits.hit("surface") }, testTag = "c.surface", event = FixtureEvent), Modifier) { StapelText("Surface body") }
+            s.ListItem(ListItemSpec("Row headline", supporting = "Row supporting", onClick = { hits.hit("listitem") }, testTag = "c.listitem", event = FixtureEvent), Modifier)
+            s.ListItem(ListItemSpec("Picked row", onClick = {}, selected = true, testTag = "c.listitem.selected", event = FixtureEvent), Modifier)
             s.TopBar(
-                TopBarSpec("Bar title", navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Go back", { hits.hit("topbar.back") }), testTag = "c.topbar"),
+                TopBarSpec("Bar title", navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Go back", { hits.hit("topbar.back") }, event = FixtureEvent), testTag = "c.topbar"),
                 Modifier,
             )
             s.Divider(Modifier.testTag("c.divider"))
             s.Snackbar(
-                SnackbarSpec("Snack message", actionLabel = "Undo", onAction = { hits.hit("snack.action") }, testTag = "c.snackbar"),
+                SnackbarSpec("Snack message", actionLabel = "Undo", onAction = { hits.hit("snack.action") }, testTag = "c.snackbar", event = FixtureEvent),
                 Modifier,
             )
             var checked by fields.switchOn
-            s.Toggle(ToggleSpec(ToggleKind.Switch, checked, { checked = it; hits.hit("toggle") }, "Notifications", testTag = "c.toggle"), Modifier)
-            s.Toggle(ToggleSpec(ToggleKind.Checkbox, true, {}, "Remember me", testTag = "c.toggle.checkbox"), Modifier)
+            s.Toggle(ToggleSpec(ToggleKind.Switch, checked, { checked = it; hits.hit("toggle") }, "Notifications", testTag = "c.toggle", event = FixtureEvent), Modifier)
+            s.Toggle(ToggleSpec(ToggleKind.Checkbox, true, {}, "Remember me", testTag = "c.toggle.checkbox", event = FixtureEvent), Modifier)
             var tab by fields.tab
-            s.Tabs(TabsSpec(listOf("First", "Second"), tab, { tab = it; hits.hit("tabs") }, testTag = "c.tabs"), Modifier)
-            s.Chip(ChipSpec("Chip label", ChipKind.Filter, selected = true, onClick = { hits.hit("chip") }, testTag = "c.chip"), Modifier)
+            s.Tabs(TabsSpec(listOf("First", "Second"), tab, { tab = it; hits.hit("tabs") }, testTag = "c.tabs", event = FixtureEvent), Modifier)
+            s.Chip(ChipSpec("Chip label", ChipKind.Filter, selected = true, onClick = { hits.hit("chip") }, testTag = "c.chip", event = FixtureEvent), Modifier)
             s.Avatar(AvatarSpec("AL", "Ada Lovelace", testTag = "c.avatar"), Modifier)
             s.Badge(BadgeSpec(3, "3 unread", testTag = "c.badge"), Modifier) { StapelText("Inbox") }
             val nav = NavigationSpec(
                 listOf(NavigationItemSpec("one", "One", StapelIconIds.Home), NavigationItemSpec("two", "Two", StapelIconIds.Bell)),
                 selectedId = "one",
-                onSelect = { hits.values["nav"] = it },
+                onSelect = { hits.values["nav"] = it }, event = FixtureEvent,
             )
             s.NavigationBar(nav, Modifier.testTag("c.navbar"))
             s.NavigationRail(nav, Modifier.testTag("c.navrail").size(width = 88.dp, height = 200.dp))
-            s.PullToRefresh(PullToRefreshSpec(false, { hits.hit("ptr") }, "Refresh", testTag = "c.ptr"), Modifier) { StapelText("Refreshable body") }
-            s.PullToRefresh(PullToRefreshSpec(true, { hits.hit("ptr.busy") }, "Refreshing list", testTag = "c.ptr.busy"), Modifier) { StapelText("Busy body") }
+            s.PullToRefresh(PullToRefreshSpec(false, { hits.hit("ptr") }, "Refresh", testTag = "c.ptr", event = FixtureEvent), Modifier) { StapelText("Refreshable body") }
+            s.PullToRefresh(PullToRefreshSpec(true, { hits.hit("ptr.busy") }, "Refreshing list", testTag = "c.ptr.busy", event = FixtureEvent), Modifier) { StapelText("Busy body") }
             // Depth of the later slots.
             var radio by fields.radioPicked
-            s.Toggle(ToggleSpec(ToggleKind.Radio, true, { radio = it; hits.hit("radio") }, "Pick me", testTag = "c.toggle.radio"), Modifier)
-            s.Toggle(ToggleSpec(ToggleKind.Checkbox, false, { hits.values["tri"] = it }, "Select all", indeterminate = true, testTag = "c.toggle.tri"), Modifier)
+            s.Toggle(ToggleSpec(ToggleKind.Radio, true, { radio = it; hits.hit("radio") }, "Pick me", testTag = "c.toggle.radio", event = FixtureEvent), Modifier)
+            s.Toggle(ToggleSpec(ToggleKind.Checkbox, false, { hits.values["tri"] = it }, "Select all", indeterminate = true, testTag = "c.toggle.tri", event = FixtureEvent), Modifier)
             s.Toggle(
                 ToggleSpec(
                     ToggleKind.Switch, false, { hits.hit("toggle.rich") }, "Marketing e-mails", supporting = "Once a month at most",
-                    error = "Confirm your e-mail first", controlAtEnd = true, testTag = "c.toggle.rich",
+                    error = "Confirm your e-mail first", controlAtEnd = true, testTag = "c.toggle.rich", event = FixtureEvent,
                 ),
                 Modifier.fillMaxWidth(),
             )
-            s.Toggle(ToggleSpec(ToggleKind.Switch, false, { hits.hit("toggle.off") }, "Locked switch", enabled = false, testTag = "c.toggle.disabled"), Modifier)
+            s.Toggle(ToggleSpec(ToggleKind.Switch, false, { hits.hit("toggle.off") }, "Locked switch", enabled = false, testTag = "c.toggle.disabled", event = FixtureEvent), Modifier)
             s.Tabs(
                 TabsSpec(
                     listOf("Grid", "List", "Map"), 0, { hits.values["tabs.icons"] = it },
-                    icons = listOf(StapelIconIds.Home, StapelIconIds.More, StapelIconIds.Search), iconOnly = true, testTag = "c.tabs.icons",
+                    icons = listOf(StapelIconIds.Home, StapelIconIds.More, StapelIconIds.Search), iconOnly = true, testTag = "c.tabs.icons", event = FixtureEvent,
                 ),
                 Modifier,
             )
-            s.Tabs(TabsSpec((1..9).map { "Section $it" }, 0, { hits.values["tabs.scroll"] = it }, scrollable = true, testTag = "c.tabs.scroll"), Modifier)
+            s.Tabs(TabsSpec((1..9).map { "Section $it" }, 0, { hits.values["tabs.scroll"] = it }, scrollable = true, testTag = "c.tabs.scroll", event = FixtureEvent), Modifier)
             s.Chip(ChipSpec("Verified", ChipKind.Status, tone = StapelTone.Success, testTag = "c.chip.status"), Modifier)
             s.Chip(
                 ChipSpec(
                     "Ada", ChipKind.Input, onClick = { hits.hit("chip.input") }, onRemove = { hits.hit("chip.remove") },
-                    removeLabel = "Remove Ada", leadingIcon = StapelIconIds.User, testTag = "c.chip.input",
+                    removeLabel = "Remove Ada", leadingIcon = StapelIconIds.User, testTag = "c.chip.input", event = FixtureEvent,
                 ),
                 Modifier,
             )
-            s.Chip(ChipSpec("Off chip", ChipKind.Filter, onClick = { hits.hit("chip.disabled") }, enabled = false, testTag = "c.chip.disabled"), Modifier)
+            s.Chip(ChipSpec("Off chip", ChipKind.Filter, onClick = { hits.hit("chip.disabled") }, enabled = false, testTag = "c.chip.disabled", event = FixtureEvent), Modifier)
             s.Avatar(AvatarSpec("Al", "Fallback person", image = "contract://missing", testTag = "c.avatar.fallback"), Modifier)
             s.Avatar(AvatarSpec("BC", "Pictured person", image = ContractImages.OK, testTag = "c.avatar.image"), Modifier)
             s.Avatar(AvatarSpec(null, "Glyph person", testTag = "c.avatar.glyph"), Modifier)
@@ -318,7 +320,7 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
                 AvatarSpec("GH", "Grace Hopper", size = AvatarSize.Large, badge = BadgeSpec(null, "Online", tone = StapelTone.Success), testTag = "c.avatar.large"),
                 Modifier,
             )
-            s.Avatar(AvatarSpec("KJ", "Katherine Johnson", onClick = { hits.hit("avatar") }, testTag = "c.avatar.button"), Modifier)
+            s.Avatar(AvatarSpec("KJ", "Katherine Johnson", onClick = { hits.hit("avatar") }, testTag = "c.avatar.button", event = FixtureEvent), Modifier)
             s.Badge(BadgeSpec(150, "150 unread", testTag = "c.badge.max"), Modifier) { StapelText("Max host") }
             s.Badge(BadgeSpec(0, "Nothing unread", testTag = "c.badge.zero"), Modifier) { StapelText("Zero host") }
             s.Badge(BadgeSpec(null, "New", tone = StapelTone.Info, emphasis = BadgeEmphasis.Subtle, testTag = "c.badge.dot"), Modifier) { StapelText("Dot host") }
@@ -326,7 +328,7 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
                 ListItemSpec(
                     "Coffee beans", supporting = "Card payment", onClick = { hits.hit("listitem.value") },
                     media = ListItemMedia.Icon(StapelIconIds.Info), value = ListItemValue("-12.50", "Yesterday"),
-                    accessory = ListItemAccessory.Chevron, testTag = "c.listitem.value",
+                    accessory = ListItemAccessory.Chevron, testTag = "c.listitem.value", event = FixtureEvent,
                 ),
                 Modifier,
             )
@@ -334,11 +336,11 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
             s.ListItem(
                 ListItemSpec(
                     "Push alerts", supporting = "On this device", onClick = { hits.hit("listitem.toggle.click") },
-                    accessory = ListItemAccessory.Toggle(ToggleKind.Switch, rowOn, { rowOn = it }), testTag = "c.listitem.toggle",
+                    accessory = ListItemAccessory.Toggle(ToggleKind.Switch, rowOn, { rowOn = it }), testTag = "c.listitem.toggle", event = FixtureEvent,
                 ),
                 Modifier,
             )
-            s.ListItem(ListItemSpec("Disabled row", onClick = { hits.hit("listitem.disabled") }, enabled = false, testTag = "c.listitem.disabled"), Modifier)
+            s.ListItem(ListItemSpec("Disabled row", onClick = { hits.hit("listitem.disabled") }, enabled = false, testTag = "c.listitem.disabled", event = FixtureEvent), Modifier)
             // Slots added after the first twenty.
             s.TextField(
                 TextFieldSpec(fields.search, "Search products", TextFieldKind.Search, loading = true, clearLabel = "Clear search", testTag = "c.textfield.search"),
@@ -349,24 +351,24 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
                 Modifier,
             )
             s.CodeField(CodeFieldSpec(fields.folded, 4, "Folded code", inputTransformation = FoldArabicIndicDigits, testTag = "c.codefield.fold"), Modifier)
-            s.Select(SelectSpec("Language", "English", { hits.hit("select") }, error = "Pick a supported language", testTag = "c.select"), Modifier)
-            s.Select(SelectSpec("Currency", null, { hits.hit("select.empty") }, placeholder = "Choose a currency", testTag = "c.select.empty"), Modifier)
-            s.Select(SelectSpec("Region", "North", { hits.hit("select.disabled") }, enabled = false, testTag = "c.select.disabled"), Modifier)
+            s.Select(SelectSpec("Language", "English", { hits.hit("select") }, error = "Pick a supported language", testTag = "c.select", event = FixtureEvent), Modifier)
+            s.Select(SelectSpec("Currency", null, { hits.hit("select.empty") }, placeholder = "Choose a currency", testTag = "c.select.empty", event = FixtureEvent), Modifier)
+            s.Select(SelectSpec("Region", "North", { hits.hit("select.disabled") }, enabled = false, testTag = "c.select.disabled", event = FixtureEvent), Modifier)
             s.PagerIndicator(
-                PagerIndicatorSpec(12, 6, "Page 7 of 12", onSelect = { hits.values["pager"] = it }, dotLabel = { "Go to page ${it + 1}" }, maxDots = 5, testTag = "c.pager"),
+                PagerIndicatorSpec(12, 6, "Page 7 of 12", onSelect = { hits.values["pager"] = it }, dotLabel = { "Go to page ${it + 1}" }, maxDots = 5, testTag = "c.pager", event = FixtureEvent),
                 Modifier,
             )
             s.TopBar(TopBarSpec("Inbox", subtitle = "12 unread", collapsedFraction = 0f, testTag = "c.topbar.large"), Modifier)
             s.TopBar(TopBarSpec("Archive", subtitle = "3 threads", collapsedFraction = 1f, testTag = "c.topbar.collapsed"), Modifier)
             var qty by fields.quantity
-            s.Stepper(StepperSpec(qty, { qty = it; hits.hit("stepper") }, "Quantity", "Remove one", "Add one", min = 1, max = 5, testTag = "c.stepper"), Modifier)
-            s.Stepper(StepperSpec(1, { hits.hit("stepper.min") }, "At minimum", "Fewer at minimum", "More at minimum", min = 1, max = 5, testTag = "c.stepper.min"), Modifier)
-            s.Stepper(StepperSpec(5, { hits.hit("stepper.max") }, "At maximum", "Fewer at maximum", "More at maximum", min = 1, max = 5, testTag = "c.stepper.max"), Modifier)
-            s.Stepper(StepperSpec(2, { hits.hit("stepper.off") }, "Locked quantity", "Fewer locked", "More locked", enabled = false, testTag = "c.stepper.disabled"), Modifier)
+            s.Stepper(StepperSpec(qty, { qty = it; hits.hit("stepper") }, "Quantity", "Remove one", "Add one", min = 1, max = 5, testTag = "c.stepper", event = FixtureEvent), Modifier)
+            s.Stepper(StepperSpec(1, { hits.hit("stepper.min") }, "At minimum", "Fewer at minimum", "More at minimum", min = 1, max = 5, testTag = "c.stepper.min", event = FixtureEvent), Modifier)
+            s.Stepper(StepperSpec(5, { hits.hit("stepper.max") }, "At maximum", "Fewer at maximum", "More at maximum", min = 1, max = 5, testTag = "c.stepper.max", event = FixtureEvent), Modifier)
+            s.Stepper(StepperSpec(2, { hits.hit("stepper.off") }, "Locked quantity", "Fewer locked", "More locked", enabled = false, testTag = "c.stepper.disabled", event = FixtureEvent), Modifier)
             androidx.compose.foundation.layout.Box(Modifier.width(220.dp)) {
                 s.ChipGroup(
                     ChipGroupSpec(
-                        GROUP_CHIPS.mapIndexed { i, label -> ChipSpec(label, ChipKind.Filter, selected = i == 1, onClick = { hits.values["chipgroup.wrap"] = i }, testTag = "c.cg.wrap.$i") },
+                        GROUP_CHIPS.mapIndexed { i, label -> ChipSpec(label, ChipKind.Filter, selected = i == 1, onClick = { hits.values["chipgroup.wrap"] = i }, testTag = "c.cg.wrap.$i", event = FixtureEvent) },
                         "Filters", ChipGroupLayout.Wrap, testTag = "c.chipgroup.wrap",
                     ),
                     Modifier,
@@ -375,7 +377,7 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
             androidx.compose.foundation.layout.Box(Modifier.width(220.dp)) {
                 s.ChipGroup(
                     ChipGroupSpec(
-                        GROUP_CHIPS.mapIndexed { i, label -> ChipSpec(label, ChipKind.Choice, selected = i == 0, onClick = { hits.values["chipgroup.scroll"] = i }, testTag = "c.cg.scroll.$i") },
+                        GROUP_CHIPS.mapIndexed { i, label -> ChipSpec(label, ChipKind.Choice, selected = i == 0, onClick = { hits.values["chipgroup.scroll"] = i }, testTag = "c.cg.scroll.$i", event = FixtureEvent) },
                         "Categories", ChipGroupLayout.Scroll, testTag = "c.chipgroup.scroll",
                     ),
                     Modifier,
@@ -384,10 +386,10 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
             hits.values["liststatus.min"] = StapelTheme.layout.controlHeight
             androidx.compose.foundation.layout.Box(Modifier.width(300.dp).testTag("c.liststatus.box")) {
                 Column {
-                    s.ListStatus(ListStatusSpec(ListStatusKind.Appending, "Loading more rows", "Ignored", { hits.hit("ls.appending") }, testTag = "c.ls.appending"), Modifier)
-                    s.ListStatus(ListStatusSpec(ListStatusKind.AppendFailed, "Rows failed to load", "Retry rows", { hits.hit("ls.retry") }, testTag = "c.ls.failed"), Modifier)
-                    s.ListStatus(ListStatusSpec(ListStatusKind.End, "No more rows", "Ignored end", { hits.hit("ls.end") }, testTag = "c.ls.end"), Modifier)
-                    s.ListStatus(ListStatusSpec(ListStatusKind.Stale, "Showing saved rows", "Refresh rows", { hits.hit("ls.stale") }, testTag = "c.ls.stale"), Modifier)
+                    s.ListStatus(ListStatusSpec(ListStatusKind.Appending, "Loading more rows", "Ignored", { hits.hit("ls.appending") }, testTag = "c.ls.appending", event = FixtureEvent), Modifier)
+                    s.ListStatus(ListStatusSpec(ListStatusKind.AppendFailed, "Rows failed to load", "Retry rows", { hits.hit("ls.retry") }, testTag = "c.ls.failed", event = FixtureEvent), Modifier)
+                    s.ListStatus(ListStatusSpec(ListStatusKind.End, "No more rows", "Ignored end", { hits.hit("ls.end") }, testTag = "c.ls.end", event = FixtureEvent), Modifier)
+                    s.ListStatus(ListStatusSpec(ListStatusKind.Stale, "Showing saved rows", "Refresh rows", { hits.hit("ls.stale") }, testTag = "c.ls.stale", event = FixtureEvent), Modifier)
                     s.ListStatus(ListStatusSpec(ListStatusKind.Stale, "Saved rows, no action", testTag = "c.ls.stale.bare"), Modifier)
                 }
             }
@@ -720,7 +722,7 @@ public fun ComposeUiTest.assertTopBarSurvivesLargeText(
             theme.Wrap(skin, tokens, ThemeMode.Light, layout) {
                 Column(Modifier.size(width = 360.dp, height = 800.dp)) {
                     StapelTheme.skin.TopBar(
-                        TopBarSpec(title, navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Go back", {}), testTag = "c.topbar"),
+                        TopBarSpec(title, navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Go back", {}, event = FixtureEvent), testTag = "c.topbar"),
                         Modifier,
                     )
                 }
@@ -908,22 +910,22 @@ public fun ComposeUiTest.assertSlotsSurviveLargeText(
                 val s = StapelTheme.skin
                 Column(Modifier.size(width = 360.dp, height = 2400.dp)) {
                     s.ListItem(
-                        ListItemSpec(Large.ROW, supporting = Large.ROW_SUPPORTING, onClick = {}, value = ListItemValue(Large.VALUE), accessory = ListItemAccessory.Chevron, testTag = "l.row"),
+                        ListItemSpec(Large.ROW, supporting = Large.ROW_SUPPORTING, onClick = {}, value = ListItemValue(Large.VALUE), accessory = ListItemAccessory.Chevron, testTag = "l.row", event = FixtureEvent),
                         Modifier,
                     )
-                    s.Chip(ChipSpec(Large.CHIP, ChipKind.Filter, selected = true, onClick = {}, testTag = "l.chip"), Modifier)
-                    s.Toggle(ToggleSpec(ToggleKind.Switch, true, {}, Large.TOGGLE, supporting = Large.TOGGLE_SUPPORTING, controlAtEnd = true, testTag = "l.toggle"), Modifier.fillMaxWidth())
-                    s.Tabs(TabsSpec(listOf(Large.TAB_A, Large.TAB_B), 0, {}, testTag = "l.tabs"), Modifier.fillMaxWidth())
+                    s.Chip(ChipSpec(Large.CHIP, ChipKind.Filter, selected = true, onClick = {}, testTag = "l.chip", event = FixtureEvent), Modifier)
+                    s.Toggle(ToggleSpec(ToggleKind.Switch, true, {}, Large.TOGGLE, supporting = Large.TOGGLE_SUPPORTING, controlAtEnd = true, testTag = "l.toggle", event = FixtureEvent), Modifier.fillMaxWidth())
+                    s.Tabs(TabsSpec(listOf(Large.TAB_A, Large.TAB_B), 0, {}, testTag = "l.tabs", event = FixtureEvent), Modifier.fillMaxWidth())
                     s.NavigationBar(
                         NavigationSpec(
                             listOf(NavigationItemSpec("a", "Home", StapelIconIds.Home), NavigationItemSpec("b", Large.NAV, StapelIconIds.User)),
-                            selectedId = "a", onSelect = {},
+                            selectedId = "a", onSelect = {}, event = FixtureEvent,
                         ),
                         Modifier.testTag("l.nav"),
                     )
-                    s.Stepper(StepperSpec(12, {}, "Quantity", "Remove one", "Add one", valueText = Large.STEPPER, testTag = "l.stepper"), Modifier)
+                    s.Stepper(StepperSpec(12, {}, "Quantity", "Remove one", "Add one", valueText = Large.STEPPER, testTag = "l.stepper", event = FixtureEvent), Modifier)
                     s.ChipGroup(
-                        ChipGroupSpec(listOf(ChipSpec("New", onClick = {}), ChipSpec(Large.GROUP_CHIP, onClick = {}), ChipSpec("Sale", onClick = {})), "Filters", testTag = "l.chipgroup"),
+                        ChipGroupSpec(listOf(ChipSpec("New", onClick = {}, event = FixtureEvent), ChipSpec(Large.GROUP_CHIP, onClick = {}, event = FixtureEvent), ChipSpec("Sale", onClick = {}, event = FixtureEvent)), "Filters", testTag = "l.chipgroup"),
                         Modifier.fillMaxWidth(),
                     )
                 }
@@ -1306,33 +1308,33 @@ public fun ComposeUiTest.assertSlotsMirrorInRtl(
                 Column(Modifier.size(width = 360.dp, height = 2000.dp)) {
                     s.TopBar(
                         TopBarSpec(
-                            "Inbox", navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Go back", {}),
-                            actions = listOf(IconButtonSpec(StapelIconIds.Settings, "Bar settings", {})), testTag = "r.topbar",
+                            "Inbox", navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Go back", {}, event = FixtureEvent),
+                            actions = listOf(IconButtonSpec(StapelIconIds.Settings, "Bar settings", {}, event = FixtureEvent)), testTag = "r.topbar",
                         ),
                         Modifier,
                     )
                     s.ListItem(
-                        ListItemSpec("Coffee beans", onClick = {}, value = ListItemValue("-12.50"), accessory = ListItemAccessory.Chevron, testTag = "r.row"),
+                        ListItemSpec("Coffee beans", onClick = {}, value = ListItemValue("-12.50"), accessory = ListItemAccessory.Chevron, testTag = "r.row", event = FixtureEvent),
                         Modifier.fillMaxWidth(),
                     )
                     s.Banner(BannerSpec(StapelTone.Info, "Banner text", onDismiss = {}, dismissLabel = "Dismiss banner", testTag = "r.banner"), Modifier)
-                    s.Chip(ChipSpec("Ada", ChipKind.Input, onClick = {}, onRemove = {}, removeLabel = "Remove Ada", testTag = "r.chip"), Modifier)
-                    s.Tabs(TabsSpec(listOf("First", "Second"), 0, {}, testTag = "r.tabs"), Modifier.fillMaxWidth())
+                    s.Chip(ChipSpec("Ada", ChipKind.Input, onClick = {}, onRemove = {}, removeLabel = "Remove Ada", testTag = "r.chip", event = FixtureEvent), Modifier)
+                    s.Tabs(TabsSpec(listOf("First", "Second"), 0, {}, testTag = "r.tabs", event = FixtureEvent), Modifier.fillMaxWidth())
                     s.NavigationBar(
-                        NavigationSpec(listOf(NavigationItemSpec("a", "Alpha", StapelIconIds.Home), NavigationItemSpec("b", "Beta", StapelIconIds.User)), "a", {}),
+                        NavigationSpec(listOf(NavigationItemSpec("a", "Alpha", StapelIconIds.Home), NavigationItemSpec("b", "Beta", StapelIconIds.User)), "a", {}, event = FixtureEvent),
                         Modifier.testTag("r.nav"),
                     )
-                    s.Stepper(StepperSpec(2, {}, "Quantity", "Remove one", "Add one", testTag = "r.stepper"), Modifier)
-                    s.PagerIndicator(PagerIndicatorSpec(3, 0, "Page 1 of 3", onSelect = {}, dotLabel = { "Dot ${it + 1}" }, testTag = "r.pager"), Modifier)
+                    s.Stepper(StepperSpec(2, {}, "Quantity", "Remove one", "Add one", testTag = "r.stepper", event = FixtureEvent), Modifier)
+                    s.PagerIndicator(PagerIndicatorSpec(3, 0, "Page 1 of 3", onSelect = {}, dotLabel = { "Dot ${it + 1}" }, testTag = "r.pager", event = FixtureEvent), Modifier)
                     androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().testTag("r.fieldbox")) {
                         s.TextField(TextFieldSpec(label, "Search products", TextFieldKind.Search, clearLabel = "Clear the search", testTag = "r.field"), Modifier.fillMaxWidth())
                     }
                     s.CodeField(CodeFieldSpec(code, 4, "Code", testTag = "r.code"), Modifier)
                     Row {
                         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                            s.IconButton(IconButtonSpec(StapelIconIds.ArrowBack, "Back ltr", {}, testTag = "r.icon.ltr"), Modifier)
+                            s.IconButton(IconButtonSpec(StapelIconIds.ArrowBack, "Back ltr", {}, testTag = "r.icon.ltr", event = FixtureEvent), Modifier)
                         }
-                        s.IconButton(IconButtonSpec(StapelIconIds.ArrowBack, "Back rtl", {}, testTag = "r.icon.rtl"), Modifier)
+                        s.IconButton(IconButtonSpec(StapelIconIds.ArrowBack, "Back rtl", {}, testTag = "r.icon.rtl", event = FixtureEvent), Modifier)
                     }
                 }
             }
@@ -1432,3 +1434,5 @@ private fun ComposeUiTest.assertBarVariants() {
         check(throughFaded == 0) { "TopBar: the background faded with the content ($throughFaded backdrop pixels show through)" }
     }
 }
+
+private val FixtureEvent: Tracking = Untracked("skin contract fixture")

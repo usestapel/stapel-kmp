@@ -69,8 +69,11 @@ public object AuthUiEvents : EventCatalog("auth") {
     public val SessionsRefreshed: StapelEvent = event(
         "auth.sessions.refreshed",
         "The list of sessions and devices was refreshed",
-        "via" to "pull (the gesture) or button (the refresh action)",
+        "via" to "pull (the gesture), button (the refresh action) or retry (the failed-load action)",
     )
+
+    /** The sign-in methods were asked for again after they failed to load. */
+    public val MethodsRetried: StapelEvent = event("auth.methods.retried", "Loading the sign-in methods was retried")
 
     /** One other session was signed out (confirmed). */
     public val SessionRevoked: StapelEvent = event(

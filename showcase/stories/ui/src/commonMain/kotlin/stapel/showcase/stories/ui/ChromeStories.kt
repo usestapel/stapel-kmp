@@ -1,6 +1,8 @@
 package stapel.showcase.stories.ui
 
 import androidx.compose.foundation.background
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,14 +37,14 @@ internal val pageChromeStory = Story(
         title = "Ada Lovelace",
         subtitle = "online",
         avatar = AvatarSpec("AL", "Ada Lovelace", AvatarSize.Medium),
-        navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Back", { event("back") }),
-        actions = listOf(IconButtonSpec(StapelIconIds.More, "More", { event("more") })),
+        navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Back", { event("back") }, event = StoryEvent),
+        actions = listOf(IconButtonSpec(StapelIconIds.More, "More", { event("more") }, event = StoryEvent)),
     ) {
         val colors = StapelTheme.colors
         // A coloured band at the top: what a floating bar lies over.
         Box(Modifier.fillMaxWidth().height(120.dp).background(colors.brand))
         StapelText("Analytical engine notes", style = StapelTheme.type.heading)
-        for (i in 1..8) StapelListItem("Note $i", supporting = "Bernoulli numbers, step $i", onClick = { event("note $i") })
+        for (i in 1..8) StapelListItem("Note $i", supporting = "Bernoulli numbers, step $i", onClick = { event("note $i") }, event = StoryEvent)
     }
 }
 
@@ -59,13 +61,15 @@ internal val statusBarScrimStory = Story(
 ) {
     StapelPage(
         title = "Analytical engine",
-        navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Back", { event("back") }),
+        navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Back", { event("back") }, event = StoryEvent),
         scrollable = false,
         edgeToEdge = true,
         insets = WindowInsets(top = 44.dp),
     ) {
         // Content scrolled to the very top of the window: what a status bar would otherwise lie on.
         Box(Modifier.fillMaxWidth().height(220.dp).background(StapelTheme.colors.brand))
-        for (i in 1..3) StapelListItem("Note $i", supporting = "Bernoulli numbers, step $i", onClick = { event("note $i") })
+        for (i in 1..3) StapelListItem("Note $i", supporting = "Bernoulli numbers, step $i", onClick = { event("note $i") }, event = StoryEvent)
     }
 }
+
+private val StoryEvent: Tracking = Untracked("story")

@@ -1,5 +1,6 @@
 package stapel.auth.ui
 
+import stapel.ui.HandlerRecords
 import stapel.ui.tracked
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -132,6 +133,7 @@ public fun TotpChallengeScreen(state: TotpChallengeState, onEvent: (SignInEvent)
             loading = state.submitting,
             fillWidth = true,
             testTag = AuthTestTags.SUBMIT,
+            event = HandlerRecords,
         )
         StapelButton(
             stapelString(if (backup) AuthUiStrings.TotpUseApp else AuthUiStrings.TotpUseBackup),
@@ -182,6 +184,7 @@ public fun ForcedPasswordChangeScreen(state: ForcedPasswordChangeState, onEvent:
             loading = state.submitting,
             fillWidth = true,
             testTag = AuthTestTags.SUBMIT,
+            event = HandlerRecords,
         )
         BackToForm(onEvent)
     }

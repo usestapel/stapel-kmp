@@ -77,7 +77,7 @@ public val DialogSpec.drawnActions: List<ButtonSpec>
     get() = when (actionsLayout) {
         DialogActionsLayout.End -> actions.asReversed()
         DialogActionsLayout.Stacked -> actions.map {
-            ButtonSpec(it.label, it.onClick, it.variant, it.size, it.enabled, it.loading, it.gatedReason, it.leadingIcon, fillWidth = true, testTag = it.testTag)
+            ButtonSpec(it.label, it.onClick, it.variant, it.size, it.enabled, it.loading, it.gatedReason, it.leadingIcon, fillWidth = true, testTag = it.testTag, event = SkinDrawn)
         }
     }
 

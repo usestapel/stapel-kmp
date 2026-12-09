@@ -86,9 +86,9 @@ loader's own `HttpClient`: `stapelImageLoader` takes the client as a parameter).
 
 | Rule | React twin | Census at landing → now |
 |---|---|---|
-| `StapelRawColor` | `no-raw-colors`, `no-skin-color-literal` | 4 / 10 → 1 / 2 (chat-ui) |
+| `StapelRawColor` | `no-raw-colors`, `no-skin-color-literal` | 4 / 10 → 0 (chat-ui's vector paint is suppressed with a reason) |
 | `StapelHardcodedText` | `no-hardcoded-text` | 0 |
-| `StapelUntrackedInteraction` | `clickable-needs-event` | 8 / 48 → 1 / 8 (chat-ui) |
+| `StapelUntrackedInteraction` | `clickable-needs-event` | 8 / 48 → 0 (the spec's `event` is now required, so the compiler holds positional handlers the rule cannot see) |
 | `StapelNonEnglishSource` | `no-cyrillic-source` | 1 / 2 → 0 |
 | `StapelMixedScriptWord` | `no-mixed-script-word` | 0 |
 | `StapelPermissionKindLiteral` | — | 0 |
@@ -133,7 +133,7 @@ skin's components and specs (`Stapel*`, `*Spec`) with a handler argument (`onCli
 without a commit callback (`anchoredDraggable`, `transformable`, `detectTransformGestures`, `swipeable`).
 **A site passes when** a component or spec call carries `event = <Catalog>.<Event>` (or `.with(…)`,
 `FlowStep(…)`, `Untracked("reason")`; `event = null` does not count); its handler is wrapped
-(`onClick = tracked(ShopEvents.OrdersRequested) { … }`) or emits in its body (`track(…)`, a local made by
+(`onClick = tracked(ShopEvents.OrdersRequested) { … }`, the component then naming `event = HandlerRecords`) or emits in its body (`track(…)`, a local made by
 `rememberTrack()` under any name, `trackEvent(…)`, `trackFlowStep(…)`); it forwards a handler it was given
 (a parameter of the enclosing function or lambda, a constructor property, a member such as `spec.onClick`,
 or a lambda whose body only calls one: `{ spec.onCheckedChange(it) }`, `{ onSelect?.invoke() }` — the event

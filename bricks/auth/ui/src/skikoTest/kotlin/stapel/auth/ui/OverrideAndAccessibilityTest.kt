@@ -1,6 +1,8 @@
 package stapel.auth.ui
 
 import androidx.compose.foundation.layout.Box
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -41,7 +43,7 @@ private object CustomCodeScreens : AuthScreens by DefaultAuthScreens {
 private object BrandSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun Button(spec: ButtonSpec, modifier: Modifier) {
-        FoundationSkin.Button(ButtonSpec("BRAND ${spec.label}", spec.onClick, spec.variant, spec.size, spec.enabled, spec.loading, spec.gatedReason, spec.leadingIcon, spec.fillWidth, spec.testTag), modifier)
+        FoundationSkin.Button(ButtonSpec("BRAND ${spec.label}", spec.onClick, spec.variant, spec.size, spec.enabled, spec.loading, spec.gatedReason, spec.leadingIcon, spec.fillWidth, spec.testTag, event = TestEvent), modifier)
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -184,3 +186,5 @@ class OverrideAndAccessibilityTest {
         }
     }
 }
+
+private val TestEvent: Tracking = Untracked("test")

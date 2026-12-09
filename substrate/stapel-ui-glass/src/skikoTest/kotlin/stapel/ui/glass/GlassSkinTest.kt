@@ -1,6 +1,8 @@
 package stapel.ui.glass
 
 import androidx.compose.foundation.background
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -69,7 +71,7 @@ class GlassSkinTest {
                     Column(Modifier.fillMaxSize().then(contentArea)) {
                         if (stripes) repeat(30) { Box(Modifier.fillMaxWidth().height(10.dp).background(if (it % 2 == 0) Color.Red else Color.Blue)) }
                     }
-                    Box(Modifier.align(Alignment.BottomCenter)) { GlassSkin.NavigationBar(NavigationSpec(items, selected(), onSelect, "bar", action), Modifier) }
+                    Box(Modifier.align(Alignment.BottomCenter)) { GlassSkin.NavigationBar(NavigationSpec(items, selected(), onSelect, "bar", action, event = TestEvent), Modifier) }
                 }
             }
         }
@@ -154,7 +156,7 @@ class GlassSkinTest {
     fun theActionIslandSitsBesideTheTabsAndIsAButton() = runComposeUiTest {
         var selected by mutableStateOf("home")
         var created = 0
-        island({ selected }, { selected = it }, action = IconButtonSpec(StapelIconIds.Plus, "Create", { created++ }, testTag = "create"))
+        island({ selected }, { selected = it }, action = IconButtonSpec(StapelIconIds.Plus, "Create", { created++ }, testTag = "create", event = TestEvent))
         val tabs = onNodeWithTag("tab.me").getUnclippedBoundsInRoot()
         val create = onNodeWithTag("create").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).assert(hasContentDescription("Create"))
         val bounds = create.getUnclippedBoundsInRoot()
@@ -174,7 +176,7 @@ class GlassSkinTest {
             StapelTheme(skin = GlassSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
                 Box(Modifier.size(390.dp, 300.dp).background(Color.Red)) {
                     val bar: @Composable () -> Unit = {
-                        GlassSkin.TopBar(TopBarSpec("Inbox", navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Back", {}), subtitle = "online", testTag = "topbar"), Modifier)
+                        GlassSkin.TopBar(TopBarSpec("Inbox", navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Back", {}, event = TestEvent), subtitle = "online", testTag = "topbar"), Modifier)
                     }
                     if (floating) {
                         GlassSkin.extension(SkinChromeKey).Host { contentArea ->
@@ -200,3 +202,5 @@ class GlassSkinTest {
         assertTrue(!(d.red > 0.9f && d.green < 0.1f), "bare, the bar is the opaque docked row ($d)")
     }
 }
+
+private val TestEvent: Tracking = Untracked("test")

@@ -32,6 +32,8 @@ import stapel.permissions.PermissionScenario
 import stapel.permissions.Permissions
 import stapel.permissions.SuppressReason
 import stapel.permissions.allowsUse
+import stapel.ui.Track
+import stapel.ui.rememberTrack
 import kotlin.time.Duration
 
 /** Where the composer's voice control stands. */
@@ -117,6 +119,7 @@ public class ChatVoiceState internal constructor(
     private var onSend: (RecordedAudio) -> Unit = { it.delete() }
     private var onDraft: (RecordedAudio) -> Unit = { it.delete() }
     private var scope: CoroutineScope? = null
+    private var track: Track = Track { _, _ -> }
     private var recording: ActiveRecording? = null
     private var watcher: Job? = null
     private var finishing = false
@@ -133,8 +136,10 @@ public class ChatVoiceState internal constructor(
         onDraft: (RecordedAudio) -> Unit,
         permissions: Permissions? = null,
         scenario: PermissionScenario = ChatVoicePermission,
+        track: Track = Track { _, _ -> },
     ) {
         scope = own
+        this.track = track
         this.recorder = recorder
         this.permissions = permissions
         this.scenario = scenario
@@ -194,9 +199,11 @@ public class ChatVoiceState internal constructor(
                 elapsed = Duration.ZERO
                 phase = VoicePhase.Recording
                 watcher = scope?.launch { watch(rec) }
-                when (pending.also { pending = null }) {
+                val queued = pending.also { pending = null }
+                track(ChatUiEvents.VoiceRecordStarted, mapOf("mode" to if (queued == Pending.Lock) "locked" else "hold"))
+                when (queued) {
                     Pending.Send -> finish(toDraft = false)
-                    Pending.Cancel -> discard()
+                    Pending.Cancel -> discard(via = "slide")
                     Pending.Lock -> phase = VoicePhase.Locked
                     null -> Unit
                 }
@@ -245,7 +252,10 @@ public class ChatVoiceState internal constructor(
     /** The slide reached the lock distance. */
     internal fun lock() {
         when (phase) {
-            VoicePhase.Recording -> phase = VoicePhase.Locked
+            VoicePhase.Recording -> {
+                phase = VoicePhase.Locked
+                track(ChatUiEvents.VoiceRecordLocked)
+            }
             VoicePhase.Starting -> pending = Pending.Lock
             else -> Unit
         }
@@ -256,7 +266,7 @@ public class ChatVoiceState internal constructor(
         val discard = cancelArmed
         when (phase) {
             VoicePhase.Starting -> pending = if (discard) Pending.Cancel else Pending.Send
-            VoicePhase.Recording -> scope?.launch { if (discard) discard() else finish(toDraft = false) }
+            VoicePhase.Recording -> scope?.launch { if (discard) discard(via = "slide") else finish(toDraft = false) }
             else -> Unit
         }
     }
@@ -268,7 +278,7 @@ public class ChatVoiceState internal constructor(
 
     /** "Cancel" of a locked recording: discard it. */
     internal fun cancelLocked() {
-        if (phase == VoicePhase.Locked) scope?.launch { discard() }
+        if (phase == VoicePhase.Locked) scope?.launch { discard(via = "button") }
     }
 
     /** The gesture ended: the button springs back (at once under reduced motion). */
@@ -282,21 +292,28 @@ public class ChatVoiceState internal constructor(
         val rec = recording ?: return
         if (finishing) return
         finishing = true
+        val via = if (phase == VoicePhase.Locked) "locked" else "hold"
         val outcome = rec.stop()
         reset()
-        deliver(outcome, toDraft)
+        deliver(outcome, toDraft, via)
     }
 
-    private suspend fun discard() {
+    private suspend fun discard(via: String) {
         val rec = recording ?: return
         finishing = true
         reset()
         rec.cancel()
+        track(ChatUiEvents.VoiceRecordCancelled, mapOf("via" to via))
     }
 
-    private fun deliver(outcome: RecordingOutcome, toDraft: Boolean) {
+    private fun deliver(outcome: RecordingOutcome, toDraft: Boolean, via: String = "hold") {
         when (outcome) {
-            is RecordingOutcome.Recorded -> if (toDraft) onDraft(outcome.audio) else onSend(outcome.audio)
+            is RecordingOutcome.Recorded -> if (toDraft) {
+                onDraft(outcome.audio)
+            } else {
+                track(ChatUiEvents.VoiceSent, mapOf("via" to via))
+                onSend(outcome.audio)
+            }
             is RecordingOutcome.TooShort -> hint = VoiceHint.TooShort
             is RecordingOutcome.Failed -> hint = VoiceHint.Unavailable
             RecordingOutcome.Discarded -> Unit
@@ -362,7 +379,8 @@ public fun rememberChatVoiceState(): ChatVoiceState = remember { ChatVoiceState(
 internal fun BindVoice(state: ChatVoiceState, audio: ChatAudio, onSend: (RecordedAudio) -> Unit, onDraft: (RecordedAudio) -> Unit) {
     val composition = rememberCoroutineScope()
     val own = remember(composition) { CoroutineScope(composition.coroutineContext.minusKey(Job) + SupervisorJob()) }
-    state.bind(own, audio.recorder, audio.maxDuration, onSend, onDraft, audio.permissions, audio.voiceScenario)
+    val track = rememberTrack()
+    state.bind(own, audio.recorder, audio.maxDuration, onSend, onDraft, audio.permissions, audio.voiceScenario, track)
     DisposableEffect(state, own) {
         onDispose { state.dispose(own) }
     }

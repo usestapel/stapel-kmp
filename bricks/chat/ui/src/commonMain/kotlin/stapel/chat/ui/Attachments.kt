@@ -45,6 +45,7 @@ import stapel.ui.StapelIconIds
 import stapel.ui.StapelProgress
 import stapel.ui.StapelTheme
 import stapel.ui.stapelString
+import stapel.ui.tracked
 
 /** The most pictures one pick stages. */
 internal const val MAX_PICK: Int = 10
@@ -122,7 +123,7 @@ internal fun AttachButton(onClick: () -> Unit) {
     val label = stapelString(ChatUiStrings.Attach)
     Box(
         Modifier.size(ComposerMetrics.Disc).clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = tracked(ChatUiEvents.AttachOpened) { onClick() })
             .semantics { contentDescription = label }
             .testTag(ChatTestTags.ATTACH),
         contentAlignment = Alignment.Center,
@@ -157,6 +158,9 @@ internal val StagedSize: Dp = 64.dp
 
 @Composable
 private fun StagedThumb(picture: StagedPicture, onRetry: () -> Unit, onRemove: () -> Unit, onOpen: (() -> Unit)?) {
+    val open = onOpen?.let { o -> tracked(ChatUiEvents.StagedOpened) { o() } }
+    val retryTapped = tracked(ChatUiEvents.StagedRetried) { onRetry() }
+    val removeTapped = tracked(ChatUiEvents.StagedRemoved) { onRemove() }
     val palette = chatSkin().palette()
     val colors = StapelTheme.colors
     val shape = RoundedCornerShape(12.dp)
@@ -180,7 +184,7 @@ private fun StagedThumb(picture: StagedPicture, onRetry: () -> Unit, onRemove: (
         Box(
             Modifier.fillMaxSize().clip(shape).background(colors.surfaceSunken)
                 .then(if (failed) Modifier.border(2.dp, palette.failed, shape) else Modifier)
-                .then(if (onOpen != null) Modifier.clickable(role = Role.Button, onClickLabel = edit, onClick = onOpen).testTag(ChatTestTags.stagedOpen(picture.id)) else Modifier),
+                .then(if (open != null) Modifier.clickable(role = Role.Button, onClickLabel = edit, onClick = open).testTag(ChatTestTags.stagedOpen(picture.id)) else Modifier),
         ) {
             if (picture.picture.preview != null) {
                 StapelAsyncImage(picture.picture.toStapelImage(), null, Modifier.fillMaxSize(), aspectRatio = 1f)
@@ -201,7 +205,7 @@ private fun StagedThumb(picture: StagedPicture, onRetry: () -> Unit, onRemove: (
                     val retry = stapelString(ChatUiStrings.AttachRetry)
                     Box(
                         Modifier.fillMaxSize().background(palette.mediaScrim)
-                            .then(if (phase.retryable) Modifier.clickable(role = Role.Button, onClick = onRetry).semantics { contentDescription = retry } else Modifier)
+                            .then(if (phase.retryable) Modifier.clickable(role = Role.Button, onClick = retryTapped).semantics { contentDescription = retry } else Modifier)
                             .testTag(ChatTestTags.stagedRetry(picture.id)),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -214,7 +218,7 @@ private fun StagedThumb(picture: StagedPicture, onRetry: () -> Unit, onRemove: (
         val remove = stapelString(ChatUiStrings.AttachRemove)
         Box(
             Modifier.align(Alignment.TopEnd).padding(3.dp).size(22.dp).clip(CircleShape).background(palette.mediaScrim)
-                .clickable(role = Role.Button, onClick = onRemove)
+                .clickable(role = Role.Button, onClick = removeTapped)
                 .semantics { contentDescription = remove }
                 .testTag(ChatTestTags.stagedRemove(picture.id)),
             contentAlignment = Alignment.Center,

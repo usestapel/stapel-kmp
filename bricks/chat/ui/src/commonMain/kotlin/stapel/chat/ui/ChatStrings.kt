@@ -280,6 +280,24 @@ public object ChatUiStrings {
     /** "Message hidden by a moderator" — a hidden message's placeholder (bubble and quote). */
     public val Hidden: StringKey = StringKey("chat.ui.hidden")
 
+    /** "The room was closed" — the system line `chat.room.closed`. */
+    public val SystemRoomClosed: StringKey = StringKey("chat.ui.system.room_closed")
+
+    /** "The room was reopened" — the system line `chat.room.reopened`. */
+    public val SystemRoomReopened: StringKey = StringKey("chat.ui.system.room_reopened")
+
+    /** "A support agent joined" — the system line `chat.support.assigned`. */
+    public val SystemSupportAssigned: StringKey = StringKey("chat.ui.system.support_assigned")
+
+    /** "The request was resolved" — the system line `chat.support.resolved`. */
+    public val SystemSupportResolved: StringKey = StringKey("chat.ui.system.support_resolved")
+
+    /** "The request was reopened" — the system line `chat.support.reopened`. */
+    public val SystemSupportReopened: StringKey = StringKey("chat.ui.system.support_reopened")
+
+    /** "Someone left the conversation" — the system line `chat.participant.left`. */
+    public val SystemParticipantLeft: StringKey = StringKey("chat.ui.system.participant_left")
+
     /** In the composer's place while the room is closed. */
     public val ReadOnlyClosed: StringKey = StringKey("chat.ui.read_only.closed")
 
@@ -428,6 +446,12 @@ private val MOBILE_EN: Map<String, String> = mapOf(
     "chat.ui.voice.discard" to "Delete recording",
     "chat.ui.voice.message" to "Voice message",
     "chat.ui.hidden" to "Message hidden by a moderator",
+    "chat.ui.system.room_closed" to "The room was closed",
+    "chat.ui.system.room_reopened" to "The room was reopened",
+    "chat.ui.system.support_assigned" to "A support agent joined",
+    "chat.ui.system.support_resolved" to "The request was resolved",
+    "chat.ui.system.support_reopened" to "The request was reopened",
+    "chat.ui.system.participant_left" to "Someone left the conversation",
     "chat.ui.read_only.closed" to "This topic is closed. You can read it, but nobody can write here.",
     "chat.ui.read_only.forbidden" to "You can read this conversation but cannot write in it.",
     "chat.ui.pending.room_closed" to "Not sent: the topic is closed.",
@@ -496,6 +520,12 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.voice.discard" to "Удалить запись",
     "chat.ui.voice.message" to "Голосовое сообщение",
     "chat.ui.hidden" to "Сообщение скрыто модератором",
+    "chat.ui.system.room_closed" to "Комната закрыта",
+    "chat.ui.system.room_reopened" to "Комната снова открыта",
+    "chat.ui.system.support_assigned" to "К диалогу подключился оператор",
+    "chat.ui.system.support_resolved" to "Обращение решено",
+    "chat.ui.system.support_reopened" to "Обращение открыто снова",
+    "chat.ui.system.participant_left" to "Участник вышел из диалога",
     "chat.ui.read_only.closed" to "Тема закрыта. Её можно читать, но писать сюда нельзя.",
     "chat.ui.read_only.forbidden" to "Вы можете читать этот разговор, но не можете в нём писать.",
     "chat.ui.pending.room_closed" to "Не отправлено: тема закрыта.",

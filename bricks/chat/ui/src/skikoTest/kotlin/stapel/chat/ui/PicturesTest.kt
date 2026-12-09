@@ -42,7 +42,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** A picker that answers one picture at once. */
-private class OnePicker : StapelImagePicker {
+internal class OnePicker : StapelImagePicker {
     var opened = 0
     override val available: Boolean get() = true
 
@@ -53,7 +53,7 @@ private class OnePicker : StapelImagePicker {
     }
 }
 
-private object Loaded : StapelImages {
+internal object Loaded : StapelImages {
     private val painter = ColorPainter(Color.Gray)
 
     @Composable
@@ -63,9 +63,9 @@ private object Loaded : StapelImages {
     override fun load(request: ImageRequest): StapelImageState = StapelImageState.Ready(painter)
 }
 
-private fun attachment(n: Int) = AttachmentResponse(key = "image/h$n", type = "image", href = "https://cdn.test/h$n.jpg", width = 800, height = 600, aspect = 4.0 / 3.0)
+internal fun attachment(n: Int) = AttachmentResponse(key = "image/h$n", type = "image", href = "https://cdn.test/h$n.jpg", width = 800, height = 600, aspect = 4.0 / 3.0)
 
-private fun staged(id: Long, phase: StagePhase) = StagedPicture(id, "p$id.jpg", LocalPicture("file:///p$id.jpg", 4, 3), phase)
+internal fun staged(id: Long, phase: StagePhase) = StagedPicture(id, "p$id.jpg", LocalPicture("file:///p$id.jpg", 4, 3), phase)
 
 @OptIn(ExperimentalTestApi::class)
 class PicturesTest {

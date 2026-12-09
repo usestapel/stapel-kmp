@@ -45,8 +45,10 @@ import stapel.ui.StapelAsyncImage
 import stapel.ui.StapelMenu
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
+import stapel.ui.rememberTrack
 import stapel.ui.skin.MenuItemSpec
 import stapel.ui.stapelString
+import stapel.ui.tracked
 
 /** Opens the thread's viewer at a picture id ([messagePictureId] / [pendingPictureId]); null = not tappable. */
 internal val LocalOpenPicture: androidx.compose.runtime.ProvidableCompositionLocal<((String) -> Unit)?> =
@@ -100,12 +102,18 @@ internal fun MessageBubble(
         else -> Delivery.Sent
     }
     val time = timeOfDay(message.createdAt, clock.zone)
+    val track = rememberTrack()
     val items = buildList {
-        actions.onReply?.let { add(MenuItemSpec(stapelString(ChatUiStrings.MenuReply), it, testTag = ChatTestTags.MENU_REPLY)) }
-        actions.onCopy?.let { add(MenuItemSpec(stapelString(ChatUiStrings.MenuCopy), it, testTag = ChatTestTags.MENU_COPY)) }
-        actions.onEdit?.let { add(MenuItemSpec(stapelString(ChatUiStrings.MenuEdit), it, testTag = ChatTestTags.MENU_EDIT)) }
-        actions.onDelete?.let { add(MenuItemSpec(stapelString(ChatUiStrings.MenuDelete), it, destructive = true, testTag = ChatTestTags.MENU_DELETE)) }
+        actions.onReply?.let {
+            add(MenuItemSpec(stapelString(ChatUiStrings.MenuReply), it, testTag = ChatTestTags.MENU_REPLY, event = ChatUiEvents.ReplyStarted.with("via" to "menu")))
+        }
+        actions.onCopy?.let { add(MenuItemSpec(stapelString(ChatUiStrings.MenuCopy), it, testTag = ChatTestTags.MENU_COPY, event = ChatUiEvents.MessageCopied)) }
+        actions.onEdit?.let { add(MenuItemSpec(stapelString(ChatUiStrings.MenuEdit), it, testTag = ChatTestTags.MENU_EDIT, event = ChatUiEvents.EditStarted)) }
+        actions.onDelete?.let {
+            add(MenuItemSpec(stapelString(ChatUiStrings.MenuDelete), it, destructive = true, testTag = ChatTestTags.MENU_DELETE, event = ChatUiEvents.MessageDeleted))
+        }
     }
+    val menuOpened = { via: String -> track(ChatUiEvents.MenuOpened, mapOf("target" to "message", "via" to via)) }
     val shape = remember(mine, row.tail, row.groupedAbove) { BubbleShape(mine, row.tail, row.groupedAbove) }
     Row(modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
         StapelMenu(menu, { menu = false }, items, stapelString(ChatUiStrings.MenuLabel), testTag = ChatTestTags.MENU) {
@@ -125,15 +133,19 @@ internal fun MessageBubble(
                             Modifier
                         } else {
                             Modifier
-                                .semantics { onLongClick { menu = true; true } }
-                                .pointerInput(actions.onReply) {
-                                    detectTapGestures(onLongPress = { menu = true }, onDoubleTap = actions.onReply?.let { r -> { r() } })
+                                .semantics { onLongClick { menuOpened("accessibility"); menu = true; true } }
+                                .pointerInput(actions.onReply, track) {
+                                    detectTapGestures(
+                                        onLongPress = { track(ChatUiEvents.MenuOpened, mapOf("target" to "message", "via" to "long_press")); menu = true },
+                                        onDoubleTap = actions.onReply?.let { r -> { track(ChatUiEvents.ReplyStarted, mapOf("via" to "double_tap")); r() } },
+                                    )
                                 }
-                                .pointerInput(Unit) {
+                                .pointerInput(track) {
                                     awaitEachGesture {
                                         val event = awaitPointerEvent()
                                         if (event.changes.any { it.type == PointerType.Mouse } && event.buttons.isSecondaryPressed) {
                                             event.changes.forEach { it.consume() }
+                                            menuOpened("secondary_click")
                                             menu = true
                                         }
                                     }
@@ -155,7 +167,14 @@ internal fun MessageBubble(
                             .fillMaxWidth()
                             .padding(start = 6.dp, end = 6.dp, top = 4.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .then(if (quote.onJump != null) Modifier.clickable(role = Role.Button, onClick = quote.onJump) else Modifier)
+                            .then(
+                                if (quote.onJump != null) {
+                                    val jump = quote.onJump
+                                    Modifier.clickable(role = Role.Button, onClick = tracked(ChatUiEvents.QuoteTapped) { jump() })
+                                } else {
+                                    Modifier
+                                },
+                            )
                             .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 2.dp)
                             .testTag(ChatTestTags.quote(message.id)),
                     )
@@ -167,7 +186,7 @@ internal fun MessageBubble(
                     val onOpen = slots.onOpenImage?.let { o -> { o(message, attachment) } } ?: open?.let { o -> { o(messagePictureId(message.id, i)) } }
                     Picture(
                         image, mine, row, top = i == 0 && quote == null && senderName == null,
-                        bottom = mediaOnly && i == pictures.lastIndex, testTag = ChatTestTags.picture(message.id, i), onOpen = onOpen,
+                        bottom = mediaOnly && i == pictures.lastIndex, testTag = ChatTestTags.picture(message.id, i), onOpen = onOpen, pending = false,
                     ) {
                         if (mediaOnly && i == pictures.lastIndex) MediaBadge { MetaLine(time, message.edited, delivery, palette.onMediaScrim, palette.onMediaScrim) }
                     }
@@ -231,6 +250,7 @@ private fun Picture(
     bottom: Boolean,
     testTag: String,
     onOpen: (() -> Unit)?,
+    pending: Boolean,
     overlay: @Composable () -> Unit,
 ) {
     val inner = BubbleMetrics.Radius - 1.dp
@@ -242,6 +262,7 @@ private fun Picture(
         bottomStart = if (!bottom) 0.dp else if (mine) inner else outerBottom,
         bottomEnd = if (!bottom) 0.dp else if (mine) outerBottom else inner,
     )
+    val opened = onOpen?.let { open -> tracked(ChatUiEvents.PhotoOpened.with("pending" to pending.toString())) { open() } }
     val aspect = (image.reservedAspect?.toFloat() ?: (4f / 3f)).coerceIn(0.6f, 2f)
     Box(Modifier.padding(1.dp), contentAlignment = Alignment.BottomEnd) {
         StapelAsyncImage(
@@ -250,7 +271,7 @@ private fun Picture(
             Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .then(onOpen?.let { open -> Modifier.clickable(role = Role.Image, onClick = open) } ?: Modifier),
+                .then(opened?.let { open -> Modifier.clickable(role = Role.Image, onClick = open) } ?: Modifier),
             aspectRatio = aspect,
             testTag = testTag,
         )
@@ -283,9 +304,10 @@ internal fun PendingBubble(
     var menu by remember { mutableStateOf(false) }
     val shape = remember(row.tail, row.groupedAbove) { BubbleShape(true, row.tail, row.groupedAbove) }
     val items = listOf(
-        MenuItemSpec(stapelString(ChatUiStrings.PendingRetry), onRetry, testTag = ChatTestTags.PENDING_RETRY),
-        MenuItemSpec(stapelString(ChatUiStrings.PendingDiscard), onDiscard, destructive = true, testTag = ChatTestTags.PENDING_DISCARD),
+        MenuItemSpec(stapelString(ChatUiStrings.PendingRetry), onRetry, testTag = ChatTestTags.PENDING_RETRY, event = ChatUiEvents.SendRetried),
+        MenuItemSpec(stapelString(ChatUiStrings.PendingDiscard), onDiscard, destructive = true, testTag = ChatTestTags.PENDING_DISCARD, event = ChatUiEvents.SendDiscarded),
     )
+    val openFailedMenu = tracked(ChatUiEvents.MenuOpened.with("target" to "failed_send", "via" to "tap")) { menu = true }
     val reason = when (entry.refusal) {
         is SendRefusal.RoomClosed -> ChatUiStrings.FailedRoomClosed
         is SendRefusal.WriteForbidden -> ChatUiStrings.FailedWriteForbidden
@@ -298,7 +320,7 @@ internal fun PendingBubble(
                     if (failed) {
                         ChatGlyph(
                             ChatIconIds.Alert, palette.failed,
-                            Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button) { menu = true }.testTag(ChatTestTags.pendingFailed(entry.clientMsgId)),
+                            Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = openFailedMenu).testTag(ChatTestTags.pendingFailed(entry.clientMsgId)),
                             size = 22.dp,
                             contentDescription = stapelString(ChatUiStrings.StatusFailed),
                         )
@@ -311,7 +333,7 @@ internal fun PendingBubble(
                             .then(if (quote != null && pictureWidth == null) Modifier.width(IntrinsicSize.Max) else Modifier)
                             .background(palette.mineBubble, shape)
                             .clip(shape)
-                            .then(if (failed) Modifier.clickable(role = Role.Button) { menu = true } else Modifier)
+                            .then(if (failed) Modifier.clickable(role = Role.Button, onClick = openFailedMenu) else Modifier)
                             .testTag(ChatTestTags.pending(entry.clientMsgId)),
                     ) {
                         if (quote != null) {
@@ -327,6 +349,7 @@ internal fun PendingBubble(
                                 picture.toStapelImage(), true, row, top = i == 0 && quote == null, bottom = mediaOnly && i == pictures.lastIndex,
                                 testTag = ChatTestTags.pendingPicture(entry.clientMsgId, i),
                                 onOpen = if (failed || picture.preview == null) null else open?.let { o -> { o(pendingPictureId(entry.clientMsgId, i)) } },
+                                pending = true,
                             ) {
                                 if (mediaOnly && i == pictures.lastIndex) MediaBadge { MetaLine(time, false, delivery, palette.onMediaScrim, palette.onMediaScrim) }
                             }
@@ -392,7 +415,7 @@ internal fun authorOf(item: ThreadItem.Message): String =
 @Composable
 internal fun previewOf(message: ChatMessage): String = when {
     message.hidden -> stapelString(ChatUiStrings.Hidden)
-    message.kind == "system" -> stapelString(ChatStrings.ListPreviewSystem)
+    message.kind == "system" -> systemLineText(message.body)
     message.body.isNotBlank() -> message.body.lineSequence().first()
     else -> stapelString(ChatStrings.ListPreviewAttachment)
 }

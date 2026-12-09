@@ -160,6 +160,7 @@ import stapel.ui.skin.IconButtonSpec
 import stapel.ui.skin.ListItemSpec
 import stapel.ui.skin.ProgressKind
 import stapel.ui.skin.ProgressSpec
+import stapel.ui.skin.SkinDrawn
 import stapel.ui.skin.SnackbarSpec
 import stapel.ui.skin.StapelSkin
 import stapel.ui.skin.SurfaceSpec
@@ -301,7 +302,7 @@ public object Material3Skin : StapelSkin {
                             color = c.brand, strokeWidth = 2.dp, trackColor = c.surfaceSunken,
                         )
                     }
-                    if (clear != null) IconButton(IconButtonSpec(StapelIconIds.Close, clear, { spec.state.clearText() }, enabled = spec.enabled), Modifier)
+                    if (clear != null) IconButton(IconButtonSpec(StapelIconIds.Close, clear, { spec.state.clearText() }, enabled = spec.enabled, event = SkinDrawn), Modifier)
                     spec.trailingAction?.let { IconButton(it, Modifier) }
                 }
             }
@@ -323,7 +324,7 @@ public object Material3Skin : StapelSkin {
                 placeholder = placeholder,
                 leadingIcon = leading,
                 trailingIcon = {
-                    IconButton(IconButtonSpec(if (revealed) StapelIconIds.EyeOff else StapelIconIds.Eye, toggleLabel, { revealed = !revealed }), Modifier)
+                    IconButton(IconButtonSpec(if (revealed) StapelIconIds.EyeOff else StapelIconIds.Eye, toggleLabel, { revealed = !revealed }, event = SkinDrawn), Modifier)
                 },
                 supportingText = below,
                 isError = spec.error != null,
@@ -393,7 +394,7 @@ public object Material3Skin : StapelSkin {
                 ) {
                     Column(Modifier.padding(StapelTheme.spacing.s5), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4)) {
                         if (spec.hasHero) {
-                            DialogHeroHeader(spec, close = { IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss), it) }) { title, align, m ->
+                            DialogHeroHeader(spec, close = { IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss, event = SkinDrawn), it) }) { title, align, m ->
                                 Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = align, modifier = m.semantics { heading() })
                             }
                         } else if (spec.title != null || spec.dismissible) {
@@ -401,7 +402,7 @@ public object Material3Skin : StapelSkin {
                                 Box(Modifier.weight(1f)) {
                                     spec.title?.let { Text(it, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }) }
                                 }
-                                if (spec.dismissible) IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss), Modifier)
+                                if (spec.dismissible) IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss, event = SkinDrawn), Modifier)
                             }
                         }
                         content()
@@ -438,7 +439,7 @@ public object Material3Skin : StapelSkin {
                     spec.action?.let { Button(it, Modifier) }
                 }
                 spec.onDismiss?.let { dismiss ->
-                    IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel ?: stapelString(CoreUiStrings.Dismiss), dismiss), Modifier)
+                    IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel ?: stapelString(CoreUiStrings.Dismiss), dismiss, event = SkinDrawn), Modifier)
                 }
             }
         }
@@ -680,7 +681,7 @@ public object Material3Skin : StapelSkin {
             } else {
                 null
             },
-            dismissAction = onDismiss?.let { { IconButton(IconButtonSpec(StapelIconIds.Close, dismissLabel, it), Modifier) } },
+            dismissAction = onDismiss?.let { { IconButton(IconButtonSpec(StapelIconIds.Close, dismissLabel, it, event = SkinDrawn), Modifier) } },
             shape = StapelTheme.shapes.md,
             containerColor = c.surfaceOverlay,
             contentColor = c.text,
@@ -812,7 +813,7 @@ public object Material3Skin : StapelSkin {
         val colors = ComponentColors.chip(c, spec.selected, if (status) spec.tone else null, spec.enabled)
         val onClick = spec.onClick
         val remove: (@Composable () -> Unit)? = spec.onRemove?.let { r ->
-            { IconButton(IconButtonSpec(StapelIconIds.Close, spec.removeLabel ?: stapelString(CoreUiStrings.Dismiss), r, enabled = spec.enabled), Modifier) }
+            { IconButton(IconButtonSpec(StapelIconIds.Close, spec.removeLabel ?: stapelString(CoreUiStrings.Dismiss), r, enabled = spec.enabled, event = SkinDrawn), Modifier) }
         }
         val leading: (@Composable () -> Unit)? = when {
             spec.leadingIcon != null -> { { Icon(vector(spec.leadingIcon ?: StapelIconIds.Unknown), null, Modifier.size(FilterChipDefaults.IconSize)) } }

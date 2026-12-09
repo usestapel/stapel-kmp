@@ -30,6 +30,7 @@ import stapel.mvi.paging.PagingState
 import stapel.result.state.Resource
 import stapel.ui.skin.ListStatusKind
 import stapel.ui.skin.ListStatusSpec
+import stapel.runtime.Tracking
 import stapel.ui.skin.LocalStapelBottomChromeInset
 import stapel.ui.skin.LocalStapelTopChromeInset
 import stapel.ui.skin.PullToRefreshSpec
@@ -40,25 +41,37 @@ public const val LOAD_LIST_APPEND_TAG: String = ".append"
 /** Suffix of the test tag of a [LoadList]'s stale-rows status. */
 public const val LOAD_LIST_STALE_TAG: String = ".stale"
 
-/** The status row of a paged list through the skin ([ListStatusSpec] lists the duties). */
+/** The status row of a paged list through the skin ([ListStatusSpec] lists the duties): a sentence, no action (so no event). */
 @Composable
 public fun StapelListStatus(
     kind: ListStatusKind,
     message: String,
     modifier: Modifier = Modifier,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
     testTag: String? = null,
 ) {
-    StapelTheme.skin.ListStatus(ListStatusSpec(kind, message, actionLabel, onAction, testTag), modifier)
+    StapelTheme.skin.ListStatus(ListStatusSpec(kind, message, testTag), modifier)
+}
+
+/** The status row of a paged list with an action ([actionLabel] names it): [onAction] with the [event] it records. */
+@Composable
+public fun StapelListStatus(
+    kind: ListStatusKind,
+    message: String,
+    actionLabel: String?,
+    onAction: (() -> Unit)?,
+    event: Tracking,
+    modifier: Modifier = Modifier,
+    testTag: String? = null,
+) {
+    StapelTheme.skin.ListStatus(ListStatusSpec(kind, message, actionLabel, onAction, testTag, event), modifier)
 }
 
 /**
  * A lazy paged list over a presenter's [PagingState] (`stapel-mvi`'s `PagingMachine`), with every
  * arm drawn: the first load (progress), a failed first load ([ErrorState] with [onRetry]), "nothing
  * here" ([empty], only after a load that succeeded), the rows, the next page loading / failed (with
- * [onRetry]) / the end reached as the last row ([ListStatusKind]), held rows that are stale or failed
- * to refresh as the first row, and pull-to-refresh around it all when [onRefresh] is given (the
+ * [onRetry], recorded as [retryEvent]) / the end reached as the last row ([ListStatusKind]), held rows that are stale or failed
+ * to refresh as the first row, and pull-to-refresh around it all when [refresh] is given (the
  * skin's `PullToRefresh`, spinning while `freshness.refreshing`).
  *
  * [onLoadMore] is called when the last visible row comes within [prefetchDistance] rows of the end
@@ -76,9 +89,10 @@ public fun <T> LoadList(
     state: PagingState<T>,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
+    retryEvent: Tracking,
     empty: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    onRefresh: (() -> Unit)? = null,
+    refresh: TrackedAction? = null,
     key: ((T) -> Any)? = null,
     listState: LazyListState = rememberLazyListState(),
     prefetchDistance: Int = 3,
@@ -93,7 +107,7 @@ public fun <T> LoadList(
             StapelProgress(label = stapelString(CoreUiStrings.Loading))
         }
         is Resource.Failed -> Box(modifier.fillMaxSize().padding(top = barInset).optionalTag(testTag), contentAlignment = Alignment.TopCenter) {
-            ErrorState(content.error, Modifier.fillMaxWidth(), onRetry = onRetry)
+            ErrorState(content.error, Modifier.fillMaxWidth(), retry = TrackedAction(onRetry, retryEvent))
         }
         is Resource.Ready -> {
             val latest by rememberUpdatedState(state)
@@ -132,8 +146,9 @@ public fun <T> LoadList(
                             StapelListStatus(
                                 ListStatusKind.Stale,
                                 stapelString(CoreUiStrings.ShowingSavedData),
-                                actionLabel = stapelString(if (onRefresh != null) CoreUiStrings.Refresh else CoreUiStrings.Retry),
-                                onAction = onRefresh ?: onRetry,
+                                actionLabel = stapelString(if (refresh != null) CoreUiStrings.Refresh else CoreUiStrings.Retry),
+                                onAction = refresh?.onAction ?: onRetry,
+                                event = refresh?.event ?: retryEvent,
                                 testTag = testTag?.let { it + LOAD_LIST_STALE_TAG },
                             )
                         }
@@ -154,6 +169,7 @@ public fun <T> LoadList(
                                 stapelString(CoreUiStrings.LoadMoreFailed),
                                 actionLabel = stapelString(CoreUiStrings.Retry),
                                 onAction = onRetry,
+                                event = retryEvent,
                                 testTag = appendTag,
                             )
                         }
@@ -166,9 +182,9 @@ public fun <T> LoadList(
                     }
                 }
             }
-            if (onRefresh != null) {
+            if (refresh != null) {
                 StapelTheme.skin.PullToRefresh(
-                    PullToRefreshSpec(freshness.refreshing, onRefresh, stapelString(CoreUiStrings.Refresh)),
+                    PullToRefreshSpec(freshness.refreshing, refresh.onAction, stapelString(CoreUiStrings.Refresh), event = refresh.event),
                     modifier.fillMaxSize(),
                     body,
                 )

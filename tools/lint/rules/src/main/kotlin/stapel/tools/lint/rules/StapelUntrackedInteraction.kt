@@ -42,7 +42,8 @@ import stapel.tools.lint.StapelRule
  * - carried by the component: the call names its outcome, `event = <Tracking>` (`eventArgument`: a
  *   declared event, `FlowStep(…)` or `Untracked("reason")`; the literal `null` does not count) — the
  *   theme records it when the handler fires;
- * - wrapped: `onClick = tracked(ChatEvents.MessageSent) { … }` (`wrappers`), or its lambda body calls an
+ * - wrapped: `onClick = tracked(ChatEvents.MessageSent) { … }` (`wrappers`; the component then names
+ *   `event = HandlerRecords`, the answer to the required `event`, and is not a double count), or its lambda body calls an
  *   emitter (`track(…)`, `trackEvent(…)`, `trackFlowStep(…)`, or a local holding `rememberTrack()`:
  *   `emitters`, `emitterFactories`);
  * - forwarded: a parameter of the enclosing function or lambda, a constructor property, or a member
@@ -97,6 +98,7 @@ public class StapelUntrackedInteraction(config: Config) : StapelRule(
     private val emitters: List<String> by config(listOf("track", "trackEvent", "trackFlowStep", "tracked"))
     private val emitterFactories: List<String> by config(listOf("rememberTrack"))
     private val eventArgument: String by config("event")
+    private val handlerRecords: String by config("HandlerRecords")
     private val forwardedHandlers: List<String> by config(
         listOf(
             "onClick", "onLongClick", "onDoubleClick", "onCheckedChange", "onValueChange", "onToggle", "onSelect", "onSelected",
@@ -126,7 +128,7 @@ public class StapelUntrackedInteraction(config: Config) : StapelRule(
         val names = handlers.map { it.removeSuffix("*") }
         val trailingName = handlers.firstOrNull { it.endsWith("*") }?.removeSuffix("*")
         val carried = !trailingAllowed && call.valueArguments.any {
-            it.getArgumentName()?.asName?.asString() == eventArgument && it.getArgumentExpression()?.text != "null"
+            it.getArgumentName()?.asName?.asString() == eventArgument && it.getArgumentExpression()?.text.let { text -> text != "null" && text != handlerRecords }
         }
         for (arg in call.valueArguments) {
             val named = arg.getArgumentName()?.asName?.asString()

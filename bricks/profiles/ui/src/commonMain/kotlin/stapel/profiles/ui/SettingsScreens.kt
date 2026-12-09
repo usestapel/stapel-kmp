@@ -1,5 +1,7 @@
 package stapel.profiles.ui
 
+import stapel.ui.HandlerRecords
+import stapel.ui.TrackedAction
 import stapel.ui.tracked
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,7 +64,10 @@ public fun ProfileSettingsScreen(
             val profile = state.profile
             when {
                 profile == null && state.loadError != null ->
-                    ErrorState(state.loadError!!, onRetry = { onIntent(ProfileSettingsIntent.Refresh) }, testTag = ProfilesTestTags.ERROR)
+                    ErrorState(
+                        state.loadError!!, retry = TrackedAction({ onIntent(ProfileSettingsIntent.Refresh) }, ProfilesUiEvents.LoadRetried.with("screen" to "settings")),
+                        testTag = ProfilesTestTags.ERROR,
+                    )
                 profile == null -> StapelProgress(modifier = Modifier.fillMaxWidth())
                 else -> {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4)) {
@@ -79,6 +84,7 @@ public fun ProfileSettingsScreen(
                                 variant = ButtonVariant.Secondary,
                                 loading = state.uploading,
                                 testTag = ProfilesTestTags.AVATAR_CHANGE,
+                                event = ProfilesUiEvents.AvatarChangeRequested,
                             )
                         }
                     }
@@ -96,6 +102,7 @@ public fun ProfileSettingsScreen(
                         enabled = name.text.toString().trim() != profile.displayName,
                         loading = state.saving,
                         testTag = ProfilesTestTags.DISPLAY_NAME_SAVE,
+                        event = ProfilesUiEvents.DisplayNameSaved,
                     )
                     state.saveError?.let { ErrorState(it, testTag = ProfilesTestTags.ERROR) }
                     SectionHeader(stapelString(ProfilesStrings.SettingsFieldTheme))
@@ -107,6 +114,7 @@ public fun ProfileSettingsScreen(
                             onIntent(ProfileSettingsIntent.SetTheme(themes[it]))
                         },
                         variant = TabsVariant.Segmented,
+                        event = HandlerRecords,
                         testTag = ProfilesTestTags.THEME,
                     )
                 }
@@ -153,7 +161,10 @@ public fun LanguageScreen(
             val profile = state.profile
             when {
                 profile == null && state.loadError != null ->
-                    ErrorState(state.loadError!!, onRetry = { onIntent(ProfileSettingsIntent.Refresh) }, testTag = ProfilesTestTags.ERROR)
+                    ErrorState(
+                        state.loadError!!, retry = TrackedAction({ onIntent(ProfileSettingsIntent.Refresh) }, ProfilesUiEvents.LoadRetried.with("screen" to "language")),
+                        testTag = ProfilesTestTags.ERROR,
+                    )
                 profile == null || catalogue.loading -> StapelProgress(modifier = Modifier.fillMaxWidth())
                 else -> {
                     state.saveError?.let { ErrorState(it, testTag = ProfilesTestTags.ERROR) }
@@ -213,7 +224,10 @@ public fun NotificationsScreen(state: ProfileSettingsState, onIntent: (ProfileSe
             val prefs = state.profile?.notifications
             when {
                 prefs == null && state.loadError != null ->
-                    ErrorState(state.loadError!!, onRetry = { onIntent(ProfileSettingsIntent.Refresh) }, testTag = ProfilesTestTags.ERROR)
+                    ErrorState(
+                        state.loadError!!, retry = TrackedAction({ onIntent(ProfileSettingsIntent.Refresh) }, ProfilesUiEvents.LoadRetried.with("screen" to "notifications")),
+                        testTag = ProfilesTestTags.ERROR,
+                    )
                 prefs == null -> StapelProgress(modifier = Modifier.fillMaxWidth())
                 else -> {
                     state.saveError?.let { ErrorState(it, testTag = ProfilesTestTags.ERROR) }

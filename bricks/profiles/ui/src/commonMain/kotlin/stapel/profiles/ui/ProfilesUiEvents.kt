@@ -19,7 +19,7 @@ public object ProfilesUiEvents : EventCatalog("profiles") {
     public val RelationshipChanged: StapelEvent = event(
         "profiles.relationship.changed",
         "A relationship was changed from a person's row",
-        "action" to "unfollow or unblock",
+        "action" to "follow, unfollow, block or unblock",
     )
 
     /** The app theme preference changed. */
@@ -66,6 +66,41 @@ public object ProfilesUiEvents : EventCatalog("profiles") {
         "The visibility policy of a contact was picked",
         "policy" to "The picked policy",
     )
+
+    /** Loading a screen's data was tried again after it failed. */
+    public val LoadRetried: StapelEvent = event(
+        "profiles.load.retried",
+        "Loading a profile screen was retried after it failed",
+        "screen" to "profile, connections, settings, language or notifications",
+    )
+
+    /** The picture picker for the avatar was opened. */
+    public val AvatarChangeRequested: StapelEvent = event("profiles.avatar.change_requested", "Changing the avatar was requested")
+
+    /** The display name was saved. */
+    public val DisplayNameSaved: StapelEvent = event("profiles.display_name.saved", "The display name was saved")
+
+    /** A contact's number was shown or hidden. */
+    public val NumberToggled: StapelEvent = event(
+        "profiles.contact.number_toggled",
+        "A contact's number was shown or hidden on screen",
+        "shown" to "The new state",
+    )
+
+    /** A confirmation code was requested for a contact. */
+    public val VerificationRequested: StapelEvent = event("profiles.contact.verification_requested", "A confirmation code was requested for a contact")
+
+    /** A confirmation code was entered. */
+    public val VerificationConfirmed: StapelEvent = event("profiles.contact.verification_confirmed", "A confirmation code for a contact was submitted")
+
+    /** Verifying a contact was cancelled. */
+    public val VerificationCancelled: StapelEvent = event("profiles.contact.verification_cancelled", "Verifying a contact was cancelled")
+
+    /** A contact was added. */
+    public val ContactAdded: StapelEvent = event("profiles.contact.added", "A contact was added")
+
+    /** Deleting a contact was confirmed. */
+    public val ContactDeleted: StapelEvent = event("profiles.contact.deleted", "Deleting a contact was confirmed")
 
     /** A contact was switched on or off. */
     public val ContactToggled: StapelEvent = event(

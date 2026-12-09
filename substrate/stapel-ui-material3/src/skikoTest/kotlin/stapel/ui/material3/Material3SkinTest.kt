@@ -1,6 +1,8 @@
 package stapel.ui.material3
 
 import androidx.compose.foundation.layout.Box
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -83,8 +85,8 @@ class Material3SkinTest {
         setContent {
             StapelMaterialTheme(skin = AppSkin, mode = ThemeMode.Light) {
                 scheme = MaterialTheme.colorScheme
-                StapelButton("Pay", {})
-                StapelIconButton(StapelIconIds.ArrowBack, "Back", { back++ }, testTag = "icon")
+                StapelButton("Pay", {}, event = TestEvent)
+                StapelIconButton(StapelIconIds.ArrowBack, "Back", { back++ }, testTag = "icon", event = TestEvent)
             }
         }
         onNodeWithText("APP Pay").assertExists()
@@ -100,3 +102,5 @@ class Material3RtlTest {
     @Test
     fun theSlotsMirrorInRtl() = runComposeUiTest { assertSlotsMirrorInRtl(Material3Skin, theme = MaterialContractTheme) }
 }
+
+private val TestEvent: Tracking = Untracked("test")

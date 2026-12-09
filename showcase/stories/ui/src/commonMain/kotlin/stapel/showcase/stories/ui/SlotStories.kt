@@ -1,6 +1,8 @@
 package stapel.showcase.stories.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -112,7 +114,7 @@ private val button = Story(
     StapelButton(
         value(buttonLabel) ?: "", { event("click") }, Modifier.anatomy("container"),
         variant = value(buttonVariant), size = value(buttonSize), enabled = value(enabled), loading = value(loading),
-        gatedReason = value(gated), fillWidth = value(fill),
+        gatedReason = value(gated), fillWidth = value(fill), event = StoryEvent,
     )
 }
 
@@ -126,7 +128,7 @@ private val iconButton = Story(
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(StapelIconIds.ArrowBack, StapelIconIds.Settings, StapelIconIds.Bell, StapelIconIds.Search).forEach {
-            StapelIconButton(it, it.id, { event("click ${it.id}") }, enabled = value(enabled), tone = value(iconTone))
+            StapelIconButton(it, it.id, { event("click ${it.id}") }, enabled = value(enabled), tone = value(iconTone), event = StoryEvent)
         }
     }
 }
@@ -186,12 +188,12 @@ private val dialog = Story(
     covers = slot("Dialog"),
 ) {
     var open by remember(value(dialogOpen)) { mutableStateOf(value(dialogOpen)) }
-    StapelButton("Open dialog", { open = true; event("open") }, variant = ButtonVariant.Secondary)
+    StapelButton("Open dialog", { open = true; event("open") }, variant = ButtonVariant.Secondary, event = StoryEvent)
     StapelText("Surface on this window: ${StapelTheme.layout.dialogSurface}", style = StapelTheme.type.caption)
     if (open) {
         StapelDialog(
             { open = false; event("dismiss") }, title = "Sign out everywhere?",
-            footer = { StapelButton("Sign out", { open = false; event("confirm") }, variant = ButtonVariant.Danger) },
+            footer = { StapelButton("Sign out", { open = false; event("confirm") }, variant = ButtonVariant.Danger, event = StoryEvent) },
         ) { StapelText("Every other session ends now.") }
     }
 }
@@ -274,15 +276,18 @@ private val listItem = Story(
 ) {
     var push by remember { mutableStateOf(true) }
     Column {
-        StapelListItem("This device", supporting = "Active now", onClick = { event("click") }, selected = true, media = ListItemMedia.Icon(StapelIconIds.Device), enabled = value(enabled))
+        StapelListItem("This device", supporting = "Active now", onClick = { event("click") }, selected = true, media = ListItemMedia.Icon(StapelIconIds.Device), enabled = value(enabled), event = StoryEvent)
         StapelListItem(
             "Grace Hopper", Modifier.anatomy("media"), supporting = "Sent the invoice", onClick = { event("click") },
             media = ListItemMedia.Avatar(AvatarSpec("GH", "Grace Hopper")), value = ListItemValue("-42.00", "Yesterday", StapelTone.Error),
-            enabled = value(enabled),
+            enabled = value(enabled), event = StoryEvent,
         )
-        StapelListItem("Language", Modifier.anatomy("value"), onClick = { event("click") }, value = ListItemValue("English"), accessory = ListItemAccessory.Chevron, enabled = value(enabled))
-        StapelListItem("Push alerts", supporting = "On this device", accessory = ListItemAccessory.Toggle(ToggleKind.Switch, push) { push = it }, enabled = value(enabled))
-        StapelListItem("Inbox", onClick = { event("click") }, accessory = ListItemAccessory.Badge(BadgeSpec(12, "12 unread")), enabled = value(enabled))
+        StapelListItem("Language", Modifier.anatomy("value"), onClick = { event("click") }, value = ListItemValue("English"), accessory = ListItemAccessory.Chevron, enabled = value(enabled), event = StoryEvent)
+        StapelListItem(
+            "Push alerts", supporting = "On this device", onClick = null,
+            accessory = ListItemAccessory.Toggle(ToggleKind.Switch, push) { push = it }, enabled = value(enabled), event = StoryEvent,
+        )
+        StapelListItem("Inbox", onClick = { event("click") }, accessory = ListItemAccessory.Badge(BadgeSpec(12, "12 unread")), enabled = value(enabled), event = StoryEvent)
     }
 }
 
@@ -311,8 +316,8 @@ private val topBar = Story(
     val title = value(barTitle) ?: ""
     StapelTopBar(
         title,
-        navigation = if (value(back)) IconButtonSpec(StapelIconIds.ArrowBack, "Back", { event("back") }) else null,
-        actions = if (value(actions)) listOf(IconButtonSpec(StapelIconIds.More, "More", { event("more") })) else emptyList(),
+        navigation = if (value(back)) IconButtonSpec(StapelIconIds.ArrowBack, "Back", { event("back") }, event = StoryEvent) else null,
+        actions = if (value(actions)) listOf(IconButtonSpec(StapelIconIds.More, "More", { event("more") }, event = StoryEvent)) else emptyList(),
         subtitle = value(barSubtitle),
         avatar = if (value(barAvatar)) AvatarSpec(avatarInitials(title), title) else null,
         contentAlpha = value(barContent) / 100f,
@@ -336,7 +341,7 @@ private val snackbar = Story(
     covers = slot("Snackbar"),
 ) {
     val action = value(snackbarAction)
-    StapelTheme.skin.Snackbar(SnackbarSpec("Password changed", actionLabel = action, onAction = action?.let { { event("action") } }), Modifier)
+    StapelTheme.skin.Snackbar(SnackbarSpec("Password changed", actionLabel = action, onAction = action?.let { { event("action") } }, event = StoryEvent), Modifier)
 }
 
 private val toggleKind = Knob.enumOf("kind", "Kind", ToggleKind.Switch)
@@ -357,7 +362,7 @@ private val toggle = Story(
     var on by remember(value(checked)) { mutableStateOf(value(checked)) }
     StapelToggle(
         value(toggleKind), on, { on = it; event("checked=$it") }, "Two-factor sign-in", Modifier.fillMaxWidth(),
-        enabled = value(enabled), supporting = value(toggleSupporting), error = value(error),
+        enabled = value(enabled), supporting = value(toggleSupporting), error = value(error), event = StoryEvent,
     )
 }
 
@@ -377,7 +382,7 @@ private val tabs = Story(
     StapelTabs(
         items, tab, { tab = it; event("select $it") }, variant = value(tabsVariant),
         icons = if (value(tabIcons) && !value(scrollable)) listOf(StapelIconIds.Home, StapelIconIds.Bell, StapelIconIds.Search) else null,
-        scrollable = value(scrollable),
+        scrollable = value(scrollable), event = StoryEvent,
     )
 }
 
@@ -401,7 +406,7 @@ private val chip = Story(
         StapelChip(
             "Ada", kind = value(chipKind), selected = value(selected), onClick = { event("click") },
             leadingIcon = if (value(chipKind) == ChipKind.Input) StapelIconIds.User else null,
-            onRemove = if (value(removable)) ({ event("remove") }) else null, enabled = value(enabled), size = value(chipSize),
+            onRemove = if (value(removable)) ({ event("remove") }) else null, enabled = value(enabled), size = value(chipSize), event = StoryEvent,
         )
         StapelChip("Verified", kind = ChipKind.Status, tone = StapelTone.Success)
     }
@@ -459,7 +464,7 @@ private val navigationBar = Story(
     covers = slot("NavigationBar"),
 ) {
     var current by remember { mutableStateOf("home") }
-    StapelNavigationBar(navItems, current, { current = it; event("select $it") })
+    StapelNavigationBar(navItems, current, { current = it; event("select $it") }, event = StoryEvent)
 }
 
 private val navigationRail = Story(
@@ -468,7 +473,7 @@ private val navigationRail = Story(
     covers = slot("NavigationRail"),
 ) {
     var current by remember { mutableStateOf("home") }
-    StapelNavigationRail(navItems, current, { current = it; event("select $it") }, Modifier.height(240.dp))
+    StapelNavigationRail(navItems, current, { current = it; event("select $it") }, Modifier.height(240.dp), event = StoryEvent)
 }
 
 private val select = Story(
@@ -481,7 +486,7 @@ private val select = Story(
     var lang by remember { mutableStateOf<String?>("English") }
     StapelSelect(
         "Language", listOf("English", "Español", "Русский", "Čeština"), lang, { lang = it; event("select $it") }, { it },
-        searchLabel = "Search languages", error = value(error), enabled = value(enabled),
+        searchLabel = "Search languages", error = value(error), enabled = value(enabled), event = StoryEvent,
     )
 }
 
@@ -496,7 +501,7 @@ private val pagerIndicator = Story(
 ) {
     var page by remember { mutableIntStateOf(0) }
     val count = value(pages)
-    StapelPagerIndicator(count, page.coerceAtMost(count - 1), "Page ${page + 1} of $count", onSelect = { page = it; event("page $it") }, dotLabel = { "Go to page ${it + 1}" })
+    StapelPagerIndicator(count, page.coerceAtMost(count - 1), "Page ${page + 1} of $count", onSelect = { page = it; event("page $it") }, dotLabel = { "Go to page ${it + 1}" }, event = StoryEvent)
 }
 
 private val refreshingKnob = Knob.Flag("refreshing", "Refreshing")
@@ -508,10 +513,10 @@ private val pullToRefresh = Story(
     covers = slot("PullToRefresh"),
 ) {
     var refreshing by remember(value(refreshingKnob)) { mutableStateOf(value(refreshingKnob)) }
-    StapelPullToRefresh(refreshing, { refreshing = true; event("refresh") }) {
+    StapelPullToRefresh(refreshing, { refreshing = true; event("refresh") }, event = StoryEvent) {
         Column(Modifier.fillMaxWidth().height(120.dp).verticalScroll(rememberScrollState())) {
             StapelText("Sessions list (pull, or use the control)")
-            if (refreshing) StapelButton("Finish refresh", { refreshing = false }, variant = ButtonVariant.Text)
+            if (refreshing) StapelButton("Finish refresh", { refreshing = false }, variant = ButtonVariant.Text, event = StoryEvent)
         }
     }
 }
@@ -532,15 +537,15 @@ private val menu = Story(
         StapelMenu(
             open, { open = false; event("dismiss") },
             listOf(
-                MenuItemSpec("Reply", { event("reply") }, icon = StapelIconIds.ArrowBack),
-                MenuItemSpec("Copy link", { event("copy") }, enabled = false),
-                MenuItemSpec("Settings", { event("settings") }, icon = StapelIconIds.Settings),
-                MenuItemSpec("Delete", { event("delete") }, icon = StapelIconIds.Close, destructive = true),
+                MenuItemSpec("Reply", { event("reply") }, icon = StapelIconIds.ArrowBack, event = StoryEvent),
+                MenuItemSpec("Copy link", { event("copy") }, enabled = false, event = StoryEvent),
+                MenuItemSpec("Settings", { event("settings") }, icon = StapelIconIds.Settings, event = StoryEvent),
+                MenuItemSpec("Delete", { event("delete") }, icon = StapelIconIds.Close, destructive = true, event = StoryEvent),
             ),
             "Message actions",
             Modifier.align(Alignment.TopEnd),
         ) {
-            StapelIconButton(StapelIconIds.More, "Message actions", { open = true; event("open") })
+            StapelIconButton(StapelIconIds.More, "Message actions", { open = true; event("open") }, event = StoryEvent)
         }
     }
 }
@@ -564,8 +569,8 @@ private val stepper = Story(
     val max = value(maxQuantity)
     var current by remember(value(quantity), max) { mutableIntStateOf(value(quantity).coerceAtMost(max)) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StapelStepper(current, { current = it; event("value $it") }, "Quantity", "Remove one", "Add one", max = max, enabled = value(enabled))
-        StapelStepper(current * 250, { event("weight $it") }, "Weight", "Less", "More", step = 250, valueText = "${current * 250} g", enabled = value(enabled))
+        StapelStepper(current, { current = it; event("value $it") }, "Quantity", "Remove one", "Add one", max = max, enabled = value(enabled), event = StoryEvent)
+        StapelStepper(current * 250, { event("weight $it") }, "Weight", "Less", "More", step = 250, valueText = "${current * 250} g", enabled = value(enabled), event = StoryEvent)
     }
 }
 
@@ -583,7 +588,7 @@ private val chipGroup = Story(
     val labels = listOf("Under 50", "Free delivery", "In stock", "New", "Top rated", "On sale", "Pick-up today")
     StapelChipGroup(
         labels.mapIndexed { i, label ->
-            ChipSpec(label, ChipKind.Filter, selected = i in picked, onClick = { picked = if (i in picked) picked - i else picked + i; event("toggle $label") })
+            ChipSpec(label, ChipKind.Filter, selected = i in picked, onClick = { picked = if (i in picked) picked - i else picked + i; event("toggle $label") }, event = StoryEvent)
         },
         "Filters",
         layout = value(groupLayout),
@@ -613,7 +618,7 @@ private val listStatus = Story(
         ListStatusKind.End -> "That's everything" to null
         ListStatusKind.Stale -> "Showing saved data" to "Refresh"
     }
-    StapelListStatus(kind, message, actionLabel = action, onAction = action?.let { { event(it) } })
+    StapelListStatus(kind, message, actionLabel = action, onAction = action?.let { { event(it) } }, event = StoryEvent)
 }
 
 /** The slot stories, one per `StapelSkin` slot, in slot-table order. */
@@ -622,3 +627,5 @@ internal val slotStories: List<Story> = listOf(
     toggle, tabs, chip, avatar, badge, navigationBar, navigationRail, pullToRefresh, select, pagerIndicator, menu, stepper, chipGroup,
     listStatus,
 )
+
+private val StoryEvent: Tracking = Untracked("story")

@@ -1,6 +1,8 @@
 package stapel.showcase.stories.shell
 
 import androidx.compose.foundation.layout.WindowInsets
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
@@ -62,7 +64,7 @@ private fun Rows(prefix: String, count: Int) {
             headline = "$prefix $i",
             supporting = "Supporting line $i",
             trailing = { StapelIconView(StapelIconIds.ChevronRight, null) },
-            onClick = {},
+            onClick = {}, event = StoryEvent,
         )
     }
 }
@@ -143,3 +145,5 @@ private fun demoConfig(action: ShellAction? = null): ShellConfig {
 
 /** The shell's stories, discovered by the gallery. */
 val storyCatalog: StoryCatalog = StoryCatalog("shell", "Shell", shellStories)
+
+private val StoryEvent: Tracking = Untracked("story")

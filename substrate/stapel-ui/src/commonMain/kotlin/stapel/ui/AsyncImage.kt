@@ -41,6 +41,7 @@ import stapel.image.StapelImage
 import stapel.image.placeholder
 import stapel.image.requestFor
 import stapel.image.upgradeOnly
+import stapel.runtime.Tracking
 import stapel.ui.skin.AvatarSize
 import stapel.ui.skin.BadgePlacement
 import stapel.ui.skin.BadgeSpec
@@ -169,10 +170,29 @@ public fun StapelAvatar(
     icon: StapelIcon? = null,
     badge: BadgeSpec? = null,
     badgePlacement: BadgePlacement = BadgePlacement.BottomEnd,
-    onClick: (() -> Unit)? = null,
     testTag: String? = null,
 ) {
     val density = LocalDensity.current.density
     val source = image?.requestFor(size.dp.toFloat(), size.dp.toFloat(), density, Fit.Cover)?.url
-    StapelAvatar(contentDescription, modifier, initials, size, icon, source, badge, badgePlacement, onClick, testTag)
+    StapelAvatar(contentDescription, modifier, initials, size, icon, source, badge, badgePlacement, testTag)
+}
+
+/** [StapelAvatar] with a backend image that is a button: [onClick] with the [event] it records. */
+@Composable
+public fun StapelAvatar(
+    contentDescription: String,
+    image: StapelImage?,
+    modifier: Modifier = Modifier,
+    initials: String? = avatarInitials(contentDescription),
+    size: AvatarSize = AvatarSize.Medium,
+    icon: StapelIcon? = null,
+    badge: BadgeSpec? = null,
+    badgePlacement: BadgePlacement = BadgePlacement.BottomEnd,
+    onClick: (() -> Unit)?,
+    testTag: String? = null,
+    event: Tracking,
+) {
+    val density = LocalDensity.current.density
+    val source = image?.requestFor(size.dp.toFloat(), size.dp.toFloat(), density, Fit.Cover)?.url
+    StapelAvatar(contentDescription, modifier, initials, size, icon, source, badge, badgePlacement, onClick, testTag, event)
 }

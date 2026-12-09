@@ -1,6 +1,8 @@
 package stapel.showcase.stories.ui
 
 import androidx.compose.foundation.background
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -97,7 +99,7 @@ private val gutter = Story(
     Box(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = g, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             StapelText("Gutter ${g.value.toInt()} dp (${StapelTheme.layout.sizeClass})", style = StapelTheme.type.label)
-            StapelButton("Continue", { event("click") }, fillWidth = true)
+            StapelButton("Continue", { event("click") }, fillWidth = true, event = StoryEvent)
         }
         Box(Modifier.padding(start = g).width(1.dp).fillMaxHeight().background(StapelTheme.colors.error.copy(alpha = 0.6f)))
     }
@@ -131,7 +133,7 @@ private val sectionHeader = Story(
 ) {
     SectionHeader(
         "Recent orders", size = value(headerSize), caption = "This week", description = "Paid and pending",
-        action = if (value(headerLink)) SectionHeaderAction.Link("See all") { event("see all") } else null,
+        action = if (value(headerLink)) SectionHeaderAction.Link("See all", { event("see all") }, StoryEvent) else null,
     )
 }
 
@@ -146,7 +148,7 @@ private val statusPage = Story(
 ) {
     StatusPage(
         "Order placed", description = "We sent the receipt to your e-mail.", icon = StapelIconIds.CheckCircle, tone = value(statusTone),
-        primaryAction = ButtonSpec("Track order", { event("track") }), secondaryAction = ButtonSpec("Keep shopping", { event("shop") }, ButtonVariant.Text),
+        primaryAction = ButtonSpec("Track order", { event("track") }, event = StoryEvent), secondaryAction = ButtonSpec("Keep shopping", { event("shop") }, ButtonVariant.Text, event = StoryEvent),
         footer = "Order 1024", size = value(statusSize),
     )
 }
@@ -155,7 +157,7 @@ private val emptyState = Story(
     "empty-state", "Empty state", "Composites", StoryKind.Composite,
     description = "Nothing to show yet, with a way forward.",
 ) {
-    EmptyState("No orders yet", description = "Your orders show up here.", icon = StapelIconIds.Info, action = ButtonSpec("Browse", { event("browse") }))
+    EmptyState("No orders yet", description = "Your orders show up here.", icon = StapelIconIds.Info, action = ButtonSpec("Browse", { event("browse") }, event = StoryEvent))
 }
 
 private val cards = Knob.Number("items", "Items", 1..12, 5)
@@ -176,8 +178,8 @@ private val rows = Story(
 ) {
     Column {
         SectionHeader("Account", size = SectionHeaderSize.Small)
-        StapelListItem("E-mail", supporting = "ada@example.com", onClick = { event("email") })
-        StapelListItem("Password", supporting = "Changed 3 months ago", onClick = { event("password") })
+        StapelListItem("E-mail", supporting = "ada@example.com", onClick = { event("email") }, event = StoryEvent)
+        StapelListItem("Password", supporting = "Changed 3 months ago", onClick = { event("password") }, event = StoryEvent)
     }
 }
 
@@ -188,3 +190,5 @@ val storyCatalog: StoryCatalog = StoryCatalog(
     stories = listOf(colorRoles, typeScale, spacing, gutter, icons) + slotStories + listOf(sectionHeader, statusPage, emptyState, adaptiveGrid, rows, loadList, imagesStory, mediaViewerStory, pageChromeStory, statusBarScrimStory),
     environment = StoryEnvironment(locales = listOf("en", "ru", "es")),
 )
+
+private val StoryEvent: Tracking = Untracked("story")

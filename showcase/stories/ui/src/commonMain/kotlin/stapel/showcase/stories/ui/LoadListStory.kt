@@ -1,6 +1,8 @@
 package stapel.showcase.stories.ui
 
 import androidx.compose.foundation.layout.Box
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
@@ -16,6 +18,7 @@ import stapel.showcase.Story
 import stapel.showcase.StoryKind
 import stapel.showcase.StoryState
 import stapel.showcase.StoryTarget
+import stapel.ui.TrackedAction
 import stapel.ui.EmptyState
 import stapel.ui.LoadList
 import stapel.ui.StapelIconIds
@@ -59,16 +62,19 @@ internal val loadList = Story(
     ),
     covers = setOf(StoryTarget.Slot("ListStatus")),
     snippet = "val state by presenter.state.collectAsState()\n" +
-        "LoadList(state.orders, presenter::loadMore, presenter::retry, empty = { EmptyState(\"No orders yet\") }, onRefresh = presenter::refresh, key = { it.id }) { OrderRow(it) }",
+        "LoadList(state.orders, presenter::loadMore, presenter::retry, OrdersEvents.Retried, empty = { EmptyState(\"No orders yet\") }, refresh = TrackedAction(presenter::refresh, OrdersEvents.Refreshed), key = { it.id }) { OrderRow(it) }",
 ) {
     Box(Modifier.fillMaxWidth().height(420.dp)) {
         LoadList(
             state = pagingStateOf(value(arm)),
             onLoadMore = { event("load more") },
             onRetry = { event("retry") },
+            retryEvent = StoryEvent,
             empty = { EmptyState("No orders yet", description = "Your orders show up here.", icon = StapelIconIds.Info) },
-            onRefresh = { event("refresh") },
+            refresh = TrackedAction({ event("refresh") }, StoryEvent),
             key = { it },
-        ) { order -> StapelListItem(order, supporting = "Delivered", onClick = { event(order) }) }
+        ) { order -> StapelListItem(order, supporting = "Delivered", onClick = { event(order) }, event = StoryEvent) }
     }
 }
+
+private val StoryEvent: Tracking = Untracked("story")

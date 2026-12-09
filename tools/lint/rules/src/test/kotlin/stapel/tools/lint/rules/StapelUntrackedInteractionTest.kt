@@ -95,6 +95,19 @@ class StapelUntrackedInteractionTest {
     }
 
     @Test
+    fun `HandlerRecords answers the event of a wrapped handler, and does not excuse an unwrapped one`() {
+        val findings = rule.lintAt(
+            """
+            fun Screen(vm: Vm) {
+                StapelTabs(items = i, onSelect = tracked(ShopEvents.TabPicked) { vm.pick(it) }, event = HandlerRecords)
+                StapelButton(text = label, onClick = { vm.send() }, event = HandlerRecords)
+            }
+            """,
+        )
+        assertEquals(listOf("StapelButton.onClick"), subjects(findings))
+    }
+
+    @Test
     fun `a lambda passing a value on to a received handler forwards it, a dispatcher does not`() {
         val findings = rule.lintAt(
             """

@@ -94,6 +94,7 @@ import stapel.ui.skin.TabsSpec
 import stapel.ui.skin.TabsVariant
 import stapel.ui.skin.TopBarSpec
 import stapel.runtime.Tracking
+import stapel.runtime.Untracked
 
 /** A button through the skin ([ButtonSpec] lists the duties); [event] is what a click records (every wrapper with a handler takes one). */
 @Composable
@@ -109,7 +110,7 @@ public fun StapelButton(
     leadingIcon: StapelIcon? = null,
     fillWidth: Boolean = false,
     testTag: String? = null,
-    event: Tracking? = null,
+    event: Tracking,
 ) {
     StapelTheme.skin.Button(ButtonSpec(label, onClick, variant, size, enabled, loading, gatedReason, leadingIcon, fillWidth, testTag, event), modifier)
 }
@@ -124,7 +125,7 @@ public fun StapelIconButton(
     enabled: Boolean = true,
     tone: StapelTone = StapelTone.Neutral,
     testTag: String? = null,
-    event: Tracking? = null,
+    event: Tracking,
 ) {
     StapelTheme.skin.IconButton(IconButtonSpec(icon, contentDescription, onClick, enabled, tone, testTag, event), modifier)
 }
@@ -227,22 +228,35 @@ public fun StapelBanner(
     StapelTheme.skin.Banner(BannerSpec(tone, message, title, detail, action, onDismiss, null, testTag), modifier)
 }
 
-/** A container through the skin. */
+/** A container through the skin: static content, no handler (so no event). */
 @Composable
 public fun StapelSurface(
     modifier: Modifier = Modifier,
     tone: SurfaceTone = SurfaceTone.Raised,
     elevation: ElevationStep = ElevationStep.None,
     bordered: Boolean = false,
-    onClick: (() -> Unit)? = null,
     testTag: String? = null,
-    event: Tracking? = null,
+    content: @Composable () -> Unit,
+) {
+    StapelTheme.skin.Surface(SurfaceSpec(tone, elevation, bordered, testTag), modifier, content)
+}
+
+/** A container through the skin that is one button: [onClick] with the [event] it records. */
+@Composable
+public fun StapelSurface(
+    modifier: Modifier = Modifier,
+    tone: SurfaceTone = SurfaceTone.Raised,
+    elevation: ElevationStep = ElevationStep.None,
+    bordered: Boolean = false,
+    onClick: (() -> Unit)?,
+    testTag: String? = null,
+    event: Tracking,
     content: @Composable () -> Unit,
 ) {
     StapelTheme.skin.Surface(SurfaceSpec(tone, elevation, bordered, onClick, testTag, event), modifier, content)
 }
 
-/** A list row through the skin ([ListItemSpec] lists the duties). */
+/** A list row through the skin ([ListItemSpec] lists the duties): static content, no handler (so no event). */
 @Composable
 public fun StapelListItem(
     headline: String,
@@ -251,7 +265,6 @@ public fun StapelListItem(
     overline: String? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    onClick: (() -> Unit)? = null,
     selected: Boolean = false,
     enabled: Boolean = true,
     testTag: String? = null,
@@ -260,7 +273,35 @@ public fun StapelListItem(
     accessory: ListItemAccessory? = null,
     headlineMaxLines: Int = Int.MAX_VALUE,
     supportingMaxLines: Int = Int.MAX_VALUE,
-    event: Tracking? = null,
+) {
+    StapelTheme.skin.ListItem(
+        ListItemSpec(
+            headline, supporting, overline, leading, trailing, selected, enabled, testTag, media, value, accessory,
+            headlineMaxLines, supportingMaxLines,
+        ),
+        modifier,
+    )
+}
+
+/** A list row through the skin that is a button, or a toggle row: [onClick] with the [event] it records. */
+@Composable
+public fun StapelListItem(
+    headline: String,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+    overline: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)?,
+    selected: Boolean = false,
+    enabled: Boolean = true,
+    testTag: String? = null,
+    media: ListItemMedia? = null,
+    value: ListItemValue? = null,
+    accessory: ListItemAccessory? = null,
+    headlineMaxLines: Int = Int.MAX_VALUE,
+    supportingMaxLines: Int = Int.MAX_VALUE,
+    event: Tracking,
 ) {
     StapelTheme.skin.ListItem(
         ListItemSpec(
@@ -299,7 +340,7 @@ public fun StapelTabs(
     icons: List<StapelIcon>? = null,
     iconOnly: Boolean = false,
     scrollable: Boolean = false,
-    event: Tracking? = null,
+    event: Tracking,
 ) {
     StapelTheme.skin.Tabs(TabsSpec(items, selectedIndex, onSelect, variant, testTag, icons, iconOnly, scrollable, event), modifier)
 }
@@ -318,19 +359,18 @@ public fun StapelToggle(
     error: String? = null,
     controlAtEnd: Boolean = kind == ToggleKind.Switch,
     testTag: String? = null,
-    event: Tracking? = null,
+    event: Tracking,
 ) {
     StapelTheme.skin.Toggle(ToggleSpec(kind, checked, onCheckedChange, label, enabled, testTag, supporting, indeterminate, error, controlAtEnd, event), modifier)
 }
 
-/** A chip through the skin ([ChipSpec] lists the duties). */
+/** A chip through the skin ([ChipSpec] lists the duties): a status label or a removable one, no click handler (so no event). */
 @Composable
 public fun StapelChip(
     label: String,
     modifier: Modifier = Modifier,
     kind: ChipKind = ChipKind.Choice,
     selected: Boolean = false,
-    onClick: (() -> Unit)? = null,
     tone: StapelTone = StapelTone.Neutral,
     leadingIcon: StapelIcon? = null,
     onRemove: (() -> Unit)? = null,
@@ -338,12 +378,31 @@ public fun StapelChip(
     enabled: Boolean = true,
     size: ControlSize = ControlSize.Regular,
     testTag: String? = null,
-    event: Tracking? = null,
+) {
+    StapelTheme.skin.Chip(ChipSpec(label, kind, selected, tone, testTag, leadingIcon, onRemove, removeLabel, enabled, size), modifier)
+}
+
+/** A clickable chip through the skin: [onClick] with the [event] it records. */
+@Composable
+public fun StapelChip(
+    label: String,
+    modifier: Modifier = Modifier,
+    kind: ChipKind = ChipKind.Choice,
+    selected: Boolean = false,
+    onClick: (() -> Unit)?,
+    tone: StapelTone = StapelTone.Neutral,
+    leadingIcon: StapelIcon? = null,
+    onRemove: (() -> Unit)? = null,
+    removeLabel: String? = if (onRemove != null) stapelString(CoreUiStrings.Remove) else null,
+    enabled: Boolean = true,
+    size: ControlSize = ControlSize.Regular,
+    testTag: String? = null,
+    event: Tracking,
 ) {
     StapelTheme.skin.Chip(ChipSpec(label, kind, selected, onClick, tone, testTag, leadingIcon, onRemove, removeLabel, enabled, size, event), modifier)
 }
 
-/** An avatar through the skin ([AvatarSpec] lists the content ladder and duties). */
+/** An avatar through the skin ([AvatarSpec] lists the content ladder and duties): a picture, no handler (so no event). */
 @Composable
 public fun StapelAvatar(
     contentDescription: String,
@@ -354,9 +413,25 @@ public fun StapelAvatar(
     image: String? = null,
     badge: BadgeSpec? = null,
     badgePlacement: BadgePlacement = BadgePlacement.BottomEnd,
-    onClick: (() -> Unit)? = null,
     testTag: String? = null,
-    event: Tracking? = null,
+) {
+    StapelTheme.skin.Avatar(AvatarSpec(initials, contentDescription, size, icon, image, badge, badgePlacement, testTag), modifier)
+}
+
+/** An avatar that is a button: [onClick] with the [event] it records. */
+@Composable
+public fun StapelAvatar(
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    initials: String? = avatarInitials(contentDescription),
+    size: AvatarSize = AvatarSize.Medium,
+    icon: StapelIcon? = null,
+    image: String? = null,
+    badge: BadgeSpec? = null,
+    badgePlacement: BadgePlacement = BadgePlacement.BottomEnd,
+    onClick: (() -> Unit)?,
+    testTag: String? = null,
+    event: Tracking,
 ) {
     StapelTheme.skin.Avatar(AvatarSpec(initials, contentDescription, size, icon, image, badge, badgePlacement, onClick, testTag, event), modifier)
 }
@@ -395,7 +470,7 @@ public fun StapelPullToRefresh(
     label: String = stapelString(CoreUiStrings.Refresh),
     modifier: Modifier = Modifier,
     testTag: String? = null,
-    event: Tracking? = null,
+    event: Tracking,
     content: @Composable () -> Unit,
 ) {
     StapelTheme.skin.PullToRefresh(PullToRefreshSpec(refreshing, onRefresh, label, testTag, event), modifier, content)
@@ -410,7 +485,7 @@ public fun StapelNavigationBar(
     modifier: Modifier = Modifier,
     testTag: String? = null,
     action: IconButtonSpec? = null,
-    event: Tracking? = null,
+    event: Tracking,
 ) {
     StapelTheme.skin.NavigationBar(NavigationSpec(items, selectedId, onSelect, testTag, action, event), modifier)
 }
@@ -436,7 +511,7 @@ public fun StapelNavigationRail(
     modifier: Modifier = Modifier,
     testTag: String? = null,
     action: IconButtonSpec? = null,
-    event: Tracking? = null,
+    event: Tracking,
 ) {
     StapelTheme.skin.NavigationRail(NavigationSpec(items, selectedId, onSelect, testTag, action, event), modifier)
 }
@@ -468,23 +543,36 @@ public fun StapelSelectField(
     enabled: Boolean = true,
     leadingIcon: StapelIcon? = null,
     testTag: String? = null,
-    event: Tracking? = null,
+    event: Tracking,
 ) {
     StapelTheme.skin.Select(SelectSpec(label, value, onClick, placeholder, supportingText, error, enabled, leadingIcon, testTag, event), modifier)
 }
 
-/** Page dots through the skin ([PagerIndicatorSpec] lists the duties). */
+/** Page dots through the skin ([PagerIndicatorSpec] lists the duties): they only show the position (no handler, so no event). */
 @Composable
 public fun StapelPagerIndicator(
     count: Int,
     current: Int,
     description: String,
     modifier: Modifier = Modifier,
-    onSelect: ((Int) -> Unit)? = null,
+    maxDots: Int = 7,
+    testTag: String? = null,
+) {
+    StapelTheme.skin.PagerIndicator(PagerIndicatorSpec(count, current, description, maxDots, testTag), modifier)
+}
+
+/** Page dots that are buttons: [onSelect] with the [event] it records (with `index`). */
+@Composable
+public fun StapelPagerIndicator(
+    count: Int,
+    current: Int,
+    description: String,
+    modifier: Modifier = Modifier,
+    onSelect: ((Int) -> Unit)?,
     dotLabel: ((Int) -> String)? = null,
     maxDots: Int = 7,
     testTag: String? = null,
-    event: Tracking? = null,
+    event: Tracking,
 ) {
     StapelTheme.skin.PagerIndicator(PagerIndicatorSpec(count, current, description, onSelect, dotLabel, maxDots, testTag, event), modifier)
 }
@@ -522,7 +610,7 @@ public fun StapelOverflowMenu(
 ) {
     var expanded by remember { mutableStateOf(false) }
     StapelMenu(expanded, { expanded = false }, items, label, modifier, testTag) {
-        StapelTheme.skin.IconButton(IconButtonSpec(StapelIconIds.More, label, { expanded = true }, enabled = enabled, testTag = buttonTestTag), Modifier)
+        StapelTheme.skin.IconButton(IconButtonSpec(StapelIconIds.More, label, { expanded = true }, enabled = enabled, testTag = buttonTestTag, event = Untracked("opens the menu; its items record")), Modifier)
     }
 }
 
@@ -541,7 +629,7 @@ public fun StapelStepper(
     valueText: String? = null,
     enabled: Boolean = true,
     testTag: String? = null,
-    event: Tracking? = null,
+    event: Tracking,
 ) {
     StapelTheme.skin.Stepper(StepperSpec(value, onValueChange, label, decrementLabel, incrementLabel, min, max, step, valueText, enabled, testTag, event), modifier)
 }

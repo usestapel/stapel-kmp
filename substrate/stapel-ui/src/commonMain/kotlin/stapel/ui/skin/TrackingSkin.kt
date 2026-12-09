@@ -3,6 +3,8 @@ package stapel.ui.skin
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import stapel.runtime.Analytics
+import stapel.runtime.StapelEvent
+import stapel.runtime.TrackedEvent
 import stapel.runtime.Tracking
 import stapel.runtime.track
 import stapel.ui.LocalStapelAnalytics
@@ -114,6 +116,9 @@ internal class TrackingSkin private constructor(val delegate: StapelSkin) : Stap
     }
 }
 
+/** True when this outcome puts something on the wire (a declared event); a flow step and an opt-out record nothing. */
+private val Tracking.records: Boolean get() = this is StapelEvent || this is TrackedEvent
+
 private fun Tracking.arm(analytics: Analytics, handler: () -> Unit): () -> Unit = {
     analytics.track(this)
     handler()
@@ -125,13 +130,13 @@ private fun <T> Tracking.arm(analytics: Analytics, prop: String, handler: (T) ->
 }
 
 internal fun ButtonSpec.armed(a: Analytics): ButtonSpec {
-    val e = event ?: return this
-    return ButtonSpec(label, e.arm(a, onClick), variant, size, enabled, loading, gatedReason, leadingIcon, fillWidth, testTag)
+    val e = event.takeIf { it.records } ?: return this
+    return ButtonSpec(label, e.arm(a, onClick), variant, size, enabled, loading, gatedReason, leadingIcon, fillWidth, testTag, SkinDrawn)
 }
 
 internal fun IconButtonSpec.armed(a: Analytics): IconButtonSpec {
-    val e = event ?: return this
-    return IconButtonSpec(icon, contentDescription, e.arm(a, onClick), enabled, tone, testTag)
+    val e = event.takeIf { it.records } ?: return this
+    return IconButtonSpec(icon, contentDescription, e.arm(a, onClick), enabled, tone, testTag, SkinDrawn)
 }
 
 internal fun TextFieldSpec.armed(a: Analytics): TextFieldSpec {
@@ -159,19 +164,19 @@ internal fun BannerSpec.armed(a: Analytics): BannerSpec {
 }
 
 internal fun SurfaceSpec.armed(a: Analytics): SurfaceSpec {
-    val e = event ?: return this
-    return SurfaceSpec(tone, elevation, bordered, onClick?.let { e.arm(a, it) }, testTag)
+    val e = event.takeIf { it.records } ?: return this
+    return SurfaceSpec(tone, elevation, bordered, onClick?.let { e.arm(a, it) }, testTag, SkinDrawn)
 }
 
 internal fun ListItemSpec.armed(a: Analytics): ListItemSpec {
-    val e = event
+    val e = event.takeIf { it.records }
     val armedMedia = (media as? ListItemMedia.Avatar)?.let { m -> m.spec.armed(a).let { if (it === m.spec) m else ListItemMedia.Avatar(it) } } ?: media
     if (e == null && armedMedia === media) return this
     val armedAccessory = (accessory as? ListItemAccessory.Toggle)?.takeIf { e != null }
         ?.let { ListItemAccessory.Toggle(it.kind, it.checked, e!!.arm(a, "checked", it.onCheckedChange)) } ?: accessory
     return ListItemSpec(
         headline, supporting, overline, leading, trailing, onClick?.let { if (e != null) e.arm(a, it) else it }, selected, enabled, testTag,
-        armedMedia, value, armedAccessory, headlineMaxLines, supportingMaxLines,
+        armedMedia, value, armedAccessory, headlineMaxLines, supportingMaxLines, SkinDrawn,
     )
 }
 
@@ -184,43 +189,43 @@ internal fun TopBarSpec.armed(a: Analytics): TopBarSpec {
 }
 
 internal fun SnackbarSpec.armed(a: Analytics): SnackbarSpec {
-    val e = event ?: return this
-    return SnackbarSpec(message, tone, actionLabel, onAction?.let { e.arm(a, it) }, onDismiss, testTag)
+    val e = event.takeIf { it.records } ?: return this
+    return SnackbarSpec(message, tone, actionLabel, onAction?.let { e.arm(a, it) }, onDismiss, testTag, SkinDrawn)
 }
 
 internal fun ToggleSpec.armed(a: Analytics): ToggleSpec {
-    val e = event ?: return this
-    return ToggleSpec(kind, checked, e.arm(a, "checked", onCheckedChange), label, enabled, testTag, supporting, indeterminate, error, controlAtEnd)
+    val e = event.takeIf { it.records } ?: return this
+    return ToggleSpec(kind, checked, e.arm(a, "checked", onCheckedChange), label, enabled, testTag, supporting, indeterminate, error, controlAtEnd, SkinDrawn)
 }
 
 internal fun TabsSpec.armed(a: Analytics): TabsSpec {
-    val e = event ?: return this
-    return TabsSpec(items, selectedIndex, e.arm(a, "index", onSelect), variant, testTag, icons, iconOnly, scrollable)
+    val e = event.takeIf { it.records } ?: return this
+    return TabsSpec(items, selectedIndex, e.arm(a, "index", onSelect), variant, testTag, icons, iconOnly, scrollable, SkinDrawn)
 }
 
 internal fun ChipSpec.armed(a: Analytics): ChipSpec {
-    val e = event ?: return this
-    return ChipSpec(label, kind, selected, onClick?.let { e.arm(a, it) }, tone, testTag, leadingIcon, onRemove, removeLabel, enabled, size)
+    val e = event.takeIf { it.records } ?: return this
+    return ChipSpec(label, kind, selected, onClick?.let { e.arm(a, it) }, tone, testTag, leadingIcon, onRemove, removeLabel, enabled, size, SkinDrawn)
 }
 
 internal fun AvatarSpec.armed(a: Analytics): AvatarSpec {
-    val e = event ?: return this
-    return AvatarSpec(initials, contentDescription, size, icon, image, badge, badgePlacement, onClick?.let { e.arm(a, it) }, testTag)
+    val e = event.takeIf { it.records } ?: return this
+    return AvatarSpec(initials, contentDescription, size, icon, image, badge, badgePlacement, onClick?.let { e.arm(a, it) }, testTag, SkinDrawn)
 }
 
 internal fun SelectSpec.armed(a: Analytics): SelectSpec {
-    val e = event ?: return this
-    return SelectSpec(label, value, e.arm(a, onClick), placeholder, supportingText, error, enabled, leadingIcon, testTag)
+    val e = event.takeIf { it.records } ?: return this
+    return SelectSpec(label, value, e.arm(a, onClick), placeholder, supportingText, error, enabled, leadingIcon, testTag, SkinDrawn)
 }
 
 internal fun PagerIndicatorSpec.armed(a: Analytics): PagerIndicatorSpec {
-    val e = event ?: return this
-    return PagerIndicatorSpec(count, current, description, onSelect?.let { e.arm(a, "index", it) }, dotLabel, maxDots, testTag)
+    val e = event.takeIf { it.records } ?: return this
+    return PagerIndicatorSpec(count, current, description, onSelect?.let { e.arm(a, "index", it) }, dotLabel, maxDots, testTag, SkinDrawn)
 }
 
 internal fun MenuItemSpec.armed(a: Analytics): MenuItemSpec {
-    val e = event ?: return this
-    return MenuItemSpec(label, e.arm(a, onClick), icon, enabled, destructive, testTag)
+    val e = event.takeIf { it.records } ?: return this
+    return MenuItemSpec(label, e.arm(a, onClick), icon, enabled, destructive, testTag, SkinDrawn)
 }
 
 internal fun MenuSpec.armed(a: Analytics): MenuSpec {
@@ -230,8 +235,8 @@ internal fun MenuSpec.armed(a: Analytics): MenuSpec {
 }
 
 internal fun StepperSpec.armed(a: Analytics): StepperSpec {
-    val e = event ?: return this
-    return StepperSpec(value, e.arm(a, "value", onValueChange), label, decrementLabel, incrementLabel, min, max, step, valueText, enabled, testTag)
+    val e = event.takeIf { it.records } ?: return this
+    return StepperSpec(value, e.arm(a, "value", onValueChange), label, decrementLabel, incrementLabel, min, max, step, valueText, enabled, testTag, SkinDrawn)
 }
 
 internal fun ChipGroupSpec.armed(a: Analytics): ChipGroupSpec {
@@ -241,18 +246,18 @@ internal fun ChipGroupSpec.armed(a: Analytics): ChipGroupSpec {
 }
 
 internal fun NavigationSpec.armed(a: Analytics): NavigationSpec {
-    val e = event
+    val e = event.takeIf { it.records }
     val armedAction = action?.armed(a)
     if (e == null && armedAction === action) return this
-    return NavigationSpec(items, selectedId, if (e != null) e.arm(a, "destination", onSelect) else onSelect, testTag, armedAction)
+    return NavigationSpec(items, selectedId, if (e != null) e.arm(a, "destination", onSelect) else onSelect, testTag, armedAction, SkinDrawn)
 }
 
 internal fun PullToRefreshSpec.armed(a: Analytics): PullToRefreshSpec {
-    val e = event ?: return this
-    return PullToRefreshSpec(refreshing, e.arm(a, onRefresh), label, testTag)
+    val e = event.takeIf { it.records } ?: return this
+    return PullToRefreshSpec(refreshing, e.arm(a, onRefresh), label, testTag, SkinDrawn)
 }
 
 internal fun ListStatusSpec.armed(a: Analytics): ListStatusSpec {
-    val e = event ?: return this
-    return ListStatusSpec(kind, message, actionLabel, onAction?.let { e.arm(a, it) }, testTag)
+    val e = event.takeIf { it.records } ?: return this
+    return ListStatusSpec(kind, message, actionLabel, onAction?.let { e.arm(a, it) }, testTag, SkinDrawn)
 }

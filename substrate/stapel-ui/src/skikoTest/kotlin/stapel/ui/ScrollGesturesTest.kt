@@ -1,6 +1,8 @@
 package stapel.ui
 
 import androidx.compose.foundation.layout.Box
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,7 +43,7 @@ class ScrollGesturesTest {
     }
 
     private fun ComposeUiTest.pullable(refreshing: () -> Boolean, onRefresh: () -> Unit) = themed {
-        FoundationSkin.PullToRefresh(PullToRefreshSpec(refreshing(), onRefresh, "Refresh", testTag = "ptr"), Modifier.fillMaxWidth()) {
+        FoundationSkin.PullToRefresh(PullToRefreshSpec(refreshing(), onRefresh, "Refresh", testTag = "ptr", event = TestEvent), Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().height(600.dp).verticalScroll(rememberScrollState()).testTag("body")) { StapelText("Row") }
         }
     }
@@ -229,3 +231,5 @@ class ScrollGesturesTest {
         assertEquals(0f, seen, 0.02f, "70 % of the travel: the content is gone while the bar still slides")
     }
 }
+
+private val TestEvent: Tracking = Untracked("test")

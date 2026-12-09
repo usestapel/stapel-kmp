@@ -24,6 +24,7 @@ import stapel.ui.StapelListItem
 import stapel.ui.StapelPage
 import stapel.ui.StapelProgress
 import stapel.ui.StapelTone
+import stapel.ui.TrackedAction
 import stapel.ui.TopBarBehavior
 import stapel.ui.skin.AvatarSize
 import stapel.ui.skin.BadgeSpec
@@ -56,7 +57,10 @@ public fun ConversationListScreen(
         scrollable = false,
         edgeToEdge = true,
         topBarBehavior = TopBarBehavior.HideOnScroll,
-        refresh = PullToRefreshSpec(false, { onIntent(ConversationListIntent.Refresh) }, stapelString(stapel.i18n.CoreUiStrings.Refresh)),
+        refresh = PullToRefreshSpec(
+            false, { onIntent(ConversationListIntent.Refresh) }, stapelString(stapel.i18n.CoreUiStrings.Refresh),
+            event = ChatUiEvents.ConversationsRefreshed.with("via" to "pull"),
+        ),
     ) {
         val empty = state.conversations.isEmpty()
         // The hiding bar (or floating chrome) lies over the content: the arms without the list start under it.
@@ -65,7 +69,10 @@ public fun ConversationListScreen(
         when {
             empty && state.loading -> Box(Modifier.fillMaxSize().then(underBar), contentAlignment = Alignment.Center) { StapelProgress() }
             empty && state.error != null -> Box(Modifier.fillMaxSize().then(underBar).padding(horizontal = stapel.ui.StapelTheme.layout.pageGutter)) {
-                ErrorState(state.error!!, onRetry = { onIntent(ConversationListIntent.Refresh) })
+                ErrorState(
+                    state.error!!,
+                    retry = TrackedAction({ onIntent(ConversationListIntent.Refresh) }, ChatUiEvents.ConversationsRefreshed.with("via" to "retry")),
+                )
             }
             empty -> Box(Modifier.fillMaxSize().then(underBar), contentAlignment = Alignment.Center) { EmptyState(stapelString(ChatStrings.ListEmpty)) }
             else -> LazyColumn(
@@ -77,7 +84,7 @@ public fun ConversationListScreen(
                 contentPadding = PaddingValues(top = topRoom, bottom = LocalStapelBottomChromeInset.current),
             ) {
                 item(key = "degraded") {
-                    DegradationLine(null, state.realtime) {
+                    DegradationLine(null, state.realtime, "list") {
                         onIntent(ConversationListIntent.Reconnect)
                     }
                 }
@@ -96,7 +103,7 @@ private fun ConversationRow(conversation: ConversationResponse, viewer: String?,
     val last = conversation.lastMessage
     val preview = last?.let {
         val text = when {
-            it.kind == "system" -> stapelString(ChatStrings.ListPreviewSystem)
+            it.kind == "system" -> it.bodyPreview?.takeIf(String::isNotBlank) ?: stapelString(ChatStrings.ListPreviewSystem)
             it.previewReason == LastMessageResponsePreviewReason.Hidden -> stapelString(ChatUiStrings.Hidden)
             it.previewReason == LastMessageResponsePreviewReason.Deleted -> stapelString(ChatStrings.ListPreviewDeleted)
             !it.bodyPreview.isNullOrBlank() -> it.bodyPreview!!
@@ -119,6 +126,7 @@ private fun ConversationRow(conversation: ConversationResponse, viewer: String?,
             null
         },
         onClick = onClick,
+        event = ChatUiEvents.ConversationOpened.with("kind" to conversation.kind),
         selected = selected,
         headlineMaxLines = 1,
         supportingMaxLines = 1,

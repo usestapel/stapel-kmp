@@ -64,10 +64,14 @@ public object ChatIconIds {
     public val Trash: StapelIcon = StapelIcon("trash")
 }
 
+/** The ink every glyph path is built with; the glyph is always drawn through a theme-role tint, so only its opacity matters. */
+@Suppress("StapelRawColor") // a vector path needs some paint outside composition; the draw replaces it with a theme role
+private val GlyphInk: SolidColor = SolidColor(Color.Black)
+
 private fun glyph(name: String, mirrored: Boolean = false, block: PathBuilder.() -> Unit): ImageVector =
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = mirrored).path(
         fill = null,
-        stroke = SolidColor(Color.Black),
+        stroke = GlyphInk,
         strokeLineWidth = 2f,
         strokeLineCap = StrokeCap.Round,
         strokeLineJoin = StrokeJoin.Round,
@@ -110,7 +114,7 @@ private val AttachGlyph: ImageVector = glyph("attach") {
 }
 
 private fun solid(name: String, mirrored: Boolean = false, block: PathBuilder.() -> Unit): ImageVector =
-    ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = mirrored).path(fill = SolidColor(Color.Black), pathBuilder = block).build()
+    ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = mirrored).path(fill = GlyphInk, pathBuilder = block).build()
 
 private val MicGlyph: ImageVector = glyph("mic") {
     moveTo(12f, 3f)

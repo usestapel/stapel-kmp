@@ -1,6 +1,8 @@
 package stapel.ui
 
 import androidx.compose.foundation.layout.Box
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -59,7 +61,7 @@ class CompositesTest {
         var picked: String? = "Belgium"
         themed {
             var p by mutableStateOf(picked)
-            StapelSelect("Country", countries, p, { p = it; picked = it }, { it }, "Close", testTag = "country")
+            StapelSelect("Country", countries, p, { p = it; picked = it }, { it }, TestEvent, "Close", testTag = "country")
         }
         onNodeWithTag("country").assert(hasText("Belgium", substring = true)).performClick()
         onNodeWithTag("country.sheet.option.1").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
@@ -75,7 +77,7 @@ class CompositesTest {
         var picked = setOf("Austria")
         themed {
             var p by mutableStateOf(picked)
-            StapelMultiSelect("Countries", countries, p, { p = it; picked = it }, { it }, "Close", "Apply", testTag = "multi")
+            StapelMultiSelect("Countries", countries, p, { p = it; picked = it }, { it }, TestEvent, "Close", "Apply", testTag = "multi")
         }
         onNodeWithTag("multi").performClick()
         onNodeWithTag("multi.sheet.option.5").performClick()
@@ -92,7 +94,7 @@ class CompositesTest {
     fun pickerSearchIsCaseAndAccentInsensitiveAndShowsNoMatches() = runComposeUiTest {
         themed {
             PickerSheet(
-                "Country", countries, { it }, emptySet(), {}, {}, "Close",
+                "Country", countries, { it }, emptySet(), {}, TestEvent, {}, "Close",
                 searchLabel = "Search countries", clearLabel = "Clear", noMatchesText = "No such country", testTag = "p",
             )
         }
@@ -109,7 +111,7 @@ class CompositesTest {
     @Test
     fun aHugePickerComposesOnlyVisibleRows() = runComposeUiTest {
         val many = (0 until 10_000).map { "Option $it" }
-        themed { PickerSheet("Big", many, { it }, emptySet(), {}, {}, "Close", testTag = "big") }
+        themed { PickerSheet("Big", many, { it }, emptySet(), {}, TestEvent, {}, "Close", testTag = "big") }
         val composed = onAllNodesWithText("Option ", substring = true).fetchSemanticsNodes().size
         assertTrue(composed in 1..100, "a lazy list composes the visible rows only (composed $composed)")
     }
@@ -165,13 +167,13 @@ class CompositesTest {
         var link = 0
         themed {
             androidx.compose.foundation.layout.Column {
-                SectionHeader("Recent orders", caption = "This week", description = "Paid and pending", action = SectionHeaderAction.Link("See all") { link++ }, testTag = "h")
+                SectionHeader("Recent orders", caption = "This week", description = "Paid and pending", action = SectionHeaderAction.Link("See all", { link++ }, TestEvent), testTag = "h")
                 StatusPage(
                     "Order placed", description = "We sent the receipt", icon = StapelIconIds.CheckCircle, tone = StapelTone.Success,
-                    primaryAction = ButtonSpec("Track order", { primary++ }), secondaryAction = ButtonSpec("Keep shopping", { secondary++ }),
+                    primaryAction = ButtonSpec("Track order", { primary++ }, event = TestEvent), secondaryAction = ButtonSpec("Keep shopping", { secondary++ }, event = TestEvent),
                     footer = "Order 1024", testTag = "s",
                 )
-                EmptyState("No orders", secondaryAction = ButtonSpec("Browse", { secondary++ }), action = ButtonSpec("Import", { primary++ }))
+                EmptyState("No orders", secondaryAction = ButtonSpec("Browse", { secondary++ }, event = TestEvent), action = ButtonSpec("Import", { primary++ }, event = TestEvent))
             }
         }
         onNode(hasText("Recent orders") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading), useUnmergedTree = true).assertExists()
@@ -209,7 +211,7 @@ class CompositesTest {
             val scope = rememberCoroutineScope()
             StapelPage(insets = WindowInsets(bottom = 300.dp), snackbars = host, scrollable = false) {
                 Box(Modifier.size(10.dp).testTag("top"))
-                StapelButton("Notify", { scope.launch { host.show(SnackbarSpec("Saved", testTag = "snack")) } })
+                StapelButton("Notify", { scope.launch { host.show(SnackbarSpec("Saved", testTag = "snack")) } }, event = TestEvent)
             }
         }
         val page = onNodeWithTag(STAPEL_PAGE_CONTENT_TAG).getUnclippedBoundsInRoot()
@@ -224,7 +226,7 @@ class CompositesTest {
     fun aPageWiresPullToRefreshOnce() = runComposeUiTest {
         var refreshed = 0
         themed {
-            StapelPage(title = "Feed", refresh = stapel.ui.skin.PullToRefreshSpec(false, { refreshed++ }, "Refresh feed")) { StapelText("Item") }
+            StapelPage(title = "Feed", refresh = stapel.ui.skin.PullToRefreshSpec(false, { refreshed++ }, "Refresh feed", event = TestEvent)) { StapelText("Item") }
         }
         val node = onNode(SemanticsMatcher("refresh action") { n ->
             n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.CustomActions) { null }?.any { it.label == "Refresh feed" } == true
@@ -234,3 +236,5 @@ class CompositesTest {
         onNode(hasTestTag(STAPEL_PAGE_TOP_BAR_TAG)).assertExists()
     }
 }
+
+private val TestEvent: Tracking = Untracked("test")

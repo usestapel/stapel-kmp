@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import stapel.i18n.CoreUiStrings
+import stapel.runtime.Tracking
+import stapel.runtime.Untracked
 import stapel.ui.skin.ListItemAccessory
 import stapel.ui.skin.ListItemSpec
 import stapel.ui.skin.TextFieldKind
@@ -85,6 +87,7 @@ public fun <T> PickerSheet(
     optionLabel: (T) -> String,
     selected: Set<T>,
     onSelect: (Set<T>) -> Unit,
+    event: Tracking,
     onDismiss: () -> Unit,
     dismissLabel: String = stapelString(CoreUiStrings.Close),
     multiple: Boolean = false,
@@ -111,7 +114,7 @@ public fun <T> PickerSheet(
         title = title,
         testTag = testTag,
         footer = if (multiple) {
-            { StapelButton(done, { onSelect(draft); onDismiss() }, testTag = testTag?.plus(".done")) }
+            { StapelButton(done, { onSelect(draft); onDismiss() }, testTag = testTag?.plus(".done"), event = event) }
         } else {
             null
         },
@@ -134,6 +137,7 @@ public fun <T> PickerSheet(
                             ListItemSpec(
                                 headline = optionLabel(option),
                                 supporting = optionSupporting?.invoke(option),
+                                onClick = null,
                                 accessory = ListItemAccessory.Toggle(
                                     if (multiple) ToggleKind.Checkbox else ToggleKind.Radio,
                                     checked,
@@ -146,6 +150,7 @@ public fun <T> PickerSheet(
                                     }
                                 },
                                 testTag = testTag?.let { "$it$PICKER_OPTION_TAG${item.index}" },
+                                event = if (multiple) Untracked("a draft toggle; Done records the pick") else event,
                             ),
                             Modifier,
                         )
@@ -167,6 +172,7 @@ public fun <T> StapelSelect(
     selected: T?,
     onSelect: (T) -> Unit,
     optionLabel: (T) -> String,
+    event: Tracking,
     dismissLabel: String = stapelString(CoreUiStrings.Close),
     modifier: Modifier = Modifier,
     placeholder: String? = null,
@@ -181,11 +187,14 @@ public fun <T> StapelSelect(
     testTag: String? = null,
 ) {
     var open by remember { mutableStateOf(false) }
-    StapelSelectField(label, selected?.let(optionLabel), { open = true }, modifier, placeholder, supportingText, error, enabled, leadingIcon, testTag)
+    StapelSelectField(
+        label, selected?.let(optionLabel), { open = true }, modifier, placeholder, supportingText, error, enabled, leadingIcon, testTag,
+        Untracked("opens the sheet; the pick records"),
+    )
     if (open) {
         PickerSheet(
             title = label, options = options, optionLabel = optionLabel, selected = setOfNotNull(selected),
-            onSelect = { picked -> picked.firstOrNull()?.let(onSelect) }, onDismiss = { open = false }, dismissLabel = dismissLabel,
+            onSelect = { picked -> picked.firstOrNull()?.let(onSelect) }, event = event, onDismiss = { open = false }, dismissLabel = dismissLabel,
             searchLabel = searchLabel, clearLabel = clearLabel, noMatchesText = noMatchesText, key = key,
             testTag = testTag?.plus(".sheet"),
         )
@@ -203,6 +212,7 @@ public fun <T> StapelMultiSelect(
     selected: Set<T>,
     onSelect: (Set<T>) -> Unit,
     optionLabel: (T) -> String,
+    event: Tracking,
     dismissLabel: String = stapelString(CoreUiStrings.Close),
     doneLabel: String = stapelString(CoreUiStrings.Done),
     modifier: Modifier = Modifier,
@@ -218,10 +228,13 @@ public fun <T> StapelMultiSelect(
     testTag: String? = null,
 ) {
     var open by remember { mutableStateOf(false) }
-    StapelSelectField(label, summary(selected), { open = true }, modifier, placeholder, supportingText, error, enabled, null, testTag)
+    StapelSelectField(
+        label, summary(selected), { open = true }, modifier, placeholder, supportingText, error, enabled, null, testTag,
+        Untracked("opens the sheet; Done records the pick"),
+    )
     if (open) {
         PickerSheet(
-            title = label, options = options, optionLabel = optionLabel, selected = selected, onSelect = onSelect,
+            title = label, options = options, optionLabel = optionLabel, selected = selected, onSelect = onSelect, event = event,
             onDismiss = { open = false }, dismissLabel = dismissLabel, multiple = true, doneLabel = doneLabel,
             searchLabel = searchLabel, clearLabel = clearLabel, noMatchesText = noMatchesText, key = key,
             testTag = testTag?.plus(".sheet"),

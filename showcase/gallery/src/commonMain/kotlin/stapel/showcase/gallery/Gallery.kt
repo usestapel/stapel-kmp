@@ -1,6 +1,8 @@
 package stapel.showcase.gallery
 
 import androidx.compose.foundation.background
+import stapel.runtime.Untracked
+import stapel.runtime.Tracking
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -165,21 +167,21 @@ internal fun CatalogTree(state: GalleryState, navigator: Navigator) {
                     val qid = hit.catalog.qualifiedId(hit.story)
                     StapelListItem(
                         hit.story.title, supporting = "$qid · ${hit.story.group}", testTag = "gallery.hit.$qid",
-                        onClick = { navigator.navigate(StoryRoute(hit.catalog.id, hit.story.id)) },
+                        onClick = { navigator.navigate(StoryRoute(hit.catalog.id, hit.story.id)) }, event = DemoEvent,
                     )
                 }
             } else {
                 state.catalogs.forEach { catalog ->
                     StapelListItem(
                         catalog.title, supporting = "${catalog.stories.size} stories", testTag = "gallery.tree.${catalog.id}",
-                        onClick = { navigator.navigate(CatalogRoute(catalog.id)) },
+                        onClick = { navigator.navigate(CatalogRoute(catalog.id)) }, event = DemoEvent,
                     )
                     catalog.groups.forEach { group ->
                         SectionHeader(group, Modifier.padding(start = 16.dp), size = SectionHeaderSize.XSmall)
                         catalog.stories.filter { it.group == group }.forEach { story ->
                             StapelListItem(
                                 story.title, Modifier.padding(start = 16.dp), testTag = "gallery.tree.${catalog.qualifiedId(story)}",
-                                onClick = { navigator.navigate(StoryRoute(catalog.id, story.id)) },
+                                onClick = { navigator.navigate(StoryRoute(catalog.id, story.id)) }, event = DemoEvent,
                             )
                         }
                     }
@@ -199,7 +201,7 @@ private fun HomePage(state: GalleryState, navigator: Navigator) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader("Stapel showcase", caption = "${state.catalogs.sumOf { it.stories.size }} stories in ${state.catalogs.size} catalogues")
                     state.catalogs.forEach { c ->
-                        StapelListItem(c.title, supporting = "${c.id} · ${c.groups.size} families · ${c.stories.size} stories", onClick = { navigator.navigate(CatalogRoute(c.id)) })
+                        StapelListItem(c.title, supporting = "${c.id} · ${c.groups.size} families · ${c.stories.size} stories", onClick = { navigator.navigate(CatalogRoute(c.id)) }, event = DemoEvent)
                     }
                 }
             }
@@ -222,7 +224,7 @@ private fun CatalogPage(state: GalleryState, route: CatalogRoute, navigator: Nav
                 StapelListItem(
                     story.title, supporting = "${story.id} · ${story.kind} · ${story.states.size} state(s)",
                     testTag = "gallery.family.${catalog.qualifiedId(story)}",
-                    onClick = { navigator.navigate(StoryRoute(catalog.id, story.id)) },
+                    onClick = { navigator.navigate(StoryRoute(catalog.id, story.id)) }, event = DemoEvent,
                 )
             }
         }
@@ -257,3 +259,5 @@ internal fun Frames(
         }
     }
 }
+
+private val DemoEvent: Tracking = Untracked("demo")

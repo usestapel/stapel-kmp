@@ -8,9 +8,20 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.text.input.ImeAction
 import stapel.runtime.Tracking
+import stapel.runtime.Untracked
 import stapel.ui.DialogSurface
 import stapel.ui.StapelIcon
 import stapel.ui.StapelTone
+
+/** The event of a spec that has no handler: there is nothing to record. */
+internal val NoInteraction: Tracking = Untracked("no handler")
+
+/**
+ * The event of a spec a skin builds itself to draw something the theme already dealt with: a dismissal, a
+ * control the skin owns (a password reveal), or the handler of the spec it was handed, already armed. The
+ * theme's armed copies carry it too, so nothing records twice.
+ */
+public val SkinDrawn: Tracking = Untracked("drawn by the skin; the theme armed the handler")
 
 /** Button emphasis. */
 public enum class ButtonVariant {
@@ -64,8 +75,8 @@ public class ButtonSpec(
     public val fillWidth: Boolean = false,
     /** Test tag of the clickable node. */
     public val testTag: String? = null,
-    /** What a click records (`Tracking`: a declared event, a flow step, or `Untracked(reason)`); armed by the theme, so the skin never sees it. */
-    public val event: Tracking? = null,
+    /** What a click records: a declared event, a flow step, or `Untracked(reason)` (required: the call says what the interaction is). Armed by the theme, so the skin never sees it. */
+    public val event: Tracking,
 )
 
 /** An icon-only button; [contentDescription] is required (its accessible name). */
@@ -84,7 +95,7 @@ public class IconButtonSpec(
     /** Test tag of the clickable node. */
     public val testTag: String? = null,
     /** What a click records (see [ButtonSpec.event]). */
-    public val event: Tracking? = null,
+    public val event: Tracking,
 )
 
 /** What a text field holds (keyboard, autofill, obfuscation). */
@@ -370,13 +381,22 @@ public class SurfaceSpec(
     public val elevation: ElevationStep = ElevationStep.None,
     /** Draw a `border-subtle` outline. */
     public val bordered: Boolean = false,
-    /** Non-null: the whole surface is one button. */
-    public val onClick: (() -> Unit)? = null,
+    /** The handler that makes the whole surface one button, or null. */
+    public val onClick: (() -> Unit)?,
     /** Test tag. */
     public val testTag: String? = null,
-    /** What a click on the surface records (see [ButtonSpec.event]). */
-    public val event: Tracking? = null,
-)
+    /** What a click on the surface records (see [ButtonSpec.event]); `Untracked` while there is no handler. */
+    public val event: Tracking,
+) {
+    /** A surface with no handler: static content, nothing to record. */
+    public constructor(
+        tone: SurfaceTone = SurfaceTone.Raised,
+        elevation: ElevationStep = ElevationStep.None,
+        bordered: Boolean = false,
+        testTag: String? = null,
+    ) : this(tone, elevation, bordered, null, testTag, NoInteraction)
+}
+
 
 /** What a list row shows at its start, as data (a skin draws it in its own style). */
 public sealed interface ListItemMedia {
@@ -455,8 +475,8 @@ public class ListItemSpec(
     public val leading: (@Composable () -> Unit)? = null,
     /** Custom trailing content; prefer [value] and [accessory]. */
     public val trailing: (@Composable () -> Unit)? = null,
-    /** Non-null: the row is clickable. */
-    public val onClick: (() -> Unit)? = null,
+    /** The handler that makes the row clickable, or null. */
+    public val onClick: (() -> Unit)?,
     /** Selected state. */
     public val selected: Boolean = false,
     /** False: disabled. */
@@ -473,9 +493,31 @@ public class ListItemSpec(
     public val headlineMaxLines: Int = Int.MAX_VALUE,
     /** Lines the supporting text may wrap to before it ellipsizes (unlimited by default). */
     public val supportingMaxLines: Int = Int.MAX_VALUE,
-    /** What a click records, or a flip of the [ListItemAccessory.Toggle] (with `checked`) (see [ButtonSpec.event]). */
-    public val event: Tracking? = null,
-)
+    /** What a click records, or a flip of the [ListItemAccessory.Toggle] (with `checked`) (see [ButtonSpec.event]); `Untracked` while the row has no handler. */
+    public val event: Tracking,
+) {
+    /** A row with no handler: static content (a toggle accessory is interactive, so it needs the constructor with an event). */
+    public constructor(
+        headline: String,
+        supporting: String? = null,
+        overline: String? = null,
+        leading: (@Composable () -> Unit)? = null,
+        trailing: (@Composable () -> Unit)? = null,
+        selected: Boolean = false,
+        enabled: Boolean = true,
+        testTag: String? = null,
+        media: ListItemMedia? = null,
+        value: ListItemValue? = null,
+        accessory: ListItemAccessory? = null,
+        headlineMaxLines: Int = Int.MAX_VALUE,
+        supportingMaxLines: Int = Int.MAX_VALUE,
+    ) : this(
+        headline, supporting, overline, leading, trailing, null, selected, enabled, testTag, media, value, accessory,
+        headlineMaxLines, supportingMaxLines, NoInteraction,
+    ) {
+        require(accessory !is ListItemAccessory.Toggle) { "ListItemSpec: a toggle row is interactive, give it an event" }
+    }
+}
 
 /**
  * A screen's top bar. Duties: the title is the one heading of the bar and is never truncated at large
@@ -517,16 +559,24 @@ public class SnackbarSpec(
     /** Tone. */
     public val tone: StapelTone = StapelTone.Neutral,
     /** Optional action label. */
-    public val actionLabel: String? = null,
-    /** The action. */
-    public val onAction: (() -> Unit)? = null,
+    public val actionLabel: String?,
+    /** The action, or null. */
+    public val onAction: (() -> Unit)?,
     /** Called when dismissed. */
     public val onDismiss: (() -> Unit)? = null,
     /** Test tag. */
     public val testTag: String? = null,
-    /** What the action records (see [ButtonSpec.event]). */
-    public val event: Tracking? = null,
-)
+    /** What the action records (see [ButtonSpec.event]); `Untracked` while there is no action. */
+    public val event: Tracking,
+) {
+    /** A message with no action. */
+    public constructor(
+        message: String,
+        tone: StapelTone = StapelTone.Neutral,
+        onDismiss: (() -> Unit)? = null,
+        testTag: String? = null,
+    ) : this(message, tone, null, null, onDismiss, testTag, NoInteraction)
+}
 
 /** Toggle presentation. */
 public enum class ToggleKind {
@@ -570,7 +620,7 @@ public class ToggleSpec(
     /** True: label first and the control at the row's end (settings rows); false: control first. */
     public val controlAtEnd: Boolean = false,
     /** What a flip records, with `checked` (the new state) (see [ButtonSpec.event]). */
-    public val event: Tracking? = null,
+    public val event: Tracking,
 )
 
 /** Tabs presentation. */
@@ -606,7 +656,7 @@ public class TabsSpec(
     /** Scroll horizontally instead of sharing the width (many or long labels). */
     public val scrollable: Boolean = false,
     /** What a pick records, with `index` (see [ButtonSpec.event]). */
-    public val event: Tracking? = null,
+    public val event: Tracking,
 )
 
 /** Chip kind. */
@@ -638,8 +688,8 @@ public class ChipSpec(
     public val kind: ChipKind = ChipKind.Choice,
     /** Selected ([ChipKind.Choice], [ChipKind.Filter]). */
     public val selected: Boolean = false,
-    /** Non-null: clickable. */
-    public val onClick: (() -> Unit)? = null,
+    /** The handler that makes the chip clickable, or null. */
+    public val onClick: (() -> Unit)?,
     /** Tone ([ChipKind.Status]). */
     public val tone: StapelTone = StapelTone.Neutral,
     /** Test tag. */
@@ -654,9 +704,23 @@ public class ChipSpec(
     public val enabled: Boolean = true,
     /** Size. */
     public val size: ControlSize = ControlSize.Regular,
-    /** What a click records (see [ButtonSpec.event]); the remove action is not recorded by it. */
-    public val event: Tracking? = null,
-)
+    /** What a click records (see [ButtonSpec.event]); the remove action is not recorded by it; `Untracked` while the chip has no click handler. */
+    public val event: Tracking,
+) {
+    /** A chip with no click handler: a status label, or one that is only removable. */
+    public constructor(
+        label: String,
+        kind: ChipKind = ChipKind.Choice,
+        selected: Boolean = false,
+        tone: StapelTone = StapelTone.Neutral,
+        testTag: String? = null,
+        leadingIcon: StapelIcon? = null,
+        onRemove: (() -> Unit)? = null,
+        removeLabel: String? = null,
+        enabled: Boolean = true,
+        size: ControlSize = ControlSize.Regular,
+    ) : this(label, kind, selected, null, tone, testTag, leadingIcon, onRemove, removeLabel, enabled, size, NoInteraction)
+}
 
 /** Avatar size. */
 public enum class AvatarSize(
@@ -708,13 +772,25 @@ public class AvatarSpec(
     public val badge: BadgeSpec? = null,
     /** Where [badge] sits. */
     public val badgePlacement: BadgePlacement = BadgePlacement.BottomEnd,
-    /** Non-null: the avatar is a button. */
-    public val onClick: (() -> Unit)? = null,
+    /** The handler that makes the avatar a button, or null. */
+    public val onClick: (() -> Unit)?,
     /** Test tag. */
     public val testTag: String? = null,
-    /** What a click records (see [ButtonSpec.event]). */
-    public val event: Tracking? = null,
-)
+    /** What a click records (see [ButtonSpec.event]); `Untracked` while the avatar has no handler. */
+    public val event: Tracking,
+) {
+    /** An avatar with no handler: a picture of someone, not a button. */
+    public constructor(
+        initials: String?,
+        contentDescription: String,
+        size: AvatarSize = AvatarSize.Medium,
+        icon: StapelIcon? = null,
+        image: String? = null,
+        badge: BadgeSpec? = null,
+        badgePlacement: BadgePlacement = BadgePlacement.BottomEnd,
+        testTag: String? = null,
+    ) : this(initials, contentDescription, size, icon, image, badge, badgePlacement, null, testTag, NoInteraction)
+}
 
 /** Badge size. */
 public enum class BadgeSize {
@@ -789,7 +865,7 @@ public class SelectSpec(
     /** Test tag of the clickable node. */
     public val testTag: String? = null,
     /** What opening the picker records (see [ButtonSpec.event]). */
-    public val event: Tracking? = null,
+    public val event: Tracking,
 )
 
 /**
@@ -807,16 +883,25 @@ public class PagerIndicatorSpec(
     /** Accessible state ("Page 2 of 5"). */
     public val description: String,
     /** Non-null: tapping a dot jumps to its page. */
-    public val onSelect: ((Int) -> Unit)? = null,
+    public val onSelect: ((Int) -> Unit)?,
     /** Accessible name of the dot for a page (0-based), when [onSelect] is set ("Go to page 3"). */
     public val dotLabel: ((Int) -> String)? = null,
     /** Most dots drawn at once. */
     public val maxDots: Int = 7,
     /** Test tag. */
     public val testTag: String? = null,
-    /** What a dot tap records, with `index` (see [ButtonSpec.event]). */
-    public val event: Tracking? = null,
-)
+    /** What a dot tap records, with `index` (see [ButtonSpec.event]); `Untracked` while the dots are not buttons. */
+    public val event: Tracking,
+) {
+    /** Dots that only show the position. */
+    public constructor(
+        count: Int,
+        current: Int,
+        description: String,
+        maxDots: Int = 7,
+        testTag: String? = null,
+    ) : this(count, current, description, null, null, maxDots, testTag, NoInteraction)
+}
 
 /** One action of a [MenuSpec]. */
 @Immutable
@@ -834,7 +919,7 @@ public class MenuItemSpec(
     /** Test tag of the item. */
     public val testTag: String? = null,
     /** What running the item records (see [ButtonSpec.event]). */
-    public val event: Tracking? = null,
+    public val event: Tracking,
 )
 
 /**
@@ -893,7 +978,7 @@ public class StepperSpec(
     /** Test tag of the container. */
     public val testTag: String? = null,
     /** What a step records, with `value` (the new value) (see [ButtonSpec.event]). */
-    public val event: Tracking? = null,
+    public val event: Tracking,
 ) {
     init {
         require(min <= max) { "StepperSpec: min $min > max $max" }
@@ -962,7 +1047,7 @@ public class NavigationSpec(
     /** One action beside the destinations, or null. */
     public val action: IconButtonSpec? = null,
     /** What a pick records, with `destination` (the picked id) (see [ButtonSpec.event]); [action] has its own. */
-    public val event: Tracking? = null,
+    public val event: Tracking,
 )
 
 /**
@@ -982,7 +1067,7 @@ public class PullToRefreshSpec(
     /** Test tag. */
     public val testTag: String? = null,
     /** What a started refresh records (see [ButtonSpec.event]). */
-    public val event: Tracking? = null,
+    public val event: Tracking,
 )
 
 /** What a [ListStatusSpec] row says about a paged list. */
@@ -1015,14 +1100,18 @@ public class ListStatusSpec(
     /** The sentence ("Loading more…", "Couldn't load more", "That's everything", "Showing saved data"). */
     public val message: String,
     /** The action's name ("Try again"); required with [onAction]. */
-    public val actionLabel: String? = null,
-    /** The action (retry the page, refresh); ignored for [ListStatusKind.Appending] and [ListStatusKind.End]. */
-    public val onAction: (() -> Unit)? = null,
+    public val actionLabel: String?,
+    /** The action (retry the page, refresh), or null; ignored for [ListStatusKind.Appending] and [ListStatusKind.End]. */
+    public val onAction: (() -> Unit)?,
     /** Test tag of the row. */
     public val testTag: String? = null,
-    /** What the action records (see [ButtonSpec.event]). */
-    public val event: Tracking? = null,
+    /** What the action records (see [ButtonSpec.event]); `Untracked` while there is no action. */
+    public val event: Tracking,
 ) {
+    /** A row with no action. */
+    public constructor(kind: ListStatusKind, message: String, testTag: String? = null) :
+        this(kind, message, null, null, testTag, NoInteraction)
+
     init {
         require(onAction == null || actionLabel != null) { "ListStatusSpec: an action needs an actionLabel" }
     }

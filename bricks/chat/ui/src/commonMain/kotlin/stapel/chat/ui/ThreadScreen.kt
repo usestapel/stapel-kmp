@@ -83,6 +83,8 @@ import stapel.ui.StapelPage
 import stapel.ui.StapelProgress
 import stapel.ui.StapelSnackbarHostState
 import stapel.ui.StapelTone
+import stapel.ui.rememberTrack
+import stapel.ui.tracked
 import stapel.ui.skin.BadgeSize
 import stapel.ui.skin.ButtonSpec
 import stapel.ui.skin.ButtonVariant
@@ -156,7 +158,7 @@ public fun ThreadScreen(
     var viewing by remember { mutableStateOf<String?>(null) }
     val pictures = remember(state.items, state.localPictures) { threadPictures(state.items, state.localPictures) }
     val title = conversationTitle(conversation, state.viewer)
-    val navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it) }
+    val navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it, event = ChatUiEvents.ThreadClosed) }
     val avatar = conversationAvatar(conversation, state.viewer, AvatarSize.Medium, ChatTestTags.HEADER_AVATAR)
     val renderer = LocalChatImageEditRenderer.current
     val confirmOpen = renderer != null && pictureConfirm.isOpen
@@ -182,7 +184,7 @@ public fun ThreadScreen(
         ) {
             // Floating top chrome lies over the thread: the messages scroll under it, the banner sits below it.
             val topRoom = LocalStapelTopChromeInset.current
-            val degradation: @Composable () -> Unit = { DegradationLine(thread.stream, state.realtime) { onIntent(ThreadIntent.Reconnect) } }
+            val degradation: @Composable () -> Unit = { DegradationLine(thread.stream, state.realtime, "thread") { onIntent(ThreadIntent.Reconnect) } }
             if (topRoom == 0.dp) degradation()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val palette = chatSkin().palette()
@@ -233,11 +235,15 @@ private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit,
     val audio = LocalChatAudio.current
     val playback = rememberVoicePlayback(audio.players)
     val latestIntent by rememberUpdatedState(onIntent)
+    val track = rememberTrack()
     BindVoice(voice, audio, { latestIntent(ThreadIntent.SendVoice(it)) }, { latestIntent(ThreadIntent.StageVoice(it)) })
     val composerVoice = if ((audio.recorder.available && state.canRecord) || state.voiceDraft != null) {
         ComposerVoice(
             voice, state.voiceDraft,
-            onSendDraft = { onIntent(ThreadIntent.SendVoiceDraft) },
+            onSendDraft = {
+                track(ChatUiEvents.VoiceSent, mapOf("via" to "draft"))
+                onIntent(ThreadIntent.SendVoiceDraft)
+            },
             onDiscardDraft = { onIntent(ThreadIntent.DiscardVoiceDraft) },
             onOpenSettings = audio.onOpenSettings,
         )
@@ -260,6 +266,7 @@ private fun ThreadContent(
     val clock = LocalChatClock.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
+    val track = rememberTrack()
     val topRoom = LocalStapelTopChromeInset.current
     val thread = state.thread
     val rows = remember(state.items, clock.zone, thread.hasOlder) { threadRows(state.items, clock.zone, thread.hasOlder) }
@@ -399,8 +406,26 @@ private fun ThreadContent(
                 state.composer,
                 strip,
                 { onIntent(ThreadIntent.ComposerChanged(it)) },
-                { onIntent(ThreadIntent.Send) },
-                { if (state.editing != null) onIntent(ThreadIntent.StartEdit(null)) else onIntent(ThreadIntent.ReplyTo(null)) },
+                {
+                    if (state.editing != null) {
+                        track(ChatUiEvents.EditSaved)
+                    } else {
+                        track(
+                            ChatUiEvents.MessageSent,
+                            mapOf("kind" to if (state.staged.isEmpty()) "text" else "pictures", "reply" to (state.replyTo != null).toString()),
+                        )
+                    }
+                    onIntent(ThreadIntent.Send)
+                },
+                {
+                    if (state.editing != null) {
+                        track(ChatUiEvents.EditCancelled)
+                        onIntent(ThreadIntent.StartEdit(null))
+                    } else {
+                        track(ChatUiEvents.ReplyCancelled)
+                        onIntent(ThreadIntent.ReplyTo(null))
+                    }
+                },
                 Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
                 ComposerPictures(
                     staged = state.staged,
@@ -435,7 +460,7 @@ private fun ThreadContent(
                         items(newestFirst, key = { it.key }) { row ->
                             when (row) {
                                 is ThreadRow.Day -> ThreadChip(dayLabel(row.day, clock))
-                                is ThreadRow.System -> ThreadChip(LocalChatThreadSlots.current.systemText?.invoke(row.message.body) ?: stapelString(ChatStrings.ListPreviewSystem))
+                                is ThreadRow.System -> ThreadChip(systemLineText(row.message.body))
                                 is ThreadRow.Bubble -> BubbleRow(row, state, onIntent, group, maxBubble, if (highlighted != null && row.message?.id == highlighted) flash.value else 0f, ::jumpTo)
                             }
                         }
@@ -580,13 +605,14 @@ private fun ReadOnlyBar(text: String, modifier: Modifier = Modifier) {
 /** The round "to the latest" button with the count of unread messages below the viewport. */
 @Composable
 private fun LatestButton(unread: Int, onClick: () -> Unit) {
+    val tap = tracked(ChatUiEvents.LatestTapped.with("unread" to unread.toString())) { onClick() }
     val skin = chatSkin()
     val colors = stapel.ui.StapelTheme.colors
     val label = stapelString(ChatUiStrings.Latest)
     StapelBadge(count = unread.takeIf { it > 0 }, tone = StapelTone.Info, size = BadgeSize.Medium) {
         skin.Floating(CircleShape, Modifier.size(46.dp)) {
             Box(
-                Modifier.size(46.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+                Modifier.size(46.dp).clip(CircleShape).clickable(role = Role.Button, onClick = tap)
                     .semantics { contentDescription = label }.testTag(ChatTestTags.LATEST),
                 contentAlignment = Alignment.Center,
             ) { ChatGlyph(ChatIconIds.ArrowDown, colors.textMuted) }
@@ -609,14 +635,17 @@ private fun typingLine(state: ThreadViewState): String? {
  * degradation, with "Reconnect" where trying again can help. Nothing while live updates work.
  */
 @Composable
-internal fun DegradationLine(stream: stapel.realtime.StreamStatus?, realtime: stapel.realtime.RealtimeState, onReconnect: () -> Unit) {
+internal fun DegradationLine(stream: stapel.realtime.StreamStatus?, realtime: stapel.realtime.RealtimeState, screen: String, onReconnect: () -> Unit) {
     val key = degradationKey(stream, realtime) ?: return
     val refused = stream?.state == StreamState.Refused || realtime.degradation?.kind == RealtimeDegradation.Kind.Refused
     StapelBanner(
         tone = if (refused) StapelTone.Error else StapelTone.Warning,
         message = stapelString(key),
         modifier = Modifier.padding(horizontal = stapel.ui.StapelTheme.layout.pageGutter).fillMaxWidth(),
-        action = if (refused) null else ButtonSpec(stapelString(ChatUiStrings.Reconnect), onReconnect, variant = ButtonVariant.Secondary),
+        action = if (refused) null else ButtonSpec(
+            stapelString(ChatUiStrings.Reconnect), onReconnect, variant = ButtonVariant.Secondary,
+            event = ChatUiEvents.Reconnected.with("screen" to screen),
+        ),
         testTag = ChatTestTags.DEGRADED,
     )
 }
