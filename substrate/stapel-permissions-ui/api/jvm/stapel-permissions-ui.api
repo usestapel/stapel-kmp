@@ -17,6 +17,12 @@ public final class stapel/permissions/ui/PermissionsHostKt {
 	public static final fun StapelPermissionsHost (Lstapel/permissions/Permissions;Landroidx/compose/runtime/Composer;I)V
 }
 
+public final class stapel/permissions/ui/PermissionsUiEvents : stapel/runtime/EventCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/permissions/ui/PermissionsUiEvents;
+	public final fun getPromptAnswered ()Lstapel/runtime/StapelEvent;
+}
+
 public final class stapel/permissions/ui/StringsKt {
 	public static final fun getPermissionsUiBundle ()Lstapel/i18n/I18nBundle;
 }

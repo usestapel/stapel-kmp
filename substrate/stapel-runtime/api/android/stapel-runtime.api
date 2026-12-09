@@ -39,6 +39,25 @@ public abstract interface class stapel/runtime/Connectivity {
 	public abstract fun reportUnreachable ()V
 }
 
+public abstract class stapel/runtime/EventCatalog {
+	public fun <init> (Ljava/lang/String;)V
+	protected final fun event (Ljava/lang/String;Ljava/lang/String;[Lkotlin/Pair;)Lstapel/runtime/StapelEvent;
+	public final fun getArea ()Ljava/lang/String;
+	public final fun getEvents ()Ljava/util/List;
+	public final fun getRegistry ()Ljava/util/Set;
+}
+
+public final class stapel/runtime/EventsKt {
+	public static final fun track (Lstapel/runtime/Analytics;Lstapel/runtime/Tracking;Ljava/util/Map;)V
+	public static synthetic fun track$default (Lstapel/runtime/Analytics;Lstapel/runtime/Tracking;Ljava/util/Map;ILjava/lang/Object;)V
+}
+
+public final class stapel/runtime/FlowStep : stapel/runtime/Tracking {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getFlowId ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/runtime/FlowStepPhase : java/lang/Enum {
 	public static final field Completed Lstapel/runtime/FlowStepPhase;
 	public static final field Failed Lstapel/runtime/FlowStepPhase;
@@ -200,6 +219,21 @@ public abstract interface class stapel/runtime/StapelDispatchers {
 	public abstract fun getMain ()Lkotlinx/coroutines/CoroutineDispatcher;
 }
 
+public final class stapel/runtime/StapelEvent : stapel/runtime/Tracking {
+	public static final field Companion Lstapel/runtime/StapelEvent$Companion;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getProps ()Ljava/util/Map;
+	public fun toString ()Ljava/lang/String;
+	public final fun undeclared (Ljava/util/Map;)Ljava/util/Set;
+	public final fun with (Ljava/util/Map;)Lstapel/runtime/TrackedEvent;
+	public final fun with ([Lkotlin/Pair;)Lstapel/runtime/TrackedEvent;
+}
+
+public final class stapel/runtime/StapelEvent$Companion {
+	public final fun getNAME ()Lkotlin/text/Regex;
+}
+
 public abstract interface class stapel/runtime/StapelLogger {
 	public abstract fun isEnabled (Lstapel/runtime/LogLevel;Ljava/lang/String;)Z
 	public abstract fun log (Lstapel/runtime/LogLevel;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;Ljava/util/Map;)V
@@ -237,6 +271,22 @@ public final class stapel/runtime/StoredLocalePreference : stapel/runtime/Locale
 
 public abstract interface class stapel/runtime/TimeZoneProvider {
 	public abstract fun getTimeZoneId ()Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public final class stapel/runtime/TrackedEvent : stapel/runtime/Tracking {
+	public fun <init> (Lstapel/runtime/StapelEvent;Ljava/util/Map;)V
+	public final fun getEvent ()Lstapel/runtime/StapelEvent;
+	public final fun getProps ()Ljava/util/Map;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/runtime/Tracking {
+}
+
+public final class stapel/runtime/Untracked : stapel/runtime/Tracking {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getReason ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class stapel/runtime/di/RuntimeModuleKt {

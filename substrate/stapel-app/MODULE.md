@@ -11,7 +11,8 @@
   `withoutSessions()`, `bricks`, `screens` (the app's own contributions), `modules` (capabilities, own clients),
   `overrides`, `capabilities`, `navigation`, `theme`, `strings`, `global`.
 - `StapelAppContent(app)`: theme → strings/error texts → presenter factories (bricks first, then
-  `KoinPresenterFactory`) → navigator → `StapelShell`. Log markers through the app's logger:
+  `KoinPresenterFactory`) and `LocalStapelAnalytics` (the bound `Analytics`, else the no-op) → navigator →
+  `StapelShell`. Log markers through the app's logger:
   `stapel.app.ready` on first composition, `stapel.nav <id>` on every top-destination change.
 - `navManifestJson` and the jvm `stapel.app.di.export.main` are `@InternalStapelApi`: the build's
   `exportNavManifest` runs them; apps do not.

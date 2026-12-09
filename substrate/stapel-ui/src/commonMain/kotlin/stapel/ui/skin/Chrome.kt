@@ -3,11 +3,14 @@ package stapel.ui.skin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -48,7 +51,31 @@ public interface SkinChrome {
         val colors = StapelTheme.colors
         Box(modifier.clip(shape).background(colors.surfaceRaised).border(1.dp, colors.borderSubtle, shape)) { content() }
     }
+
+    /**
+     * The fade a host draws over the content, under a floating top bar, so the system status bar stays
+     * legible over content scrolling under it: the page colour (`surface`, so it follows the theme) behind
+     * the status bar, [statusBar] tall, fading out over [StatusBarFade] below it. Nothing when [statusBar]
+     * is zero (no status bar: desktop, a window inset elsewhere). Docked chrome draws its bar over the
+     * status bar's row and never calls it.
+     */
+    @Composable
+    public fun StatusBarScrim(statusBar: Dp, modifier: Modifier) {
+        if (statusBar <= 0.dp) return
+        val surface = StapelTheme.colors.surface
+        val total = statusBar + StatusBarFade
+        val solid = statusBar / total
+        Box(
+            modifier
+                .fillMaxWidth()
+                .height(total)
+                .background(Brush.verticalGradient(0f to surface, solid to surface, 1f to surface.copy(alpha = 0f))),
+        )
+    }
 }
+
+/** How far below the status bar a floating chrome's [SkinChrome.StatusBarScrim] fades out. */
+public val StatusBarFade: Dp = 16.dp
 
 /** Docked, opaque chrome: nothing floats, nothing is captured. */
 public object DockedChrome : SkinChrome {

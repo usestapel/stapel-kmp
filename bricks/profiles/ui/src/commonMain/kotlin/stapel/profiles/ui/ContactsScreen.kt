@@ -119,7 +119,10 @@ private fun ContactCard(
             if (policies.isNotEmpty()) {
                 StapelChipGroup(
                     chips = policies.map { p ->
-                        ChipSpec(stapelString(policyLabel(p)), selected = contact.policy == p, onClick = { onIntent(ContactsIntent.SetPolicy(contact.id, p)) })
+                        ChipSpec(
+                            stapelString(policyLabel(p)), selected = contact.policy == p, onClick = { onIntent(ContactsIntent.SetPolicy(contact.id, p)) },
+                            event = ProfilesUiEvents.ContactPolicyChanged.with("policy" to p.name.lowercase()),
+                        )
                     },
                     label = stapelString(ProfilesStrings.ContactsPolicyLabel),
                 )
@@ -131,6 +134,7 @@ private fun ContactCard(
                 label = stapelString(ProfilesStrings.ContactsEnabledLabel),
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !busy,
+                event = ProfilesUiEvents.ContactToggled,
             )
             val pending = state.verification?.takeIf { it.contactId == contact.id }
             if (pending != null) {

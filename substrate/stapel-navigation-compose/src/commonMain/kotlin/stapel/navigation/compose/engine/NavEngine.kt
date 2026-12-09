@@ -92,6 +92,7 @@ internal fun NavEngine(
     detailPlaceholder: @Composable () -> Unit,
     swipeBackEnabled: Boolean,
     paneFrame: PaneFrame,
+    onSwipeBack: () -> Unit,
 ) {
     val state by navigator.state.collectAsState()
     val nav = navigator.nav
@@ -116,6 +117,7 @@ internal fun NavEngine(
         )
     }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val latestSwipeBack by rememberUpdatedState(onSwipeBack)
 
     CompositionLocalProvider(LocalNavigator provides navigator, LocalPaneLayout provides panes, LocalSwipeBackOptOuts provides optOuts) {
         val visible = state.visible
@@ -133,7 +135,7 @@ internal fun NavEngine(
         }
         NavDisplay(
             backStack = visible,
-            modifier = modifier.swipeBack(rtl, armed = { armed.value() }, onBack = requestBack),
+            modifier = modifier.swipeBack(rtl, armed = { armed.value() }, onBack = { latestSwipeBack(); requestBack() }),
             onBack = { navigator.back() },
             entryDecorators = listOf(decorator),
             sceneStrategies = strategies,

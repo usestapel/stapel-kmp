@@ -344,7 +344,8 @@ internal fun buildThemeValues(
         ),
         elevation = StapelElevations(e.none[mode], e.low[mode], e.medium[mode], e.high[mode]),
         layout = layout,
-        skin = skin,
+        // Every slot call goes through the tracking skin: a spec's event is recorded in one place.
+        skin = stapel.ui.skin.TrackingSkin.of(skin),
         icons = icons,
     )
 }

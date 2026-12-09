@@ -196,16 +196,20 @@ public fun StapelMediaViewer(
     val colors = StapelTheme.colors
     val backdrop = if (colors.text.luminance() < colors.surface.luminance()) colors.text else colors.surface
 
+    val track = rememberTrack()
     LaunchedEffect(pager) {
+        var shown = pager.settledPage
         snapshotFlow { pager.settledPage }.collect { page ->
             zooms.forEachIndexed { i, z -> if (i != page) z.reset() }
             drag = 0f
+            if (page != shown) track(StapelUiEvents.MediaPaged.with("index" to page.toString(), "count" to count.toString()))
+            shown = page
             pageChange?.invoke(page)
         }
     }
     val current = pager.currentPage
     val positionText = position(current, count)
-    StapelOverlay(onBack = { dismiss() }) {
+    StapelOverlay(onBack = { track(StapelUiEvents.MediaDismissed.with("via" to "back")); dismiss() }) {
     // The backdrop is dark in both modes: the bar icons go light while the viewer is up.
     StapelSystemBars(darkBackground = backdrop.luminance() < 0.5f)
     Box(
@@ -232,6 +236,7 @@ public fun StapelMediaViewer(
                 drag = if (page == current) drag else 0f,
                 onDrag = { if (page == pager.currentPage) drag = it },
                 onDismiss = { dismiss() },
+                track = track,
                 testTag = "$testTag.page.$page",
             )
         }
@@ -240,7 +245,10 @@ public fun StapelMediaViewer(
             chrome.align(Alignment.TopStart).size(44.dp).clip(CircleShape).background(colors.surfaceRaised.copy(alpha = 0.8f)),
             contentAlignment = Alignment.Center,
         ) {
-            StapelIconButton(StapelIconIds.ArrowBack, closeLabel, { dismiss() }, testTag = "$testTag.back")
+            StapelIconButton(
+                StapelIconIds.ArrowBack, closeLabel, { dismiss() }, testTag = "$testTag.back",
+                event = StapelUiEvents.MediaDismissed.with("via" to "button"),
+            )
         }
         if (count > 1) {
             Box(
@@ -266,6 +274,7 @@ private fun ViewerPage(
     drag: Float,
     onDrag: (Float) -> Unit,
     onDismiss: () -> Unit,
+    track: Track,
     testTag: String,
 ) {
     val scope = rememberCoroutineScope()
@@ -353,9 +362,17 @@ private fun ViewerPage(
                             }
                         }
                     } while (event.changes.any { it.pressed })
+                    if (multi) {
+                        track(StapelUiEvents.MediaZoomed.with("via" to "pinch", "zoom" to if (zoom.zoomed) "in" else "out"))
+                    }
                     if (vertical == true && !multi && !zoom.zoomed) {
                         val vy = tracker.calculateVelocity().y
-                        if (MediaViewerRules.shouldDismiss(dragged, vy, distancePx, flingPx)) latestDismiss() else settleBack(dragged)
+                        if (MediaViewerRules.shouldDismiss(dragged, vy, distancePx, flingPx)) {
+                            track(StapelUiEvents.MediaDismissed.with("via" to "swipe"))
+                            latestDismiss()
+                        } else {
+                            settleBack(dragged)
+                        }
                     } else if (dragged != 0f) {
                         latestDrag(0f)
                     }
@@ -364,6 +381,7 @@ private fun ViewerPage(
             .pointerInput(zoom) {
                 detectTapGestures(onDoubleTap = { tap ->
                     val (scale, offset) = MediaViewerRules.doubleTap(zoom.scale, zoom.offset, tap, Size(size.width.toFloat(), size.height.toFloat()))
+                    track(StapelUiEvents.MediaZoomed.with("via" to "double_tap", "zoom" to if (scale > MediaViewerRules.MIN_ZOOM) "in" else "out"))
                     zoomTo(scale, offset)
                 })
             }

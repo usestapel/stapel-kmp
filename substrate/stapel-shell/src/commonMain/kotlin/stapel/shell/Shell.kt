@@ -77,6 +77,11 @@ import stapel.ui.StapelIconButton
 import stapel.ui.StapelIconIds
 import stapel.ui.StapelIconView
 import stapel.ui.StapelListItem
+import stapel.ui.STAPEL_STATUS_BAR_SCRIM_TAG
+import stapel.ui.StapelAvatar
+import stapel.ui.StapelNavigationBar
+import stapel.ui.StapelNavigationRail
+import stapel.ui.rememberTrack
 import stapel.ui.StapelPage
 import stapel.ui.StapelProgress
 import stapel.ui.StapelBanner
@@ -225,7 +230,7 @@ public fun StapelShell(
                 when (chrome) {
                     Chrome.Rail -> Column(Modifier.fillMaxHeight().windowInsetsPadding(side).testTag(ShellTags.Rail)) {
                         EmbedSlot(Slots.SidenavHead, navigator, config.contributions, filter = embedFilter)
-                        StapelTheme.skin.NavigationRail(navigationSpec(navigator, state.tabs, state.selectedTab?.value, badges, short = false, action = config.action), Modifier.weight(1f))
+                        StapelNavigationRail(navigationSpec(navigator, state.tabs, state.selectedTab?.value, badges, short = false, via = "rail", action = config.action), Modifier.weight(1f))
                         EmbedSlot(Slots.SidenavFoot, navigator, config.contributions, filter = embedFilter)
                     }
                     Chrome.Drawer -> Drawer(navigator, config, state.tabs, state.selectedTab, embedFilter, Modifier.windowInsetsPadding(side))
@@ -262,6 +267,7 @@ public fun StapelShell(
                             PaneChrome(navigator, config, embedFilter, panes, pane, entry, topSides, hasSide, skinChrome, content)
                         }
                     }
+                    val track = rememberTrack()
                     val host: @Composable (Modifier) -> Unit = { contentArea ->
                         StapelNavHost(
                             navigator = navigator,
@@ -277,6 +283,7 @@ public fun StapelShell(
                             swipeBack = !overlays.active,
                             modifier = contentArea,
                             paneFrame = paneFrame,
+                            onSwipeBack = { track(ShellEvents.BackCommitted.with("via" to "swipe")) },
                         )
                     }
                     // Docked below the content it pads by the window's insets; floating inside the content (which
@@ -285,11 +292,11 @@ public fun StapelShell(
                         EmbedSlot(Slots.Bottombar, navigator, config.contributions, filter = embedFilter)
                         val (bar, overflow) = splitTabs(state.tabs, config.policy.maxTabs.coerceAtLeast(2))
                         val selected = state.selectedTab?.let { if (it in overflow) MORE_ID else it.value }
-                        val spec = navigationSpec(navigator, bar, selected, badges, short = true, more = overflow.isNotEmpty(), action = config.action) { id ->
+                        val spec = navigationSpec(navigator, bar, selected, badges, short = true, via = "bar", more = overflow.isNotEmpty(), action = config.action) { id ->
                             if (id == MORE_ID) moreOpen = true else navigator.selectTab(DestinationId(id))
                         }
                         Box(insets) {
-                            StapelTheme.skin.NavigationBar(spec, Modifier.testTag(ShellTags.BottomBar))
+                            StapelNavigationBar(spec, Modifier.testTag(ShellTags.BottomBar))
                         }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(contentConsumes).testTag(ShellTags.Content)) {
@@ -307,6 +314,7 @@ public fun StapelShell(
                                         LocalStapelTopChromeInset provides if (floatTop) coveredTop else 0.dp,
                                     ) { host(contentArea.fillMaxSize()) }
                                     if (floatTop) {
+                                        skinChrome.StatusBarScrim(topSides.calculateTopPadding(), Modifier.align(Alignment.TopCenter).testTag(STAPEL_STATUS_BAR_SCRIM_TAG))
                                         Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { coveredTop = with(density) { it.height.toDp() } }) {
                                             TopBar(navigator, config, embedFilter, panes.showsBack, Modifier.padding(topSides), chromeTitle, BarParts.All, floating = true)
                                         }
@@ -357,6 +365,7 @@ private fun navigationSpec(
     selectedId: String?,
     badges: Map<DestinationId, Int>,
     short: Boolean,
+    via: String,
     more: Boolean = false,
     action: ShellAction? = null,
     onSelect: (String) -> Unit = { navigator.selectTab(DestinationId(it)) },
@@ -372,8 +381,10 @@ private fun navigationSpec(
             testTag = ShellTags.navItem(d.id.value),
         )
     } + listOfNotNull(if (more) NavigationItemSpec(MORE_ID, label("shell.nav.more"), StapelIconIds.More, testTag = ShellTags.navItem(MORE_ID)) else null)
-    val actionSpec = action?.let { IconButtonSpec(it.icon, label(it.labelKey), it.onClick, testTag = ShellTags.Action) }
-    return NavigationSpec(items, selectedId, onSelect, action = actionSpec)
+    val actionSpec = action?.let {
+        IconButtonSpec(it.icon, label(it.labelKey), it.onClick, testTag = ShellTags.Action, event = ShellEvents.ActionTapped.with("action" to it.labelKey))
+    }
+    return NavigationSpec(items, selectedId, onSelect, action = actionSpec, event = ShellEvents.TabSelected.with("via" to via))
 }
 
 /** The neutral nav icon key is a `StapelIcon` id (same vocabulary); an id the icon set lacks draws its fallback. */
@@ -418,7 +429,7 @@ private fun TopBar(
         } else {
             val published = title.spec
             Row(verticalAlignment = Alignment.CenterVertically) {
-                published?.avatar?.let { StapelTheme.skin.Avatar(it, Modifier.padding(end = 12.dp)) }
+                published?.avatar?.let { StapelAvatar(it, Modifier.padding(end = 12.dp)) }
                 Column {
                     StapelText(published?.text ?: label(destination.labelKey), Modifier.testTag(ShellTags.Title), style = StapelTheme.type.title)
                     published?.subtitle?.let {
@@ -436,7 +447,7 @@ private fun TopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (canGoBack) StapelIconButton(StapelIconIds.ArrowBack, label("shell.nav.back"), { navigator.back() })
+            if (canGoBack) BackButton(navigator, label("shell.nav.back"))
             if (parts.start) EmbedSlot(Slots.TopbarStart, navigator, config.contributions, filter = filter)
             Box(Modifier.weight(1f)) {
                 if (hasCenter) {
@@ -459,7 +470,7 @@ private fun TopBar(
         Modifier.fillMaxWidth().background(StapelTheme.colors.surfaceRaised).then(modifier).testTag(testTag).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (canGoBack) StapelIconButton(StapelIconIds.ArrowBack, label("shell.nav.back"), { navigator.back() })
+        if (canGoBack) BackButton(navigator, label("shell.nav.back"))
         if (parts.start) EmbedSlot(Slots.TopbarStart, navigator, config.contributions, filter = filter)
         Box(Modifier.weight(1f).padding(horizontal = 8.dp)) { titleBlock() }
         if (parts.end) EmbedSlot(Slots.TopbarEnd, navigator, config.contributions, filter = filter)
@@ -515,6 +526,7 @@ private fun PaneChrome(
                 Box(Modifier.fillMaxSize().then(contentArea)) {
                     CompositionLocalProvider(LocalStapelTopChromeInset provides covered) { content() }
                 }
+                skinChrome.StatusBarScrim(padding.calculateTopPadding(), Modifier.testTag(STAPEL_STATUS_BAR_SCRIM_TAG))
                 Box(Modifier.fillMaxWidth().onSizeChanged { covered = with(density) { it.height.toDp() } }) {
                     TopBar(navigator, config, filter, back, Modifier.padding(padding), title, parts, floating = true, entry = entry, testTag = tag)
                 }
@@ -526,6 +538,12 @@ private fun PaneChrome(
             }
         }
     }
+}
+
+/** The bar's back arrow. */
+@Composable
+private fun BackButton(navigator: StapelNavigator, label: String) {
+    StapelIconButton(StapelIconIds.ArrowBack, label, { navigator.back() }, event = ShellEvents.BackCommitted.with("via" to "button"))
 }
 
 private val FLOATING_TITLE_HEIGHT = 46.dp
@@ -552,6 +570,7 @@ private fun Drawer(
                     onClick = { navigator.selectTab(id) },
                     selected = id == selected,
                     testTag = "stapel.shell.drawer.${id.value}",
+                    event = ShellEvents.TabSelected.with("destination" to id.value, "via" to "drawer"),
                 )
                 for (child in d.children.filter { it.menuVisible }) {
                     val route = navigator.nav.defaultRoute(child.id) ?: continue
@@ -560,6 +579,7 @@ private fun Drawer(
                         modifier = Modifier.padding(start = 24.dp),
                         onClick = { navigator.replaceAll(route) },
                         testTag = "stapel.shell.drawer.${child.id.value}",
+                        event = ShellEvents.SectionOpened.with("destination" to child.id.value, "via" to "drawer"),
                     )
                 }
             }
@@ -590,6 +610,7 @@ private fun MoreSheet(
                         navigator.selectTab(id)
                     },
                     testTag = "stapel.shell.more.${id.value}",
+                    event = ShellEvents.TabSelected.with("destination" to id.value, "via" to "more"),
                 )
             }
             EmbedSlot(Slots.SheetFoot, navigator, config.contributions, filter = filter)
@@ -602,7 +623,8 @@ private val ShellOverlay: OverlayHost = { _, onDismiss, content ->
     Box(
         Modifier.fillMaxSize()
             .background(StapelTheme.colors.text.copy(alpha = 0.32f))
-            .pointerInput(onDismiss) { detectTapGestures { onDismiss() } }
+            // A scrim tap dismisses the sheet: closing a layer is not a decision (the web's rule agrees).
+            .pointerInput(onDismiss) { @Suppress("StapelUntrackedInteraction") detectTapGestures { onDismiss() } }
             .semantics { onClick(label = "Dismiss") { onDismiss(); true } },
         contentAlignment = Alignment.BottomCenter,
     ) {
@@ -652,6 +674,7 @@ public fun SectionScreen(root: DestinationId, modifier: Modifier = Modifier) {
                 trailing = { StapelIconView(StapelIconIds.ChevronRight, null) },
                 onClick = { navigator.navigate(route) },
                 testTag = "stapel.shell.section.row.${child.id.value}",
+                event = ShellEvents.SectionOpened.with("destination" to child.id.value, "via" to "section"),
             )
         }
     }

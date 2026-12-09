@@ -18,6 +18,7 @@ import stapel.runtime.StapelLogger
 import stapel.runtime.info
 import stapel.shell.ShellConfig
 import stapel.shell.StapelShell
+import stapel.ui.LocalStapelAnalytics
 import stapel.ui.LocalStapelErrorText
 import stapel.ui.LocalStapelStrings
 import stapel.ui.stapelString
@@ -31,7 +32,9 @@ public const val APP_LOG_TAG: String = "stapel.app"
  * session once, and writes two log markers through the app's [StapelLogger]: `stapel.app.ready` on the
  * first composition and `stapel.nav <id>` whenever the topmost destination changes (what launch and
  * deep-link smokes wait for). On the same change it records `Analytics.page(<id>)` when the graph
- * binds an [Analytics] (the optional `stapel-analytics` hub); without one nothing is recorded.
+ * binds an [Analytics] (the optional `stapel-analytics` hub); without one nothing is recorded. The same
+ * [Analytics] is the UI's `LocalStapelAnalytics`: every interaction a screen names (a spec's `event`,
+ * `tracked`, `rememberTrack`) is recorded through it.
  *
  * @param onNavigator receives the navigator once created (tests, platform glue).
  */
@@ -48,6 +51,8 @@ public fun StapelAppContent(app: StapelApp, modifier: Modifier = Modifier, onNav
         LocalStapelStrings provides app.strings,
         LocalStapelErrorText provides app.errorTexts,
         LocalPresenterFactory provides presenters,
+        // Every interaction of the UI records through the bound Analytics (spec events, tracked handlers).
+        LocalStapelAnalytics provides (analytics ?: Analytics.Noop),
     ) {
         app.theme {
             val navigator = rememberStapelNavigator(app.contributions, app.policy, app.navAuth, app.deepLinks, app.navOverrides)

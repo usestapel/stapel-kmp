@@ -2,6 +2,7 @@ package stapel.showcase.stories.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
@@ -42,5 +43,29 @@ internal val pageChromeStory = Story(
         Box(Modifier.fillMaxWidth().height(120.dp).background(colors.brand))
         StapelText("Analytical engine notes", style = StapelTheme.type.heading)
         for (i in 1..8) StapelListItem("Note $i", supporting = "Bernoulli numbers, step $i", onClick = { event("note $i") })
+    }
+}
+
+/**
+ * A floating bar over content that reaches under the status bar: the chrome's fade keeps the status bar's
+ * row the page colour and lets the content show again below it. Docked skins draw a row and no fade.
+ */
+internal val statusBarScrimStory = Story(
+    "page.status_bar_scrim", "Status bar over content", "Composites", StoryKind.Screen,
+    description = "A page whose content reaches the top of the window under a 44 dp status bar. A floating " +
+        "top bar (glass) draws a fade in the page colour behind the status bar so it stays legible over the " +
+        "content; docked skins draw their bar's row there instead.",
+    skins = setOf("Glass"),
+) {
+    StapelPage(
+        title = "Analytical engine",
+        navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Back", { event("back") }),
+        scrollable = false,
+        edgeToEdge = true,
+        insets = WindowInsets(top = 44.dp),
+    ) {
+        // Content scrolled to the very top of the window: what a status bar would otherwise lie on.
+        Box(Modifier.fillMaxWidth().height(220.dp).background(StapelTheme.colors.brand))
+        for (i in 1..3) StapelListItem("Note $i", supporting = "Bernoulli numbers, step $i", onClick = { event("note $i") })
     }
 }

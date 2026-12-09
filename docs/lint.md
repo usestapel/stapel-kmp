@@ -79,25 +79,26 @@ directly above.
 
 ## Rules
 
-Census: findings held by the baselines when the gate landed (2026-12-09, after the overlay's path
-exemptions), as modules / findings. `samples/shop-mobile` (its own build) holds 2 `StapelHardcodedText`
-and 2 `StapelRawNetwork` (its image loader's own `HttpClient`).
+Census: findings held by the baselines, as modules / findings, when the gate landed (2026-12-09, after
+the overlay's path exemptions) and now (after the analytics seam). `samples/shop-mobile` (its own build)
+held 2 `StapelHardcodedText` and 2 `StapelRawNetwork`; it now holds the 2 `StapelRawNetwork` (its image
+loader's own `HttpClient`: `stapelImageLoader` takes the client as a parameter).
 
-| Rule | React twin | Census (modules / findings) |
+| Rule | React twin | Census at landing → now |
 |---|---|---|
-| `StapelRawColor` | `no-raw-colors`, `no-skin-color-literal` | 4 / 10 |
+| `StapelRawColor` | `no-raw-colors`, `no-skin-color-literal` | 4 / 10 → 1 / 2 (chat-ui) |
 | `StapelHardcodedText` | `no-hardcoded-text` | 0 |
-| `StapelUntrackedInteraction` | `clickable-needs-event` | 8 / 48 |
-| `StapelNonEnglishSource` | `no-cyrillic-source` | 1 / 2 |
+| `StapelUntrackedInteraction` | `clickable-needs-event` | 8 / 48 → 1 / 8 (chat-ui) |
+| `StapelNonEnglishSource` | `no-cyrillic-source` | 1 / 2 → 0 |
 | `StapelMixedScriptWord` | `no-mixed-script-word` | 0 |
 | `StapelPermissionKindLiteral` | — | 0 |
 | `StapelIosFloorSymbol` | — | 0 |
-| `StapelSessionFallback` | `no-adhoc-401` (intent) | 1 / 1 |
+| `StapelSessionFallback` | `no-adhoc-401` (intent) | 1 / 1 → 1 / 1 (stapel-push, owner decision) |
 | `StapelRawNetwork` | `no-raw-fetch` | 0 |
 | `StapelRawStorage` | `no-raw-storage` | 0 |
 | `StapelRawSocket` | `no-adhoc-socket` | 0 |
 | `StapelSuppressionReason` | `require-disable-description` | 0 |
-| `StapelDirectSkinSlot` | — (stapel-ui MODULE.md) | 2 / 5 |
+| `StapelDirectSkinSlot` | — (stapel-ui MODULE.md) | 2 / 5 → 0 |
 
 ### `StapelRawColor`
 
@@ -130,34 +131,34 @@ modifiers and gesture detectors (`clickable`, `combinedClickable`, `toggleable`,
 skin's components and specs (`Stapel*`, `*Spec`) with a handler argument (`onClick`, `onLongClick`,
 `onCheckedChange`, `onSelect`, `onRefresh`, `onSubmit`, `onSend`, `onConfirm`, …), and whole-site gestures
 without a commit callback (`anchoredDraggable`, `transformable`, `detectTransformGestures`, `swipeable`).
-**A handler passes when it is** wrapped (`onClick = tracked("chat.message.sent") { … }`) or emits in its
-body (`track(…)`, `trackEvent(…)`, `trackFlowStep(…)`); forwarded (a parameter of the enclosing function
-or lambda, a constructor property, a member such as `spec.onClick`: the event belongs where the handler
-is born); decorative (an empty lambda); or not statically known (a call result). A whole-site gesture
-passes when its function emits. **The line drawn for scrolling.** Movement is not a decision:
+**A site passes when** a component or spec call carries `event = <Catalog>.<Event>` (or `.with(…)`,
+`FlowStep(…)`, `Untracked("reason")`; `event = null` does not count); its handler is wrapped
+(`onClick = tracked(ShopEvents.OrdersRequested) { … }`) or emits in its body (`track(…)`, a local made by
+`rememberTrack()` under any name, `trackEvent(…)`, `trackFlowStep(…)`); it forwards a handler it was given
+(a parameter of the enclosing function or lambda, a constructor property, a member such as `spec.onClick`,
+or a lambda whose body only calls one: `{ spec.onCheckedChange(it) }`, `{ onSelect?.invoke() }` — the event
+belongs where the handler is born); it is decorative (an empty lambda); or it is not statically known (a
+call result). Both an `event` and a wrapping or emitting handler on one call is reported as a double count
+(`<callee>.<handler>+event`). A whole-site gesture passes when its function emits. **The line drawn for scrolling.** Movement is not a decision:
 `verticalScroll`, `horizontalScroll`, `scrollable`, lazy lists, drag and transform deltas (`onDrag`,
 `onGesture`) need no event; the commit of a scroll-driven gesture does (`onRefresh` of pull-to-refresh,
 `onDragStopped`/`onDragEnd`, a swipe settling) — an event per scrolled pixel measures nothing, an event
 per committed refresh or swipe-to-dismiss is a funnel step. **Cannot see** a handler passed positionally
-to a component or spec (only named arguments are matched), a function reference's body, whether an
-emitted event name exists in the registry (`known-event`'s job, no KMP registry yet), double counting with
-a flow machine (`no-double-count`: not checkable without types).
+to a component or spec (only named arguments are matched), a function reference's body, double counting
+with a flow machine (`no-double-count`: not checkable without types). Whether an event exists is the
+compiler's job: events are catalogue properties, never strings, and a catalogue rejects a malformed or
+duplicate name when first used.
 
-**The seam that is missing.** Today no UI module emits on interaction: `stapel.runtime.Analytics`
-(`track`/`page`) is bound in Koin, but nothing reaches it from a composable, and there is no tracked
-wrapper. The rule recognises the smallest addition, proposed for `stapel-ui` (it already depends on
-`stapel-runtime`):
-
-```kotlin
-public val LocalStapelAnalytics: ProvidableCompositionLocal<Analytics>   // stapel-app provides the bound one
-@Composable public fun tracked(event: String, props: Map<String, String> = emptyMap(), handler: () -> Unit): () -> Unit
-@Composable public fun <T> tracked(event: String, props: Map<String, String> = emptyMap(), handler: (T) -> Unit): (T) -> Unit
-@Composable public fun rememberTrack(): (event: String, props: Map<String, String>) -> Unit  // whole-site gestures
-```
-
-The generic overload covers `onValueChange`, `onCheckedChange` and `detectTapGestures`' `(Offset) -> Unit`;
-`rememberTrack()` covers a gesture whose outcome is a settled state (`anchoredDraggable`: emit in the
-`LaunchedEffect` that reacts to `settledValue`). Until it lands every born handler is a baseline entry.
+**The seam.** Every committed interaction has one of three outcomes, the web's: tracked, a step of a
+declared flow, or opted out with a reason (`stapel.runtime.Tracking`). Events are declared in a module's
+`EventCatalog` (`ShellEvents`, `AuthUiEvents`, …; names `<area>.<object>.<action>`), never written as
+strings. A shared component takes its event from its spec (`event: Tracking?`); the theme arms the skin
+(`TrackingSkin`, applied by `StapelTheme`), so any skin records it once, before the handler, with the
+committed value (`checked`, `index`, `value`, `destination`). Raw handlers use
+`tracked(event[, props]) { }` (the `(T) -> Unit` form takes props from the argument); whole-surface
+gestures use `rememberTrack()`. `LocalStapelAnalytics` is a no-op until `stapel-app` provides the bound
+`Analytics`. An app lists every catalogue's `registry` in `AnalyticsOptions.registry`. `event` is optional
+on the specs while chat-ui adopts the seam; this rule is what enforces it until it becomes required.
 
 ### `StapelNonEnglishSource`
 

@@ -11,7 +11,7 @@ public abstract interface class stapel/navigation/compose/EmbedScope {
 }
 
 public final class stapel/navigation/compose/HostKt {
-	public static final fun StapelNavHost-ajgufuY (Lstapel/navigation/StapelNavigator;Ljava/util/List;Landroidx/compose/ui/Modifier;Ljava/util/Set;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lstapel/navigation/WidthClass;Lkotlin/jvm/functions/Function2;FZLkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;III)V
+	public static final fun StapelNavHost-WsuR4So (Lstapel/navigation/StapelNavigator;Ljava/util/List;Landroidx/compose/ui/Modifier;Ljava/util/Set;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lstapel/navigation/WidthClass;Lkotlin/jvm/functions/Function2;FZLkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 	public static final fun getDefaultOverlay ()Lkotlin/jvm/functions/Function5;
 	public static final fun getPlainPaneFrame ()Lkotlin/jvm/functions/Function5;
 	public static final fun rememberStapelNavigator (Ljava/util/List;Lstapel/navigation/NavPolicy;Lstapel/navigation/NavAuthSource;Lstapel/navigation/DeepLinkConfig;Lstapel/navigation/NavOverrides;Landroidx/compose/runtime/Composer;II)Lstapel/navigation/StapelNavigator;

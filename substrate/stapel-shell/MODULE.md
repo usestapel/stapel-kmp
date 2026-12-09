@@ -6,6 +6,10 @@
 - **Seams:** the skin (`StapelSkin.NavigationBar` / `NavigationRail`, wrappers for list rows,
   surfaces, banners, progress); `SlotPlan` (the scaffold's slot decision); `BadgeSource`;
   `ShellConfig.label` (i18n).
+- **Analytics:** `ShellEvents` — `shell.tab.selected` (destination; via bar, rail, drawer or more),
+  `shell.section.opened` (destination; via section or drawer), `shell.back.committed` (via button or
+  swipe: the swipe through `StapelNavHost(onSwipeBack)`), `shell.action.tapped` (the navigation action).
+  Recorded through the specs' `event` (the bar and rail through `StapelNavigationBar/Rail(spec)`).
 - **Invariants:** chrome by `StapelTheme.layout.sizeClass` (token breakpoints, window width) — never
   Material's adaptive classes; at most `policy.maxTabs` bar items, the last one "More" on overflow;
   an embed renders only when the plan lists it, its slot is rendered at this width, its `widths`

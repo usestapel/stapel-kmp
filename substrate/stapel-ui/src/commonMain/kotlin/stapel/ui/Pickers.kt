@@ -32,7 +32,7 @@ public const val PICKER_SEARCH_TAG: String = ".search"
 public val PICKER_LIST_MAX_HEIGHT: Dp = 420.dp
 
 /**
- * Case- and accent-insensitive "contains" used by the picker search (`é` matches `e`, `Ё` matches `е`).
+ * Case- and accent-insensitive "contains" used by the picker search (`é` matches `e`, Cyrillic `\u0401` matches `\u0435`).
  */
 public fun pickerMatches(label: String, query: String): Boolean {
     val q = query.trim()

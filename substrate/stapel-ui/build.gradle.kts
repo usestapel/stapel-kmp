@@ -18,6 +18,8 @@ kotlin {
             api(projects.stapelResult)
             api(projects.stapelMvi)
             api(projects.stapelImage)
+            // The analytics seam of interactions (LocalStapelAnalytics, tracked, spec events) is stapel-runtime's Analytics.
+            api(projects.stapelRuntime)
             implementation(libs.kotlinx.coroutines.core)
             // The media viewer's platform back (NavigationBackHandler) is used directly, so it is declared, not inherited.
             implementation(libs.androidx.navigationevent.compose)

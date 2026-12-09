@@ -33,15 +33,21 @@ import stapel.session.SessionEvent
 import stapel.session.SessionManager
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.TokenVault
+import stapel.session.vault.VaultRead
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
  * The expired-access walk on the whole app (graph, shell, real screens, real transport) against a stand whose
- * access tokens live a few seconds (CHAT_WALK_BASE_URL; `JWT_ACCESS_TOKEN_LIFETIME = 5`). Proactive renewal is
+ * access tokens live a few seconds (CHAT_WALK_BASE_URL started as `SHOP_STAND_ACCESS_SECONDS=5 stand/stand.sh up`).
+ * On a stand in its normal mode (the access token outlives [SHORT_ACCESS]) the walk prints
+ * `walk.session SKIPPED <reason>` and passes without asserting: it never fails for the stand's mode. Proactive renewal is
  * off, so the app sends the expired token as a device with a late clock would: on an open screen the next call
  * must go `401 → token/refresh 200 → retry 200` with nothing on screen. Then the session is revoked on the
  * server (its refresh token blacklisted): the next call ends the session and the app shows sign-in.
@@ -63,12 +69,21 @@ class SessionRefreshWalkTest {
             signInWithMockOtp("refresh-walk+${Random.nextLong(1_000_000_000L)}@example.com")
             awaitTag("shop.home")
             mark("signed-in")
+            val expiry = accessExpiry(app)
+            val left = expiry?.let { it - Clock.System.now() }
+            if (left == null || left > SHORT_ACCESS) {
+                println(
+                    "walk.session SKIPPED the stand's access tokens live ${left ?: "an unknown time"}, not seconds: " +
+                        "start it with SHOP_STAND_ACCESS_SECONDS=5 samples/shop-mobile/stand/stand.sh up",
+                )
+                return@runComposeUiTest
+            }
 
             // Home stays open (no socket: the chat inbox socket renews its credential ahead of expiry, which
             // would refresh before any 401) until the access token has expired.
             shot("session-01-home")
             val before = refreshed.count { it == SessionEvent.Refreshed }
-            Thread.sleep(7_000)
+            Thread.sleep((expiry - Clock.System.now() + 2.seconds).inWholeMilliseconds.coerceAtLeast(0))
             mark("access-expired")
             // The chat tab's first list call carries the expired token: 401 → refresh → retry.
             openChatTab(app)
@@ -96,7 +111,20 @@ class SessionRefreshWalkTest {
         }
     }
 
-    private fun mark(step: String) = println("walk.session $step ${kotlin.time.Clock.System.now()}")
+    private fun mark(step: String) = println("walk.session $step ${Clock.System.now()}")
+
+    /** When the signed-in session's access token expires (its `exp`), read from the vault. */
+    private fun ComposeUiTest.accessExpiry(app: StapelApp): Instant? {
+        val read = app.koin.get<CoroutineScope>(StapelQualifiers.AppScope).async { app.koin.get<TokenVault>().read() }
+        waitUntil(timeoutMillis = 10_000) { read.isCompleted }
+        @Suppress("OPT_IN_USAGE")
+        return (read.getCompleted() as? VaultRead.Present)?.session?.tokens?.accessExpiry
+    }
+
+    private companion object {
+        /** Longer than this and the stand is not in short-token mode. */
+        val SHORT_ACCESS = 60.seconds
+    }
 
     private fun ComposeUiTest.openChatTab(app: StapelApp, expectList: Boolean = true) {
         val tab = hasText(app.strings.t("chat.nav.conversations"))

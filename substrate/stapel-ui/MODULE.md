@@ -9,6 +9,21 @@
   (`showcase/skin-contract`: `assertSkinContract(skin)`, `assertTopBarSurvivesLargeText`,
   `assertSlotsSurviveLargeText`), which every skin must pass; each duty has an inversion test (a skin
   breaking it is caught) in `FoundationSkinTest`.
+- **Analytics seam** (`Analytics.kt`, `skin/TrackingSkin.kt`): interactive specs carry `event:
+  Tracking?` (a catalogue's `StapelEvent`, `.with(props)`, `FlowStep`, `Untracked(reason)`). `StapelTheme`
+  wraps whatever skin it is given in `TrackingSkin`, which arms each spec (nested ones too: dialog and
+  banner actions, top-bar buttons, menu items, chip-group chips, the navigation action) so its handler
+  records through `LocalStapelAnalytics` first, then runs; the armed copy carries `event = null`, so a
+  wrapper that hands the spec on never records twice. Value props come from the interaction: `checked`,
+  `index` (tabs, pager), `value` (stepper), `destination` (navigation). Skins stay unaware: a skin never
+  records. `tracked(…)` wraps a raw handler, `rememberTrack()` records a whole-surface gesture.
+  `LocalStapelAnalytics` is `Analytics.Noop` until `stapel-app` provides the bound one. `StapelUiEvents`
+  is this module's catalogue (the media viewer's zoom, paging and dismissal). `TrackingSkinTest` fails
+  when a slot is added to the contract and not armed.
+- **Floating chrome over the status bar:** a `SkinChrome` whose top bar floats draws
+  `StatusBarScrim(statusBar)` under the bar (`StapelPage` and the shell call it with the top inset): the
+  `surface` colour behind the status bar, fading out over `StatusBarFade` below it, so the status bar
+  stays legible over content scrolled under it. Docked chrome never calls it; zero inset draws nothing.
 - **Variants are data:** one spec per slot; a variant is an enum or a field (`AvatarSize`,
   `BadgeEmphasis`, `ListItemMedia`, `ListItemAccessory`, `ChipKind.Input`), never another function. Specs
   carry data — strings, enums, `StapelIcon`, other specs — never a design-system handle (no Material

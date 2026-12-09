@@ -1,7 +1,0 @@
-# Stapel lint baseline (a ratchet): findings this module carried when the gate landed.
-# New findings fail checkStapelLint; so does an entry that no longer occurs. Never add lines by hand:
-# fix the code, then shrink this file with ./gradlew <module>:stapelLintBaseline.
-# rule	file	count	subject
-StapelRawColor	src/commonMain/kotlin/stapel/image/editor/ImageEditor.kt	1	Color.Black
-StapelRawColor	src/commonMain/kotlin/stapel/image/editor/ImageEditor.kt	5	Color.White
-StapelUntrackedInteraction	src/commonMain/kotlin/stapel/image/editor/ImageEditor.kt	2	clickable.onClick

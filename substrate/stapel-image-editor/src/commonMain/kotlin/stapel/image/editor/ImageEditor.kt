@@ -1,5 +1,7 @@
 package stapel.image.editor
 
+import stapel.runtime.Untracked
+import stapel.ui.tracked
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -148,6 +150,7 @@ public fun ImageEditor(
             confirmLabel = editorString(ImageEditorStrings.Discard),
             cancelLabel = editorString(ImageEditorStrings.KeepEditing),
             danger = true,
+            event = ImageEditorEvents.Discarded,
             onConfirm = {
                 state.confirmingDiscard = false
                 onCancel()
@@ -163,16 +166,17 @@ private fun TopBar(state: ImageEditorState, cancel: () -> Unit, onDone: (ImageEd
         Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StapelIconButton(StapelIconIds.Close, stapelString(CoreUiStrings.Cancel), cancel, testTag = ImageEditorTags.CANCEL)
+        StapelIconButton(StapelIconIds.Close, stapelString(CoreUiStrings.Cancel), cancel, testTag = ImageEditorTags.CANCEL, event = ImageEditorEvents.Cancelled)
         Spacer(Modifier.weight(1f))
-        StapelIconButton(ImageEditorIconIds.Undo, editorString(ImageEditorStrings.Undo), { state.undo() }, enabled = state.canUndo, testTag = ImageEditorTags.UNDO)
-        StapelIconButton(ImageEditorIconIds.Redo, editorString(ImageEditorStrings.Redo), { state.redo() }, enabled = state.canRedo, testTag = ImageEditorTags.REDO)
+        StapelIconButton(ImageEditorIconIds.Undo, editorString(ImageEditorStrings.Undo), { state.undo() }, enabled = state.canUndo, testTag = ImageEditorTags.UNDO, event = ImageEditorEvents.Undone)
+        StapelIconButton(ImageEditorIconIds.Redo, editorString(ImageEditorStrings.Redo), { state.redo() }, enabled = state.canRedo, testTag = ImageEditorTags.REDO, event = ImageEditorEvents.Redone)
         StapelIconButton(
             ImageEditorIconIds.Reset, editorString(ImageEditorStrings.Reset), { state.reset() },
             enabled = state.edit != state.options.startEdit(state.display),
+            event = ImageEditorEvents.Reset,
         )
         Spacer(Modifier.weight(1f))
-        StapelButton(stapelString(CoreUiStrings.Done), { onDone(state.edit) }, variant = ButtonVariant.Primary, testTag = ImageEditorTags.DONE)
+        StapelButton(stapelString(CoreUiStrings.Done), { onDone(state.edit) }, variant = ButtonVariant.Primary, testTag = ImageEditorTags.DONE, event = ImageEditorEvents.Done)
     }
 }
 
@@ -223,11 +227,16 @@ private fun DrawBar(state: ImageEditorState) {
         ) {
             for (tool in state.options.tools) {
                 Selectable(state.tool == tool) {
-                    StapelIconButton(toolIcon(tool), toolName(tool), { state.tool = tool }, testTag = "stapel.image_editor.tool.${tool.wire}")
+                    StapelIconButton(
+                        toolIcon(tool), toolName(tool), { state.tool = tool }, testTag = "stapel.image_editor.tool.${tool.wire}",
+                        event = ImageEditorEvents.ToolSelected.with("tool" to tool.wire),
+                    )
                 }
             }
             Spacer(Modifier.width(8.dp))
-            StapelIconButton(ImageEditorIconIds.Crop, editorString(ImageEditorStrings.CropMode), { state.switchMode(EditorMode.Crop) }, testTag = "stapel.image_editor.mode.crop")
+            StapelIconButton(ImageEditorIconIds.Crop, editorString(ImageEditorStrings.CropMode), { state.switchMode(EditorMode.Crop) }, testTag = "stapel.image_editor.mode.crop",
+                event = ImageEditorEvents.ModeSwitched.with("mode" to "crop"),
+            )
         }
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -240,7 +249,7 @@ private fun DrawBar(state: ImageEditorState) {
                 Box(
                     Modifier
                         .sizeIn(minWidth = 40.dp, minHeight = 44.dp)
-                        .clickable(role = Role.RadioButton, onClickLabel = name) { state.color = c }
+                        .clickable(role = Role.RadioButton, onClickLabel = name, onClick = tracked(ImageEditorEvents.ColorPicked.with("index" to i.toString())) { state.color = c })
                         .semantics {
                             contentDescription = name
                             this.selected = selected
@@ -271,7 +280,11 @@ private fun DrawBar(state: ImageEditorState) {
                         .sizeIn(minWidth = 40.dp, minHeight = 44.dp)
                         .clip(CircleShape)
                         .background(if (selected) colors.brandSubtle else Color.Transparent)
-                        .clickable(role = Role.RadioButton, onClickLabel = name) { state.thickness = t }
+                        .clickable(
+                            role = Role.RadioButton,
+                            onClickLabel = name,
+                            onClick = tracked(ImageEditorEvents.ThicknessPicked.with("thickness" to t.name.lowercase())) { state.thickness = t },
+                        )
                         .semantics {
                             contentDescription = name
                             this.selected = selected
@@ -297,13 +310,23 @@ private fun CropBar(state: ImageEditorState) {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StapelIconButton(ImageEditorIconIds.RotateLeft, editorString(ImageEditorStrings.RotateLeft), { state.rotateLeft() }, testTag = "stapel.image_editor.rotate.left")
-        StapelIconButton(ImageEditorIconIds.RotateRight, editorString(ImageEditorStrings.RotateRight), { state.rotateRight() }, testTag = "stapel.image_editor.rotate.right")
-        StapelIconButton(ImageEditorIconIds.FlipHorizontal, editorString(ImageEditorStrings.FlipHorizontal), { state.flipHorizontal() })
-        StapelIconButton(ImageEditorIconIds.FlipVertical, editorString(ImageEditorStrings.FlipVertical), { state.flipVertical() })
+        StapelIconButton(ImageEditorIconIds.RotateLeft, editorString(ImageEditorStrings.RotateLeft), { state.rotateLeft() }, testTag = "stapel.image_editor.rotate.left",
+            event = ImageEditorEvents.Rotated.with("direction" to "left"),
+        )
+        StapelIconButton(ImageEditorIconIds.RotateRight, editorString(ImageEditorStrings.RotateRight), { state.rotateRight() }, testTag = "stapel.image_editor.rotate.right",
+            event = ImageEditorEvents.Rotated.with("direction" to "right"),
+        )
+        StapelIconButton(ImageEditorIconIds.FlipHorizontal, editorString(ImageEditorStrings.FlipHorizontal), { state.flipHorizontal() },
+            event = ImageEditorEvents.Flipped.with("axis" to "horizontal"),
+        )
+        StapelIconButton(ImageEditorIconIds.FlipVertical, editorString(ImageEditorStrings.FlipVertical), { state.flipVertical() },
+            event = ImageEditorEvents.Flipped.with("axis" to "vertical"),
+        )
         if (state.options.tools.isNotEmpty()) {
             Spacer(Modifier.width(8.dp))
-            StapelIconButton(ImageEditorIconIds.Pencil, editorString(ImageEditorStrings.DrawMode), { state.switchMode(EditorMode.Draw) }, testTag = "stapel.image_editor.mode.draw")
+            StapelIconButton(ImageEditorIconIds.Pencil, editorString(ImageEditorStrings.DrawMode), { state.switchMode(EditorMode.Draw) }, testTag = "stapel.image_editor.mode.draw",
+                event = ImageEditorEvents.ModeSwitched.with("mode" to "draw"),
+            )
         }
     }
 }
@@ -317,8 +340,14 @@ private fun TextDialog(state: ImageEditorState) {
         title = editorString(ImageEditorStrings.TextTitle),
         footer = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StapelButton(stapelString(CoreUiStrings.Cancel), { state.cancelText() }, variant = ButtonVariant.Text)
-                StapelButton(editorString(ImageEditorStrings.TextAdd), { state.commitText(field.text.toString()) }, testTag = "stapel.image_editor.text.add")
+                StapelButton(
+                    stapelString(CoreUiStrings.Cancel), { state.cancelText() }, variant = ButtonVariant.Text,
+                    event = Untracked("closes the text dialog without a mark: a dismissal"),
+                )
+                StapelButton(
+                    editorString(ImageEditorStrings.TextAdd), { state.commitText(field.text.toString()) }, testTag = "stapel.image_editor.text.add",
+                    event = ImageEditorEvents.TextAdded,
+                )
             }
         },
     ) {
@@ -367,6 +396,20 @@ internal fun DrawScope.drawEditorPicture(picture: ImageBitmap, state: ImageEdito
     if (state.mode == EditorMode.Crop) drawCropFrame(state, vp)
 }
 
+/**
+ * The crop frame's inks. They are drawn over the picture being edited, never over a theme surface, so
+ * they do not follow the theme: light guides on a shaded picture read the same in both modes.
+ */
+private object PhotoInk {
+    // Over the photo, not a theme surface: theme roles would vanish on a dark picture in the dark theme.
+    @Suppress("StapelRawColor")
+    val Light: Color = Color.White
+
+    // The shade over the cut-away part of the photo, the same in both themes.
+    @Suppress("StapelRawColor")
+    val Shade: Color = Color.Black
+}
+
 private fun DrawScope.drawCropFrame(state: ImageEditorState, vp: EditorViewport) {
     val crop = state.shownCrop
     val tl = vp.toScreen(EditPoint(crop.x, crop.y))
@@ -375,7 +418,7 @@ private fun DrawScope.drawCropFrame(state: ImageEditorState, vp: EditorViewport)
     val picT = vp.top
     val picR = vp.left + vp.region.width * vp.scale
     val picB = vp.top + vp.region.height * vp.scale
-    val scrim = Color.Black.copy(alpha = 0.55f)
+    val scrim = PhotoInk.Shade.copy(alpha = 0.55f)
     // Dim what is cut away: above, below, left, right of the crop, within the picture.
     drawRect(scrim, Offset(picL, picT), Size(picR - picL, tl.y - picT))
     drawRect(scrim, Offset(picL, br.y), Size(picR - picL, picB - br.y))
@@ -384,22 +427,22 @@ private fun DrawScope.drawCropFrame(state: ImageEditorState, vp: EditorViewport)
     val w = br.x - tl.x
     val h = br.y - tl.y
     val line = 1.dp.toPx()
-    val guide = Color.White.copy(alpha = 0.6f)
+    val guide = PhotoInk.Light.copy(alpha = 0.6f)
     for (i in 1..2) {
         drawLine(guide, Offset(tl.x + w * i / 3f, tl.y), Offset(tl.x + w * i / 3f, br.y), line)
         drawLine(guide, Offset(tl.x, tl.y + h * i / 3f), Offset(br.x, tl.y + h * i / 3f), line)
     }
     if (state.options.circleGuide) {
-        drawOval(Color.White, Offset(tl.x, tl.y), Size(w, h), style = Stroke(width = 2.dp.toPx()))
+        drawOval(PhotoInk.Light, Offset(tl.x, tl.y), Size(w, h), style = Stroke(width = 2.dp.toPx()))
     }
-    drawRect(Color.White, Offset(tl.x, tl.y), Size(w, h), style = Stroke(width = 1.5.dp.toPx()))
+    drawRect(PhotoInk.Light, Offset(tl.x, tl.y), Size(w, h), style = Stroke(width = 1.5.dp.toPx()))
     val arm = minOf(22.dp.toPx(), w / 3f, h / 3f)
     val stroke = 4.dp.toPx()
     for ((cx, cy, sx, sy) in listOf(
         listOf(tl.x, tl.y, 1f, 1f), listOf(br.x, tl.y, -1f, 1f), listOf(tl.x, br.y, 1f, -1f), listOf(br.x, br.y, -1f, -1f),
     )) {
-        drawLine(Color.White, Offset(cx, cy), Offset(cx + arm * sx, cy), stroke)
-        drawLine(Color.White, Offset(cx, cy), Offset(cx, cy + arm * sy), stroke)
+        drawLine(PhotoInk.Light, Offset(cx, cy), Offset(cx + arm * sx, cy), stroke)
+        drawLine(PhotoInk.Light, Offset(cx, cy), Offset(cx, cy + arm * sy), stroke)
     }
 }
 

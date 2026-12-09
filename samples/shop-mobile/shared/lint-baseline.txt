@@ -2,7 +2,5 @@
 # New findings fail checkStapelLint; so does an entry that no longer occurs. Never add lines by hand:
 # fix the code, then shrink this file with ./gradlew <module>:stapelLintBaseline.
 # rule	file	count	subject
-StapelHardcodedText	src/commonMain/kotlin/shop/ShopAnalytics.kt	1	Help us improve the shop with anonymous usage analytics?
-StapelHardcodedText	src/commonMain/kotlin/shop/ShopApp.kt	1	Notifications: /
 StapelRawNetwork	src/commonMain/kotlin/shop/ShopImages.kt	1	HttpClient(
 StapelRawNetwork	src/commonMain/kotlin/shop/ShopImages.kt	1	io.ktor.client.HttpClient

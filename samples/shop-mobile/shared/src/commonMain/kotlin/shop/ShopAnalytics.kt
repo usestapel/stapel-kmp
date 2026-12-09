@@ -22,7 +22,6 @@ import stapel.analytics.LogSink
 import stapel.analytics.di.analyticsModule
 import stapel.analytics.sha256Hex
 import stapel.app.di.StapelApp
-import stapel.auth.api.AuthEvents
 import stapel.di.StapelQualifiers
 import stapel.di.contribute
 import stapel.runtime.Analytics
@@ -30,6 +29,7 @@ import stapel.session.SessionManager
 import stapel.session.SessionState
 import stapel.ui.StapelButton
 import stapel.ui.StapelText
+import stapel.ui.stapelString
 
 /**
  * The app's analytics: the stapel-analytics hub with opt-in consent and the bricks' generated event
@@ -37,7 +37,7 @@ import stapel.ui.StapelText
  * A vendor provider is one more module here: [vendorAnalyticsModules] (README "Firebase").
  */
 fun shopAnalyticsModules(): List<Module> = listOf(
-    analyticsModule(AnalyticsOptions(consentDefault = ConsentDefault.OptIn, registry = AuthEvents.registry)),
+    analyticsModule(AnalyticsOptions(consentDefault = ConsentDefault.OptIn, registry = SHOP_EVENT_REGISTRY)),
     module { contribute<AnalyticsSink>("analytics.log") { LogSink(get()) } },
 ) + vendorAnalyticsModules()
 
@@ -73,7 +73,13 @@ fun AnalyticsConsentSheet(koin: Koin) {
     val consent by control.consent.collectAsState()
     if (consent.analytics != ConsentState.Pending) return
     val scope = rememberCoroutineScope()
-    StapelText("Help us improve the shop with anonymous usage analytics?", Modifier.testTag("shop.consent"))
-    StapelButton("Allow", { scope.launch { control.setConsent(Consent(ConsentState.Granted)) } }, testTag = "shop.consent.allow")
-    StapelButton("Decline", { scope.launch { control.setConsent(Consent(ConsentState.Denied)) } }, testTag = "shop.consent.decline")
+    StapelText(stapelString(ShopText.ConsentQuestion), Modifier.testTag("shop.consent"))
+    StapelButton(
+        stapelString(ShopText.ConsentAllow), { scope.launch { control.setConsent(Consent(ConsentState.Granted)) } }, testTag = "shop.consent.allow",
+        event = ShopEvents.ConsentAnswered.with("choice" to "allow"),
+    )
+    StapelButton(
+        stapelString(ShopText.ConsentDecline), { scope.launch { control.setConsent(Consent(ConsentState.Denied)) } }, testTag = "shop.consent.decline",
+        event = ShopEvents.ConsentAnswered.with("choice" to "decline"),
+    )
 }

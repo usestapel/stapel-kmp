@@ -3,6 +3,7 @@ package stapel.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -92,8 +93,9 @@ import stapel.ui.skin.TextFieldSpec
 import stapel.ui.skin.TabsSpec
 import stapel.ui.skin.TabsVariant
 import stapel.ui.skin.TopBarSpec
+import stapel.runtime.Tracking
 
-/** A button through the skin ([ButtonSpec] lists the duties). */
+/** A button through the skin ([ButtonSpec] lists the duties); [event] is what a click records (every wrapper with a handler takes one). */
 @Composable
 public fun StapelButton(
     label: String,
@@ -107,8 +109,9 @@ public fun StapelButton(
     leadingIcon: StapelIcon? = null,
     fillWidth: Boolean = false,
     testTag: String? = null,
+    event: Tracking? = null,
 ) {
-    StapelTheme.skin.Button(ButtonSpec(label, onClick, variant, size, enabled, loading, gatedReason, leadingIcon, fillWidth, testTag), modifier)
+    StapelTheme.skin.Button(ButtonSpec(label, onClick, variant, size, enabled, loading, gatedReason, leadingIcon, fillWidth, testTag, event), modifier)
 }
 
 /** An icon-only button through the skin; [contentDescription] is its accessible name. */
@@ -121,8 +124,9 @@ public fun StapelIconButton(
     enabled: Boolean = true,
     tone: StapelTone = StapelTone.Neutral,
     testTag: String? = null,
+    event: Tracking? = null,
 ) {
-    StapelTheme.skin.IconButton(IconButtonSpec(icon, contentDescription, onClick, enabled, tone, testTag), modifier)
+    StapelTheme.skin.IconButton(IconButtonSpec(icon, contentDescription, onClick, enabled, tone, testTag, event), modifier)
 }
 
 /** A text field through the skin ([TextFieldSpec] lists the duties). */
@@ -232,9 +236,10 @@ public fun StapelSurface(
     bordered: Boolean = false,
     onClick: (() -> Unit)? = null,
     testTag: String? = null,
+    event: Tracking? = null,
     content: @Composable () -> Unit,
 ) {
-    StapelTheme.skin.Surface(SurfaceSpec(tone, elevation, bordered, onClick, testTag), modifier, content)
+    StapelTheme.skin.Surface(SurfaceSpec(tone, elevation, bordered, onClick, testTag, event), modifier, content)
 }
 
 /** A list row through the skin ([ListItemSpec] lists the duties). */
@@ -255,11 +260,12 @@ public fun StapelListItem(
     accessory: ListItemAccessory? = null,
     headlineMaxLines: Int = Int.MAX_VALUE,
     supportingMaxLines: Int = Int.MAX_VALUE,
+    event: Tracking? = null,
 ) {
     StapelTheme.skin.ListItem(
         ListItemSpec(
             headline, supporting, overline, leading, trailing, onClick, selected, enabled, testTag, media, value, accessory,
-            headlineMaxLines, supportingMaxLines,
+            headlineMaxLines, supportingMaxLines, event,
         ),
         modifier,
     )
@@ -293,8 +299,9 @@ public fun StapelTabs(
     icons: List<StapelIcon>? = null,
     iconOnly: Boolean = false,
     scrollable: Boolean = false,
+    event: Tracking? = null,
 ) {
-    StapelTheme.skin.Tabs(TabsSpec(items, selectedIndex, onSelect, variant, testTag, icons, iconOnly, scrollable), modifier)
+    StapelTheme.skin.Tabs(TabsSpec(items, selectedIndex, onSelect, variant, testTag, icons, iconOnly, scrollable, event), modifier)
 }
 
 /** A switch, checkbox or radio with its label through the skin ([ToggleSpec] lists the duties). */
@@ -311,8 +318,9 @@ public fun StapelToggle(
     error: String? = null,
     controlAtEnd: Boolean = kind == ToggleKind.Switch,
     testTag: String? = null,
+    event: Tracking? = null,
 ) {
-    StapelTheme.skin.Toggle(ToggleSpec(kind, checked, onCheckedChange, label, enabled, testTag, supporting, indeterminate, error, controlAtEnd), modifier)
+    StapelTheme.skin.Toggle(ToggleSpec(kind, checked, onCheckedChange, label, enabled, testTag, supporting, indeterminate, error, controlAtEnd, event), modifier)
 }
 
 /** A chip through the skin ([ChipSpec] lists the duties). */
@@ -330,8 +338,9 @@ public fun StapelChip(
     enabled: Boolean = true,
     size: ControlSize = ControlSize.Regular,
     testTag: String? = null,
+    event: Tracking? = null,
 ) {
-    StapelTheme.skin.Chip(ChipSpec(label, kind, selected, onClick, tone, testTag, leadingIcon, onRemove, removeLabel, enabled, size), modifier)
+    StapelTheme.skin.Chip(ChipSpec(label, kind, selected, onClick, tone, testTag, leadingIcon, onRemove, removeLabel, enabled, size, event), modifier)
 }
 
 /** An avatar through the skin ([AvatarSpec] lists the content ladder and duties). */
@@ -347,8 +356,15 @@ public fun StapelAvatar(
     badgePlacement: BadgePlacement = BadgePlacement.BottomEnd,
     onClick: (() -> Unit)? = null,
     testTag: String? = null,
+    event: Tracking? = null,
 ) {
-    StapelTheme.skin.Avatar(AvatarSpec(initials, contentDescription, size, icon, image, badge, badgePlacement, onClick, testTag), modifier)
+    StapelTheme.skin.Avatar(AvatarSpec(initials, contentDescription, size, icon, image, badge, badgePlacement, onClick, testTag, event), modifier)
+}
+
+/** An avatar drawn from its [spec] (one a screen published, a row's media) through the skin. */
+@Composable
+public fun StapelAvatar(spec: AvatarSpec, modifier: Modifier = Modifier) {
+    StapelTheme.skin.Avatar(spec, modifier)
 }
 
 /**
@@ -379,9 +395,10 @@ public fun StapelPullToRefresh(
     label: String = stapelString(CoreUiStrings.Refresh),
     modifier: Modifier = Modifier,
     testTag: String? = null,
+    event: Tracking? = null,
     content: @Composable () -> Unit,
 ) {
-    StapelTheme.skin.PullToRefresh(PullToRefreshSpec(refreshing, onRefresh, label, testTag), modifier, content)
+    StapelTheme.skin.PullToRefresh(PullToRefreshSpec(refreshing, onRefresh, label, testTag, event), modifier, content)
 }
 
 /** The phone primary navigation through the skin (the shell draws it; apps without the shell call this). */
@@ -392,8 +409,22 @@ public fun StapelNavigationBar(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
     testTag: String? = null,
+    action: IconButtonSpec? = null,
+    event: Tracking? = null,
 ) {
-    StapelTheme.skin.NavigationBar(NavigationSpec(items, selectedId, onSelect, testTag), modifier)
+    StapelTheme.skin.NavigationBar(NavigationSpec(items, selectedId, onSelect, testTag, action, event), modifier)
+}
+
+/** The phone primary navigation drawn from its [spec] (a host that builds the spec itself, the shell). */
+@Composable
+public fun StapelNavigationBar(spec: NavigationSpec, modifier: Modifier = Modifier) {
+    StapelTheme.skin.NavigationBar(spec, modifier)
+}
+
+/** The tablet / desktop primary navigation drawn from its [spec]. */
+@Composable
+public fun StapelNavigationRail(spec: NavigationSpec, modifier: Modifier = Modifier) {
+    StapelTheme.skin.NavigationRail(spec, modifier)
 }
 
 /** The tablet / desktop primary navigation through the skin. */
@@ -404,8 +435,10 @@ public fun StapelNavigationRail(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
     testTag: String? = null,
+    action: IconButtonSpec? = null,
+    event: Tracking? = null,
 ) {
-    StapelTheme.skin.NavigationRail(NavigationSpec(items, selectedId, onSelect, testTag), modifier)
+    StapelTheme.skin.NavigationRail(NavigationSpec(items, selectedId, onSelect, testTag, action, event), modifier)
 }
 
 /** A progress indicator through the skin ([ProgressSpec] lists the duties). */
@@ -435,8 +468,9 @@ public fun StapelSelectField(
     enabled: Boolean = true,
     leadingIcon: StapelIcon? = null,
     testTag: String? = null,
+    event: Tracking? = null,
 ) {
-    StapelTheme.skin.Select(SelectSpec(label, value, onClick, placeholder, supportingText, error, enabled, leadingIcon, testTag), modifier)
+    StapelTheme.skin.Select(SelectSpec(label, value, onClick, placeholder, supportingText, error, enabled, leadingIcon, testTag, event), modifier)
 }
 
 /** Page dots through the skin ([PagerIndicatorSpec] lists the duties). */
@@ -450,8 +484,9 @@ public fun StapelPagerIndicator(
     dotLabel: ((Int) -> String)? = null,
     maxDots: Int = 7,
     testTag: String? = null,
+    event: Tracking? = null,
 ) {
-    StapelTheme.skin.PagerIndicator(PagerIndicatorSpec(count, current, description, onSelect, dotLabel, maxDots, testTag), modifier)
+    StapelTheme.skin.PagerIndicator(PagerIndicatorSpec(count, current, description, onSelect, dotLabel, maxDots, testTag, event), modifier)
 }
 
 /**
@@ -506,8 +541,9 @@ public fun StapelStepper(
     valueText: String? = null,
     enabled: Boolean = true,
     testTag: String? = null,
+    event: Tracking? = null,
 ) {
-    StapelTheme.skin.Stepper(StepperSpec(value, onValueChange, label, decrementLabel, incrementLabel, min, max, step, valueText, enabled, testTag), modifier)
+    StapelTheme.skin.Stepper(StepperSpec(value, onValueChange, label, decrementLabel, incrementLabel, min, max, step, valueText, enabled, testTag, event), modifier)
 }
 
 /** A group of chips through the skin ([ChipGroupSpec] lists the duties). */
@@ -554,6 +590,9 @@ public const val STAPEL_PAGE_TOP_BAR_TAG: String = "stapel.page.topbar"
 
 /** Test tag of [StapelPage]'s action row when an outer chrome owns the title (no bar of its own). */
 public const val STAPEL_PAGE_ACTIONS_TAG: String = "stapel.page.actions"
+
+/** Test tag of the status-bar fade a floating chrome draws under its top bar (`SkinChrome.StatusBarScrim`). */
+public const val STAPEL_STATUS_BAR_SCRIM_TAG: String = "stapel.chrome.status_scrim"
 
 /** Scroll distance over which a large title collapses into the bar. */
 public val LARGE_TITLE_COLLAPSE_DISTANCE: Dp = 96.dp
@@ -713,6 +752,7 @@ public fun StapelPage(
             Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(connection).then(if (hiding) Modifier.clipToBounds() else Modifier)) {
                 val bar: @Composable () -> Unit = { if (topBar != null) topBar() else titleBar() }
                 val barInsets = if (floatingBar) Modifier.windowInsetsPadding(insets.only(WindowInsetsSides.Top)) else Modifier
+                val statusBarHeight = if (floatingBar) insets.only(WindowInsetsSides.Top).asPaddingValues().calculateTopPadding() else 0.dp
                 val layers: @Composable (Modifier) -> Unit = { contentArea ->
                     Box(Modifier.fillMaxSize().then(contentArea)) {
                         // The floating bar's room (a hiding bar reports its own through the collapsing state).
@@ -733,6 +773,7 @@ public fun StapelPage(
                                 .then(barInsets),
                         ) { bar() }
                     } else if (floatingBar) {
+                        skinChrome.StatusBarScrim(statusBarHeight, Modifier.testTag(STAPEL_STATUS_BAR_SCRIM_TAG))
                         Box(Modifier.fillMaxWidth().onSizeChanged { floatingBarHeight = with(density) { it.height.toDp() } }.then(barInsets)) { bar() }
                     }
                 }

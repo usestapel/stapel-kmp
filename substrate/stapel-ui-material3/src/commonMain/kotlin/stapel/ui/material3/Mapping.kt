@@ -42,7 +42,7 @@ public fun StapelTokens.toColorScheme(mode: ThemeMode): ColorScheme {
         surfaceVariant = sunken, onSurfaceVariant = c.textMuted.toColor(), surfaceTint = brand,
         inverseSurface = other.surfaceOverlay.toColor(), inverseOnSurface = other.text.toColor(),
         error = c.error.toColor(), onError = c.errorOn.toColor(), errorContainer = c.errorBg.toColor(), onErrorContainer = text,
-        outline = c.border.toColor(), outlineVariant = c.borderSubtle.toColor(), scrim = Color.Black.copy(alpha = 0.32f),
+        outline = c.border.toColor(), outlineVariant = c.borderSubtle.toColor(), scrim = MaterialScrim,
         surfaceBright = raised, surfaceDim = sunken, surfaceContainer = raised, surfaceContainerHigh = overlay,
         surfaceContainerHighest = sunken, surfaceContainerLow = raised, surfaceContainerLowest = surface,
         primaryFixed = brandSubtle, primaryFixedDim = brand, onPrimaryFixed = text, onPrimaryFixedVariant = text,
@@ -131,3 +131,7 @@ internal fun mappingPairs(scheme: ColorScheme, tokens: StapelTokens, mode: Theme
 
 /** One foreground/background pair with its WCAG minimum. */
 internal class ContrastPair(val name: String, val fg: Color, val bg: Color, val minimum: Double)
+
+// Material's own scrim, kept as Material defines it (see toColorScheme): no token role names a scrim.
+@Suppress("StapelRawColor")
+private val MaterialScrim: Color = Color.Black.copy(alpha = 0.32f)

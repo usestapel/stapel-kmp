@@ -1,5 +1,6 @@
 package stapel.profiles.ui
 
+import stapel.ui.tracked
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -143,7 +144,9 @@ public fun ConnectionsScreen(
             StapelTabs(
                 items = kinds.map { stapelString(kindLabel(it)) },
                 selectedIndex = kinds.indexOf(state.kind),
-                onSelect = { onIntent(ConnectionsIntent.Show(kinds[it])) },
+                onSelect = tracked(ProfilesUiEvents.ConnectionsFiltered, { i: Int -> mapOf("kind" to kinds[i].name.lowercase()) }) {
+                    onIntent(ConnectionsIntent.Show(kinds[it]))
+                },
                 variant = TabsVariant.Segmented,
             )
             state.actionError?.let { ErrorState(it, testTag = ProfilesTestTags.ERROR) }
@@ -181,11 +184,13 @@ private fun PersonRow(person: Person, state: ConnectionsState, onIntent: (Connec
                     { onIntent(ConnectionsIntent.Act(person.userId, a)) },
                     variant = ButtonVariant.Text,
                     loading = state.acting == person.userId,
+                    event = ProfilesUiEvents.RelationshipChanged.with("action" to a.name.lowercase()),
                 )
             }
         },
         onClick = if (profile != null) ({ onOpenPerson(person.userId) }) else null,
         testTag = "${ProfilesTestTags.PERSON}.${person.userId}",
+        event = ProfilesUiEvents.PersonOpened,
     )
 }
 

@@ -17,13 +17,20 @@ final object stapel.permissions.ui/PermissionPromptTags { // stapel.permissions.
         final fun <get-SECONDARY>(): kotlin/String // stapel.permissions.ui/PermissionPromptTags.SECONDARY.<get-SECONDARY>|<get-SECONDARY>(){}[0]
 }
 
+final object stapel.permissions.ui/PermissionsUiEvents : stapel.runtime/EventCatalog { // stapel.permissions.ui/PermissionsUiEvents|null[0]
+    final val PromptAnswered // stapel.permissions.ui/PermissionsUiEvents.PromptAnswered|{}PromptAnswered[0]
+        final fun <get-PromptAnswered>(): stapel.runtime/StapelEvent // stapel.permissions.ui/PermissionsUiEvents.PromptAnswered.<get-PromptAnswered>|<get-PromptAnswered>(){}[0]
+}
+
 final val stapel.permissions.ui/PermissionKindIcons // stapel.permissions.ui/PermissionKindIcons|{}PermissionKindIcons[0]
     final fun <get-PermissionKindIcons>(): kotlin.collections/Map<kotlin/String, stapel.ui/StapelIcon> // stapel.permissions.ui/PermissionKindIcons.<get-PermissionKindIcons>|<get-PermissionKindIcons>(){}[0]
 final val stapel.permissions.ui/PermissionsUiBundle // stapel.permissions.ui/PermissionsUiBundle|{}PermissionsUiBundle[0]
     final fun <get-PermissionsUiBundle>(): stapel.i18n/I18nBundle // stapel.permissions.ui/PermissionsUiBundle.<get-PermissionsUiBundle>|<get-PermissionsUiBundle>(){}[0]
 final val stapel.permissions.ui/stapel_permissions_ui_PermissionPromptTags$stableprop // stapel.permissions.ui/stapel_permissions_ui_PermissionPromptTags$stableprop|#static{}stapel_permissions_ui_PermissionPromptTags$stableprop[0]
+final val stapel.permissions.ui/stapel_permissions_ui_PermissionsUiEvents$stableprop // stapel.permissions.ui/stapel_permissions_ui_PermissionsUiEvents$stableprop|#static{}stapel_permissions_ui_PermissionsUiEvents$stableprop[0]
 
 final fun stapel.permissions.ui/HoldPermissionPrompts(stapel.permissions/Permissions, kotlin/Boolean, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.permissions.ui/HoldPermissionPrompts|HoldPermissionPrompts(stapel.permissions.Permissions;kotlin.Boolean;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.permissions.ui/PermissionPromptDialog(stapel.permissions/PermissionScenario, stapel.permissions/PromptStep, kotlin/Function1<stapel.permissions/PromptChoice, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.permissions.ui/PermissionPromptDialog|PermissionPromptDialog(stapel.permissions.PermissionScenario;stapel.permissions.PromptStep;kotlin.Function1<stapel.permissions.PromptChoice,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.permissions.ui/StapelPermissionsHost(stapel.permissions/Permissions, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.permissions.ui/StapelPermissionsHost|StapelPermissionsHost(stapel.permissions.Permissions;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.permissions.ui/stapel_permissions_ui_PermissionPromptTags$stableprop_getter(): kotlin/Int // stapel.permissions.ui/stapel_permissions_ui_PermissionPromptTags$stableprop_getter|stapel_permissions_ui_PermissionPromptTags$stableprop_getter(){}[0]
+final fun stapel.permissions.ui/stapel_permissions_ui_PermissionsUiEvents$stableprop_getter(): kotlin/Int // stapel.permissions.ui/stapel_permissions_ui_PermissionsUiEvents$stableprop_getter|stapel_permissions_ui_PermissionsUiEvents$stableprop_getter(){}[0]

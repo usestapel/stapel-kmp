@@ -113,7 +113,10 @@ public fun <T> LoadList(
     }
 }
 
-/** A confirmation dialog: [confirmLabel] runs [onConfirm]; [busy] shows the confirm action loading. */
+/**
+ * A confirmation dialog: [confirmLabel] runs [onConfirm]; [busy] shows the confirm action loading.
+ * [event] is what confirming records (cancelling is a dismissal and records nothing).
+ */
 @Composable
 public fun ConfirmDialog(
     title: String,
@@ -125,6 +128,7 @@ public fun ConfirmDialog(
     danger: Boolean = false,
     busy: Boolean = false,
     testTag: String? = null,
+    event: stapel.runtime.Tracking? = null,
 ) {
     StapelDialog(
         onDismiss = onDismiss,
@@ -134,7 +138,7 @@ public fun ConfirmDialog(
         testTag = testTag,
         footer = {
             StapelButton(cancelLabel, onDismiss, variant = ButtonVariant.Text, enabled = !busy)
-            StapelButton(confirmLabel, onConfirm, variant = if (danger) ButtonVariant.Danger else ButtonVariant.Primary, loading = busy)
+            StapelButton(confirmLabel, onConfirm, variant = if (danger) ButtonVariant.Danger else ButtonVariant.Primary, loading = busy, event = event)
         },
     ) {
         message?.let { StapelText(it, color = StapelTheme.colors.textMuted) }

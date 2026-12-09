@@ -14,6 +14,7 @@ Rank 1 substrate: `stapel-result`, `stapel-di`, coroutines.
 | `Connectivity` | `platformConnectivity` | network (feeds `reportReachable/Unreachable`, short-circuits on `Offline`), cache |
 | `StapelLogger`, `StapelTelemetry` | `platformLogger`, apps | everything |
 | `Analytics` | `stapel-analytics` (not bound here) | flow machines |
+| `Tracking`, `EventCatalog` (`Events.kt`) | each module's catalogue object (`ShellEvents`, `AuthUiEvents`, …) | `stapel-ui` specs and `tracked`; apps' `AnalyticsOptions.registry` |
 
 ## Platform actuals
 

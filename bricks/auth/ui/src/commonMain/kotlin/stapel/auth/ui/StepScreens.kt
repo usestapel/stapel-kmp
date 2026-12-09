@@ -1,5 +1,6 @@
 package stapel.auth.ui
 
+import stapel.ui.tracked
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,7 +78,7 @@ public fun OtpCodeScreen(state: OtpCodeState, onEvent: (SignInEvent) -> Unit, mo
             modifier = Modifier.focusRequester(focus),
             error = state.error?.let { authErrorText(it) },
             enabled = !state.verifying,
-            onComplete = { value ->
+            onComplete = tracked(AuthUiEvents.CodeSubmitted, { _: String -> emptyMap() }) { value ->
                 if (!submitted && !state.verifying) {
                     submitted = true
                     onEvent(SignInEvent.SubmitCode(value))
@@ -95,6 +96,7 @@ public fun OtpCodeScreen(state: OtpCodeState, onEvent: (SignInEvent) -> Unit, mo
             variant = ButtonVariant.Text,
             gatedReason = if (wait > 0) stapelString(AuthUiStrings.ResendIn, "s" to wait) else null,
             testTag = AuthTestTags.RESEND,
+            event = AuthUiEvents.CodeResent,
         )
     }
 }
@@ -107,7 +109,9 @@ public fun OtpCodeScreen(state: OtpCodeState, onEvent: (SignInEvent) -> Unit, mo
 public fun TotpChallengeScreen(state: TotpChallengeState, onEvent: (SignInEvent) -> Unit, modifier: Modifier = Modifier) {
     var backup by rememberSaveable { mutableStateOf(false) }
     val value = rememberTextFieldState()
-    val submit = { if (value.text.isNotBlank()) onEvent(SignInEvent.SubmitTotp(value.text.toString().trim(), backup)) }
+    val submit = tracked(AuthUiEvents.TotpSubmitted.with("backup" to backup.toString())) {
+        if (value.text.isNotBlank()) onEvent(SignInEvent.SubmitTotp(value.text.toString().trim(), backup))
+    }
     Column(modifier.fillMaxWidth().testTag(AuthTestTags.TOTP_STEP), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
         AuthHeading(stapelString(AuthUiStrings.TotpTitle))
         StapelTextField(
@@ -138,6 +142,7 @@ public fun TotpChallengeScreen(state: TotpChallengeState, onEvent: (SignInEvent)
             variant = ButtonVariant.Text,
             fillWidth = true,
             testTag = AuthTestTags.TOTP_TOGGLE,
+            event = AuthUiEvents.TotpModeSwitched.with("to" to if (backup) "app" else "backup"),
         )
         BackToForm(onEvent)
     }
@@ -153,7 +158,7 @@ public fun ForcedPasswordChangeScreen(state: ForcedPasswordChangeState, onEvent:
     val confirm = rememberTextFieldState()
     var mismatch by rememberSaveable { mutableStateOf(false) }
     val ready = password.text.isNotEmpty() && confirm.text.isNotEmpty()
-    val submit = {
+    val submit = tracked(AuthUiEvents.NewPasswordSubmitted) {
         mismatch = password.text.toString() != confirm.text.toString()
         if (ready && !mismatch) onEvent(SignInEvent.SubmitNewPassword(password.text.toString()))
     }

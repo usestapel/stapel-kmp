@@ -1,5 +1,6 @@
 package stapel.profiles.ui
 
+import stapel.ui.tracked
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -102,7 +103,9 @@ public fun ProfileSettingsScreen(
                     StapelTabs(
                         items = themes.map { stapelString(themeLabel(it)) },
                         selectedIndex = themes.indexOf(profile.theme).coerceAtLeast(0),
-                        onSelect = { onIntent(ProfileSettingsIntent.SetTheme(themes[it])) },
+                        onSelect = tracked(ProfilesUiEvents.ThemeChanged, { i: Int -> mapOf("theme" to themes[i].wire) }) {
+                            onIntent(ProfileSettingsIntent.SetTheme(themes[it]))
+                        },
                         variant = TabsVariant.Segmented,
                         testTag = ProfilesTestTags.THEME,
                     )
@@ -117,6 +120,7 @@ public fun ProfileSettingsScreen(
                             accessory = ListItemAccessory.Chevron,
                             onClick = { onOpen(section.id) },
                             testTag = "${ProfilesTestTags.SECTION}.${section.id.value}",
+                            event = ProfilesUiEvents.SectionOpened.with("section" to section.id.value),
                         )
                     }
                 }
@@ -164,6 +168,7 @@ public fun LanguageScreen(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !state.saving,
                         testTag = "${ProfilesTestTags.LANGUAGE_CHOICE}.device",
+                        event = ProfilesUiEvents.LanguageChanged.with("language" to "device"),
                     )
                     if (catalogue.languages.isEmpty() && catalogue.error == null) {
                         EmptyState(stapelString(ProfilesStrings.LanguageCatalogueEmpty))
@@ -177,6 +182,7 @@ public fun LanguageScreen(
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !state.saving,
                             testTag = "${ProfilesTestTags.LANGUAGE_CHOICE}.${language.code}",
+                            event = ProfilesUiEvents.LanguageChanged.with("language" to language.code),
                         )
                     }
                     StapelToggle(
@@ -186,6 +192,7 @@ public fun LanguageScreen(
                         label = stapelString(ProfilesUiStrings.AutoTranslate),
                         modifier = Modifier.fillMaxWidth(),
                         testTag = ProfilesTestTags.AUTO_TRANSLATE,
+                        event = ProfilesUiEvents.AutoTranslateToggled,
                     )
                 }
             }
@@ -223,6 +230,7 @@ public fun NotificationsScreen(state: ProfileSettingsState, onIntent: (ProfileSe
                                 modifier = Modifier.fillMaxWidth(),
                                 supporting = stapelString(ProfilesStrings.NotifPrefsToggleLabel, "category" to categoryLabel, "channel" to channelLabel),
                                 testTag = "${ProfilesTestTags.NOTIFICATION_SWITCH}.${category.name.lowercase()}.${channel.name.lowercase()}",
+                                event = ProfilesUiEvents.NotificationToggled.with("category" to category.name.lowercase(), "channel" to channel.name.lowercase()),
                             )
                         }
                     }

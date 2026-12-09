@@ -145,6 +145,28 @@ public final class stapel/auth/ui/AuthTestTags {
 	public static final field VARIANT_SWITCH Ljava/lang/String;
 }
 
+public final class stapel/auth/ui/AuthUiEvents : stapel/runtime/EventCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/auth/ui/AuthUiEvents;
+	public final fun getCodeRequested ()Lstapel/runtime/StapelEvent;
+	public final fun getCodeResent ()Lstapel/runtime/StapelEvent;
+	public final fun getCodeSubmitted ()Lstapel/runtime/StapelEvent;
+	public final fun getGuestContinued ()Lstapel/runtime/StapelEvent;
+	public final fun getGuestWallAnswered ()Lstapel/runtime/StapelEvent;
+	public final fun getMethodSelected ()Lstapel/runtime/StapelEvent;
+	public final fun getNewPasswordSubmitted ()Lstapel/runtime/StapelEvent;
+	public final fun getPasswordSubmitted ()Lstapel/runtime/StapelEvent;
+	public final fun getRegistrationSubmitted ()Lstapel/runtime/StapelEvent;
+	public final fun getSessionConfirmed ()Lstapel/runtime/StapelEvent;
+	public final fun getSessionRevoked ()Lstapel/runtime/StapelEvent;
+	public final fun getSessionsRefreshed ()Lstapel/runtime/StapelEvent;
+	public final fun getSignInRestarted ()Lstapel/runtime/StapelEvent;
+	public final fun getSignedOut ()Lstapel/runtime/StapelEvent;
+	public final fun getTotpModeSwitched ()Lstapel/runtime/StapelEvent;
+	public final fun getTotpSubmitted ()Lstapel/runtime/StapelEvent;
+	public final fun getVariantSwitched ()Lstapel/runtime/StapelEvent;
+}
+
 public final class stapel/auth/ui/AuthUiStrings {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/auth/ui/AuthUiStrings;

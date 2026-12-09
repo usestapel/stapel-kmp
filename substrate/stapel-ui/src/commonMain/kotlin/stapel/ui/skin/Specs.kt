@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.text.input.ImeAction
+import stapel.runtime.Tracking
 import stapel.ui.DialogSurface
 import stapel.ui.StapelIcon
 import stapel.ui.StapelTone
@@ -63,6 +64,8 @@ public class ButtonSpec(
     public val fillWidth: Boolean = false,
     /** Test tag of the clickable node. */
     public val testTag: String? = null,
+    /** What a click records (`Tracking`: a declared event, a flow step, or `Untracked(reason)`); armed by the theme, so the skin never sees it. */
+    public val event: Tracking? = null,
 )
 
 /** An icon-only button; [contentDescription] is required (its accessible name). */
@@ -80,6 +83,8 @@ public class IconButtonSpec(
     public val tone: StapelTone = StapelTone.Neutral,
     /** Test tag of the clickable node. */
     public val testTag: String? = null,
+    /** What a click records (see [ButtonSpec.event]). */
+    public val event: Tracking? = null,
 )
 
 /** What a text field holds (keyboard, autofill, obfuscation). */
@@ -369,6 +374,8 @@ public class SurfaceSpec(
     public val onClick: (() -> Unit)? = null,
     /** Test tag. */
     public val testTag: String? = null,
+    /** What a click on the surface records (see [ButtonSpec.event]). */
+    public val event: Tracking? = null,
 )
 
 /** What a list row shows at its start, as data (a skin draws it in its own style). */
@@ -466,6 +473,8 @@ public class ListItemSpec(
     public val headlineMaxLines: Int = Int.MAX_VALUE,
     /** Lines the supporting text may wrap to before it ellipsizes (unlimited by default). */
     public val supportingMaxLines: Int = Int.MAX_VALUE,
+    /** What a click records, or a flip of the [ListItemAccessory.Toggle] (with `checked`) (see [ButtonSpec.event]). */
+    public val event: Tracking? = null,
 )
 
 /**
@@ -515,6 +524,8 @@ public class SnackbarSpec(
     public val onDismiss: (() -> Unit)? = null,
     /** Test tag. */
     public val testTag: String? = null,
+    /** What the action records (see [ButtonSpec.event]). */
+    public val event: Tracking? = null,
 )
 
 /** Toggle presentation. */
@@ -558,6 +569,8 @@ public class ToggleSpec(
     public val error: String? = null,
     /** True: label first and the control at the row's end (settings rows); false: control first. */
     public val controlAtEnd: Boolean = false,
+    /** What a flip records, with `checked` (the new state) (see [ButtonSpec.event]). */
+    public val event: Tracking? = null,
 )
 
 /** Tabs presentation. */
@@ -592,6 +605,8 @@ public class TabsSpec(
     public val iconOnly: Boolean = false,
     /** Scroll horizontally instead of sharing the width (many or long labels). */
     public val scrollable: Boolean = false,
+    /** What a pick records, with `index` (see [ButtonSpec.event]). */
+    public val event: Tracking? = null,
 )
 
 /** Chip kind. */
@@ -639,6 +654,8 @@ public class ChipSpec(
     public val enabled: Boolean = true,
     /** Size. */
     public val size: ControlSize = ControlSize.Regular,
+    /** What a click records (see [ButtonSpec.event]); the remove action is not recorded by it. */
+    public val event: Tracking? = null,
 )
 
 /** Avatar size. */
@@ -695,6 +712,8 @@ public class AvatarSpec(
     public val onClick: (() -> Unit)? = null,
     /** Test tag. */
     public val testTag: String? = null,
+    /** What a click records (see [ButtonSpec.event]). */
+    public val event: Tracking? = null,
 )
 
 /** Badge size. */
@@ -769,6 +788,8 @@ public class SelectSpec(
     public val leadingIcon: StapelIcon? = null,
     /** Test tag of the clickable node. */
     public val testTag: String? = null,
+    /** What opening the picker records (see [ButtonSpec.event]). */
+    public val event: Tracking? = null,
 )
 
 /**
@@ -793,6 +814,8 @@ public class PagerIndicatorSpec(
     public val maxDots: Int = 7,
     /** Test tag. */
     public val testTag: String? = null,
+    /** What a dot tap records, with `index` (see [ButtonSpec.event]). */
+    public val event: Tracking? = null,
 )
 
 /** One action of a [MenuSpec]. */
@@ -810,6 +833,8 @@ public class MenuItemSpec(
     public val destructive: Boolean = false,
     /** Test tag of the item. */
     public val testTag: String? = null,
+    /** What running the item records (see [ButtonSpec.event]). */
+    public val event: Tracking? = null,
 )
 
 /**
@@ -867,6 +892,8 @@ public class StepperSpec(
     public val enabled: Boolean = true,
     /** Test tag of the container. */
     public val testTag: String? = null,
+    /** What a step records, with `value` (the new value) (see [ButtonSpec.event]). */
+    public val event: Tracking? = null,
 ) {
     init {
         require(min <= max) { "StepperSpec: min $min > max $max" }
@@ -934,6 +961,8 @@ public class NavigationSpec(
     public val testTag: String? = null,
     /** One action beside the destinations, or null. */
     public val action: IconButtonSpec? = null,
+    /** What a pick records, with `destination` (the picked id) (see [ButtonSpec.event]); [action] has its own. */
+    public val event: Tracking? = null,
 )
 
 /**
@@ -952,6 +981,8 @@ public class PullToRefreshSpec(
     public val label: String,
     /** Test tag. */
     public val testTag: String? = null,
+    /** What a started refresh records (see [ButtonSpec.event]). */
+    public val event: Tracking? = null,
 )
 
 /** What a [ListStatusSpec] row says about a paged list. */
@@ -989,6 +1020,8 @@ public class ListStatusSpec(
     public val onAction: (() -> Unit)? = null,
     /** Test tag of the row. */
     public val testTag: String? = null,
+    /** What the action records (see [ButtonSpec.event]). */
+    public val event: Tracking? = null,
 ) {
     init {
         require(onAction == null || actionLabel != null) { "ListStatusSpec: an action needs an actionLabel" }

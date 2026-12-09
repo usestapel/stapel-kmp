@@ -67,6 +67,68 @@ class StapelUntrackedInteractionTest {
     }
 
     @Test
+    fun `a component carrying its event passes, a null event does not`() {
+        val findings = rule.lintAt(
+            """
+            fun Screen(vm: Vm) {
+                StapelButton(text = label, onClick = { vm.send() }, event = ShopEvents.OrderSent)
+                StapelToggle(kind, on, onCheckedChange = { vm.toggle(it) }, label = l, event = Untracked("mirrors a field"))
+                TabsSpec(items, 0, onSelect = { vm.show(it) }, event = FlowStep(AuthEvents.PASSWORD_LOGIN))
+                StapelButton(text = label, onClick = { vm.send() }, event = null)
+            }
+            """,
+        )
+        assertEquals(listOf("StapelButton.onClick"), subjects(findings))
+    }
+
+    @Test
+    fun `an event on the component and an emitting handler count one interaction twice`() {
+        val findings = rule.lintAt(
+            """
+            fun Screen(vm: Vm) {
+                StapelButton(text = label, onClick = tracked(ShopEvents.OrderSent) { vm.send() }, event = ShopEvents.OrderSent)
+                StapelListItem(headline = h, onClick = { track(ShopEvents.RowOpened); vm.open() }, event = ShopEvents.RowOpened)
+            }
+            """,
+        )
+        assertEquals(listOf("StapelButton.onClick+event", "StapelListItem.onClick+event"), subjects(findings))
+    }
+
+    @Test
+    fun `a lambda passing a value on to a received handler forwards it, a dispatcher does not`() {
+        val findings = rule.lintAt(
+            """
+            fun Skin(spec: TabsSpec, onCheckedChange: (Boolean) -> Unit, onEvent: (E) -> Unit) {
+                Modifier.selectable(selected = s, role = Role.Tab) { spec.onSelect(i) }
+                Modifier.clickable { if (!spec.loading) spec.onClick() }
+                Modifier.clickable { spec.onDismiss?.invoke(); spec.onClick?.invoke() }
+                Modifier.triStateToggleable(state) { onCheckedChange(true) }
+                val onSelect = spec.onSelect
+                Modifier.clickable { onSelect(dot.page) }
+                Modifier.clickable { onEvent(E.Retry) }
+                Modifier.clickable { vm.onClick() ; onEvent(E.Retry) }
+            }
+            """,
+        )
+        assertEquals(listOf("clickable.onClick"), subjects(findings))
+    }
+
+    @Test
+    fun `a remembered emitter counts under any local name`() {
+        val findings = rule.lintAt(
+            """
+            fun Swipe(state: S, vm: Vm) {
+                val record = rememberTrack()
+                Modifier.anchoredDraggable(state, Orientation.Horizontal)
+                LaunchedEffect(state.settledValue) { record(RowEvents.Swiped) }
+                Modifier.clickable { record(RowEvents.Opened); vm.open() }
+            }
+            """,
+        )
+        assertEquals(emptyList(), findings)
+    }
+
+    @Test
     fun `tests, demos and stories are exempt`() {
         val code = "fun r(vm: Vm) { Modifier.clickable { vm.open() } }"
         assertTrue(rule.lintAt(code, "/repo/bricks/chat/ui/src/commonTest/kotlin/A.kt").isEmpty())

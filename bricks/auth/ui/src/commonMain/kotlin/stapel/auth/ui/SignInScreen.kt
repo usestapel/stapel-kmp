@@ -1,5 +1,8 @@
 package stapel.auth.ui
 
+import stapel.ui.tracked
+import stapel.ui.StapelTabs
+import stapel.runtime.Untracked
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -85,7 +88,7 @@ public fun SignInScreen(
             Column(verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
                 val authSkin = StapelTheme.skin.extension(AuthSkinKey)
                 for (m in state.zones.overflow) {
-                    authSkin.MethodButton(m, stapelString(m.labelKey()), {
+                    authSkin.MethodButton(m, stapelString(m.labelKey()), tracked(AuthUiEvents.MethodSelected.with("method" to m.wire(), "via" to "more")) {
                         moreOpen = false
                         onEvent(SignInEvent.SelectMethod(m))
                     }, Modifier.fillMaxWidth().testTag("${AuthTestTags.METHOD_BUTTON}.${m.name.lowercase()}"))
@@ -101,14 +104,14 @@ private fun Step(state: SignInState, method: SignInMethod, onEvent: (SignInEvent
         is SignInStep.Form -> {
             val main = state.zones.main
             if (main.size > 1 && method in main) {
-                StapelTheme.skin.Tabs(
-                    TabsSpec(
-                        items = main.map { stapelString(it.labelKey()) },
-                        selectedIndex = main.indexOf(method),
-                        onSelect = { onEvent(SignInEvent.SelectMethod(main[it])) },
-                        testTag = AuthTestTags.METHOD_TABS,
-                    ),
-                    Modifier.fillMaxWidth(),
+                StapelTabs(
+                    items = main.map { stapelString(it.labelKey()) },
+                    selectedIndex = main.indexOf(method),
+                    onSelect = tracked(AuthUiEvents.MethodSelected, { i: Int -> mapOf("method" to main[i].wire(), "via" to "tabs") }) {
+                        onEvent(SignInEvent.SelectMethod(main[it]))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = AuthTestTags.METHOD_TABS,
                 )
             }
             key(method, state.variant) {
@@ -134,7 +137,9 @@ private fun Step(state: SignInState, method: SignInMethod, onEvent: (SignInEvent
 @Composable
 private fun IdentifierForm(method: SignInMethod, step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) {
     val value = rememberTextFieldState(step.identifier)
-    val submit = { if (value.text.isNotBlank()) onEvent(SignInEvent.RequestCode(method, value.text.toString().trim())) }
+    val submit = tracked(AuthUiEvents.CodeRequested.with("method" to method.wire())) {
+        if (value.text.isNotBlank()) onEvent(SignInEvent.RequestCode(method, value.text.toString().trim()))
+    }
     val email = method == SignInMethod.Email
     val label = stapelString(if (email) AuthUiStrings.EmailLabel else AuthUiStrings.PhoneLabel)
     StapelTextField(
@@ -164,7 +169,9 @@ private fun PasswordForm(step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) 
     val login = rememberTextFieldState(step.identifier)
     val password = rememberTextFieldState()
     val ready = login.text.isNotBlank() && password.text.isNotEmpty()
-    val submit = { if (ready) onEvent(SignInEvent.SignInWithPassword(login.text.toString().trim(), password.text.toString())) }
+    val submit = tracked(AuthUiEvents.PasswordSubmitted) {
+        if (ready) onEvent(SignInEvent.SignInWithPassword(login.text.toString().trim(), password.text.toString()))
+    }
     StapelTextField(
         login,
         label = stapelString(AuthUiStrings.EmailLabel),
@@ -204,7 +211,7 @@ private fun RegisterForm(step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) 
     val confirm = rememberTextFieldState()
     var mismatch by rememberSaveable { mutableStateOf(false) }
     val ready = email.text.isNotBlank() && password.text.isNotEmpty() && confirm.text.isNotEmpty()
-    val submit = {
+    val submit = tracked(AuthUiEvents.RegistrationSubmitted) {
         mismatch = password.text.toString() != confirm.text.toString()
         if (ready && !mismatch) onEvent(SignInEvent.RegisterWithPassword(email.text.toString().trim(), password.text.toString()))
     }
@@ -289,6 +296,7 @@ internal fun BackToForm(onEvent: (SignInEvent) -> Unit) {
         variant = ButtonVariant.Text,
         fillWidth = true,
         testTag = AuthTestTags.BACK_TO_FORM,
+        event = AuthUiEvents.SignInRestarted,
     )
 }
 
@@ -305,7 +313,7 @@ private fun Alternatives(state: SignInState, active: SignInMethod?, onEvent: (Si
         val authSkin = StapelTheme.skin.extension(AuthSkinKey)
         val rows = (if (offMain) state.zones.main.take(1) else emptyList()) + bottom.filter { it != active }
         for (m in rows) {
-            authSkin.MethodButton(m, stapelString(m.labelKey()), { onEvent(SignInEvent.SelectMethod(m)) },
+            authSkin.MethodButton(m, stapelString(m.labelKey()), tracked(AuthUiEvents.MethodSelected.with("method" to m.wire(), "via" to "list")) { onEvent(SignInEvent.SelectMethod(m)) },
                 Modifier.fillMaxWidth().testTag("${AuthTestTags.METHOD_BUTTON}.${m.name.lowercase()}"))
         }
         if (overflow.any { it != active }) {
@@ -315,6 +323,7 @@ private fun Alternatives(state: SignInState, active: SignInMethod?, onEvent: (Si
                 variant = ButtonVariant.Text,
                 fillWidth = true,
                 testTag = AuthTestTags.MORE_METHODS,
+                event = Untracked("opens the full method list; the pick is auth.method.selected"),
             )
         }
     }
@@ -343,6 +352,7 @@ private fun Footer(state: SignInState, onEvent: (SignInEvent) -> Unit, slots: Au
                 loading = guest.creating,
                 fillWidth = true,
                 testTag = AuthTestTags.GUEST,
+                event = AuthUiEvents.GuestContinued,
             )
             AuthHint(stapelString(AuthUiStrings.ContinueAsGuestHint))
             guest.error?.let { ErrorState(it) }
@@ -355,11 +365,15 @@ private fun Footer(state: SignInState, onEvent: (SignInEvent) -> Unit, slots: Au
                 variant = ButtonVariant.Text,
                 fillWidth = true,
                 testTag = AuthTestTags.VARIANT_SWITCH,
+                event = AuthUiEvents.VariantSwitched.with("to" to if (toRegister) "register" else "login"),
             )
         }
         slots.footer?.invoke()
     }
 }
+
+/** The method's analytics value (`email`, `phone`, `password`). */
+internal fun SignInMethod.wire(): String = name.lowercase()
 
 /** The default method button: a full-width secondary button. */
 @Composable

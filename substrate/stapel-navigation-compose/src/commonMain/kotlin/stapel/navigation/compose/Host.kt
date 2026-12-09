@@ -49,12 +49,17 @@ import stapel.navigation.resolveNav
  */
 public typealias OverlayHost = @Composable (presentation: Presentation, onDismiss: () -> Unit, content: @Composable () -> Unit) -> Unit
 
+// The unskinned fallback's scrim: this layer sees no theme (stapel-navigation-compose has no tokens); the shell's is themed.
+@Suppress("StapelRawColor")
+private val FallbackScrim: Color = Color.Black.copy(alpha = 0.32f)
+
 /** A scrim and the content aligned to the bottom: the unskinned sheet. Tapping the scrim dismisses it. */
 public val DefaultOverlay: OverlayHost = { _, onDismiss, content ->
     Box(
         Modifier.fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.32f))
-            .pointerInput(onDismiss) { detectTapGestures { onDismiss() } }
+            .background(FallbackScrim)
+            // A scrim tap dismisses the layer: closing it is not a decision, and this unskinned fallback has no analytics seam.
+            .pointerInput(onDismiss) { @Suppress("StapelUntrackedInteraction") detectTapGestures { onDismiss() } }
             .semantics { onClick(label = "Dismiss") { onDismiss(); true } },
         contentAlignment = Alignment.BottomCenter,
     ) {
@@ -125,6 +130,8 @@ public fun rememberStapelNavigator(
  * @param paneFrame wraps each pane of a two-pane layout (wide only): the list pane with its top entry,
  *   the detail pane with its top entry or null while the placeholder shows. A host draws per-pane
  *   chrome there (a top bar each); the default draws the pane's content as it is.
+ * @param onSwipeBack told once per recognised swipe back, before it goes back (the shell records it as
+ *   an analytics event; platform back is not reported here).
  */
 @Composable
 public fun StapelNavHost(
@@ -141,6 +148,7 @@ public fun StapelNavHost(
     windowWidth: Dp = Dp.Unspecified,
     swipeBack: Boolean = true,
     paneFrame: PaneFrame = PlainPaneFrame,
+    onSwipeBack: () -> Unit = {},
 ) {
     val window = if (windowWidth.isSpecified) {
         windowWidth
@@ -148,7 +156,7 @@ public fun StapelNavHost(
         with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     }
     val listPaneWidth = PaneMetrics.listPaneWidthDp(width, window.value)?.dp
-    NavEngine(navigator, contributions, modifier, capabilities, overlay, unavailable, waiting, section, width, listPaneWidth, detailPlaceholder, swipeBack, paneFrame)
+    NavEngine(navigator, contributions, modifier, capabilities, overlay, unavailable, waiting, section, width, listPaneWidth, detailPlaceholder, swipeBack, paneFrame, onSwipeBack)
 }
 
 /**
@@ -167,6 +175,8 @@ private fun DefaultSection(navigator: StapelNavigator, destination: ResolvedDest
     Column {
         for (child in destination.children) {
             val route = navigator.nav.defaultRoute(child.id) ?: continue
+            // The unskinned fallback below every skin (no analytics seam at this layer); the shell's SectionScreen records the open.
+            @Suppress("StapelUntrackedInteraction")
             BasicText(child.labelKey, Modifier.clickable { navigator.navigate(route) })
         }
     }

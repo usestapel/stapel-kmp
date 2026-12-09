@@ -13,6 +13,9 @@
   when it leaves the last one; the navigator's state is saved with the process (`NavStateCodec`);
   platform back (Android back, iOS edge swipe, desktop Esc — all via navigationevent) ends in
   `navigator.back()`; a sheet handles back itself.
+- **Analytics:** this rank has no analytics seam (no `stapel-ui`): `StapelNavHost(onSwipeBack)` reports a
+  committed phone swipe back to the host's owner (the shell records `shell.back.committed`); the
+  unskinned fallback sheet's scrim tap is an unrecorded dismissal.
 - **Engine notes:** `NavDisplay` takes our own `StackEntry` as its key type (measured: the
   JetBrains `navigation3-ui` 1.2.0 `NavDisplay` is generic over `T : Any`, no `NavKey` needed);
   dialogs use the library's `DialogSceneStrategy`, sheets our own `OverlayScene`, list-detail our

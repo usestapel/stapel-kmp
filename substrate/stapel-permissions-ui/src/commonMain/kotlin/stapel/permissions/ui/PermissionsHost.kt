@@ -91,11 +91,25 @@ public fun PermissionPromptDialog(
         icon = DialogIcon(promptIcon(scenario.icon), testTag = PermissionPromptTags.ICON),
         headerAlignment = DialogHeaderAlignment.Center,
         actions = listOf(
-            ButtonSpec(primary, { onChoice(PromptChoice.Primary) }, testTag = PermissionPromptTags.PRIMARY),
-            ButtonSpec(secondary, { onChoice(PromptChoice.Secondary) }, variant = secondaryVariant, testTag = PermissionPromptTags.SECONDARY),
+            ButtonSpec(primary, { onChoice(PromptChoice.Primary) }, testTag = PermissionPromptTags.PRIMARY, event = answered(scenario, step, "primary")),
+            ButtonSpec(
+                secondary, { onChoice(PromptChoice.Secondary) }, variant = secondaryVariant, testTag = PermissionPromptTags.SECONDARY,
+                event = answered(scenario, step, "secondary"),
+            ),
         ),
         actionsLayout = if (sheet) DialogActionsLayout.Stacked else DialogActionsLayout.End,
     ) {
         StapelText(rationale, color = StapelTheme.colors.textMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
+
+private fun answered(scenario: PermissionScenario, step: PromptStep, choice: String) = PermissionsUiEvents.PromptAnswered.with(
+    "scenario" to scenario.id,
+    "kind" to scenario.kind.id,
+    "step" to when (step) {
+        PromptStep.Ask -> "ask"
+        PromptStep.DeniedSoft -> "denied_soft"
+        PromptStep.DeniedDestructive -> "denied_destructive"
+    },
+    "choice" to choice,
+)

@@ -110,6 +110,24 @@ public final class stapel/image/editor/ImageConfirmTags {
 	public static final field PRIMARY Ljava/lang/String;
 }
 
+public final class stapel/image/editor/ImageEditorEvents : stapel/runtime/EventCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/image/editor/ImageEditorEvents;
+	public final fun getCancelled ()Lstapel/runtime/StapelEvent;
+	public final fun getColorPicked ()Lstapel/runtime/StapelEvent;
+	public final fun getDiscarded ()Lstapel/runtime/StapelEvent;
+	public final fun getDone ()Lstapel/runtime/StapelEvent;
+	public final fun getFlipped ()Lstapel/runtime/StapelEvent;
+	public final fun getModeSwitched ()Lstapel/runtime/StapelEvent;
+	public final fun getRedone ()Lstapel/runtime/StapelEvent;
+	public final fun getReset ()Lstapel/runtime/StapelEvent;
+	public final fun getRotated ()Lstapel/runtime/StapelEvent;
+	public final fun getTextAdded ()Lstapel/runtime/StapelEvent;
+	public final fun getThicknessPicked ()Lstapel/runtime/StapelEvent;
+	public final fun getToolSelected ()Lstapel/runtime/StapelEvent;
+	public final fun getUndone ()Lstapel/runtime/StapelEvent;
+}
+
 public final class stapel/image/editor/ImageEditorIconIds {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/image/editor/ImageEditorIconIds;

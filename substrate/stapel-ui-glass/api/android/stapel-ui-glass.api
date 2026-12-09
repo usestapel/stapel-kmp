@@ -2,6 +2,7 @@ public final class stapel/ui/glass/GlassChrome : stapel/ui/skin/SkinChrome {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/ui/glass/GlassChrome;
 	public fun Host (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public fun StatusBarScrim-kHDZbjc (FLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public fun Surface (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun getFloatingNavigation ()Z
 	public fun getFloatingTopBar ()Z
