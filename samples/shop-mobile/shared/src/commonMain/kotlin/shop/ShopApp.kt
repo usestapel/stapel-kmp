@@ -1,7 +1,6 @@
 package shop
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,11 +41,6 @@ import stapel.navigation.Route
 import stapel.navigation.RouteAddress
 import stapel.navigation.compose.NavContribution
 import stapel.navigation.compose.navContribution
-import stapel.notifications.push.di.notificationsPushModule
-import stapel.notifications.push.notificationsPushRouting
-import stapel.push.PushController
-import stapel.push.PushOptions
-import stapel.push.di.pushModule
 import stapel.result.StapelResult
 import stapel.runtime.PlatformContext
 import stapel.ui.StapelButton
@@ -55,7 +49,6 @@ import stapel.ui.StapelScreenTitle
 import stapel.ui.StapelText
 import stapel.ui.stapelString
 import androidx.compose.runtime.CompositionLocalProvider
-import stapel.audio.platform.di.audioModule
 import stapel.chat.ui.di.ChatBrick
 import stapel.image.codec.di.imageCodecModule
 import stapel.permissions.Permissions
@@ -130,7 +123,7 @@ internal object ShopText {
  * `audioModule()` records and plays voice messages (bearer only to the app's media host); the platform
  * picture picker is the app's ([ShopApp]'s `picker`).
  *
- * @param target `android` | `ios` | `desktop`: picks the base URL of the environment.
+ * @param target `android` | `ios` | `desktop` | `web`: picks the base URL of the environment.
  * @param baseUrl overrides the environment's base URL (tests, a stand on another port).
  * @param avatarPicker the platform's picture picker for the profile avatar (the one wiring point of the
  *   upload); null = the settings screen offers no avatar change.
@@ -164,14 +157,8 @@ fun createShopApp(
     // host-relative link, resolved against its endpoint); the permissions layer with the app's kinds.
     val mediaHost = environment.endpoint("cdn").host
     val chat = environment.endpoint("chat")
-    modules(
-        imageCodecModule(),
-        audioModule(authHosts = setOfNotNull(mediaHost, chat.host, environment.defaultEndpoint?.host), baseUrl = chat.baseUrl),
-        shopPermissionsModule(),
-    )
-    if (pushProvider != null) {
-        modules(pushModule(PushOptions(routing = notificationsPushRouting())), notificationsPushModule(), pushProvider, shopPushRationaleModule())
-    }
+    modules(imageCodecModule(), shopPermissionsModule())
+    modules(*deviceModules(setOfNotNull(mediaHost, chat.host, environment.defaultEndpoint?.host), chat.baseUrl, pushProvider).toTypedArray())
     modules(*shopAnalyticsModules().toTypedArray())
     // Images: one Coil loader through stapel-image-compose, bearer only for the app's host, caches go with the session.
     modules(shopImagesModule(platform))
@@ -184,9 +171,9 @@ fun createShopApp(
     configure()
 }.also { app ->
     graph = app
-    app.koin.getOrNull<PushController>()?.attach { app.openUrl(it) }
     bindAnalyticsIdentity(app)
     bindShopPermissions(app)
+    bindDevice(app)
 }
 }
 
@@ -254,20 +241,6 @@ private fun HomeScreen(context: BrickContext) {
                 }
             }
         }, testTag = "shop.home.load", event = ShopEvents.OrdersRequested)
-        // Push is switched on by a deliberate act, never at launch (the button is its own rationale).
-        context.koin.getOrNull<PushController>()?.let { push ->
-            val state by push.state.collectAsState()
-            StapelText(
-                stapelString(ShopText.PushState, "permission" to state.permission, "registration" to state.registration),
-                Modifier.testTag("shop.home.push.state"),
-            )
-            // The button's own scenario (essential): the layer's ask step, the system's prompt, or its refusal step.
-            if (!state.enabled) {
-                StapelButton(
-                    stapelString(ShopText.PushEnable), { scope.launch { push.enable() } }, testTag = "shop.home.push",
-                    event = ShopEvents.PushRequested,
-                )
-            }
-        }
+        PushControls(context)
     }
 }

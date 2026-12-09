@@ -51,6 +51,38 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral { content { excludeGroupAndSubgroups(stapelGroup) } }
+        // The web build's toolchain: the Kotlin Gradle plugin resolves Node.js, Yarn and binaryen as Ivy modules
+        // from their release pages (the root build script turns the plugin's own repositories off).
+        exclusiveContent {
+            forRepository {
+                ivy("https://nodejs.org/dist") {
+                    name = "Node.js distributions"
+                    patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("org.nodejs", "node") }
+        }
+        exclusiveContent {
+            forRepository {
+                ivy("https://github.com/yarnpkg/yarn/releases/download") {
+                    name = "Yarn distributions"
+                    patternLayout { artifact("v[revision]/[artifact](-v[revision]).[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("com.yarnpkg", "yarn") }
+        }
+        exclusiveContent {
+            forRepository {
+                ivy("https://github.com/WebAssembly/binaryen/releases/download") {
+                    name = "binaryen distributions"
+                    patternLayout { artifact("version_[revision]/binaryen-version_[revision]-[classifier].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("com.github.webassembly", "binaryen") }
+        }
     }
     versionCatalogs {
         create("libs") { from("$stapelGroup:stapel-catalog:$stapelVersion") }
@@ -62,3 +94,4 @@ rootProject.name = "shop-mobile"
 include(":androidApp")
 include(":desktopApp")
 include(":shared")
+include(":webApp")

@@ -8,19 +8,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.core.Koin
 import org.koin.core.module.Module
-import org.koin.dsl.module
 import shop.generated.APP_SKIN
 import shop.theme.AppTokens
 import stapel.app.di.AppTheme
 import stapel.app.di.BrickContext
 import stapel.app.di.StapelApp
-import stapel.auth.StapelAuth
-import stapel.auth.session.AuthState
 import stapel.chat.ui.ChatPeople
 import stapel.chat.ui.ChatPerson
 import stapel.di.StapelQualifiers
@@ -28,18 +23,12 @@ import stapel.permissions.PermissionKind
 import stapel.permissions.PermissionScenario
 import stapel.permissions.Permissions
 import stapel.permissions.ScenarioPurpose
-import stapel.permissions.granted
 import stapel.permissions.microphone.Microphone
 import stapel.permissions.notifications.Notifications
 import stapel.permissions.platform.PhotosPick
 import stapel.permissions.platform.di.permissionsModule
 import stapel.permissions.ui.StapelPermissionsHost
 import stapel.profiles.StapelProfiles
-import stapel.push.ProviderAvailability
-import stapel.push.PushController
-import stapel.push.PushPermission
-import stapel.push.PushRationale
-import stapel.push.permissionsPushRationale
 import stapel.result.state.Resource
 import stapel.runtime.StapelLogger
 import stapel.runtime.info
@@ -92,18 +81,13 @@ val ShopPushAfterSignIn: PermissionScenario = PermissionScenario("shop.push.afte
  */
 internal fun shopPermissionsModule(): Module = permissionsModule()
 
-/** Push's rationale = the layer's prompt for [ShopPushOnTap] (bound only when push is installed). */
-internal fun shopPushRationaleModule(): Module = module {
-    single<PushRationale> { permissionsPushRationale(get<Permissions>(), ShopPushOnTap) }
-}
-
 /** The kinds [shopPermissionsModule] names, for the start-up marker. */
 internal val SHOP_PERMISSION_KINDS: List<PermissionKind> = listOf(PermissionKind.Notifications, PermissionKind.Microphone, PermissionKind.PhotosPick)
 
 /**
  * The app-level wiring that needs the built graph: the start-up marker naming each kind's status
- * (`shop.permissions notifications=… microphone=… photos.pick=…` — the iOS smoke fails on `Misconfigured`),
- * and push's opportunistic prompt once per sign-in.
+ * (`shop.permissions notifications=… microphone=… photos.pick=…` — the iOS smoke fails on `Misconfigured`).
+ * Push's opportunistic prompt once per sign-in is the device builds' ([bindDevice]).
  */
 internal fun bindShopPermissions(app: StapelApp) {
     val permissions = app.koin.getOrNull<Permissions>() ?: return
@@ -112,18 +96,6 @@ internal fun bindShopPermissions(app: StapelApp) {
     scope.launch {
         val statuses = SHOP_PERMISSION_KINDS.map { kind -> "${kind.id}=${permissions.status(kind)}" }.joinToString(" ")
         logger.info("shop.permissions") { "shop.permissions $statuses" }
-    }
-    val push = app.koin.getOrNull<PushController>() ?: return
-    val auth = app.koin.getOrNull<StapelAuth>() ?: return
-    scope.launch {
-        auth.session.state.map { it is AuthState.SignedIn }.distinctUntilChanged().collect { signedIn ->
-            if (!signedIn) return@collect
-            val state = push.state.value
-            if (state.availability != ProviderAvailability.Ready || state.enabled || state.permission != PushPermission.NotDetermined) return@collect
-            val outcome = permissions.nudge(ShopPushAfterSignIn)
-            logger.info("shop.permissions") { "shop.permissions nudge ${ShopPushAfterSignIn.id} $outcome" }
-            if (outcome.granted) push.enable()
-        }
     }
 }
 

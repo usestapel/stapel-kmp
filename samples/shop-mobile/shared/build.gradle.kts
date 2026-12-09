@@ -37,7 +37,7 @@ val generateAppEnvironment = tasks.register("generateAppEnvironment") {
         @Suppress("UNCHECKED_CAST")
         val env = (doc["environments"] as Map<String, Map<String, Any?>>)[name] ?: error("stapel.environments.json has no '$name'")
         val urls = when (val b = env["baseUrl"]) {
-            is String -> mapOf("android" to b, "ios" to b, "desktop" to b)
+            is String -> mapOf("android" to b, "ios" to b, "desktop" to b, "web" to b)
             else -> @Suppress("UNCHECKED_CAST") (b as Map<String, String>)
         }
         val posture = if (env["posture"] == "live") "Live" else "Prototype"
@@ -128,6 +128,15 @@ kotlin {
         }
     }
     jvm { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
+    // The web build (Kotlin/Wasm in the browser; webApp is its page). Voice messages and push are device
+    // features here: stapel-audio-platform and stapel-push have no browser target yet, so their wiring lives in
+    // src/deviceMain (compiled into the Android, iOS and desktop source sets) and the web build has neither.
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    // Its tests run in headless Chrome (CHROME_BIN); an executable binary bundles Skiko for Compose UI tests.
+    wasmJs {
+        browser { testTask { useKarma { useChromeHeadless() } } }
+        binaries.executable()
+    }
 
     sourceSets {
         commonMain {
@@ -144,17 +153,25 @@ kotlin {
                 implementation(libs.stapel.ui.glass)
                 implementation(libs.stapel.chat.ui)
                 implementation(libs.stapel.image.codec)
-                implementation(libs.stapel.audio.platform)
                 implementation(libs.stapel.permissions.platform)
                 // The kinds the app asks for; on iOS each links only its own framework.
                 implementation(libs.stapel.permissions.notifications)
                 implementation(libs.stapel.permissions.microphone)
                 implementation(libs.stapel.permissions.ui)
                 implementation(libs.stapel.wire)
-                implementation(libs.stapel.push)
-                implementation(libs.stapel.push.firebase)
-                implementation(libs.stapel.notifications.push)
                 implementation(libs.koin.core)
+            }
+        }
+        // Voice messages and push: the device builds only (see wasmJs above).
+        matching { it.name in setOf("androidMain", "iosMain", "jvmMain") }.configureEach {
+            run {
+                kotlin.srcDir("src/deviceMain/kotlin")
+                dependencies {
+                    implementation(libs.stapel.audio.platform)
+                    implementation(libs.stapel.push)
+                    implementation(libs.stapel.push.firebase)
+                    implementation(libs.stapel.notifications.push)
+                }
             }
         }
         iosMain.dependencies {
@@ -179,6 +196,7 @@ kotlin {
             }
             dependencies {
                 implementation(libs.kotlin.test)
+                implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.stapel.auth.testing)
                 implementation(libs.stapel.profiles.testing)
                 implementation(libs.compose.ui.test)

@@ -6,12 +6,13 @@ build that consumes stapel-kmp only by coordinates (the published `stapel-catalo
 
 | Path | What |
 |---|---|
-| `shared/` | KMP library (android, iosArm64, iosSimulatorArm64, jvm): `createShopApp` = one `stapelApp { bricks(AuthBrick(), ProfilesBrick(), ChatBrick(peopleOf = …)) }` with `cdnModule()`, `imageCodecModule()`, `audioModule()` and the permissions layer (`ShopChat.kt`), the shop's own screens, the generated `orders` client, `AppTokens` from `stapel.theme.json` |
+| `shared/` | KMP library (android, iosArm64, iosSimulatorArm64, jvm, wasmJs): `createShopApp` = one `stapelApp { bricks(AuthBrick(), ProfilesBrick(), ChatBrick(peopleOf = …)) }` with `cdnModule()`, `imageCodecModule()` and the permissions layer (`ShopChat.kt`), the shop's own screens, the generated `orders` client, `AppTokens` from `stapel.theme.json`; the device builds add `audioModule()` and push (`ShopDevice.kt`, `src/deviceMain`) |
+| `webApp/` | the web app (Kotlin/Wasm in the page of `templates/web-app`: browser check + loader); hash addresses follow the navigation (`index.html#/login`), back / forward / reload behave like a site. Not on the web yet: voice messages (stapel-audio-platform has no browser target), push (stapel-push, Web Push not written), a picture picker (attach buttons hidden), Firebase analytics (Android only anyway). The dev environment's `web` base URL is `http://localhost:18791/`: the stand must allow that origin (CORS with credentials) for sign-in from the page |
 | skin | `-Pstapel.skin=glass` (default, `gradle.properties`: stapel-ui-glass, the floating navigation island) or `material` (stapel-ui-material3, the docked bar); generated into `APP_SKIN`, read by `shopTheme` |
 | chat | the chat tab (`/app/chat`), names and avatars from the profiles brick, the platform picture picker (`ShopImagePicker.*.kt`: Android Photo Picker, iOS PHPicker, a desktop file dialog), voice messages; `StapelPermissionsHost` at the root; push's notification prompt after sign-in (opportunistic, `shop.push.after_sign_in`) and on the home button (essential, `shop.push.button`) |
 | permissions | the kinds asked (notifications, microphone, photos.pick) are declared in `androidApp`'s manifest and `iosApp/iosApp/Info.plist`; `scripts/check-permissions-declared.sh` checks the built app; the iOS smoke fails on a `Misconfigured` kind in the `shop.permissions` start-up marker |
 | `stand/` | the combined stand (auth + profiles + cdn + chat in one daphne process, 127.0.0.1:18791): every service behind the one base URL the app has |
-| `desktopApp/`, `androidApp/` | platform hosts (a `main`, an `Application` + `Activity`) |
+| `desktopApp/`, `androidApp/`, `webApp/` | platform hosts (a `main`, an `Application` + `Activity`, a page) |
 | `iosApp/iosAppUITests/` | XCUITest suite (shared scheme `iosApp`): fresh install without a notice, mock-code sign-in against a stand, a deep link through Safari's "Open in …?" prompt, the edge-swipe back, the Keychain vault across relaunches and its wipe on sign-out |
 | push | `stapel-push` + `stapel-push-firebase` + `stapel-notifications-push`: `createShopApp(pushProvider = firebasePushModule(…))`, taps attached to `openUrl`, a "Turn on notifications" button on home (never asked at launch). iOS compiles the Swift bridges in place from `../../ios-bridges` (core + firebase) against `firebase-ios-sdk` 13.2.0 (Swift package, exact version) with `FirebaseMessaging`; `iosApp/iosApp/GoogleService-Info.plist` is a **fixture with fake identifiers**; Android applies no google-services plugin (the provider reports unconfigured) |
 | `iosApp/iosAppUITests/PushUITests.swift` | the push walk (`scripts/ios-smoke.sh --push`): sign-in, the person turns push on (system prompt), `simctl push` in the background, the banner tapped in SpringBoard opens the order of `data.url`; a push in the foreground |
@@ -25,6 +26,9 @@ build that consumes stapel-kmp only by coordinates (the published `stapel-catalo
 cd samples/shop-mobile
 ./gradlew :shared:stapelGenerateCheck :shared:checkStapelTokens :shared:jvmTest :shared:iosSimulatorArm64Test
 ./gradlew :desktopApp:run --args=--smoke :androidApp:assembleDebug
+# the web build: tests in headless Chrome, the dev server, the production build's smoke (CHROME_BIN)
+./gradlew :shared:wasmJsBrowserTest :webApp:webSmoke
+./gradlew :webApp:wasmJsBrowserDevelopmentRun
 scripts/ios-smoke.sh                                    # xcodebuild + simulator launch + deep link
 SHOP_STAND_URL=http://127.0.0.1:18731/ scripts/ios-smoke.sh --uitest   # + the XCUITest suite (fresh install)
 SHOP_STAND_URL=http://127.0.0.1:18731/ scripts/ios-smoke.sh --push     # + the push walk (simctl push, banner tap)

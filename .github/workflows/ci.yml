@@ -221,6 +221,13 @@ jobs:
           :shared:iosSimulatorArm64Test :desktopApp:jar :androidApp:assembleDebug
           :shared:linkDebugFrameworkIosSimulatorArm64 -Pstapel.walk.baseUrl=http://127.0.0.1:18731/
           -Pstapel.walk.profilesBaseUrl=http://127.0.0.1:18761/
+      - name: Web build (tests in headless Chrome, the production build's smoke)
+        working-directory: samples/shop-mobile
+        env:
+          CHROME_BIN: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+        run: |
+          test -x "$CHROME_BIN" || { echo "no Chrome at $CHROME_BIN"; exit 1; }
+          ./gradlew :shared:wasmJsBrowserTest :webApp:webSmoke
       - name: iOS app (xcodebuild), launch, deep link and the XCUITest suite on a simulator
         env:
           SHOP_STAND_URL: http://127.0.0.1:18731/

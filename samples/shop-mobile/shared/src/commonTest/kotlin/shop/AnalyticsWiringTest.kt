@@ -1,6 +1,6 @@
 package shop
 
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.koin.dsl.module
 import stapel.analytics.AnalyticsControl
 import stapel.analytics.AnalyticsStorage
@@ -17,7 +17,7 @@ import kotlin.test.assertSame
 /** The app's analytics wiring: one hub, opt-in, the log sink; consent persisted in the hub's storage. */
 class AnalyticsWiringTest {
     @Test
-    fun theHubIsBoundOptInWithTheLogSinkAndRecordsTheAnswer() = runBlocking {
+    fun theHubIsBoundOptInWithTheLogSinkAndRecordsTheAnswer() = runTest {
         val storage = InMemoryAnalyticsStorage()
         val app = createShopApp(testPlatformContext(), testTarget, "http://127.0.0.1:9/") {
             overrides(module {
