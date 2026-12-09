@@ -35,6 +35,9 @@ public enum class PwaUpdate {
  * A Web Push subscription: what a push server needs to reach this browser (RFC 8030 endpoint, RFC 8291
  * keys, base64url).
  *
+ * @property endpoint the push service URL a server posts to.
+ * @property p256dh the browser's public key for message encryption.
+ * @property auth the shared authentication secret.
  * @property json the browser's own `PushSubscription.toJSON()`, for a server that takes it whole.
  */
 public class WebPushSubscription(
@@ -49,7 +52,11 @@ public class WebPushSubscription(
 
 /** The outcome of [StapelPwa.subscribePush]. */
 public sealed interface PushSubscribeResult {
-    /** Subscribed (or already was): [subscription] is current. */
+    /**
+     * Subscribed (or already was).
+     *
+     * @property subscription the current subscription.
+     */
     public class Subscribed(public val subscription: WebPushSubscription) : PushSubscribeResult
 
     /** The notifications permission is not granted (ask through the permissions layer first). */
@@ -58,7 +65,11 @@ public sealed interface PushSubscribeResult {
     /** No service worker (a page built without `stapelPwa`, an insecure origin) or no Push API (iOS outside the home-screen app). */
     public data object Unsupported : PushSubscribeResult
 
-    /** The browser refused: [message] is its error. */
+    /**
+     * The browser refused.
+     *
+     * @property message the browser's error.
+     */
     public class Failed(public val message: String) : PushSubscribeResult
 }
 

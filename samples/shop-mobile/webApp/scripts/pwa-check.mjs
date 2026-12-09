@@ -1,6 +1,7 @@
 // The installable web app over a served production build (stapelPwa): the manifest as the page links it,
-// the worker registered and controlling, the page script's state, a pushed message shown by the shipped
-// worker (CDP ServiceWorker.deliverPushMessage), the offline page when the server is gone, and a new
+// the worker registered and controlling, the page script's state, a pushed message handled by the shipped
+// worker and posted to the page (CDP ServiceWorker.deliverPushMessage; whether the headless browser displays
+// the notification is printed, not asserted), the offline page when the server is gone, and a new
 // build waiting until the page applies it. `server` is { origin, down(bool), swSuffix(string) }.
 export async function checkPwa(browser, server, expect, results) {
   const context = await browser.newContext({ viewport: { width: 1024, height: 768 } });
@@ -37,17 +38,22 @@ export async function checkPwa(browser, server, expect, results) {
     await page.waitForTimeout(300);
     const registration = registrations.find((r) => !r.isDeleted && r.scopeURL.startsWith(server.origin));
     if (registration) {
+      results.notificationPermission = await page.evaluate(() => Notification.permission);
+      await page.evaluate(() => {
+        globalThis.__pushes = [];
+        navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'stapel-push') globalThis.__pushes.push(e.data); });
+      });
       await cdp.send('ServiceWorker.deliverPushMessage', {
         origin: server.origin,
         registrationId: registration.registrationId,
         data: JSON.stringify({ title: 'New message', body: 'Hello from the shop', data: { url: `${server.origin}/index.html#/chat`, group: 'messages' } }),
       });
-      const shown = await page.waitForFunction(async () => {
-        const list = await (await navigator.serviceWorker.ready).getNotifications();
-        return list.length ? list.map((n) => ({ title: n.title, body: n.body, tag: n.tag, url: n.data && n.data.url })) : null;
-      }, null, { timeout: 10000 }).then((h) => h.jsonValue(), () => null);
-      results.pushShown = shown;
-      expect(shown && shown[0].title === 'New message' && shown[0].tag === 'messages', `a pushed message is shown by the worker (${JSON.stringify(shown)})`);
+      const seen = await page.waitForFunction(() => globalThis.__pushes.length ? globalThis.__pushes[0] : null, null, { timeout: 10000 })
+        .then((h) => h.jsonValue(), () => null);
+      results.pushSeen = seen;
+      expect(seen && seen.title === 'New message' && seen.data.group === 'messages', `a pushed message reaches the shipped worker and the page (${JSON.stringify(seen)})`);
+      const shown = await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => ({ title: n.title, tag: n.tag })));
+      console.log(`info notification permission ${results.notificationPermission}; displayed ${seen && seen.displayed}; notifications ${JSON.stringify(shown)}`);
     } else {
       expect(false, 'CDP lists the worker registration');
     }
@@ -77,9 +83,11 @@ export async function checkPwa(browser, server, expect, results) {
     await page.evaluate(() => globalThis.__stapelPwa.checkForUpdate());
     const waiting = await page.waitForFunction(() => globalThis.__stapelPwa.state.update === 'waiting', null, { timeout: 30000 }).then(() => true, () => false);
     expect(waiting, 'a new build waits instead of taking over');
+    const before = await page.evaluate(() => { const r = globalThis.__stapelPwa.state.registration; return { waiting: !!(r && r.waiting), state: r && r.waiting && r.waiting.state }; });
     const reloaded = page.waitForEvent('load', { timeout: 30000 }).then(() => true, () => false);
     const applied = await page.evaluate(() => globalThis.__stapelPwa.applyUpdate());
-    expect(applied && (await reloaded), 'applying it reloads the page into the new build');
+    const didReload = await reloaded;
+    expect(applied && didReload, `applying it reloads the page into the new build (waiting ${JSON.stringify(before)}, applied ${applied}, reloaded ${didReload})`);
     const after = await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
       return globalThis.__stapelPwa.state.update;

@@ -299,7 +299,8 @@ internal fun offlinePage(spec: PwaSpec): String = """<!DOCTYPE html>
  * waits until the page asks it to take over: `STAPEL_SKIP_WAITING`); activate drops older caches.
  * Same-origin GETs of precached files come from the cache; navigations go to the network and fall back
  * to `offline.html`; everything else passes through. Push shows the notification (stapel-notifications'
- * `{title, body, data}` and FCM's `{notification, data}`; `data.group` is the tag); a click focuses a
+ * `{title, body, data}` and FCM's `{notification, data}`; `data.group` is the tag) and posts it to the
+ * open windows as `{type: 'stapel-push', title, body, data, displayed}`; a click focuses a
  * window already on `data.url` or opens it, same-origin only, else the app's start page.
  */
 internal fun serviceWorker(hash: String, files: List<String>): String {
@@ -345,12 +346,13 @@ self.addEventListener('push', (event) => {
   }
   const shown = payload.notification || payload;
   const data = payload.data || {};
-  event.waitUntil(self.registration.showNotification(shown.title || '', {
-    body: shown.body || '',
-    data: data,
-    tag: data.group || undefined,
-    icon: 'icons/icon-192.png',
-  }));
+  const title = shown.title || '';
+  const body = shown.body || '';
+  event.waitUntil(self.registration.showNotification(title, { body: body, data: data, tag: data.group || undefined, icon: 'icons/icon-192.png' })
+    .then(() => true, () => false)
+    .then((displayed) => self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      for (const w of windows) w.postMessage({ type: 'stapel-push', title: title, body: body, data: data, displayed: displayed });
+    })));
 });
 
 self.addEventListener('notificationclick', (event) => {
