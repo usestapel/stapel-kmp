@@ -179,22 +179,41 @@ internal class Outbox(private val deps: ChatDependencies) {
 
     private val mutex = Mutex()
     private val flushing = Mutex()
-    private var loaded: List<OutboxEntry>? = null
+
+    /** What the listeners were last told. */
+    private var announced: List<OutboxEntry> = emptyList()
     val listeners = mutableListOf<(List<OutboxEntry>) -> Unit>()
 
-    suspend fun entries(): List<OutboxEntry> = mutex.withLock { load() }
+    /**
+     * The entries of the signed-in account, read from the cache every time: the cache keeps them per account
+     * partition, so a read before the session named the account (a reload, a cold start on a deep link) is
+     * empty without hiding what is stored, and another account never sees them. A read that differs from
+     * what the listeners last saw is announced.
+     */
+    suspend fun entries(): List<OutboxEntry> {
+        val (now, changed) = mutex.withLock { load().let { it to remember(it) } }
+        if (changed) announce(now)
+        return now
+    }
 
-    private suspend fun load(): List<OutboxEntry> =
-        loaded ?: (deps.cache.peek(ChatSpecs.outbox)?.data ?: emptyList()).also { loaded = it }
+    private suspend fun load(): List<OutboxEntry> = deps.cache.peek(ChatSpecs.outbox)?.data ?: emptyList()
+
+    private fun remember(entries: List<OutboxEntry>): Boolean {
+        if (entries == announced) return false
+        announced = entries
+        return true
+    }
+
+    private fun announce(entries: List<OutboxEntry>) = listeners.toList().forEach { it(entries) }
 
     private suspend fun change(transform: (List<OutboxEntry>) -> List<OutboxEntry>) {
         val next = mutex.withLock {
             val updated = transform(load())
-            loaded = updated
             deps.cache.write(ChatSpecs.outbox, updated)
+            remember(updated)
             updated
         }
-        listeners.toList().forEach { it(next) }
+        announce(next)
     }
 
     suspend fun add(entry: OutboxEntry) = change { list -> list.filterNot { it.clientMsgId == entry.clientMsgId } + entry }

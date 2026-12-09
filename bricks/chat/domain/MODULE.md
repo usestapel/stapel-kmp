@@ -19,7 +19,7 @@ protocol; this file says how the client half keeps it.
 ## Seams
 
 - `ChatDependencies`: `ChatApi`, the app's `StapelCache` (threads, the inbox page and the outbox are
-  entries in it: durable with `cacheRoomModule()`, wiped with the account), the app's `RealtimeClient`,
+  entries in it: durable with `cacheRoomModule()` or, on the web, `cacheIndexedDbModule()`, wiped with the account), the app's `RealtimeClient`,
   the app scope, `Clock`, `IdGenerator` (`client_msg_id`).
 - `ChatConfig`: the HTTP base URL socket URLs are built beside, the viewer id, page size, the inbox route.
 - **Pictures** (`ChatUploads`): the chat never depends on the media brick. `chatModule()` hands the thread
@@ -52,6 +52,11 @@ protocol; this file says how the client half keeps it.
    entry failed with the socket code, except `unavailable` (the backend's retryable refusal), which keeps
    it waiting; an error without `client_msg_id`, or for an id not in the outbox, changes nothing
    (`ThreadTest.aSocketErrorCarryingAClientMsgIdMarksThatEntryFailed`).
+   The outbox is read from the cache every time, so it is the signed-in account's partition: a thread
+   opened before the session names the account (a reload, a cold start on a deep link) shows nothing
+   pending and sends nothing until it does, then shows and sends the stored entries; another account
+   never sees them (`ThreadTest.aStoredOutboxReadBeforeTheAccountIsKnownIsShownAndSentOnceItIs`,
+   `anotherAccountNeverSeesTheOutboxOfThePreviousOne`).
 6. **Markers** move forward only; over the socket (`read`/`delivered`) when it is open, REST otherwise.
 7. **Activity**: others' states are shown until their `ttl_s` lapses (no "stopped" event); the viewer's
    own are ignored; the viewer's same state is re-sent no faster than its ttl.
@@ -227,7 +232,7 @@ Support queue / assign / resolve, leave / rejoin / clear and creating conversati
 API but have no repository or presenter. The inbox holds the first page only (no paging). Pictures are
 uploaded through the `ChatUploads` seam and voice messages through the outbox; video and documents are not
 staged yet (sent as given, `List<JsonElement>`). A voice entry restored after a process restart still
-uploads (its recording is in the recorder's storage; the browser's survives a reload, but the sample's
-web cache is in memory, so there the entry itself does not), but its presenter-side `localVoices` is gone: the
+uploads (its recording is in the recorder's storage; on the web both survive a reload with
+`cacheIndexedDbModule()`), but its presenter-side `localVoices` is gone: the
 committed bubble then waits for the server's waveform. A restored outbox entry has no local picture (it is not persisted): its bubble shows
 a neutral box until the server's picture.

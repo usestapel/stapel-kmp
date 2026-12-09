@@ -103,6 +103,61 @@ class ThreadTest {
     }
 
     @Test
+    fun aStoredOutboxReadBeforeTheAccountIsKnownIsShownAndSentOnceItIs() = runTest {
+        // Before a reload: a send waits offline and is stored in the account's partition.
+        val stores = KeptStores()
+        val before = Fixture(this, stores = stores).apply { signIn() }
+        before.api.on(Ops.GET) { FakeAnswer.Value(conversation(lastSeq = 0)) }
+        before.api.on(Ops.HISTORY) { FakeAnswer.Value(page()) }
+        before.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        val first = before.chat.thread(CONV)
+        first.open()
+        first.send("held")
+        first.close()
+        before.cache.close()
+
+        // After it: the thread opens from its address before the session has named the account.
+        val after = Fixture(this, stores = stores)
+        after.api.on(Ops.GET) { FakeAnswer.Value(conversation(lastSeq = 0)) }
+        after.api.on(Ops.HISTORY) { FakeAnswer.Value(page()) }
+        after.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        val thread = after.chat.thread(CONV)
+        thread.open()
+        assertEquals(emptyList(), thread.state.value.pending, "no account yet: nothing to show")
+        after.signIn()
+        val c = after.server.nextConnection().accept()
+        c.awaitHello()
+        c.push(ServerFrames.welcome(STREAM, 0))
+        runCurrent()
+        assertEquals(listOf("held"), thread.state.value.pending.map { it.body }, "the stored entry is shown once the account is known")
+        assertEquals(listOf("held"), after.calls(Ops.SEND).map { (it.body as SendMessageRequest).body }, "and tried in its turn")
+        assertEquals(listOf("held"), after.cache.peek(ChatSpecs.outbox)?.data?.map { it.body }, "still offline: still stored")
+
+        after.api.on(Ops.SEND) { FakeAnswer.Value(rest(1, sender = ME, body = "held", clientMsgId = "cid-1")) }
+        thread.flush()
+        runCurrent()
+        assertEquals(emptyList(), thread.state.value.pending)
+        assertEquals(listOf("held"), thread.state.value.messages.map { it.body })
+        assertEquals(emptyList(), after.cache.peek(ChatSpecs.outbox)?.data.orEmpty())
+    }
+
+    @Test
+    fun anotherAccountNeverSeesTheOutboxOfThePreviousOne() = runTest {
+        val fx = Fixture(this, stores = KeptStores()).apply { signIn() }
+        fx.api.on(Ops.GET) { FakeAnswer.Value(conversation(lastSeq = 0)) }
+        fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page()) }
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        val thread = fx.chat.thread(CONV)
+        thread.open()
+        thread.send("mine")
+        thread.close()
+        fx.cache.setAccount("someone-else")
+        assertEquals(emptyList(), fx.chat.outbox.entries(), "the next account's outbox is its own")
+        fx.cache.setAccount(ME)
+        assertEquals(listOf("mine"), fx.chat.outbox.entries().map { it.body }, "and the first account's is kept for it")
+    }
+
+    @Test
     fun theSocketEchoAloneConfirmsAPendingSend() = runTest {
         val fx = Fixture(this).apply { signIn() }
         fx.api.on(Ops.GET) { FakeAnswer.Value(conversation(lastSeq = 0)) }

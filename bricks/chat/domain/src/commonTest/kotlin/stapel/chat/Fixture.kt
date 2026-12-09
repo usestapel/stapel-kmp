@@ -13,7 +13,11 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import stapel.cache.CacheStoreFactory
 import stapel.cache.ManagedStapelCache
+import stapel.cache.MemoryCacheStoreFactory
+import stapel.cache.PartitionId
+import stapel.cache.PartitionStores
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
 import stapel.chat.api.ChatApiClient
@@ -112,7 +116,12 @@ private object Auth : RequestAuthenticator {
 }
 
 /** The library over a scripted REST transport, a scripted socket server and a memory cache. */
-internal class Fixture(scope: TestScope, val viewer: String? = ME, media: stapel.wire.MediaUploader? = null) {
+internal class Fixture(
+    scope: TestScope,
+    val viewer: String? = ME,
+    media: stapel.wire.MediaUploader? = null,
+    stores: CacheStoreFactory = MemoryCacheStoreFactory(),
+) {
     val api = FakeApiTransport()
     private val holds = mutableMapOf<String, ArrayDeque<CompletableDeferred<Unit>>>()
 
@@ -135,7 +144,7 @@ internal class Fixture(scope: TestScope, val viewer: String? = ME, media: stapel
     fun clockLag(by: kotlin.time.Duration) {
         lag = by
     }
-    val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock))
+    val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock, storeFactory = stores))
     val realtime = RealtimeClient(RealtimeDependencies(server, Auth, scope.backgroundScope, clock, Random(3)))
     private var nextId = 0
     val chat = StapelChat(
@@ -160,4 +169,27 @@ private class HeldTransport(
         if (gate != null) withContext(NonCancellable) { gate.await() }
         return inner.execute(spec, call)
     }
+}
+
+/**
+ * Storage that outlives its cache, like a database across a reload: memory partitions that a close keeps
+ * (one instance shared by the fixtures of the "before" and "after" page).
+ */
+internal class KeptStores : CacheStoreFactory {
+    private val inner = MemoryCacheStoreFactory()
+    private val open = mutableMapOf<PartitionId, PartitionStores>()
+
+    override val durable: Boolean get() = true
+
+    override suspend fun open(partition: PartitionId): PartitionStores {
+        val stores = open.getOrPut(partition) { inner.open(partition) }
+        return PartitionStores(stores.entries, stores.lists) {}
+    }
+
+    override suspend fun destroy(partition: PartitionId) {
+        open.remove(partition)
+        inner.destroy(partition)
+    }
+
+    override suspend fun listPartitions(): List<PartitionId> = inner.listPartitions()
 }
