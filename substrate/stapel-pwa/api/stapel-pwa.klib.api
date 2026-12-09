@@ -1,0 +1,107 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-pwa>
+final enum class stapel.pwa/InstallOutcome : kotlin/Enum<stapel.pwa/InstallOutcome> { // stapel.pwa/InstallOutcome|null[0]
+    enum entry Accepted // stapel.pwa/InstallOutcome.Accepted|null[0]
+    enum entry Dismissed // stapel.pwa/InstallOutcome.Dismissed|null[0]
+    enum entry Unavailable // stapel.pwa/InstallOutcome.Unavailable|null[0]
+
+    final val entries // stapel.pwa/InstallOutcome.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.pwa/InstallOutcome> // stapel.pwa/InstallOutcome.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.pwa/InstallOutcome // stapel.pwa/InstallOutcome.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.pwa/InstallOutcome> // stapel.pwa/InstallOutcome.values|values#static(){}[0]
+}
+
+final enum class stapel.pwa/PwaInstall : kotlin/Enum<stapel.pwa/PwaInstall> { // stapel.pwa/PwaInstall|null[0]
+    enum entry Installed // stapel.pwa/PwaInstall.Installed|null[0]
+    enum entry IosManual // stapel.pwa/PwaInstall.IosManual|null[0]
+    enum entry Prompt // stapel.pwa/PwaInstall.Prompt|null[0]
+    enum entry Unsupported // stapel.pwa/PwaInstall.Unsupported|null[0]
+
+    final val entries // stapel.pwa/PwaInstall.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.pwa/PwaInstall> // stapel.pwa/PwaInstall.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.pwa/PwaInstall // stapel.pwa/PwaInstall.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.pwa/PwaInstall> // stapel.pwa/PwaInstall.values|values#static(){}[0]
+}
+
+final enum class stapel.pwa/PwaUpdate : kotlin/Enum<stapel.pwa/PwaUpdate> { // stapel.pwa/PwaUpdate|null[0]
+    enum entry Current // stapel.pwa/PwaUpdate.Current|null[0]
+    enum entry Waiting // stapel.pwa/PwaUpdate.Waiting|null[0]
+
+    final val entries // stapel.pwa/PwaUpdate.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.pwa/PwaUpdate> // stapel.pwa/PwaUpdate.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.pwa/PwaUpdate // stapel.pwa/PwaUpdate.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.pwa/PwaUpdate> // stapel.pwa/PwaUpdate.values|values#static(){}[0]
+}
+
+abstract interface stapel.pwa/StapelPwa { // stapel.pwa/StapelPwa|null[0]
+    abstract val install // stapel.pwa/StapelPwa.install|{}install[0]
+        abstract fun <get-install>(): kotlinx.coroutines.flow/StateFlow<stapel.pwa/PwaInstall> // stapel.pwa/StapelPwa.install.<get-install>|<get-install>(){}[0]
+    abstract val update // stapel.pwa/StapelPwa.update|{}update[0]
+        abstract fun <get-update>(): kotlinx.coroutines.flow/StateFlow<stapel.pwa/PwaUpdate> // stapel.pwa/StapelPwa.update.<get-update>|<get-update>(){}[0]
+
+    abstract fun applyUpdate(): kotlin/Boolean // stapel.pwa/StapelPwa.applyUpdate|applyUpdate(){}[0]
+    abstract suspend fun checkForUpdate(): kotlin/Boolean // stapel.pwa/StapelPwa.checkForUpdate|checkForUpdate(){}[0]
+    abstract suspend fun currentPushSubscription(): stapel.pwa/WebPushSubscription? // stapel.pwa/StapelPwa.currentPushSubscription|currentPushSubscription(){}[0]
+    abstract suspend fun requestInstall(): stapel.pwa/InstallOutcome // stapel.pwa/StapelPwa.requestInstall|requestInstall(){}[0]
+    abstract suspend fun subscribePush(kotlin/String): stapel.pwa/PushSubscribeResult // stapel.pwa/StapelPwa.subscribePush|subscribePush(kotlin.String){}[0]
+    abstract suspend fun unsubscribePush(): kotlin/Boolean // stapel.pwa/StapelPwa.unsubscribePush|unsubscribePush(){}[0]
+
+    final object Companion { // stapel.pwa/StapelPwa.Companion|null[0]
+        final val None // stapel.pwa/StapelPwa.Companion.None|{}None[0]
+            final fun <get-None>(): stapel.pwa/StapelPwa // stapel.pwa/StapelPwa.Companion.None.<get-None>|<get-None>(){}[0]
+    }
+}
+
+sealed interface stapel.pwa/PushSubscribeResult { // stapel.pwa/PushSubscribeResult|null[0]
+    final class Failed : stapel.pwa/PushSubscribeResult { // stapel.pwa/PushSubscribeResult.Failed|null[0]
+        constructor <init>(kotlin/String) // stapel.pwa/PushSubscribeResult.Failed.<init>|<init>(kotlin.String){}[0]
+
+        final val message // stapel.pwa/PushSubscribeResult.Failed.message|{}message[0]
+            final fun <get-message>(): kotlin/String // stapel.pwa/PushSubscribeResult.Failed.message.<get-message>|<get-message>(){}[0]
+    }
+
+    final class Subscribed : stapel.pwa/PushSubscribeResult { // stapel.pwa/PushSubscribeResult.Subscribed|null[0]
+        constructor <init>(stapel.pwa/WebPushSubscription) // stapel.pwa/PushSubscribeResult.Subscribed.<init>|<init>(stapel.pwa.WebPushSubscription){}[0]
+
+        final val subscription // stapel.pwa/PushSubscribeResult.Subscribed.subscription|{}subscription[0]
+            final fun <get-subscription>(): stapel.pwa/WebPushSubscription // stapel.pwa/PushSubscribeResult.Subscribed.subscription.<get-subscription>|<get-subscription>(){}[0]
+    }
+
+    final object NotPermitted : stapel.pwa/PushSubscribeResult { // stapel.pwa/PushSubscribeResult.NotPermitted|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.pwa/PushSubscribeResult.NotPermitted.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.pwa/PushSubscribeResult.NotPermitted.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.pwa/PushSubscribeResult.NotPermitted.toString|toString(){}[0]
+    }
+
+    final object Unsupported : stapel.pwa/PushSubscribeResult { // stapel.pwa/PushSubscribeResult.Unsupported|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.pwa/PushSubscribeResult.Unsupported.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.pwa/PushSubscribeResult.Unsupported.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.pwa/PushSubscribeResult.Unsupported.toString|toString(){}[0]
+    }
+}
+
+final class stapel.pwa/WebPushSubscription { // stapel.pwa/WebPushSubscription|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String) // stapel.pwa/WebPushSubscription.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final val auth // stapel.pwa/WebPushSubscription.auth|{}auth[0]
+        final fun <get-auth>(): kotlin/String // stapel.pwa/WebPushSubscription.auth.<get-auth>|<get-auth>(){}[0]
+    final val endpoint // stapel.pwa/WebPushSubscription.endpoint|{}endpoint[0]
+        final fun <get-endpoint>(): kotlin/String // stapel.pwa/WebPushSubscription.endpoint.<get-endpoint>|<get-endpoint>(){}[0]
+    final val json // stapel.pwa/WebPushSubscription.json|{}json[0]
+        final fun <get-json>(): kotlin/String // stapel.pwa/WebPushSubscription.json.<get-json>|<get-json>(){}[0]
+    final val p256dh // stapel.pwa/WebPushSubscription.p256dh|{}p256dh[0]
+        final fun <get-p256dh>(): kotlin/String // stapel.pwa/WebPushSubscription.p256dh.<get-p256dh>|<get-p256dh>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.pwa/WebPushSubscription.toString|toString(){}[0]
+}
+
+final fun stapel.pwa/platformPwa(): stapel.pwa/StapelPwa // stapel.pwa/platformPwa|platformPwa(){}[0]

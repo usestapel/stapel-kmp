@@ -4,6 +4,10 @@ plugins {
 
 group = "stapel.conventions"
 
+// The PWA generator of the published web plugin, compiled here too: `stapel.web-app` modules get the same
+// `stapelPwa { }` an app gets from io.github.usestapel.web.
+sourceSets.main { kotlin.srcDir("../../tools/web/gradle-plugin/src/pwa/kotlin") }
+
 kotlin {
     compilerOptions {
         allWarningsAsErrors.set(true)

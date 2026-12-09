@@ -1,6 +1,7 @@
 package shop
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,9 @@ import stapel.navigation.RouteAddress
 import stapel.navigation.compose.NavContribution
 import stapel.navigation.compose.WebHistory
 import stapel.navigation.compose.navContribution
+import stapel.pwa.PwaInstall
+import stapel.pwa.PwaUpdate
+import stapel.pwa.platformPwa
 import stapel.result.StapelResult
 import stapel.runtime.PlatformContext
 import stapel.ui.StapelButton
@@ -112,6 +116,9 @@ internal object ShopText {
     val OrdersUnavailable = StringKey("shop.home.orders_unavailable")
     val PushState = StringKey("shop.home.push_state")
     val PushEnable = StringKey("shop.home.push_enable")
+    val Install = StringKey("shop.home.install")
+    val InstallOnIos = StringKey("shop.home.install_ios")
+    val UpdateReady = StringKey("shop.home.update_ready")
 }
 
 /**
@@ -248,5 +255,26 @@ private fun HomeScreen(context: BrickContext) {
             }
         }, testTag = "shop.home.load", event = ShopEvents.OrdersRequested)
         PushControls(context)
+        WebAppControls()
+    }
+}
+
+/** The installable web app (stapel-pwa): install, the iOS instructions, a waiting build. Nothing off the web. */
+@Composable
+private fun WebAppControls() {
+    val pwa = remember { platformPwa() }
+    val scope = rememberCoroutineScope()
+    val install by pwa.install.collectAsState()
+    val update by pwa.update.collectAsState()
+    when (install) {
+        PwaInstall.Prompt -> StapelButton(
+            stapelString(ShopText.Install), { scope.launch { pwa.requestInstall() } }, testTag = "shop.home.install",
+            event = ShopEvents.InstallRequested,
+        )
+        PwaInstall.IosManual -> StapelText(stapelString(ShopText.InstallOnIos), Modifier.testTag("shop.home.install_ios"))
+        PwaInstall.Installed, PwaInstall.Unsupported -> Unit
+    }
+    if (update == PwaUpdate.Waiting) {
+        StapelButton(stapelString(ShopText.UpdateReady), { pwa.applyUpdate() }, testTag = "shop.home.update", event = ShopEvents.UpdateApplied)
     }
 }

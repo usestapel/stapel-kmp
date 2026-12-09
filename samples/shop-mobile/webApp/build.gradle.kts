@@ -37,7 +37,16 @@ tasks.named<ProcessResources>("wasmJsProcessResources") {
     }
 }
 
-// node scripts/smoke.mjs <distribution> <reports>, skipped without CHROME_BIN.
+// The installable web app: manifest, icons, a worker precaching this build (versioned by its hash), the offline
+// page and the install/update script (stapel-pwa reads it). The theme colour is brand 500 of stapel.theme.json.
+stapelPwa {
+    enabled = true
+    name = "Shop"
+    themeColor = "#0F63A3"
+    backgroundColor = "#FFFFFF"
+}
+
+// node scripts/smoke.mjs <distribution> <reports>, skipped without CHROME_BIN (pwa-check.mjs: the PWA half).
 tasks.register<Exec>("webSmoke") {
     group = "verification"
     description = "Opens the production web build in headless Chrome: the app starts, draws and keeps its address."
@@ -50,6 +59,7 @@ tasks.register<Exec>("webSmoke") {
     val chromeBin = providers.environmentVariable("CHROME_BIN").orElse("")
     inputs.dir(dist)
     inputs.file(script)
+    inputs.file(file("scripts/pwa-check.mjs"))
     outputs.upToDateWhen { false }
     onlyIf("CHROME_BIN points at a Chrome") { chromeBin.get().isNotBlank() }
     val reportDir = reports.get().asFile

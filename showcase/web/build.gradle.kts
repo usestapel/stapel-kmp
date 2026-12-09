@@ -35,6 +35,15 @@ tasks.named<ProcessResources>("wasmJsProcessResources") {
     }
 }
 
+// The gallery installs as a web app too (stapelPwa: manifest, worker with a versioned precache, offline page).
+stapelPwa {
+    enabled = true
+    name = "Stapel showcase"
+    shortName = "Showcase"
+    themeColor = "#0F63A3"
+    backgroundColor = "#FFFFFF"
+}
+
 stapelWebApp {
     sizeBudget = file("web-size-budget.properties")
     smokeScript = file("scripts/smoke.mjs")

@@ -1,0 +1,83 @@
+public final class stapel/pwa/InstallOutcome : java/lang/Enum {
+	public static final field Accepted Lstapel/pwa/InstallOutcome;
+	public static final field Dismissed Lstapel/pwa/InstallOutcome;
+	public static final field Unavailable Lstapel/pwa/InstallOutcome;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/pwa/InstallOutcome;
+	public static fun values ()[Lstapel/pwa/InstallOutcome;
+}
+
+public abstract interface class stapel/pwa/PushSubscribeResult {
+}
+
+public final class stapel/pwa/PushSubscribeResult$Failed : stapel/pwa/PushSubscribeResult {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getMessage ()Ljava/lang/String;
+}
+
+public final class stapel/pwa/PushSubscribeResult$NotPermitted : stapel/pwa/PushSubscribeResult {
+	public static final field INSTANCE Lstapel/pwa/PushSubscribeResult$NotPermitted;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/pwa/PushSubscribeResult$Subscribed : stapel/pwa/PushSubscribeResult {
+	public fun <init> (Lstapel/pwa/WebPushSubscription;)V
+	public final fun getSubscription ()Lstapel/pwa/WebPushSubscription;
+}
+
+public final class stapel/pwa/PushSubscribeResult$Unsupported : stapel/pwa/PushSubscribeResult {
+	public static final field INSTANCE Lstapel/pwa/PushSubscribeResult$Unsupported;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/pwa/PwaInstall : java/lang/Enum {
+	public static final field Installed Lstapel/pwa/PwaInstall;
+	public static final field IosManual Lstapel/pwa/PwaInstall;
+	public static final field Prompt Lstapel/pwa/PwaInstall;
+	public static final field Unsupported Lstapel/pwa/PwaInstall;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/pwa/PwaInstall;
+	public static fun values ()[Lstapel/pwa/PwaInstall;
+}
+
+public final class stapel/pwa/PwaUpdate : java/lang/Enum {
+	public static final field Current Lstapel/pwa/PwaUpdate;
+	public static final field Waiting Lstapel/pwa/PwaUpdate;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/pwa/PwaUpdate;
+	public static fun values ()[Lstapel/pwa/PwaUpdate;
+}
+
+public final class stapel/pwa/Pwa_androidKt {
+	public static final fun platformPwa ()Lstapel/pwa/StapelPwa;
+}
+
+public abstract interface class stapel/pwa/StapelPwa {
+	public static final field Companion Lstapel/pwa/StapelPwa$Companion;
+	public abstract fun applyUpdate ()Z
+	public abstract fun checkForUpdate (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun currentPushSubscription (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getInstall ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getUpdate ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun requestInstall (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun subscribePush (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun unsubscribePush (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/pwa/StapelPwa$Companion {
+	public final fun getNone ()Lstapel/pwa/StapelPwa;
+}
+
+public final class stapel/pwa/WebPushSubscription {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getAuth ()Ljava/lang/String;
+	public final fun getEndpoint ()Ljava/lang/String;
+	public final fun getJson ()Ljava/lang/String;
+	public final fun getP256dh ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+

@@ -18,6 +18,7 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.ExecOperations
 import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec
+import stapel.tools.web.gradle.pwa.installStapelPwa
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Properties
@@ -38,11 +39,12 @@ abstract class StapelWebAppExtension {
  * `stapel.web-app`: a `wasmJs` application module. Adds `checkWebSize` (the production distribution
  * against the module's budget) and `webSmoke` (the module's Node script driving headless Chrome over the
  * production distribution; skipped with a notice when `CHROME_BIN` is unset); `check` and
- * `stapelCheckFast` run both.
+ * `stapelCheckFast` run both. `stapelPwa { }` is the published web plugin's (an installable web app).
  */
 class WebAppPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         val ext = extensions.create("stapelWebApp", StapelWebAppExtension::class.java)
+        installStapelPwa()
         val distribution = layout.buildDirectory.dir("dist/wasmJs/productionExecutable")
         val size = tasks.register("checkWebSize", CheckWebSize::class.java) {
             group = "verification"

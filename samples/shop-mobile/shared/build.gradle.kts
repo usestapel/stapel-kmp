@@ -155,6 +155,7 @@ kotlin {
                 implementation(libs.stapel.ui.glass)
                 implementation(libs.stapel.chat.ui)
                 implementation(libs.stapel.audio.platform)
+                implementation(libs.stapel.pwa)
                 implementation(libs.stapel.image.codec)
                 implementation(libs.stapel.permissions.platform)
                 // The kinds the app asks for; on iOS each links only its own framework.

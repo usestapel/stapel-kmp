@@ -6,7 +6,9 @@
 // 2. the gallery: every discovered story is announced, the first frame is drawn, cold load is timed;
 // 3. the glass story (a Skia runtime shader) draws without console errors; screenshots of both;
 // 4. the address and the browser's buttons: an address typed into the page opens its page, back and forward walk
-//    the pages, a reload on a deep address reopens it, back at the first page leaves the app.
+//    the pages, a reload on a deep address reopens it, back at the first page leaves the app;
+// 5. the installable web app: the manifest linked and installable, the worker active with one versioned
+//    precache (an unsupported browser, in 1., gets no worker and fetches nothing).
 // Writes results.json and PNGs into the report dir; exits 1 on any failed expectation.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -17,7 +19,7 @@ const [dist, reports] = process.argv.slice(2);
 const require = createRequire(join(process.env.NODE_PATH || '.', 'noop.js'));
 const { chromium } = require('playwright-core');
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.otf': 'font/otf', '.svg': 'image/svg+xml', '.xml': 'application/xml' };
+const TYPES = { '.webmanifest': 'application/manifest+json', '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.otf': 'font/otf', '.svg': 'image/svg+xml', '.xml': 'application/xml' };
 const GLASS_STORY = '/s/ui/page.bar_over_content?skin=Glass';
 // Console errors that come from upstream code, each with where it comes from; anything else fails.
 const KNOWN_UPSTREAM_ERRORS = [
@@ -177,6 +179,23 @@ expect(glass.screenshotBytes > 10_000, `the glass story screenshot is not blank 
   expect(page.url() === 'about:blank', `back at the first page leaves the app (${page.url()})`);
   expect(unexpected(errors).length === 0, `no page errors while walking the history (${errors.join(' | ')})`);
   results.history.errors = errors;
+  await context.close();
+}
+
+// --- 5. the installable web app ------------------------------------------------------------------------------------
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  await page.goto(`${origin}/index.html`);
+  const pwa = await page.evaluate(async () => {
+    const manifest = await (await fetch(document.querySelector('link[rel="manifest"]').getAttribute('href'))).json();
+    const registration = await navigator.serviceWorker.ready;
+    const precaches = (await caches.keys()).filter((k) => k.startsWith('stapel-pwa-'));
+    return { name: manifest.name, display: manifest.display, icons: manifest.icons.map((i) => i.sizes), worker: registration.active && registration.active.scriptURL, precaches };
+  }).catch((e) => ({ error: String(e) }));
+  results.pwa = pwa;
+  expect(pwa.display === 'standalone' && (pwa.icons || []).includes('512x512'), `the manifest is installable (${JSON.stringify(pwa)})`);
+  expect(/sw\.js$/.test(pwa.worker || '') && (pwa.precaches || []).length === 1, `the worker is active with one versioned precache (${pwa.precaches})`);
   await context.close();
 }
 

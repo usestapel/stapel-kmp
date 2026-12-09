@@ -21,6 +21,12 @@ object ShopEvents : EventCatalog("shop") {
 
     /** Notifications were switched on from the home screen. */
     val PushRequested: StapelEvent = event("shop.push.requested", "Turning notifications on was requested from the home screen")
+
+    /** The web app's install dialog was asked for from the home screen. */
+    val InstallRequested: StapelEvent = event("shop.pwa.install_requested", "Installing the web app was requested from the home screen")
+
+    /** The web app's waiting build was applied from the home screen. */
+    val UpdateApplied: StapelEvent = event("shop.pwa.update_applied", "The waiting web build was applied from the home screen")
 }
 
 /**

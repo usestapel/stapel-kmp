@@ -117,8 +117,7 @@
       "version": "0.0.1",
       "family": "substrate",
       "released": false,
-      "wasmJs": false,
-      "wasmJsGap": "recording and playback address files by path; the browser needs a storage abstraction (Blob / OPFS) and MediaRecorder / Web Audio engines first"
+      "wasmJs": true
     },
     "stapel-auth": {
       "version": "0.0.1",
@@ -436,6 +435,12 @@
       "released": false,
       "wasmJs": false,
       "wasmJsGap": "depends on stapel-push, which has no web target yet"
+    },
+    "stapel-pwa": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false,
+      "wasmJs": true
     },
     "stapel-realtime": {
       "version": "0.0.1",

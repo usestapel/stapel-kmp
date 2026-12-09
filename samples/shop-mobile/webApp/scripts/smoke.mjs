@@ -2,17 +2,19 @@
 //   node smoke.mjs <distribution dir> <report dir>      (CHROME_BIN, NODE_PATH = the build's node_modules)
 // The browser check loads the app, the first screen is up and drawn with no console errors, the address
 // names the screen the app shows (signed out: the sign-in screen, keeping the member page asked for), a
-// reload on that address opens it again. Writes results.json and a screenshot; exits 1 on a failed expectation.
+// reload on that address opens it again; the installable web app holds (pwa-check.mjs). Writes results.json and
+// a screenshot; exits 1 on a failed expectation.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
+import { checkPwa } from './pwa-check.mjs';
 
 const [dist, reports] = process.argv.slice(2);
 const require = createRequire(join(process.env.NODE_PATH || '.', 'noop.js'));
 const { chromium } = require('playwright-core');
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.otf': 'font/otf', '.svg': 'image/svg+xml', '.xml': 'application/xml' };
+const TYPES = { '.webmanifest': 'application/manifest+json', '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.otf': 'font/otf', '.svg': 'image/svg+xml', '.xml': 'application/xml' };
 // Console errors that come from upstream code; anything else fails. The app has no backend here, so its
 // failed requests to the dev base URL are expected too.
 const KNOWN = [
@@ -21,10 +23,14 @@ const KNOWN = [
   /net::ERR_CONNECTION_REFUSED/,
   /blocked by CORS policy/,
 ];
+let down = false;
+let swSuffix = '';
 const server = createServer(async (req, res) => {
+  if (down) { req.socket.destroy(); return; }
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   try {
-    const body = await readFile(join(dist, path === '/' ? 'index.html' : path));
+    let body = await readFile(join(dist, path === '/' ? 'index.html' : path));
+    if (path === '/sw.js' && swSuffix) body = Buffer.concat([body, Buffer.from(swSuffix)]);
     res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(body);
   } catch {
@@ -74,6 +80,8 @@ try {
   const unexpected = errors.filter((e) => !KNOWN.some((re) => re.test(e)));
   results.consoleErrors = errors;
   expect(unexpected.length === 0, `no unexpected console errors (${unexpected.join(' | ')})`);
+  await page.close();
+  await checkPwa(browser, { origin, down: (v) => { down = v; }, swSuffix: (v) => { swSuffix = v; } }, expect, results);
 } finally {
   await browser.close();
   server.close();

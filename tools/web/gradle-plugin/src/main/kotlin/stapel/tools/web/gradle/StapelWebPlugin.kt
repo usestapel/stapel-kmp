@@ -4,6 +4,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.targets.js.testing.KotlinJsTest
+import stapel.tools.web.gradle.pwa.installStapelPwa
 import java.io.File
 
 /** Environment variable naming the Chrome / Chromium binary the browser tests launch headless. */
@@ -16,9 +17,13 @@ public const val CHROME_BIN: String = "CHROME_BIN"
  * [CHROME_BIN] is unset or does not name an executable, with the sentence the library conventions give.
  * Without it Karma cannot start a browser and Gradle reports "did not discover any tests", which reads as a
  * test problem instead of a missing browser.
+ *
+ * `stapelPwa { enabled = true; name = "…" }` makes the production distribution an installable web app
+ * ([stapel.tools.web.gradle.pwa.StapelPwaExtension]).
  */
 public class StapelWebPlugin : Plugin<Project> {
     override fun apply(project: Project) {
+        project.installStapelPwa()
         project.pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") { project.requireChromeForBrowserTests() }
     }
 }
