@@ -321,6 +321,7 @@ public final class stapel/chat/ui/ChatUiEvents : stapel/runtime/EventCatalog {
 	public final fun getMessageDeleted ()Lstapel/runtime/StapelEvent;
 	public final fun getMessageSent ()Lstapel/runtime/StapelEvent;
 	public final fun getPhotoOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getPicturesArrived ()Lstapel/runtime/StapelEvent;
 	public final fun getQuoteTapped ()Lstapel/runtime/StapelEvent;
 	public final fun getReconnected ()Lstapel/runtime/StapelEvent;
 	public final fun getReplyCancelled ()Lstapel/runtime/StapelEvent;

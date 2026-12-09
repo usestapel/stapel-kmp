@@ -392,6 +392,17 @@ private fun ThreadContent(
     }
     val attach = picker.rememberLauncher(MAX_PICK, picked)
     val canPick = picker.available && state.canAttach
+    // Pictures dropped on the window or pasted into it (the browser picker) go where picked ones go.
+    val latestPicked by rememberUpdatedState(picked)
+    LaunchedEffect(picker, canPick) {
+        if (canPick) {
+            picker.arrivals.collect { arrived ->
+                val pictures = arrived.pictures.take(MAX_PICK)
+                track(ChatUiEvents.PicturesArrived, mapOf("via" to arrived.via.name.lowercase(), "count" to pictures.size.toString()))
+                latestPicked(pictures)
+            }
+        }
+    }
     // The composer is measured first and the list is laid out under it in the same pass: its bottom
     // padding is a function of this frame's composer, never of a height remembered from an earlier one.
     // The skin's chrome host: under a glass skin the message area is captured once and the composer, the

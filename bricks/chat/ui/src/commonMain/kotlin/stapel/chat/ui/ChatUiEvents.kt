@@ -99,6 +99,14 @@ public object ChatUiEvents : EventCatalog("chat") {
     /** The picture picker was opened from the composer. */
     public val AttachOpened: StapelEvent = event("chat.attachment.picker_opened", "The attach button opened the picture picker")
 
+    /** Pictures were dropped on the window or pasted into it while a thread was open. */
+    public val PicturesArrived: StapelEvent = event(
+        "chat.attachment.arrived",
+        "Pictures were dropped on the window or pasted while a thread was open",
+        "via" to "dropped or pasted",
+        "count" to "How many pictures were taken (at most the picker's limit)",
+    )
+
     /** A staged picture was opened to crop or draw. */
     public val StagedOpened: StapelEvent = event("chat.attachment.edit_opened", "A staged picture was opened to be cropped or drawn on")
 

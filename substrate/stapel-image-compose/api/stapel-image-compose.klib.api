@@ -34,3 +34,9 @@ final fun stapel.image.compose/ProvideStapelImages(coil3/ImageLoader, kotlin/Fun
 final fun stapel.image.compose/stapelImageLoader(coil3/PlatformContext, io.ktor.client/HttpClient, stapel.image.compose/ImageAuth?, kotlin/String? = ..., kotlin/Function1<coil3/ImageLoader.Builder, kotlin/Unit> = ...): coil3/ImageLoader // stapel.image.compose/stapelImageLoader|stapelImageLoader(coil3.PlatformContext;io.ktor.client.HttpClient;stapel.image.compose.ImageAuth?;kotlin.String?;kotlin.Function1<coil3.ImageLoader.Builder,kotlin.Unit>){}[0]
 final fun stapel.image.compose/stapel_image_compose_CoilStapelImages$stableprop_getter(): kotlin/Int // stapel.image.compose/stapel_image_compose_CoilStapelImages$stableprop_getter|stapel_image_compose_CoilStapelImages$stableprop_getter(){}[0]
 final fun stapel.image.compose/stapel_image_compose_ImageAuth$stableprop_getter(): kotlin/Int // stapel.image.compose/stapel_image_compose_ImageAuth$stableprop_getter|stapel_image_compose_ImageAuth$stableprop_getter(){}[0]
+
+// Targets: [wasmJs]
+final val stapel.image.compose/stapel_image_compose_BlobFetcher_Factory$stableprop // stapel.image.compose/stapel_image_compose_BlobFetcher_Factory$stableprop|#static{}stapel_image_compose_BlobFetcher_Factory$stableprop[0]
+
+// Targets: [wasmJs]
+final fun stapel.image.compose/stapel_image_compose_BlobFetcher_Factory$stableprop_getter(): kotlin/Int // stapel.image.compose/stapel_image_compose_BlobFetcher_Factory$stableprop_getter|stapel_image_compose_BlobFetcher_Factory$stableprop_getter(){}[0]

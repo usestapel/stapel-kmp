@@ -6,7 +6,8 @@ import stapel.ui.StapelImagePicker
 /**
  * The platform's picture picker, which the app provides (`LocalStapelImagePicker`; the chat's attach
  * button shows only when one is available): Android the system Photo Picker (no permission), iOS
- * PHPicker (no permission, iOS 14+), desktop a file dialog. The reference implementation an app copies.
+ * PHPicker (no permission, iOS 14+), desktop a file dialog, the web stapel-ui's BrowserImagePicker. The
+ * reference implementation an app copies.
  */
 @Composable
 expect fun platformImagePicker(): StapelImagePicker

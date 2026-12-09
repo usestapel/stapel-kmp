@@ -447,6 +447,8 @@ final object stapel.chat.ui/ChatUiEvents : stapel.runtime/EventCatalog { // stap
         final fun <get-MessageSent>(): stapel.runtime/StapelEvent // stapel.chat.ui/ChatUiEvents.MessageSent.<get-MessageSent>|<get-MessageSent>(){}[0]
     final val PhotoOpened // stapel.chat.ui/ChatUiEvents.PhotoOpened|{}PhotoOpened[0]
         final fun <get-PhotoOpened>(): stapel.runtime/StapelEvent // stapel.chat.ui/ChatUiEvents.PhotoOpened.<get-PhotoOpened>|<get-PhotoOpened>(){}[0]
+    final val PicturesArrived // stapel.chat.ui/ChatUiEvents.PicturesArrived|{}PicturesArrived[0]
+        final fun <get-PicturesArrived>(): stapel.runtime/StapelEvent // stapel.chat.ui/ChatUiEvents.PicturesArrived.<get-PicturesArrived>|<get-PicturesArrived>(){}[0]
     final val QuoteTapped // stapel.chat.ui/ChatUiEvents.QuoteTapped|{}QuoteTapped[0]
         final fun <get-QuoteTapped>(): stapel.runtime/StapelEvent // stapel.chat.ui/ChatUiEvents.QuoteTapped.<get-QuoteTapped>|<get-QuoteTapped>(){}[0]
     final val Reconnected // stapel.chat.ui/ChatUiEvents.Reconnected|{}Reconnected[0]

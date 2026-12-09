@@ -5,6 +5,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import stapel.image.ImageSource
 
 /**
@@ -51,6 +53,13 @@ public interface StapelImagePicker {
     /** The pictures on the clipboard (a desktop paste), or empty: the default reads nothing. */
     public suspend fun fromClipboard(): List<PickedImage> = emptyList()
 
+    /**
+     * Pictures that arrive without the launcher: dropped on the window or pasted into it (the browser picker
+     * listens to the page while this flow is collected). A screen that takes pictures collects it while it is
+     * shown; with no collector nothing is taken and the page keeps its own behaviour. The default: nothing.
+     */
+    public val arrivals: Flow<ArrivedImages> get() = emptyFlow()
+
     /** No picker: offers nothing. */
     public object None : StapelImagePicker {
         override val available: Boolean get() = false
@@ -61,6 +70,27 @@ public interface StapelImagePicker {
 }
 
 private val NOTHING: () -> Unit = {}
+
+/** How pictures reached [StapelImagePicker.arrivals]. */
+public enum class ImageArrival {
+    /** Dropped onto the window. */
+    Dropped,
+
+    /** Pasted (Ctrl/Cmd+V or the browser's paste). */
+    Pasted,
+}
+
+/**
+ * Pictures that arrived through [StapelImagePicker.arrivals], in the order the platform listed them.
+ *
+ * @property pictures the pictures (never empty).
+ * @property via how they arrived.
+ */
+@Immutable
+public class ArrivedImages(public val pictures: List<PickedImage>, public val via: ImageArrival) {
+    /** Debug form. */
+    override fun toString(): String = "ArrivedImages($via, ${pictures.size})"
+}
 
 /** The picture picker of the subtree; [StapelImagePicker.None] unless the app provides one. */
 public val LocalStapelImagePicker: ProvidableCompositionLocal<StapelImagePicker> = staticCompositionLocalOf { StapelImagePicker.None }

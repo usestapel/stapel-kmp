@@ -89,9 +89,18 @@
   `stapel-image`'s `ImageSource` (what an upload queue takes, unchanged), a `preview` source the image
   loader draws at once (`file://`, `content://`) and the size when known; `fromClipboard()` is the
   desktop paste hook (empty by default). The default, `StapelImagePicker.None`, is `available = false`:
-  a caller shows no attach control at all, never a button that does nothing. No platform picker is
-  implemented here; the app provides one (Android Photo Picker, `PHPickerViewController`, a desktop file
-  dialog) and, for upload, the codec (`stapel-image-codec`) and the uploader.
+  a caller shows no attach control at all, never a button that does nothing. `arrivals` (a flow of
+  `ArrivedImages(pictures, via = Dropped | Pasted)`, empty by default) carries pictures that arrive
+  without the launcher; a screen that takes pictures collects it while shown. On Android, iOS and desktop
+  the app provides the picker (Android Photo Picker, `PHPickerViewController`, a desktop file dialog);
+  in the browser `BrowserImagePicker` (wasmJs) is the implementation: the launcher is a hidden
+  `<input type="file" accept multiple>` (no permission, `cancel` answers an empty list, no `capture`:
+  the seam has no camera entry), `arrivals` listens to the page's `paste` and file `drop` while collected
+  and takes only events that carry accepted files, bytes are read at pick time and the preview is a
+  `blob:` URL (stapel-image-compose reads it). `BrowserImagePickerTest` drives it with synthetic
+  `File`s: the native dialog cannot be opened headless, so the test hands the input its files and
+  dispatches `change` / `cancel` as the dialog would. For upload the app adds the codec
+  (`stapel-image-codec`) and the uploader.
 - **Wrappers carry defaults**, skin methods take none. Every slot has a wrapper (`StapelToggle`,
   `StapelChip`, `StapelAvatar`, `StapelBadge`, `StapelPullToRefresh`, `StapelNavigationBar`,
   `StapelNavigationRail`, …). Bricks call `StapelButton(…)`, never `StapelTheme.skin.Button(…)`.

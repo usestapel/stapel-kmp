@@ -238,6 +238,17 @@ final enum class stapel.ui/DialogSurface : kotlin/Enum<stapel.ui/DialogSurface> 
     final fun values(): kotlin/Array<stapel.ui/DialogSurface> // stapel.ui/DialogSurface.values|values#static(){}[0]
 }
 
+final enum class stapel.ui/ImageArrival : kotlin/Enum<stapel.ui/ImageArrival> { // stapel.ui/ImageArrival|null[0]
+    enum entry Dropped // stapel.ui/ImageArrival.Dropped|null[0]
+    enum entry Pasted // stapel.ui/ImageArrival.Pasted|null[0]
+
+    final val entries // stapel.ui/ImageArrival.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.ui/ImageArrival> // stapel.ui/ImageArrival.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.ui/ImageArrival // stapel.ui/ImageArrival.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.ui/ImageArrival> // stapel.ui/ImageArrival.values|values#static(){}[0]
+}
+
 final enum class stapel.ui/PaneMeasure : kotlin/Enum<stapel.ui/PaneMeasure> { // stapel.ui/PaneMeasure|null[0]
     enum entry Full // stapel.ui/PaneMeasure.Full|null[0]
     enum entry Narrow // stapel.ui/PaneMeasure.Narrow|null[0]
@@ -407,6 +418,8 @@ abstract interface stapel.ui/StapelFontResolver { // stapel.ui/StapelFontResolve
 abstract interface stapel.ui/StapelImagePicker { // stapel.ui/StapelImagePicker|null[0]
     abstract val available // stapel.ui/StapelImagePicker.available|{}available[0]
         abstract fun <get-available>(): kotlin/Boolean // stapel.ui/StapelImagePicker.available.<get-available>|<get-available>(){}[0]
+    open val arrivals // stapel.ui/StapelImagePicker.arrivals|{}arrivals[0]
+        open fun <get-arrivals>(): kotlinx.coroutines.flow/Flow<stapel.ui/ArrivedImages> // stapel.ui/StapelImagePicker.arrivals.<get-arrivals>|<get-arrivals>(){}[0]
 
     abstract fun rememberLauncher(kotlin/Int, kotlin/Function1<kotlin.collections/List<stapel.ui/PickedImage>, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Function0<kotlin/Unit> // stapel.ui/StapelImagePicker.rememberLauncher|rememberLauncher(kotlin.Int;kotlin.Function1<kotlin.collections.List<stapel.ui.PickedImage>,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     open suspend fun fromClipboard(): kotlin.collections/List<stapel.ui/PickedImage> // stapel.ui/StapelImagePicker.fromClipboard|fromClipboard(){}[0]
@@ -1176,6 +1189,17 @@ final class stapel.ui.skin/TopBarSpec { // stapel.ui.skin/TopBarSpec|null[0]
         final fun <get-title>(): kotlin/String // stapel.ui.skin/TopBarSpec.title.<get-title>|<get-title>(){}[0]
 }
 
+final class stapel.ui/ArrivedImages { // stapel.ui/ArrivedImages|null[0]
+    constructor <init>(kotlin.collections/List<stapel.ui/PickedImage>, stapel.ui/ImageArrival) // stapel.ui/ArrivedImages.<init>|<init>(kotlin.collections.List<stapel.ui.PickedImage>;stapel.ui.ImageArrival){}[0]
+
+    final val pictures // stapel.ui/ArrivedImages.pictures|{}pictures[0]
+        final fun <get-pictures>(): kotlin.collections/List<stapel.ui/PickedImage> // stapel.ui/ArrivedImages.pictures.<get-pictures>|<get-pictures>(){}[0]
+    final val via // stapel.ui/ArrivedImages.via|{}via[0]
+        final fun <get-via>(): stapel.ui/ImageArrival // stapel.ui/ArrivedImages.via.<get-via>|<get-via>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.ui/ArrivedImages.toString|toString(){}[0]
+}
+
 final class stapel.ui/ChromeTitleSpec { // stapel.ui/ChromeTitleSpec|null[0]
     constructor <init>(kotlin/String, kotlin/String? = ..., stapel.ui.skin/AvatarSpec? = ...) // stapel.ui/ChromeTitleSpec.<init>|<init>(kotlin.String;kotlin.String?;stapel.ui.skin.AvatarSpec?){}[0]
 
@@ -1873,6 +1897,7 @@ final val stapel.ui/StapelIcons // stapel.ui/StapelIcons|{}StapelIcons[0]
     final fun <get-StapelIcons>(): stapel.ui/StapelIconSet // stapel.ui/StapelIcons.<get-StapelIcons>|<get-StapelIcons>(){}[0]
 final val stapel.ui/TYPE_STEP_NAMES // stapel.ui/TYPE_STEP_NAMES|{}TYPE_STEP_NAMES[0]
     final fun <get-TYPE_STEP_NAMES>(): kotlin.collections/List<kotlin/String> // stapel.ui/TYPE_STEP_NAMES.<get-TYPE_STEP_NAMES>|<get-TYPE_STEP_NAMES>(){}[0]
+final val stapel.ui/stapel_ui_ArrivedImages$stableprop // stapel.ui/stapel_ui_ArrivedImages$stableprop|#static{}stapel_ui_ArrivedImages$stableprop[0]
 final val stapel.ui/stapel_ui_ChromeTitleSpec$stableprop // stapel.ui/stapel_ui_ChromeTitleSpec$stableprop|#static{}stapel_ui_ChromeTitleSpec$stableprop[0]
 final val stapel.ui/stapel_ui_CollapsingBarState$stableprop // stapel.ui/stapel_ui_CollapsingBarState$stableprop|#static{}stapel_ui_CollapsingBarState$stableprop[0]
 final val stapel.ui/stapel_ui_ComponentColors$stableprop // stapel.ui/stapel_ui_ComponentColors$stableprop|#static{}stapel_ui_ComponentColors$stableprop[0]
@@ -2048,6 +2073,7 @@ final fun stapel.ui/stapelLayout(stapel.tokens/StapelTokens, androidx.compose.ui
 final fun stapel.ui/stapelPageBarInset(androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui.unit/Dp // stapel.ui/stapelPageBarInset|stapelPageBarInset(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.ui/stapelPlural(stapel.i18n/PluralKey, kotlin/Long, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>..., androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // stapel.ui/stapelPlural|stapelPlural(stapel.i18n.PluralKey;kotlin.Long;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>...;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.ui/stapelString(stapel.i18n/StringKey, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/Any?>>..., androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // stapel.ui/stapelString|stapelString(stapel.i18n.StringKey;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.Any?>>...;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.ui/stapel_ui_ArrivedImages$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_ArrivedImages$stableprop_getter|stapel_ui_ArrivedImages$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_ChromeTitleSpec$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_ChromeTitleSpec$stableprop_getter|stapel_ui_ChromeTitleSpec$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_CollapsingBarState$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_CollapsingBarState$stableprop_getter|stapel_ui_CollapsingBarState$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_ComponentColors$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_ComponentColors$stableprop_getter|stapel_ui_ComponentColors$stableprop_getter(){}[0]
@@ -2085,3 +2111,21 @@ final fun stapel.ui/stapel_ui_SystemFonts$stableprop_getter(): kotlin/Int // sta
 final fun stapel.ui/stapel_ui_TrackedAction$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_TrackedAction$stableprop_getter|stapel_ui_TrackedAction$stableprop_getter(){}[0]
 final fun stapel.ui/tracked(stapel.runtime/StapelEvent, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Function0<kotlin/Unit> // stapel.ui/tracked|tracked(stapel.runtime.StapelEvent;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.ui/tracked(stapel.runtime/Tracking, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Function0<kotlin/Unit> // stapel.ui/tracked|tracked(stapel.runtime.Tracking;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+
+// Targets: [wasmJs]
+final class stapel.ui/BrowserImagePicker : stapel.ui/StapelImagePicker { // stapel.ui/BrowserImagePicker|null[0]
+    constructor <init>(kotlin/String = ...) // stapel.ui/BrowserImagePicker.<init>|<init>(kotlin.String){}[0]
+
+    final val arrivals // stapel.ui/BrowserImagePicker.arrivals|{}arrivals[0]
+        final fun <get-arrivals>(): kotlinx.coroutines.flow/Flow<stapel.ui/ArrivedImages> // stapel.ui/BrowserImagePicker.arrivals.<get-arrivals>|<get-arrivals>(){}[0]
+    final val available // stapel.ui/BrowserImagePicker.available|{}available[0]
+        final fun <get-available>(): kotlin/Boolean // stapel.ui/BrowserImagePicker.available.<get-available>|<get-available>(){}[0]
+
+    final fun rememberLauncher(kotlin/Int, kotlin/Function1<kotlin.collections/List<stapel.ui/PickedImage>, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Function0<kotlin/Unit> // stapel.ui/BrowserImagePicker.rememberLauncher|rememberLauncher(kotlin.Int;kotlin.Function1<kotlin.collections.List<stapel.ui.PickedImage>,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+// Targets: [wasmJs]
+final val stapel.ui/stapel_ui_BrowserImagePicker$stableprop // stapel.ui/stapel_ui_BrowserImagePicker$stableprop|#static{}stapel_ui_BrowserImagePicker$stableprop[0]
+
+// Targets: [wasmJs]
+final fun stapel.ui/stapel_ui_BrowserImagePicker$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_BrowserImagePicker$stableprop_getter|stapel_ui_BrowserImagePicker$stableprop_getter(){}[0]

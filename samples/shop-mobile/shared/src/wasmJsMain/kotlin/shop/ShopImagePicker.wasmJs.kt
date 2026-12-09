@@ -1,16 +1,10 @@
 package shop
 
 import androidx.compose.runtime.Composable
-import stapel.ui.PickedImage
+import androidx.compose.runtime.remember
+import stapel.ui.BrowserImagePicker
 import stapel.ui.StapelImagePicker
 
-/** The web build has no picture picker yet: attach buttons are hidden ([StapelImagePicker.available] false). */
+/** The web: the browser's file dialog, plus pictures dropped on the page or pasted into it (stapel-ui). */
 @Composable
-actual fun platformImagePicker(): StapelImagePicker = NoWebImagePicker
-
-private object NoWebImagePicker : StapelImagePicker {
-    override val available: Boolean get() = false
-
-    @Composable
-    override fun rememberLauncher(max: Int, onPicked: (List<PickedImage>) -> Unit): () -> Unit = {}
-}
+actual fun platformImagePicker(): StapelImagePicker = remember { BrowserImagePicker() }

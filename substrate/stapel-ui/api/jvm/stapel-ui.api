@@ -7,6 +7,14 @@ public final class stapel/ui/AnalyticsKt {
 	public static final fun tracked (Lstapel/runtime/Tracking;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
 }
 
+public final class stapel/ui/ArrivedImages {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;Lstapel/ui/ImageArrival;)V
+	public final fun getPictures ()Ljava/util/List;
+	public final fun getVia ()Lstapel/ui/ImageArrival;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/ui/AsyncImageKt {
 	public static final field ASYNC_IMAGE_ERROR_TAG Ljava/lang/String;
 	public static final field ASYNC_IMAGE_PLACEHOLDER_TAG Ljava/lang/String;
@@ -141,6 +149,14 @@ public final class stapel/ui/IconsKt {
 	public static final fun getStapelIcons ()Lstapel/ui/StapelIconSet;
 	public static final fun orElse (Lstapel/ui/StapelIconSet;Lstapel/ui/StapelIconSet;)Lstapel/ui/StapelIconSet;
 	public static final fun stapelIconVector (Lstapel/ui/StapelIcon;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+
+public final class stapel/ui/ImageArrival : java/lang/Enum {
+	public static final field Dropped Lstapel/ui/ImageArrival;
+	public static final field Pasted Lstapel/ui/ImageArrival;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/ui/ImageArrival;
+	public static fun values ()[Lstapel/ui/ImageArrival;
 }
 
 public final class stapel/ui/ImagePickerKt {
@@ -465,18 +481,21 @@ public abstract interface class stapel/ui/StapelIconSet {
 
 public abstract interface class stapel/ui/StapelImagePicker {
 	public fun fromClipboard (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getArrivals ()Lkotlinx/coroutines/flow/Flow;
 	public abstract fun getAvailable ()Z
 	public abstract fun rememberLauncher (ILkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
 }
 
 public final class stapel/ui/StapelImagePicker$DefaultImpls {
 	public static fun fromClipboard (Lstapel/ui/StapelImagePicker;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun getArrivals (Lstapel/ui/StapelImagePicker;)Lkotlinx/coroutines/flow/Flow;
 }
 
 public final class stapel/ui/StapelImagePicker$None : stapel/ui/StapelImagePicker {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/ui/StapelImagePicker$None;
 	public fun fromClipboard (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getArrivals ()Lkotlinx/coroutines/flow/Flow;
 	public fun getAvailable ()Z
 	public fun rememberLauncher (ILkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
 }

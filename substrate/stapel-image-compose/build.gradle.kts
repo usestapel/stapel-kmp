@@ -8,6 +8,7 @@ plugins {
 
 stapel {
     description = "Coil 3 image loading for Stapel UI: the loader behind LocalStapelImages, bearer only for the app's own hosts."
+    platformSubject("a page's picked files are blob: URLs, which only the browser can read")
 }
 
 kotlin {

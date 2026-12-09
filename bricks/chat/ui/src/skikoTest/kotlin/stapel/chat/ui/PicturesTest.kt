@@ -53,6 +53,18 @@ internal class OnePicker : StapelImagePicker {
     }
 }
 
+/** A picker whose pictures arrive by drop or paste (the browser picker's [StapelImagePicker.arrivals]). */
+internal class ArrivingPicker : StapelImagePicker {
+    val incoming = kotlinx.coroutines.flow.MutableSharedFlow<stapel.ui.ArrivedImages>(extraBufferCapacity = 4)
+    override val available: Boolean get() = true
+    override val arrivals: kotlinx.coroutines.flow.Flow<stapel.ui.ArrivedImages> get() = incoming
+
+    @Composable
+    override fun rememberLauncher(max: Int, onPicked: (List<PickedImage>) -> Unit): () -> Unit = {}
+}
+
+internal fun picked(name: String) = PickedImage(ImageSource(name, "image/png", 1) { Buffer() }, "blob:$name")
+
 internal object Loaded : StapelImages {
     private val painter = ColorPainter(Color.Gray)
 
@@ -102,6 +114,37 @@ class PicturesTest {
         val attach = intents.all.filterIsInstance<ThreadIntent.Attach>().single()
         assertEquals("file:///p.jpg", attach.pictures.single().picture.preview)
         assertEquals("p.jpg", attach.pictures.single().source.fileName)
+    }
+
+    @Test
+    fun droppedAndPastedPicturesAreStagedAndRecordedOnlyWhileTheThreadCanAttach() = runComposeUiTest {
+        val intents = Events<ThreadIntent>()
+        val tracked = mutableListOf<Pair<String, Map<String, String>>>()
+        val recorder = object : stapel.runtime.Analytics {
+            override fun track(event: String, props: Map<String, String>) { tracked += event to props }
+            override fun page(name: String, props: Map<String, String>) {}
+            override fun identify(userHash: String?) {}
+        }
+        val picker = ArrivingPicker()
+        val h = harness {
+            CompositionLocalProvider(stapel.ui.LocalStapelAnalytics provides recorder, LocalStapelImagePicker provides picker, LocalStapelImages provides Loaded) {
+                ThreadScreen(thread().copy(canAttach = true), intents.sink, {})
+            }
+        }
+        waitForIdle()
+        assertTrue(picker.incoming.tryEmit(stapel.ui.ArrivedImages(listOf(picked("a.png"), picked("b.png")), stapel.ui.ImageArrival.Dropped)))
+        waitForIdle()
+        val attach = intents.all.filterIsInstance<ThreadIntent.Attach>().single()
+        assertEquals(listOf("a.png", "b.png"), attach.pictures.map { it.source.fileName })
+        assertEquals(listOf("chat.attachment.arrived" to mapOf("via" to "dropped", "count" to "2")), tracked)
+
+        h.content = {
+            CompositionLocalProvider(LocalStapelImagePicker provides picker, LocalStapelImages provides Loaded) {
+                ThreadScreen(thread().copy(canAttach = false), intents.sink, {})
+            }
+        }
+        waitForIdle()
+        assertEquals(0, picker.incoming.subscriptionCount.value, "a thread that cannot attach takes nothing")
     }
 
     @Test

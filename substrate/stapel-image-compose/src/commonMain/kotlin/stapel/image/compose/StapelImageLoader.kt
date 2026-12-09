@@ -59,6 +59,7 @@ public fun stapelImageLoader(
         .components {
             // First: the host decisions below (bearer, routing) see the absolute URL.
             if (baseUrl != null) add(HostRelativeUrls(baseUrl))
+            platformFetchers().forEach { add(it, Uri::class) }
             if (auth != null) {
                 val authenticated = KtorNetworkFetcherFactory(httpClient.config { followRedirects = false })
                 add(BearerInterceptor(auth))

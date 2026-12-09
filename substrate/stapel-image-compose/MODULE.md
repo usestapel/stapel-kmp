@@ -18,6 +18,9 @@
   pixel size so Coil loads without being drawn first. `CoilStapelImagesTest` (desktop + iOS simulator,
   Coil's fake engine): an avatar draws the loaded image and keeps its initials on failure; with no
   loader wired the avatar falls back and `StapelAsyncImage` shows its error arm.
+- **`blob:` in a page:** the browser's picked files (stapel-ui `BrowserImagePicker`) preview as `blob:` URLs;
+  the loader adds a fetcher for them on the web only (`fetch` of the page's own blob, no network, no
+  credentials; `BlobFetcherTest` in headless Chrome). Elsewhere no fetcher is added.
 - **Do not:** set Coil's singleton loader from a library; hand the session's authenticated pipeline
   client to Coil (`ImageAuth` decides per host); add a host to `ImageAuth` that the app does not own.
 - **Not covered:** Android device behaviour (no emulator; the OkHttp path is the JVM's), SVG decoding
