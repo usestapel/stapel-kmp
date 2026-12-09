@@ -17,9 +17,17 @@ public interface RequestAuthenticator {
 
     /**
      * Called once per logical call on a 401 for a request that carried [failedToken] (null = it
-     * carried none). Single-flight across concurrent callers is the implementation's duty.
+     * carried none): the [SessionCredential.stamp] of what it carried, which for a bearer is the token
+     * itself. Single-flight across concurrent callers is the implementation's duty.
      */
     public suspend fun refresh(failedToken: String?): RefreshVerdict
+
+    /**
+     * What the next request carries, or null when there is no session. The default is the bearer of
+     * [accessToken]; a session in [SessionMode.HttpOnlyCookies] answers [SessionCredential.Cookies] (the
+     * browser attaches the cookies, the pipeline attaches nothing).
+     */
+    public suspend fun credential(): SessionCredential? = accessToken()?.let { SessionCredential.Bearer(it) }
 
     /** Holder of the no-session authenticator. */
     public companion object {
@@ -36,7 +44,10 @@ public interface RequestAuthenticator {
 public sealed interface RefreshVerdict {
     /** Retry once with [accessToken]. */
     public data class Refreshed(
-        /** The token to send on the retry. */
+        /**
+         * The token to send on the retry; for a cookie session the new [SessionCredential.stamp] (the browser
+         * already holds the rotated cookies, nothing is sent).
+         */
         val accessToken: String,
     ) : RefreshVerdict {
         /** Redacted: tokens are never printed. */

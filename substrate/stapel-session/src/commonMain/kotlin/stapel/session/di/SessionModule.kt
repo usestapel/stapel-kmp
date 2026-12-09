@@ -9,7 +9,9 @@ import stapel.di.SessionScopeHandle
 import stapel.di.StapelQualifiers
 import stapel.di.bindSessionScope
 import stapel.di.contribute
+import stapel.config.StapelEnvironment
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionMode
 import stapel.network.SessionSupport
 import stapel.runtime.Connectivity
 import stapel.runtime.NoopLogger
@@ -18,22 +20,30 @@ import stapel.runtime.StapelTelemetry
 import stapel.session.LogoutHook
 import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
+import stapel.session.SessionHint
 import stapel.session.SessionManager
 import stapel.session.SessionState
 import stapel.session.TokenRefresher
+import stapel.session.platformSessionHint
 import stapel.session.vault.TokenVault
 import stapel.session.vault.TokenVaultConfig
 import stapel.session.vault.platformTokenVault
 import kotlin.time.Clock
 
 /**
- * Binds [SessionManager] (with every contributed [LogoutHook] registered), the [RequestAuthenticator]
+ * Binds the graph's [SessionMode] ([SessionConfig.mode], else the platform's: [SessionMode.HttpOnlyCookies]
+ * for a `ClientPlatform.Web` environment, [SessionMode.BearerTokens] elsewhere; `networkModule()` builds the
+ * transport for it), the platform [SessionHint], [SessionManager] (with every contributed [LogoutHook] registered), the [RequestAuthenticator]
  * that turns bearer auth on in `networkModule()` (declared as [SessionSupport.Sessions]), the platform
  * [TokenVault] and the Koin [SessionScopeHandle] (a session scope per generation, closed when the
  * session ends). Needs `runtimeModule()` and a [TokenRefresher] binding (the authenticating brick's
  * module provides it); without one, `stapelKoin` fails at start saying so.
  */
 public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVaultConfig = TokenVaultConfig()): Module = module {
+    single<SessionMode> {
+        config.mode ?: getOrNull<StapelEnvironment>()?.client?.platform?.let(SessionMode::defaultFor) ?: SessionMode.BearerTokens
+    }
+    single<SessionHint> { platformSessionHint() }
     single<TokenVault> { platformTokenVault(get(), get(), vault) }
     single<SessionManager> {
         SessionManager(
@@ -44,9 +54,10 @@ public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVa
                 connectivity = getOrNull<Connectivity>(),
                 logger = getOrNull<StapelLogger>() ?: NoopLogger,
                 telemetry = getOrNull<StapelTelemetry>() ?: StapelTelemetry.Noop,
+                hint = get(),
             ),
             refresher = getOrNull<TokenRefresher>() ?: error(NO_REFRESHER),
-            config = config,
+            config = config.copy(mode = get<SessionMode>()),
         ).also { manager -> getAll<LogoutHook>().forEach { manager.registerLogoutHook(it) } }
     }
     single<RequestAuthenticator> { get<SessionManager>().authenticator }

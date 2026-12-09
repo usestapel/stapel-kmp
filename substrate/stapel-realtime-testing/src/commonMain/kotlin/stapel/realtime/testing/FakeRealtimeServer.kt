@@ -50,7 +50,7 @@ public class FakeRealtimeServer : RealtimeTransport {
 
 /** One connection attempt and, once accepted, its socket. */
 public class FakeConnection internal constructor(
-    /** The handshake the client made (URL and headers, including `Authorization`). */
+    /** The handshake the client made (URL and bearer). */
     public val request: SocketRequest,
 ) {
     internal val answer = CompletableDeferred<SocketOpen>()
@@ -67,7 +67,7 @@ public class FakeConnection internal constructor(
     public val sent: List<String> get() = sentLog.toList()
 
     /** The bearer token of the handshake, or null. */
-    public val bearer: String? get() = request.headers["Authorization"]?.removePrefix("Bearer ")
+    public val bearer: String? get() = request.bearer
 
     /** Completes the upgrade. */
     public fun accept(): FakeConnection {

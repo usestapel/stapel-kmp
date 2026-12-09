@@ -93,7 +93,7 @@ internal class DefaultAuthSession(
         sessions.restore()
         val current = sessions.awaitReady()
         if (current is SessionState.Authenticated || current is SessionState.Anonymous) {
-            actingUserId = sessions.currentTokens()?.let { userIdClaim(it.accessToken) }
+            actingUserId = current.accountId() ?: sessions.currentTokens()?.let { userIdClaim(it.accessToken) }
             refreshUser()
         }
     }
@@ -105,22 +105,24 @@ internal class DefaultAuthSession(
         // Farewell hooks (push unregister, …) while the bearer is valid: the server logout below
         // blacklists the access token. Bounded by SessionConfig.farewellTimeout; failures are logged.
         sessions.farewell()
-        // Read after the farewell: a hook's call may have rotated the pair.
+        // Read after the farewell: a hook's call may have rotated the pair. A cookie session holds no pair: the
+        // call carries the refresh cookie and the answer clears the cookies.
+        val live = sessions.state.value.isLive()
         val tokens = sessions.currentTokens()
-        val revoked = tokens != null && api.logout(LogoutRequest(refreshToken = tokens.refreshToken)) is StapelResult.Ok
+        val revoked = live && api.logout(tokens?.let { LogoutRequest(refreshToken = it.refreshToken) }) is StapelResult.Ok
         sessions.logout()
         return if (revoked) LogoutResult.RevokedOnServer else LogoutResult.LocalOnly
     }
 
     override suspend fun logoutEverywhere(): SignOutEverywhereResult {
-        val others = sessions.currentTokens() != null && api.deleteSessions() is StapelResult.Ok
+        val others = sessions.state.value.isLive() && api.deleteSessions() is StapelResult.Ok
         return SignOutEverywhereResult(othersRevoked = others, self = logout())
     }
 
     override suspend fun refreshUser(): StapelResult<AuthUser, AuthError> = when (val me = api.getMe()) {
         is StapelResult.Ok -> {
             val mapped = me.value.toDomain()
-            if (sessions.currentTokens() != null) {
+            if (sessions.state.value.isLive()) {
                 user.value = mapped
                 actingUserId = mapped.id
             }
@@ -160,7 +162,7 @@ internal class DefaultAuthSession(
     /** Persists the pair through the session manager, publishes the user and the identity change. */
     internal suspend fun adopt(response: AuthResponse): SignInOutcome.Session = adoptLock.withLock {
         val wasGuest = sessions.state.value is SessionState.Anonymous
-        val previousId = actingUserId ?: sessions.currentTokens()?.let { userIdClaim(it.accessToken) }
+        val previousId = actingUserId ?: sessions.state.value.accountId() ?: sessions.currentTokens()?.let { userIdClaim(it.accessToken) }
         val next = response.user.toDomain()
         val kind = response.kind()
         user.value = next
@@ -177,6 +179,14 @@ internal class DefaultAuthSession(
         changeFlow.emit(change)
         SignInOutcome.Session(next, kind)
     }
+}
+
+private fun SessionState.isLive(): Boolean = this is SessionState.Authenticated || this is SessionState.Anonymous
+
+private fun SessionState.accountId(): String? = when (this) {
+    is SessionState.Authenticated -> accountId
+    is SessionState.Anonymous -> accountId
+    else -> null
 }
 
 internal fun SessionEnd.toReason(): SignOutReason = when (this) {

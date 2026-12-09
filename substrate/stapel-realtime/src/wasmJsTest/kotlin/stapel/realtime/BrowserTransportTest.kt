@@ -1,13 +1,187 @@
 package stapel.realtime
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.await
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import stapel.network.RefreshVerdict
+import stapel.network.RequestAuthenticator
+import stapel.network.SessionCredential
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+// Against the WebSocket server of the Karma config (gradle/karma.config.d/stapel.js), on `localhost` like the
+// test page: the same site, so the browser sends the page's cookies on the handshake.
+
+@JsFun("() => window.location.origin")
+private external fun origin(): String
+
+@JsFun("(c) => { document.cookie = c; }")
+private external fun setCookie(cookie: String)
+
+@JsFun("(url) => fetch(url).then(r => r.text())")
+private external fun fetchText(url: String): kotlin.js.Promise<JsString>
+
+private suspend fun wsOrigin(): String {
+    val text = fetchText(origin() + "/stapel-test/ports").await().toString()
+    val port = Json.parseToJsonElement(text).jsonObject["ws"]!!.jsonPrimitive.content
+    assertTrue(port != "0", "the WebSocket server is listening")
+    return "ws://localhost:$port"
+}
 
 class BrowserTransportTest {
+    @BeforeTest
+    fun pageHasACookie() = setCookie("stapel_ws_page=present; Path=/; SameSite=Lax")
+
+    @AfterTest
+    fun cleanUp() = setCookie("stapel_ws_page=; Path=/; Max-Age=0")
+
+    private suspend fun handshakeOf(socket: RealtimeSocket): JsonObject {
+        val first = assertIs<SocketEvent.Text>(socket.receive())
+        return Json.parseToJsonElement(first.text).jsonObject
+    }
+
     @Test
-    fun aBrowserSocketFailsWithItsReasonInsteadOfConnectingWithoutTheCredential() = runTest {
-        val open = platformRealtimeTransport().open(SocketRequest("wss://example.invalid/ws", mapOf("Authorization" to "Bearer t")))
-        assertEquals(SocketOpen.Failed(BROWSER_SOCKET_UNSUPPORTED), open)
+    fun withoutABearerTheHandshakeCarriesThePageCookiesAndNoSubprotocol() = runTest {
+        val open = platformRealtimeTransport().open(SocketRequest(wsOrigin() + "/ws/echo?protocol=1"))
+        val socket = assertIs<SocketOpen.Opened>(open, "$open").socket
+        val handshake = handshakeOf(socket)
+        assertTrue(handshake["cookie"]?.jsonPrimitive?.content.orEmpty().contains("stapel_ws_page=present"), "$handshake")
+        assertEquals("null", handshake["protocol"].toString())
+        assertEquals(origin(), handshake["origin"]?.jsonPrimitive?.content, "the backend's origin gate reads this")
+        assertTrue(socket.send("hello there"))
+        assertEquals("hello there", assertIs<SocketEvent.Text>(socket.receive()).text)
+        socket.close()
+    }
+
+    @Test
+    fun aBearerTravelsAsTheBearerSubprotocolPair() = runTest {
+        val open = platformRealtimeTransport().open(SocketRequest(wsOrigin() + "/ws/echo?protocol=1", bearer = "t0ken"))
+        val socket = assertIs<SocketOpen.Opened>(open, "$open").socket
+        assertEquals("bearer, t0ken", handshakeOf(socket)["protocol"]?.jsonPrimitive?.content)
+        socket.close()
+    }
+
+    @Test
+    fun aServerThatSelectsNoProtocolFailsABearerHandshakeInTheBrowser() = runTest {
+        // The browser fails a handshake that offered protocols and got none back: a backend that accepts without
+        // selecting `bearer` cannot take the subprotocol channel from a page.
+        val open = platformRealtimeTransport().open(SocketRequest(wsOrigin() + "/ws/echo?protocol=0", bearer = "t0ken"))
+        assertIs<SocketOpen.Failed>(open, "$open")
+        val plain = platformRealtimeTransport().open(SocketRequest(wsOrigin() + "/ws/echo?protocol=0"))
+        assertIs<SocketOpen.Opened>(plain, "without a bearer the same server is reachable: $plain").socket.close()
+    }
+
+    @Test
+    fun theServersCloseCodeAndReasonReachTheClient() = runTest {
+        val socket = assertIs<SocketOpen.Opened>(platformRealtimeTransport().open(SocketRequest(wsOrigin() + "/ws/echo"))).socket
+        handshakeOf(socket)
+        assertTrue(socket.send("close:4401:token expired"))
+        assertEquals(SocketEvent.Closed(4401, "token expired"), socket.receive())
+        assertEquals(SocketEvent.Closed(4401, "token expired"), socket.receive(), "closed stays closed")
+        assertTrue(!socket.send("late"), "a closed socket sends nothing")
+    }
+
+    @Test
+    fun aRefusedUpgradeIsAFailure() = runTest {
+        val refused = platformRealtimeTransport().open(SocketRequest(wsOrigin() + "/ws/refuse"))
+        assertIs<SocketOpen.Failed>(refused, "a page is not told the HTTP status of a refused upgrade: $refused")
+    }
+
+    @Test
+    fun anUnreachableServerIsAFailure() = runTest {
+        assertIs<SocketOpen.Failed>(platformRealtimeTransport().open(SocketRequest("ws://127.0.0.1:9/")))
+    }
+
+    @Test
+    fun aMalformedUrlIsAFailure() = runTest {
+        assertIs<SocketOpen.Failed>(platformRealtimeTransport().open(SocketRequest("not a url")))
+    }
+
+    // The realtime client over the browser socket: the close-code dispositions as on the other platforms.
+
+    private class CookieSession : RequestAuthenticator {
+        var rotation = 1L
+        var refreshes = 0
+
+        override suspend fun accessToken(): String? = null
+
+        override suspend fun credential(): SessionCredential = SessionCredential.Cookies(rotation)
+
+        override suspend fun refresh(failedToken: String?): RefreshVerdict {
+            refreshes++
+            if (failedToken == SessionCredential.Cookies(rotation).stamp) rotation++
+            return RefreshVerdict.Refreshed(SessionCredential.Cookies(rotation).stamp)
+        }
+    }
+
+    private suspend fun withClient(auth: RequestAuthenticator, block: suspend (RealtimeClient) -> Unit) =
+        withContext(Dispatchers.Default) {
+            val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+            val client = RealtimeClient(
+                RealtimeDependencies(platformRealtimeTransport(), auth, scope, Clock.System, Random(1)),
+                RealtimeConfig(backoff = BackoffPolicy(base = 10.milliseconds, max = 50.milliseconds)),
+            )
+            try {
+                withTimeout(30.seconds) { block(client) }
+            } finally {
+                client.close()
+                scope.cancel()
+            }
+        }
+
+    private fun key(): String = "k" + Random.nextLong(1, Long.MAX_VALUE)
+
+    @Test
+    fun a4401SpendsOneRefreshAndTheStreamComesBackLive() = runTest {
+        val auth = CookieSession()
+        val url = wsOrigin() + "/ws/rt/${key()}?closes=4401"
+        withClient(auth) { client ->
+            val sub = client.subscribe("s", url) { }
+            sub.status.first { it.state == StreamState.Live && auth.refreshes == 1 }
+            assertEquals(2L, auth.rotation, "the refresh rotated the cookie session")
+        }
+    }
+
+    @Test
+    fun aTerminalCloseRefusesAndAFaultReconnects() = runTest {
+        withClient(CookieSession()) { client ->
+            val refused = client.subscribe("gone", wsOrigin() + "/ws/rt/${key()}?closes=4404") { }
+            val status = refused.status.first { it.state == StreamState.Refused }
+            assertEquals(RealtimeRefusal.StreamUnknown, status.refusal)
+
+            val frames = mutableListOf<RealtimeFrame>()
+            val restarted = client.subscribe("restart", wsOrigin() + "/ws/rt/${key()}?closes=1012,1011") { frames += it }
+            restarted.status.first { it.state == StreamState.Live }
+            // Two scripted closes (20 ms after each welcome) and two reconnects, then a socket that stays.
+            delay(600)
+            assertEquals(StreamState.Live, restarted.status.value.state)
+            while (frames.none { it.type == "live" }) {
+                restarted.send("echo", JsonObject(mapOf("n" to JsonPrimitive(1))))
+                delay(100)
+            }
+            assertEquals(1L, frames.first { it.type == "live" }.envelopeSeq)
+            assertNull(restarted.status.value.refusal)
+        }
     }
 }

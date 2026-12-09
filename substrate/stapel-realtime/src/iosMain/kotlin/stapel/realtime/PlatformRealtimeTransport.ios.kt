@@ -99,7 +99,7 @@ private class DarwinRealtimeTransport : RealtimeTransport {
     override suspend fun open(request: SocketRequest): SocketOpen {
         val url = NSURL.URLWithString(request.url) ?: return SocketOpen.Failed("invalid url")
         val urlRequest = NSMutableURLRequest(uRL = url)
-        request.headers.forEach { (name, value) -> urlRequest.setValue(value, forHTTPHeaderField = name) }
+        request.bearer?.let { urlRequest.setValue("Bearer $it", forHTTPHeaderField = "Authorization") }
         val task = session.webSocketTaskWithRequest(urlRequest)
         val events = delegate.register(task)
         task.resume()

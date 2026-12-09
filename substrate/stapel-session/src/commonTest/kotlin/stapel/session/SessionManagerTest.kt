@@ -350,11 +350,11 @@ class SessionManagerTest {
     fun theProactiveWindowIsClampedToAQuarterOfTheLifetime() {
         val now = FakeClock().now()
         val longToken = jwt("L", iat = now, exp = now + 15.minutes)
-        assertEquals(30.seconds, effectiveProactiveWindow(30.seconds, longToken, now + 15.minutes))
+        assertEquals(30.seconds, effectiveProactiveWindow(30.seconds, jwtIssuedAt(longToken), now + 15.minutes))
         val shortToken = jwt("S", iat = now, exp = now + 8.seconds)
-        assertEquals(2.seconds, effectiveProactiveWindow(30.seconds, shortToken, now + 8.seconds))
+        assertEquals(2.seconds, effectiveProactiveWindow(30.seconds, jwtIssuedAt(shortToken), now + 8.seconds))
         // Without `iat` the lifetime is unknown: the configured window stands.
-        assertEquals(30.seconds, effectiveProactiveWindow(30.seconds, jwt("X", now + 8.seconds), now + 8.seconds))
+        assertEquals(30.seconds, effectiveProactiveWindow(30.seconds, jwtIssuedAt(jwt("X", now + 8.seconds)), now + 8.seconds))
     }
 
     @Test

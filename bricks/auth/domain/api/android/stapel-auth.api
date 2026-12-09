@@ -10350,6 +10350,7 @@ public final class stapel/auth/session/AuthState$SignedOut : stapel/auth/session
 public final class stapel/auth/session/AuthTokenRefresher : stapel/session/TokenRefresher {
 	public fun <init> (Lstapel/auth/api/AuthApi;)V
 	public fun refresh (Lstapel/session/TokenPair;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun refreshCookies (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/auth/session/LogoutResult : java/lang/Enum {

@@ -29,7 +29,10 @@ import stapel.network.internal.KtorTransport
 import stapel.result.TimeoutPhase
 import stapel.result.TransportFailure
 
-public actual fun platformTransport(pins: CertificatePins): HttpTransport = darwinTransport(pins)
+public actual fun platformTransport(pins: CertificatePins, cookieOrigins: Set<String>): HttpTransport {
+    require(cookieOrigins.isEmpty()) { NO_COOKIE_JAR }
+    return darwinTransport(pins)
+}
 
 /** [ktorCookies] installs Ktor's cookie plug-in: only for the wire tests' inversions. */
 internal fun darwinTransport(pins: CertificatePins, hardened: Boolean = true, ktorCookies: Boolean = false): HttpTransport =

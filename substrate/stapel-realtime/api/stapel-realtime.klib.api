@@ -323,10 +323,10 @@ final class stapel.realtime/RealtimeState { // stapel.realtime/RealtimeState|nul
 }
 
 final class stapel.realtime/SocketRequest { // stapel.realtime/SocketRequest|null[0]
-    constructor <init>(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>) // stapel.realtime/SocketRequest.<init>|<init>(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    constructor <init>(kotlin/String, kotlin/String? = ...) // stapel.realtime/SocketRequest.<init>|<init>(kotlin.String;kotlin.String?){}[0]
 
-    final val headers // stapel.realtime/SocketRequest.headers|{}headers[0]
-        final fun <get-headers>(): kotlin.collections/Map<kotlin/String, kotlin/String> // stapel.realtime/SocketRequest.headers.<get-headers>|<get-headers>(){}[0]
+    final val bearer // stapel.realtime/SocketRequest.bearer|{}bearer[0]
+        final fun <get-bearer>(): kotlin/String? // stapel.realtime/SocketRequest.bearer.<get-bearer>|<get-bearer>(){}[0]
     final val url // stapel.realtime/SocketRequest.url|{}url[0]
         final fun <get-url>(): kotlin/String // stapel.realtime/SocketRequest.url.<get-url>|<get-url>(){}[0]
 

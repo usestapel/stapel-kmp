@@ -3,6 +3,7 @@ package stapel.network
 import io.ktor.client.engine.js.Js
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CancellationException
+import org.w3c.fetch.INCLUDE
 import org.w3c.fetch.OMIT
 import org.w3c.fetch.RequestCredentials
 import stapel.network.internal.KtorTransport
@@ -10,10 +11,15 @@ import stapel.result.TimeoutPhase
 import stapel.result.TransportFailure
 
 /**
- * The browser's `fetch` through Ktor's Js engine, with `credentials: "omit"`: the browser neither sends
- * its cookies (nor HTTP auth) nor stores a `Set-Cookie` of the response, so the bearer header is the only
- * credential on the wire, as on the other platforms. Redirects are not followed (`redirect: "manual"`, Ktor's
- * `followRedirects = false`): a redirect answers as the browser's opaque status 0.
+ * The browser's `fetch` through Ktor's Js engine. Without [cookieOrigins] every request has
+ * `credentials: "omit"`: the browser neither sends its cookies (nor HTTP auth) nor stores a `Set-Cookie` of
+ * the response, so the bearer header is the only credential on the wire, as on the other platforms. With
+ * [cookieOrigins] ([SessionMode.HttpOnlyCookies]) a request to one of them is sent with
+ * `credentials: "include"` (the session's httpOnly cookies are sent and stored by the browser; the page never
+ * reads them) and a mutation there carries [CSRF_HEADER]; every other origin stays `omit`. A cross-origin API
+ * must answer CORS with `Access-Control-Allow-Credentials: true` and the page's origin for that to work.
+ * Redirects are not followed (`redirect: "manual"`, Ktor's `followRedirects = false`): a redirect answers as
+ * the browser's opaque status 0.
  *
  * What the browser does not allow, and the transport therefore cannot do: certificate pins (TLS belongs to
  * the browser; a non-empty [pins] is refused rather than ignored), setting `User-Agent` or `Sec-*` headers
@@ -21,15 +27,23 @@ import stapel.result.TransportFailure
  * applies), upload progress on the wire, and reading a cross-origin response the server's CORS policy does
  * not expose (it fails as [TransportFailure.ConnectionFailed]).
  */
-public actual fun platformTransport(pins: CertificatePins): HttpTransport {
+public actual fun platformTransport(pins: CertificatePins, cookieOrigins: Set<String>): HttpTransport {
     require(pins.isEmpty) { "certificate pinning is not available in a browser: TLS belongs to the browser" }
-    return browserTransport(omitCredentials = true)
+    val omit = browserTransport(BrowserCredentials.Omit)
+    if (cookieOrigins.isEmpty()) return omit
+    return SessionCookieTransport(cookieOrigins, browserTransport(BrowserCredentials.Include), omit)
 }
 
-/** [omitCredentials] = false is the browser's default (`same-origin`): only for the tests' inversion. */
-internal fun browserTransport(omitCredentials: Boolean): HttpTransport {
+/** The `credentials` mode of one engine. [SameOrigin] is the browser's default: only for the tests' inversion. */
+internal enum class BrowserCredentials { Omit, Include, SameOrigin }
+
+internal fun browserTransport(credentials: BrowserCredentials): HttpTransport {
     val engine = Js.create {
-        if (omitCredentials) configureRequest { credentials = RequestCredentials.OMIT }
+        when (credentials) {
+            BrowserCredentials.Omit -> configureRequest { this.credentials = RequestCredentials.OMIT }
+            BrowserCredentials.Include -> configureRequest { this.credentials = RequestCredentials.INCLUDE }
+            BrowserCredentials.SameOrigin -> Unit
+        }
     }
     return FetchFailures(KtorTransport(engine, ::classifyFetchFailure))
 }

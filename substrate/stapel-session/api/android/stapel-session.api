@@ -1,3 +1,12 @@
+public final class stapel/session/CookieProbe : java/lang/Enum {
+	public static final field Always Lstapel/session/CookieProbe;
+	public static final field Never Lstapel/session/CookieProbe;
+	public static final field WhenHinted Lstapel/session/CookieProbe;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/session/CookieProbe;
+	public static fun values ()[Lstapel/session/CookieProbe;
+}
+
 public abstract interface class stapel/session/FarewellHook {
 	public abstract fun beforeLogout (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -19,6 +28,11 @@ public final class stapel/session/JwtKt {
 
 public abstract interface class stapel/session/LogoutHook {
 	public abstract fun onSessionEnd (Lstapel/session/SessionEnd;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/session/ModelKt {
+	public static final field AUTH_HINT_COOKIE Ljava/lang/String;
+	public static final field NO_COOKIE_REFRESH Ljava/lang/String;
 }
 
 public abstract interface class stapel/session/RefreshOutcome {
@@ -66,15 +80,19 @@ public final class stapel/session/RefreshOutcome$Transient : stapel/session/Refr
 
 public final class stapel/session/SessionConfig {
 	public fun <init> ()V
-	public synthetic fun <init> (JJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (JJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-UwyO8pc ()J
 	public final fun component2-UwyO8pc ()J
 	public final fun component3-UwyO8pc ()J
-	public final fun copy-WzaCiaA (JJJ)Lstapel/session/SessionConfig;
-	public static synthetic fun copy-WzaCiaA$default (Lstapel/session/SessionConfig;JJJILjava/lang/Object;)Lstapel/session/SessionConfig;
+	public final fun component4 ()Lstapel/network/SessionMode;
+	public final fun component5 ()Lstapel/session/CookieProbe;
+	public final fun copy-FOyU4gI (JJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;)Lstapel/session/SessionConfig;
+	public static synthetic fun copy-FOyU4gI$default (Lstapel/session/SessionConfig;JJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;ILjava/lang/Object;)Lstapel/session/SessionConfig;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCookieProbe ()Lstapel/session/CookieProbe;
 	public final fun getFarewellTimeout-UwyO8pc ()J
+	public final fun getMode ()Lstapel/network/SessionMode;
 	public final fun getProactiveRefreshWindow-UwyO8pc ()J
 	public final fun getRotationHandoffWindow-UwyO8pc ()J
 	public fun hashCode ()I
@@ -82,10 +100,11 @@ public final class stapel/session/SessionConfig {
 }
 
 public final class stapel/session/SessionDependencies {
-	public fun <init> (Lstapel/session/vault/TokenVault;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;Lstapel/runtime/StapelLogger;Lstapel/runtime/StapelTelemetry;)V
-	public synthetic fun <init> (Lstapel/session/vault/TokenVault;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;Lstapel/runtime/StapelLogger;Lstapel/runtime/StapelTelemetry;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/session/vault/TokenVault;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;Lstapel/runtime/StapelLogger;Lstapel/runtime/StapelTelemetry;Lstapel/session/SessionHint;)V
+	public synthetic fun <init> (Lstapel/session/vault/TokenVault;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;Lstapel/runtime/StapelLogger;Lstapel/runtime/StapelTelemetry;Lstapel/session/SessionHint;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getClock ()Lkotlin/time/Clock;
 	public final fun getConnectivity ()Lstapel/runtime/Connectivity;
+	public final fun getHint ()Lstapel/session/SessionHint;
 	public final fun getLogger ()Lstapel/runtime/StapelLogger;
 	public final fun getScope ()Lkotlinx/coroutines/CoroutineScope;
 	public final fun getTelemetry ()Lstapel/runtime/StapelTelemetry;
@@ -130,6 +149,19 @@ public final class stapel/session/SessionEvent$Refreshed : stapel/session/Sessio
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/session/SessionHint {
+	public static final field Companion Lstapel/session/SessionHint$Companion;
+	public abstract fun present ()Z
+}
+
+public final class stapel/session/SessionHint$Companion {
+	public final fun getAbsent ()Lstapel/session/SessionHint;
+}
+
+public final class stapel/session/SessionHint_androidKt {
+	public static final fun platformSessionHint ()Lstapel/session/SessionHint;
 }
 
 public final class stapel/session/SessionKind : java/lang/Enum {
@@ -231,6 +263,11 @@ public final class stapel/session/TokenPair {
 
 public abstract interface class stapel/session/TokenRefresher {
 	public abstract fun refresh (Lstapel/session/TokenPair;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun refreshCookies (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/session/TokenRefresher$DefaultImpls {
+	public static fun refreshCookies (Lstapel/session/TokenRefresher;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/session/di/SessionModuleKt {

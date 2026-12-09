@@ -110,6 +110,30 @@ class PipelineTest {
     }
 
     @Test
+    fun aCookieSessionSendsNoHeaderAndRefreshesNamingItsRotation() = runTest {
+        var rotation = 3L
+        val auth = object : RequestAuthenticator {
+            val failed = mutableListOf<String?>()
+
+            override suspend fun accessToken(): String? = null
+
+            override suspend fun credential(): SessionCredential = SessionCredential.Cookies(rotation)
+
+            override suspend fun refresh(failedToken: String?): RefreshVerdict {
+                failed += failedToken
+                rotation++
+                return RefreshVerdict.Refreshed(SessionCredential.Cookies(rotation).stamp)
+            }
+        }
+        wire.enqueueEnvelope(401, "error.401.unauthorized", error = "text", language = "en")
+        wire.enqueue(200, """{"id":"u1"}""")
+        val result = transport(auth).execute(getMe, OperationCall())
+        assertIs<StapelResult.Ok<Me>>(result, "a Required call goes out with a cookie session although no token exists")
+        assertEquals(listOf<String?>("cookies#3"), auth.failed)
+        assertEquals(listOf<String?>(null, null), wire.requests.map { it.header("Authorization") }, "the browser carries the cookie")
+    }
+
+    @Test
     fun aSecond401IsReturnedNotLooped() = runTest {
         val auth = FakeAuthenticator()
         wire.enqueueEnvelope(401, "error.401.unauthorized", error = "text", language = "en")

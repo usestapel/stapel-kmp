@@ -13,8 +13,9 @@ import stapel.session.TokenPair
 import stapel.session.TokenRefresher
 
 /**
- * The `stapel-session` refresh seam: `POST /token/refresh/ {"refresh": …}` over [refreshApi], which
- * must be built on the BARE transport (no authenticator, so a refresh never re-enters refresh).
+ * The `stapel-session` refresh seam: `POST /token/refresh/ {"refresh": …}` (a bearer session) or
+ * the same call without a body (a cookie session, [refreshCookies]) over [refreshApi], which must be built on the
+ * BARE transport (no authenticator, so a refresh never re-enters refresh).
  *
  * | Answer | Outcome |
  * |---|---|
@@ -33,6 +34,18 @@ public class AuthTokenRefresher(private val refreshApi: AuthApi) : TokenRefreshe
             is StapelResult.Ok -> RefreshOutcome.Rotated(TokenPair(answer.value.access, answer.value.refresh))
             is StapelResult.Err -> classifyRefreshFailure(answer.error)
         }
+
+    /**
+     * A cookie session's refresh: `POST /token/refresh/` without a body (the backend then reads the refresh
+     * cookie; the browser sends it and stores the rotated cookies of the answer, and the cookie transport adds
+     * the CSRF header). The body's pair is handed to the session, which reads its claims and keeps no token.
+     * Classified by the same table. Not the `GET` the React client uses: the contract declares that operation
+     * as requiring a credential, which a cookie client cannot show, so the generated call would fail locally.
+     */
+    override suspend fun refreshCookies(): RefreshOutcome = when (val answer = refreshApi.createTokenRefresh(null)) {
+        is StapelResult.Ok -> RefreshOutcome.Rotated(TokenPair(answer.value.access, answer.value.refresh))
+        is StapelResult.Err -> classifyRefreshFailure(answer.error)
+    }
 }
 
 /** The table of [AuthTokenRefresher], exposed for the session's own diagnostics and tests. */

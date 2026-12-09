@@ -95,7 +95,7 @@ class RealtimeClientTest {
         rig.held = 41
         rig.subscribe()
         val c = rig.server.nextConnection()
-        assertEquals("Bearer t1", c.request.headers["Authorization"])
+        assertEquals("t1", c.request.bearer)
         assertEquals(URL, c.request.url)
         c.accept()
         assertEquals(41L, c.awaitHello())

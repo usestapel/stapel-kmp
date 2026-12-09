@@ -21,7 +21,7 @@ public class KtorRealtimeTransport(private val client: HttpClient) : RealtimeTra
     override suspend fun open(request: SocketRequest): SocketOpen {
         val session = try {
             client.webSocketSession(request.url) {
-                request.headers.forEach { (name, value) -> headers.append(name, value) }
+                request.bearer?.let { headers.append("Authorization", "Bearer $it") }
             }
         } catch (e: CancellationException) {
             throw e

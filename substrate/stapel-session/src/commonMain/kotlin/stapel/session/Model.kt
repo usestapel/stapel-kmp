@@ -111,7 +111,54 @@ public sealed interface SessionEvent {
 public fun interface TokenRefresher {
     /** Exchanges [current] for a new pair. A thrown exception counts as [RefreshOutcome.Transient]. */
     public suspend fun refresh(current: TokenPair): RefreshOutcome
+
+    /**
+     * The refresh of a cookie session ([stapel.network.SessionMode.HttpOnlyCookies]): the request carries no
+     * token (the browser sends the httpOnly refresh cookie, the answer's `Set-Cookie` rotates it). A
+     * [RefreshOutcome.Rotated] carries the pair the answer's body held, if any: the session reads its claims
+     * (account, kind, expiry) and keeps no token. The default answers [RefreshOutcome.Transient]: a refresher
+     * that has no cookie refresh never signs anybody out.
+     */
+    public suspend fun refreshCookies(): RefreshOutcome = RefreshOutcome.Transient(NO_COOKIE_REFRESH)
 }
+
+/** The detail of the default [TokenRefresher.refreshCookies]. */
+public const val NO_COOKIE_REFRESH: String = "this TokenRefresher has no cookie refresh"
+
+/**
+ * When a session in [stapel.network.SessionMode.HttpOnlyCookies] looks for its cookies at start. The cookies are
+ * httpOnly, so the only way to learn "am I signed in" is to ask the refresh endpoint; [WhenHinted] asks only
+ * when the backend's readable hint cookie (`stapel_auth_hint`, set beside every refresh cookie) says one may
+ * exist, so a visitor who never signed in costs no request.
+ */
+public enum class CookieProbe {
+    /** Probe when the [SessionHint] is present (the default). */
+    WhenHinted,
+
+    /** Probe on every start (a backend that sets no hint). */
+    Always,
+
+    /** Never probe: a cookie session minted outside the app (QR, magic link, SSO) is not discovered. */
+    Never,
+}
+
+/** Non-secret evidence, readable synchronously, that a cookie session may exist. */
+public fun interface SessionHint {
+    /** True when a session cookie may be present. */
+    public fun present(): Boolean
+
+    /** Holder of [Absent]. */
+    public companion object {
+        /** Never present: the platforms without a browser cookie jar. */
+        public val Absent: SessionHint = SessionHint { false }
+    }
+}
+
+/** The readable cookie stapel-auth sets beside every httpOnly refresh cookie. */
+public const val AUTH_HINT_COOKIE: String = "stapel_auth_hint"
+
+/** The platform's [SessionHint]: the [AUTH_HINT_COOKIE] of the page in a browser, [SessionHint.Absent] elsewhere. */
+public expect fun platformSessionHint(): SessionHint
 
 /** What the refresh endpoint answered. */
 public sealed interface RefreshOutcome {

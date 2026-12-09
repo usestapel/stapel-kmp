@@ -10935,6 +10935,7 @@ final class stapel.auth.session/AuthTokenRefresher : stapel.session/TokenRefresh
     constructor <init>(stapel.auth.api/AuthApi) // stapel.auth.session/AuthTokenRefresher.<init>|<init>(stapel.auth.api.AuthApi){}[0]
 
     final suspend fun refresh(stapel.session/TokenPair): stapel.session/RefreshOutcome // stapel.auth.session/AuthTokenRefresher.refresh|refresh(stapel.session.TokenPair){}[0]
+    final suspend fun refreshCookies(): stapel.session/RefreshOutcome // stapel.auth.session/AuthTokenRefresher.refreshCookies|refreshCookies(){}[0]
 }
 
 final class stapel.auth.session/SignOutEverywhereResult { // stapel.auth.session/SignOutEverywhereResult|null[0]

@@ -16,7 +16,10 @@ import java.net.UnknownHostException
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLPeerUnverifiedException
 
-public actual fun platformTransport(pins: CertificatePins): HttpTransport = okHttpTransport(pins)
+public actual fun platformTransport(pins: CertificatePins, cookieOrigins: Set<String>): HttpTransport {
+    require(cookieOrigins.isEmpty()) { NO_COOKIE_JAR }
+    return okHttpTransport(pins)
+}
 
 /**
  * [hardened] = false keeps Ktor's engine defaults (OkHttp's `retryOnConnectionFailure(true)`), and

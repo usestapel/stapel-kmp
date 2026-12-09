@@ -24,6 +24,7 @@ import stapel.network.Recovery
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.RequestContext
+import stapel.network.SessionCredential
 import stapel.network.VerificationHandler
 import stapel.network.VerificationOutcome
 import stapel.network.WireBody
@@ -151,8 +152,8 @@ internal class Pipeline(
                 final = Final.Failed(TransportFailure.Offline("device offline"), null)
                 break
             }
-            val sentToken = if (spec.auth == AuthRequirement.None) null else authenticator.accessToken()
-            if (sentToken == null && spec.auth == AuthRequirement.Required) {
+            val sent = if (spec.auth == AuthRequirement.None) null else authenticator.credential()
+            if (sent == null && spec.auth == AuthRequirement.Required) {
                 // A protected call with no session fails locally: no request is sent.
                 final = Final.Failed(TransportFailure.Unauthenticated(null), null)
                 break
@@ -160,7 +161,7 @@ internal class Pipeline(
             for (plugin in plugins) plugin.decorate(context)
             transportAttempts++
             val attemptStarted = env.clock.now()
-            val outcome = transport.send(context.wireRequest(sentToken, config, env.defaultHeaders()))
+            val outcome = transport.send(context.wireRequest((sent as? SessionCredential.Bearer)?.token, config, env.defaultHeaders()))
             val failed = classify(outcome, callId, spec.errors)
             reportReachability(outcome)
             observe(
@@ -176,14 +177,14 @@ internal class Pipeline(
                 break
             }
 
-            // Recovery 1: refresh on a 401 for a request that carried a token.
+            // Recovery 1: refresh on a 401 for a request that carried a credential (a bearer or the session cookies).
             if (failed.envelope?.status == 401 && spec.auth != AuthRequirement.None) {
-                if (sentToken == null || AUTH_RECOVERY in used) {
+                if (sent == null || AUTH_RECOVERY in used) {
                     final = Final.Failed(TransportFailure.Unauthenticated(failed.envelope), failed.envelope)
                     break
                 }
                 used += AUTH_RECOVERY
-                when (val verdict = authenticator.refresh(sentToken)) {
+                when (val verdict = authenticator.refresh(sent.stamp)) {
                     is RefreshVerdict.Refreshed -> {
                         transportAttempts-- // a recovery does not consume a transport attempt
                         continue@attempts

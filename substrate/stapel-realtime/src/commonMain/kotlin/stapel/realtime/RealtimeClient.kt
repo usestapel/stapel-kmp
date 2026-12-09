@@ -39,10 +39,13 @@ import kotlin.time.Instant
  *    `hello{cursor}`; the stream stays `Live` through the swap. No verdict, or the same credential, leaves
  *    the socket as it is: the server's 4401 then takes rule 5's path.
  *
- * Credential channel: the `Authorization: Bearer <token>` handshake header (core's channel 1), from the
- * session's [RequestAuthenticator]. A native client can set a header, it is never ambient (so the
- * backend's origin gate, which guards the cookie only, does not apply), it stays out of URLs and access
- * logs, and it needs no subprotocol echo.
+ * Credential channel: the session's [RequestAuthenticator.credential]. A bearer travels as the
+ * `Authorization: Bearer <token>` handshake header on Android, iOS and desktop (core's channel 1: never
+ * ambient, so the backend's origin gate, which guards the cookie only, does not apply; out of URLs and access
+ * logs) and as the `["bearer", <token>]` subprotocol in a browser (channel 2). A cookie session
+ * (`SessionMode.HttpOnlyCookies`) sends nothing: the browser attaches the httpOnly cookies to the handshake
+ * (channel 4) and the backend admits it by the page's `Origin`. A cookie session's expiry is not readable, so
+ * rule 8 does not apply to it; its sockets are renewed through rule 5 (4401, one refresh, reconnect).
  *
  * Topology: one socket per stream, the shipped v1 server's shape (chat rows carry their own
  * `socket_path`). A stream has at most one subscription at a time.

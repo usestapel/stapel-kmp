@@ -8,8 +8,8 @@ both and invents no frame, field or code.
 
 | Seam | What | Default |
 |---|---|---|
-| `RealtimeTransport` | opens one socket: `open(SocketRequest) → Opened / Rejected(status) / Failed` | `platformRealtimeTransport()` (Ktor + OkHttp; `NSURLSessionWebSocketTask` on iOS); `KtorRealtimeTransport(client)` for an app-owned `HttpClient` (not over Ktor's Darwin engine: it loses a refused upgrade's status) |
-| `RequestAuthenticator` (`stapel-network`) | the bearer for the handshake, and the single-flight refresh after a 4401 | `SessionManager.authenticator`; `RequestAuthenticator.None` only when the app declares `noSessionsModule()` (neither bound: `realtimeModule()` fails naming the fix) |
+| `RealtimeTransport` | opens one socket: `open(SocketRequest) → Opened / Rejected(status) / Failed` | `platformRealtimeTransport()` (Ktor + OkHttp; `NSURLSessionWebSocketTask` on iOS; the browser's `WebSocket` in a page); `KtorRealtimeTransport(client)` for an app-owned `HttpClient` (not over Ktor's Darwin engine: it loses a refused upgrade's status) |
+| `RequestAuthenticator` (`stapel-network`) | the credential for the handshake (`credential()`: a bearer, or a cookie session that sends nothing), and the single-flight refresh after a 4401 | `SessionManager.authenticator`; `RequestAuthenticator.None` only when the app declares `noSessionsModule()` (neither bound: `realtimeModule()` fails naming the fix) |
 | `RealtimeConfig` | heartbeat interval/timeout, `BackoffPolicy`, degradation thresholds, `renewBeforeExpiry` | backend defaults (25 s / 10 s), 1 s → 30 s backoff, renew 30 s before `exp` |
 | `CredentialExpiry` | when the bearer a socket was opened with expires (`RealtimeDependencies.credentialExpiry`; a bound one in `realtimeModule()`) | `CredentialExpiry.Jwt` (the unverified `exp` claim); `None` turns renewal off |
 | `Clock`, `Random` | degradation timestamps, backoff jitter | injected (G-R1) |
@@ -24,6 +24,27 @@ app; it is not in a URL, so it never lands in access logs (`?token=` is refused 
 needs no `Sec-WebSocket-Protocol` echo from the server. The token is read fresh at every connect
 (`accessToken()` refreshes proactively when it is about to expire). Cookie storage is off in the Ktor
 client. Nothing in this module ever reads a token from a frame.
+
+### In a browser
+
+`SocketRequest` carries the bearer, not headers: each transport decides the channel. The browser transport
+cannot set a header; a bearer goes as the `["bearer", <token>]` subprotocol pair (channel 2). The web's
+session is a cookie session (`SessionMode.HttpOnlyCookies`), which sends nothing: the browser attaches the
+page's cookies for the socket's host to the handshake (channel 4, the React client's channel), and the
+backend admits it by `Origin` (its allow-list must name the page's origin). Measured in the browser tests
+(`wasmJsTest/BrowserTransportTest`, Karma's local WebSocket server):
+
+- the handshake carries the page's cookies and the page's `Origin`; a bearer arrives as `bearer, <token>`;
+- **a server that accepts without selecting the `bearer` protocol fails the handshake in Chrome**: the
+  shipped backend consumer (`stapel-realtime` `consumers.py`, `self.accept()` without a subprotocol) cannot
+  take channel 2 from a page, so on the web only the cookie channel works against it;
+- close codes and reasons reach the client (4401 → one refresh → `Live`; 4404 → `Refused(StreamUnknown)`;
+  1012/1011 → backoff and reconnect), as on the other platforms (the real `RealtimeClient` over the real
+  browser socket);
+- a refused upgrade (HTTP 403 before `accept`) is a close 1006 before `open` to a page: `Failed`, never
+  `Rejected`, so a browser never spends the handshake refresh; an expired access cookie at the handshake
+  is avoided by the session's proactive refresh before `exp` (the session knows the cookie's expiry from
+  the claims) and an accepted socket's 4401 takes rule 5's refresh. This is what `@stapel/realtime` does too.
 
 ## Renewal before expiry (decision)
 

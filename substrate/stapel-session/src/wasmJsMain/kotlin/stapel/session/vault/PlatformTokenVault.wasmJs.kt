@@ -5,10 +5,11 @@ import stapel.runtime.StapelDispatchers
 
 /**
  * The browser has no token vault: any storage a page can read (`localStorage`, IndexedDB, a readable cookie)
- * is readable by every script of the origin, so the web session will live in httpOnly cookies the page
- * never sees, which is a different session shape, not a vault. Until that exists this vault holds nothing:
+ * is readable by every script of the origin. The web session lives in the backend's httpOnly cookies
+ * (`SessionMode.HttpOnlyCookies`, the web default), which never touches a vault. This vault holds nothing:
  * [TokenVault.read] answers [VaultRead.Empty] and [TokenVault.write] throws [UnsupportedOperationException],
- * so a sign-in on the web fails loudly instead of leaving tokens where scripts can read them.
+ * so a graph that forces `SessionMode.BearerTokens` on the web fails its sign-in loudly instead of leaving
+ * tokens where scripts can read them.
  */
 public actual fun platformTokenVault(
     platform: PlatformContext,
@@ -27,4 +28,4 @@ internal object NoBrowserTokenVault : TokenVault {
 
 internal const val WEB_SESSION_UNSUPPORTED: String =
     "stapel-session keeps no tokens in a browser: script-readable storage would expose them to every script of " +
-        "the origin, and the httpOnly-cookie web session is not implemented yet"
+        "the origin. Use SessionMode.HttpOnlyCookies (the web default), where the backend's httpOnly cookies carry the session"

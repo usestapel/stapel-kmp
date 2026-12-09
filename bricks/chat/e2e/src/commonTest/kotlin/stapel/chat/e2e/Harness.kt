@@ -108,7 +108,7 @@ internal fun <T, E : stapel.result.StapelError> StapelResult<T, E>.ok(what: Stri
 internal sealed interface Seen {
     val url: String
 
-    data class Opened(override val url: String, val headers: Set<String>) : Seen
+    data class Opened(override val url: String, val bearer: Boolean) : Seen
     data class Rejected(override val url: String, val status: Int) : Seen
     data class Failed(override val url: String, val message: String?) : Seen
     data class Text(override val url: String, val text: String) : Seen
@@ -128,7 +128,7 @@ internal class RecordingTransport(private val inner: RealtimeTransport = platfor
     override suspend fun open(request: SocketRequest): SocketOpen {
         val result = inner.open(request)
         when (result) {
-            is SocketOpen.Opened -> add(Seen.Opened(request.url, request.headers.keys))
+            is SocketOpen.Opened -> add(Seen.Opened(request.url, request.bearer != null))
             is SocketOpen.Rejected -> add(Seen.Rejected(request.url, result.status))
             is SocketOpen.Failed -> add(Seen.Failed(request.url, result.message))
         }

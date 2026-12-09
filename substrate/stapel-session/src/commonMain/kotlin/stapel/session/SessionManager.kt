@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionCredential
+import stapel.network.SessionMode
 import stapel.runtime.Connectivity
 import stapel.runtime.NoopLogger
 import stapel.runtime.StapelLogger
@@ -36,6 +38,14 @@ import kotlin.time.Duration.Companion.seconds
  *    offline. No timers.
  * 8. An unreadable vault settles [SessionEnd.StorageLost] and is cleared; never a crash, never plaintext.
  * 9. One process owns the session: the vault is not safe for concurrent writers in several processes.
+ * 10. [SessionConfig.mode] decides where the credential lives. [SessionMode.BearerTokens]: the pair is in
+ *    the vault and [accessToken] answers the bearer. [SessionMode.HttpOnlyCookies] (the web): the backend's
+ *    httpOnly cookies carry the session and the manager holds no token: [adopt] and a rotation read the
+ *    account, kind and expiry from the pair the answer's body held and drop it; [accessToken] and
+ *    [currentTokens] answer null, the authenticator's credential is [SessionCredential.Cookies] (its rotation
+ *    count is rule 3's "current token"); [restore] probes the refresh endpoint per [SessionConfig.cookieProbe]
+ *    (a probe that finds nothing settles signed out quietly, without [SessionEvent.Ended]); rules 2–7 hold as
+ *    above (rule 5's marker is the browser's: the cookie is stored before the answer reaches the app).
  */
 public interface SessionManager {
     /** Current state; starts at [SessionState.Initializing]. */
@@ -108,6 +118,8 @@ public class SessionDependencies(
     public val logger: StapelLogger = NoopLogger,
     /** Session telemetry (`rotation_interrupted`, …). */
     public val telemetry: StapelTelemetry = StapelTelemetry.Noop,
+    /** Whether a cookie session may exist ([SessionMode.HttpOnlyCookies] with [CookieProbe.WhenHinted]). */
+    public val hint: SessionHint = SessionHint.Absent,
 )
 
 /** Tunables. */
@@ -130,6 +142,14 @@ public data class SessionConfig(
      * cancelled and the sign-out goes on.
      */
     val farewellTimeout: Duration = 3.seconds,
+    /**
+     * Where the credential lives; null = the platform's ([SessionMode.defaultFor], resolved by
+     * `sessionModule()` from the environment's client platform). The plain [SessionManager] factory reads
+     * null as [SessionMode.BearerTokens].
+     */
+    val mode: SessionMode? = null,
+    /** When a cookie session looks for its cookies at start ([SessionMode.HttpOnlyCookies] only). */
+    val cookieProbe: CookieProbe = CookieProbe.WhenHinted,
 )
 
 /** Creates the session manager. Plain function: usable without a DI container. */

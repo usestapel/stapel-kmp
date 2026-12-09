@@ -7,12 +7,25 @@
   `VerificationHandler` (+ `VerificationOutcome`; implemented by the auth domain), `NetworkPlugin`
   (+ `RequestContext`, `Recovery`, `CallEvent`; optional capabilities such as `stapel-captcha`).
 - The wire: `HttpTransport`, `WireRequest`, `WireBody`, `WirePart`, `WireOutcome`;
-  `platformTransport(pins)`.
+  `platformTransport(pins, cookieOrigins)`.
 - `di.networkModule(environment, config)`; `di.NetworkQualifiers.Bare`; `di.noSessionsModule()`;
   `di.sessionAuthenticator(requiredBy)` (the bound authenticator or a named failure); `SessionSupport`.
 
+## Session modes
+- `SessionMode` (bound by `sessionModule()`), `SessionCredential` (`RequestAuthenticator.credential()`:
+  `Bearer` → the pipeline sends `Authorization`; `Cookies(rotation)` → it sends nothing, the browser does;
+  the 401 recovery names the credential's `stamp`), `platformTransport(pins, cookieOrigins)`,
+  `cookieScopedTransport(origins, withCookies, withoutCookies)`, `di.apiOrigins(environment)`.
+- **Cookie mode is scoped to the app's own API.** In `SessionMode.HttpOnlyCookies` the browser transport
+  fetches the environment's endpoint origins with `credentials: "include"` and everything else with
+  `"omit"`; a mutation to the API carries `X-Requested-With: XMLHttpRequest` (the backend's CSRF rule for a
+  cookie-only credential, as `@stapel/auth-react` sends it). Proven in the browser against Karma's server and
+  a second local origin whose CORS admits credentials (`BrowserTransportTest`: the httpOnly cookie is stored,
+  sent back, unreadable by the page, cleared by the server; the second origin gets no cookie and no CSRF
+  header; inversion: with `include` it would). Android, iOS and desktop refuse a non-empty `cookieOrigins`.
+
 ## Invariants (each has a test)
-- **No cookie ever leaves the client** (the backend reads a cookie before the bearer header):
+- **No cookie ever leaves the client** (bearer mode) (the backend reads a cookie before the bearer header):
   OkHttp has `CookieJar.NO_COOKIES`, Darwin has no cookie storage and `HTTPShouldHandleCookies =
   false`, `Set-Cookie` is dropped from every response. Proven per engine against a real loopback
   server (`src/engineTest`, runs on jvm and in the iOS simulator), with inversions showing the

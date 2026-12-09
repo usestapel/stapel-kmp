@@ -15,6 +15,7 @@ import stapel.network.NetworkConfig
 import stapel.network.NetworkDependencies
 import stapel.network.NetworkPlugin
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionMode
 import stapel.network.SessionSupport
 import stapel.network.StapelTransport
 import stapel.network.VerificationHandler
@@ -40,12 +41,17 @@ public object NetworkQualifiers {
  * [VerificationHandler] and every contributed [NetworkPlugin] when other modules provide them —
  * adding `captchaModule()` turns captcha on) and the bare transport under [NetworkQualifiers.Bare].
  * Needs `runtimeModule()` and a declared [SessionSupport]: `sessionModule()` (bearer auth and refresh)
- * or [noSessionsModule]. Without either, `stapelKoin` fails at start naming the libraries that
+ * or [noSessionsModule]. The platform transport follows the bound [SessionMode]: in
+ * [SessionMode.HttpOnlyCookies] the browser sends the session cookies to every origin [environment] names
+ * ([apiOrigins]) and to no other. Without either, `stapelKoin` fails at start naming the libraries that
  * declared a [SessionRequirement] (`requiresSession(...)`).
  */
 public fun networkModule(environment: StapelEnvironment, config: NetworkConfig = NetworkConfig()): Module = module {
     single<StapelEnvironment> { environment }
-    single<HttpTransport> { platformTransport(config.pins) } onClose { it?.close() }
+    single<HttpTransport> {
+        val mode = getOrNull<SessionMode>() ?: SessionMode.BearerTokens
+        platformTransport(config.pins, if (mode == SessionMode.HttpOnlyCookies) apiOrigins(environment) else emptySet())
+    } onClose { it?.close() }
     single<NetworkDependencies> {
         NetworkDependencies(
             environment = get(),
@@ -95,3 +101,7 @@ public fun Scope.sessionAuthenticator(requiredBy: String): RequestAuthenticator 
         "$requiredBy: no RequestAuthenticator is bound. Add sessionModule() (stapel-session) for an app with sign-in, " +
             "or noSessionsModule() (stapel-network) to declare an app without sessions.",
     )
+
+/** The origins (`scheme://host[:port]`) of every endpoint of [environment]: the app's own API. */
+public fun apiOrigins(environment: StapelEnvironment): Set<String> =
+    (environment.modules.map { environment.endpoint(it).origin } + listOfNotNull(environment.defaultEndpoint?.origin)).toSet()

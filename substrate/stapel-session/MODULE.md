@@ -22,11 +22,30 @@ exists but cannot be read) = `StorageLost`, never plaintext; a wiped or never-wr
 iOS process with no Keychain at all (`errSecMissingEntitlement` / `errSecNotAvailable`: nothing can
 have been written) = `Empty`, no session and no "session lost" (a write there still fails and is logged).
 
+## Session modes (`SessionConfig.mode`, rule 10)
+| Mode | Where the credential lives | Default on |
+|---|---|---|
+| `SessionMode.BearerTokens` | the pair in the platform vault; `Authorization: Bearer` | Android, iOS, desktop |
+| `SessionMode.HttpOnlyCookies` | the backend's httpOnly cookies, in the browser's jar; the manager keeps the kind, the account id and the access expiry read from the claims of the pair an answer's body held, and drops the pair (no vault read or write) | `ClientPlatform.Web` |
+
+One manager, one set of rules: the authenticator's `credential()` is `SessionCredential.Bearer` or
+`SessionCredential.Cookies(rotation)` (the rotation count is rule 3's "current token"); a refresh calls
+`TokenRefresher.refresh(pair)` or `TokenRefresher.refreshCookies()`. `sessionModule()` binds the
+`SessionMode` (from `SessionConfig.mode` or the environment's client platform) that `networkModule()` builds
+its transport for, and the platform `SessionHint` (the page's readable `stapel_auth_hint` cookie).
+"Am I signed in" at a cookie start: `SessionConfig.cookieProbe` (`WhenHinted` by default) asks the refresh
+endpoint when the hint is there; an answer settles the session (kind from the token's `is_anonymous`), no
+answer or a refusal settles signed out without `SessionEvent.Ended`. Unlike the React client there is no
+persisted user snapshot: a hinted start costs one refresh call, and an offline hinted start opens signed out.
+Tested on the JVM and in the browser (`CookieSessionTest`, common) and on the assembled graph
+(`stapel-app`'s `AssembledCookieSessionTest`).
+
 ## Platform vaults — what is measured
 | Platform | Mechanism | Proven by | Not proven |
 |---|---|---|---|
 | Desktop | owner-only file (`0600`, dir `0700`), atomic replace | jvm test (permissions, corrupt file → `Unreadable`) | Windows ACL path |
 | Android | AES-256-GCM key in `AndroidKeyStore`, ciphertext under `noBackupFilesDir` | host test of the envelope and file with a JVM key (no plaintext on disk, wrong key / tampered → `Unreadable`) | **the Keystore itself** (needs a device; no emulator image) |
+| Web | none: the vault refuses writes; `HttpOnlyCookies` never uses it | browser test (nothing reaches web storage) | |
 | iOS | Keychain item `AfterFirstUnlockThisDeviceOnly`; `NSUserDefaults` marker wipes it after a reinstall | simulator test of the vault logic over the Keychain seam and the reinstall wipe with real `NSUserDefaults`; **the real Keychain in a host app on the simulator**: the reference app's XCUITest (`samples/shop-mobile`, `ios-smoke.sh --uitest`) signs in, relaunches into the stored session, signs out and relaunches signed out | the Keychain on a device (accessibility class, Secure Enclave-backed storage, restore from backup); a bare simulator test process has no keychain (`errSecNotAvailable`) |
 
 ## What not to do

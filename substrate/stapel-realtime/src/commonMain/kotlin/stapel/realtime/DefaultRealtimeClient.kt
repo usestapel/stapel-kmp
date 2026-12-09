@@ -22,6 +22,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import stapel.network.RefreshVerdict
+import stapel.network.SessionCredential
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.time.Instant
 
@@ -226,9 +227,11 @@ internal class DefaultRealtimeClient(
                 }
                 if (firstAttemptAt == null) firstAttemptAt = now()
                 publish()
-                val token = deps.authenticator.accessToken()
-                val headers = if (token != null) mapOf("Authorization" to "Bearer $token") else emptyMap()
-                val outcome = when (val opened = deps.transport.open(SocketRequest(url, headers))) {
+                val credential = deps.authenticator.credential()
+                // The stamp names the credential to the single-flight refresh; for a bearer it is the token.
+                val token = credential?.stamp
+                val bearer = (credential as? SessionCredential.Bearer)?.token
+                val outcome = when (val opened = deps.transport.open(SocketRequest(url, bearer))) {
                     is SocketOpen.Opened -> session(opened.socket, token)
                     is SocketOpen.Rejected ->
                         if (opened.status == 401 || opened.status == 403) {

@@ -6,6 +6,21 @@
 // - Show declarations: true
 
 // Library unique name: <io.github.usestapel:stapel-network>
+final enum class stapel.network/SessionMode : kotlin/Enum<stapel.network/SessionMode> { // stapel.network/SessionMode|null[0]
+    enum entry BearerTokens // stapel.network/SessionMode.BearerTokens|null[0]
+    enum entry HttpOnlyCookies // stapel.network/SessionMode.HttpOnlyCookies|null[0]
+
+    final val entries // stapel.network/SessionMode.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.network/SessionMode> // stapel.network/SessionMode.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.network/SessionMode // stapel.network/SessionMode.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.network/SessionMode> // stapel.network/SessionMode.values|values#static(){}[0]
+
+    final object Companion { // stapel.network/SessionMode.Companion|null[0]
+        final fun defaultFor(stapel.config/ClientPlatform): stapel.network/SessionMode // stapel.network/SessionMode.Companion.defaultFor|defaultFor(stapel.config.ClientPlatform){}[0]
+    }
+}
+
 final enum class stapel.network/SessionSupport : kotlin/Enum<stapel.network/SessionSupport> { // stapel.network/SessionSupport|null[0]
     enum entry NoSessions // stapel.network/SessionSupport.NoSessions|null[0]
     enum entry Sessions // stapel.network/SessionSupport.Sessions|null[0]
@@ -39,6 +54,7 @@ abstract interface stapel.network/NetworkPlugin { // stapel.network/NetworkPlugi
 abstract interface stapel.network/RequestAuthenticator { // stapel.network/RequestAuthenticator|null[0]
     abstract suspend fun accessToken(): kotlin/String? // stapel.network/RequestAuthenticator.accessToken|accessToken(){}[0]
     abstract suspend fun refresh(kotlin/String?): stapel.network/RefreshVerdict // stapel.network/RequestAuthenticator.refresh|refresh(kotlin.String?){}[0]
+    open suspend fun credential(): stapel.network/SessionCredential? // stapel.network/RequestAuthenticator.credential|credential(){}[0]
 
     final object Companion { // stapel.network/RequestAuthenticator.Companion|null[0]
         final val None // stapel.network/RequestAuthenticator.Companion.None|{}None[0]
@@ -182,6 +198,33 @@ sealed interface stapel.network/RefreshVerdict { // stapel.network/RefreshVerdic
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.network/RefreshVerdict.Unavailable.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.network/RefreshVerdict.Unavailable.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.network/RefreshVerdict.Unavailable.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.network/SessionCredential { // stapel.network/SessionCredential|null[0]
+    abstract val stamp // stapel.network/SessionCredential.stamp|{}stamp[0]
+        abstract fun <get-stamp>(): kotlin/String // stapel.network/SessionCredential.stamp.<get-stamp>|<get-stamp>(){}[0]
+
+    final class Bearer : stapel.network/SessionCredential { // stapel.network/SessionCredential.Bearer|null[0]
+        constructor <init>(kotlin/String) // stapel.network/SessionCredential.Bearer.<init>|<init>(kotlin.String){}[0]
+
+        final val stamp // stapel.network/SessionCredential.Bearer.stamp|{}stamp[0]
+            final fun <get-stamp>(): kotlin/String // stapel.network/SessionCredential.Bearer.stamp.<get-stamp>|<get-stamp>(){}[0]
+        final val token // stapel.network/SessionCredential.Bearer.token|{}token[0]
+            final fun <get-token>(): kotlin/String // stapel.network/SessionCredential.Bearer.token.<get-token>|<get-token>(){}[0]
+
+        final fun toString(): kotlin/String // stapel.network/SessionCredential.Bearer.toString|toString(){}[0]
+    }
+
+    final class Cookies : stapel.network/SessionCredential { // stapel.network/SessionCredential.Cookies|null[0]
+        constructor <init>(kotlin/Long) // stapel.network/SessionCredential.Cookies.<init>|<init>(kotlin.Long){}[0]
+
+        final val rotation // stapel.network/SessionCredential.Cookies.rotation|{}rotation[0]
+            final fun <get-rotation>(): kotlin/Long // stapel.network/SessionCredential.Cookies.rotation.<get-rotation>|<get-rotation>(){}[0]
+        final val stamp // stapel.network/SessionCredential.Cookies.stamp|{}stamp[0]
+            final fun <get-stamp>(): kotlin/String // stapel.network/SessionCredential.Cookies.stamp.<get-stamp>|<get-stamp>(){}[0]
+
+        final fun toString(): kotlin/String // stapel.network/SessionCredential.Cookies.toString|toString(){}[0]
     }
 }
 
@@ -416,8 +459,17 @@ final object stapel.network.di/NetworkQualifiers { // stapel.network.di/NetworkQ
         final fun <get-Bare>(): org.koin.core.qualifier/Qualifier // stapel.network.di/NetworkQualifiers.Bare.<get-Bare>|<get-Bare>(){}[0]
 }
 
+final const val stapel.network/COOKIE_STAMP_PREFIX // stapel.network/COOKIE_STAMP_PREFIX|{}COOKIE_STAMP_PREFIX[0]
+    final fun <get-COOKIE_STAMP_PREFIX>(): kotlin/String // stapel.network/COOKIE_STAMP_PREFIX.<get-COOKIE_STAMP_PREFIX>|<get-COOKIE_STAMP_PREFIX>(){}[0]
+final const val stapel.network/CSRF_HEADER // stapel.network/CSRF_HEADER|{}CSRF_HEADER[0]
+    final fun <get-CSRF_HEADER>(): kotlin/String // stapel.network/CSRF_HEADER.<get-CSRF_HEADER>|<get-CSRF_HEADER>(){}[0]
+final const val stapel.network/CSRF_HEADER_VALUE // stapel.network/CSRF_HEADER_VALUE|{}CSRF_HEADER_VALUE[0]
+    final fun <get-CSRF_HEADER_VALUE>(): kotlin/String // stapel.network/CSRF_HEADER_VALUE.<get-CSRF_HEADER_VALUE>|<get-CSRF_HEADER_VALUE>(){}[0]
+
 final fun (org.koin.core.scope/Scope).stapel.network.di/sessionAuthenticator(kotlin/String): stapel.network/RequestAuthenticator // stapel.network.di/sessionAuthenticator|sessionAuthenticator@org.koin.core.scope.Scope(kotlin.String){}[0]
+final fun stapel.network.di/apiOrigins(stapel.config/StapelEnvironment): kotlin.collections/Set<kotlin/String> // stapel.network.di/apiOrigins|apiOrigins(stapel.config.StapelEnvironment){}[0]
 final fun stapel.network.di/networkModule(stapel.config/StapelEnvironment, stapel.network/NetworkConfig = ...): org.koin.core.module/Module // stapel.network.di/networkModule|networkModule(stapel.config.StapelEnvironment;stapel.network.NetworkConfig){}[0]
 final fun stapel.network.di/noSessionsModule(): org.koin.core.module/Module // stapel.network.di/noSessionsModule|noSessionsModule(){}[0]
 final fun stapel.network/StapelTransport(stapel.network/NetworkDependencies, stapel.network/NetworkConfig = ..., stapel.network/RequestAuthenticator = ..., stapel.network/VerificationHandler? = ..., kotlin.collections/List<stapel.network/NetworkPlugin> = ..., stapel.network/HttpTransport = ...): stapel.wire/ApiTransport // stapel.network/StapelTransport|StapelTransport(stapel.network.NetworkDependencies;stapel.network.NetworkConfig;stapel.network.RequestAuthenticator;stapel.network.VerificationHandler?;kotlin.collections.List<stapel.network.NetworkPlugin>;stapel.network.HttpTransport){}[0]
-final fun stapel.network/platformTransport(stapel.network/CertificatePins = ...): stapel.network/HttpTransport // stapel.network/platformTransport|platformTransport(stapel.network.CertificatePins){}[0]
+final fun stapel.network/cookieScopedTransport(kotlin.collections/Set<kotlin/String>, stapel.network/HttpTransport, stapel.network/HttpTransport): stapel.network/HttpTransport // stapel.network/cookieScopedTransport|cookieScopedTransport(kotlin.collections.Set<kotlin.String>;stapel.network.HttpTransport;stapel.network.HttpTransport){}[0]
+final fun stapel.network/platformTransport(stapel.network/CertificatePins = ..., kotlin.collections/Set<kotlin/String> = ...): stapel.network/HttpTransport // stapel.network/platformTransport|platformTransport(stapel.network.CertificatePins;kotlin.collections.Set<kotlin.String>){}[0]

@@ -2,8 +2,23 @@ package stapel.network
 
 /**
  * The platform [HttpTransport]: Ktor OkHttp on Android and desktop, Ktor Darwin (`NSURLSession`) on
- * iOS, Ktor Js (`fetch`, credentials `omit`) in the browser. Cookie storage is off and `Set-Cookie` is dropped (the backend prefers a cookie over the bearer
- * header, so a stored cookie would outrank a fresh token); engine-level retries and redirects are off
- * (every retry decision belongs to the pipeline).
+ * iOS, Ktor Js (`fetch`) in the browser. Engine-level retries and redirects are off (every retry decision
+ * belongs to the pipeline).
+ *
+ * Cookies: with [cookieOrigins] empty (every [SessionMode.BearerTokens] graph) no cookie is sent or stored
+ * (the backend prefers a cookie over the bearer header, so a stored cookie would outrank a fresh token):
+ * cookie storage is off, `Set-Cookie` is dropped and the browser fetches with `credentials: "omit"`.
+ * [cookieOrigins] (`scheme://host[:port]`, the app's own API origins; [SessionMode.HttpOnlyCookies]) is a
+ * browser mode: requests to those origins are sent with `credentials: "include"` (the browser sends and
+ * stores the session's httpOnly cookies, which the app never reads) and a mutation carries [CSRF_HEADER];
+ * every other origin stays `omit`. A platform without a browser cookie jar refuses a non-empty set
+ * ([IllegalArgumentException]) instead of sending requests without the session.
  */
-public expect fun platformTransport(pins: CertificatePins = CertificatePins.None): HttpTransport
+public expect fun platformTransport(
+    pins: CertificatePins = CertificatePins.None,
+    cookieOrigins: Set<String> = emptySet(),
+): HttpTransport
+
+internal const val NO_COOKIE_JAR: String =
+    "SessionMode.HttpOnlyCookies is a browser mode: this platform's transport keeps no cookies. Use " +
+        "SessionMode.BearerTokens here, or bind an HttpTransport that keeps the session's cookies (cookieScopedTransport)."

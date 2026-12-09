@@ -46,7 +46,7 @@ class TransportFactsTest {
     private fun url(baseUrl: String, path: String) = socketUrl(baseUrl, path)
 
     private suspend fun open(url: String, token: String?): SocketOpen =
-        platformRealtimeTransport().open(SocketRequest(url, if (token != null) mapOf("Authorization" to "Bearer $token") else emptyMap()))
+        platformRealtimeTransport().open(SocketRequest(url, token))
 
     /** Reads frames until [stop] says so or the socket closes; returns everything read and the close, if any. */
     private suspend fun RealtimeSocket.readUntil(timeout: Duration, stop: (RealtimeFrame) -> Boolean): Pair<List<RealtimeFrame>, SocketEvent.Closed?> {

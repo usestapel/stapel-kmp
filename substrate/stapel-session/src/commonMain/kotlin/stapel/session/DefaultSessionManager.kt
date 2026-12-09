@@ -24,6 +24,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionCredential
+import stapel.network.SessionMode
 import stapel.runtime.NetworkStatus
 import stapel.runtime.SessionTelemetryEvent
 import stapel.runtime.info
@@ -35,11 +37,43 @@ import kotlin.time.Instant
 
 private const val TAG = "stapel.session"
 
+/**
+ * The session the manager holds. [tokens] is the pair in [SessionMode.BearerTokens] and null in
+ * [SessionMode.HttpOnlyCookies], where only what the claims said is kept. [rotation] counts the refreshes of
+ * this session (a cookie session's rule-3 identity).
+ */
+internal class Live(
+    val kind: SessionKind,
+    val tokens: TokenPair?,
+    val accountId: String?,
+    val accessExpiry: Instant?,
+    val issuedAt: Instant?,
+    val rotation: Long,
+) {
+    val credential: SessionCredential
+        get() = tokens?.let { SessionCredential.Bearer(it.accessToken) } ?: SessionCredential.Cookies(rotation)
+
+    companion object {
+        /** A live session from an issued [pair]; [keepTokens] is false for a cookie session. */
+        fun of(pair: TokenPair, kind: SessionKind, keepTokens: Boolean, rotation: Long): Live = Live(
+            kind = kind,
+            tokens = if (keepTokens) pair else null,
+            accountId = jwtAccountId(pair.accessToken),
+            accessExpiry = pair.accessExpiry,
+            issuedAt = jwtIssuedAt(pair.accessToken),
+            rotation = rotation,
+        )
+    }
+}
+
 internal class DefaultSessionManager(
     private val deps: SessionDependencies,
     private val refresher: TokenRefresher,
     private val config: SessionConfig,
 ) : SessionManager {
+    /** [SessionMode.HttpOnlyCookies]: no token is kept, the vault is not used. */
+    private val cookies = config.mode == SessionMode.HttpOnlyCookies
+
     private val mutableState = MutableStateFlow<SessionState>(SessionState.Initializing)
     override val state: StateFlow<SessionState> = mutableState.asStateFlow()
 
@@ -51,7 +85,7 @@ internal class DefaultSessionManager(
 
     /** Guards [current], [generation], [inflight], [ending], [leaving], [farewellDone]. Never held across a refresh call or a hook. */
     private val lock = Mutex()
-    private var current: StoredSession? = null
+    private var current: Live? = null
     private var generation = 0L
     private var inflight: Deferred<RefreshVerdict>? = null
     private var ending = false
@@ -70,6 +104,10 @@ internal class DefaultSessionManager(
         restoreLock.withLock {
             if (restored) return
             restored = true
+            if (cookies) {
+                probeCookies()
+                return
+            }
             var read = readVault()
             val marker = (read as? VaultRead.Present)?.session?.rotationStartedAt
             if (marker != null) {
@@ -93,38 +131,78 @@ internal class DefaultSessionManager(
                     mutableEvents.tryEmit(SessionEvent.Ended(SessionEnd.StorageLost))
                 }
                 is VaultRead.Present -> {
+                    val live = Live.of(read.session.tokens, read.session.kind, keepTokens = true, rotation = 0)
                     val gen = lock.withLock {
-                        current = read.session
+                        current = live
                         ++generation
                     }
-                    mutableState.value = stateFor(read.session.kind, gen, read.session.tokens)
+                    mutableState.value = stateFor(live, gen)
                 }
             }
         }
     }
 
+    /**
+     * The cold start of a cookie session: the cookies are httpOnly, so only the refresh endpoint can say whether
+     * they exist. A probe that finds nothing (refused, unreachable, not attempted) settles signed out without an
+     * [SessionEvent.Ended]: there was no session to lose.
+     */
+    private suspend fun probeCookies() {
+        val probe = when (config.cookieProbe) {
+            CookieProbe.Always -> true
+            CookieProbe.Never -> false
+            CookieProbe.WhenHinted -> deps.hint.present()
+        }
+        val outcome = if (!probe) {
+            null
+        } else {
+            try {
+                refresher.refreshCookies()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                RefreshOutcome.Transient(e::class.simpleName)
+            }
+        }
+        if (outcome is RefreshOutcome.Rotated) {
+            val kind = if (jwtIsAnonymous(outcome.tokens.accessToken)) SessionKind.Anonymous else SessionKind.Authenticated
+            val live = Live.of(outcome.tokens, kind, keepTokens = false, rotation = 1)
+            val gen = lock.withLock {
+                current = live
+                ++generation
+            }
+            mutableState.value = stateFor(live, gen)
+            return
+        }
+        if (outcome is RefreshOutcome.Transient) deps.logger.info(TAG) { "cookie probe reached no verdict: ${outcome.detail}" }
+        mutableState.value = SessionState.Unauthenticated(null)
+    }
+
     override suspend fun awaitReady(): SessionState = state.first { it !is SessionState.Initializing }
 
     override suspend fun adopt(tokens: TokenPair, kind: SessionKind) {
+        val next = Live.of(tokens, kind, keepTokens = !cookies, rotation = 1)
         val gen = lock.withLock {
-            val next = StoredSession(tokens, kind)
-            persist(next)
+            if (!cookies) persist(StoredSession(tokens, kind))
             current = next
             rotationInterrupted = false
             ++generation
         }
         restoreLock.withLock { restored = true }
-        mutableState.value = stateFor(kind, gen, tokens)
+        mutableState.value = stateFor(next, gen)
     }
 
-    override suspend fun accessToken(): String? {
+    override suspend fun accessToken(): String? = (credential() as? SessionCredential.Bearer)?.token
+
+    /** The credential for the next request, refreshing first when the access credential is about to expire. */
+    internal suspend fun credential(): SessionCredential? {
         awaitReady()
         val session = lock.withLock { current } ?: return null
-        val token = session.tokens.accessToken
-        if (!needsProactiveRefresh(session)) return token
-        return when (val verdict = refresh(token)) {
-            is RefreshVerdict.Refreshed -> verdict.accessToken
-            RefreshVerdict.Unavailable, is RefreshVerdict.Deferred -> token
+        val credential = session.credential
+        if (!needsProactiveRefresh(session)) return credential
+        return when (refresh(credential.stamp)) {
+            is RefreshVerdict.Refreshed -> lock.withLock { current }?.credential
+            RefreshVerdict.Unavailable, is RefreshVerdict.Deferred -> credential
             RefreshVerdict.SessionEnded, RefreshVerdict.NoSession -> null
         }
     }
@@ -134,20 +212,21 @@ internal class DefaultSessionManager(
         return lock.withLock { current?.tokens }
     }
 
-    private fun needsProactiveRefresh(session: StoredSession): Boolean {
+    private fun needsProactiveRefresh(session: Live): Boolean {
         if (config.proactiveRefreshWindow <= Duration.ZERO) return false
         if (deps.connectivity?.status?.value == NetworkStatus.Offline) return false
-        val expiry = session.tokens.accessExpiry ?: return false
-        return expiry - deps.clock.now() < effectiveProactiveWindow(config.proactiveRefreshWindow, session.tokens.accessToken, expiry)
+        val expiry = session.accessExpiry ?: return false
+        return expiry - deps.clock.now() < effectiveProactiveWindow(config.proactiveRefreshWindow, session.issuedAt, expiry)
     }
 
     override suspend fun refresh(failedToken: String?): RefreshVerdict {
         awaitReady()
         val job = lock.withLock {
             val session = current ?: return RefreshVerdict.NoSession
-            if (failedToken != null && session.tokens.accessToken != failedToken) {
-                // Rule 3: the token that failed is already superseded; replay with the current one.
-                return RefreshVerdict.Refreshed(session.tokens.accessToken)
+            val stamp = session.credential.stamp
+            if (failedToken != null && stamp != failedToken) {
+                // Rule 3: the credential that failed is already superseded; replay with the current one.
+                return RefreshVerdict.Refreshed(stamp)
             }
             inflight ?: deps.scope.async(start = CoroutineStart.LAZY) { rotate(session) }.also {
                 inflight = it
@@ -157,12 +236,15 @@ internal class DefaultSessionManager(
         return job.await()
     }
 
-    private suspend fun rotate(session: StoredSession): RefreshVerdict {
+    private suspend fun rotate(session: Live): RefreshVerdict {
         try {
-            val marked = StoredSession(session.tokens, session.kind, rotationStartedAt = deps.clock.now())
-            lock.withLock { if (current === session) persist(marked) }
+            val pair = session.tokens
+            if (pair != null) {
+                val marked = StoredSession(pair, session.kind, rotationStartedAt = deps.clock.now())
+                lock.withLock { if (current === session) persist(marked) }
+            }
             val outcome = try {
-                refresher.refresh(session.tokens)
+                if (pair != null) refresher.refresh(pair) else refresher.refreshCookies()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -170,24 +252,24 @@ internal class DefaultSessionManager(
             }
             return when (outcome) {
                 is RefreshOutcome.Rotated -> {
-                    val next = StoredSession(outcome.tokens, session.kind)
+                    val next = Live.of(outcome.tokens, session.kind, keepTokens = pair != null, rotation = session.rotation + 1)
                     val applied = lock.withLock {
                         if (current !== session || ending) {
                             false
                         } else {
                             // Rule 5: in the vault before any waiter sees it.
-                            persist(next)
+                            next.tokens?.let { persist(StoredSession(it, next.kind)) }
                             current = next
                             rotationInterrupted = false
                             true
                         }
                     }
                     if (!applied) {
-                        return lock.withLock { current }?.let { RefreshVerdict.Refreshed(it.tokens.accessToken) }
+                        return lock.withLock { current }?.let { RefreshVerdict.Refreshed(it.credential.stamp) }
                             ?: RefreshVerdict.SessionEnded
                     }
                     mutableEvents.tryEmit(SessionEvent.Refreshed)
-                    RefreshVerdict.Refreshed(next.tokens.accessToken)
+                    RefreshVerdict.Refreshed(next.credential.stamp)
                 }
                 is RefreshOutcome.Rejected -> {
                     if (rotationInterrupted) {
@@ -200,7 +282,7 @@ internal class DefaultSessionManager(
                     RefreshVerdict.SessionEnded
                 }
                 is RefreshOutcome.Transient -> {
-                    lock.withLock { if (current === session) persist(session) }
+                    if (pair != null) lock.withLock { if (current === session) persist(StoredSession(pair, session.kind)) }
                     deps.logger.info(TAG) { "refresh reached no verdict: ${outcome.detail}" }
                     mutableEvents.tryEmit(SessionEvent.RefreshUnavailable)
                     outcome.answer?.let { RefreshVerdict.Deferred(it) } ?: RefreshVerdict.Unavailable
@@ -260,7 +342,7 @@ internal class DefaultSessionManager(
         return teardown(cause, explicit = false, expected = null)
     }
 
-    private suspend fun teardown(cause: SessionEnd, explicit: Boolean, expected: StoredSession?): Boolean {
+    private suspend fun teardown(cause: SessionEnd, explicit: Boolean, expected: Live?): Boolean {
         val proceed = lock.withLock {
             when {
                 ending -> false
@@ -310,6 +392,8 @@ internal class DefaultSessionManager(
         override suspend fun accessToken(): String? = this@DefaultSessionManager.accessToken()
 
         override suspend fun refresh(failedToken: String?): RefreshVerdict = this@DefaultSessionManager.refresh(failedToken)
+
+        override suspend fun credential(): SessionCredential? = this@DefaultSessionManager.credential()
     }
 
     private suspend fun readVault(): VaultRead = try {
@@ -341,18 +425,15 @@ internal class DefaultSessionManager(
         }
     }
 
-    private fun stateFor(kind: SessionKind, generation: Long, tokens: TokenPair): SessionState {
-        val account = jwtAccountId(tokens.accessToken)
-        return when (kind) {
-            SessionKind.Authenticated -> SessionState.Authenticated(generation, account)
-            SessionKind.Anonymous -> SessionState.Anonymous(generation, account)
-        }
+    private fun stateFor(live: Live, generation: Long): SessionState = when (live.kind) {
+        SessionKind.Authenticated -> SessionState.Authenticated(generation, live.accountId)
+        SessionKind.Anonymous -> SessionState.Anonymous(generation, live.accountId)
     }
 }
 
 /** [configured], clamped to [PROACTIVE_WINDOW_SHARE] of the token's `exp − iat` when it carries `iat`. */
-internal fun effectiveProactiveWindow(configured: Duration, accessToken: String, expiry: Instant): Duration {
-    val issued = jwtIssuedAt(accessToken) ?: return configured
+internal fun effectiveProactiveWindow(configured: Duration, issuedAt: Instant?, expiry: Instant): Duration {
+    val issued = issuedAt ?: return configured
     val lifetime = expiry - issued
     if (lifetime <= Duration.ZERO) return configured
     return minOf(configured, lifetime * PROACTIVE_WINDOW_SHARE)

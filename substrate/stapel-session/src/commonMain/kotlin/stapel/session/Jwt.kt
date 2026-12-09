@@ -52,6 +52,10 @@ public fun jwtAccountId(token: String): String? {
     return claim.content.takeIf { it.isNotEmpty() }
 }
 
+/** The `is_anonymous` claim of a JWT (a guest's token), read without verification; false when absent. */
+internal fun jwtIsAnonymous(token: String): Boolean =
+    (jwtPayload(token)?.get("is_anonymous") as? JsonPrimitive)?.takeIf { !it.isString }?.content == "true"
+
 private fun jwtPayload(token: String): JsonObject? {
     val parts = token.split('.')
     if (parts.size != 3) return null

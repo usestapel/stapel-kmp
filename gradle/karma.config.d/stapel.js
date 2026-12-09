@@ -72,3 +72,178 @@ config.beforeMiddleware = (config.beforeMiddleware || []).concat(["stapelEcho"])
   config.files = (config.files || []).concat([{ pattern: resources + "/**/*", included: false, served: true, watched: false, nocache: true }]);
   config.proxies = Object.assign({}, config.proxies, { "/composeResources/": "/absolute" + resources + "/" });
 })();
+
+// A second origin and a WebSocket server for the cookie and socket tests (stapel-network, stapel-realtime,
+// stapel-session). Both listen on loopback on ports the system picks; `/stapel-test/ports` tells the page.
+// The page is `http://localhost:<karma port>`; the second origin is `http://localhost:<port>`: same site (the
+// browser sends the page's cookies there when a request includes credentials), another origin (CORS applies).
+//
+// Second origin, `/echo`: like `/stapel-test/echo`, with CORS that admits credentials for the calling origin,
+// so a request with `credentials: "include"` would deliver the cookie: the tests prove the transport omits it.
+// Same-origin session routes (`/stapel-test/session/*`, a fake backend for cookie sessions):
+//   POST login   -> sets the httpOnly `stapel_test_jwt` and the readable `stapel_test_hint`, answers 200
+//   GET  me      -> 200 with the cookie value when `stapel_test_jwt` came, else 401
+//   POST logout  -> clears both cookies
+// WebSocket server, by path:
+//   /ws/echo?protocol=1|0  -> first frame: JSON of the handshake (cookie, protocol, origin); then echoes text;
+//                             a text `close:<code>:<reason>` closes with that code. `protocol=1` selects
+//                             `bearer` when the client offered it, `0` selects none.
+//   /ws/refuse             -> the upgrade is refused with HTTP 403 (a backend closing before accept)
+//   /ws/rt/<key>?closes=c1,c2,...  -> the realtime v1 protocol: `hello` is answered `welcome{server_seq: 0}`
+//                             and `replay_done`; connection n of <key> is closed with code c_n right after
+//                             the welcome while the list lasts, then stays open; `ping` texts get `pong`.
+//                             A text frame of type `echo` is answered with a `live` frame of seq+1.
+(function () {
+  const http = require("http");
+  const crypto = require("crypto");
+  let WebSocketServer = null;
+  try {
+    WebSocketServer = require("ws").WebSocketServer;
+  } catch (e) {
+    WebSocketServer = null;
+  }
+  const ports = { http: 0, ws: 0 };
+
+  const second = http.createServer((req, res) => {
+    const origin = req.headers.origin || "";
+    if (origin) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+      res.setHeader("Access-Control-Allow-Headers", req.headers["access-control-request-headers"] || "*");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE");
+      res.setHeader("Vary", "Origin");
+    }
+    if (req.method === "OPTIONS") {
+      res.statusCode = 204;
+      return res.end();
+    }
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      res.setHeader("Content-Type", "application/json");
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Set-Cookie", "stapel_second=set-by-second; Path=/; SameSite=Lax");
+      res.end(JSON.stringify({ method: req.method, url: req.url, headers: req.headers, body: Buffer.concat(chunks).toString("utf8") }));
+    });
+  });
+  second.listen(0, "localhost", () => {
+    ports.http = second.address().port;
+  });
+  second.unref();
+
+  if (WebSocketServer) {
+    const counters = {};
+    const wsHttp = http.createServer((req, res) => {
+      res.statusCode = 426;
+      res.end();
+    });
+    wsHttp.on("upgrade", (req, socket, head) => {
+      if (req.url.indexOf("/ws/refuse") === 0) {
+        socket.write("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        socket.destroy();
+        return;
+      }
+      wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
+    });
+    const wss = new WebSocketServer({
+      noServer: true,
+      handleProtocols: (protocols, req) => {
+        if (req.url.indexOf("protocol=0") >= 0) return false;
+        return protocols.has("bearer") ? "bearer" : false;
+      },
+    });
+    wss.on("connection", (ws, req) => {
+      const url = new URL(req.url, "http://localhost");
+      if (url.pathname === "/ws/echo") {
+        ws.send(JSON.stringify({ cookie: req.headers.cookie || null, protocol: req.headers["sec-websocket-protocol"] || null, origin: req.headers.origin || null }));
+        ws.on("message", (data) => {
+          const text = data.toString();
+          if (text.indexOf("close:") === 0) {
+            const parts = text.split(":");
+            ws.close(parseInt(parts[1], 10), parts.slice(2).join(":"));
+          } else {
+            ws.send(text);
+          }
+        });
+        return;
+      }
+      if (url.pathname.indexOf("/ws/rt/") === 0) {
+        const key = url.pathname.substring("/ws/rt/".length);
+        const n = (counters[key] = (counters[key] || 0) + 1);
+        const closes = (url.searchParams.get("closes") || "").split(",").filter((c) => c.length > 0);
+        let seq = 0;
+        ws.on("message", (data) => {
+          let frame;
+          try {
+            frame = JSON.parse(data.toString());
+          } catch (e) {
+            return;
+          }
+          const stream = frame.stream;
+          if (frame.type === "hello") {
+            ws.send(JSON.stringify({ v: 1, type: "welcome", stream: stream, payload: { server_seq: seq } }));
+            ws.send(JSON.stringify({ v: 1, type: "replay_done", stream: stream, payload: { up_to_seq: seq } }));
+            if (n <= closes.length) setTimeout(() => ws.close(parseInt(closes[n - 1], 10), "scripted"), 20);
+          } else if (frame.type === "echo") {
+            seq += 1;
+            ws.send(JSON.stringify({ v: 1, type: "live", stream: stream, seq: seq, payload: frame.payload || {} }));
+          } else if (frame.type === "ping") {
+            ws.send(JSON.stringify({ v: 1, type: "pong", stream: stream, payload: {} }));
+          }
+        });
+        return;
+      }
+      ws.close(4404, "unknown path");
+    });
+    wsHttp.listen(0, "localhost", () => {
+      ports.ws = wsHttp.address().port;
+    });
+    wsHttp.unref();
+  }
+
+  function cookieValue(req, name) {
+    const raw = req.headers.cookie || "";
+    const found = raw.split(";").map((c) => c.trim()).find((c) => c.indexOf(name + "=") === 0);
+    return found ? found.substring(name.length + 1) : null;
+  }
+
+  function stapelTestRoutesFactory() {
+    return function (req, res, next) {
+      if (!req.url) return next();
+      if (req.url.indexOf("/stapel-test/ports") === 0) {
+        res.setHeader("Content-Type", "application/json");
+        res.setHeader("Cache-Control", "no-store");
+        return res.end(JSON.stringify(ports));
+      }
+      if (req.url.indexOf("/stapel-test/session/") !== 0) return next();
+      res.setHeader("Content-Type", "application/json");
+      res.setHeader("Cache-Control", "no-store");
+      const route = req.url.substring("/stapel-test/session/".length).split("?")[0];
+      if (route === "login" && req.method === "POST") {
+        const value = crypto.randomBytes(8).toString("hex");
+        res.setHeader("Set-Cookie", [
+          "stapel_test_jwt=" + value + "; Path=/; HttpOnly; SameSite=Lax",
+          "stapel_test_hint=1; Path=/; SameSite=Lax",
+        ]);
+        return res.end(JSON.stringify({ ok: true }));
+      }
+      if (route === "me") {
+        const jwt = cookieValue(req, "stapel_test_jwt");
+        res.statusCode = jwt ? 200 : 401;
+        return res.end(JSON.stringify({ jwt: jwt, csrf: req.headers["x-requested-with"] || null }));
+      }
+      if (route === "logout" && req.method === "POST") {
+        res.setHeader("Set-Cookie", [
+          "stapel_test_jwt=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
+          "stapel_test_hint=; Path=/; Max-Age=0; SameSite=Lax",
+        ]);
+        return res.end(JSON.stringify({ ok: true, csrf: req.headers["x-requested-with"] || null }));
+      }
+      res.statusCode = 404;
+      return res.end("{}");
+    };
+  }
+
+  config.plugins = config.plugins.concat([{ "middleware:stapelTestRoutes": ["factory", stapelTestRoutesFactory] }]);
+  config.beforeMiddleware = config.beforeMiddleware.concat(["stapelTestRoutes"]);
+})();
