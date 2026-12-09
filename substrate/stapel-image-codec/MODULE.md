@@ -13,7 +13,7 @@
   size → transparency scan → encode → keep the source instead when the re-encode was not needed and
   is not smaller.
 - **Invariants (each a test in `src/codecTest`, run by the platform's own codec on JVM, the iOS
-  simulator and Android host tests under Robolectric native graphics; fixtures encoded by the
+  simulator, Android host tests under Robolectric native graphics and a headless Chrome; fixtures encoded by the
   platform, EXIF built byte by byte with GPS and description sentinels):** a large photo lands in
   the box as JPEG; EXIF orientation is applied before measuring (a turned landscape becomes a
   portrait 1080 × 1440 with the stored left half on top) and the output says upright; GPS and other
@@ -41,6 +41,20 @@
   `AlreadyCompliant` (one encode in total); GPS is stripped; the working copy is bounded and upright; the
   decode keeps only the resolution the output needs. Text is held to geometry (ink box), never glyph
   pixels: each platform draws its own font.
+- **The codec seam is suspending** (`Codec.probe/render/draw`, `Rendered.encode`): the browser decodes and
+  encodes asynchronously. Internal; the public `PlatformImageTranscoder` / `PlatformImageEditRenderer` were
+  already `suspend`.
+- **Browser** (`BrowserCodec`): `createImageBitmap` with `imageOrientation: "from-image"` (the browser applies
+  the EXIF turn) and `resizeWidth` / `resizeHeight` = the plan's upright target (an edit decodes at the
+  display size over `editSampleSize`), drawn on an `OffscreenCanvas` 2D context (`setTransform` with the
+  same map as Java2D; marks as `Path2D`-style strokes with round caps / joins and `bold <size>px sans-serif`
+  text stroked then filled) and encoded by `convertToBlob` (JPEG at the policy's quality, PNG for real
+  transparency; no metadata is ever written). The probe answers from the header for JPEG, PNG and WebP and
+  decodes once for anything else; a format the browser cannot decode (HEIC in Chromium) is kept byte for byte
+  with `KeepReason.Undecodable`, as on the desktop JVM. Tested in headless Chrome: the whole shared contract
+  (`CodecContractTest`, `EditRenderContractTest` with the render vectors, `PrepareTest`) plus WebP input
+  (opaque → JPEG, transparent → PNG) and HEIC (`BrowserCodecTest`); fixtures drawn on an `OffscreenCanvas`
+  and encoded by Chrome, EXIF spliced in byte by byte.
 - **Memory:** Android `inSampleSize` and JVM `setSourceSubsampling` decode at the power of two that
   stays above the target (`sampleSizeFor`: a 48 MP photo becomes 3 MP for a Full HD target); iOS
   `CGImageSourceCreateThumbnailAtIndex` with `kCGImageSourceThumbnailMaxPixelSize` = the target's long
@@ -57,6 +71,8 @@
   The desktop JVM decodes JPEG, PNG and BMP only: WebP, HEIC and AVIF are kept for the server.
 - **Do not:** decide policy here; copy any source metadata into an output; decode at full size;
   read the platform clock or dispatchers (the IO context is injected).
-- **Not covered:** device behaviour (the Android path runs on Robolectric's Skia on the host, the
+- **Not covered:** the browser's memory bound (with a resize `createImageBitmap` hands back only the target's
+  pixels; whether the engine decodes at full resolution first is not measured); Firefox and Safari (only
+  Chrome runs the tests); device behaviour (the Android path runs on Robolectric's Skia on the host, the
   iOS path on the simulator); HEIC / WebP / AVIF fixtures (no encoder for them in the test JVM and
   Robolectric; iOS can decode HEIC, untested); CMYK JPEG on the JVM (kept, untested).

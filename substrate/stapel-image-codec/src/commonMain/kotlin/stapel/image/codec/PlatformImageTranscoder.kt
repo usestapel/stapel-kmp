@@ -38,20 +38,23 @@ public class PlatformImageTranscoder(private val ioContext: CoroutineContext) : 
         withContext(ioContext) { prepareWith(platformCodec(), source, policy) }
 }
 
-/** The platform half: facts before decoding, then one bounded decode into upright pixels. */
+/**
+ * The platform half: facts before decoding, then one bounded decode into upright pixels. Suspending: the
+ * browser decodes and encodes asynchronously (`createImageBitmap`, `OffscreenCanvas.convertToBlob`).
+ */
 internal interface Codec {
     /** The probe of [source], or null when this platform cannot decode it. */
-    fun probe(source: ImageSource, header: ImageHeader): ImageProbe?
+    suspend fun probe(source: ImageSource, header: ImageHeader): ImageProbe?
 
     /** [source] decoded, upright and resized to exactly [target]; null when the decode fails. */
-    fun render(source: ImageSource, probe: ImageProbe, target: PixelSize): Rendered?
+    suspend fun render(source: ImageSource, probe: ImageProbe, target: PixelSize): Rendered?
 
     /**
      * [source] decoded bounded ([neededLongEdge], [editSampleSize]), drawn through [plan] onto a canvas of
      * `plan.output` pixels ([decodedToOutput]; the edit was made against [editSource] upright pixels), then
      * every op of the plan over it; null when the decode fails.
      */
-    fun draw(source: ImageSource, probe: ImageProbe, editSource: PixelSize, plan: stapel.image.edit.RenderPlan): Rendered? = null
+    suspend fun draw(source: ImageSource, probe: ImageProbe, editSource: PixelSize, plan: stapel.image.edit.RenderPlan): Rendered? = null
 }
 
 /** Upright pixels of the target size, held until encoded. */
@@ -60,7 +63,7 @@ internal interface Rendered : AutoCloseable {
     val realAlpha: Boolean?
 
     /** The pixels encoded as [format] with no metadata ([quality] 0..1 for JPEG). */
-    fun encode(format: OutputFormat, quality: Float): ByteArray
+    suspend fun encode(format: OutputFormat, quality: Float): ByteArray
 }
 
 internal expect fun platformCodec(): Codec
@@ -68,7 +71,7 @@ internal expect fun platformCodec(): Codec
 /** How many leading bytes the header reader sees (EXIF is capped at 64 KiB; ICC and XMP may precede it). */
 internal const val HEADER_BYTES: Int = 256 * 1024
 
-internal fun prepareWith(codec: Codec, source: ImageSource, policy: DownscalePolicy): PreparedImage {
+internal suspend fun prepareWith(codec: Codec, source: ImageSource, policy: DownscalePolicy): PreparedImage {
     val header = readImageHeader(readLeading(source, HEADER_BYTES))
     if (header.format == ImageFormat.Unknown) {
         return PreparedImage.kept(source, KeepReason.Undecodable("not a picture this device recognises"))

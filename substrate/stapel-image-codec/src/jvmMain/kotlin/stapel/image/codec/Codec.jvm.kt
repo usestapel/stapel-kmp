@@ -42,7 +42,7 @@ internal actual fun platformCodec(): Codec = JvmCodec
 internal object JvmCodec : Codec {
     private val decodable = setOf(ImageFormat.Jpeg, ImageFormat.Png, ImageFormat.Bmp)
 
-    override fun probe(source: ImageSource, header: ImageHeader): ImageProbe? {
+    override suspend fun probe(source: ImageSource, header: ImageHeader): ImageProbe? {
         if (header.format !in decodable) return null
         return withReader(source) { reader ->
             ImageProbe(
@@ -56,7 +56,7 @@ internal object JvmCodec : Codec {
         }
     }
 
-    override fun render(source: ImageSource, probe: ImageProbe, target: PixelSize): Rendered? {
+    override suspend fun render(source: ImageSource, probe: ImageProbe, target: PixelSize): Rendered? {
         val storedTarget = probe.orientation.storedSize(target)
         val n = sampleSizeFor(probe.stored, storedTarget)
         val decoded = withReader(source) { reader ->
@@ -80,7 +80,7 @@ internal object JvmCodec : Codec {
         return JvmRendered(out, if (alphaChannel) anyTransparent(out) else false)
     }
 
-    override fun draw(source: ImageSource, probe: ImageProbe, editSource: PixelSize, plan: RenderPlan): Rendered? {
+    override suspend fun draw(source: ImageSource, probe: ImageProbe, editSource: PixelSize, plan: RenderPlan): Rendered? {
         val n = editSampleSize(probe.stored, neededLongEdge(probe, editSource, plan))
         val decoded = withReader(source) { reader ->
             val param = reader.defaultReadParam
@@ -170,7 +170,7 @@ internal object JvmCodec : Codec {
 }
 
 private class JvmRendered(private val image: BufferedImage, override val realAlpha: Boolean?) : Rendered {
-    override fun encode(format: OutputFormat, quality: Float): ByteArray {
+    override suspend fun encode(format: OutputFormat, quality: Float): ByteArray {
         val bytes = ByteArrayOutputStream()
         when (format) {
             OutputFormat.Png -> MemoryCacheImageOutputStream(bytes).use { out ->

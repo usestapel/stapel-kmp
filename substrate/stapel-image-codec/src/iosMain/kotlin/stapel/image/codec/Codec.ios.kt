@@ -126,7 +126,7 @@ internal actual fun platformCodec(): Codec = IosCodec
  * encoded by `CGImageDestination` with no properties — only what the encoder writes itself.
  */
 internal object IosCodec : Codec {
-    override fun probe(source: ImageSource, header: ImageHeader): ImageProbe? = withImageSource(readAll(source)) { src ->
+    override suspend fun probe(source: ImageSource, header: ImageHeader): ImageProbe? = withImageSource(readAll(source)) { src ->
         if (CGImageSourceGetCount(src).toInt() < 1) return@withImageSource null
         val props = CGImageSourceCopyPropertiesAtIndex(src, 0u, null) ?: return@withImageSource null
         try {
@@ -154,7 +154,7 @@ internal object IosCodec : Codec {
         }
     }
 
-    override fun render(source: ImageSource, probe: ImageProbe, target: PixelSize): Rendered? = withImageSource(readAll(source)) { src ->
+    override suspend fun render(source: ImageSource, probe: ImageProbe, target: PixelSize): Rendered? = withImageSource(readAll(source)) { src ->
         val options = dictionary()
         val maxPixels = number(target.longEdge)
         CFDictionarySetValue(options, kCGImageSourceCreateThumbnailFromImageAlways, kCFBooleanTrue)
@@ -172,7 +172,7 @@ internal object IosCodec : Codec {
         }
     }
 
-    override fun draw(source: ImageSource, probe: ImageProbe, editSource: PixelSize, plan: RenderPlan): Rendered? = withImageSource(readAll(source)) { src ->
+    override suspend fun draw(source: ImageSource, probe: ImageProbe, editSource: PixelSize, plan: RenderPlan): Rendered? = withImageSource(readAll(source)) { src ->
         val options = dictionary()
         val maxPixels = number(neededLongEdge(probe, editSource, plan))
         CFDictionarySetValue(options, kCGImageSourceCreateThumbnailFromImageAlways, kCFBooleanTrue)
@@ -319,7 +319,7 @@ internal object IosCodec : Codec {
 }
 
 private class IosRendered(private val context: CGContextRef, override val realAlpha: Boolean?) : Rendered {
-    override fun encode(format: OutputFormat, quality: Float): ByteArray {
+    override suspend fun encode(format: OutputFormat, quality: Float): ByteArray {
         val image = CGBitmapContextCreateImage(context) ?: error("CGBitmapContextCreateImage failed")
         val data = CFDataCreateMutable(null, 0) ?: error("CFDataCreateMutable failed")
         val type = CFStringCreateWithCString(

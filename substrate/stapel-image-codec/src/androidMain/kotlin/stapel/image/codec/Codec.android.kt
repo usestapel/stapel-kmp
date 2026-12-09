@@ -35,7 +35,7 @@ internal actual fun platformCodec(): Codec = AndroidCodec
  * location is unknown and the picture is re-encoded. `Bitmap.compress` writes no metadata.
  */
 internal object AndroidCodec : Codec {
-    override fun probe(source: ImageSource, header: ImageHeader): ImageProbe? {
+    override suspend fun probe(source: ImageSource, header: ImageHeader): ImageProbe? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         decode(source, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -58,7 +58,7 @@ internal object AndroidCodec : Codec {
         )
     }
 
-    override fun render(source: ImageSource, probe: ImageProbe, target: PixelSize): Rendered? {
+    override suspend fun render(source: ImageSource, probe: ImageProbe, target: PixelSize): Rendered? {
         val storedTarget = probe.orientation.storedSize(target)
         val options = BitmapFactory.Options().apply {
             inSampleSize = sampleSizeFor(probe.stored, storedTarget)
@@ -91,7 +91,7 @@ internal object AndroidCodec : Codec {
         }
     }
 
-    override fun draw(source: ImageSource, probe: ImageProbe, editSource: PixelSize, plan: RenderPlan): Rendered? {
+    override suspend fun draw(source: ImageSource, probe: ImageProbe, editSource: PixelSize, plan: RenderPlan): Rendered? {
         val options = BitmapFactory.Options().apply {
             inSampleSize = editSampleSize(probe.stored, neededLongEdge(probe, editSource, plan))
             inPreferredConfig = Bitmap.Config.ARGB_8888
@@ -183,7 +183,7 @@ internal object AndroidCodec : Codec {
 }
 
 private class AndroidRendered(private val bitmap: Bitmap, override val realAlpha: Boolean?) : Rendered {
-    override fun encode(format: OutputFormat, quality: Float): ByteArray {
+    override suspend fun encode(format: OutputFormat, quality: Float): ByteArray {
         val out = ByteArrayOutputStream()
         val compress = when (format) {
             OutputFormat.Jpeg -> Bitmap.CompressFormat.JPEG

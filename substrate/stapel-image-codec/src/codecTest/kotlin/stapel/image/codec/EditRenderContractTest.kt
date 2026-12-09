@@ -1,5 +1,6 @@
 package stapel.image.codec
 
+import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -49,13 +50,13 @@ class EditRenderContractTest : CodecTestBase() {
     private fun quadrants(name: String): List<Int> =
         vectors.getValue("sources").jsonObject.getValue(name).jsonObject.getValue("quadrants").jsonArray.map { hex(it.jsonPrimitive.content) }
 
-    private val small by lazy { TestImages.quadrantsJpeg(800, 600, quadrants("small")) }
-    private val large by lazy { TestImages.quadrantsJpeg(4000, 3000, quadrants("large")) }
+    private suspend fun small() = TestImages.quadrantsJpeg(800, 600, quadrants("small"))
+    private suspend fun large() = TestImages.quadrantsJpeg(4000, 3000, quadrants("large"))
 
     /** The small picture stored a quarter turn counter-clockwise with EXIF "turn clockwise": upright it is [small]. */
-    private val smallTurned by lazy {
+    private suspend fun smallTurned(): ByteArray {
         val (tl, tr, bl, br) = quadrants("small")
-        ExifFixtures.withExif(TestImages.quadrantsJpeg(600, 800, listOf(tr, br, tl, bl)), orientation = 6, gps = true)
+        return ExifFixtures.withExif(TestImages.quadrantsJpeg(600, 800, listOf(tr, br, tl, bl)), orientation = 6, gps = true)
     }
 
     private fun source(bytes: ByteArray, name: String = "photo.jpg") =
@@ -69,7 +70,7 @@ class EditRenderContractTest : CodecTestBase() {
     private fun case(name: String): JsonObject =
         vectors.getValue("cases").jsonArray.first { it.str("name") == name }.jsonObject
 
-    private fun check(case: JsonObject, sourceBytes: ByteArray) {
+    private suspend fun check(case: JsonObject, sourceBytes: ByteArray) {
         val name = case.str("name")
         val edit = ImageEditFormat.fromJson(case.getValue("edit").jsonObject)
         val prepared = renderWith(codec, source(sourceBytes), edit, policy)
@@ -107,22 +108,22 @@ class EditRenderContractTest : CodecTestBase() {
     }
 
     @Test
-    fun marks() = check(case("marks"), small)
+    fun marks() = runTest { check(case("marks"), small()) }
 
     @Test
-    fun turnedAndCropped() = check(case("turned-and-cropped"), small)
+    fun turnedAndCropped() = runTest { check(case("turned-and-cropped"), small()) }
 
     @Test
-    fun flippedVertically() = check(case("flipped-vertically"), small)
+    fun flippedVertically() = runTest { check(case("flipped-vertically"), small()) }
 
     @Test
-    fun largeCropped() = check(case("large-cropped"), large)
+    fun largeCropped() = runTest { check(case("large-cropped"), large()) }
 
     @Test
-    fun largeMirrored() = check(case("large-mirrored"), large)
+    fun largeMirrored() = runTest { check(case("large-mirrored"), large()) }
 
     @Test
-    fun everyVectorCaseHasATest() {
+    fun everyVectorCaseHasATest() = runTest {
         assertEquals(
             setOf("marks", "turned-and-cropped", "flipped-vertically", "large-cropped", "large-mirrored"),
             vectors.getValue("cases").jsonArray.map { it.str("name") }.toSet(),
@@ -130,7 +131,8 @@ class EditRenderContractTest : CodecTestBase() {
     }
 
     @Test
-    fun theEditIsInUprightPixelsWhateverTheExifOrientation() {
+    fun theEditIsInUprightPixelsWhateverTheExifOrientation() = runTest {
+        val smallTurned = smallTurned()
         // The same edit on a file stored turned with EXIF orientation 6 renders exactly like on the upright file.
         assertEquals(ExifOrientation.Rotate90, readImageHeader(smallTurned).orientation)
         check(case("marks"), smallTurned)
@@ -138,7 +140,8 @@ class EditRenderContractTest : CodecTestBase() {
     }
 
     @Test
-    fun anEmptyEditPassesTheOriginalBytesThrough() {
+    fun anEmptyEditPassesTheOriginalBytesThrough() = runTest {
+        val smallTurned = smallTurned()
         val prepared = renderWith(codec, source(smallTurned, "IMG_1.JPG"), ImageEdit(PixelSize(800, 600)), policy)
         assertEquals(PrepareOutcome.Kept(KeepReason.Unedited), prepared.outcome)
         assertContentEquals(smallTurned, bytesOf(prepared), "not decoded, not re-encoded, metadata and all")
@@ -149,7 +152,8 @@ class EditRenderContractTest : CodecTestBase() {
     }
 
     @Test
-    fun anEditedPictureIsEncodedOnceInsideTheUploadBox() {
+    fun anEditedPictureIsEncodedOnceInsideTheUploadBox() = runTest {
+        val large = large()
         val edit = ImageEditFormat.fromJson(case("large-mirrored").getValue("edit").jsonObject)
         val edited = renderWith(codec, source(large), edit, policy)
         val bytes = bytesOf(edited)
@@ -165,7 +169,8 @@ class EditRenderContractTest : CodecTestBase() {
     }
 
     @Test
-    fun anEditStripsTheSourceLocation() {
+    fun anEditStripsTheSourceLocation() = runTest {
+        val smallTurned = smallTurned()
         val edit = ImageEdit(PixelSize(800, 600), mirrored = true)
         assertEquals(true, readImageHeader(smallTurned).hasLocation, "fixture carries GPS")
         val out = bytesOf(renderWith(codec, source(smallTurned), edit, policy))
@@ -175,7 +180,9 @@ class EditRenderContractTest : CodecTestBase() {
     }
 
     @Test
-    fun theWorkingCopyIsBoundedAndUpright() {
+    fun theWorkingCopyIsBoundedAndUpright() = runTest {
+        val large = large()
+        val smallTurned = smallTurned()
         val copy = workingCopyWith(codec, source(large), 2048)!!
         assertEquals(PixelSize(4000, 3000), copy.display)
         assertEquals(PixelSize(2048, 1536), copy.size)
@@ -193,7 +200,8 @@ class EditRenderContractTest : CodecTestBase() {
     }
 
     @Test
-    fun theExportNeverUsesMoreThanTheOutputNeeds() {
+    fun theExportNeverUsesMoreThanTheOutputNeeds() = runTest {
+        val large = large()
         // Output 1440 wide from a 4000-wide source: the decode keeps 1440, so 1/2 (2000 px), never the full 4000.
         val probe = codec.probe(source(large), readImageHeader(large))!!
         val plan = ImageEdit(PixelSize(4000, 3000), mirrored = true).exportPlan(policy)

@@ -29,7 +29,7 @@ object TestImages {
         return image
     }
 
-    fun jpeg(width: Int, height: Int, left: Int, right: Int): ByteArray {
+    suspend fun jpeg(width: Int, height: Int, left: Int, right: Int): ByteArray {
         val bytes = ByteArrayOutputStream()
         val writer = ImageIO.getImageWritersByFormatName("jpeg").next()
         MemoryCacheImageOutputStream(bytes).use { out ->
@@ -44,7 +44,7 @@ object TestImages {
     }
 
     /** A JPEG of four flat quadrants (top-left, top-right, bottom-left, bottom-right; 0xRRGGBB). */
-    fun quadrantsJpeg(width: Int, height: Int, colors: List<Int>): ByteArray {
+    suspend fun quadrantsJpeg(width: Int, height: Int, colors: List<Int>): ByteArray {
         val image = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
         val g = image.createGraphics()
         val hw = width / 2
@@ -67,17 +67,17 @@ object TestImages {
         return bytes.toByteArray()
     }
 
-    fun png(width: Int, height: Int, left: Int, right: Int): ByteArray {
+    suspend fun png(width: Int, height: Int, left: Int, right: Int): ByteArray {
         val bytes = ByteArrayOutputStream()
         ImageIO.write(halves(width, height, left, right, BufferedImage.TYPE_INT_ARGB), "png", bytes)
         return bytes.toByteArray()
     }
 
-    fun decode(bytes: ByteArray): Decoded {
+    suspend fun decode(bytes: ByteArray): Decoded {
         val image = ImageIO.read(ByteArrayInputStream(bytes)) ?: error("not decodable")
         return Decoded(image.width, image.height, image)
     }
 
     /** The JDK has no EXIF reader of its own: the byte sentinels are the independent check here. */
-    fun locationByPlatform(@Suppress("UNUSED_PARAMETER") bytes: ByteArray): Boolean? = null
+    suspend fun locationByPlatform(@Suppress("UNUSED_PARAMETER") bytes: ByteArray): Boolean? = null
 }

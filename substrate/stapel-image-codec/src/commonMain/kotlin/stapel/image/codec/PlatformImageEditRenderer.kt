@@ -98,7 +98,7 @@ internal fun neededLongEdge(probe: ImageProbe, editSource: PixelSize, plan: Rend
     return min(max(1, needed), EditGeometry.WORKING_LONG_EDGE)
 }
 
-internal fun workingCopyWith(codec: Codec, source: ImageSource, maxLongEdge: Int): WorkingCopy? {
+internal suspend fun workingCopyWith(codec: Codec, source: ImageSource, maxLongEdge: Int): WorkingCopy? {
     val header = readImageHeader(readLeading(source, HEADER_BYTES))
     if (header.format == ImageFormat.Unknown) return null
     val probe = codec.probe(source, header) ?: return null
@@ -112,7 +112,7 @@ internal fun workingCopyWith(codec: Codec, source: ImageSource, maxLongEdge: Int
     }
 }
 
-internal fun renderWith(codec: Codec, source: ImageSource, edit: ImageEdit, policy: DownscalePolicy): PreparedImage {
+internal suspend fun renderWith(codec: Codec, source: ImageSource, edit: ImageEdit, policy: DownscalePolicy): PreparedImage {
     if (edit.isEmpty) return PreparedImage.kept(source, KeepReason.Unedited)
     val header = readImageHeader(readLeading(source, HEADER_BYTES))
     if (header.format == ImageFormat.Unknown) {

@@ -39,11 +39,11 @@ object TestImages {
         return bitmap
     }
 
-    fun jpeg(width: Int, height: Int, left: Int, right: Int): ByteArray =
+    suspend fun jpeg(width: Int, height: Int, left: Int, right: Int): ByteArray =
         ByteArrayOutputStream().also { halves(width, height, left, right).compress(Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()
 
     /** A JPEG of four flat quadrants (top-left, top-right, bottom-left, bottom-right; 0xRRGGBB). */
-    fun quadrantsJpeg(width: Int, height: Int, colors: List<Int>): ByteArray {
+    suspend fun quadrantsJpeg(width: Int, height: Int, colors: List<Int>): ByteArray {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint()
@@ -56,16 +56,16 @@ object TestImages {
         return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()
     }
 
-    fun png(width: Int, height: Int, left: Int, right: Int): ByteArray =
+    suspend fun png(width: Int, height: Int, left: Int, right: Int): ByteArray =
         ByteArrayOutputStream().also { halves(width, height, left, right).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
 
-    fun decode(bytes: ByteArray): Decoded {
+    suspend fun decode(bytes: ByteArray): Decoded {
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: error("not decodable")
         return Decoded(bitmap.width, bitmap.height, bitmap)
     }
 
     /** The framework's ExifInterface, independent of the header reader. */
-    fun locationByPlatform(bytes: ByteArray): Boolean? {
+    suspend fun locationByPlatform(bytes: ByteArray): Boolean? {
         val exif = ExifInterface(ByteArrayInputStream(bytes))
         return exif.getAttribute(ExifInterface.TAG_GPS_LATITUDE) != null
     }

@@ -1,6 +1,7 @@
 package stapel.image.codec
 
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
 import org.koin.dsl.module
 import stapel.di.stapelKoin
@@ -29,16 +30,16 @@ class PrepareTest {
         var renders = 0
         var closed = 0
 
-        override fun probe(source: ImageSource, header: ImageHeader): ImageProbe {
+        override suspend fun probe(source: ImageSource, header: ImageHeader): ImageProbe {
             probes++
             return ImageProbe(header.format, stored, header.orientation ?: ExifOrientation.Normal, source.size, header.hasLocation, header.animated)
         }
 
-        override fun render(source: ImageSource, probe: ImageProbe, target: PixelSize): Rendered {
+        override suspend fun render(source: ImageSource, probe: ImageProbe, target: PixelSize): Rendered {
             renders++
             return object : Rendered {
                 override val realAlpha: Boolean? = alpha
-                override fun encode(format: OutputFormat, quality: Float): ByteArray = ByteArray(encoded)
+                override suspend fun encode(format: OutputFormat, quality: Float): ByteArray = ByteArray(encoded)
                 override fun close() {
                     closed++
                 }
@@ -53,7 +54,7 @@ class PrepareTest {
         byteArrayOf(0, 0, 0, 0) + byteArrayOf(0, 0, 0, 0) + "IDAT".encodeToByteArray()
 
     @Test
-    fun aGifIsKeptWithoutAskingTheCodec() {
+    fun aGifIsKeptWithoutAskingTheCodec() = runTest {
         val codec = FakeCodec(PixelSize(4000, 3000), 10)
         val prepared = prepareWith(codec, source("GIF89a".encodeToByteArray() + ByteArray(8), "x.gif"), DownscalePolicy.FullHd)
         assertEquals(PrepareOutcome.Kept(KeepReason.Animated), prepared.outcome)
@@ -61,7 +62,7 @@ class PrepareTest {
     }
 
     @Test
-    fun aReencodeThatIsNotSmallerAndWasNotNeededKeepsTheSource() {
+    fun aReencodeThatIsNotSmallerAndWasNotNeededKeepsTheSource() = runTest {
         val bytes = pngHeader + ByteArray(100)
         val codec = FakeCodec(PixelSize(512, 256), encoded = 10_000)
         val prepared = prepareWith(codec, source(bytes), DownscalePolicy.FullHd)
@@ -70,7 +71,7 @@ class PrepareTest {
     }
 
     @Test
-    fun aReencodeTakesTheEncodedBytesAndANameThatMatchesThem() {
+    fun aReencodeTakesTheEncodedBytesAndANameThatMatchesThem() = runTest {
         val bytes = pngHeader + ByteArray(100)
         val codec = FakeCodec(PixelSize(4000, 2000), encoded = 50)
         val prepared = prepareWith(codec, source(bytes, "shot.png"), DownscalePolicy.FullHd)
@@ -81,7 +82,7 @@ class PrepareTest {
     }
 
     @Test
-    fun undeterminedAlphaOnAnAlphaCapableSourceStaysPng() {
+    fun undeterminedAlphaOnAnAlphaCapableSourceStaysPng() = runTest {
         val codec = FakeCodec(PixelSize(4000, 2000), encoded = 50, alpha = null)
         val prepared = prepareWith(codec, source(pngHeader + ByteArray(100), "logo.png"), DownscalePolicy.FullHd)
         assertIs<PrepareOutcome.Reencoded>(prepared.outcome)
@@ -89,7 +90,7 @@ class PrepareTest {
     }
 
     @Test
-    fun theKoinFactoryBindsThePlatformTranscoderOnTheIoDispatcher() {
+    fun theKoinFactoryBindsThePlatformTranscoderOnTheIoDispatcher() = runTest {
         val app = stapelKoin(
             listOf(module { single<StapelDispatchers> { TestDispatchers(StandardTestDispatcher()) } }, imageCodecModule()),
             global = false,

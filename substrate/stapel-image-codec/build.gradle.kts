@@ -1,7 +1,8 @@
 // stapel-image-codec: the platform pixel work behind stapel-image's ImageTranscoder seam — decode
 // memory-bounded, apply the EXIF orientation, resize into the downscale policy's box and re-encode with
 // no metadata. Android: BitmapFactory (two-pass inSampleSize) + the framework ExifInterface; iOS: ImageIO
-// thumbnails with the transform + CoreGraphics; desktop JVM: javax.imageio. No Compose, no Skia.
+// thumbnails with the transform + CoreGraphics; desktop JVM: javax.imageio; browser: createImageBitmap +
+// OffscreenCanvas. No Compose, no Skia.
 plugins {
     id("stapel.substrate")
 }
@@ -26,6 +27,13 @@ kotlin {
             kotlin.srcDir("src/codecTest/kotlin")
         }
         iosTest {
+            kotlin.srcDir("src/codecTest/kotlin")
+        }
+        // The browser: createImageBitmap, OffscreenCanvas and convertToBlob in a headless Chrome.
+        wasmJsMain.dependencies {
+            implementation(libs.kotlinx.browser)
+        }
+        wasmJsTest {
             kotlin.srcDir("src/codecTest/kotlin")
         }
         // Android: BitmapFactory, Canvas and Bitmap.compress need real Skia — Robolectric's native graphics.

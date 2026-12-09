@@ -31,7 +31,7 @@ class CodecContractTest : CodecTestBase() {
     private fun source(bytes: ByteArray, name: String = "photo.jpg") =
         ImageSource(name, null, bytes.size.toLong()) { Buffer().apply { write(bytes) } }
 
-    private fun prepare(bytes: ByteArray, name: String = "photo.jpg"): Pair<PreparedImage, ByteArray> {
+    private suspend fun prepare(bytes: ByteArray, name: String = "photo.jpg"): Pair<PreparedImage, ByteArray> {
         val prepared = prepareWith(codec, source(bytes, name), policy)
         return prepared to readAll(ImageSource(prepared.fileName, prepared.contentType, prepared.size, prepared.open))
     }
@@ -44,7 +44,7 @@ class CodecContractTest : CodecTestBase() {
     }
 
     @Test
-    fun aLargePhotoIsDownscaledIntoTheBoxAsJpeg() {
+    fun aLargePhotoIsDownscaledIntoTheBoxAsJpeg() = runTest {
         val (prepared, bytes) = prepare(TestImages.jpeg(3200, 2400, RED, BLUE))
         assertEquals(PrepareOutcome.Reencoded(PixelSize(3200, 2400), PixelSize(1440, 1080), OutputFormat.Jpeg), prepared.outcome)
         assertEquals("image/jpeg", prepared.contentType)
@@ -58,7 +58,7 @@ class CodecContractTest : CodecTestBase() {
     }
 
     @Test
-    fun exifOrientationIsAppliedBeforeMeasuringAndEncoding() {
+    fun exifOrientationIsAppliedBeforeMeasuringAndEncoding() = runTest {
         // Stored landscape, left half red: "turn clockwise" puts red on top of a portrait picture.
         val stored = TestImages.jpeg(3200, 2400, RED, BLUE)
         val (cw, cwBytes) = prepare(ExifFixtures.withExif(stored, orientation = 6, gps = false))
@@ -76,7 +76,7 @@ class CodecContractTest : CodecTestBase() {
     }
 
     @Test
-    fun aSmallTurnedPictureIsTurnedButNeverUpscaled() {
+    fun aSmallTurnedPictureIsTurnedButNeverUpscaled() = runTest {
         val (prepared, bytes) = prepare(ExifFixtures.withExif(TestImages.jpeg(400, 200, RED, BLUE), orientation = 6, gps = false))
         assertEquals(PrepareOutcome.Reencoded(PixelSize(200, 400), PixelSize(200, 400), OutputFormat.Jpeg), prepared.outcome)
         val d = TestImages.decode(bytes)
@@ -85,7 +85,7 @@ class CodecContractTest : CodecTestBase() {
     }
 
     @Test
-    fun locationAndOtherMetadataDoNotSurviveTheReencode() {
+    fun locationAndOtherMetadataDoNotSurviveTheReencode() = runTest {
         val input = ExifFixtures.withExif(TestImages.jpeg(3200, 2400, RED, BLUE), orientation = 6, gps = true)
         assertTrue(ExifFixtures.contains(input, ExifFixtures.GPS_SENTINEL), "the fixture carries GPS")
         assertTrue(ExifFixtures.contains(input, ExifFixtures.DESC_SENTINEL))
@@ -100,7 +100,7 @@ class CodecContractTest : CodecTestBase() {
     }
 
     @Test
-    fun aCompliantPictureWithALocationIsReencodedNotSent() {
+    fun aCompliantPictureWithALocationIsReencodedNotSent() = runTest {
         val input = ExifFixtures.withExif(TestImages.jpeg(800, 600, RED, BLUE), orientation = 1, gps = true)
         val (prepared, output) = prepare(input)
         assertEquals(PrepareOutcome.Reencoded(PixelSize(800, 600), PixelSize(800, 600), OutputFormat.Jpeg), prepared.outcome)
@@ -108,7 +108,7 @@ class CodecContractTest : CodecTestBase() {
     }
 
     @Test
-    fun aSmallCompliantJpegIsSentByteForByte() {
+    fun aSmallCompliantJpegIsSentByteForByte() = runTest {
         val input = TestImages.jpeg(800, 600, RED, BLUE)
         assertEquals(false, readImageHeader(input).hasLocation, "fixture precondition: no location")
         val (prepared, output) = prepare(input, "IMG_0001.JPG")
@@ -118,7 +118,7 @@ class CodecContractTest : CodecTestBase() {
     }
 
     @Test
-    fun realTransparencyKeepsPngAtTheReducedSize() {
+    fun realTransparencyKeepsPngAtTheReducedSize() = runTest {
         val (prepared, bytes) = prepare(TestImages.png(2400, 1200, CLEAR, RED), "logo.png")
         assertEquals(PrepareOutcome.Reencoded(PixelSize(2400, 1200), PixelSize(1920, 960), OutputFormat.Png), prepared.outcome)
         assertEquals("logo.png", prepared.fileName)
@@ -130,7 +130,7 @@ class CodecContractTest : CodecTestBase() {
     }
 
     @Test
-    fun anOpaquePngWithAnAlphaChannelBecomesJpeg() {
+    fun anOpaquePngWithAnAlphaChannelBecomesJpeg() = runTest {
         val (prepared, bytes) = prepare(TestImages.png(2400, 1200, RED, BLUE), "shot.png")
         assertEquals(PrepareOutcome.Reencoded(PixelSize(2400, 1200), PixelSize(1920, 960), OutputFormat.Jpeg), prepared.outcome)
         assertEquals("shot.jpg", prepared.fileName)
@@ -138,7 +138,7 @@ class CodecContractTest : CodecTestBase() {
     }
 
     @Test
-    fun aGifIsNeverDecodedOrTranscoded() {
+    fun aGifIsNeverDecodedOrTranscoded() = runTest {
         val gif = "GIF89a".encodeToByteArray() + byteArrayOf(0x40, 0x1F, 0x40, 0x1F) + ByteArray(32) { 7 }
         val (prepared, output) = prepare(gif, "anim")
         assertEquals(PrepareOutcome.Kept(KeepReason.Animated), prepared.outcome)
@@ -147,7 +147,7 @@ class CodecContractTest : CodecTestBase() {
     }
 
     @Test
-    fun whatThisDeviceCannotDecodeIsLeftToTheServer() {
+    fun whatThisDeviceCannotDecodeIsLeftToTheServer() = runTest {
         val notAPicture = "%PDF-1.7 not a picture".encodeToByteArray()
         val (prepared, output) = prepare(notAPicture, "doc.pdf")
         assertIs<KeepReason.Undecodable>((prepared.outcome as PrepareOutcome.Kept).reason)

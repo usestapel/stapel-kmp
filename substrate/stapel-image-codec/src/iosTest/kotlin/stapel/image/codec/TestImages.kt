@@ -87,10 +87,10 @@ object TestImages {
         return out
     }
 
-    fun jpeg(width: Int, height: Int, left: Int, right: Int): ByteArray = encode(width, height, left, right, "public.jpeg")
+    suspend fun jpeg(width: Int, height: Int, left: Int, right: Int): ByteArray = encode(width, height, left, right, "public.jpeg")
 
     /** A JPEG of four flat quadrants (top-left, top-right, bottom-left, bottom-right; 0xRRGGBB). */
-    fun quadrantsJpeg(width: Int, height: Int, colors: List<Int>): ByteArray {
+    suspend fun quadrantsJpeg(width: Int, height: Int, colors: List<Int>): ByteArray {
         val ctx = context(width, height)
         val hw = width / 2
         val hh = height / 2
@@ -117,7 +117,7 @@ object TestImages {
         return out
     }
 
-    fun png(width: Int, height: Int, left: Int, right: Int): ByteArray = encode(width, height, left, right, "public.png")
+    suspend fun png(width: Int, height: Int, left: Int, right: Int): ByteArray = encode(width, height, left, right, "public.png")
 
     private fun <T> withSource(bytes: ByteArray, block: (platform.ImageIO.CGImageSourceRef) -> T): T {
         val data = bytes.usePinned { CFDataCreate(null, it.addressOf(0).reinterpret(), bytes.size.convert()) }!!
@@ -130,7 +130,7 @@ object TestImages {
         }
     }
 
-    fun decode(bytes: ByteArray): Decoded = withSource(bytes) { src ->
+    suspend fun decode(bytes: ByteArray): Decoded = withSource(bytes) { src ->
         val image = CGImageSourceCreateImageAtIndex(src, 0u, null) ?: error("not decodable")
         val w = CGImageGetWidth(image).toInt()
         val h = CGImageGetHeight(image).toInt()
@@ -150,7 +150,7 @@ object TestImages {
     }
 
     /** ImageIO's own metadata reader, independent of the header reader. */
-    fun locationByPlatform(bytes: ByteArray): Boolean? = withSource(bytes) { src ->
+    suspend fun locationByPlatform(bytes: ByteArray): Boolean? = withSource(bytes) { src ->
         val props = CGImageSourceCopyPropertiesAtIndex(src, 0u, null) ?: return@withSource false
         val gps = CFDictionaryGetValue(props, kCGImagePropertyGPSDictionary) != null
         CFRelease(props)
