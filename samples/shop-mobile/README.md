@@ -7,7 +7,7 @@ build that consumes stapel-kmp only by coordinates (the published `stapel-catalo
 | Path | What |
 |---|---|
 | `shared/` | KMP library (android, iosArm64, iosSimulatorArm64, jvm, wasmJs): `createShopApp` = one `stapelApp { bricks(AuthBrick(), ProfilesBrick(), ChatBrick(peopleOf = …)) }` with `cdnModule()`, `imageCodecModule()` and the permissions layer (`ShopChat.kt`), the shop's own screens, the generated `orders` client, `AppTokens` from `stapel.theme.json`; the device builds add `audioModule()` and push (`ShopDevice.kt`, `src/deviceMain`) |
-| `webApp/` | the web app (Kotlin/Wasm in the page of `templates/web-app`: browser check + loader); hash addresses follow the navigation (`index.html#/login`), back / forward / reload behave like a site. Not on the web yet: voice messages (stapel-audio-platform has no browser target), push (stapel-push, Web Push not written), a picture picker (attach buttons hidden), Firebase analytics (Android only anyway). The dev environment's `web` base URL is `http://localhost:18791/`: the stand must allow that origin (CORS with credentials) for sign-in from the page |
+| `webApp/` | the web app (Kotlin/Wasm in the page of `templates/web-app`: browser check + loader); hash addresses follow the navigation (`index.html#/login`), back / forward / reload behave like a site. Not on the web yet: voice messages (stapel-audio-platform has no browser target), push (stapel-push, Web Push not written), a picture picker (attach buttons hidden), Firebase analytics (Android only anyway). The cache is durable in IndexedDB (`cacheIndexedDbModule`): threads, the inbox and the chat outbox survive a reload. The dev environment's `web` base URL is `http://localhost:18791/`; the combined stand allows the page's origin `http://localhost:18793` with credentials (`SHOP_WEB_ORIGINS` in `stand/stand_settings.py`), including the `X-Request-ID` and `X-Verification-Token` headers the app sends |
 | skin | `-Pstapel.skin=glass` (default, `gradle.properties`: stapel-ui-glass, the floating navigation island) or `material` (stapel-ui-material3, the docked bar); generated into `APP_SKIN`, read by `shopTheme` |
 | chat | the chat tab (`/app/chat`), names and avatars from the profiles brick, the platform picture picker (`ShopImagePicker.*.kt`: Android Photo Picker, iOS PHPicker, a desktop file dialog), voice messages; `StapelPermissionsHost` at the root; push's notification prompt after sign-in (opportunistic, `shop.push.after_sign_in`) and on the home button (essential, `shop.push.button`) |
 | permissions | the kinds asked (notifications, microphone, photos.pick) are declared in `androidApp`'s manifest and `iosApp/iosApp/Info.plist`; `scripts/check-permissions-declared.sh` checks the built app; the iOS smoke fails on a `Misconfigured` kind in the `shop.permissions` start-up marker |
@@ -42,6 +42,11 @@ SHOP_STAND_URL=http://127.0.0.1:18731/ scripts/ios-smoke.sh --push     # + the p
 # in shared/build/walk-shots) against the combined stand (stand/stand.sh up):
 ./gradlew :shared:jvmTest :shared:iosSimulatorArm64Test -Pstapel.walk.chatBaseUrl=http://127.0.0.1:18791/
 SHOP_STAND_URL=http://127.0.0.1:18791/ scripts/ios-smoke.sh --chat   # the app window: permission sheet, home, chat tab
+# the web walk against the combined stand, headless Chrome over the production build served on localhost:18793:
+# sign in, home, a conversation from the Messages tab, a text, the outbox held across a real reload (IndexedDB),
+# still signed in after the reload (cookie session), sign-out (cookie and account database gone); not in webSmoke
+./gradlew :webApp:wasmJsBrowserDistribution :kotlinWasmNpmInstall
+CHROME_BIN=… NODE_PATH=build/wasm/node_modules node webApp/scripts/web-walk.mjs webApp/build/dist/wasmJs/productionExecutable /tmp/web-walk
 ```
 
 `-Pstapel.repo=local` resolves from mavenLocal instead of the staging repository.
