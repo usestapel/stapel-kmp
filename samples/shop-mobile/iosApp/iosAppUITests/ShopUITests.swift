@@ -8,7 +8,7 @@ import XCTest
 /// `scripts/ios-smoke.sh --uitest` uninstalls the app first and passes the stand's URL as
 /// `TEST_RUNNER_STAPEL_STAND_URL`.
 final class ShopUITests: XCTestCase {
-    private static let standUrl = ProcessInfo.processInfo.environment["STAPEL_STAND_URL"] ?? "http://127.0.0.1:18741/"
+    private static let standUrl = ProcessInfo.processInfo.environment["STAPEL_STAND_URL"] ?? "http://127.0.0.1:18791/"
     private static let email = "uitest+\(UInt32.random(in: 0...UInt32.max))@example.com"
     private let timeout: TimeInterval = 30
 

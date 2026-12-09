@@ -50,9 +50,12 @@ public class AudioAuth(
  * hash of the URL, the extension from the response's media type or the URL). One GET through
  * [transport] (stapel-network's wire: no cookies, no automatic redirects); the bearer token only for
  * [auth]'s hosts, one refresh and retry on a 401; up to [maxRedirects] redirects followed by hand,
- * each target judged by [auth] again. Bodies over [maxBytes] are refused.
+ * each target judged by [auth] again. Bodies over [maxBytes] are refused. A host-relative URL (`/path`, the
+ * `href` a backend renders for an attachment) is resolved against [baseUrl], the same rule as the image
+ * loader's; without a [baseUrl] it fails as a network error.
  *
  * @param ioContext where files are written: `StapelDispatchers.io`.
+ * @param baseUrl the app's backend (`StapelEnvironment.baseUrl`), absolute.
  */
 public class HttpAudioFetcher(
     private val transport: HttpTransport,
@@ -61,12 +64,19 @@ public class HttpAudioFetcher(
     private val ioContext: CoroutineContext,
     private val maxBytes: Long = DEFAULT_MAX_BYTES,
     private val maxRedirects: Int = 3,
+    private val baseUrl: String? = null,
 ) : AudioFetcher {
+    private val origin: String? = baseUrl?.let { base ->
+        val scheme = base.substringBefore("://", missingDelimiterValue = "")
+        require(scheme.isNotEmpty()) { "HttpAudioFetcher: baseUrl must be absolute, got $base" }
+        "$scheme://" + base.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
+    }
+
     /** The cached file for [url], or downloads it (see the class description). */
     override suspend fun fetch(url: String): FetchResult {
         val key = cacheKey(url)
         cached(key)?.let { return FetchResult.Fetched(it) }
-        var current = url
+        var current = if (origin != null && url.startsWith("/") && !url.startsWith("//")) origin + url else url
         var redirects = 0
         while (true) {
             val response = when (val outcome = send(current)) {
@@ -108,7 +118,9 @@ public class HttpAudioFetcher(
         method = "GET",
         url = url,
         headers = buildList {
-            add("Accept" to "audio/*")
+            // Audio first, anything else accepted: a link route that only redirects (a backend's attachment
+            // `href`) negotiates as JSON and answers 406 to `audio/*` alone.
+            add("Accept" to ACCEPT)
             if (token != null) add("Authorization" to "Bearer $token")
         },
     )
@@ -140,6 +152,8 @@ public class HttpAudioFetcher(
     public companion object {
         /** 25 MiB: about 30 minutes of 96 kbps AAC. */
         public const val DEFAULT_MAX_BYTES: Long = 25L * 1024 * 1024
+
+        private const val ACCEPT = "audio/*, */*;q=0.1"
     }
 }
 

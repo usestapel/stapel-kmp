@@ -29,6 +29,9 @@
   `SkinChrome.floatingTopBar` the top bar is laid over the content too (transparent row, the title in
   `SkinChrome.Surface`), the content runs under it and the room it covers is `LocalStapelTopChromeInset`
   (`StapelPage` and the chat screens pad by it).
+  The floating bar takes the bottom and side window insets itself (it is placed outside the content box
+  that consumes them), so it clears the gesture pill or the three-button bar; `LocalStapelBottomChromeInset`
+  covers the inset plus the bar (`ShellInsetsAndPanesUiTest`).
 - **Action:** `ShellConfig.action` (`ShellAction`) is one action beside the destinations
   (`NavigationSpec.action`; `ShellTags.Action`); destinations carry `ShellTags.navItem(id)`.
 - **Title:** the top bar names the screen on top: the text the screen published with

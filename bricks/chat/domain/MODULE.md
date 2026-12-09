@@ -61,6 +61,13 @@ protocol; this file says how the client half keeps it.
    one more unread when someone else wrote it (system lines never raise a badge); an edit, a tombstone,
    an unknown row or a cleared history refetches; every (re)`welcome` refetches.
 
+10. **One thread per conversation.** `StapelChat.thread(id)` hands out a handle on a core shared by every
+   open handle of that conversation: one subscription, one snapshot. `open()` starts the core once (a
+   caller's cancellation does not cancel the start), `close()` releases the handle, and the last release
+   closes the subscription. A core released while its start is still in flight never subscribes, so a
+   screen left and reopened at once cannot hit the realtime client's one-subscription-per-stream rule
+   (`ThreadLifecycleTest`).
+
 ## Contract notes
 
 - The socket payloads and tables are generated from the backend's own `docs/wire.json` (pinned with the

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- No action bar: the app draws its own bars edge to edge (MainActivity.enableEdgeToEdge). The window
+         background is the launch frame's colour before Compose draws; the system bars' icons follow the
+         app's theme at run time (stapel-ui's StapelTheme). -->
+    <style name="Theme.Shop" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>

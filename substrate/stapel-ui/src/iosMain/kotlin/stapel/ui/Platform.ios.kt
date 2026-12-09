@@ -11,3 +11,8 @@ internal actual val platformMinTouchTarget: Dp = 44.dp
 // Settings › Accessibility › Motion › Reduce Motion.
 @androidx.compose.runtime.Composable
 internal actual fun platformReduceMotion(): Boolean = platform.UIKit.UIAccessibilityIsReduceMotionEnabled()
+
+// The bars are not styled from Compose here (the window's host decides).
+@androidx.compose.runtime.Composable
+internal actual fun platformSystemBars(darkBackground: Boolean) {
+}

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import shop.ShopApp
 import shop.createAndroidShopApp
 import shop.handleShopPushIntent
@@ -21,11 +22,15 @@ class ShopApplication : Application() {
     }
 }
 
-/** The single activity: the Compose app, and deep links forwarded to its navigator. */
+/**
+ * The single activity: the Compose app edge to edge (the shell keeps its bars clear of the system bars and
+ * the keyboard is an inset, `adjustResize` in the manifest), and deep links forwarded to its navigator.
+ */
 class MainActivity : ComponentActivity() {
     private val app get() = (application as ShopApplication).app
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         intent?.data?.let { app.openUrl(it.toString()) }
         setContent { ShopApp(app) }

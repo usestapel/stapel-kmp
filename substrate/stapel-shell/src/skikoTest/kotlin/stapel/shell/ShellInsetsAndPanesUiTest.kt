@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import stapel.ui.StapelIconIds
+import stapel.ui.skin.LocalStapelBottomChromeInset
 import stapel.ui.skin.LocalStapelTopChromeInset
 import stapel.ui.skin.SkinChrome
 import stapel.ui.skin.SkinChromeKey
@@ -285,9 +286,11 @@ class ShellInsetsAndPanesUiTest {
     @Test
     fun aFloatingSkinLaysTheTopBarOverTheContentAndPublishesTheRoomItCovers() = runComposeUiTest {
         var covered = (-1).dp
+        var coveredBottom = (-1).dp
         val floating = navContribution("test:floating-ui", "0") {
             destination<InsetHomeRoute>(id = "f.home", path = "home", labelKey = "f.home", icon = NavIcons.Home, codec = PathCodec.constant(InsetHomeRoute), order = 1) {
                 covered = LocalStapelTopChromeInset.current
+                coveredBottom = LocalStapelBottomChromeInset.current
                 Box(Modifier.fillMaxSize().testTag("under"))
             }
             destination<InsetOtherRoute>(id = "f.other", path = "other", labelKey = "f.other", icon = NavIcons.Bell, codec = PathCodec.constant(InsetOtherRoute), order = 2) {
@@ -312,6 +315,10 @@ class ShellInsetsAndPanesUiTest {
         assertEquals(content.top, under.top, "the content starts under the bar, not below it")
         assertNear(content.top + 24.dp, bar.top, "the bar lies over the content, its own padding keeping the status bar clear")
         assertNear(bar.bottom - content.top, covered, "the room the bar covers is published to the screen")
+        // The floating navigation keeps the navigation bar (a phone's gesture handle) clear, like the docked one.
+        val island = onNodeWithTag(ShellTags.BottomBar).getUnclippedBoundsInRoot()
+        assertNear(HEIGHT - 16.dp, island.bottom, "the floating bar above the navigation bar")
+        assertNear(16.dp + (island.bottom - island.top), coveredBottom, "the room it covers includes the inset it keeps")
         // The action sits beside the navigation and is a button.
         onNodeWithTag(ShellTags.Action).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
         waitForIdle()

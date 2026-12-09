@@ -43,6 +43,11 @@
   the position is the viewer's state description and a polite live region; a close custom action; each
   picture carries its name from `names`. It is a `StapelOverlay`: under a window host (the shell) it
   covers the whole window — both panes and the app's bars; without one it fills its parent in place.
+- **System bars** (`SystemBars.kt`, `StapelSystemBars(darkBackground)`): the outermost `StapelTheme`
+  sets the status- and navigation-bar icon contrast from its mode (light icons on a dark theme); a screen
+  that draws its own backdrop (the media viewer, from the backdrop's luminance) registers a request while
+  composed, and the newest request wins until it leaves. Android sets the window's appearance (API 30+
+  `WindowInsetsController`, the light-bar flags below); iOS and desktop do nothing yet (`SystemBarsTest`).
 - **Window-level overlays** (`Overlay.kt`): `StapelOverlay(onBack) { … }` puts full-window content above
   everything a `StapelOverlayHost` draws while the caller is composed (with the caller's composition
   locals), and removes it when the caller leaves; platform back reaches the topmost overlay's `onBack`

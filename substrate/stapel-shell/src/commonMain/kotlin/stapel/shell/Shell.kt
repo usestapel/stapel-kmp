@@ -247,6 +247,7 @@ public fun StapelShell(
                     val titled = spanning && !hasCenter
                     // Measured before the content consumes them: bars drawn over the content pad themselves.
                     val topSides = windowInsets.only(WindowInsetsSides.Top + if (hasSide) WindowInsetsSides.End else WindowInsetsSides.Horizontal).asPaddingValues()
+                    val bottomSides = windowInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal).asPaddingValues()
                     if (spanning && !floatTop) {
                         TopBar(
                             navigator, config, embedFilter, panes.showsBack, Modifier.windowInsetsPadding(windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
@@ -278,14 +279,16 @@ public fun StapelShell(
                             paneFrame = paneFrame,
                         )
                     }
-                    val bottomBar: @Composable () -> Unit = {
+                    // Docked below the content it pads by the window's insets; floating inside the content (which
+                    // consumed them) by the sides measured above.
+                    val bottomBar: @Composable (insets: Modifier) -> Unit = { insets ->
                         EmbedSlot(Slots.Bottombar, navigator, config.contributions, filter = embedFilter)
                         val (bar, overflow) = splitTabs(state.tabs, config.policy.maxTabs.coerceAtLeast(2))
                         val selected = state.selectedTab?.let { if (it in overflow) MORE_ID else it.value }
                         val spec = navigationSpec(navigator, bar, selected, badges, short = true, more = overflow.isNotEmpty(), action = config.action) { id ->
                             if (id == MORE_ID) moreOpen = true else navigator.selectTab(DestinationId(id))
                         }
-                        Box(Modifier.windowInsetsPadding(windowInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
+                        Box(insets) {
                             StapelTheme.skin.NavigationBar(spec, Modifier.testTag(ShellTags.BottomBar))
                         }
                     }
@@ -312,7 +315,7 @@ public fun StapelShell(
                                         Column(
                                             Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { coveredBottom = with(density) { it.height.toDp() } },
                                             horizontalAlignment = Alignment.CenterHorizontally,
-                                        ) { bottomBar() }
+                                        ) { bottomBar(Modifier.padding(bottomSides)) }
                                     }
                                 }
                             } else {
@@ -320,7 +323,9 @@ public fun StapelShell(
                             }
                         }
                     }
-                    if (chrome == Chrome.BottomBar && !floatBottom) bottomBar()
+                    if (chrome == Chrome.BottomBar && !floatBottom) {
+                        bottomBar(Modifier.windowInsetsPadding(windowInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)))
+                    }
                 }
             }
             if (moreOpen && chrome == Chrome.BottomBar) {

@@ -9,3 +9,8 @@ internal actual val platformMinTouchTarget: Dp = 0.dp
 // Desktop has no portable reduce-motion setting; an app passes `reduceMotion` to StapelTheme itself.
 @androidx.compose.runtime.Composable
 internal actual fun platformReduceMotion(): Boolean = false
+
+// The bars are not styled from Compose here (the window's host decides).
+@androidx.compose.runtime.Composable
+internal actual fun platformSystemBars(darkBackground: Boolean) {
+}

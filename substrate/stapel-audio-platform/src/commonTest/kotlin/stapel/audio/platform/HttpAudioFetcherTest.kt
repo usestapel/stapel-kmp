@@ -66,6 +66,21 @@ class HttpAudioFetcherTest {
     }
 
     @Test
+    fun aHostRelativeHrefIsFetchedFromTheBackendWithTheBearer() = runTest {
+        val transport = FakeTransport()
+        val fetcher = HttpAudioFetcher(
+            transport, AudioAuth(Session(), setOf("10.0.2.2")), directory(), StandardTestDispatcher(testScheduler),
+            baseUrl = "http://10.0.2.2:18791/",
+        )
+        transport.enqueue(ok())
+        assertIs<FetchResult.Fetched>(fetcher.fetch("/chat/api/v1/conversations/c1/messages/m1/attachments/0"))
+        val request = transport.requests.single()
+        assertEquals("http://10.0.2.2:18791/chat/api/v1/conversations/c1/messages/m1/attachments/0", request.url)
+        assertEquals("Bearer t1", request.header("Authorization"))
+        assertEquals("audio/*, */*;q=0.1", request.header("Accept"), "a redirect-only link route must not answer 406")
+    }
+
+    @Test
     fun otherHostsGetNoToken() = runTest {
         val transport = FakeTransport()
         val fetcher = HttpAudioFetcher(transport, AudioAuth(Session(), setOf("api.example.test")), directory(), StandardTestDispatcher(testScheduler))

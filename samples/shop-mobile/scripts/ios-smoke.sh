@@ -21,7 +21,7 @@
 # iosAppUITests target with `xcodebuild test`: fresh-install sign-in without a notice, the mock-code
 # sign-in against the stand, a system deep link through the "Open in …?" prompt, the edge-swipe back,
 # the Keychain vault across relaunches and its wipe on sign-out. It needs a local auth stand at
-# SHOP_STAND_URL (default http://127.0.0.1:18741/; bricks/auth/e2e/stand/stand.sh up, K7_STAND_PORT).
+# SHOP_STAND_URL (default http://127.0.0.1:18791/, the combined stand: stand/stand.sh up; or the auth stand, bricks/auth/e2e/stand/stand.sh up).
 # --push then runs PushUITests on a fresh install: sign-in, the person turns push on (the system prompt,
 # "Allow"), the app goes to the background, `xcrun simctl push` delivers a notification whose data.url is
 # the order's deep link, the test taps the banner in SpringBoard and lands on the order; then a push in the
@@ -42,7 +42,7 @@ CHAT=0
 if [[ "${1:-}" == "--uitest" ]]; then UITEST=1; shift; fi
 if [[ "${1:-}" == "--push" ]]; then PUSH=1; shift; fi
 if [[ "${1:-}" == "--chat" ]]; then CHAT=1; shift; fi
-if [[ $CHAT == 1 ]]; then STAND_URL="${SHOP_STAND_URL:-http://127.0.0.1:18791/}"; else STAND_URL="${SHOP_STAND_URL:-http://127.0.0.1:18741/}"; fi
+STAND_URL="${SHOP_STAND_URL:-http://127.0.0.1:18791/}"
 SIGN=(CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=)
 
 # IOS_SMOKE_RUNTIME=newest (default) | oldest: which installed iOS runtime's iPhone to use when no UDID

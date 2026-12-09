@@ -390,7 +390,12 @@ public fun StapelTheme(
     // Without app strings (the library floor, fixed in `en`) there is no app locale to follow: the
     // direction stays the platform's, which the host derives from the platform locale.
     val derived = if (strings === DefaultStrings) LocalLayoutDirection.current else layoutDirectionOf(locale)
+    // The outermost theme owns the window's system bar icons: its mode, or what a surface over it asks.
+    val outerBars = LocalSystemBarRequests.current
+    val bars = outerBars ?: remember { SystemBarRequests() }
+    if (outerBars == null) RootSystemBars(bars, themeDark = mode == ThemeMode.Dark)
     CompositionLocalProvider(
+        LocalSystemBarRequests provides bars,
         LocalLayoutDirection provides (explicit ?: derived),
         LocalExplicitLayoutDirection provides explicit,
         LocalStapelTheme provides values,

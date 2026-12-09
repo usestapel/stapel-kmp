@@ -32,6 +32,15 @@
   reply swipe triggers at 56 dp, stops at 1.35×, springs back before the reply starts. The reply swipe
   consumes only a pull toward the start (its touch slop included); a drag toward the end is never
   consumed, so the host's swipe back works from a bubble (`PanesTest` drives both on one thread).
+- **Composer text:** the field keeps its own value (text, cursor, IME composition) and takes the
+  presenter's `composer` only when the presenter changes it to a text the field never sent (a send
+  clears it, an edit fills it); answers to earlier keystrokes are skipped, so keys typed faster than the
+  presenter answers keep their order (`ComposerInputTest`). The round send / voice buttons clip their
+  ripple to the circle.
+- **To latest:** the count on the to-latest button is the others' bubbles above the newest seen `seq`,
+  where seen is matched to visible rows by key, not by index. New rows are followed from the bottom: the
+  decision waits for the layout that holds them and anchors on the row last seen at the bottom (by key), so
+  a burst arriving between two layouts ends on its last message, above the composer (`LatestCountTest`).
 - **Seams left to the app** (`ChatThreadSlots`, `ChatBrick(slots = …)`): `composerLeading` (attach),
   `composerIdle` (in the send button's place while empty; when filled it replaces the built-in voice
   button), `attachment` (every attachment that is not `image`/`gif`/`audio`: video, documents), `onOpenImage` (a full-screen viewer), `systemText`

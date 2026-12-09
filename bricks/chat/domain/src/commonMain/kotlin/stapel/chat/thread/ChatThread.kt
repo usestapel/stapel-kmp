@@ -1,13 +1,16 @@
 package stapel.chat.thread
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -80,18 +83,111 @@ public data class ThreadState(
 /**
  * One conversation: history anchored on `seq` from REST, live changes from the conversation's resumable
  * stream, sends through the outbox. Create it with `StapelChat.thread(id)`, [open] it while its screen is
- * shown and [close] it after.
+ * shown and [close] it after; every handle is closed, opened or not.
  *
  * The client loop it runs (the backend's, in full): draw the cached snapshot; hydrate over REST when there
  * is none (the conversation's `last_seq` read BEFORE the page becomes the cursor, so anything newer is
  * replayed); open `socket_path` with `hello{cursor}`; upsert every `replay`/`live` by id, order by the
  * payload's `seq`, keep the envelope's `seq` as the cursor, purge tombstones; on `resync` re-hydrate and
  * hello again; flush the outbox after each `welcome`.
+ *
+ * Handles of one conversation share one live thread and one stream subscription: a screen opened again
+ * while the previous one is still leaving (a swipe back's exit animation, a pane change) joins it, and the
+ * stream closes when the last handle does. A handle closed before its open finished leaves nothing
+ * subscribed.
  */
 public class ChatThread internal constructor(
-    private val chat: StapelChat,
+    private val core: ThreadCore,
+) {
+    private var opened = false
+    private var closed = false
+
     /** The conversation id. */
-    public val conversationId: String,
+    public val conversationId: String get() = core.conversationId
+
+    /** The thread as a screen renders it. */
+    public val state: StateFlow<ThreadState> get() = core.state
+
+    /**
+     * Starts the thread: the cached snapshot at once, a REST hydration when nothing is cached (a refreshed
+     * conversation row otherwise), then the socket. Idempotent; a closed handle does nothing. Returns the
+     * hydration's failure, if any; a cached thread stays shown when the refresh fails. The start belongs to
+     * the conversation, not to the caller: cancelling this call stops waiting for it, never another handle's.
+     */
+    public suspend fun open(): StapelResult<Unit, ChatApiError> {
+        if (opened || closed) return StapelResult.Ok(Unit)
+        opened = true
+        return core.start()
+    }
+
+    /** Lets go of the thread; the socket and every job stop when no other handle holds it. Not reopenable. */
+    public fun close() {
+        if (closed) return
+        closed = true
+        core.release()
+    }
+
+    /** Loads the next older page of history (anchored on `seq`). */
+    public suspend fun loadOlder(): StapelResult<Unit, ChatApiError> = core.loadOlder()
+
+    /**
+     * Sends a message: it shows at once as a pending bubble with a fresh `client_msg_id`, goes into the
+     * outbox, and is posted over REST (idempotent by that id). Offline it waits and is sent after the next
+     * `welcome`. Returns the `client_msg_id`.
+     */
+    public suspend fun send(body: String, replyTo: String? = null, attachments: List<JsonElement> = emptyList()): String =
+        core.send(body, replyTo, attachments)
+
+    /**
+     * Sends a voice message: the pending bubble shows at once (it plays [audio]'s file and draws the
+     * recorder's waveform), the outbox uploads the recording ([stapel.wire.MediaPurpose.Audio]) and then
+     * posts the message carrying the stored reference as an `audio` attachment. The outbox owns the file
+     * from here: it is deleted once the message is committed or discarded. Returns the `client_msg_id`.
+     */
+    public suspend fun sendVoice(audio: RecordedAudio, replyTo: String? = null): String = core.sendVoice(audio, replyTo)
+
+    internal suspend fun sendVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) =
+        core.sendVoice(clientMsgId, voice, replyTo)
+
+    /** Sends a refused entry again (after the person changed nothing, or something else changed). */
+    public suspend fun retry(clientMsgId: String): Unit = core.retry(clientMsgId)
+
+    /** Drops a pending or refused entry. */
+    public suspend fun discard(clientMsgId: String): Unit = core.discard(clientMsgId)
+
+    /** Sends whatever this conversation has waiting in the outbox. */
+    public suspend fun flush(): Unit = core.flush()
+
+    /** Edits the person's own message; the committed row (with a fresh `rev_seq`) is applied. */
+    public suspend fun edit(messageId: String, body: String): StapelResult<Unit, ChatApiError> = core.edit(messageId, body)
+
+    /** Deletes the person's own message; the answer is its tombstone, which purges it here. */
+    public suspend fun delete(messageId: String): StapelResult<Unit, ChatApiError> = core.delete(messageId)
+
+    /**
+     * Moves the viewer's read marker to the message `seq` [uptoSeq] (never back). Over the socket when it
+     * is open, over REST otherwise.
+     */
+    public suspend fun markRead(uptoSeq: Long): Unit = core.markRead(uptoSeq)
+
+    /** Moves the viewer's delivery marker ("this device holds it", distinct from read). */
+    public suspend fun markDelivered(uptoSeq: Long): Unit = core.markDelivered(uptoSeq)
+
+    /**
+     * Announces the viewer's activity ([state] from the backend's registry: `typing`, `recording_audio`,
+     * …). The same state is re-sent no faster than its `ttl_s`; there is no "stopped" call, it lapses.
+     */
+    public suspend fun setActivity(state: String = "typing"): Unit = core.setActivity(state)
+}
+
+/**
+ * The live thread of one conversation, shared by its open handles through `StapelChat`'s thread registry:
+ * the snapshot, the stream subscription and the jobs. [start] runs once in the thread's own scope (a caller's cancellation
+ * does not cancel it); [shutdown] stops everything, and a start still running then subscribes nothing.
+ */
+internal class ThreadCore(
+    private val chat: StapelChat,
+    val conversationId: String,
 ) {
     private val deps = chat.deps
     private val api = deps.api
@@ -101,8 +197,13 @@ public class ChatThread internal constructor(
     private val scope = CoroutineScope(deps.scope.coroutineContext + job)
     private var snapshot = ThreadSnapshot(conversationId)
     private var activities = mapOf<String, Activity>()
-    private var subscription: RealtimeSubscription? = null
-    private var opened = false
+    private val closed = MutableStateFlow(false)
+    private val subscriptionRef = MutableStateFlow<RealtimeSubscription?>(null)
+    private val subscription: RealtimeSubscription? get() = subscriptionRef.value
+    private val starting = Mutex()
+    private var startup: Deferred<StapelResult<Unit, ChatApiError>>? = null
+    private var listening = false
+    private var startFailed = false
     private var localRead = 0L
     private var localDelivered = 0L
     private var lastActivity: Pair<String, Instant>? = null
@@ -110,8 +211,7 @@ public class ChatThread internal constructor(
 
     private val _state = MutableStateFlow(ThreadState(conversationId))
 
-    /** The thread as a screen renders it. */
-    public val state: StateFlow<ThreadState> = _state.asStateFlow()
+    val state: StateFlow<ThreadState> = _state.asStateFlow()
 
     private val outboxListener: (List<OutboxEntry>) -> Unit = { entries ->
         _state.update { it.copy(pending = entries.filter { e -> e.conversationId == conversationId }) }
@@ -120,36 +220,49 @@ public class ChatThread internal constructor(
     private fun viewer(): String? = chat.config.viewer()
 
     /**
-     * Starts the thread: the cached snapshot at once, a REST hydration when nothing is cached (a refreshed
-     * conversation row otherwise), then the socket. Idempotent. Returns the hydration's failure, if any;
-     * a cached thread stays shown when the refresh fails.
+     * Joins the start: the first call runs it, later calls wait for the same one; a start that failed
+     * before anything was shown runs again for the next caller.
      */
-    public suspend fun open(): StapelResult<Unit, ChatApiError> {
-        if (opened) return StapelResult.Ok(Unit)
-        opened = true
-        chat.outbox.listeners += outboxListener
-        outboxListener(chat.outbox.entries())
+    suspend fun start(): StapelResult<Unit, ChatApiError> {
+        val run = starting.withLock {
+            val held = startup
+            if (held != null && !(held.isCompleted && startFailed)) held else scope.async { startOnce() }.also { startup = it }
+        }
+        return run.await()
+    }
+
+    private suspend fun startOnce(): StapelResult<Unit, ChatApiError> {
+        startFailed = false
+        if (!listening) {
+            listening = true
+            chat.outbox.listeners += outboxListener
+            outboxListener(chat.outbox.entries())
+        }
         val cached = deps.cache.peek(spec)?.data
-        mutex.withLock { if (cached != null) snapshot = cached }
-        publish(shown = cached != null)
-        val loaded = if (cached == null || cached.conversation == null) hydrate() else refreshConversation()
+        mutex.withLock { if (cached != null && snapshot.conversation == null) snapshot = cached }
+        publish(shown = snapshot.conversation != null)
+        val loaded = if (snapshot.conversation == null) hydrate() else refreshConversation()
         if (loaded is StapelResult.Err && snapshot.conversation == null) {
             _state.update { it.copy(error = loaded.error) }
+            startFailed = true
             return loaded
         }
         subscribe()
         return StapelResult.Ok(Unit)
     }
 
-    /** Stops the socket and every job of this thread. The handle cannot be reopened. */
-    public fun close() {
+    /** The last handle let go: the socket and every job stop. */
+    fun release(): Unit = chat.threads.release(this)
+
+    fun shutdown() {
+        closed.value = true
         chat.outbox.listeners -= outboxListener
-        subscription?.close()
-        subscription = null
+        subscriptionRef.getAndUpdate { null }?.close()
         scope.cancel()
     }
 
     private fun subscribe() {
+        if (closed.value || subscription != null) return
         val row = snapshot.conversation
         val path = row?.socketPath ?: ChatWire.Sockets.conversationPath(conversationId)
         val stream = row?.streamKey ?: ChatWire.Sockets.conversationStream(conversationId)
@@ -159,7 +272,12 @@ public class ChatThread internal constructor(
             lastSeq = { snapshot.cursor },
             onFrame = ::onFrame,
         )
-        subscription = sub
+        subscriptionRef.value = sub
+        // Shut down while subscribing: let go of what was just taken.
+        if (closed.value) {
+            subscriptionRef.getAndUpdate { null }?.close()
+            return
+        }
         scope.launch {
             var wasUp = false
             sub.status.collect { status ->
@@ -210,7 +328,7 @@ public class ChatThread internal constructor(
         }
 
     /** Loads the next older page of history (anchored on `seq`). */
-    public suspend fun loadOlder(): StapelResult<Unit, ChatApiError> {
+    suspend fun loadOlder(): StapelResult<Unit, ChatApiError> {
         val anchor = snapshot.olderAnchor ?: return StapelResult.Ok(Unit)
         _state.update { it.copy(loadingOlder = true) }
         val result = api.listConversationsMessages(
@@ -240,7 +358,7 @@ public class ChatThread internal constructor(
      * outbox, and is posted over REST (idempotent by that id). Offline it waits and is sent after the next
      * `welcome`. Returns the `client_msg_id`.
      */
-    public suspend fun send(body: String, replyTo: String? = null, attachments: List<JsonElement> = emptyList()): String {
+    suspend fun send(body: String, replyTo: String? = null, attachments: List<JsonElement> = emptyList()): String {
         val id = deps.ids.uuid()
         chat.outbox.add(OutboxEntry(id, conversationId, body, replyTo, attachments, deps.clock.now()))
         flush()
@@ -253,33 +371,33 @@ public class ChatThread internal constructor(
      * posts the message carrying the stored reference as an `audio` attachment. The outbox owns the file
      * from here: it is deleted once the message is committed or discarded. Returns the `client_msg_id`.
      */
-    public suspend fun sendVoice(audio: RecordedAudio, replyTo: String? = null): String {
+    suspend fun sendVoice(audio: RecordedAudio, replyTo: String? = null): String {
         val id = deps.ids.uuid()
         sendVoice(id, OutboxVoice.of(audio), replyTo)
         return id
     }
 
-    internal suspend fun sendVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) {
+    suspend fun sendVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) {
         chat.outbox.add(OutboxEntry(clientMsgId, conversationId, "", replyTo, emptyList(), deps.clock.now(), voice = voice))
         flush()
     }
 
     /** Sends a refused entry again (after the person changed nothing, or something else changed). */
-    public suspend fun retry(clientMsgId: String) {
+    suspend fun retry(clientMsgId: String) {
         chat.outbox.clearFailure(clientMsgId)
         flush()
     }
 
     /** Drops a pending or refused entry. */
-    public suspend fun discard(clientMsgId: String): Unit = chat.outbox.remove(clientMsgId)
+    suspend fun discard(clientMsgId: String): Unit = chat.outbox.remove(clientMsgId)
 
     /** Sends whatever this conversation has waiting in the outbox. */
-    public suspend fun flush() {
+    suspend fun flush() {
         chat.outbox.flush(conversationId) { committed -> mutate { it.upsert(committed) } }
     }
 
     /** Edits the person's own message; the committed row (with a fresh `rev_seq`) is applied. */
-    public suspend fun edit(messageId: String, body: String): StapelResult<Unit, ChatApiError> =
+    suspend fun edit(messageId: String, body: String): StapelResult<Unit, ChatApiError> =
         when (val r = api.patchConversationsMessages(conversationId, messageId, PatchedEditMessageRequest(Maybe.Present(body)))) {
             is StapelResult.Ok -> {
                 mutate { it.upsert(r.value.toChatMessage()) }
@@ -289,7 +407,7 @@ public class ChatThread internal constructor(
         }
 
     /** Deletes the person's own message; the answer is its tombstone, which purges it here. */
-    public suspend fun delete(messageId: String): StapelResult<Unit, ChatApiError> =
+    suspend fun delete(messageId: String): StapelResult<Unit, ChatApiError> =
         when (val r = api.deleteConversationsMessages(conversationId, messageId)) {
             is StapelResult.Ok -> {
                 mutate { it.upsert(r.value.toChatMessage()) }
@@ -302,7 +420,7 @@ public class ChatThread internal constructor(
      * Moves the viewer's read marker to the message `seq` [uptoSeq] (never back). Over the socket when it
      * is open, over REST otherwise.
      */
-    public suspend fun markRead(uptoSeq: Long) {
+    suspend fun markRead(uptoSeq: Long) {
         if (uptoSeq <= localRead) return
         localRead = uptoSeq
         chat.inbox.noteRead(conversationId, uptoSeq)
@@ -312,7 +430,7 @@ public class ChatThread internal constructor(
     }
 
     /** Moves the viewer's delivery marker ("this device holds it", distinct from read). */
-    public suspend fun markDelivered(uptoSeq: Long) {
+    suspend fun markDelivered(uptoSeq: Long) {
         if (uptoSeq <= localDelivered) return
         localDelivered = uptoSeq
         val sent = subscription?.send(ChatWire.ClientFrames.DELIVERED, ChatSocket.encode(ClientDeliveredPayload.serializer(), ClientDeliveredPayload(uptoSeq))) == true
@@ -323,7 +441,7 @@ public class ChatThread internal constructor(
      * Announces the viewer's activity ([state] from the backend's registry: `typing`, `recording_audio`,
      * …). The same state is re-sent no faster than its `ttl_s`; there is no "stopped" call, it lapses.
      */
-    public suspend fun setActivity(state: String = "typing") {
+    suspend fun setActivity(state: String = "typing") {
         val now = deps.clock.now()
         lastActivity?.let { (held, at) -> if (held == state && now - at < activityTtl) return }
         lastActivity = state to now

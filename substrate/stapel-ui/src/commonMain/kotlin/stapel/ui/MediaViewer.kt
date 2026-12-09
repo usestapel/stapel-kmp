@@ -158,7 +158,8 @@ internal class PageZoom {
  * Accessibility: the position is announced as it changes, the viewer has a close action, each picture
  * carries its name from [names] when given.
  *
- * The backdrop is the darker of `text` / `surface` (dark in both modes); the chrome sits on
+ * The backdrop is the darker of `text` / `surface` (dark in both modes, so the window's bar icons turn
+ * light while it is up, [StapelSystemBars]); the chrome sits on
  * `surface-raised` at 80 %. The default position is "2 / 3", kept left to right in a right-to-left locale.
  * It is a [StapelOverlay]: under a window's [StapelOverlayHost] (the app shell) it covers the whole
  * window — both panes and the app's bars — wherever it is called from; without a host it fills its
@@ -205,6 +206,8 @@ public fun StapelMediaViewer(
     val current = pager.currentPage
     val positionText = position(current, count)
     StapelOverlay(onBack = { dismiss() }) {
+    // The backdrop is dark in both modes: the bar icons go light while the viewer is up.
+    StapelSystemBars(darkBackground = backdrop.luminance() < 0.5f)
     Box(
         modifier
             .fillMaxSize()

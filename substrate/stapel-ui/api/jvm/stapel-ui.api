@@ -650,6 +650,10 @@ public final class stapel/ui/StatusSize : java/lang/Enum {
 	public static fun values ()[Lstapel/ui/StatusSize;
 }
 
+public final class stapel/ui/SystemBarsKt {
+	public static final fun StapelSystemBars (ZLandroidx/compose/runtime/Composer;I)V
+}
+
 public final class stapel/ui/SystemFonts : stapel/ui/StapelFontResolver {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/ui/SystemFonts;

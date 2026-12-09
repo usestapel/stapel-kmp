@@ -3,9 +3,12 @@
 - **Provides:** `PlatformAudio(platform, lifecycle, clock, ids, dispatchers, fetcher, config, directories)`
   (one `AudioCoordinator` shared by its `recorder: AudioRecorder` and `players: AudioPlayers`),
   `HttpAudioFetcher` + `AudioAuth`, `AudioDirectories` / `audioDirectories(platform)`, and
-  `stapel.audio.platform.di.audioModule(authHosts, config)` (binds `PlatformAudio` — closed with the
+  `stapel.audio.platform.di.audioModule(authHosts, config, baseUrl)` (binds `PlatformAudio` — closed with the
   application — `AudioRecorder`, `AudioPlayers`, and `HttpAudioFetcher` as `AudioFetcher` when an
   `HttpTransport` is bound; needs `runtimeModule()`, uses `networkModule()` / `sessionModule()` when present; with `authHosts` it needs a declared session wiring — `sessionModule()` or `noSessionsModule()` — and fails naming the fix without one).
+  A host-relative audio URL (`/path`: the `href` a backend renders for an attachment) is resolved against
+  `baseUrl` (the app's backend; the same rule as the image loader's), so a voice message from the server
+  plays; without `baseUrl` such a URL fails as a network error (`HttpAudioFetcherTest`).
   The rules (too short, interruptions, one sounding player, bounded levels) are `stapel-audio`'s; this
   module only implements its engine SPI.
 - **Formats:** Android and iOS record AAC in MPEG-4 (`.m4a`, `audio/mp4`), 44.1 kHz mono, 96 kbps (about

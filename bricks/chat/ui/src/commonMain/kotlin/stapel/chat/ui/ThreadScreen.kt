@@ -286,13 +286,26 @@ private fun ThreadContent(
         }
     }
 
-    // Follow the newest row only from the bottom; an own send always goes down.
+    // Follow the newest row only from the bottom; an own send always goes down. "At the bottom" is the
+    // row that was newest when the list last sat there, by key: the list keeps its position by key, so a
+    // burst arriving between two layouts moves the first visible index by more than one, and an index
+    // test would drop the follow halfway through the burst.
+    val bottomKey = remember { mutableStateOf<Any?>(null) }
+    LaunchedEffect(listState) {
+        snapshotFlow { if (listState.firstVisibleItemIndex == 0) listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key else null }
+            .collect { key -> if (key != null) bottomKey.value = key }
+    }
     val newestKey = newestFirst.firstOrNull()?.key
     LaunchedEffect(newestKey) {
+        // Decide on the layout that holds the new rows: before it, the list still reports the old position.
+        val size = newestFirst.size
+        snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it == size }
         val newest = newestFirst.firstOrNull()
-        val follow = listState.firstVisibleItemIndex <= 1 || (newest as? ThreadRow.Bubble)?.item is ThreadItem.Pending
+        val anchor = newestFirst.indexOfFirst { it.key == bottomKey.value }.coerceAtLeast(0)
+        val follow = listState.firstVisibleItemIndex <= anchor + 1 || (newest as? ThreadRow.Bubble)?.item is ThreadItem.Pending
         // Already on the newest row (a thread that just opened): nothing to scroll, so nothing waits for a layout.
         val atNewest = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+        if (!follow) bottomKey.value = null
         if (follow && !atNewest) listState.scrollToItem(0)
     }
     // Once per screen (kept across a width change and a configuration change): land on the oldest unread.
@@ -311,10 +324,16 @@ private fun ThreadContent(
         }
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
-    // Delivered / read up to the newest visible message.
+    // Delivered / read up to the newest visible message. Visible rows are matched by key: the layout's
+    // indices belong to the last measured list, and rows that just arrived shift them.
+    val seqByKey = remember(newestFirst) {
+        newestFirst.mapNotNull { r -> (r as? ThreadRow.Bubble)?.message?.seq?.let { seq -> r.key to seq } }.toMap()
+    }
+    val latestSeqByKey by rememberUpdatedState(seqByKey)
     LaunchedEffect(listState) {
         snapshotFlow {
-            listState.layoutInfo.visibleItemsInfo.maxOfOrNull { info -> (latestRows.getOrNull(info.index) as? ThreadRow.Bubble)?.message?.seq ?: 0L } ?: 0L
+            val seqs = latestSeqByKey
+            listState.layoutInfo.visibleItemsInfo.maxOfOrNull { info -> seqs[info.key] ?: 0L } ?: 0L
         }.distinctUntilChanged().collect { seq ->
             if (seq > seen) {
                 seen = seq
@@ -332,11 +351,10 @@ private fun ThreadContent(
         }
     }
     val awayFromBottom by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
+    // Newer than the newest row seen is below the viewport (the newest rows are at the bottom).
     val unreadBelow by remember(newestFirst) {
         derivedStateOf {
-            newestFirst.take(listState.firstVisibleItemIndex).count { r ->
-                r is ThreadRow.Bubble && !r.mine && (r.message?.seq ?: 0L) > seen
-            }
+            newestFirst.count { r -> r is ThreadRow.Bubble && !r.mine && (r.message?.seq ?: 0L) > seen }
         }
     }
     val strip = when {

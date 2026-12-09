@@ -40,7 +40,7 @@ final class PushUITests: XCTestCase {
 
     func testTappingAPushOpensItsDeepLink() throws {
         guard let dir = env["STAPEL_PUSH_HANDSHAKE"] else { throw XCTSkip("run by scripts/ios-smoke.sh --push") }
-        let stand = env["STAPEL_STAND_URL"] ?? "http://127.0.0.1:18741/"
+        let stand = env["STAPEL_STAND_URL"] ?? "http://127.0.0.1:18791/"
         let app = XCUIApplication()
         app.launchArguments = ["-stapelBaseUrl", stand, "-stapelLogFile", "push-markers.log"]
         app.launch()

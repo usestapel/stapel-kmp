@@ -28,7 +28,7 @@ final class stapel.audio.platform/AudioDirectories { // stapel.audio.platform/Au
 }
 
 final class stapel.audio.platform/HttpAudioFetcher : stapel.audio.engine/AudioFetcher { // stapel.audio.platform/HttpAudioFetcher|null[0]
-    constructor <init>(stapel.network/HttpTransport, stapel.audio.platform/AudioAuth?, kotlin/String, kotlin.coroutines/CoroutineContext, kotlin/Long = ..., kotlin/Int = ...) // stapel.audio.platform/HttpAudioFetcher.<init>|<init>(stapel.network.HttpTransport;stapel.audio.platform.AudioAuth?;kotlin.String;kotlin.coroutines.CoroutineContext;kotlin.Long;kotlin.Int){}[0]
+    constructor <init>(stapel.network/HttpTransport, stapel.audio.platform/AudioAuth?, kotlin/String, kotlin.coroutines/CoroutineContext, kotlin/Long = ..., kotlin/Int = ..., kotlin/String? = ...) // stapel.audio.platform/HttpAudioFetcher.<init>|<init>(stapel.network.HttpTransport;stapel.audio.platform.AudioAuth?;kotlin.String;kotlin.coroutines.CoroutineContext;kotlin.Long;kotlin.Int;kotlin.String?){}[0]
 
     final suspend fun clear() // stapel.audio.platform/HttpAudioFetcher.clear|clear(){}[0]
     final suspend fun fetch(kotlin/String): stapel.audio.engine/FetchResult // stapel.audio.platform/HttpAudioFetcher.fetch|fetch(kotlin.String){}[0]
@@ -60,5 +60,5 @@ final class stapel.audio.platform/PlatformAudio : kotlin/AutoCloseable { // stap
     final fun close() // stapel.audio.platform/PlatformAudio.close|close(){}[0]
 }
 
-final fun stapel.audio.platform.di/audioModule(kotlin.collections/Set<kotlin/String> = ..., stapel.audio/RecorderConfig = ...): org.koin.core.module/Module // stapel.audio.platform.di/audioModule|audioModule(kotlin.collections.Set<kotlin.String>;stapel.audio.RecorderConfig){}[0]
+final fun stapel.audio.platform.di/audioModule(kotlin.collections/Set<kotlin/String> = ..., stapel.audio/RecorderConfig = ..., kotlin/String? = ...): org.koin.core.module/Module // stapel.audio.platform.di/audioModule|audioModule(kotlin.collections.Set<kotlin.String>;stapel.audio.RecorderConfig;kotlin.String?){}[0]
 final fun stapel.audio.platform/audioDirectories(stapel.runtime/PlatformContext): stapel.audio.platform/AudioDirectories // stapel.audio.platform/audioDirectories|audioDirectories(stapel.runtime.PlatformContext){}[0]

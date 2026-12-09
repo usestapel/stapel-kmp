@@ -42,6 +42,23 @@ SHOP_STAND_URL=http://127.0.0.1:18791/ scripts/ios-smoke.sh --chat   # the app w
 
 `-Pstapel.repo=local` resolves from mavenLocal instead of the staging repository.
 
+### The app on an Android emulator
+
+Three commands give a signed-in chat on an emulator out of the box. The `dev` environment points the
+emulator at `10.0.2.2:18791` (the host's loopback), and the stand accepts that host. The sign-in code is
+the stand's mock code `0000`.
+
+```sh
+samples/shop-mobile/stand/stand.sh up                      # the combined stand on 127.0.0.1:18791 (SHOP_STAND_PORT to move it)
+./gradlew publishAllPublicationsToStagingRepository        # at the repository root
+(cd samples/shop-mobile && ./gradlew :androidApp:installDebug)
+```
+
+The Android host is edge to edge: `enableEdgeToEdge()` in `MainActivity`, a `NoActionBar` theme
+(`res/values/themes.xml`, a dark one in `values-night`), and `windowSoftInputMode="adjustResize"`, so the
+keyboard resizes the window and the composer rides on the IME inset instead of the window panning. A
+generated Android host needs the same three pieces.
+
 ## Analytics and Firebase
 
 The app wires the `stapel-analytics` hub with opt-in consent (`ShopAnalytics.kt`): nothing leaves the

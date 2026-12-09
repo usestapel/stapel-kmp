@@ -14,7 +14,8 @@ DATABASES = {
     }
 }
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+# 10.0.2.2 is the host loopback as the Android emulator reaches it (the dev environment's android base URL).
+ALLOWED_HOSTS = ["127.0.0.1", "localhost", "10.0.2.2"]
 
 # The media files beside the project's URLs (stand_urls.py).
 ROOT_URLCONF = "stand_urls"

@@ -109,9 +109,10 @@ internal fun MicButton(voice: ComposerVoice) {
     val progress = (slideX / cancelPx).coerceIn(0f, 1f)
     val scale by animateFloatAsState(if (held) 2f - 0.5f * progress else 1f, if (still) snap() else tween(180), label = "mic-scale")
     val label = stapelString(if (held || sends) ChatUiStrings.VoiceSend else ChatUiStrings.VoiceRecord)
+    // A click's pressed state is the round button's, not the square slot's (the held gesture draws none).
     val gesture = when {
-        sends -> Modifier.clickable(role = Role.Button) { if (voice.draft != null) voice.onSendDraft() else state.sendLocked() }
-        pointer -> Modifier.clickable(role = Role.Button) { state.press(lockOnStart = true) }
+        sends -> Modifier.clip(CircleShape).clickable(role = Role.Button) { if (voice.draft != null) voice.onSendDraft() else state.sendLocked() }
+        pointer -> Modifier.clip(CircleShape).clickable(role = Role.Button) { state.press(lockOnStart = true) }
         else -> Modifier
             .semantics {
                 role = Role.Button

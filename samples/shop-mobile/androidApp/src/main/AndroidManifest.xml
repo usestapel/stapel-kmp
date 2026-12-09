@@ -8,11 +8,15 @@
     <application
         android:name="shop.android.ShopApplication"
         android:label="Shop"
+        android:theme="@style/Theme.Shop"
         android:usesCleartextTraffic="true">
+        <!-- adjustResize with the window edge to edge: the keyboard arrives as an inset Compose pads by
+             (only the chat composer rides it), never a pan of the whole window. -->
         <activity
             android:name="shop.android.MainActivity"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

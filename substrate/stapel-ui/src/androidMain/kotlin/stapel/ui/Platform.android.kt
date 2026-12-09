@@ -14,3 +14,30 @@ internal actual fun platformReduceMotion(): Boolean {
     val resolver = androidx.compose.ui.platform.LocalContext.current.contentResolver
     return android.provider.Settings.Global.getFloat(resolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 }
+
+// The bar icons of the activity's window: light icons over a dark background, dark ones over a light one.
+@androidx.compose.runtime.Composable
+internal actual fun platformSystemBars(darkBackground: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (view.isInEditMode) return
+    androidx.compose.runtime.SideEffect {
+        val window = view.context.activity()?.window ?: return@SideEffect
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            val light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (darkBackground) 0 else light, light)
+        } else {
+            @Suppress("DEPRECATION")
+            val light = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            val decor = window.decorView
+            @Suppress("DEPRECATION")
+            decor.systemUiVisibility = if (darkBackground) decor.systemUiVisibility and light.inv() else decor.systemUiVisibility or light
+        }
+    }
+}
+
+private tailrec fun android.content.Context.activity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.activity()
+    else -> null
+}

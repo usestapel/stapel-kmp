@@ -19,6 +19,10 @@ import stapel.chat.model.OutboxEntry
 import stapel.chat.model.OutboxVoice
 import stapel.chat.model.toChatMessage
 import stapel.chat.thread.ChatThread
+import stapel.chat.thread.ThreadCore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import stapel.realtime.RealtimeClient
 import stapel.realtime.RealtimeState
 import kotlinx.coroutines.flow.StateFlow
@@ -96,8 +100,59 @@ public class StapelChat(
     /** Try the sockets again now (the action beside a refused or degraded indicator). */
     public fun reconnect(): Unit = deps.realtime.reconnect()
 
-    /** A handle on one conversation; call [ChatThread.open] to start it and [ChatThread.close] to stop it. */
-    public fun thread(conversationId: String): ChatThread = ChatThread(this, conversationId)
+    internal val threads: ThreadRegistry = ThreadRegistry(this)
+
+    /**
+     * A handle on one conversation; call [ChatThread.open] to start it and [ChatThread.close] when done
+     * (opened or not). Handles of one conversation share its live thread and its one stream subscription.
+     */
+    public fun thread(conversationId: String): ChatThread = ChatThread(threads.acquire(conversationId))
+}
+
+/**
+ * The live threads by conversation, each with the number of handles holding it. A handle takes its
+ * thread when created and lets go when closed; the last one out shuts it down, and the next handle of that
+ * conversation gets a fresh one (from the cache). Transitions are atomic, so handles may come and go on any
+ * thread.
+ */
+internal class ThreadRegistry(private val chat: StapelChat) {
+    private class Held(val core: ThreadCore, val handles: Int)
+
+    private val live = MutableStateFlow<Map<String, Held>>(emptyMap())
+
+    fun acquire(conversationId: String): ThreadCore {
+        var fresh: ThreadCore? = null
+        val next = live.updateAndGet { all ->
+            val held = all[conversationId]
+            if (held != null) {
+                all + (conversationId to Held(held.core, held.handles + 1))
+            } else {
+                val core = fresh ?: ThreadCore(chat, conversationId).also { fresh = it }
+                all + (conversationId to Held(core, 1))
+            }
+        }
+        val core = next.getValue(conversationId).core
+        // A core built for a lost race was never started: it holds no subscription, only its idle job.
+        fresh?.takeIf { it !== core }?.shutdown()
+        return core
+    }
+
+    fun release(core: ThreadCore) {
+        var last = false
+        live.update { all ->
+            last = false
+            val held = all[core.conversationId]
+            when {
+                held == null || held.core !== core -> all
+                held.handles > 1 -> all + (core.conversationId to Held(core, held.handles - 1))
+                else -> {
+                    last = true
+                    all - core.conversationId
+                }
+            }
+        }
+        if (last) core.shutdown()
+    }
 }
 
 /**

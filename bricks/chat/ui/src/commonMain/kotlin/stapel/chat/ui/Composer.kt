@@ -30,7 +30,10 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,7 +52,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import stapel.ui.LocalStapelReduceMotion
 import stapel.ui.StapelInput
@@ -151,6 +156,7 @@ internal fun Composer(
         if (voice != null) VoiceHintStrip(voice)
         // While recording or holding a draft the pill stays laid out (invisible, inert) under what covers
         // it, so the row keeps exactly the pill's height whatever the font scale.
+        val field = remember { ComposerField() }
         val recording = voice != null && (voice.state.phase == VoicePhase.Recording || voice.state.phase == VoicePhase.Locked)
         val draft = if (recording) null else voice?.draft
         val covered = recording || draft != null
@@ -170,8 +176,8 @@ internal fun Composer(
                             val style = StapelTheme.type.body
                             if (text.isEmpty()) StapelText(stapelString(ChatStrings.ComposerPlaceholder), style = style, color = colors.textSubtle, maxLines = 1)
                             BasicTextField(
-                                value = text,
-                                onValueChange = onText,
+                                value = field.value(text),
+                                onValueChange = { field.edit(it, onText) },
                                 enabled = !covered,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -231,5 +237,47 @@ internal fun Composer(
                 }
             }
         }
+    }
+}
+
+/**
+ * The composer field's own value. The text is presenter state, which answers a keystroke a frame or more
+ * later; handing that stale text back to the field while keys are still arriving would move the cursor
+ * and reorder or drop what is typed. So the field keeps what it shows (text, cursor, composition) and
+ * takes the presenter's text only when the presenter changes it to something the field never sent: a
+ * send that empties it, an edit that fills it.
+ */
+internal class ComposerField {
+    private var shown by mutableStateOf(TextFieldValue())
+    private var seen: String? = null
+    private val sent = ArrayDeque<String>()
+
+    /** What the field shows for the presenter's [text]. */
+    fun value(text: String): TextFieldValue {
+        if (text != seen) {
+            seen = text
+            val answered = sent.indexOf(text)
+            if (answered >= 0) {
+                repeat(answered + 1) { sent.removeFirst() }
+            } else {
+                sent.clear()
+                if (text != shown.text) shown = TextFieldValue(text, TextRange(text.length))
+            }
+        }
+        return shown
+    }
+
+    /** A change typed in the field: shown at once, told to the presenter when the text changed. */
+    fun edit(next: TextFieldValue, onText: (String) -> Unit) {
+        val changed = next.text != shown.text
+        shown = next
+        if (!changed) return
+        sent.addLast(next.text)
+        while (sent.size > MAX_PENDING) sent.removeFirst()
+        onText(next.text)
+    }
+
+    private companion object {
+        const val MAX_PENDING = 64
     }
 }

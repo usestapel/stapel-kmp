@@ -1,6 +1,14 @@
 package stapel.chat
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.withContext
+import stapel.result.StapelError
+import stapel.result.StapelResult
+import stapel.wire.ApiTransport
+import stapel.wire.OperationCall
+import stapel.wire.OperationSpec
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -91,6 +99,14 @@ private object Auth : RequestAuthenticator {
 /** The library over a scripted REST transport, a scripted socket server and a memory cache. */
 internal class Fixture(scope: TestScope, val viewer: String? = ME, media: stapel.wire.MediaUploader? = null) {
     val api = FakeApiTransport()
+    private val holds = mutableMapOf<String, ArrayDeque<CompletableDeferred<Unit>>>()
+
+    /**
+     * The next call of [op] is answered only once the returned gate completes, and then even if its caller
+     * was cancelled meanwhile: a response already on its way (an HTTP engine resumes a call whose answer
+     * arrived before the cancellation was seen).
+     */
+    fun hold(op: String): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { holds.getOrPut(op) { ArrayDeque() }.addLast(it) }
     val server = FakeRealtimeServer()
     private val virtual = scope.virtualTimeClock()
     private var lag: kotlin.time.Duration = kotlin.time.Duration.ZERO
@@ -108,7 +124,7 @@ internal class Fixture(scope: TestScope, val viewer: String? = ME, media: stapel
     val realtime = RealtimeClient(RealtimeDependencies(server, Auth, scope.backgroundScope, clock, Random(3)))
     private var nextId = 0
     val chat = StapelChat(
-        ChatDependencies(ChatApiClient(api), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media),
+        ChatDependencies(ChatApiClient(HeldTransport(api, holds)), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media),
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }),
     )
 
@@ -117,4 +133,16 @@ internal class Fixture(scope: TestScope, val viewer: String? = ME, media: stapel
     }
 
     fun calls(op: String) = api.calls.filter { it.first == op }.map { it.second }
+}
+
+/** [inner] with per-operation gates ([Fixture.hold]). */
+private class HeldTransport(
+    private val inner: FakeApiTransport,
+    private val holds: MutableMap<String, ArrayDeque<CompletableDeferred<Unit>>>,
+) : ApiTransport by inner {
+    override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+        val gate = holds[spec.id]?.removeFirstOrNull()
+        if (gate != null) withContext(NonCancellable) { gate.await() }
+        return inner.execute(spec, call)
+    }
 }

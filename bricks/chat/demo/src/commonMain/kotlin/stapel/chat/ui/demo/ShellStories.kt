@@ -48,7 +48,9 @@ internal val shellStories: List<Story> = listOf(
                 val panes = LocalPaneLayout.current
                 if (route.conversationId == null) {
                     val open = (panes.selected?.route as? ChatRoute)?.conversationId
-                    ConversationListScreen(ConversationListState(ChatSamples.conversations, loading = false, viewer = ChatSamples.ME), { event(it.toString()) }, selected = open)
+                    // The open thread has marked itself read, so its row no longer counts unread messages.
+                    val rows = ChatSamples.conversations.map { if (it.id == open) it.copy(unreadCount = 0) else it }
+                    ConversationListScreen(ConversationListState(rows, loading = false, viewer = ChatSamples.ME), { event(it.toString()) }, selected = open)
                 } else {
                     ThreadScreen(ChatSamples.thread(), { event(it.toString()) }, if (panes.showsBack) ({ event("back") }) else null)
                 }

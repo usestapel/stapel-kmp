@@ -126,9 +126,15 @@ fun createShopApp(
     // stapel-cdn as the app's media uploader: the profiles avatar, the chat's pictures and voice messages.
     modules(cdnModule(), module { single<OrdersApi> { OrdersApiClient(get<ApiTransport>()) } })
     // Pictures: Full HD downscale before upload and the editor's renderer; voice: the recorder and players
-    // (downloads carry the bearer only to the media host); the permissions layer with the app's kinds.
+    // (downloads carry the bearer only to the media host; a voice message's `href` is the chat module's
+    // host-relative link, resolved against its endpoint); the permissions layer with the app's kinds.
     val mediaHost = environment.endpoint("cdn").host
-    modules(imageCodecModule(), audioModule(authHosts = setOfNotNull(mediaHost, environment.defaultEndpoint?.host)), shopPermissionsModule())
+    val chat = environment.endpoint("chat")
+    modules(
+        imageCodecModule(),
+        audioModule(authHosts = setOfNotNull(mediaHost, chat.host, environment.defaultEndpoint?.host), baseUrl = chat.baseUrl),
+        shopPermissionsModule(),
+    )
     if (pushProvider != null) {
         modules(pushModule(PushOptions(routing = notificationsPushRouting())), notificationsPushModule(), pushProvider, shopPushRationaleModule())
     }

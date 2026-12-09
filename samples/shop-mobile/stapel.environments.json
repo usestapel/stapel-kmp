@@ -4,9 +4,9 @@
     "dev": {
       "posture": "prototype",
       "baseUrl": {
-        "android": "http://10.0.2.2:18741/",
-        "ios": "http://127.0.0.1:18741/",
-        "desktop": "http://127.0.0.1:18741/"
+        "android": "http://10.0.2.2:18791/",
+        "ios": "http://127.0.0.1:18791/",
+        "desktop": "http://127.0.0.1:18791/"
       }
     },
     "prod": {
