@@ -7,6 +7,7 @@
 #                    module has a line in gradle/wasm-opt-out.properties (then it must have none)
 #   stapel-bom       .pom only
 #   stapel-catalog   a version catalog: .toml, .module, .pom (no code)
+#   stapel-lint-rules  the detekt rule set, a plain JVM library: .jar, .module, .pom, sources + javadoc jars
 #   *-gradle-plugin  a JVM Gradle plugin: .jar, .module, .pom, sources + javadoc jars, and its
 #                    plugin-marker POM (<group>.<id>:<group>.<id>.gradle.plugin, id = name
 #                    without "stapel-" and "-gradle-plugin")
@@ -64,6 +65,12 @@ for mdir in "$gdir"/*/; do
             id="${id%-gradle-plugin}"
             marker="$group.$id.gradle.plugin"
             need "$gdir/$id/$marker/$version/$marker-$version.pom"
+            ;;
+        stapel-lint-rules)
+            need "$v/$a-$version.module"
+            need "$v/$a-$version.jar"
+            need "$v/$a-$version-sources.jar"
+            need "$v/$a-$version-javadoc.jar"
             ;;
         *)
             need "$v/$a-$version.module"

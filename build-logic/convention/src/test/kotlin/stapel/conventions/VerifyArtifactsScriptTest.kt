@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 /**
  * `scripts/verify-artifacts.sh` against a staging repository of each artifact kind (KMP library,
- * BOM, version catalog, Gradle plugin, plugin marker): a complete repository passes, and a missing
+ * BOM, version catalog, Gradle plugin, plugin marker, the lint rule set): a complete repository passes, and a missing
  * expected file of every kind fails the script and is named.
  */
 class VerifyArtifactsScriptTest {
@@ -55,7 +55,14 @@ class VerifyArtifactsScriptTest {
         val jar = put("stapel-demo-gradle-plugin/$v/stapel-demo-gradle-plugin-$v.jar")
         val marker = "$group.demo.gradle.plugin"
         val markerPom = put("demo/$marker/$v/$marker-$v.pom", pom)
-        return mapOf("klib" to klib, "wasm" to wasm, "bom" to bom, "toml" to toml, "jar" to jar, "marker" to markerPom)
+        put("stapel-lint-rules/$v/stapel-lint-rules-$v.pom", pom)
+        put("stapel-lint-rules/$v/stapel-lint-rules-$v.module")
+        put("stapel-lint-rules/$v/stapel-lint-rules-$v-sources.jar")
+        put("stapel-lint-rules/$v/stapel-lint-rules-$v-javadoc.jar")
+        val rules = put("stapel-lint-rules/$v/stapel-lint-rules-$v.jar")
+        return mapOf(
+            "klib" to klib, "wasm" to wasm, "bom" to bom, "toml" to toml, "jar" to jar, "marker" to markerPom, "rules" to rules,
+        )
     }
 
     private fun run(): Pair<Int, String> {
@@ -76,7 +83,7 @@ class VerifyArtifactsScriptTest {
 
     @Test
     fun `a missing file of each kind fails and is named`() {
-        for (kind in listOf("klib", "wasm", "bom", "toml", "jar", "marker")) {
+        for (kind in listOf("klib", "wasm", "bom", "toml", "jar", "marker", "rules")) {
             repo.listFiles()!!.forEach { it.deleteRecursively() }
             val path = complete().getValue(kind)
             File(g, path).delete()
@@ -114,9 +121,10 @@ class VerifyArtifactsScriptTest {
     }
 
     @Test
-    fun `a gradle plugin is not held to KMP targets and a catalog is not held to jars`() {
+    fun `a gradle plugin and the lint rules are not held to KMP targets and a catalog is not held to jars`() {
         complete()
         val (_, out) = run()
         assertTrue("stapel-demo-gradle-plugin-jvm" !in out && "stapel-catalog-jvm" !in out && "stapel-catalog-$version-sources" !in out, out)
+        assertTrue("stapel-lint-rules-jvm" !in out && "stapel-lint-rules-wasm-js" !in out, out)
     }
 }
