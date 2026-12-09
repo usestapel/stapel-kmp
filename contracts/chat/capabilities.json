@@ -1,6 +1,6 @@
 {
   "module": "stapel-chat",
-  "version": "0.14.1",
+  "version": "0.15.2",
   "provides": "Conversations and messaging over WebSocket: direct (1:1, idempotent by participant pair), group and support threads on one model; realtime send/edit/delete with a monotonic per-conversation seq for order and a separate revision sequence for resume, so an edit or a deletion made while a client was offline reaches it on reconnect; deletion is a tombstone the id keeps arriving under, so client caches and offline databases learn what to purge; attachments carry the render metadata a bubble needs on first paint (aspect, byte size, a 16px base64 thumbnail, voice duration and waveform, document mime and extension) behind an OPEN type registry; typing and activity states, read and delivery receipts as ephemeral signals; a live inbox stream so the conversation list does not poll either; anchor-paginated history and lists; leaving a thread, which hides it for the person who left and takes nothing away from anybody else (their messages, the other party's copy and their own history by id all stay), un-hides on the next message written there, and is undoable (the left threads are listed by ?left=true and put back by POST /conversations/{id}/rejoin, which clears the departure and nothing else); and a support layer (queue, first-come assignment, open/pending/resolved with reopen).",
   "axes": [
     {
@@ -288,10 +288,28 @@
       "intent": "Fan out \"typing…\" (or any registered state) to everyone watching, with the TTL that makes the indicator expire on its own — the only design that survives a tab closed mid-word. Nothing is persisted; someone who is not connected is owed nothing."
     },
     {
+      "name": "apply_verdict",
+      "kind": "factory",
+      "path": "stapel_chat.services.apply_verdict",
+      "intent": "Act on a moderation verdict about a message: rejected hides, approved/dismissed lift a verdict's hide."
+    },
+    {
       "name": "assign_operator",
       "kind": "gate_function",
       "path": "stapel_chat.services.assign_operator",
       "intent": "First-come claim of a support thread under a row lock: refuses a second operator, stays idempotent for the same one, adds the participant, emits the event and posts the system line. Two operators pressing \"take\" in the same second is the race this exists for."
+    },
+    {
+      "name": "can_moderate",
+      "kind": "predicate",
+      "path": "stapel_chat.services.can_moderate",
+      "intent": "Does this user moderate messages in this scope (scope provider)?"
+    },
+    {
+      "name": "can_report_message",
+      "kind": "predicate",
+      "path": "stapel_chat.services.can_report_message",
+      "intent": "May this user report this message: a reader of its thread, about someone else's live message."
     },
     {
       "name": "clear_conversation",
@@ -396,6 +414,12 @@
       ]
     },
     {
+      "name": "hide_message",
+      "kind": "factory",
+      "path": "stapel_chat.services.hide_message",
+      "intent": "Hide a message keeping its content: tombstone shape everywhere shared, whole for its author and moderators."
+    },
+    {
       "name": "inbox_of",
       "kind": "factory",
       "path": "stapel_chat.services.inbox_of",
@@ -480,6 +504,12 @@
       ]
     },
     {
+      "name": "may_read_hidden",
+      "kind": "predicate",
+      "path": "stapel_chat.services.may_read_hidden",
+      "intent": "May this user read this hidden message (its author or a moderator)?"
+    },
+    {
       "name": "moderation_content",
       "kind": "gate_function",
       "path": "stapel_chat.services.moderation_content",
@@ -487,6 +517,12 @@
       "instead_of": [
         "stapel_chat.models.Message.objects.get"
       ]
+    },
+    {
+      "name": "move_message",
+      "kind": "factory",
+      "path": "stapel_chat.services.move_message",
+      "intent": "Move a message to another room of the same scope: a linked copy there, a linked tombstone here."
     },
     {
       "name": "open_subject_room",
@@ -528,6 +564,18 @@
       "intent": "A body as ONE plain line of at most 140 characters — what a row has space for. The whole body is paid for by every row on every page load and rendered by none of them."
     },
     {
+      "name": "readable_recipients",
+      "kind": "gate_function",
+      "path": "stapel_chat.services.readable_recipients",
+      "intent": "Filter a room's participant ids down to who may still read it (scope members the access policy admits) before an inbox fan-out — a participant row outlives the right that created it. Never raises; unresolvable sends to nobody."
+    },
+    {
+      "name": "refresh_room_access",
+      "kind": "gate_function",
+      "path": "stapel_chat.services.refresh_room_access",
+      "intent": "Host-triggered re-check of a subject room's access policy that kicks (access_revoked) every open socket it no longer admits, at once instead of on the next periodic re-authorization."
+    },
+    {
       "name": "rejoin_conversation",
       "kind": "gate_function",
       "path": "stapel_chat.services.rejoin_conversation",
@@ -543,6 +591,12 @@
       "intent": "Reopen a resolved thread with its system line. It re-enters the queue only while no operator is assigned — a reopened thread stays with its previous operator by design."
     },
     {
+      "name": "require_can_post",
+      "kind": "gate_function",
+      "path": "stapel_chat.services.require_can_post",
+      "intent": "The write half of room access: refuses an authored post or edit where the caller cannot read the room (NotScopeMember) or lacks its write_capability (WriteForbidden). post_message and edit_message call it, so every door gets it."
+    },
+    {
       "name": "resolve_support",
       "kind": "gate_function",
       "path": "stapel_chat.services.resolve_support",
@@ -552,7 +606,13 @@
       "name": "room_participant",
       "kind": "gate_function",
       "path": "stapel_chat.services.room_participant",
-      "intent": "Room access: asks the scope provider every time, then creates the marker row."
+      "intent": "Room access: asks the scope provider and the room's access policy (subject type access/access_function) every time, then creates the marker row. Raises NotScopeMember (restricted=True means answer 404) or AccessUnavailable (503)."
+    },
+    {
+      "name": "room_states",
+      "kind": "predicate",
+      "path": "stapel_chat.services.room_states",
+      "intent": "Per page, (access_mode, can_post) of each room for one viewer, one policy resolution for the page — what a list row needs to label a restricted room and hide the compose box."
     },
     {
       "name": "set_support_status",
@@ -564,7 +624,7 @@
       "name": "subject_cards_for",
       "kind": "factory",
       "path": "stapel_chat.services.subject_cards_for",
-      "intent": "Resolve the subject cards for a whole list of conversations in ONE call per subject type, by asking each type's registered card_function. Reach for it whenever you render more than one conversation: resolving per conversation turns a fifty-row inbox into fifty round trips, which is the entire reason the provider contract is a batch.",
+      "intent": "Resolve the subject cards for a whole list of conversations in ONE call per subject type (per scope for a card_scoped type, which also sends scope_key and viewer_id; pass viewer=), by asking each type's registered card_function. Reach for it whenever you render more than one conversation: resolving per conversation turns a fifty-row inbox into fifty round trips, which is the entire reason the provider contract is a batch.",
       "instead_of": [
         "stapel_core.comm.call"
       ]
@@ -582,6 +642,12 @@
       "intent": "The words this deployment gave a system marker (SYSTEM_LINE_LABELS), or None. Printing chat.support.resolved or video.call.ended:188 at a reader is what this prevents; an unlabelled marker draws nothing and is found by nothing."
     },
     {
+      "name": "unhide_message",
+      "kind": "factory",
+      "path": "stapel_chat.services.unhide_message",
+      "intent": "Lift a hide; a verdict lifts only a verdict's hide."
+    },
+    {
       "name": "unread_count",
       "kind": "factory",
       "path": "stapel_chat.services.unread_count",
@@ -589,6 +655,12 @@
       "instead_of": [
         "stapel_chat.models.Message.objects.count"
       ]
+    },
+    {
+      "name": "update_room",
+      "kind": "factory",
+      "path": "stapel_chat.services.update_room",
+      "intent": "Rename, describe, close/reopen, hide or pin a room; emits, announces live, and posts a system line on close/reopen."
     },
     {
       "name": "visible_messages",
@@ -627,7 +699,7 @@
       ]
     }
   ],
-  "operations_total": 17,
+  "operations_total": 21,
   "requires": [
     {
       "module": "stapel-core",

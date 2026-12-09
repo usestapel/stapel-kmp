@@ -26,6 +26,14 @@ import kotlin.time.Instant
  * @property deleted a tombstone: the id to purge.
  * @property deletedAt when it was deleted.
  * @property createdAt when it was posted.
+ * @property hidden hidden by a moderator or a moderation verdict: the row stays in its place as a
+ *   placeholder, with no [body] and no [attachments] (this library drops them even when REST hands its
+ *   author or a moderator the original), and it cannot be replied to or edited. Lifting the hide
+ *   re-delivers the message whole under a newer [revSeq].
+ * @property hiddenAt when it was hidden; null while it is not.
+ * @property movedTo set on the tombstone a moved message leaves behind: the id of its copy in the room it
+ *   went to. Such a tombstone is [deleted] and is purged like any other.
+ * @property movedFrom set on a moved message's copy: the id of the original it replaces.
  */
 @Serializable
 public data class ChatMessage(
@@ -44,26 +52,43 @@ public data class ChatMessage(
     val deleted: Boolean = false,
     val deletedAt: Instant? = null,
     val createdAt: Instant,
-)
+    val hidden: Boolean = false,
+    val hiddenAt: Instant? = null,
+    val movedTo: String? = null,
+    val movedFrom: String? = null,
+) {
+    /** Whether a reply or an edit may target it: a live message that is not hidden. */
+    val replyable: Boolean get() = !deleted && !hidden && movedTo == null
+}
 
-/** The REST message as a [ChatMessage]. */
-public fun MessageResponse.toChatMessage(): ChatMessage = ChatMessage(
-    id = id,
-    conversationId = conversationId,
-    senderId = senderId,
-    seq = seq.toLong(),
-    revSeq = revSeq.toLong(),
-    kind = kind,
-    body = body,
-    replyTo = replyTo,
-    attachments = attachments.orEmpty(),
-    clientMsgId = clientMsgId,
-    edited = edited == true,
-    editedAt = editedAt,
-    deleted = deleted == true,
-    deletedAt = deletedAt,
-    createdAt = createdAt,
-)
+/**
+ * The REST message as a [ChatMessage]. A hidden message loses its body and attachments here, so the
+ * author's and a moderator's REST copy draws the same placeholder as every socket frame does.
+ */
+public fun MessageResponse.toChatMessage(): ChatMessage {
+    val isHidden = hidden == true
+    return ChatMessage(
+        id = id,
+        conversationId = conversationId,
+        senderId = senderId,
+        seq = seq.toLong(),
+        revSeq = revSeq.toLong(),
+        kind = kind,
+        body = if (isHidden) "" else body,
+        replyTo = replyTo,
+        attachments = if (isHidden) emptyList() else attachments.orEmpty(),
+        clientMsgId = clientMsgId,
+        edited = edited == true,
+        editedAt = editedAt,
+        deleted = deleted == true,
+        deletedAt = deletedAt,
+        createdAt = createdAt,
+        hidden = isHidden,
+        hiddenAt = hiddenAt,
+        movedTo = movedTo,
+        movedFrom = movedFrom,
+    )
+}
 
 /**
  * A message the person sent that the server has not confirmed yet: the optimistic bubble. Kept in the

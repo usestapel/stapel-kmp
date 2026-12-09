@@ -237,6 +237,7 @@ public final class stapel/chat/ui/ChatTestTags {
 	public static final field COMPOSER_ROW Ljava/lang/String;
 	public static final field DEGRADED Ljava/lang/String;
 	public static final field EDIT_STRIP Ljava/lang/String;
+	public static final field ENDED Ljava/lang/String;
 	public static final field HEADER_AVATAR Ljava/lang/String;
 	public static final field INSTANCE Lstapel/chat/ui/ChatTestTags;
 	public static final field LATEST Ljava/lang/String;
@@ -253,6 +254,7 @@ public final class stapel/chat/ui/ChatTestTags {
 	public static final field PENDING_MENU Ljava/lang/String;
 	public static final field PENDING_RETRY Ljava/lang/String;
 	public static final field PICTURE_CONFIRM Ljava/lang/String;
+	public static final field READ_ONLY Ljava/lang/String;
 	public static final field RECORDING Ljava/lang/String;
 	public static final field RECORDING_CANCEL Ljava/lang/String;
 	public static final field RECORDING_HINT Ljava/lang/String;
@@ -271,6 +273,7 @@ public final class stapel/chat/ui/ChatTestTags {
 	public final fun pending (Ljava/lang/String;)Ljava/lang/String;
 	public final fun pendingFailed (Ljava/lang/String;)Ljava/lang/String;
 	public final fun pendingPicture (Ljava/lang/String;I)Ljava/lang/String;
+	public final fun pendingReason (Ljava/lang/String;)Ljava/lang/String;
 	public final fun picture (Ljava/lang/String;)Ljava/lang/String;
 	public final fun picture (Ljava/lang/String;I)Ljava/lang/String;
 	public final fun quote (Ljava/lang/String;)Ljava/lang/String;
@@ -321,6 +324,12 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public final fun getEditSave-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getEditTitle-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getEdited-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getEndedLeft-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getEndedOther-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getEndedRemoved-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getFailedRoomClosed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getFailedWriteForbidden-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getHidden-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getLatest-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getMenuCopy-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getMenuDelete-GpgQ0-4 ()Ljava/lang/String;
@@ -331,6 +340,8 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public final fun getPendingDiscard-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPendingRetry-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getQuoteEarlier-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getReadOnlyClosed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getReadOnlyForbidden-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getReconnect-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getReplyCancel-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getStatusFailed-GpgQ0-4 ()Ljava/lang/String;

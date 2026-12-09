@@ -6,7 +6,7 @@ Never published.
 
 ```sh
 bricks/chat/e2e/stand/stand.sh up        # stapel-tools 0.89.1 from PyPI, --type minimal --modules auth chat,
-                                         # prototype posture; stapel-chat 0.15.1 / stapel-realtime 0.2.4 /
+                                         # prototype posture; stapel-chat 0.15.2 / stapel-realtime 0.2.4 /
                                          # stapel-core 0.100.0 (chat's floors) / stapel-auth 0.54.1 (the
                                          # pinned auth contract; it admits core 0.100), served by daphne
 ./gradlew :stapel-chat-e2e:jvmTest :stapel-chat-e2e:iosSimulatorArm64Test \
@@ -54,6 +54,15 @@ default, `CredentialExpiry.Jwt`) unless built with `renewal = false`.
 | `markersAndTypingArrive` | `markDelivered` / `markRead` over the socket move the other side's participant markers; `setActivity("typing")` shows there (never to the viewer) |
 | `olderHistoryPagesPastOnePage` | page size 3, eight messages: `direction=next` + `next_anchor` pages older history to `m1`, `hasOlder` false at the end |
 | `theInboxStreamNudgesTheConversationList` | the inbox stream's `chat.inbox` moves the row with the new last line and one more unread |
+| `aHiddenMessageIsAPlaceholderForReadersAndAnUnhideRestoresItAsANewRevision` | a scope room; `POST …/hide` → the reader's `live` frame is the hidden shape (`hidden: true`, empty body, not deleted) under a newer `rev_seq`, the thread holds a placeholder at the same `seq`; `POST …/unhide` → the body is back under a still newer `rev_seq` |
+| `aMovedMessageLeavesItsRoomForGoodAndItsCopyNamesTheOriginal` | `POST …/move` → the original's frame is a tombstone with `moved_to`, the reader purges it (a later page does not bring it back); the copy carries `moved_from` |
+| `aClosedRoomIsReadOnlyLiveAndASendIntoItFailsOnceWithItsCode` | `PATCH …{state: closed}` → `chat.room.updated` makes the open thread `RoomClosed` and leaves a `chat.room.closed:…` system line; a send is refused `error.403.chat_room_closed`, failed once, not retried, not stored; reopening gives `Writable` back |
+| `aKickEndsTheOpenThreadAndLetsItsStreamGo` | leaving → the open `ChatThread` is `Ended(LeftConversation)` with its history, the stream `Closed`; a new handle subscribes again |
+
+The stand is standalone (no mandate seam), so the shipped `DefaultScopeProvider` admits every signed-in
+account to room management and moderation: the moderation scenarios run with ordinary test accounts.
+`access_revoked` is not triggered here: it needs a subject type with a host access policy and the host's
+`chat.refresh_room_access` call; the client side of it is covered by the domain's `ModerationTest`.
 
 ## Token expiry, measured (stapel-chat 0.15.1, short instance)
 

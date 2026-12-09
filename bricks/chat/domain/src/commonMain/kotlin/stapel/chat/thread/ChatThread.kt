@@ -27,6 +27,7 @@ import stapel.chat.api.wire.ChatActivityPayload
 import stapel.chat.api.wire.ChatDeliveredPayload
 import stapel.chat.api.wire.ChatPresenceChangedPayload
 import stapel.chat.api.wire.ChatReadPayload
+import stapel.chat.api.wire.ChatRoomUpdatedPayload
 import stapel.chat.api.wire.ChatWire
 import stapel.chat.api.wire.ClientActivityPayload
 import stapel.chat.api.wire.ClientDeliveredPayload
@@ -34,18 +35,23 @@ import stapel.chat.api.wire.ClientReadPayload
 import stapel.chat.internal.ChatSocket
 import stapel.chat.internal.ChatSpecs
 import stapel.chat.model.Activity
+import stapel.chat.model.ChatKickReason
 import stapel.chat.model.ChatMessage
+import stapel.chat.model.SendRefusal
+import stapel.chat.model.ThreadAccess
 import stapel.chat.model.OutboxEntry
 import stapel.chat.model.OutboxVoice
 import stapel.audio.RecordedAudio
 import stapel.chat.model.toChatMessage
 import stapel.realtime.RealtimeFrame
 import stapel.realtime.RealtimeProtocol
+import stapel.realtime.RealtimeRefusal
 import stapel.realtime.RealtimeSubscription
 import stapel.realtime.StreamState
 import stapel.realtime.StreamStatus
 import stapel.realtime.socketUrl
 import stapel.result.StapelResult
+import stapel.wire.KeyPattern
 import stapel.wire.Maybe
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -66,6 +72,10 @@ import kotlin.time.Instant
  * @property shown a thread is on screen (from the cache or the server); false only before the first load.
  * @property loadingOlder an older page is being fetched.
  * @property error the last failed load, or null.
+ * @property access whether the viewer can write here (a closed room, a room that forbids the viewer to
+ *   post, a subscription the server ended); a screen shows the reason in the composer's place.
+ * @property purged ids of messages that left this thread (deleted, or moved to another room): a quote of
+ *   one says so, and a reply or an edit aimed at one is dropped.
  */
 public data class ThreadState(
     val conversationId: String,
@@ -78,6 +88,8 @@ public data class ThreadState(
     val shown: Boolean = false,
     val loadingOlder: Boolean = false,
     val error: ChatApiError? = null,
+    val access: ThreadAccess = ThreadAccess.Writable,
+    val purged: Set<String> = emptySet(),
 )
 
 /**
@@ -90,6 +102,12 @@ public data class ThreadState(
  * replayed); open `socket_path` with `hello{cursor}`; upsert every `replay`/`live` by id, order by the
  * payload's `seq`, keep the envelope's `seq` as the cursor, purge tombstones; on `resync` re-hydrate and
  * hello again; flush the outbox after each `welcome`.
+ *
+ * Room lifecycle: `chat.room.updated` updates the held row (a closed room makes [ThreadState.access]
+ * [ThreadAccess.RoomClosed]); a send refused as `room_closed` / `write_forbidden` (REST or socket) is
+ * marked failed, never retried by the outbox, and re-reads the row. A `kick` ends the thread
+ * ([ThreadAccess.Ended]): the subscription is released, and for `access_revoked` the cached thread, its
+ * inbox row and its outbox entries are dropped and the held messages cleared.
  *
  * Handles of one conversation share one live thread and one stream subscription: a screen opened again
  * while the previous one is still leaving (a swipe back's exit animation, a pane change) joins it, and the
@@ -207,6 +225,7 @@ internal class ThreadCore(
     private var localRead = 0L
     private var localDelivered = 0L
     private var lastActivity: Pair<String, Instant>? = null
+    private var ended: ThreadAccess.Ended? = null
     private var activityTtl: Duration = DEFAULT_ACTIVITY_TTL
 
     private val _state = MutableStateFlow(ThreadState(conversationId))
@@ -287,6 +306,9 @@ internal class ThreadCore(
                 wasUp = up
                 if (status.state == StreamState.Resync) {
                     if (hydrate() is StapelResult.Ok) sub.resubscribe()
+                }
+                if (status.state == StreamState.Refused && status.refusal == RealtimeRefusal.Revoked) {
+                    end(ChatKickReason.of(status.reason))
                 }
             }
         }
@@ -393,7 +415,8 @@ internal class ThreadCore(
 
     /** Sends whatever this conversation has waiting in the outbox. */
     suspend fun flush() {
-        chat.outbox.flush(conversationId) { committed -> mutate { it.upsert(committed) } }
+        if (ended != null) return
+        chat.outbox.flush(conversationId, onRefused = ::onSendRefused) { committed -> mutate { it.upsert(committed) } }
     }
 
     /** Edits the person's own message; the committed row (with a fresh `rev_seq`) is applied. */
@@ -455,6 +478,7 @@ internal class ThreadCore(
     // ---- the socket ------------------------------------------------------------------------------------
 
     private suspend fun onFrame(frame: RealtimeFrame) {
+        if (ended != null) return
         when (frame.type) {
             ChatWire.ServerFrames.REPLAY, ChatWire.ServerFrames.LIVE -> {
                 val message = ChatSocket.message(frame.payload) ?: return
@@ -467,7 +491,15 @@ internal class ThreadCore(
             ChatWire.ServerFrames.ERROR -> ChatSocket.sendRefusal(frame.payload)?.let { refusal ->
                 val id = refusal.clientMsgId ?: return
                 if (refusal.code in RETRYABLE_SEND_ERRORS) return
-                if (chat.outbox.entries().any { it.clientMsgId == id }) chat.outbox.markFailed(id, refusal.code)
+                if (chat.outbox.entries().any { it.clientMsgId == id }) {
+                    chat.outbox.markFailed(id, refusal.code)
+                    onSendRefused(refusal.code)
+                }
+            }
+            ChatWire.ServerFrames.CHAT_ROOM_UPDATED -> ChatSocket.decode(frame.payload, ChatRoomUpdatedPayload.serializer())?.let { room ->
+                mutate { it.withRoom(room) }
+                // can_post is per reader and the signal does not carry it: a state change is re-read.
+                if ("state" in room.changed) refreshConversation()
             }
             ChatWire.ServerFrames.CHAT_READ -> ChatSocket.decode(frame.payload, ChatReadPayload.serializer())?.let { s ->
                 mutate { it.withRead(s.userId, s.lastReadSeq) }
@@ -480,6 +512,31 @@ internal class ThreadCore(
             }
             ChatWire.ServerFrames.CHAT_ACTIVITY -> ChatSocket.decode(frame.payload, ChatActivityPayload.serializer())?.let(::onActivity)
         }
+    }
+
+    /** A send refused because of the room (closed, or not the viewer's to post in): re-read the row. */
+    private suspend fun onSendRefused(code: String) {
+        if (SendRefusal.of(code) !is SendRefusal.Other) refreshConversation()
+    }
+
+    /**
+     * The server ended this viewer's subscription: the thread is terminal. The subscription is let go (no
+     * reconnect, and the stream is free for a later handle); for `access_revoked` nothing of the
+     * conversation is kept on this device: the cached thread, its inbox row and its waiting sends.
+     */
+    private suspend fun end(reason: ChatKickReason) {
+        if (ended != null) return
+        val terminal = ThreadAccess.Ended(reason)
+        ended = terminal
+        subscriptionRef.getAndUpdate { null }?.close()
+        activities = emptyMap()
+        if (reason == ChatKickReason.AccessRevoked) {
+            mutex.withLock { snapshot = ThreadSnapshot(conversationId) }
+            deps.cache.remove(KeyPattern.exact(spec.key))
+            chat.inbox.drop(conversationId)
+            chat.outbox.dropConversation(conversationId)
+        }
+        publish()
     }
 
     private fun onActivity(signal: ChatActivityPayload) {
@@ -501,6 +558,7 @@ internal class ThreadCore(
     }
 
     private suspend fun mutate(transform: (ThreadSnapshot) -> ThreadSnapshot) {
+        if (ended != null) return
         val next = mutex.withLock {
             snapshot = transform(snapshot)
             snapshot
@@ -521,6 +579,8 @@ internal class ThreadCore(
                 activity = activities.values.sortedBy { a -> a.userId },
                 shown = shown ?: it.shown || held.conversation != null,
                 error = error,
+                access = ended ?: ThreadAccess.of(held.conversation),
+                purged = held.purged,
             )
         }
     }

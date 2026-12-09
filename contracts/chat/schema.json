@@ -37,6 +37,14 @@
           },
           {
             "in": "query",
+            "name": "hidden",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "A hidden room (PATCH hidden=true) is off the default list. `true` lists ONLY hidden rooms; any other value is the default list. A hidden room is still readable by id."
+          },
+          {
+            "in": "query",
             "name": "left",
             "schema": {
               "type": "boolean"
@@ -54,11 +62,53 @@
           },
           {
             "in": "query",
+            "name": "membership",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "explicit",
+                "scope"
+              ],
+              "description": "Which kind of membership a listed conversation has: `scope` (a room) or `explicit` (a participant thread)."
+            },
+            "description": "`scope`: only rooms; `explicit`: only participant threads. Anything else: no filter."
+          },
+          {
+            "in": "query",
+            "name": "pinned",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "`true`: only pinned rooms; `false`: only unpinned. Anything else: no filter."
+          },
+          {
+            "in": "query",
             "name": "search",
             "schema": {
               "type": "string"
             },
             "description": "Case-insensitive substring over the three things an inbox row draws: the COUNTERPART'S DISPLAY NAME (the user-model fields STAPEL_CHAT['SEARCH_NAME_FIELDS'] names — username, first name and last name out of the box), the SUBJECT CARD'S TITLE where the thread carries a subject (the fields that subject type's `search_fields` policy names, `title` by default), and the LAST MESSAGE'S body — the very text that row's `last_message.body_preview` ships, one rule for both. A tombstone is never matched (it draws as deleted), and neither is a system marker, unless this deployment gave that marker words in STAPEL_CHAT['SYSTEM_LINE_LABELS'] — then the row draws the label and those words find it. Filters BEFORE paging: anchor, direction and limit walk the filtered list and mean exactly what they mean without a search. Blank or whitespace-only is no search at all. Title matching covers the newest STAPEL_CHAT['SEARCH_SUBJECT_SCAN'] subject threads (500 by default); older ones are still matched by name and last line."
+          },
+          {
+            "in": "query",
+            "name": "subject",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "none",
+                "any"
+              ],
+              "description": "Whether a listed conversation is about a subject: `any` (about one) or `none` (about nothing)."
+            },
+            "description": "`none`: only threads about no subject (general rooms); `any`: only threads about one."
+          },
+          {
+            "in": "query",
+            "name": "subject_type",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only threads about a subject of this registered type."
           },
           {
             "in": "query",
@@ -206,6 +256,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
             "required": true
           }
         ],
@@ -256,6 +307,131 @@
             "x-stapel-errors": [
               "error.404.chat_conversation_not_found"
             ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
+            ]
+          }
+        }
+      },
+      "patch": {
+        "operationId": "chat_api_v1_conversations_partial_update",
+        "description": "Change a ROOM's card: rename, describe, close/reopen, hide, pin.\n\nNeeds ``ScopeProvider.can_update_rooms`` (defaults to the room-creation\nauthority) and read access to the room. Omitted fields are left\nalone; a PATCH that changes nothing answers ``200`` with the room and\nwrites, emits and announces nothing. See\n:func:`services.update_room` for what each change does.\n\n**Permissions:** `IsAuthenticated`",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Chat"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedUpdateRoomRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedUpdateRoomRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedUpdateRoomRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWTCookieAuth": []
+          },
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Bad Request",
+            "x-stapel-errors": [
+              "error.400.chat_invalid_room_state",
+              "error.400.chat_not_a_room"
+            ]
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "x-stapel-errors": [
+              "error.403.chat_not_participant",
+              "error.403.chat_rooms_forbidden"
+            ]
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Not Found",
+            "x-stapel-errors": [
+              "error.404.chat_conversation_not_found"
+            ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
+            ]
           }
         }
       },
@@ -270,6 +446,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
             "required": true
           }
         ],
@@ -313,6 +490,19 @@
             "x-stapel-errors": [
               "error.404.chat_conversation_not_found"
             ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
+            ]
           }
         }
       }
@@ -329,6 +519,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
             "required": true
           }
         ],
@@ -412,6 +603,19 @@
             "x-stapel-errors": [
               "error.404.chat_conversation_not_found"
             ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
+            ]
           }
         }
       }
@@ -428,6 +632,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
             "required": true
           }
         ],
@@ -471,6 +676,19 @@
             "x-stapel-errors": [
               "error.404.chat_conversation_not_found"
             ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
+            ]
           }
         }
       }
@@ -496,6 +714,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
             "required": true
           },
           {
@@ -570,6 +789,19 @@
             "x-stapel-errors": [
               "error.404.chat_conversation_not_found"
             ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
+            ]
           }
         },
         "x-stapel-pagination": {
@@ -593,6 +825,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
             "required": true
           }
         ],
@@ -667,7 +900,9 @@
             "x-stapel-errors": [
               "error.403.chat_attachment_not_owned",
               "error.403.chat_not_participant",
-              "error.403.chat_send_refused"
+              "error.403.chat_room_closed",
+              "error.403.chat_send_refused",
+              "error.403.chat_write_forbidden"
             ]
           },
           "404": {
@@ -693,6 +928,7 @@
             },
             "description": "Service Unavailable",
             "x-stapel-errors": [
+              "error.503.chat_access_unavailable",
               "error.503.chat_blocks_unavailable"
             ]
           }
@@ -711,6 +947,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
             "required": true
           },
           {
@@ -720,6 +957,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The message's `id`. Looked up inside `conversation_id` only, after that conversation's read gate; an id from another conversation answers 404 `error.404.chat_message_not_found`, and so does a message the caller cleared from their own history (the moderation routes excepted).",
             "required": true
           }
         ],
@@ -790,8 +1028,11 @@
             },
             "description": "Forbidden",
             "x-stapel-errors": [
+              "error.403.chat_message_hidden",
               "error.403.chat_not_author",
-              "error.403.chat_not_participant"
+              "error.403.chat_not_participant",
+              "error.403.chat_room_closed",
+              "error.403.chat_write_forbidden"
             ]
           },
           "404": {
@@ -807,6 +1048,19 @@
               "error.404.chat_conversation_not_found",
               "error.404.chat_message_not_found"
             ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
+            ]
           }
         }
       },
@@ -821,6 +1075,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
             "required": true
           },
           {
@@ -830,6 +1085,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The message's `id`. Looked up inside `conversation_id` only, after that conversation's read gate; an id from another conversation answers 404 `error.404.chat_message_not_found`, and so does a message the caller cleared from their own history (the moderation routes excepted).",
             "required": true
           }
         ],
@@ -866,7 +1122,8 @@
             "description": "Forbidden",
             "x-stapel-errors": [
               "error.403.chat_not_author",
-              "error.403.chat_not_participant"
+              "error.403.chat_not_participant",
+              "error.403.chat_room_closed"
             ]
           },
           "404": {
@@ -881,6 +1138,19 @@
             "x-stapel-errors": [
               "error.404.chat_conversation_not_found",
               "error.404.chat_message_not_found"
+            ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
             ]
           }
         }
@@ -898,6 +1168,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
             "required": true
           },
           {
@@ -906,6 +1177,7 @@
             "schema": {
               "type": "integer"
             },
+            "description": "Zero-based position of the attachment in the message's `attachments` list.",
             "required": true
           },
           {
@@ -915,6 +1187,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The message's `id`. Looked up inside `conversation_id` only, after that conversation's read gate; an id from another conversation answers 404 `error.404.chat_message_not_found`, and so does a message the caller cleared from their own history (the moderation routes excepted).",
             "required": true
           }
         ],
@@ -971,7 +1244,337 @@
             },
             "description": "Service Unavailable",
             "x-stapel-errors": [
+              "error.503.chat_access_unavailable",
               "error.503.chat_attachment_unavailable"
+            ]
+          }
+        }
+      }
+    },
+    "/chat/api/v1/conversations/{conversation_id}/messages/{message_id}/hide": {
+      "post": {
+        "operationId": "chat_api_v1_conversations_messages_hide_create",
+        "description": "Hide a message, keeping its content (``ScopeProvider.can_moderate``).\n\nEvery shared surface then carries it as a tombstone (``hidden: true``,\nempty body): socket frames and replay, the inbox line, search, unread.\nIts author and moderators still read it here. Idempotent.\n\n**Permissions:** `IsAuthenticated`",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The message's `id`. Looked up inside `conversation_id` only, after that conversation's read gate; an id from another conversation answers 404 `error.404.chat_message_not_found`, and so does a message the caller cleared from their own history (the moderation routes excepted).",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Chat"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideMessageRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/HideMessageRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/HideMessageRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWTCookieAuth": []
+          },
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "x-stapel-errors": [
+              "error.403.chat_not_moderator",
+              "error.403.chat_not_participant"
+            ]
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Not Found",
+            "x-stapel-errors": [
+              "error.404.chat_conversation_not_found",
+              "error.404.chat_message_not_found"
+            ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
+            ]
+          }
+        }
+      }
+    },
+    "/chat/api/v1/conversations/{conversation_id}/messages/{message_id}/move": {
+      "post": {
+        "operationId": "chat_api_v1_conversations_messages_move_create",
+        "description": "Move a message to another room of the same scope (moderators of that\nscope who read both rooms). Answers ``201`` with the COPY; the original\nbecomes a tombstone whose ``moved_to`` names it. See\n``services.move_message`` for what moves and what does not.\n\n**Permissions:** `IsAuthenticated`",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The message's `id`. Looked up inside `conversation_id` only, after that conversation's read gate; an id from another conversation answers 404 `error.404.chat_message_not_found`, and so does a message the caller cleared from their own history (the moderation routes excepted).",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Chat"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveMessageRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveMessageRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "JWTCookieAuth": []
+          },
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Bad Request",
+            "x-stapel-errors": [
+              "error.400.chat_move_refused"
+            ]
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "x-stapel-errors": [
+              "error.403.chat_not_moderator",
+              "error.403.chat_not_participant",
+              "error.403.chat_write_forbidden"
+            ]
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Not Found",
+            "x-stapel-errors": [
+              "error.404.chat_conversation_not_found",
+              "error.404.chat_message_not_found"
+            ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
+            ]
+          }
+        }
+      }
+    },
+    "/chat/api/v1/conversations/{conversation_id}/messages/{message_id}/unhide": {
+      "post": {
+        "operationId": "chat_api_v1_conversations_messages_unhide_create",
+        "description": "Lift a hide (moderators): re-delivered whole to every reader.\n\n**Permissions:** `IsAuthenticated`",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The message's `id`. Looked up inside `conversation_id` only, after that conversation's read gate; an id from another conversation answers 404 `error.404.chat_message_not_found`, and so does a message the caller cleared from their own history (the moderation routes excepted).",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Chat"
+        ],
+        "security": [
+          {
+            "JWTCookieAuth": []
+          },
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "x-stapel-errors": [
+              "error.403.chat_not_moderator",
+              "error.403.chat_not_participant"
+            ]
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Not Found",
+            "x-stapel-errors": [
+              "error.404.chat_conversation_not_found",
+              "error.404.chat_message_not_found"
+            ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
             ]
           }
         }
@@ -989,6 +1592,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
             "required": true
           }
         ],
@@ -1059,6 +1663,19 @@
             "x-stapel-errors": [
               "error.404.chat_conversation_not_found"
             ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
+            ]
           }
         }
       }
@@ -1075,6 +1692,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
             "required": true
           }
         ],
@@ -1118,6 +1736,19 @@
             "x-stapel-errors": [
               "error.404.chat_conversation_not_found"
             ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
+            ]
           }
         }
       }
@@ -1134,6 +1765,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The support conversation's `id`, resolved inside the caller's scope. Only a support operator may act on it: anyone else gets 403 `error.403.chat_not_operator`.",
             "required": true
           }
         ],
@@ -1210,6 +1842,19 @@
             "x-stapel-errors": [
               "error.409.chat_already_assigned"
             ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
+            ]
           }
         }
       }
@@ -1226,6 +1871,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The support conversation's `id`, resolved inside the caller's scope. Only a support operator may act on it: anyone else gets 403 `error.403.chat_not_operator`.",
             "required": true
           }
         ],
@@ -1288,6 +1934,19 @@
             "description": "Not Found",
             "x-stapel-errors": [
               "error.404.chat_conversation_not_found"
+            ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
             ]
           }
         }
@@ -1305,6 +1964,7 @@
               "type": "string",
               "format": "uuid"
             },
+            "description": "The support conversation's `id`, resolved inside the caller's scope. Only a support operator may act on it: anyone else gets 403 `error.403.chat_not_operator`.",
             "required": true
           }
         ],
@@ -1367,6 +2027,19 @@
             "description": "Not Found",
             "x-stapel-errors": [
               "error.404.chat_conversation_not_found"
+            ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
             ]
           }
         }
@@ -1480,7 +2153,7 @@
         "properties": {
           "state": {
             "type": "string",
-            "description": "A name from the open activity registry — ``typing``,"
+            "description": "A name from the open activity registry — ``typing``, ``recording_audio``, ``sending_video``, ``uploading_file``, ``idle``, plus whatever the host registered (an open set, not an enum)"
           }
         },
         "required": [
@@ -1511,11 +2184,11 @@
         "properties": {
           "key": {
             "type": "string",
-            "description": "Opaque CDN ref (``<type>/<hash>``). The only field this module"
+            "description": "Opaque CDN ref (``<type>/<hash>``) — the only field this module stores by itself; the bytes are never here"
           },
           "type": {
             "type": "string",
-            "description": "Registry type, and the CDN's media ``kind``: ``image`` / ``gif``"
+            "description": "Registry type, and the CDN's media ``kind``: ``image`` / ``gif`` / ``video`` / ``audio`` / ``file`` out of the box, plus whatever the host registered in both (an open set, not an enum)"
           },
           "mime": {
             "type": "string",
@@ -1551,7 +2224,7 @@
             "type": "number",
             "format": "double",
             "nullable": true,
-            "description": "``width / height`` — the number that reserves the box before"
+            "description": "``width / height`` — the number that reserves the box before the image arrives, which is what stops the list jumping"
           },
           "square": {
             "type": "boolean",
@@ -1561,27 +2234,27 @@
           "animated": {
             "type": "boolean",
             "nullable": true,
-            "description": "Whether it moves, so a UI offers a play affordance rather"
+            "description": "Whether it moves, so a UI offers a play affordance rather than treating it as a still"
           },
           "duration_ms": {
             "type": "integer",
             "nullable": true,
-            "description": "Playback length (audio/video). ``null`` means"
+            "description": "Playback length (audio/video); ``null`` means **unmeasured**, never zero — a zero-length voice message and an unmeasured one are different facts"
           },
           "preview_b64": {
             "type": "string",
             "nullable": true,
-            "description": "The inline placeholder as a ``data:image/webp;base64,…``"
+            "description": "The inline placeholder as a ``data:image/webp;base64,…`` URI, bounded by the CDN's byte budget"
           },
           "preview_kind": {
             "type": "string",
             "nullable": true,
-            "description": "What ``preview_b64`` depicts — ``blur`` (a 16px LQIP),"
+            "description": "What ``preview_b64`` depicts — ``blur`` (a 16px LQIP), ``poster`` (a video frame), ``waveform`` (a voice amplitude strip), or ``null`` (a document: nothing but an icon)"
           },
           "poster_url": {
             "type": "string",
             "nullable": true,
-            "description": "A video's full poster image, present only once the poster"
+            "description": "A video's full poster image, present only once the poster actually exists — never derived from the hash"
           },
           "meta_status": {
             "type": "string",
@@ -1590,7 +2263,7 @@
           "meta_reason": {
             "type": "string",
             "nullable": true,
-            "description": "Why, whenever the status is not ``ok``"
+            "description": "Why the status is not ``ok`` (``ffmpeg_missing``, ``not_generated``, ``preview_over_budget``, ``unknown_ref``, …), or null when it is; a degraded attachment stays renderable"
           },
           "variants": {
             "type": "array",
@@ -1598,12 +2271,12 @@
               "type": "object",
               "additionalProperties": {}
             },
-            "description": "Per-tier CDN geometry ``[{tier, branch, url, width,"
+            "description": "Per-tier CDN geometry ``[{tier, branch, url, width, height}]`` for a responsive ``srcset``, resolved for each read and never stored"
           },
           "href": {
             "type": "string",
             "nullable": true,
-            "description": "This module's stable link to the attachment"
+            "description": "This module's stable link to the attachment (``…/messages/<id>/attachments/<index>``), which does not expire: every request re-checks the caller's access and redirects to a freshly resolved URL; ``null`` for a non-media type or when no CDN metadata is configured"
           }
         },
         "required": [
@@ -1629,7 +2302,7 @@
           },
           "support_status": {
             "type": "string",
-            "description": "``open`` / ``pending`` / ``resolved`` (empty for"
+            "description": "``open`` / ``pending`` / ``resolved`` on a support thread, empty on direct and group threads"
           },
           "last_seq": {
             "type": "integer",
@@ -1637,7 +2310,7 @@
           },
           "unread_count": {
             "type": "integer",
-            "description": "Messages newer than the requesting user's read marker,"
+            "description": "Messages newer than the requesting user's read marker, authored by others"
           },
           "created_at": {
             "type": "string",
@@ -1651,11 +2324,11 @@
           },
           "stream_key": {
             "type": "string",
-            "description": "The realtime stream this conversation lives on"
+            "description": "The realtime stream this conversation lives on (``chat:conv:<id>``), present on every conversation"
           },
           "socket_path": {
             "type": "string",
-            "description": "Where to open it (``ws/chat/<id>``), relative to the"
+            "description": "Where to open the conversation socket (``ws/chat/<id>``), relative to the deployment's WebSocket prefix"
           },
           "assigned_operator_id": {
             "type": "string",
@@ -1669,7 +2342,7 @@
               }
             ],
             "nullable": true,
-            "description": "What the thread is about, with its rendered card inlined —"
+            "description": "What the thread is about, with its rendered card inlined, or ``null`` for a thread about nothing in particular (every thread a generic chat opens)"
           },
           "last_message": {
             "allOf": [
@@ -1678,7 +2351,7 @@
               }
             ],
             "nullable": true,
-            "description": "The line this row draws under the title, or ``null``"
+            "description": "The line this row draws under the title (see :class:`LastMessageResponse`), or ``null`` for a thread nobody has written in yet"
           },
           "participants": {
             "type": "array",
@@ -1691,21 +2364,65 @@
             "type": "string",
             "format": "date-time",
             "nullable": true,
-            "description": "When the REQUESTING user left this thread — ``null`` while"
+            "description": "When the REQUESTING user left this thread, or ``null`` while they are in it: ``null`` on every row of the default list and never ``null`` on ``?left=true``, which orders by it, newest departure first"
           },
           "cleared_at": {
             "type": "string",
             "format": "date-time",
             "nullable": true,
-            "description": "Where the REQUESTING user's history of this thread starts"
+            "description": "Where the REQUESTING user's history of this thread starts, or ``null`` until they clear it (``POST /conversations/{id}/clear``); everything created at or before it is gone from what this caller is served — the message list, ``unread_count``, ``last_message`` and ``?search=``"
           },
           "membership": {
             "type": "string",
-            "description": "``explicit`` (the participants are the membership) or"
+            "description": "``explicit`` (the participants are the membership) or ``scope`` (a ROOM: every member of ``scope_key`` reads and writes, and ``participants`` lists only those who have opened it)"
           },
           "title": {
             "type": "string",
-            "description": "The room's topic, blank when the header is the counterpart or"
+            "description": "The room's topic, blank when the header is the counterpart or the subject card"
+          },
+          "access_mode": {
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "scope",
+                  "restricted",
+                  "staff"
+                ],
+                "description": "Who reads this ROOM: ``scope`` (every scope member), ``restricted`` (participants the host named plus holders of a capability) or ``staff`` (capability holders only); blank on an explicit thread"
+              }
+            ],
+            "description": "Who reads this ROOM: ``scope`` (every scope member), ``restricted`` (participants the host named plus holders of a capability) or ``staff`` (capability holders only); blank on an explicit thread"
+          },
+          "can_post": {
+            "type": "boolean",
+            "description": "Whether the REQUESTING user may post here now — false in a closed room and where a room's ``write_capability`` is not theirs, so a client hides the compose box rather than learning it from a refused send"
+          },
+          "description": {
+            "type": "string",
+            "description": "What the room is for (rooms; blank elsewhere)"
+          },
+          "state": {
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "closed"
+                ],
+                "description": "``open`` or ``closed``; a closed room is read-only for everyone but stays readable, by id and in history, for its readers, and an explicit thread is always ``open``"
+              }
+            ],
+            "description": "``open`` or ``closed``; a closed room is read-only for everyone but stays readable, by id and in history, for its readers, and an explicit thread is always ``open``"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Off the default list (``?hidden=true`` lists these); a hidden room stays readable by id for every reader it admits"
+          },
+          "pinned": {
+            "type": "boolean",
+            "description": "Pinned first (``?pinned=true`` lists these)"
           }
         },
         "required": [
@@ -1725,18 +2442,18 @@
         "properties": {
           "kind": {
             "type": "string",
-            "description": "``direct`` / ``group`` / ``support``. For ``direct`` supply"
+            "description": "``direct`` / ``group`` / ``support``; ``direct`` takes exactly one other participant, and ``support`` opens a thread for the requesting user with no other participants"
           },
           "participant_ids": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Other participants to add (the requesting user is"
+            "description": "Other participants to add (the requesting user is always a participant)"
           },
           "subject_type": {
             "type": "string",
-            "description": "What this thread is about, by registered type. Supply"
+            "description": "What this thread is about, by registered type; supply both subject fields or neither, and note that for a direct thread the subject is part of the thread's identity (the same pair asking about a different subject get a different thread)"
           },
           "subject_key": {
             "type": "string",
@@ -1744,15 +2461,29 @@
           },
           "scope_key": {
             "type": "string",
-            "description": "Ignored — the scope is resolved server-side from the"
+            "description": "Ignored — the scope is resolved server-side from the SCOPE_PROVIDER seam; present for symmetry only"
           },
           "membership": {
             "type": "string",
-            "description": "``explicit`` (default — the participants are the"
+            "description": "``explicit`` (default — the participants are the membership) or ``scope`` (a ROOM every member of the caller's scope reads and writes: ``kind=group``, no ``participant_ids``, and the scope provider's ``can_manage_rooms`` to create it)"
           },
           "title": {
             "type": "string",
             "description": "The room's topic (optional, ≤200 chars)"
+          },
+          "description": {
+            "type": "string",
+            "description": "What the room is for (optional, rooms only)"
+          }
+        }
+      },
+      "HideMessageRequest": {
+        "type": "object",
+        "description": "Hide a message (moderators). ``reason`` is shown to moderators only.",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why the message is hidden, in the moderator's own words — optional, at most 500 characters, and shown back to moderators only (``hide_reason``; blank for everyone else)"
           }
         }
       },
@@ -1762,7 +2493,7 @@
         "properties": {
           "seq": {
             "type": "integer",
-            "description": "That message's position in the thread — the newest one in it"
+            "description": "That message's position in the thread — the newest one in it — so a client can tell whether the line it holds is still the row's current one; it is NOT always equal to the conversation's ``last_seq``"
           },
           "kind": {
             "type": "string",
@@ -1781,23 +2512,36 @@
           "body_preview": {
             "type": "string",
             "nullable": true,
-            "description": "The text the row DRAWS for that line, or ``null``"
+            "description": "The text the row DRAWS for that line (plain, single-line, at most 140 characters), or ``null`` for a tombstone, a hidden message, an attachment-only message, or a system line this deployment gave no words; ``preview_reason`` names the case"
           },
           "preview_reason": {
-            "type": "string",
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "deleted",
+                  "hidden",
+                  "attachment",
+                  "system",
+                  null
+                ],
+                "nullable": true,
+                "description": "Why ``body_preview`` is ``null``: ``deleted`` (a tombstone), ``hidden`` (hidden by moderation, for every reader of the list including its author), ``attachment`` (a body-less message with attachments) or ``system`` (a system marker with no label); ``null`` when ``body_preview`` has words"
+              }
+            ],
             "nullable": true,
-            "description": "Which of the three ``null`` cases this is, or"
+            "description": "Why ``body_preview`` is ``null``: ``deleted`` (a tombstone), ``hidden`` (hidden by moderation, for every reader of the list including its author), ``attachment`` (a body-less message with attachments) or ``system`` (a system marker with no label); ``null`` when ``body_preview`` has words"
           },
           "attachment_types": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "The DISTINCT attachment types the last message"
+            "description": "The DISTINCT attachment types the last message carries, **in order of appearance** (the first is the one the bubble leads with) — ``image`` / ``gif`` / ``video`` / ``audio`` / ``file``, or any type this deployment registered; empty for a message with no attachments and for a deleted or hidden message"
           },
           "attachment_count": {
             "type": "integer",
-            "description": "How many attachments that message carries — the"
+            "description": "How many attachments that message carries — the total, not the number of distinct types, because a ``+N`` drawn next to two icons is counting attachments; ``0`` for a text-only message and for a deleted or hidden message"
           }
         },
         "required": [
@@ -1816,7 +2560,7 @@
           },
           "delivered_upto_seq": {
             "type": "integer",
-            "description": "seq of the newest message the client holds. Omit"
+            "description": "seq of the newest message the client holds; omit it (or send 0) to leave the delivery marker alone. Both markers only ever move forward"
           }
         },
         "required": [
@@ -1859,7 +2603,7 @@
           },
           "rev_seq": {
             "type": "integer",
-            "description": "Position in the conversation's revision journal; changes on"
+            "description": "Position in the conversation's revision journal, changing on every edit, delete, hide and unhide — the realtime resume cursor, never a sort key"
           },
           "kind": {
             "type": "string",
@@ -1867,7 +2611,7 @@
           },
           "body": {
             "type": "string",
-            "description": "Message text (empty when only attachments are present, and"
+            "description": "Message text — empty when only attachments are present, and empty on a tombstone (deleted, or hidden from this reader; see ``hidden``)"
           },
           "created_at": {
             "type": "string",
@@ -1889,12 +2633,12 @@
             "items": {
               "$ref": "#/components/schemas/AttachmentResponse"
             },
-            "description": "Render descriptors (see :class:`AttachmentResponse`)"
+            "description": "Render descriptors (see :class:`AttachmentResponse`), empty on a tombstone"
           },
           "client_msg_id": {
             "type": "string",
             "nullable": true,
-            "description": "The sender's own idempotency key, echoed back so an"
+            "description": "The sender's own idempotency key, echoed back so an optimistic bubble can be reconciled with the real row"
           },
           "edited": {
             "type": "boolean",
@@ -1915,6 +2659,34 @@
             "format": "date-time",
             "nullable": true,
             "description": "When it was deleted (null if live)"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Hidden by moderation. Over REST, only its author and holders of the scope's moderation capability (``ScopeProvider.can_moderate``) receive its ``body`` and ``attachments``; every other reader receives a tombstone (empty ``body`` and ``attachments``, ``hidden: true``, ``deleted: false``). Every shared surface — socket frames and replay, the inbox's ``last_message``, search and unread — carries it as that tombstone for everyone, its author and moderators included"
+          },
+          "hidden_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When it was hidden (null if not)"
+          },
+          "hidden_by": {
+            "type": "string",
+            "description": "The moderator who hid it, shown to moderators only and empty for everyone else (empty too when a moderation verdict hid it)"
+          },
+          "hide_reason": {
+            "type": "string",
+            "description": "Why — moderators only, else blank"
+          },
+          "moved_to": {
+            "type": "string",
+            "nullable": true,
+            "description": "On the tombstone a moved message leaves: its copy's id"
+          },
+          "moved_from": {
+            "type": "string",
+            "nullable": true,
+            "description": "On the copy: the original's id"
           }
         },
         "required": [
@@ -1925,6 +2697,19 @@
           "kind",
           "rev_seq",
           "seq"
+        ]
+      },
+      "MoveMessageRequest": {
+        "type": "object",
+        "description": "Move a message to another room of the same scope (moderators).",
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "description": "The target room"
+          }
+        },
+        "required": [
+          "conversation_id"
         ]
       },
       "PaginatedConversationResponseList": {
@@ -2055,29 +2840,29 @@
           },
           "last_delivered_seq": {
             "type": "integer",
-            "description": "seq of the newest message their client"
+            "description": "seq of the newest message their client acknowledged receiving — a weaker fact than read, so a UI that draws one tick and two ticks needs both"
           },
           "online": {
             "type": "boolean",
-            "description": "Whether THIS participant is connected right now — a"
+            "description": "Whether THIS participant is connected right now, derived on the server from their own sockets (:mod:`stapel_chat.presence`) and never from the reader's"
           },
           "last_seen_at": {
             "type": "string",
             "format": "date-time",
             "nullable": true,
-            "description": "When they were last connected or active. What a header"
+            "description": "When they were last connected or active — what a header renders when ``online`` is false (\"last seen 5 minutes ago\"); ``null`` means this deployment has never seen them connect, which is distinct from \"seen long ago\""
           },
           "online_until": {
             "type": "string",
             "format": "date-time",
             "nullable": true,
-            "description": "When this ``online`` stops being believable — the lease"
+            "description": "The lease deadline of ``online`` (:mod:`stapel_chat.presence`): a reader must stop treating ``online`` as true at this instant, exactly as the server does; ``null`` when this deployment has never seen them connect"
           },
           "left_at": {
             "type": "string",
             "format": "date-time",
             "nullable": true,
-            "description": "When this participant LEFT the thread, or ``null`` while"
+            "description": "When this participant LEFT the thread, or ``null`` while they are still in it; a UI renders it as \"left\", never as \"removed\", because leaving takes nothing away from anybody else and the marker clears the moment anyone writes"
           }
         },
         "required": [
@@ -2092,7 +2877,49 @@
         "properties": {
           "body": {
             "type": "string",
-            "description": "The new text. An edit cannot empty a message — deleting is the"
+            "description": "The new text, which cannot be empty — deleting is the verb for that, and it leaves a tombstone"
+          }
+        }
+      },
+      "PatchedUpdateRoomRequest": {
+        "type": "object",
+        "description": "Change a ROOM's card. Every field optional; an omitted field is left\nalone, and a request that changes nothing changes nothing (no event, no\nsystem line, no live frame).",
+        "properties": {
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "New title (≤200 chars)"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "New description (≤2000 chars; blank clears it)"
+          },
+          "state": {
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "closed",
+                  null
+                ],
+                "nullable": true,
+                "description": "``open`` or ``closed``; closing makes the room read-only for everyone (send, edit and delete answer ``error.403.chat_room_closed``) while its history stays readable, and posts the system line ``chat.room.closed:<actor id>`` (``chat.room.reopened:<actor id>`` on the way back)"
+              }
+            ],
+            "nullable": true,
+            "description": "``open`` or ``closed``; closing makes the room read-only for everyone (send, edit and delete answer ``error.403.chat_room_closed``) while its history stays readable, and posts the system line ``chat.room.closed:<actor id>`` (``chat.room.reopened:<actor id>`` on the way back)"
+          },
+          "hidden": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "``true`` takes the room off the default conversation list, ``false`` puts it back; a hidden room stays readable by id for every reader it admits and is listed by ``GET /conversations?hidden=true``"
+          },
+          "pinned": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Pin the room first (``GET /conversations?pinned=true``)"
           }
         }
       },
@@ -2130,7 +2957,8 @@
                   "description": "Bare CDN ref (pre-0.3 form)."
                 }
               ]
-            }
+            },
+            "description": "Render descriptors, or bare CDN ref strings for the pre-0.3 form"
           },
           "reply_to": {
             "type": "string",
@@ -2139,7 +2967,16 @@
           },
           "client_msg_id": {
             "type": "string",
-            "description": "Sender-generated idempotency key. Retrying the same"
+            "description": "Sender-generated idempotency key: retrying the same send with the same id returns the first message instead of posting a second one"
+          },
+          "mention_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "User ids this message mentions (at most 50); the readers of the conversation among them are notified when the deployment enabled ``NOTIFICATION_TYPES[\"mention\"]``, and the rest (and malformed entries) are ignored",
+            "maxItems": 50
           }
         }
       },
@@ -2190,16 +3027,16 @@
             "type": "object",
             "additionalProperties": {},
             "nullable": true,
-            "description": "The provider's card, or ``null`` when there is none to show"
+            "description": "The provider's card, whose shape belongs to the provider, or ``null`` when the card could not be obtained (not that the subject is gone)"
           },
           "meta_status": {
             "type": "string",
-            "description": "``ok`` / ``partial`` / ``missing`` — the attachment"
+            "description": "``ok`` / ``partial`` / ``missing`` — the attachment vocabulary, for the same reason: a degraded header stays renderable and says why"
           },
           "meta_reason": {
             "type": "string",
             "nullable": true,
-            "description": "``subject_type_unregistered`` /"
+            "description": "``subject_type_unregistered`` / ``card_function_unreachable`` / ``card_function_failed`` / ``card_missing``, or null when the status is ``ok``"
           }
         },
         "required": [

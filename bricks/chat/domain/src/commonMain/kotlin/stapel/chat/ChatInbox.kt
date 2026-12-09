@@ -6,7 +6,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import stapel.chat.api.model.ConversationResponse
+import stapel.chat.api.model.ConversationResponseState
 import stapel.chat.api.model.LastMessageResponse
+import stapel.chat.api.model.LastMessageResponsePreviewReason
+import stapel.chat.api.wire.ChatInboxRoomUpdatedPayload
 import stapel.chat.api.wire.ChatInboxPayload
 import stapel.chat.api.wire.ChatWire
 import stapel.chat.internal.ChatSpecs
@@ -27,6 +30,12 @@ import stapel.result.state.Resource
  * someone else's new message, one more unread; anything the signal cannot say exactly (an edit, a
  * tombstone, a row not on the page, a cleared history) refetches instead of guessing; every (re)`welcome`
  * of the inbox stream refetches, because a signal missed while away is owed by nobody.
+ *
+ * A hidden message, an unhide (a revision of an older message: `rev_seq` above its `seq`) and a moved
+ * message's tombstone refetch too: the server's line for them (`preview_reason: hidden`, the restored
+ * text) is not derivable from the frame. `chat.inbox.room_updated` redraws the row's card; a room that
+ * became hidden leaves the (default) list. A conversation whose access was revoked is dropped from the
+ * page by its thread ([drop]); the inbox socket carries no signal for it.
  *
  * Read on this device: a thread that marks read up to a `seq` (an open thread showing its newest
  * message) clears its row's count when that covers the row's last message, and a signal for a message
@@ -78,6 +87,12 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
         }
     }
 
+    /** Takes [conversationId] off the held page (the viewer can no longer read it). */
+    internal suspend fun drop(conversationId: String) {
+        readMarks.remove(conversationId)
+        deps.cache.update(ChatSpecs.conversations) { rows -> rows.filterNot { it.id == conversationId } }
+    }
+
     /** Refetches the list. */
     public suspend fun refresh() {
         deps.cache.invalidate(ChatSpecs.conversationsPattern)
@@ -89,7 +104,9 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
             ChatWire.ServerFrames.CHAT_INBOX -> {
                 val signal = ChatSocket.decode(frame.payload, ChatInboxPayload.serializer()) ?: return refresh()
                 val message = ChatSocket.message(signal.message) ?: return refresh()
-                if (message.edited || message.deleted) return refresh()
+                if (message.edited || message.deleted || message.hidden || message.movedTo != null || message.revSeq > message.seq) {
+                    return refresh()
+                }
                 var found = false
                 val readUpTo = readMarks[signal.conversationId] ?: 0L
                 deps.cache.update(ChatSpecs.conversations) { rows ->
@@ -98,6 +115,16 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
                     listOf(applyInbox(row, message, chat.config.viewer(), readUpTo)) + rows.filterNot { it.id == row.id }
                 }
                 if (!found) refresh()
+            }
+            ChatWire.ServerFrames.CHAT_INBOX_ROOM_UPDATED -> {
+                val room = ChatSocket.decode(frame.payload, ChatInboxRoomUpdatedPayload.serializer()) ?: return refresh()
+                var found = false
+                deps.cache.update(ChatSpecs.conversations) { rows ->
+                    if (rows.none { it.id == room.conversationId }) return@update rows
+                    found = true
+                    if (room.hidden) rows.filterNot { it.id == room.conversationId } else rows.map { if (it.id == room.conversationId) applyRoom(it, room) else it }
+                }
+                if (!found && !room.hidden) refresh()
             }
         }
     }
@@ -119,11 +146,20 @@ internal fun applyInbox(row: ConversationResponse, message: ChatMessage, viewer:
             createdAt = message.createdAt,
             senderId = message.senderId,
             bodyPreview = preview,
-            previewReason = if (preview == null && message.attachments.isNotEmpty()) "attachment" else null,
+            previewReason = if (preview == null && message.attachments.isNotEmpty()) LastMessageResponsePreviewReason.Attachment else null,
             attachmentTypes = types,
             attachmentCount = message.attachments.size,
         ),
     )
 }
+
+/** A row after a room card change (`chat.inbox.room_updated`). */
+internal fun applyRoom(row: ConversationResponse, room: ChatInboxRoomUpdatedPayload): ConversationResponse = row.copy(
+    title = room.title,
+    description = room.description,
+    state = ConversationResponseState.of(room.state),
+    hidden = room.hidden,
+    pinned = room.pinned,
+)
 
 private const val PREVIEW_MAX = 140

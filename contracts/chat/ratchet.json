@@ -1,7 +1,6 @@
 {
     "diagnostics": {
-        "W-DOC-PARAM": 18,
-        "W-DOC-PROPERTY": 3,
+        "W-DOC-PROPERTY": 2,
         "W-DOC-TYPE": 3,
         "W-UNTYPED-UNION": 1
     },

@@ -276,6 +276,30 @@ public object ChatUiStrings {
 
     /** "Voice message" — a voice bubble, spoken. */
     public val VoiceMessage: StringKey = StringKey("chat.ui.voice.message")
+
+    /** "Message hidden by a moderator" — a hidden message's placeholder (bubble and quote). */
+    public val Hidden: StringKey = StringKey("chat.ui.hidden")
+
+    /** In the composer's place while the room is closed. */
+    public val ReadOnlyClosed: StringKey = StringKey("chat.ui.read_only.closed")
+
+    /** In the composer's place while the room lets the viewer read but not post. */
+    public val ReadOnlyForbidden: StringKey = StringKey("chat.ui.read_only.forbidden")
+
+    /** Under a send refused because the room is closed. */
+    public val FailedRoomClosed: StringKey = StringKey("chat.ui.pending.room_closed")
+
+    /** Under a send refused because the viewer may not post here. */
+    public val FailedWriteForbidden: StringKey = StringKey("chat.ui.pending.write_forbidden")
+
+    /** The thread ended: the viewer left the conversation. */
+    public val EndedLeft: StringKey = StringKey("chat.ui.ended.left")
+
+    /** The thread ended: someone removed the viewer. */
+    public val EndedRemoved: StringKey = StringKey("chat.ui.ended.removed")
+
+    /** The thread ended for a reason this version does not name. */
+    public val EndedOther: StringKey = StringKey("chat.ui.ended.other")
 }
 
 private val SHARED_EN: Map<String, String> = mapOf(
@@ -403,6 +427,14 @@ private val MOBILE_EN: Map<String, String> = mapOf(
     "chat.ui.voice.speed" to "Playback speed {speed}",
     "chat.ui.voice.discard" to "Delete recording",
     "chat.ui.voice.message" to "Voice message",
+    "chat.ui.hidden" to "Message hidden by a moderator",
+    "chat.ui.read_only.closed" to "This topic is closed. You can read it, but nobody can write here.",
+    "chat.ui.read_only.forbidden" to "You can read this conversation but cannot write in it.",
+    "chat.ui.pending.room_closed" to "Not sent: the topic is closed.",
+    "chat.ui.pending.write_forbidden" to "Not sent: you cannot write in this conversation.",
+    "chat.ui.ended.left" to "You left this conversation.",
+    "chat.ui.ended.removed" to "You were removed from this conversation.",
+    "chat.ui.ended.other" to "This conversation is no longer available to you.",
 ) + MONTHS_EN.mapIndexed { i, m -> "chat.ui.month.${i + 1}" to m }
 
 private val MOBILE_RU: Map<String, String> = mapOf(
@@ -463,6 +495,14 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.voice.speed" to "Скорость {speed}",
     "chat.ui.voice.discard" to "Удалить запись",
     "chat.ui.voice.message" to "Голосовое сообщение",
+    "chat.ui.hidden" to "Сообщение скрыто модератором",
+    "chat.ui.read_only.closed" to "Тема закрыта. Её можно читать, но писать сюда нельзя.",
+    "chat.ui.read_only.forbidden" to "Вы можете читать этот разговор, но не можете в нём писать.",
+    "chat.ui.pending.room_closed" to "Не отправлено: тема закрыта.",
+    "chat.ui.pending.write_forbidden" to "Не отправлено: вы не можете писать в этом разговоре.",
+    "chat.ui.ended.left" to "Вы покинули этот разговор.",
+    "chat.ui.ended.removed" to "Вас удалили из этого разговора.",
+    "chat.ui.ended.other" to "Этот разговор вам больше недоступен.",
 ) + MONTHS_RU.mapIndexed { i, m -> "chat.ui.month.${i + 1}" to m }
 
 /**

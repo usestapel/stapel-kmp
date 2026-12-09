@@ -20,11 +20,11 @@
 set -euo pipefail
 
 TOOLS_VERSION="0.89.1"
-# The backends the suite proves (versions.txt records what ran): stapel-chat 0.15.1, the first release
-# whose sockets close 4401 when their token expires, with the floors it declares (stapel-core 0.100.0,
-# stapel-realtime 0.2.4); stapel-auth stays on the pinned auth contract (contracts/auth/pin.json), whose
-# release admits core 0.100 (>=0.99.5,<1.0).
-CHAT_VERSION="0.15.1"
+# The backends the suite proves (versions.txt records what ran): stapel-chat 0.15.2, the release
+# contracts/chat pins (moderation and room lifecycle; sockets close 4401 when their token expires), with
+# the floors it declares (stapel-core 0.100.0, stapel-realtime 0.2.4); stapel-auth stays on the pinned auth
+# contract (contracts/auth/pin.json), whose release admits core 0.100 (>=0.99.5,<1.0).
+CHAT_VERSION="0.15.2"
 AUTH_VERSION="0.54.1"
 CORE_VERSION="0.100.0"
 REALTIME_VERSION="0.2.4"

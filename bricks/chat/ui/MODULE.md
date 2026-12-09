@@ -213,3 +213,14 @@
   the avatar and status line).
 - **Do not:** add Material, Coil or glass; write literal user-facing text or colours; navigate from a
   screen; poll when the socket is down.
+- **Moderation and room lifecycle** (`ModerationScreensTest`, stories `thread.hidden`, `thread.closed`,
+  `thread.write_forbidden`, `thread.refused_room`, `thread.left`, `thread.revoked`): a hidden message is a
+  bubble with `chat.ui.hidden` in italic meta colour, with no reply, copy, edit or delete and no reply
+  swipe; a quote of a hidden message says the same, a quote of a purged (deleted or moved) one says deleted.
+  A thread that is not writable (`ThreadState.access`) replaces the composer with one centred line in the
+  `Floating` pill (`ChatTestTags.READ_ONLY`: `chat.ui.read_only.closed|forbidden`,
+  `chat.ui.ended.left|removed|other`) and its bubbles offer copy only. A send refused as room closed / write
+  forbidden carries its reason under the bubble (`ChatTestTags.pendingReason`,
+  `chat.ui.pending.room_closed|write_forbidden`, `error` colour); other refusals keep the marker and its
+  menu only. `access_revoked` is terminal: the body is one empty state (`ChatTestTags.ENDED`,
+  `chat.transport.revoked`) with neither history nor composer.

@@ -96,6 +96,14 @@
     "owner": "stapel_chat"
   },
   {
+    "code": "error.400.chat_invalid_room_state",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "A room's state is open or closed",
+    "owner": "stapel_chat"
+  },
+  {
     "code": "error.400.chat_kind_disabled",
     "status": 400,
     "params": [],
@@ -109,6 +117,22 @@
     "params": [],
     "remediation": "fix_input",
     "en": "This message has been deleted",
+    "owner": "stapel_chat"
+  },
+  {
+    "code": "error.400.chat_move_refused",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "This message cannot be moved there",
+    "owner": "stapel_chat"
+  },
+  {
+    "code": "error.400.chat_not_a_room",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "Only a room can be renamed, closed, hidden or pinned",
     "owner": "stapel_chat"
   },
   {
@@ -347,11 +371,27 @@
     "owner": "stapel_chat"
   },
   {
+    "code": "error.403.chat_message_hidden",
+    "status": 403,
+    "params": [],
+    "remediation": "retry",
+    "en": "This message was hidden by a moderator and cannot be edited",
+    "owner": "stapel_chat"
+  },
+  {
     "code": "error.403.chat_not_author",
     "status": 403,
     "params": [],
     "remediation": "retry",
     "en": "Only the author may edit or delete this message",
+    "owner": "stapel_chat"
+  },
+  {
+    "code": "error.403.chat_not_moderator",
+    "status": 403,
+    "params": [],
+    "remediation": "retry",
+    "en": "You do not moderate this conversation",
     "owner": "stapel_chat"
   },
   {
@@ -371,6 +411,14 @@
     "owner": "stapel_chat"
   },
   {
+    "code": "error.403.chat_room_closed",
+    "status": 403,
+    "params": [],
+    "remediation": "retry",
+    "en": "This room is closed for new messages",
+    "owner": "stapel_chat"
+  },
+  {
     "code": "error.403.chat_rooms_forbidden",
     "status": 403,
     "params": [],
@@ -385,6 +433,22 @@
     "remediation": "retry",
     "en": "This message could not be sent",
     "owner": "stapel_chat"
+  },
+  {
+    "code": "error.403.chat_write_forbidden",
+    "status": 403,
+    "params": [],
+    "remediation": "retry",
+    "en": "You may read this conversation but not post in it",
+    "owner": "stapel_chat"
+  },
+  {
+    "code": "error.403.delegation_scope",
+    "status": 403,
+    "params": [],
+    "remediation": "bug",
+    "en": "This delegated access does not cover this request",
+    "owner": "stapel_core"
   },
   {
     "code": "error.403.forbidden",
@@ -586,6 +650,14 @@
     "remediation": "contact_support",
     "en": "Something went wrong",
     "owner": "stapel_core"
+  },
+  {
+    "code": "error.503.chat_access_unavailable",
+    "status": 503,
+    "params": [],
+    "remediation": "retry",
+    "en": "Access to this conversation cannot be verified right now, please try again",
+    "owner": "stapel_chat"
   },
   {
     "code": "error.503.chat_attachment_unavailable",

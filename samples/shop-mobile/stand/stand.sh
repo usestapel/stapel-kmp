@@ -14,13 +14,21 @@
 #
 # Then (samples/shop-mobile):
 #   ./gradlew :shared:jvmTest :shared:iosSimulatorArm64Test -Pstapel.walk.chatBaseUrl=http://127.0.0.1:18791/
+#
+# Environment:
+#   SHOP_STAND_PORT=<port>           listen there instead of 18791 (a second stand beside a running one)
+#   SHOP_STAND_ACCESS_SECONDS=<n>    short-token mode: access tokens live <n> seconds (refresh tokens as
+#                                    usual). SessionRefreshWalkTest needs it (5 is what it was written for);
+#                                    on a stand without it the walk prints why and skips. Read at `up`:
+#                                    `down`, then `up` again to switch modes.
+#   SHOP_STAND_PYTHON=<python>       the interpreter of the venvs (python3.12)
 set -euo pipefail
 
 TOOLS_VERSION="0.89.1"
 # The backends: the pinned contracts where pinned (contracts/*/pin.json: auth 0.54.1, profiles 0.23.3,
-# cdn 0.31.3) and the chat stand's proven chat release (stapel-chat 0.15.1 with stapel-realtime 0.2.4 and
-# stapel-core 0.100.0; the chat contract pin is 0.14.1, the socket's 4401-on-expiry needs 0.15.x).
-CHAT_VERSION="0.15.1"
+# cdn 0.31.3, chat 0.15.2) with the floors stapel-chat 0.15.2 declares (stapel-realtime 0.2.4, stapel-core
+# 0.100.0).
+CHAT_VERSION="0.15.2"
 AUTH_VERSION="0.54.1"
 PROFILES_VERSION="0.23.3"
 CDN_VERSION="0.31.3"
@@ -85,6 +93,11 @@ start() {
         || { log "manage.py check failed; see $STAND/check.log"; exit 1; }
     (cd "$PROJECT" && .venv/bin/python manage.py migrate --noinput >"$STAND/migrate.log" 2>&1)
     (cd "$PROJECT" && .venv/bin/python manage.py sync_languages >"$STAND/languages.log" 2>&1)
+    if [[ -n "${SHOP_STAND_ACCESS_SECONDS:-}" ]]; then
+        [[ "$SHOP_STAND_ACCESS_SECONDS" =~ ^[1-9][0-9]*$ ]] || { log "SHOP_STAND_ACCESS_SECONDS must be a positive whole number"; exit 1; }
+        log "short-token mode: access tokens live ${SHOP_STAND_ACCESS_SECONDS}s"
+        export SHOP_STAND_ACCESS_SECONDS
+    fi
     log "starting (daphne) on 127.0.0.1:$PORT"
     (cd "$PROJECT" && nohup .venv/bin/daphne -b 127.0.0.1 -p "$PORT" config.asgi:application \
         </dev/null >"$STAND/server.log" 2>&1 & echo $! >"$(pidfile)") >/dev/null 2>&1

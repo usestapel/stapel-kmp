@@ -75,16 +75,31 @@ internal fun page(vararg items: MessageResponse, older: String? = null) = Pagina
 )
 
 /** The socket payload exactly as `realtime.message_payload` writes it (`message_id`, not `id`). */
-internal fun wire(seq: Long, revSeq: Long = seq, sender: String? = PEER, body: String = "m$seq", clientMsgId: String? = null, deleted: Boolean = false, id: String = "m$seq") =
+internal fun wire(
+    seq: Long,
+    revSeq: Long = seq,
+    sender: String? = PEER,
+    body: String = "m$seq",
+    clientMsgId: String? = null,
+    deleted: Boolean = false,
+    id: String = "m$seq",
+    hidden: Boolean = false,
+    movedTo: String? = null,
+    replyTo: String? = null,
+) =
     JsonObject(
         mapOf(
             "message_id" to JsonPrimitive(id), "conversation_id" to JsonPrimitive(CONV),
             "sender_id" to (sender?.let(::JsonPrimitive) ?: JsonNull), "seq" to JsonPrimitive(seq), "rev_seq" to JsonPrimitive(revSeq),
-            "kind" to JsonPrimitive("text"), "body" to JsonPrimitive(if (deleted) "" else body), "reply_to" to JsonNull,
+            "kind" to JsonPrimitive("text"), "body" to JsonPrimitive(if (deleted || hidden) "" else body),
+            "reply_to" to (replyTo?.let(::JsonPrimitive) ?: JsonNull),
             "attachments" to JsonArray(emptyList()), "client_msg_id" to (clientMsgId?.let(::JsonPrimitive) ?: JsonNull),
-            "edited" to JsonPrimitive(revSeq != seq && !deleted), "edited_at" to JsonNull,
+            "edited" to JsonPrimitive(revSeq != seq && !deleted && !hidden), "edited_at" to JsonNull,
             "deleted" to JsonPrimitive(deleted), "deleted_at" to if (deleted) JsonPrimitive("2026-08-24T10:05:00Z") else JsonNull,
             "created_at" to JsonPrimitive("2026-08-24T10:00:00Z"),
+            "hidden" to JsonPrimitive(hidden), "hidden_at" to if (hidden) JsonPrimitive("2026-08-24T10:06:00Z") else JsonNull,
+            "hidden_by" to JsonPrimitive(""), "hide_reason" to JsonPrimitive(""),
+            "moved_from" to JsonNull, "moved_to" to (movedTo?.let(::JsonPrimitive) ?: JsonNull),
         ),
     )
 

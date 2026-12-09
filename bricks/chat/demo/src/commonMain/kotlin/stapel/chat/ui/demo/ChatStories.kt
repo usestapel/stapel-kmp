@@ -3,7 +3,11 @@ package stapel.chat.ui.demo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import stapel.chat.api.error.ChatApiError
+import stapel.chat.api.model.ConversationResponseState
 import stapel.chat.model.Activity
+import stapel.chat.model.ChatKickReason
+import stapel.chat.model.SendRefusal
+import stapel.chat.model.ThreadAccess
 import stapel.chat.presentation.ConversationListState
 import stapel.chat.ui.ChatUiBundle
 import stapel.image.editor.ImageEditorBundle
@@ -13,7 +17,6 @@ import stapel.chat.ui.LocalChatPeople
 import stapel.chat.ui.ThreadScreen
 import stapel.chat.ui.chatErrorCatalogs
 import stapel.realtime.RealtimeDegradation
-import stapel.realtime.RealtimeRefusal
 import stapel.realtime.RealtimeState
 import stapel.realtime.StreamState
 import stapel.realtime.StreamStatus
@@ -113,9 +116,46 @@ private val chatStories: List<Story> = listOf(
     chat("thread.reconnecting", "Thread, reconnecting", "Thread", "Thread") {
         ThreadScreen(S.thread(stream = StreamStatus("chat:conv:c-ana", StreamState.Reconnecting, attempt = 2)), { event(it.toString()) }, { event("back") })
     },
-    chat("thread.revoked", "Thread, access revoked", "Thread", "Thread") {
+    chat("thread.revoked", "Thread, access revoked (nothing of it is kept)", "Thread", "Thread", ru) {
+        val ended = S.thread(messages = emptyList(), stream = StreamStatus("chat:conv:c-ana", StreamState.Closed))
         ThreadScreen(
-            S.thread(stream = StreamStatus("chat:conv:c-ana", StreamState.Refused, refusal = RealtimeRefusal.Revoked)),
+            // What the domain holds after access_revoked: no messages, no row, the stream let go.
+            ended.copy(thread = ended.thread.copy(conversation = null, access = ThreadAccess.Ended(ChatKickReason.AccessRevoked))),
+            { event(it.toString()) }, { event("back") },
+        )
+    },
+    chat("thread.left", "Thread, ended after leaving it (history kept, read-only)", "Thread", "Thread") {
+        val ended = S.thread(stream = StreamStatus("chat:conv:c-ana", StreamState.Closed))
+        ThreadScreen(
+            ended.copy(thread = ended.thread.copy(access = ThreadAccess.Ended(ChatKickReason.LeftConversation))),
+            { event(it.toString()) }, { event("back") },
+        )
+    },
+    chat("thread.hidden", "Thread, a message hidden by a moderator and a reply quoting it", "Thread", "Thread", ru) {
+        val messages = S.directMessages.take(5) + listOf(
+            S.message(8, S.ANA, "", S.now - 30.minutes).copy(hidden = true, hiddenAt = S.now - 10.minutes),
+            S.message(9, S.ME, "What did it say?", S.now - 9.minutes, replyTo = "m8"),
+        )
+        ThreadScreen(S.thread(messages = messages, peerRead = 9), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.closed", "Thread, the room is closed (read-only)", "Thread", "Thread", ru, GLASS) {
+        val closed = S.group.copy(state = ConversationResponseState.Closed)
+        val state = S.thread(messages = S.groupMessages, conversation = closed, peerRead = 20)
+        ThreadScreen(state.copy(thread = state.thread.copy(access = ThreadAccess.of(closed))), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.write_forbidden", "Thread, the viewer may read but not post", "Thread", "Thread") {
+        val readOnly = S.group.copy(canPost = false)
+        val state = S.thread(messages = S.groupMessages, conversation = readOnly, peerRead = 20)
+        ThreadScreen(state.copy(thread = state.thread.copy(access = ThreadAccess.of(readOnly))), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.refused_room", "Thread, sends refused: the room closed, no right to post", "Thread", "Thread", ru) {
+        ThreadScreen(
+            S.thread(
+                pending = listOf(
+                    S.outbox("p1", "Is it still on?", failure = SendRefusal.REST_ROOM_CLOSED),
+                    S.outbox("p2", "Hello?", failure = "write_forbidden"),
+                ),
+            ),
             { event(it.toString()) }, { event("back") },
         )
     },

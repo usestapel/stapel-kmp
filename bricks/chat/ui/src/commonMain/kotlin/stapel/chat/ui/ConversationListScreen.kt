@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import stapel.chat.api.model.ConversationResponse
+import stapel.chat.api.model.LastMessageResponsePreviewReason
 import stapel.chat.presentation.ConversationListIntent
 import stapel.chat.presentation.ConversationListState
 import stapel.ui.EmptyState
@@ -96,6 +97,8 @@ private fun ConversationRow(conversation: ConversationResponse, viewer: String?,
     val preview = last?.let {
         val text = when {
             it.kind == "system" -> stapelString(ChatStrings.ListPreviewSystem)
+            it.previewReason == LastMessageResponsePreviewReason.Hidden -> stapelString(ChatUiStrings.Hidden)
+            it.previewReason == LastMessageResponsePreviewReason.Deleted -> stapelString(ChatStrings.ListPreviewDeleted)
             !it.bodyPreview.isNullOrBlank() -> it.bodyPreview!!
             else -> stapelString(ChatStrings.ListPreviewAttachment)
         }

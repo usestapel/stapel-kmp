@@ -212,8 +212,25 @@ internal class Outbox(private val deps: ChatDependencies) {
     suspend fun clearFailure(clientMsgId: String) =
         change { list -> list.map { if (it.clientMsgId == clientMsgId) it.copy(failure = null) else it } }
 
-    /** Sends the waiting entries of [conversationId] in order; [onCommitted] receives each committed row. */
-    suspend fun flush(conversationId: String, onCommitted: suspend (ChatMessage) -> Unit) {
+    /** Drops every entry of [conversationId] (the viewer lost access to it); recordings are deleted. */
+    suspend fun dropConversation(conversationId: String) {
+        var gone: List<OutboxEntry> = emptyList()
+        change { list ->
+            gone = list.filter { it.conversationId == conversationId }
+            list.filterNot { it.conversationId == conversationId }
+        }
+        gone.forEach { entry -> entry.voice?.let { deleteRecording(it.path) } }
+    }
+
+    /**
+     * Sends the waiting entries of [conversationId] in order; [onCommitted] receives each committed row,
+     * [onRefused] the code of each refusal (after the entry is marked failed).
+     */
+    suspend fun flush(
+        conversationId: String,
+        onRefused: suspend (String) -> Unit = {},
+        onCommitted: suspend (ChatMessage) -> Unit,
+    ) {
         flushing.withLock {
             for (waiting in entries().filter { it.conversationId == conversationId && it.failure == null }) {
                 val entry = when (val voice = uploadVoice(waiting)) {
@@ -235,6 +252,7 @@ internal class Outbox(private val deps: ChatDependencies) {
                     is StapelResult.Err -> {
                         if (isTransient(result.error)) return
                         markFailed(entry.clientMsgId, result.error.code.value)
+                        onRefused(result.error.code.value)
                     }
                 }
             }

@@ -63,6 +63,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import stapel.chat.model.ChatKickReason
+import stapel.chat.model.ThreadAccess
 import stapel.chat.presentation.ThreadIntent
 import stapel.chat.presentation.ThreadItem
 import stapel.chat.presentation.ThreadViewState
@@ -86,6 +88,9 @@ import stapel.ui.skin.ButtonSpec
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.IconButtonSpec
 import stapel.ui.stapelString
+import stapel.i18n.StringKey
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
 
 /** Room left above the oldest unread message when a thread opens on it. */
 private val UNREAD_LANDING_MARGIN = 24.dp
@@ -184,6 +189,12 @@ public fun ThreadScreen(
                 when {
                     !thread.shown && thread.error != null -> Box(Modifier.fillMaxSize().background(palette.background).padding(top = topRoom).padding(16.dp)) {
                         ErrorState(thread.error!!)
+                    }
+                    thread.access == ThreadAccess.Ended(ChatKickReason.AccessRevoked) -> Box(
+                        Modifier.fillMaxSize().background(palette.background).padding(top = topRoom).padding(16.dp).testTag(ChatTestTags.ENDED),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        EmptyState(stapelString(ChatStrings.TransportRevoked))
                     }
                     !thread.shown -> Box(Modifier.fillMaxSize().background(palette.background).padding(top = topRoom), contentAlignment = Alignment.Center) {
                         StapelProgress(label = stapelString(ChatStrings.ThreadLoading))
@@ -380,8 +391,11 @@ private fun ThreadContent(
     // strips and the round button drawn over it sample it; under docked chrome this is the layout as it is.
     StapelTheme.skin.extension(SkinChromeKey).Host { contentArea ->
     SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
+        val readOnly = readOnlyKey(thread.access)
         val composer = subcompose(ThreadSlot.Composer) {
-            Composer(
+            if (readOnly != null) {
+                ReadOnlyBar(stapelString(readOnly), Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
+            } else Composer(
                 state.composer,
                 strip,
                 { onIntent(ThreadIntent.ComposerChanged(it)) },
@@ -505,28 +519,60 @@ private fun BubbleRow(
     Box(Modifier.padding(top = if (row.groupedAbove) 0.dp else 4.dp)) {
         when (val item = row.item) {
             is ThreadItem.Pending -> PendingBubble(
-                row, item.entry, quoteOf(item.entry.replyTo, state.items, state.thread.hasOlder, jumpTo), maxBubble,
+                row, item.entry, quoteOf(item.entry.replyTo, state.items, state.thread.hasOlder, jumpTo, state.thread.purged), maxBubble,
                 { onIntent(ThreadIntent.Retry(item.entry.clientMsgId)) },
                 { onIntent(ThreadIntent.Discard(item.entry.clientMsgId)) },
                 state.localPictures,
             )
             is ThreadItem.Message -> {
                 val message = item.message
+                // A hidden message offers nothing; a read-only thread offers only what writes nothing.
+                val writable = state.thread.access.canWrite && message.replyable
                 val reply = { onIntent(ThreadIntent.ReplyTo(message.id)) }
                 val actions = BubbleActions(
-                    onReply = reply,
-                    onCopy = message.body.takeIf { it.isNotBlank() }?.let { body -> { copy(body) } },
-                    onEdit = if (item.mine && message.body.isNotBlank()) ({ onIntent(ThreadIntent.StartEdit(message.id)) }) else null,
-                    onDelete = if (item.mine) ({ onIntent(ThreadIntent.Delete(message.id)) }) else null,
+                    onReply = reply.takeIf { writable },
+                    onCopy = message.body.takeIf { it.isNotBlank() && !message.hidden }?.let { body -> { copy(body) } },
+                    onEdit = if (writable && item.mine && message.body.isNotBlank()) ({ onIntent(ThreadIntent.StartEdit(message.id)) }) else null,
+                    onDelete = if (writable && item.mine) ({ onIntent(ThreadIntent.Delete(message.id)) }) else null,
                 )
                 val name = if (group && !item.mine && row.firstOfRun) authorOf(item) else null
-                SwipeToReply(enabled = true, accent = palette.accent, onReply = reply) {
+                SwipeToReply(enabled = writable, accent = palette.accent, onReply = reply) {
                     MessageBubble(
-                        row, message, item.readByAll, name, quoteOf(message.replyTo, state.items, state.thread.hasOlder, jumpTo),
+                        row, message, item.readByAll, name, quoteOf(message.replyTo, state.items, state.thread.hasOlder, jumpTo, state.thread.purged),
                         actions, maxBubble, highlight, localVoice = message.clientMsgId?.let { state.localVoices[it] },
                     )
                 }
             }
+        }
+    }
+}
+
+/** The line in the composer's place for [access], or null while the viewer can write. */
+internal fun readOnlyKey(access: ThreadAccess): StringKey? = when (access) {
+    ThreadAccess.Writable -> null
+    ThreadAccess.RoomClosed -> ChatUiStrings.ReadOnlyClosed
+    ThreadAccess.WriteForbidden -> ChatUiStrings.ReadOnlyForbidden
+    is ThreadAccess.Ended -> when (access.reason) {
+        ChatKickReason.AccessRevoked -> ChatStrings.TransportRevoked
+        ChatKickReason.LeftConversation -> ChatUiStrings.EndedLeft
+        ChatKickReason.RemovedFromConversation -> ChatUiStrings.EndedRemoved
+        else -> ChatUiStrings.EndedOther
+    }
+}
+
+/** What replaces the composer while the thread is read-only: the reason, on the composer's floating surface. */
+@Composable
+private fun ReadOnlyBar(text: String, modifier: Modifier = Modifier) {
+    val skin = chatSkin()
+    Box(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
+        skin.Floating(RoundedCornerShape(ComposerMetrics.Corner), Modifier.fillMaxWidth().testTag(ChatTestTags.READ_ONLY)) {
+            StapelText(
+                text,
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                style = StapelTheme.type.caption,
+                color = StapelTheme.colors.textMuted,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

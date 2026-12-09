@@ -1,6 +1,6 @@
 # stapel-chat — MODULE.md
 
-The KMP client of the backend `stapel-chat` (pinned 0.14.1: REST schema and socket `wire.json`). Read the backend's `MODULE.md` for the
+The KMP client of the backend `stapel-chat` (pinned 0.15.2: REST schema and socket `wire.json`). Read the backend's `MODULE.md` for the
 protocol; this file says how the client half keeps it.
 
 ## Layout
@@ -68,6 +68,47 @@ protocol; this file says how the client half keeps it.
    screen left and reopened at once cannot hit the realtime client's one-subscription-per-stream rule
    (`ThreadLifecycleTest`).
 
+## Moderation and room lifecycle (0.15; each has a test in `ModerationTest`)
+
+11. **Hidden is a revision, not a tombstone.** A hidden message (`hidden: true`) keeps its id and `seq`
+   and is held with no body and no attachments, even on the author's or a moderator's REST copy (one
+   placeholder everywhere; the UI draws "hidden by a moderator"). An unhide re-delivers it whole under a
+   newer `rev_seq`, applied by the same revision order as an edit, so a late copy never undoes a hide or
+   an unhide. A hidden message is not replyable or editable (`ChatMessage.replyable`), a reply target or
+   edit on it is dropped, it is not where the thread opens, and hiding or unhiding the inbox's last line
+   refetches the inbox (`aHiddenMessageStaysAsAPlaceholderAndAnUnhideRestoresItByRevision`,
+   `aLateCopyNeverUndoesAHideOrAnUnhide`, `theAuthorsRestCopyOfAHiddenMessageShowsThePlaceholderToo`,
+   `aHiddenMessageCannotBeRepliedToOrEditedAndTargetsOnItAreDropped`, `aHiddenMessageIsNotWhereTheThreadLands`,
+   `hidingOrUnhidingTheLastLineRefetchesTheInbox`).
+12. **Moved is gone.** The original of a moved message (`moved_to` set, normally also `deleted`) is purged
+   like a tombstone and stays purged; its reply target and unread place go with it; a quote of it reads as
+   deleted (`aMovedMessageLeavesTheThreadForGoodWithItsReplyTargetAndUnreadPlace`,
+   `aMovedTombstoneIsPurgedEvenWithoutTheDeletedFlagAndStaysPurged`).
+13. **Closed room is read-only.** `ThreadState.access` (`ThreadAccess`) is `RoomClosed` when the row's
+   `state` is `closed`, `WriteForbidden` when `can_post` is false (closed wins), `Writable` otherwise
+   (an unknown state counts as writable: the server still refuses). `chat.room.updated` on the room
+   stream and `chat.inbox.room_updated` redraw the row (a hidden room leaves the list). The presenter
+   refuses sends, edits, replies, voice and pictures while not writable. A send refused with
+   `error.403.chat_room_closed` / `error.403.chat_write_forbidden` (REST) or `room_closed` /
+   `write_forbidden` (socket) is marked failed with that code (`OutboxEntry.refusal` → `SendRefusal`),
+   never retried, and the row is re-read so the composer turns read-only
+   (`aClosedRoomIsReadOnlyAndAReopenGivesTheComposerBack`, `theRowSaysClosedOrNotYoursToPostIn`,
+   `aRestRefusalForAClosedRoomFailsTheSendOnceRereadsTheRowAndIsNeverRetried`,
+   `socketRefusalsOfTheRoomAreFailuresWithTheirCodeNotRetries`).
+14. **A kick ends the thread.** The realtime client turns a kick + close 4410 into a refused stream; the
+   thread then holds `ThreadAccess.Ended(ChatKickReason)`, releases its subscription and ignores later
+   frames and sends. For `access_revoked` it also drops everything local: the messages, the cached
+   thread, the inbox row and the conversation's outbox (voice files included). Other reasons
+   (`left_conversation`, `removed_from_conversation`, …) keep the history read-only
+   (`revokedAccessEndsTheThreadReleasesItsStreamAndDropsEverythingLocal`,
+   `anotherKickEndsTheThreadButKeepsItsHistory`).
+15. **Unknown enum values** decode to the enum's `Unknown(wire)` case (generated `WireEnum`s; hand-written
+   `ChatKickReason`, `SendRefusal.Other`) (`everyNewEnumDecodesAnUnknownValueToItsUnknownCase`).
+
+Not covered: the inbox socket carries no revoke signal, so a revoked conversation leaves the inbox only
+when its thread is open (or at the next inbox refetch); opening a revoked conversation later is a plain
+REST refusal, not `Ended`. A room's close carries no reason on the wire.
+
 ## Contract notes
 
 - The socket payloads and tables are generated from the backend's own `docs/wire.json` (pinned with the
@@ -82,6 +123,10 @@ protocol; this file says how the client half keeps it.
 - The envelope and the protocol frames' payloads (`hello`, `welcome`, `resync`, `kick`) are
   `stapel-realtime`'s and are not generated here.
 - The pinned schema has no named examples (`ChatContractExamples.all` is empty).
+- 0.15 added to the socket message the required `hidden`, `hidden_by`, `hide_reason` (the last two
+  filled for moderators only) and the optional `hidden_at`, `moved_from`, `moved_to`, the socket errors
+  `room_closed`, `write_forbidden`, `hidden`, the kick reason `access_revoked` and the signals
+  `chat.room.updated` / `chat.inbox.room_updated`.
 - 0.14.1 made the conversation-list and support-queue anchors (`next_anchor` / `prev_anchor`) an opaque
   `String`; the history anchor (`seq`) is unchanged. Nothing here parsed them.
 

@@ -7,6 +7,7 @@ import stapel.chat.api.error.ChatApiError
 import stapel.chat.model.ChatMessage
 import stapel.chat.model.OutboxEntry
 import stapel.chat.model.OutboxVoice
+import stapel.chat.model.ThreadAccess
 import stapel.chat.thread.ChatThread
 import stapel.chat.thread.ThreadState
 import stapel.chat.upload.ChatUploads
@@ -92,12 +93,13 @@ public data class ThreadViewState(
     val sendQueued: Boolean = false,
 ) {
     /**
-     * Whether [ThreadIntent.Send] does something: an edit needs text; a new message needs text or
-     * staged pictures, and every staged picture stored (a preparing, uploading or failed one holds the
-     * send and keeps the draft).
+     * Whether [ThreadIntent.Send] does something: never while the thread is not writable
+     * ([ThreadState.access]); an edit needs text; a new message needs text or staged pictures, and every
+     * staged picture stored (a preparing, uploading or failed one holds the send and keeps the draft).
      */
     val canSend: Boolean
-        get() = if (editing != null) composer.isNotBlank() else (composer.isNotBlank() || staged.isNotEmpty()) && staged.isSettled
+        get() = thread.access.canWrite &&
+            if (editing != null) composer.isNotBlank() else (composer.isNotBlank() || staged.isNotEmpty()) && staged.isSettled
 }
 
 /** What the thread screen can ask. */
@@ -282,6 +284,7 @@ public class ThreadPresenter(
                 if (readAtOpen == null && held.shown) readAtOpen = readMarkerOf(held, viewer)
                 val firstUnread = readAtOpen?.let { firstUnreadSeq(held, viewer, it) }
                 reduce { copy(thread = held, items = itemsOf(held, viewer), viewer = viewer, firstUnreadSeq = firstUnread) }
+                dropUnreachableTargets(held)
             }
         }
         launch { chat.realtimeState.collect { realtime -> reduce { copy(realtime = realtime) } } }
@@ -304,7 +307,7 @@ public class ThreadPresenter(
             ThreadIntent.Send -> send()
             is ThreadIntent.SendVoice -> {
                 val current = state.value
-                if (!current.canRecord) {
+                if (!current.canRecord || !current.thread.access.canWrite) {
                     intent.audio.delete()
                     return
                 }
@@ -331,7 +334,7 @@ public class ThreadPresenter(
                 draft.delete()
             }
             is ThreadIntent.Attach -> {
-                if (state.value.canAttach && intent.pictures.isNotEmpty()) queue?.add(intent.pictures)
+                if (state.value.canAttach && state.value.thread.access.canWrite && intent.pictures.isNotEmpty()) queue?.add(intent.pictures)
             }
             is ThreadIntent.AttachAndSend -> {
                 val q = queue ?: return
@@ -349,6 +352,8 @@ public class ThreadPresenter(
                 queue?.remove(intent.id)
             }
             is ThreadIntent.ReplyTo -> {
+                val target = intent.messageId
+                if (target != null && !isReachable(state.value.thread, target)) return
                 if (state.value.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null, canRecord = chat.canSendVoice) }
                 reduce { copy(replyTo = intent.messageId) }
             }
@@ -360,7 +365,8 @@ public class ThreadPresenter(
                     draftBeforeEdit = ""
                     return
                 }
-                val message = current.thread.messages.firstOrNull { it.id == id && it.senderId == chat.viewer } ?: return
+                if (!current.thread.access.canWrite) return
+                val message = current.thread.messages.firstOrNull { it.id == id && it.senderId == chat.viewer && it.replyable } ?: return
                 if (current.editing == null) draftBeforeEdit = current.composer
                 reduce { copy(composer = message.body, editing = id, replyTo = null, canAttach = false, canRecord = false, sendQueued = false) }
             }
@@ -375,6 +381,21 @@ public class ThreadPresenter(
                 thread.markRead(intent.uptoSeq)
             }
         }
+    }
+
+    /**
+     * A reply target or an edit whose message was hidden or left the thread (deleted, moved) is dropped:
+     * the composer gives the draft back from an edit, the reply strip goes. A revoked thread ends both.
+     */
+    private fun dropUnreachableTargets(held: ThreadState) {
+        val current = state.value
+        val editing = current.editing
+        if (editing != null && (!isReachable(held, editing) || !held.access.canWrite)) {
+            reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null, canRecord = chat.canSendVoice) }
+            draftBeforeEdit = ""
+        }
+        val reply = state.value.replyTo
+        if (reply != null && !isReachable(held, reply)) reduce { copy(replyTo = null) }
     }
 
     /** The composer's send: saves the edit in progress, or posts the text and the staged pictures. */
@@ -427,9 +448,18 @@ internal fun readMarkerOf(state: ThreadState, viewer: String?): Long? {
     return state.conversation?.participants?.firstOrNull { it.userId == viewer }?.lastReadSeq?.toLong()
 }
 
-/** The oldest held message newer than [marker] written by someone else (not a system line, not deleted). */
+/** Whether [messageId] may still be replied to or edited: not purged, not hidden, not a revoked thread. */
+internal fun isReachable(state: ThreadState, messageId: String): Boolean {
+    if (state.access is ThreadAccess.Ended || messageId in state.purged) return false
+    return state.messages.firstOrNull { it.id == messageId }?.replyable ?: true
+}
+
+/**
+ * The oldest held message newer than [marker] written by someone else (not a system line, not deleted,
+ * not hidden: the server's unread count drops a hidden message too).
+ */
 internal fun firstUnreadSeq(state: ThreadState, viewer: String?, marker: Long): Long? =
-    state.messages.filter { it.seq > marker && it.senderId != null && it.senderId != viewer && it.kind != "system" && !it.deleted }
+    state.messages.filter { it.seq > marker && it.senderId != null && it.senderId != viewer && it.kind != "system" && !it.deleted && !it.hidden }
         .minOfOrNull { it.seq }
 
 /** The rows of [state] for [viewer]. */

@@ -31,11 +31,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import stapel.chat.api.model.AttachmentResponse
 import stapel.chat.model.ChatMessage
+import stapel.chat.model.SendRefusal
+import stapel.chat.model.refusal
 import stapel.chat.presentation.ThreadItem
 import stapel.chat.upload.LocalPicture
 import stapel.ui.StapelAsyncImage
@@ -182,12 +185,18 @@ internal fun MessageBubble(
                 }
                 if (!mediaOnly && !voiceOnly) {
                     val fill = pictures.isNotEmpty() || quote != null || voices.isNotEmpty()
-                    val text = message.body.ifBlank {
-                        if (others.isNotEmpty() && slots.attachment == null) stapelString(ChatStrings.ListPreviewAttachment) else ""
+                    val text = when {
+                        message.hidden -> stapelString(ChatUiStrings.Hidden)
+                        else -> message.body.ifBlank {
+                            if (others.isNotEmpty() && slots.attachment == null) stapelString(ChatStrings.ListPreviewAttachment) else ""
+                        }
                     }
                     others.forEach { a -> slots.attachment?.invoke(message, a) }
                     TextWithMeta(
-                        text, messageTextStyle(), palette.text(mine), fill,
+                        text,
+                        if (message.hidden) messageTextStyle().copy(fontStyle = FontStyle.Italic) else messageTextStyle(),
+                        if (message.hidden) palette.meta(mine) else palette.text(mine),
+                        fill,
                         Modifier.padding(start = 12.dp, end = 12.dp, top = if (pictures.isEmpty() && voices.isEmpty() && quote == null && senderName == null) 8.dp else 4.dp, bottom = 8.dp),
                     ) {
                         MetaLine(time, message.edited, delivery, palette.meta(mine), palette.accent)
@@ -277,77 +286,94 @@ internal fun PendingBubble(
         MenuItemSpec(stapelString(ChatUiStrings.PendingRetry), onRetry, testTag = ChatTestTags.PENDING_RETRY),
         MenuItemSpec(stapelString(ChatUiStrings.PendingDiscard), onDiscard, destructive = true, testTag = ChatTestTags.PENDING_DISCARD),
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-        StapelMenu(menu, { menu = false }, items, stapelString(ChatUiStrings.StatusFailed), testTag = ChatTestTags.PENDING_MENU) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (failed) {
-                    ChatGlyph(
-                        ChatIconIds.Alert, palette.failed,
-                        Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button) { menu = true }.testTag(ChatTestTags.pendingFailed(entry.clientMsgId)),
-                        size = 22.dp,
-                        contentDescription = stapelString(ChatUiStrings.StatusFailed),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                }
-                val pictureWidth = if (pictures.isNotEmpty()) minOf(maxWidth, BubbleMetrics.PictureWidth) else null
-                Column(
-                    Modifier
-                        .then(if (pictureWidth != null) Modifier.width(pictureWidth) else Modifier.widthIn(max = maxWidth))
-                        .then(if (quote != null && pictureWidth == null) Modifier.width(IntrinsicSize.Max) else Modifier)
-                        .background(palette.mineBubble, shape)
-                        .clip(shape)
-                        .then(if (failed) Modifier.clickable(role = Role.Button) { menu = true } else Modifier)
-                        .testTag(ChatTestTags.pending(entry.clientMsgId)),
-                ) {
-                    if (quote != null) {
-                        QuoteRow(
-                            quote.author, quote.preview, palette.accent, palette.mineMeta,
-                            Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 2.dp),
+    val reason = when (entry.refusal) {
+        is SendRefusal.RoomClosed -> ChatUiStrings.FailedRoomClosed
+        is SendRefusal.WriteForbidden -> ChatUiStrings.FailedWriteForbidden
+        else -> null
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            StapelMenu(menu, { menu = false }, items, stapelString(ChatUiStrings.StatusFailed), testTag = ChatTestTags.PENDING_MENU) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (failed) {
+                        ChatGlyph(
+                            ChatIconIds.Alert, palette.failed,
+                            Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button) { menu = true }.testTag(ChatTestTags.pendingFailed(entry.clientMsgId)),
+                            size = 22.dp,
+                            contentDescription = stapelString(ChatUiStrings.StatusFailed),
                         )
+                        Spacer(Modifier.width(6.dp))
                     }
-                    val time = timeOfDay(entry.createdAt, clock.zone)
-                    val delivery = if (failed) Delivery.None else Delivery.Sending
-                    pictures.forEachIndexed { i, picture ->
-                        Picture(
-                            picture.toStapelImage(), true, row, top = i == 0 && quote == null, bottom = mediaOnly && i == pictures.lastIndex,
-                            testTag = ChatTestTags.pendingPicture(entry.clientMsgId, i),
-                            onOpen = if (failed || picture.preview == null) null else open?.let { o -> { o(pendingPictureId(entry.clientMsgId, i)) } },
-                        ) {
-                            if (mediaOnly && i == pictures.lastIndex) MediaBadge { MetaLine(time, false, delivery, palette.onMediaScrim, palette.onMediaScrim) }
+                    val pictureWidth = if (pictures.isNotEmpty()) minOf(maxWidth, BubbleMetrics.PictureWidth) else null
+                    Column(
+                        Modifier
+                            .then(if (pictureWidth != null) Modifier.width(pictureWidth) else Modifier.widthIn(max = maxWidth))
+                            .then(if (quote != null && pictureWidth == null) Modifier.width(IntrinsicSize.Max) else Modifier)
+                            .background(palette.mineBubble, shape)
+                            .clip(shape)
+                            .then(if (failed) Modifier.clickable(role = Role.Button) { menu = true } else Modifier)
+                            .testTag(ChatTestTags.pending(entry.clientMsgId)),
+                    ) {
+                        if (quote != null) {
+                            QuoteRow(
+                                quote.author, quote.preview, palette.accent, palette.mineMeta,
+                                Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 2.dp),
+                            )
                         }
-                    }
-                    if (voice != null) {
-                        VoiceMessage(
-                            voiceSpec(pendingVoiceId(entry.clientMsgId), voice), true,
-                            Modifier.padding(start = 8.dp, end = 10.dp, top = if (quote == null) 8.dp else 4.dp, bottom = if (voiceOnly) 6.dp else 2.dp),
-                        ) {
-                            if (voiceOnly) MetaLine(time, false, delivery, palette.mineMeta, palette.accent)
+                        val time = timeOfDay(entry.createdAt, clock.zone)
+                        val delivery = if (failed) Delivery.None else Delivery.Sending
+                        pictures.forEachIndexed { i, picture ->
+                            Picture(
+                                picture.toStapelImage(), true, row, top = i == 0 && quote == null, bottom = mediaOnly && i == pictures.lastIndex,
+                                testTag = ChatTestTags.pendingPicture(entry.clientMsgId, i),
+                                onOpen = if (failed || picture.preview == null) null else open?.let { o -> { o(pendingPictureId(entry.clientMsgId, i)) } },
+                            ) {
+                                if (mediaOnly && i == pictures.lastIndex) MediaBadge { MetaLine(time, false, delivery, palette.onMediaScrim, palette.onMediaScrim) }
+                            }
                         }
-                    }
-                    if (!mediaOnly && !voiceOnly) {
-                        TextWithMeta(
-                            entry.body.ifBlank { stapelString(ChatStrings.ListPreviewAttachment) }, messageTextStyle(), palette.mineText, quote != null || pictures.isNotEmpty() || voice != null,
-                            Modifier.padding(start = 12.dp, end = 12.dp, top = if (quote == null && pictures.isEmpty() && voice == null) 8.dp else 4.dp, bottom = 8.dp),
-                        ) {
-                            MetaLine(time, false, delivery, palette.mineMeta, palette.accent)
+                        if (voice != null) {
+                            VoiceMessage(
+                                voiceSpec(pendingVoiceId(entry.clientMsgId), voice), true,
+                                Modifier.padding(start = 8.dp, end = 10.dp, top = if (quote == null) 8.dp else 4.dp, bottom = if (voiceOnly) 6.dp else 2.dp),
+                            ) {
+                                if (voiceOnly) MetaLine(time, false, delivery, palette.mineMeta, palette.accent)
+                            }
+                        }
+                        if (!mediaOnly && !voiceOnly) {
+                            TextWithMeta(
+                                entry.body.ifBlank { stapelString(ChatStrings.ListPreviewAttachment) }, messageTextStyle(), palette.mineText, quote != null || pictures.isNotEmpty() || voice != null,
+                                Modifier.padding(start = 12.dp, end = 12.dp, top = if (quote == null && pictures.isEmpty() && voice == null) 8.dp else 4.dp, bottom = 8.dp),
+                            ) {
+                                MetaLine(time, false, delivery, palette.mineMeta, palette.accent)
+                            }
                         }
                     }
                 }
             }
         }
+        if (reason != null) {
+            StapelText(
+                stapelString(reason),
+                Modifier.padding(top = 2.dp, end = 4.dp).widthIn(max = maxWidth).testTag(ChatTestTags.pendingReason(entry.clientMsgId)),
+                style = metaTextStyle(),
+                color = palette.failed,
+            )
+        }
     }
 }
 
 /**
- * The quoted message of [replyTo] among [items], as a [Quote]. Not among them: an earlier message
- * (reachable by paging) while [hasOlder], else deleted (not reachable).
+ * The quoted message of [replyTo] among [items], as a [Quote] (a hidden one quotes its placeholder). Not
+ * among them: deleted when it is in [purged] (deleted or moved away), else an earlier message (reachable
+ * by paging) while [hasOlder], else deleted (not reachable).
  */
 @Composable
-internal fun quoteOf(replyTo: String?, items: List<ThreadItem>, hasOlder: Boolean, onJump: (String) -> Unit): Quote? {
+internal fun quoteOf(replyTo: String?, items: List<ThreadItem>, hasOlder: Boolean, onJump: (String) -> Unit, purged: Set<String> = emptySet()): Quote? {
     if (replyTo == null) return null
     val target = items.firstOrNull { it is ThreadItem.Message && it.message.id == replyTo } as ThreadItem.Message?
     return when {
         target != null -> Quote(authorOf(target), previewOf(target.message)) { onJump(replyTo) }
+        replyTo in purged -> Quote(null, stapelString(ChatStrings.ListPreviewDeleted), null)
         hasOlder -> Quote(null, stapelString(ChatUiStrings.QuoteEarlier)) { onJump(replyTo) }
         else -> Quote(null, stapelString(ChatStrings.ListPreviewDeleted), null)
     }
@@ -362,9 +388,10 @@ internal fun authorOf(item: ThreadItem.Message): String =
         item.message.senderId?.let { LocalChatPeople.current.person(it)?.name } ?: stapelString(ChatStrings.PersonSomeone)
     }
 
-/** One line for a message: its text, else "Attachment" / "System message". */
+/** One line for a message: its text, else "Attachment" / "System message"; a hidden one's placeholder. */
 @Composable
 internal fun previewOf(message: ChatMessage): String = when {
+    message.hidden -> stapelString(ChatUiStrings.Hidden)
     message.kind == "system" -> stapelString(ChatStrings.ListPreviewSystem)
     message.body.isNotBlank() -> message.body.lineSequence().first()
     else -> stapelString(ChatStrings.ListPreviewAttachment)

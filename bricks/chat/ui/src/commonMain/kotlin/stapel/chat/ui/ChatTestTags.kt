@@ -32,6 +32,12 @@ public object ChatTestTags {
     /** The scroll-to-latest button. */
     public const val LATEST: String = "chat.thread.latest"
 
+    /** The line in the composer's place while the thread is read-only (a closed room, no right to post, ended). */
+    public const val READ_ONLY: String = "chat.thread.read_only"
+
+    /** The thread's terminal state after its access was revoked (nothing of it is shown any more). */
+    public const val ENDED: String = "chat.thread.ended"
+
     /** The degradation line with its reconnect action. */
     public const val DEGRADED: String = "chat.degraded"
 
@@ -139,6 +145,9 @@ public object ChatTestTags {
 
     /** A refused send's error marker. */
     public fun pendingFailed(clientMsgId: String): String = "chat.pending.$clientMsgId.failed"
+
+    /** The reason line under a refused send whose refusal has its own words (a closed room, no right to post). */
+    public fun pendingReason(clientMsgId: String): String = "chat.pending.$clientMsgId.reason"
 
     /** A voice message's player (`m:<message id>#<index>`, `p:<client_msg_id>` pending, `draft`). */
     public fun voice(id: String): String = "chat.voice.$id"

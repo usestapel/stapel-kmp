@@ -2,6 +2,8 @@ package stapel.chat.thread
 
 import kotlinx.serialization.Serializable
 import stapel.chat.api.model.ConversationResponse
+import stapel.chat.api.model.ConversationResponseState
+import stapel.chat.api.wire.ChatRoomUpdatedPayload
 import stapel.chat.model.ChatMessage
 import kotlin.time.Instant
 
@@ -13,9 +15,12 @@ import kotlin.time.Instant
  * 1. Upsert by [ChatMessage.id]; a revision older than the one held (`revSeq` lower) never overwrites it.
  * 2. Order by the payload's `seq`, never by the envelope seq and never by time.
  * 3. A tombstone purges its id, and the id stays purged: a late copy of the live message (an older REST
- *    page) cannot bring it back.
+ *    page) cannot bring it back. A moved message's tombstone (`moved_to` set) is one: the message left
+ *    this conversation.
  * 4. [cursor] (the highest envelope seq applied, i.e. `rev_seq`) only moves forward and only from journal
  *    frames or a hydration's conversation `last_seq`; it is what `hello{last_seq}` sends.
+ * 5. A hidden message stays in its place as a placeholder; hiding and unhiding are revisions (a fresh
+ *    `rev_seq`), so rule 1 decides which of the two a late copy may overwrite.
  *
  * @property conversationId the conversation.
  * @property messages live messages, ascending by `seq`; tombstones are not kept.
@@ -40,7 +45,7 @@ public data class ThreadSnapshot(
         val moved = if (envelopeSeq != null && envelopeSeq > cursor) copy(cursor = envelopeSeq) else this
         if (message.conversationId != conversationId) return moved
         if (message.id in purged) return moved
-        if (message.deleted) {
+        if (message.deleted || message.movedTo != null) {
             return moved.copy(messages = messages.filterNot { it.id == message.id }, purged = purged + message.id)
         }
         val held = messages.firstOrNull { it.id == message.id }
@@ -52,6 +57,21 @@ public data class ThreadSnapshot(
 
     /** Applies every message of a REST page (any order). */
     public fun upsertAll(page: List<ChatMessage>): ThreadSnapshot = page.fold(this) { acc, m -> acc.upsert(m) }
+
+    /** Applies a room card change (`chat.room.updated`) to the held conversation row. */
+    public fun withRoom(room: ChatRoomUpdatedPayload): ThreadSnapshot {
+        val row = conversation ?: return this
+        if (room.conversationId != conversationId) return this
+        return copy(
+            conversation = row.copy(
+                title = room.title,
+                description = room.description,
+                state = ConversationResponseState.of(room.state),
+                hidden = room.hidden,
+                pinned = room.pinned,
+            ),
+        )
+    }
 
     /** The `seq` of the newest live message, or null. */
     public val newestSeq: Long? get() = messages.lastOrNull()?.seq
