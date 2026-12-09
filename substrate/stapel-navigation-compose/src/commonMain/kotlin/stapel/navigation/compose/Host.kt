@@ -132,6 +132,10 @@ public fun rememberStapelNavigator(
  *   chrome there (a top bar each); the default draws the pane's content as it is.
  * @param onSwipeBack told once per recognised swipe back, before it goes back (the shell records it as
  *   an analytics event; platform back is not reported here).
+ * @param webHistory in a browser, how the address bar and the back / forward buttons follow the
+ *   navigation (see [WebHistory]; `WebHistory()` is hash addresses, for static hosting). Off (null) by
+ *   default: the page's history belongs to one host, the app's (the web app template turns it on), never
+ *   to a nested or test host. Ignored on Android, iOS and desktop.
  */
 @Composable
 public fun StapelNavHost(
@@ -149,6 +153,7 @@ public fun StapelNavHost(
     swipeBack: Boolean = true,
     paneFrame: PaneFrame = PlainPaneFrame,
     onSwipeBack: () -> Unit = {},
+    webHistory: WebHistory? = null,
 ) {
     val window = if (windowWidth.isSpecified) {
         windowWidth
@@ -156,7 +161,7 @@ public fun StapelNavHost(
         with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     }
     val listPaneWidth = PaneMetrics.listPaneWidthDp(width, window.value)?.dp
-    NavEngine(navigator, contributions, modifier, capabilities, overlay, unavailable, waiting, section, width, listPaneWidth, detailPlaceholder, swipeBack, paneFrame, onSwipeBack)
+    NavEngine(navigator, contributions, modifier, capabilities, overlay, unavailable, waiting, section, width, listPaneWidth, detailPlaceholder, swipeBack, paneFrame, onSwipeBack, webHistory)
 }
 
 /**

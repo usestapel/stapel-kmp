@@ -57,7 +57,10 @@ import stapel.navigation.compose.LocalPaneLayout
 import stapel.navigation.compose.PaneFrame
 import stapel.navigation.PaneRole
 import stapel.navigation.compose.LocalSwipeBackOptOuts
+import stapel.navigation.compose.HistorySync
 import stapel.navigation.compose.NavBackInterceptor
+import stapel.navigation.compose.WebHistory
+import stapel.navigation.compose.browserHistory
 import stapel.navigation.compose.NavContribution
 import stapel.navigation.compose.OverlayHost
 import stapel.navigation.compose.ScreenContent
@@ -93,6 +96,7 @@ internal fun NavEngine(
     swipeBackEnabled: Boolean,
     paneFrame: PaneFrame,
     onSwipeBack: () -> Unit,
+    webHistory: WebHistory?,
 ) {
     val state by navigator.state.collectAsState()
     val nav = navigator.nav
@@ -106,6 +110,7 @@ internal fun NavEngine(
     val panes = state.panes(nav, twoPane = listPaneWidth != null)
     val optOuts = remember { SwipeBackOptOuts() }
     val requestBack = rememberBackChannel(navigator)
+    FollowBrowserHistory(navigator, webHistory, requestBack)
     val armed = rememberUpdatedState {
         val top = state.top
         swipeBackArmed(
@@ -167,6 +172,20 @@ private fun rememberBackChannel(navigator: StapelNavigator): () -> Unit {
             }
         }
     }
+}
+
+/** In a page: the address and the browser's back / forward follow [navigator] ([HistorySync]). */
+@Composable
+private fun FollowBrowserHistory(navigator: StapelNavigator, config: WebHistory?, requestBack: () -> Unit) {
+    val history = remember(config) { config?.let(::browserHistory) } ?: return
+    val back by rememberUpdatedState(requestBack)
+    val sync = remember(navigator, history) { HistorySync(history, navigator) { back() } }
+    DisposableEffect(sync) {
+        sync.start()
+        val stop = history.listen(sync::onPop)
+        onDispose { stop() }
+    }
+    LaunchedEffect(sync) { navigator.state.collect { sync.onState(it) } }
 }
 
 /** Clears saveable state and ViewModel stores of entries (and flows) that left every stack. */

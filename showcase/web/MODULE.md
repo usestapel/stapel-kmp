@@ -10,7 +10,9 @@ Kotlin/Wasm with Compose drawing into a `<canvas>` (`ComposeViewport`). Unpublis
 | `./gradlew :showcase:web:checkWebSize` | the production build against `web-size-budget.properties` |
 | `./gradlew :showcase:web:webSmoke` | headless Chrome (`CHROME_BIN`) over the production build: `scripts/smoke.mjs` |
 
-The address fragment opens a page at start: `index.html#/s/ui/button?skin=Foundation`, `#/c/auth`.
+The address fragment is the page's route (`index.html#/s/ui/button?skin=Foundation`, `#/c/auth`):
+opened at start, rewritten on every navigation, and back / forward / reload behave like any site
+(`stapel-navigation-compose`'s `WebHistory`, hash mode).
 `globalThis.stapelShowcase = { stories, catalogs }` tells a test what the gallery discovered.
 
 ## The page and the browser check

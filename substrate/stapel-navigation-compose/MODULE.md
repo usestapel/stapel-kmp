@@ -4,7 +4,7 @@
   `overriding`, `ScreenScope` (navigator, destination, entry, `PageSlot`), `EmbedScope`,
   `EmbedSlot` (chrome slots, for the shell), `LocalNavigator`, `rememberStapelNavigator`,
   `StapelNavHost`, `OverlayHost` + `DefaultOverlay`, `ResultEffect`, `NavBackInterceptor`,
-  `LocalPaneLayout` (the current two-pane split, for selection), `DisableSwipeBack`.
+  `LocalPaneLayout` (the current two-pane split, for selection), `DisableSwipeBack`, `WebHistory`.
 - **Seams:** `OverlayHost` (the shell draws sheets with its skin), `unavailable` / `waiting` slots
   of the host, `NavContribution.overriding` (replace one screen of an installed library).
 - **Invariants:** the engine is hidden (`EngineHiddenTest` reads the committed ABI dumps); every
@@ -64,3 +64,21 @@
   cleared once, when the last entry of the flow leaves every stack (UI test counts the clears).
 - **Do not:** add Material here (the shell skins); depend on another brick from a contribution;
   collect `ExternalUris` elsewhere when `deepLinks` is given (one collector).
+- **Browser history (web):** `StapelNavHost(webHistory = WebHistory())` (or `ShellConfig(webHistory = …)`)
+  makes the page's address and back / forward follow the navigator; off by default (the page's history
+  belongs to the app's one host, never a nested or test host), ignored off the web. `WebHistory.Mode.Hash`
+  (default: `index.html#/path`, works on any static hosting) or `Mode.Path` with a `basePath` (needs a
+  server that answers every app path with the page). The address is the top screen's path from the web
+  route plan (as in deep links) or, behind a sign-in wall, the screen kept for after sign-in, so a reload
+  there asks again and lands on it. Every push is one browser entry (`history.state.stapelIndex`); an in-app
+  back moves the browser back (`history.go`); browser back is the app's back through the navigationevent
+  channel (a `NavBackInterceptor` or sheet that takes it puts the browser forward again); back at the root
+  leaves the app; forward reopens the screen that was left; a typed address opens its screen over the
+  current one; a cold start or reload opens the address's stack (ancestors first, one entry each on a
+  fresh load) and, after a reload, back to an older entry opens that entry's address. The rules are the
+  pure `HistorySync` (common tests over a fake history that behaves like the browser's, including the
+  asynchronous `popstate` of `history.go`); `BrowserHistoryTest` runs it on the real `window.history` in
+  Chrome (push, back, forward, in-app back, deep-hash cold start, path mode); the showcase's `webSmoke`
+  walks the real app (typed address, back, forward, reload, back past the reload, back out to
+  `about:blank`). Not proven: tab switches and finished flows rewrite the current entry, so browser back
+  does not replay them; Firefox and Safari.

@@ -21,6 +21,7 @@ import stapel.navigation.NavPolicy
 import stapel.navigation.SlotId
 import stapel.navigation.WidthClass
 import stapel.navigation.compose.NavContribution
+import stapel.navigation.compose.WebHistory
 import stapel.ui.StapelSizeClass
 
 /** The app shell layouts; published in `shell-templates.json` for the scaffold. */
@@ -142,6 +143,9 @@ public fun interface BadgeSource {
  * @property action one app action beside the primary navigation (a "create" button): the glass skin
  *   draws it as a round island beside the navigation island, docked skins as a button in the bar or
  *   at the head of the rail; null: none. The desktop drawer does not show it.
+ * @property webHistory in a browser, the address bar and back / forward follow the navigation
+ *   (`WebHistory()`: hash addresses, for static hosting); null: the page's history is left alone. Ignored
+ *   on Android, iOS and desktop.
  */
 public class ShellConfig(
     public val contributions: List<NavContribution>,
@@ -155,6 +159,7 @@ public class ShellConfig(
     public val capabilities: Set<CapabilityKey> = emptySet(),
     public val label: @Composable (key: String) -> String,
     public val action: ShellAction? = null,
+    public val webHistory: WebHistory? = null,
 )
 
 /**

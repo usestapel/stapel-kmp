@@ -284,6 +284,7 @@ public fun StapelShell(
                             modifier = contentArea,
                             paneFrame = paneFrame,
                             onSwipeBack = { track(ShellEvents.BackCommitted.with("via" to "swipe")) },
+                            webHistory = config.webHistory,
                         )
                     }
                     // Docked below the content it pads by the window's insets; floating inside the content (which

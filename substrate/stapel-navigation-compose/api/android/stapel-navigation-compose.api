@@ -11,7 +11,7 @@ public abstract interface class stapel/navigation/compose/EmbedScope {
 }
 
 public final class stapel/navigation/compose/HostKt {
-	public static final fun StapelNavHost-WsuR4So (Lstapel/navigation/StapelNavigator;Ljava/util/List;Landroidx/compose/ui/Modifier;Ljava/util/Set;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lstapel/navigation/WidthClass;Lkotlin/jvm/functions/Function2;FZLkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
+	public static final fun StapelNavHost-Vmd5ePE (Lstapel/navigation/StapelNavigator;Ljava/util/List;Landroidx/compose/ui/Modifier;Ljava/util/Set;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lstapel/navigation/WidthClass;Lkotlin/jvm/functions/Function2;FZLkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function0;Lstapel/navigation/compose/WebHistory;Landroidx/compose/runtime/Composer;III)V
 	public static final fun getDefaultOverlay ()Lkotlin/jvm/functions/Function5;
 	public static final fun getPlainPaneFrame ()Lkotlin/jvm/functions/Function5;
 	public static final fun rememberStapelNavigator (Ljava/util/List;Lstapel/navigation/NavPolicy;Lstapel/navigation/NavAuthSource;Lstapel/navigation/DeepLinkConfig;Lstapel/navigation/NavOverrides;Landroidx/compose/runtime/Composer;II)Lstapel/navigation/StapelNavigator;
@@ -46,5 +46,22 @@ public abstract interface class stapel/navigation/compose/ScreenScope {
 
 public final class stapel/navigation/compose/SwipeBackKt {
 	public static final fun DisableSwipeBack (Lstapel/navigation/compose/ScreenScope;ZLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class stapel/navigation/compose/WebHistory {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lstapel/navigation/compose/WebHistory$Mode;Ljava/lang/String;)V
+	public synthetic fun <init> (Lstapel/navigation/compose/WebHistory$Mode;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBasePath ()Ljava/lang/String;
+	public final fun getMode ()Lstapel/navigation/compose/WebHistory$Mode;
+}
+
+public final class stapel/navigation/compose/WebHistory$Mode : java/lang/Enum {
+	public static final field Hash Lstapel/navigation/compose/WebHistory$Mode;
+	public static final field Path Lstapel/navigation/compose/WebHistory$Mode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/navigation/compose/WebHistory$Mode;
+	public static fun values ()[Lstapel/navigation/compose/WebHistory$Mode;
 }
 

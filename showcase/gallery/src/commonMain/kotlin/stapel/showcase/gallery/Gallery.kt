@@ -103,6 +103,8 @@ private fun ChromeTheme(width: androidx.compose.ui.unit.Dp, content: @Composable
  * @param catalogs what to show (the build's [stapel.showcase.gallery.generated.discoveredCatalogs] by default).
  * @param initialLink opened once at start (`/s/ui/button` or `stapel-showcase://…`).
  * @param copyText puts text on the platform clipboard ("copy story id", "copy link").
+ * @param webHistory in a browser, the address follows the page (`#/s/ui/button`) and back / forward work;
+ *   a cold start on an address opens its page (then [initialLink] is not needed).
  */
 @Composable
 fun Gallery(
@@ -110,6 +112,7 @@ fun Gallery(
     initialLink: String? = null,
     copyText: (String) -> Unit = {},
     state: GalleryState = remember(catalogs) { GalleryState(catalogs) },
+    webHistory: stapel.navigation.compose.WebHistory? = null,
 ) {
     val auth = remember { NavAuthSource { MutableStateFlow(NavAuthState.Member) } }
     var navigatorRef by remember { mutableStateOf<StapelNavigator?>(null) }
@@ -141,6 +144,7 @@ fun Gallery(
                         modifier = Modifier.fillMaxSize(),
                         unavailable = { d, _ -> EmptyState("Unavailable: ${d.id.value}") },
                         waiting = { StapelText("…") },
+                        webHistory = webHistory,
                     )
                 }
             }

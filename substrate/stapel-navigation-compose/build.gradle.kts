@@ -5,6 +5,7 @@ plugins {
 
 stapel {
     description = "Compose navigation host for Stapel clients: contributions, entry-scoped state and back handling over a hidden Navigation 3 engine."
+    platformSubject("the page's session history (window.history, popstate) in a browser; the other platforms have none")
 }
 
 kotlin {

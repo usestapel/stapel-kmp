@@ -4,7 +4,9 @@
 //    WasmGC, without the exception-handling encoding or without WebGL 2 (stubbed before any page script)
 //    gets the static page in its language and never fetches the app;
 // 2. the gallery: every discovered story is announced, the first frame is drawn, cold load is timed;
-// 3. the glass story (a Skia runtime shader) draws without console errors; screenshots of both.
+// 3. the glass story (a Skia runtime shader) draws without console errors; screenshots of both;
+// 4. the address and the browser's buttons: an address typed into the page opens its page, back and forward walk
+//    the pages, a reload on a deep address reopens it, back at the first page leaves the app.
 // Writes results.json and PNGs into the report dir; exits 1 on any failed expectation.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -136,6 +138,47 @@ const glass = await open(`#${GLASS_STORY}`, 'glass-story.png');
 results.gallery.glass = glass;
 expect(glass.unexpectedErrors.length === 0, `the glass story draws without console errors beyond the known upstream ones (${glass.unexpectedErrors.join(' | ')})`);
 expect(glass.screenshotBytes > 10_000, `the glass story screenshot is not blank (${glass.screenshotBytes} bytes)`);
+
+// --- 4. history: the address follows the pages, back / forward / reload ---------------------------------------
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const at = () => page.evaluate(() => ({ hash: location.hash, index: history.state && history.state.stapelIndex }));
+  // The app has followed when the current entry carries its index and the address is the expected one.
+  const settled = (hash, index) => page.waitForFunction(
+    ([h, i]) => location.hash === h && history.state && history.state.stapelIndex === i, [hash, index], { timeout: 20_000 },
+  ).then(() => true, () => false);
+  await page.goto(`${origin}/index.html`);
+  await page.waitForFunction(`globalThis.stapelShowcase && ${CANVAS}`, null, { timeout: 60_000 });
+  const home = await at();
+  results.history = { home };
+  expect(home.index === 0 && home.hash.startsWith('#/'), `the first page writes its address and entry (${JSON.stringify(home)})`);
+  const CATALOG = '#/c/ui';
+  await page.evaluate((h) => { location.hash = h; }, CATALOG);
+  expect(await settled(CATALOG, 1), `a typed address opens its page as a new entry (${JSON.stringify(await at())})`);
+  await page.evaluate((h) => { location.hash = h; }, `#${GLASS_STORY}`);
+  expect(await settled(`#${GLASS_STORY}`, 2), `a second page is the next entry (${JSON.stringify(await at())})`);
+  await page.goBack();
+  expect(await settled(CATALOG, 1), `back returns to the catalogue page (${JSON.stringify(await at())})`);
+  await page.goForward();
+  expect(await settled(`#${GLASS_STORY}`, 2), `forward reopens the story (${JSON.stringify(await at())})`);
+  await page.reload();
+  await page.waitForFunction(`globalThis.stapelShowcase && ${CANVAS}`, null, { timeout: 60_000 });
+  expect(await settled(`#${GLASS_STORY}`, 2), `a reload on the deep address reopens the story in the same entry (${JSON.stringify(await at())})`);
+  await page.screenshot({ path: join(reports, 'history-after-reload.png') });
+  await page.goBack();
+  expect(await settled(CATALOG, 1), `back after the reload returns to the page of that entry (${JSON.stringify(await at())})`);
+  await page.goBack();
+  expect(await settled(home.hash, 0), `back again reaches the first page (${JSON.stringify(await at())})`);
+  await page.goBack();
+  await page.waitForURL('about:blank', { timeout: 20_000 }).catch(() => {});
+  expect(page.url() === 'about:blank', `back at the first page leaves the app (${page.url()})`);
+  expect(unexpected(errors).length === 0, `no page errors while walking the history (${errors.join(' | ')})`);
+  results.history.errors = errors;
+  await context.close();
+}
 
 await browser.close();
 server.close();

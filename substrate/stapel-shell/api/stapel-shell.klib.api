@@ -33,7 +33,7 @@ final class stapel.shell/ShellAction { // stapel.shell/ShellAction|null[0]
 }
 
 final class stapel.shell/ShellConfig { // stapel.shell/ShellConfig|null[0]
-    constructor <init>(kotlin.collections/List<stapel.navigation.compose/NavContribution>, stapel.shell/ShellTemplate = ..., stapel.shell/SlotPlan, stapel.navigation/NavPolicy, stapel.navigation/NavAuthSource, stapel.navigation/NavOverrides = ..., stapel.navigation/DeepLinkConfig? = ..., kotlin.collections/Map<stapel.navigation/DestinationId, stapel.shell/BadgeSource> = ..., kotlin.collections/Set<stapel.navigation/CapabilityKey> = ..., kotlin/Function3<kotlin/String, androidx.compose.runtime/Composer, kotlin/Int, kotlin/String>, stapel.shell/ShellAction? = ...) // stapel.shell/ShellConfig.<init>|<init>(kotlin.collections.List<stapel.navigation.compose.NavContribution>;stapel.shell.ShellTemplate;stapel.shell.SlotPlan;stapel.navigation.NavPolicy;stapel.navigation.NavAuthSource;stapel.navigation.NavOverrides;stapel.navigation.DeepLinkConfig?;kotlin.collections.Map<stapel.navigation.DestinationId,stapel.shell.BadgeSource>;kotlin.collections.Set<stapel.navigation.CapabilityKey>;kotlin.Function3<kotlin.String,androidx.compose.runtime.Composer,kotlin.Int,kotlin.String>;stapel.shell.ShellAction?){}[0]
+    constructor <init>(kotlin.collections/List<stapel.navigation.compose/NavContribution>, stapel.shell/ShellTemplate = ..., stapel.shell/SlotPlan, stapel.navigation/NavPolicy, stapel.navigation/NavAuthSource, stapel.navigation/NavOverrides = ..., stapel.navigation/DeepLinkConfig? = ..., kotlin.collections/Map<stapel.navigation/DestinationId, stapel.shell/BadgeSource> = ..., kotlin.collections/Set<stapel.navigation/CapabilityKey> = ..., kotlin/Function3<kotlin/String, androidx.compose.runtime/Composer, kotlin/Int, kotlin/String>, stapel.shell/ShellAction? = ..., stapel.navigation.compose/WebHistory? = ...) // stapel.shell/ShellConfig.<init>|<init>(kotlin.collections.List<stapel.navigation.compose.NavContribution>;stapel.shell.ShellTemplate;stapel.shell.SlotPlan;stapel.navigation.NavPolicy;stapel.navigation.NavAuthSource;stapel.navigation.NavOverrides;stapel.navigation.DeepLinkConfig?;kotlin.collections.Map<stapel.navigation.DestinationId,stapel.shell.BadgeSource>;kotlin.collections.Set<stapel.navigation.CapabilityKey>;kotlin.Function3<kotlin.String,androidx.compose.runtime.Composer,kotlin.Int,kotlin.String>;stapel.shell.ShellAction?;stapel.navigation.compose.WebHistory?){}[0]
 
     final val action // stapel.shell/ShellConfig.action|{}action[0]
         final fun <get-action>(): stapel.shell/ShellAction? // stapel.shell/ShellConfig.action.<get-action>|<get-action>(){}[0]
@@ -57,6 +57,8 @@ final class stapel.shell/ShellConfig { // stapel.shell/ShellConfig|null[0]
         final fun <get-slots>(): stapel.shell/SlotPlan // stapel.shell/ShellConfig.slots.<get-slots>|<get-slots>(){}[0]
     final val template // stapel.shell/ShellConfig.template|{}template[0]
         final fun <get-template>(): stapel.shell/ShellTemplate // stapel.shell/ShellConfig.template.<get-template>|<get-template>(){}[0]
+    final val webHistory // stapel.shell/ShellConfig.webHistory|{}webHistory[0]
+        final fun <get-webHistory>(): stapel.navigation.compose/WebHistory? // stapel.shell/ShellConfig.webHistory.<get-webHistory>|<get-webHistory>(){}[0]
 }
 
 final class stapel.shell/SlotPlan { // stapel.shell/SlotPlan|null[0]

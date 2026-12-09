@@ -19,6 +19,7 @@ kotlin {
         wasmJsMain.dependencies {
             implementation(projects.showcase.gallery)
             implementation(projects.stapelShowcase)
+            implementation(projects.stapelNavigationCompose)
             implementation(libs.kotlinx.browser)
         }
         // The smoke drives the Chrome in CHROME_BIN; playwright-core downloads no browser.
