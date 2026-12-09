@@ -125,11 +125,12 @@ class ThreadTest {
         thread.open()
         assertEquals(emptyList(), thread.state.value.pending, "no account yet: nothing to show")
         after.signIn()
+        runCurrent()
+        assertEquals(listOf("held"), thread.state.value.pending.map { it.body }, "shown as soon as the account is known, the socket still down")
         val c = after.server.nextConnection().accept()
         c.awaitHello()
         c.push(ServerFrames.welcome(STREAM, 0))
         runCurrent()
-        assertEquals(listOf("held"), thread.state.value.pending.map { it.body }, "the stored entry is shown once the account is known")
         assertEquals(listOf("held"), after.calls(Ops.SEND).map { (it.body as SendMessageRequest).body }, "and tried in its turn")
         assertEquals(listOf("held"), after.cache.peek(ChatSpecs.outbox)?.data?.map { it.body }, "still offline: still stored")
 

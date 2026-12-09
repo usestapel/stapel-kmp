@@ -1,6 +1,7 @@
 package stapel.chat
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
@@ -25,6 +26,7 @@ import stapel.realtime.RealtimeClient
 import stapel.realtime.RealtimeState
 import kotlinx.coroutines.flow.StateFlow
 import stapel.result.StapelResult
+import stapel.result.state.Resource
 import stapel.result.TransportCarrier
 import stapel.result.TransportFailure
 import stapel.result.StapelError
@@ -185,10 +187,25 @@ internal class Outbox(private val deps: ChatDependencies) {
     val listeners = mutableListOf<(List<OutboxEntry>) -> Unit>()
 
     /**
+     * The listeners follow the stored outbox of the account the cache is on: once the session names the
+     * account (after a reload of a cookie session, a cold start on a deep link) its stored entries are
+     * announced, a switch of account announces the next account's, a sign-out an empty list. The cache is
+     * the only source: nothing is fetched.
+     */
+    init {
+        deps.scope.launch {
+            deps.cache.observe(ChatSpecs.outbox) { StapelResult.Err(TransportFailure.Offline("the outbox is local")) }
+                .collect { stored ->
+                    val now = (stored as? Resource.Ready)?.data ?: emptyList()
+                    if (mutex.withLock { remember(now) }) announce(now)
+                }
+        }
+    }
+
+    /**
      * The entries of the signed-in account, read from the cache every time: the cache keeps them per account
-     * partition, so a read before the session named the account (a reload, a cold start on a deep link) is
-     * empty without hiding what is stored, and another account never sees them. A read that differs from
-     * what the listeners last saw is announced.
+     * partition, so a read before the session named the account is empty without hiding what is stored, and
+     * another account never sees them. A read that differs from what the listeners last saw is announced.
      */
     suspend fun entries(): List<OutboxEntry> {
         val (now, changed) = mutex.withLock { load().let { it to remember(it) } }
