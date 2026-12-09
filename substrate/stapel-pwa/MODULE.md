@@ -13,7 +13,10 @@
   Screen); `Unsupported` otherwise, also after a dismissal until the browser offers again.
 - **Update:** a new build has a new `sw.js` (its precache is named by the hash of the distribution), which
   installs beside the running one and waits: `update` becomes `Waiting`. `applyUpdate()` tells it to take
-  over and the page reloads on `controllerchange`; nothing reloads without that call.
+  over and the page reloads on `controllerchange`, or after 3 s without one: Chromium stops the running
+  worker to activate the new one, and a request of the page reaching it at that moment restarts it and
+  holds the activation until it idles (never while DevTools is attached); the navigation
+  releases it. Nothing reloads without that call.
 - **Push:** `subscribePush` needs a registered worker, the Push API and the notifications permission (asked
   through the permissions layer first: `NotPermitted` otherwise); an existing subscription is returned as
   is. The worker's `push` handler shows stapel-notifications' `{title, body, data}` (and FCM's

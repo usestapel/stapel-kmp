@@ -2,7 +2,7 @@
 // the worker registered and controlling, the page script's state, a pushed message handled by the shipped
 // worker and posted to the page (CDP ServiceWorker.deliverPushMessage; whether the headless browser displays
 // the notification is printed, not asserted), the offline page when the server is gone, and a new
-// build waiting until the page applies it. `server` is { origin, down(bool), swSuffix(string) }.
+// build waiting until the page applies it (on a quiet page and on a busy one). `server` is { origin, down(bool), swSuffix(string) }.
 export async function checkPwa(browser, server, expect, results) {
   const context = await browser.newContext({ viewport: { width: 1024, height: 768 } });
   try {
@@ -76,23 +76,32 @@ export async function checkPwa(browser, server, expect, results) {
     expect(offline, 'with the server gone a navigation shows the offline page');
     server.down(false);
 
-    // A new build: its worker installs and waits; the page applies it and reloads once.
-    await page.goto(`${server.origin}/index.html`);
-    await page.evaluate(() => navigator.serviceWorker.ready);
-    server.swSuffix('\n// next build\n');
-    await page.evaluate(() => globalThis.__stapelPwa.checkForUpdate());
-    const waiting = await page.waitForFunction(() => globalThis.__stapelPwa.state.update === 'waiting', null, { timeout: 30000 }).then(() => true, () => false);
-    expect(waiting, 'a new build waits instead of taking over');
-    const before = await page.evaluate(() => { const r = globalThis.__stapelPwa.state.registration; return { waiting: !!(r && r.waiting), state: r && r.waiting && r.waiting.state }; });
-    const reloaded = page.waitForEvent('load', { timeout: 30000 }).then(() => true, () => false);
-    const applied = await page.evaluate(() => globalThis.__stapelPwa.applyUpdate());
-    const didReload = await reloaded;
-    expect(applied && didReload, `applying it reloads the page into the new build (waiting ${JSON.stringify(before)}, applied ${applied}, reloaded ${didReload})`);
-    const after = await page.evaluate(async () => {
-      await navigator.serviceWorker.ready;
-      return globalThis.__stapelPwa.state.update;
-    });
-    expect(after === 'current', `after the reload the page runs the newest build (${after})`);
+    // A new build: its worker installs and waits; the page applies it and reloads once. Twice: on a quiet
+    // page, and with the page's own requests reaching the running worker as the switch starts (Chromium then
+    // holds the activation until that worker idles, which never happens under DevTools; the page script's
+    // reload releases it).
+    for (const [round, racing] of [[1, false], [2, true]]) {
+      await page.goto(`${server.origin}/index.html`);
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      server.swSuffix(`\n// next build ${round}\n`);
+      await page.evaluate(() => globalThis.__stapelPwa.checkForUpdate());
+      const waiting = await page.waitForFunction(() => globalThis.__stapelPwa.state.update === 'waiting', null, { timeout: 30000 }).then(() => true, () => false);
+      expect(waiting, `a new build waits instead of taking over (${racing ? 'busy' : 'quiet'} page)`);
+      const before = await page.evaluate(() => { const r = globalThis.__stapelPwa.state.registration; return { waiting: !!(r && r.waiting), state: r && r.waiting && r.waiting.state }; });
+      const reloaded = page.waitForEvent('load', { timeout: 30000 }).then(() => true, () => false);
+      const applied = await page.evaluate((busy) => {
+        const ok = globalThis.__stapelPwa.applyUpdate();
+        if (busy) for (let i = 0; i < 10; i++) setTimeout(() => fetch(`icons/icon-192.png?busy=${i}`).catch(() => null), i * 2);
+        return ok;
+      }, racing);
+      const didReload = await reloaded;
+      expect(applied && didReload, `applying it reloads the page into the new build (${racing ? 'busy' : 'quiet'} page; waiting ${JSON.stringify(before)}, applied ${applied}, reloaded ${didReload})`);
+      const after = await page.evaluate(async () => {
+        await navigator.serviceWorker.ready;
+        return globalThis.__stapelPwa.state.update;
+      });
+      expect(after === 'current', `after the reload the page runs the newest build (${racing ? 'busy' : 'quiet'} page: ${after})`);
+    }
     server.swSuffix('');
   } finally {
     await context.close();
