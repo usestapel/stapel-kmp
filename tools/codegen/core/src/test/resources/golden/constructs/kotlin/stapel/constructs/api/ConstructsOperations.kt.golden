@@ -18,11 +18,13 @@ import stapel.constructs.api.error.ListMergedError
 import stapel.constructs.api.error.PatchItemsError
 import stapel.constructs.api.error.UploadFileError
 import stapel.constructs.api.model.ByKeys
+import stapel.constructs.api.model.ByKeysSerializer
 import stapel.constructs.api.model.Item
 import stapel.constructs.api.model.ItemPage
 import stapel.constructs.api.model.ItemRequest
 import stapel.constructs.api.model.Merged
 import stapel.constructs.api.model.Outcome
+import stapel.constructs.api.model.OutcomeSerializer
 import stapel.constructs.api.model.PatchedItem
 import stapel.result.ErrorCode
 import stapel.result.ErrorEnvelope
@@ -49,7 +51,7 @@ internal object ConstructsOperations {
                 bodyEncoding = BodyEncoding.Json,
                 body = serializer<ItemRequest>(),
                 responseKind = ResponseKind.Json,
-                success = mapOf(201 to serializer<Outcome>()),
+                success = mapOf(201 to OutcomeSerializer),
                 errors = errors(),
                 captcha = CaptchaRequirement("create_item", "X-Captcha-Token", "captcha_token"),
             )
@@ -162,7 +164,7 @@ internal object ConstructsOperations {
                 bodyEncoding = BodyEncoding.Multipart,
                 body = null,
                 responseKind = ResponseKind.Json,
-                success = mapOf(201 to serializer<ByKeys>()),
+                success = mapOf(201 to ByKeysSerializer),
                 errors = errors(),
             )
 

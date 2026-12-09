@@ -162,8 +162,10 @@ import stapel.auth.api.model.InstantRequestOldResponse
 import stapel.auth.api.model.InstantVerifyOldResponse
 import stapel.auth.api.model.JWTStatus
 import stapel.auth.api.model.LegacyTokenResponse
+import stapel.auth.api.model.LegacyTokenResponseSerializer
 import stapel.auth.api.model.LoginGrantExchangeBody
 import stapel.auth.api.model.LoginResponse
+import stapel.auth.api.model.LoginResponseSerializer
 import stapel.auth.api.model.LogoutRequest
 import stapel.auth.api.model.LogoutResponse
 import stapel.auth.api.model.MagicLinkRequestBody
@@ -189,6 +191,7 @@ import stapel.auth.api.model.PasswordChangedResponse
 import stapel.auth.api.model.PasswordLogin
 import stapel.auth.api.model.PasswordMethodsResponse
 import stapel.auth.api.model.PasswordOtpChangeResponse
+import stapel.auth.api.model.PasswordOtpChangeResponseSerializer
 import stapel.auth.api.model.PasswordOtpRequest
 import stapel.auth.api.model.PasswordOtpVerify
 import stapel.auth.api.model.PasswordRegister
@@ -219,6 +222,7 @@ import stapel.auth.api.model.StaffRoleAssignment
 import stapel.auth.api.model.TOTPChallengeVerify
 import stapel.auth.api.model.TOTPDelayedInitiate
 import stapel.auth.api.model.TOTPDisableRequest
+import stapel.auth.api.model.TOTPDisableRequestSerializer
 import stapel.auth.api.model.TOTPSetupConfirm
 import stapel.auth.api.model.TOTPSetupConfirmResponse
 import stapel.auth.api.model.TOTPSetupRequest
@@ -619,7 +623,7 @@ internal object AuthOperations {
                 bodyEncoding = BodyEncoding.Json,
                 body = serializer<EmailAuthVerify>(),
                 responseKind = ResponseKind.Json,
-                success = mapOf(200 to serializer<LoginResponse>()),
+                success = mapOf(200 to LoginResponseSerializer),
                 errors = errors(),
             )
 
@@ -1315,7 +1319,7 @@ internal object AuthOperations {
                 bodyEncoding = BodyEncoding.Json,
                 body = serializer<OAuth>(),
                 responseKind = ResponseKind.Json,
-                success = mapOf(200 to serializer<LoginResponse>()),
+                success = mapOf(200 to LoginResponseSerializer),
                 errors = errors(),
             )
 
@@ -1426,7 +1430,7 @@ internal object AuthOperations {
                 bodyEncoding = BodyEncoding.Json,
                 body = serializer<PasswordOtpVerify>(),
                 responseKind = ResponseKind.Json,
-                success = mapOf(200 to serializer<PasswordOtpChangeResponse>()),
+                success = mapOf(200 to PasswordOtpChangeResponseSerializer),
                 errors = errors(),
             )
 
@@ -1442,7 +1446,7 @@ internal object AuthOperations {
                 bodyEncoding = BodyEncoding.Json,
                 body = serializer<ForcedPasswordChange>(),
                 responseKind = ResponseKind.Json,
-                success = mapOf(200 to serializer<LoginResponse>()),
+                success = mapOf(200 to LoginResponseSerializer),
                 errors = errors(),
             )
 
@@ -1457,7 +1461,7 @@ internal object AuthOperations {
                 bodyEncoding = BodyEncoding.Json,
                 body = serializer<PasswordLogin>(),
                 responseKind = ResponseKind.Json,
-                success = mapOf(200 to serializer<LoginResponse>()),
+                success = mapOf(200 to LoginResponseSerializer),
                 errors = errors(),
             )
 
@@ -1741,7 +1745,7 @@ internal object AuthOperations {
                 bodyEncoding = BodyEncoding.Json,
                 body = serializer<PhoneAuthVerify>(),
                 responseKind = ResponseKind.Json,
-                success = mapOf(200 to serializer<LoginResponse>()),
+                success = mapOf(200 to LoginResponseSerializer),
                 errors = errors(),
             )
 
@@ -1828,7 +1832,7 @@ internal object AuthOperations {
                 bodyEncoding = BodyEncoding.Json,
                 body = serializer<TokenObtainRequest>(),
                 responseKind = ResponseKind.Json,
-                success = mapOf(200 to serializer<LegacyTokenResponse>()),
+                success = mapOf(200 to LegacyTokenResponseSerializer),
                 errors = errors(),
             )
 
@@ -1844,7 +1848,7 @@ internal object AuthOperations {
                 bodyEncoding = BodyEncoding.Json,
                 body = serializer<TOTPChallengeVerify>(),
                 responseKind = ResponseKind.Json,
-                success = mapOf(200 to serializer<LoginResponse>()),
+                success = mapOf(200 to LoginResponseSerializer),
                 errors = errors(),
             )
 
@@ -1890,7 +1894,7 @@ internal object AuthOperations {
                 kind = OperationKind.Mutation,
                 auth = AuthRequirement.Required,
                 bodyEncoding = BodyEncoding.Json,
-                body = serializer<TOTPDisableRequest>(),
+                body = TOTPDisableRequestSerializer,
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<SimpleStatusResponse>()),
                 errors = errors(),

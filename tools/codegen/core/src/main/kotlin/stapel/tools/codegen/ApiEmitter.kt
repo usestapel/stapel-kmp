@@ -35,6 +35,9 @@ import stapel.tools.codegen.ir.TypeRef
 import stapel.tools.codegen.RuntimeNames as R
 
 /** Operation client, operation specs, errors, pagers, keys and invalidation (§6, §7). */
+private val LIST_SERIALIZER = com.squareup.kotlinpoet.MemberName("kotlinx.serialization.builtins", "ListSerializer")
+private val MAP_SERIALIZER = com.squareup.kotlinpoet.MemberName("kotlinx.serialization.builtins", "MapSerializer")
+
 internal class ApiEmitter(
     private val model: ApiModel,
     private val apiPkg: String,
@@ -85,6 +88,28 @@ internal class ApiEmitter(
     private fun bodyType(op: Operation): TypeName = when (val b = op.body) {
         is Body.Json -> models.typeName(b.type, requestSide = true)
         else -> UNIT
+    }
+
+    /**
+     * The serializer of a body or success [ref]. A union is a sealed interface whose serializer is named in
+     * `@Serializable(with = …)`; the reflective `serializer<T>()` does not find that on Kotlin/Wasm (it fails
+     * at run time in an optimised build), so a type holding a union names its serializers explicitly.
+     */
+    private fun serializerOf(ref: TypeRef, requestSide: Boolean): CodeBlock {
+        if (!holdsUnion(ref)) return CodeBlock.of("%M<%T>()", R.serializer, models.typeName(ref, requestSide = requestSide))
+        return when (ref) {
+            is TypeRef.Named -> CodeBlock.of("%T", models.className(ref.name + "Serializer"))
+            is TypeRef.ListOf -> CodeBlock.of("%M(%L)", LIST_SERIALIZER, serializerOf(ref.item, requestSide))
+            is TypeRef.MapOf -> CodeBlock.of("%M(%M<%T>(), %L)", MAP_SERIALIZER, R.serializer, STRING, serializerOf(ref.value, requestSide))
+            else -> CodeBlock.of("%M<%T>()", R.serializer, models.typeName(ref, requestSide = requestSide))
+        }
+    }
+
+    private fun holdsUnion(ref: TypeRef): Boolean = when (ref) {
+        is TypeRef.Named -> types[ref.name] is stapel.tools.codegen.ir.UnionDecl
+        is TypeRef.ListOf -> holdsUnion(ref.item)
+        is TypeRef.MapOf -> holdsUnion(ref.value)
+        else -> false
     }
 
     private fun resultOf(value: TypeName, op: Operation): TypeName = R.StapelResult.parameterizedBy(value, opErrorName(op))
@@ -351,15 +376,15 @@ internal class ApiEmitter(
             init.add("kind = %T.%L,\n", R.OperationKind, if (op.method == HttpMethod.GET) "Query" else "Mutation")
             init.add("auth = %T.%L,\n", R.AuthRequirement, when (op.auth) { AuthRequirement.REQUIRED -> "Required"; AuthRequirement.OPTIONAL -> "Optional"; AuthRequirement.NONE -> "None" })
             val (encoding, bodySer) = when (val body = op.body) {
-                is Body.Json -> "Json" to CodeBlock.of("%M<%T>()", R.serializer, bodyT)
+                is Body.Json -> "Json" to serializerOf(body.type, requestSide = true)
                 is Body.Parts -> (if (body.multipart) "Multipart" else "Form") to CodeBlock.of("null")
                 null -> "None" to CodeBlock.of("null")
             }
             init.add("bodyEncoding = %T.%L,\n", R.BodyEncoding, encoding)
             init.add("body = %L,\n", bodySer)
             val (kind, success) = when (val s = op.success) {
-                is Success.Json -> "Json" to s.statuses.joinToString(", ") { "$it to %M<%T>()" }.let { fmt ->
-                    CodeBlock.of("mapOf($fmt)", *s.statuses.flatMap { listOf(R.serializer, successT) }.toTypedArray())
+                is Success.Json -> "Json" to s.statuses.joinToString(", ") { "$it to %L" }.let { fmt ->
+                    CodeBlock.of("mapOf($fmt)", *s.statuses.map { serializerOf(s.type, requestSide = false) }.toTypedArray())
                 }
                 is Success.Empty -> "Empty" to CodeBlock.of("mapOf(" + s.statuses.joinToString(", ") { "$it to null" } + ")")
                 is Success.Text -> "Text" to s.statuses.joinToString(", ") { "$it to %M<%T>()" }.let { fmt ->
