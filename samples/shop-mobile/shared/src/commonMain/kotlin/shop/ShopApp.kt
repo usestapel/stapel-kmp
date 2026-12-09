@@ -40,6 +40,7 @@ import stapel.navigation.PathCodec
 import stapel.navigation.Route
 import stapel.navigation.RouteAddress
 import stapel.navigation.compose.NavContribution
+import stapel.navigation.compose.WebHistory
 import stapel.navigation.compose.navContribution
 import stapel.result.StapelResult
 import stapel.runtime.PlatformContext
@@ -165,6 +166,8 @@ fun createShopApp(
     navigation(
         home = DestinationId("shop.home"),
         deepLinks = DeepLinkConfig(schemes = setOf("shopmobile"), hosts = setOf("shop.example.com")),
+        // In the browser the address follows the screens (`#/login`, `#/home`); ignored on the devices.
+        webHistory = WebHistory(),
     )
     theme(shopTheme { permissions })
     strings { register(ShopStrings) }

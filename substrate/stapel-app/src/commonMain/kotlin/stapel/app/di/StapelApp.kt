@@ -98,7 +98,7 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
     private var template = ShellTemplate.AdaptiveTabs
     private var slots: SlotPlan? = null
     private var deepLinks: DeepLinkConfig? = null
-    private var webHistory: WebHistory? = WebHistory()
+    private var webHistory: WebHistory? = null
     private var navOverrides = NavOverrides()
     private var unauthenticated = UnauthenticatedMode.Redirect
     private var theme: AppTheme = { content -> StapelTheme(skin = FoundationSkin, tokens = StapelDefaultTokens, content = content) }
@@ -180,9 +180,9 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
      * @param deepLinks schemes and hosts the app answers; null = no deep links.
      * @param overrides project overrides of labels, order and menu visibility.
      * @param unauthenticated what a signed-out user gets on a member destination.
-     * @param webHistory in a browser, how the address and back / forward follow the navigation (hash addresses
-     *   by default, for static hosting; see `WebHistory`); null leaves the page's history alone. Ignored on
-     *   Android, iOS and desktop.
+     * @param webHistory in a browser, how the address and back / forward follow the navigation (`WebHistory()`:
+     *   hash addresses, for static hosting); null (default) leaves the page's history alone, as tests and
+     *   embedded hosts need. Ignored on Android, iOS and desktop.
      */
     public fun navigation(
         home: DestinationId? = null,
@@ -191,7 +191,7 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
         deepLinks: DeepLinkConfig? = null,
         overrides: NavOverrides = NavOverrides(),
         unauthenticated: UnauthenticatedMode = UnauthenticatedMode.Redirect,
-        webHistory: WebHistory? = WebHistory(),
+        webHistory: WebHistory? = null,
     ) {
         this.webHistory = webHistory
         this.home = home
