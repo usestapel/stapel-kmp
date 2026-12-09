@@ -18,9 +18,12 @@ both and invents no frame, field or code.
 
 The KMP client sends the access token as the **`Authorization: Bearer <token>` handshake header** —
 core's channel 1 (`stapel_core.django.jwt.channels`, tried first). Reasons: a native client can set a
-header (a browser cannot, which is why the web client uses the cookie); a header is not ambient, so the
-backend's origin gate (which guards the cookie only) does not apply and needs no allow-list entry for an
-app; it is not in a URL, so it never lands in access logs (`?token=` is refused for that reason); and it
+header (a browser cannot, which is why the web client uses the cookie); a header is not ambient. The
+backend's origin guard (`stapel_realtime.asgi.OriginGuard`) checks every handshake that carries an `Origin`
+header, whatever the credential, against its allow-list (`ALLOWED_ORIGINS` plus the site registry); a
+handshake without one passes. The Android, iOS and desktop transports set no `Origin` (OkHttp adds none of
+its own; what `NSURLSessionWebSocketTask` adds is not measured here), so a native app needs no allow-list
+entry; a page always sends its own, so a web app's origin must be listed (below). The token is not in a URL, so it never lands in access logs (`?token=` is refused for that reason); and it
 needs no `Sec-WebSocket-Protocol` echo from the server. The token is read fresh at every connect
 (`accessToken()` refreshes proactively when it is about to expire). Cookie storage is off in the Ktor
 client. Nothing in this module ever reads a token from a frame.
@@ -30,8 +33,9 @@ client. Nothing in this module ever reads a token from a frame.
 `SocketRequest` carries the bearer, not headers: each transport decides the channel. The browser transport
 cannot set a header; a bearer goes as the `["bearer", <token>]` subprotocol pair (channel 2). The web's
 session is a cookie session (`SessionMode.HttpOnlyCookies`), which sends nothing: the browser attaches the
-page's cookies for the socket's host to the handshake (channel 4, the React client's channel), and the
-backend admits it by `Origin` (its allow-list must name the page's origin). Measured in the browser tests
+page's cookies for the socket's host to the handshake (channel 4, the React client's channel). Every
+handshake from a page carries the page's `Origin`, so the guard applies to it whatever the channel (a bearer
+subprotocol too): the backend's allow-list must name the page's origin. Measured in the browser tests
 (`wasmJsTest/BrowserTransportTest`, Karma's local WebSocket server):
 
 - the handshake carries the page's cookies and the page's `Origin`; a bearer arrives as `bearer, <token>`;

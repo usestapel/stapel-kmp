@@ -13,6 +13,8 @@ plugins {
     // usage-description check for the permission kinds on the iOS graph (checkIosPermissionKeys).
     alias(libs.plugins.stapel.lint)
     alias(libs.plugins.stapel.ios.permissions)
+    // The web build: wasmJsBrowserTest fails up front, naming the fix, without a Chrome in CHROME_BIN.
+    alias(libs.plugins.stapel.web)
 }
 
 // The minimum iOS version of the app (Kotlin/Native binaries and iosApp's IPHONEOS_DEPLOYMENT_TARGET).

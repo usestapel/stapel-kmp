@@ -462,6 +462,7 @@ internal fun kmpRegistryJson(rows: List<String>, train: String, group: String, r
         "plugins" to plugins,
         "lint" to lintRegistryBlock(plugins, artifacts, detekt),
         "iosPermissions" to iosPermissionsRegistryBlock(plugins),
+        "web" to webRegistryBlock(plugins),
         "artifacts" to artifacts,
         "bricks" to bricks,
     )
@@ -501,6 +502,17 @@ internal fun iosPermissionsRegistryBlock(plugins: Map<String, Any?>): Map<String
         "task" to "checkIosPermissionKeys",
         "infoPlist" to "iosApp/iosApp/Info.plist",
         "pomProperty" to IOS_USAGE_KEYS_POM_PROPERTY,
+    )
+}
+
+/** The web build plugin an app's wasmJs modules apply; null while the plugin is not part of the train. */
+internal fun webRegistryBlock(plugins: Map<String, Any?>): Map<String, Any?>? {
+    @Suppress("UNCHECKED_CAST")
+    val plugin = plugins["web"] as Map<String, Any?>? ?: return null
+    return linkedMapOf(
+        "plugin" to plugin["id"],
+        "pluginAlias" to "stapel-web",
+        "playwrightVersion" to "playwright-core",
     )
 }
 
@@ -573,6 +585,8 @@ internal fun Project.registerKmpRegistryTasks() {
 internal val APP_VERSIONS = listOf(
     "kotlin", "agp", "compose-multiplatform", "android-compileSdk", "android-minSdk", "jvm-target",
     "coroutines", "serialization", "koin", "androidx-activity",
+    // npm: the playwright-core an app's web smoke drives Chrome with (`devNpm("playwright-core", …)`).
+    "playwright-core",
 )
 /** Library alias -> the version key it follows (from this repository's catalog). */
 internal val APP_LIBRARIES = mapOf(

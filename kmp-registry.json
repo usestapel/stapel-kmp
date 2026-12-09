@@ -35,6 +35,11 @@
       "id": "io.github.usestapel.tokens",
       "artifact": "stapel-tokens-gradle-plugin",
       "version": "0.0.1"
+    },
+    "web": {
+      "id": "io.github.usestapel.web",
+      "artifact": "stapel-web-gradle-plugin",
+      "version": "0.0.1"
     }
   },
   "lint": {
@@ -57,6 +62,11 @@
     "task": "checkIosPermissionKeys",
     "infoPlist": "iosApp/iosApp/Info.plist",
     "pomProperty": "stapel.ios.usageDescriptionKeys"
+  },
+  "web": {
+    "plugin": "io.github.usestapel.web",
+    "pluginAlias": "stapel-web",
+    "playwrightVersion": "playwright-core"
   },
   "artifacts": {
     "stapel-analytics": {
@@ -503,6 +513,11 @@
       "family": "substrate",
       "released": false,
       "wasmJs": true
+    },
+    "stapel-web-gradle-plugin": {
+      "version": "0.0.1",
+      "family": "gradle-plugin",
+      "released": false
     },
     "stapel-wire": {
       "version": "0.0.1",

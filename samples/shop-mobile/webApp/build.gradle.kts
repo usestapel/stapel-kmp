@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.stapel.web)
 }
 
 kotlin {
@@ -24,7 +25,7 @@ kotlin {
         }
         // The smoke drives the Chrome in CHROME_BIN; playwright-core downloads no browser.
         wasmJsTest.dependencies {
-            implementation(devNpm("playwright-core", "1.49.1"))
+            implementation(devNpm("playwright-core", libs.versions.playwright.core.get()))
         }
     }
 }
