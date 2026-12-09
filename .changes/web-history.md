@@ -1,6 +1,6 @@
 ---
 level: minor
-modules: [stapel-navigation-compose, stapel-shell]
+modules: [stapel-navigation-compose, stapel-shell, stapel-app]
 ---
 Browser history for web apps.
 
@@ -10,3 +10,5 @@ Browser history for web apps.
   app's back through the back handlers, back at the root leaves the app, forward reopens, a typed address
   opens its screen, and a cold start or reload on a deep address opens its stack. Hash addresses are the
   default mode: they work on static hosting with no server rewrite.
+- stapel-app: `navigation(webHistory = WebHistory())` turns it on for an assembled app by default (hash mode;
+  null turns it off), so a generated web app has addresses and working back / forward with no code.

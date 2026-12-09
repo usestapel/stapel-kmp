@@ -27,6 +27,7 @@ import stapel.navigation.NavPolicy
 import stapel.navigation.StapelNavigator
 import stapel.navigation.UnauthenticatedMode
 import stapel.navigation.compose.NavContribution
+import stapel.navigation.compose.WebHistory
 import stapel.network.NetworkConfig
 import stapel.network.di.networkModule
 import stapel.network.di.noSessionsModule
@@ -97,6 +98,7 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
     private var template = ShellTemplate.AdaptiveTabs
     private var slots: SlotPlan? = null
     private var deepLinks: DeepLinkConfig? = null
+    private var webHistory: WebHistory? = WebHistory()
     private var navOverrides = NavOverrides()
     private var unauthenticated = UnauthenticatedMode.Redirect
     private var theme: AppTheme = { content -> StapelTheme(skin = FoundationSkin, tokens = StapelDefaultTokens, content = content) }
@@ -178,6 +180,9 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
      * @param deepLinks schemes and hosts the app answers; null = no deep links.
      * @param overrides project overrides of labels, order and menu visibility.
      * @param unauthenticated what a signed-out user gets on a member destination.
+     * @param webHistory in a browser, how the address and back / forward follow the navigation (hash addresses
+     *   by default, for static hosting; see `WebHistory`); null leaves the page's history alone. Ignored on
+     *   Android, iOS and desktop.
      */
     public fun navigation(
         home: DestinationId? = null,
@@ -186,7 +191,9 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
         deepLinks: DeepLinkConfig? = null,
         overrides: NavOverrides = NavOverrides(),
         unauthenticated: UnauthenticatedMode = UnauthenticatedMode.Redirect,
+        webHistory: WebHistory? = WebHistory(),
     ) {
+        this.webHistory = webHistory
         this.home = home
         this.template = template
         this.slots = slots
@@ -251,6 +258,7 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
             template = template,
             slots = slots ?: SlotPlan(embedsBySlot),
             deepLinks = deepLinks,
+            webHistory = webHistory,
             navOverrides = navOverrides,
             capabilities = capabilities.toSet(),
             theme = theme,
@@ -277,6 +285,7 @@ public class StapelApp internal constructor(
     /** Which embed fills which chrome slot. */
     public val slots: SlotPlan,
     internal val deepLinks: DeepLinkConfig?,
+    internal val webHistory: WebHistory?,
     internal val navOverrides: NavOverrides,
     /** Capabilities the app provides. */
     public val capabilities: Set<CapabilityKey>,

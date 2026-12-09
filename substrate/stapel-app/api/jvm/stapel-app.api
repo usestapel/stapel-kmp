@@ -43,8 +43,8 @@ public final class stapel/app/di/StapelAppBuilder {
 	public final fun global (Z)V
 	public final fun logger (Lstapel/runtime/StapelLogger;)V
 	public final fun modules ([Lorg/koin/core/module/Module;)V
-	public final fun navigation-4kypVls (Ljava/lang/String;Lstapel/shell/ShellTemplate;Lstapel/shell/SlotPlan;Lstapel/navigation/DeepLinkConfig;Lstapel/navigation/NavOverrides;Lstapel/navigation/UnauthenticatedMode;)V
-	public static synthetic fun navigation-4kypVls$default (Lstapel/app/di/StapelAppBuilder;Ljava/lang/String;Lstapel/shell/ShellTemplate;Lstapel/shell/SlotPlan;Lstapel/navigation/DeepLinkConfig;Lstapel/navigation/NavOverrides;Lstapel/navigation/UnauthenticatedMode;ILjava/lang/Object;)V
+	public final fun navigation-MUvdhwk (Ljava/lang/String;Lstapel/shell/ShellTemplate;Lstapel/shell/SlotPlan;Lstapel/navigation/DeepLinkConfig;Lstapel/navigation/NavOverrides;Lstapel/navigation/UnauthenticatedMode;Lstapel/navigation/compose/WebHistory;)V
+	public static synthetic fun navigation-MUvdhwk$default (Lstapel/app/di/StapelAppBuilder;Ljava/lang/String;Lstapel/shell/ShellTemplate;Lstapel/shell/SlotPlan;Lstapel/navigation/DeepLinkConfig;Lstapel/navigation/NavOverrides;Lstapel/navigation/UnauthenticatedMode;Lstapel/navigation/compose/WebHistory;ILjava/lang/Object;)V
 	public final fun network (Lstapel/network/NetworkConfig;)V
 	public final fun offline (Lorg/koin/core/module/Module;)V
 	public final fun overrides ([Lorg/koin/core/module/Module;)V
