@@ -116,6 +116,10 @@ internal fun Project.applyStapelKmp(ext: StapelExtension, explicitApi: Boolean =
             events("failed")
             exceptionFormat = TestExceptionFormat.FULL
         }
+        // Compose desktop UI tests render off screen through Skia and never open a window. Without this the
+        // test JVM initialises the platform toolkit (AppKit on macOS), which needs a window server and can
+        // stall indefinitely without one: the gate would depend on the session it runs in.
+        systemProperty("java.awt.headless", "true")
     }
     wireVerifyTestsRan()
     registerCheckLibraryLines()
