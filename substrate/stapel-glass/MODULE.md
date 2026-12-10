@@ -14,7 +14,14 @@
 - **Invariants (each a pixel test in `GlassTest`):** sharp glass shows exactly what is behind it; blur
   mixes across a seam and does not darken the edges (clamped); the lens moves samples only inside the
   bevel, toward the centre; magnification keeps the centre fixed; the glass follows the backdrop when
-  the content changes; **glass inside its own backdrop draws the fallback** — it never samples itself.
+  the content changes; **glass inside its own backdrop draws the fallback** — it never samples itself,
+  including glass drawn in a graphics layer of its own inside the captured content (an alpha, a
+  transform, a lazy row), which is drawn after the capture, not during it.
+- **Self-sampling is decided by the layout tree:** `glassBackdrop` marks its node (a traversable
+  modifier node), and a `glass` surface draws the fallback whenever an ancestor node — its own node's
+  earlier modifiers included — is the capture of the backdrop it was given. A timing flag set while
+  the capture records cannot see a descendant that has its own layer: sampling then put the capture's
+  layer inside itself (a native stack overflow in Skia, recursion in Android's `prepareTree`).
 - **Shape:** a rounded rectangle with one radius, capped at half the shorter side. Other shapes are
   not offered: the lens needs the shape's distance field.
 - **Not here:** specular highlights and inner shadows; a tint that adapts to the backdrop's

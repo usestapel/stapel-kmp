@@ -20,7 +20,16 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.TraversableNode
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.node.requireGraphicsContext
+import androidx.compose.ui.node.traverseAncestors
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -82,7 +91,6 @@ public class GlassStyle(
 public class GlassBackdrop internal constructor() {
     internal var layer: GraphicsLayer? by mutableStateOf(null)
     internal var origin: Offset by mutableStateOf(Offset.Zero)
-    internal var recording: Boolean = false
 }
 
 /** A [GlassBackdrop] remembered in the composition. */
@@ -94,14 +102,10 @@ public fun rememberGlassBackdrop(): GlassBackdrop = remember { GlassBackdrop() }
 public fun Modifier.glassBackdrop(backdrop: GlassBackdrop): Modifier {
     if (glassSupport == GlassSupport.None) return this
     val layer = rememberGraphicsLayer()
-    return onGloballyPositioned { backdrop.origin = it.positionInRoot() }
+    return then(GlassBackdropMarkElement(backdrop))
+        .onGloballyPositioned { backdrop.origin = it.positionInRoot() }
         .drawWithContent {
-            backdrop.recording = true
-            try {
-                layer.record { this@drawWithContent.drawContent() }
-            } finally {
-                backdrop.recording = false
-            }
+            layer.record { this@drawWithContent.drawContent() }
             backdrop.layer = layer
             drawLayer(layer)
         }
@@ -111,47 +115,111 @@ public fun Modifier.glassBackdrop(backdrop: GlassBackdrop): Modifier {
  * Draws this element as glass over [backdrop]: the captured content behind it, blurred and refracted
  * at the rim, under [GlassStyle.tint]; the element's own content is drawn on top. The shape is clipped.
  *
- * Glass never samples a backdrop it is part of: a surface placed inside the content marked with the
- * same [backdrop] draws [GlassStyle.fallback] instead. So does every surface where [glassSupport] is
- * [GlassSupport.None].
+ * Glass never samples a backdrop it is part of: a surface anywhere inside the content marked with the
+ * same [backdrop] (by the layout tree, whatever graphics layers lie between) draws [GlassStyle.fallback]
+ * instead — sampling it would put the backdrop's layer inside itself. So does every surface where
+ * [glassSupport] is [GlassSupport.None].
  */
 @Composable
-public fun Modifier.glass(backdrop: GlassBackdrop, style: GlassStyle): Modifier {
-    val layer = rememberGraphicsLayer()
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    return onGloballyPositioned { origin = it.positionInRoot() }
-        .drawWithContent {
-            val radius = min(style.cornerRadius.toPx(), size.minDimension / 2f)
-            val corner = CornerRadius(radius)
-            val source = backdrop.layer
-            if (source == null || glassSupport == GlassSupport.None || backdrop.recording) {
-                drawRoundRect(style.fallback, cornerRadius = corner)
-            } else {
-                val shift = backdrop.origin - origin
-                layer.record {
-                    scale(style.magnification, style.magnification, pivot = Offset(size.width / 2f, size.height / 2f)) {
-                        translate(shift.x, shift.y) { drawLayer(source) }
-                    }
-                }
-                layer.renderEffect = glassEffect(size, radius, style.blur.toPx(), style.lens?.takeIf { glassSupport == GlassSupport.Full }?.let { it.bevel.toPx() to it.displacement.toPx() })
-                layer.clip = true
-                layer.setRoundRectOutline(Offset.Zero, size, radius)
-                if (style.underlay != Color.Unspecified) drawRoundRect(style.underlay, cornerRadius = corner)
-                drawLayer(layer)
-                drawRoundRect(style.tint, cornerRadius = corner)
-            }
-            if (style.border != Color.Unspecified) {
-                val stroke = HAIRLINE.toPx()
-                drawRoundRect(
-                    style.border,
-                    topLeft = Offset(stroke / 2f, stroke / 2f),
-                    size = Size(size.width - stroke, size.height - stroke),
-                    cornerRadius = CornerRadius((radius - stroke / 2f).coerceAtLeast(0f)),
-                    style = Stroke(stroke),
-                )
-            }
-            drawContent()
+public fun Modifier.glass(backdrop: GlassBackdrop, style: GlassStyle): Modifier = then(GlassElement(backdrop, style))
+
+/** Marks the layout subtree whose drawing [backdrop] captures. */
+private class GlassBackdropMarkElement(val backdrop: GlassBackdrop) : ModifierNodeElement<GlassBackdropMarkNode>() {
+    override fun create(): GlassBackdropMarkNode = GlassBackdropMarkNode(backdrop)
+
+    override fun update(node: GlassBackdropMarkNode) {
+        node.backdrop = backdrop
+    }
+
+    override fun equals(other: Any?): Boolean = other is GlassBackdropMarkElement && other.backdrop === backdrop
+
+    override fun hashCode(): Int = backdrop.hashCode()
+}
+
+private class GlassBackdropMarkNode(var backdrop: GlassBackdrop) : Modifier.Node(), TraversableNode {
+    override val traverseKey: Any get() = BackdropMarkKey
+
+    companion object BackdropMarkKey
+}
+
+private class GlassElement(val backdrop: GlassBackdrop, val style: GlassStyle) : ModifierNodeElement<GlassNode>() {
+    override fun create(): GlassNode = GlassNode(backdrop, style)
+
+    override fun update(node: GlassNode) {
+        node.backdrop = backdrop
+        node.style = style
+        node.invalidateDraw()
+    }
+
+    override fun equals(other: Any?): Boolean = other is GlassElement && other.backdrop === backdrop && other.style === style
+
+    override fun hashCode(): Int = 31 * backdrop.hashCode() + style.hashCode()
+}
+
+private class GlassNode(var backdrop: GlassBackdrop, var style: GlassStyle) :
+    Modifier.Node(),
+    DrawModifierNode,
+    GlobalPositionAwareModifierNode {
+    private var layer: GraphicsLayer? = null
+    private var origin by mutableStateOf(Offset.Zero)
+
+    override fun onAttach() {
+        layer = requireGraphicsContext().createGraphicsLayer()
+    }
+
+    override fun onDetach() {
+        layer?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
+        layer = null
+    }
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        origin = coordinates.positionInRoot()
+    }
+
+    /** True when an ancestor (this layout node's earlier modifiers included) is the capture of [backdrop]. */
+    private fun insideBackdrop(): Boolean {
+        var inside = false
+        traverseAncestors(GlassBackdropMarkNode.BackdropMarkKey) { node ->
+            inside = (node as GlassBackdropMarkNode).backdrop === backdrop
+            !inside
         }
+        return inside
+    }
+
+    override fun ContentDrawScope.draw() {
+        val style = style
+        val radius = min(style.cornerRadius.toPx(), size.minDimension / 2f)
+        val corner = CornerRadius(radius)
+        val source = backdrop.layer
+        val layer = layer
+        if (source == null || layer == null || glassSupport == GlassSupport.None || insideBackdrop()) {
+            drawRoundRect(style.fallback, cornerRadius = corner)
+        } else {
+            val shift = backdrop.origin - origin
+            layer.record {
+                scale(style.magnification, style.magnification, pivot = Offset(size.width / 2f, size.height / 2f)) {
+                    translate(shift.x, shift.y) { drawLayer(source) }
+                }
+            }
+            layer.renderEffect = glassEffect(size, radius, style.blur.toPx(), style.lens?.takeIf { glassSupport == GlassSupport.Full }?.let { it.bevel.toPx() to it.displacement.toPx() })
+            layer.clip = true
+            layer.setRoundRectOutline(Offset.Zero, size, radius)
+            if (style.underlay != Color.Unspecified) drawRoundRect(style.underlay, cornerRadius = corner)
+            drawLayer(layer)
+            drawRoundRect(style.tint, cornerRadius = corner)
+        }
+        if (style.border != Color.Unspecified) {
+            val stroke = HAIRLINE.toPx()
+            drawRoundRect(
+                style.border,
+                topLeft = Offset(stroke / 2f, stroke / 2f),
+                size = Size(size.width - stroke, size.height - stroke),
+                cornerRadius = CornerRadius((radius - stroke / 2f).coerceAtLeast(0f)),
+                style = Stroke(stroke),
+            )
+        }
+        drawContent()
+    }
 }
 
 private val HAIRLINE = 0.5.dp

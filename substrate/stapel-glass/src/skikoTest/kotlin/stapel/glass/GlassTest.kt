@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -102,6 +103,22 @@ class GlassTest {
         scene(style(), inside = true)
         val px = onNodeWithTag("inner").captureToImage().toPixelMap()
         assertTrue(near(px[px.width / 2, px.height / 2], solid), "the fallback, not a sample of itself")
+    }
+
+    /** Glass drawn in a graphics layer of its own (alpha, a lazy row, a transform) is drawn after the capture, not during it. */
+    @Test
+    fun glassInItsOwnLayerInsideItsBackdropIsFlat() = runComposeUiTest {
+        setContent {
+            val backdrop = rememberGlassBackdrop()
+            Box(Modifier.size(200.dp, 100.dp).glassBackdrop(backdrop)) {
+                Box(Modifier.fillMaxSize().background(Color.Red))
+                Box(Modifier.size(40.dp).graphicsLayer { alpha = 0.99f }) {
+                    Box(Modifier.fillMaxSize().glass(backdrop, style()).testTag("layered"))
+                }
+            }
+        }
+        val px = onNodeWithTag("layered").captureToImage().toPixelMap()
+        assertTrue(near(px[px.width / 2, px.height / 2], solid, tolerance = 0.05f), "the fallback, not a sample of the layer it is drawn in (${px[px.width / 2, px.height / 2]})")
     }
 
     @Test

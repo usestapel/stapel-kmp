@@ -49,6 +49,19 @@ import stapel.ui.skin.NavigationItemSpec
 import stapel.ui.skin.NavigationSpec
 import stapel.ui.skin.SkinChromeKey
 import stapel.ui.stapelLayout
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import stapel.ui.LocalStapelChromeTitle
+import stapel.ui.STAPEL_PAGE_ACTIONS_TAG
+import stapel.ui.STAPEL_PAGE_TOP_BAR_TAG
+import stapel.ui.StapelChip
+import stapel.ui.StapelChromeTitle
+import stapel.ui.StapelIconButton
+import stapel.ui.StapelListItem
+import stapel.ui.StapelOverlay
+import stapel.ui.StapelPage
+import stapel.ui.StapelSurface
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -201,6 +214,78 @@ class GlassSkinTest {
         val d = docked[gap, docked.height / 2]
         assertTrue(!(d.red > 0.9f && d.green < 0.1f), "bare, the bar is the opaque docked row ($d)")
     }
+
+    /**
+     * Every place content can hold a glass control, inside a captured content area: a page's actions under
+     * an outer chrome (the row above the content), an icon button in the content, in a card, in a list row,
+     * in an overlay drawn in place, and a chrome surface. Each is drawn in a graphics layer of its own (the
+     * button's alpha), so each is drawn after the capture: sampling the capture would put the capture inside
+     * itself (a native stack overflow in Skia, a SIGSEGV on Android). Each draws the opaque form instead.
+     */
+    @Test
+    fun glassInsideTheCapturedContentIsOpaqueAndNeverSamplesItself() = runComposeUiTest {
+        var raised = Color.Unspecified
+        setContent {
+            StapelTheme(skin = GlassSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
+                raised = StapelTheme.colors.surfaceRaised
+                Box(Modifier.size(390.dp, 700.dp).background(Color.Red)) {
+                    GlassSkin.extension(SkinChromeKey).Host { contentArea ->
+                        Box(Modifier.fillMaxSize().then(contentArea)) {
+                            CompositionLocalProvider(LocalStapelChromeTitle provides remember { StapelChromeTitle() }) {
+                                StapelPage(title = "Inbox", actions = listOf(button("page.action")), scrollable = false) { contentControls() }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        onNodeWithTag(STAPEL_PAGE_ACTIONS_TAG).assertExists()
+        for (tag in listOf("page.action", "content.button", "card.button", "row.button", "overlay.button")) {
+            val px = onNodeWithTag(tag).captureToImage().toPixelMap()
+            val rim = px[6, px.height / 2] // inside the disc, clear of the glyph
+            assertTrue(near(rim, raised), "$tag is the opaque disc ($rim, want $raised)")
+        }
+        val surface = onNodeWithTag("chrome.surface").captureToImage().toPixelMap()
+        assertTrue(near(surface[surface.width / 2, surface.height / 2], raised), "the chrome surface in the content is opaque")
+    }
+
+    /** A page under the glass skin with no outer host floats its own bar over its own capture; content inside stays opaque. */
+    @Test
+    fun aPageWithActionsUnderTheGlassSkinRenders() = runComposeUiTest {
+        var raised = Color.Unspecified
+        setContent {
+            StapelTheme(skin = GlassSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
+                raised = StapelTheme.colors.surfaceRaised
+                Box(Modifier.size(390.dp, 700.dp)) {
+                    StapelPage(title = "Inbox", actions = listOf(button("page.action")), navigation = button("page.back")) { contentControls() }
+                }
+            }
+        }
+        waitForIdle()
+        onNodeWithTag(STAPEL_PAGE_TOP_BAR_TAG).assertExists()
+        onNodeWithTag("page.action").captureToImage()
+        for (tag in listOf("content.button", "card.button", "row.button", "overlay.button")) {
+            val px = onNodeWithTag(tag).captureToImage().toPixelMap()
+            assertTrue(near(px[6, px.height / 2], raised), "$tag inside the page's capture is the opaque disc")
+        }
+    }
+
+    private fun button(tag: String) = IconButtonSpec(StapelIconIds.Info, tag, {}, testTag = tag, event = TestEvent)
+
+    @Composable
+    private fun contentControls() {
+        StapelIconButton(StapelIconIds.Info, "content", {}, testTag = "content.button", event = TestEvent)
+        StapelSurface { StapelIconButton(StapelIconIds.Info, "card", {}, testTag = "card.button", event = TestEvent) }
+        StapelListItem("Row", trailing = { StapelIconButton(StapelIconIds.Info, "row", {}, testTag = "row.button", event = TestEvent) })
+        StapelChip("Chip")
+        GlassSkin.extension(SkinChromeKey).Surface(CircleShape, Modifier.size(40.dp).testTag("chrome.surface")) {}
+        StapelOverlay(onBack = null) {
+            Box(Modifier.size(60.dp)) { StapelIconButton(StapelIconIds.Info, "overlay", {}, testTag = "overlay.button", event = TestEvent) }
+        }
+    }
+
+    private fun near(a: Color, b: Color) = abs(a.red - b.red) < 0.02f && abs(a.green - b.green) < 0.02f && abs(a.blue - b.blue) < 0.02f
 }
 
 private val TestEvent: Tracking = Untracked("test")

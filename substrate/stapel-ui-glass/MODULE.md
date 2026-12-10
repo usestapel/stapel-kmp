@@ -11,7 +11,9 @@
   form: no backdrop (`LocalGlassBackdrop` null), inside the captured content, or no platform support.
 - **One capture per host:** `GlassChrome.Host` remembers one `GlassBackdrop`, provides it, and hands the
   capture modifier for the content area. Chrome composed inside that content samples nothing and is
-  drawn opaque (stapel-glass refuses self-sampling).
+  drawn opaque (stapel-glass refuses self-sampling by the layout tree, whatever layers lie between):
+  a page's actions under an outer chrome, icon buttons in content, cards, list rows, overlays drawn in
+  place, `GlassChrome.Surface` in content. `GlassSkinTest` renders each inside a captured content area.
 - **Navigation island:** destinations are `GlassDefaults.ItemWidth` wide, the gestures live on the row
   (tap by position; long press, drag, select on release), each destination carries its semantics
   (`Role.Tab`, selected, label as text, a click action) without a pointer handler of its own. The
