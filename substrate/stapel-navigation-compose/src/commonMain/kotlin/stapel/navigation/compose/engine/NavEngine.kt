@@ -135,8 +135,10 @@ internal fun NavEngine(
         val listWidth = rememberUpdatedState(listPaneWidth)
         val frame = rememberUpdatedState(paneFrame)
         val tabRoot = rememberUpdatedState(state.selectedStack.firstOrNull())
+        val shown = rememberUpdatedState(visible)
         val strategies = remember(overlay) {
             listOf(DialogSceneStrategy<StackEntry>(), SheetSceneStrategy(overlay), PaneSceneStrategy(nav, tabRoot, listWidth, frame) { placeholder() }, SinglePaneSceneStrategy())
+                .map { ShownStackSceneStrategy(it, shown) }
         }
         NavDisplay(
             backStack = visible,
@@ -276,6 +278,46 @@ internal class ScreenScopeImpl(
 
     private fun paramsFor(spec: EmbedSpec, address: Map<String, String>): Map<String, String> =
         spec.routeParams.mapNotNull { (embedParam, routeParam) -> address[routeParam]?.let { embedParam to it } }.toMap()
+}
+
+/**
+ * Lets a scene claim its entries only while the shown stack is the one it was computed from.
+ *
+ * The display renders each entry in one scene: walking the scenes it knows in z-order (descending
+ * on a push, ascending on a pop), each claims its entries and the later ones skip them. It forgets
+ * the scenes it is no longer showing only after observing a running transition, and a transition
+ * that takes no time (desktop and web, where scene transitions are `None`; animations turned off)
+ * settles within a frame, so the scenes it has shown stay in that walk. A pop gives the target the
+ * outgoing scene's z-index minus one, so after a tab switch (which raised the tab root's z-index) an
+ * old scene holding the tab root sorts first, claims the root, and the shown scene draws nothing.
+ * A scene of a stack that is no longer shown therefore claims nothing: the shown scene and the
+ * scenes behind it (predictive back) are computed from the shown stack and keep their claims.
+ * Overlay scenes are passed through: the display drops them once they have left.
+ */
+private class ShownStackSceneStrategy(
+    private val inner: SceneStrategy<StackEntry>,
+    private val shown: State<List<StackEntry>>,
+) : SceneStrategy<StackEntry> {
+    override fun SceneStrategyScope<StackEntry>.calculateScene(entries: List<NavEntry<StackEntry>>): Scene<StackEntry>? {
+        val scene = with(inner) { calculateScene(entries) } ?: return null
+        return if (scene is OverlayScene) scene else ShownStackScene(scene, shown.value, shown)
+    }
+}
+
+private class ShownStackScene(
+    private val inner: Scene<StackEntry>,
+    private val stack: List<StackEntry>,
+    private val shown: State<List<StackEntry>>,
+) : Scene<StackEntry> {
+    override val key: Any get() = inner.key
+    override val entries: List<NavEntry<StackEntry>> get() = if (shown.value == stack) inner.entries else emptyList()
+    override val previousEntries: List<NavEntry<StackEntry>> get() = inner.previousEntries
+    override val content: @Composable () -> Unit get() = inner.content
+    override val metadata: Map<String, Any> get() = inner.metadata
+
+    override fun equals(other: Any?): Boolean = other is ShownStackScene && other.inner == inner
+
+    override fun hashCode(): Int = inner.hashCode()
 }
 
 /** Shows a [Presentation.Sheet] entry through the [overlay] host above the entries below it. */

@@ -67,7 +67,7 @@ private class TestLifecycle : LifecycleOwner {
  * recognizer and desktop Esc all arrive.
  */
 @OptIn(ExperimentalTestApi::class)
-private class Harness(private val test: ComposeUiTest, private val auth: NavAuthSource = NavAuthSource { memberAuth }) {
+private class Harness(val test: ComposeUiTest, private val auth: NavAuthSource = NavAuthSource { memberAuth }) {
     val factory = RecordingFactory()
     var storeOwner = TestStoreOwner()
     private var lifecycle by mutableStateOf(test.runOnIdle { TestLifecycle() })
@@ -563,6 +563,188 @@ class FlowAndPaneUiTest {
         assertEquals(listOf(HomeRoute, CanvasRoute), h.routes())
         h.systemBack()
         assertEquals(listOf<stapel.navigation.Route>(HomeRoute), h.routes(), "platform back is unaffected")
+    }
+}
+
+@OptIn(ExperimentalTestApi::class)
+private fun Harness.back() {
+    test.runOnIdle { navigator.back() }
+    test.waitForIdle()
+}
+
+@OptIn(ExperimentalTestApi::class)
+private fun Harness.select(tab: stapel.navigation.DestinationId) {
+    test.runOnIdle { navigator.selectTab(tab) }
+    test.waitForIdle()
+}
+
+/** Away to the other tab and back again. */
+@OptIn(ExperimentalTestApi::class)
+private fun Harness.revisitHome() {
+    select(PROFILE)
+    shows("screen-profile")
+    select(HOME)
+    shows("screen-home")
+}
+
+/** Re-entering a tab and pushing again: the tab's content is drawn after every step. */
+@OptIn(ExperimentalTestApi::class)
+class TabRevisitUiTest {
+    @Test
+    fun theTabIsDrawnAfterPushBackTabSwitchPushBack() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        h.open(DetailRoute("7"))
+        h.shows("screen-detail")
+        h.back()
+        h.shows("screen-home")
+        h.revisitHome()
+        h.open(DetailRoute("7"))
+        h.shows("screen-detail")
+        h.back()
+        assertEquals(listOf<stapel.navigation.Route>(HomeRoute), h.routes())
+        h.shows("screen-home")
+    }
+
+    @Test
+    fun theListPaneIsDrawnAfterTheSameSequenceOnAWideWindow() = runComposeUiTest {
+        val h = Harness(this)
+        h.width = WidthClass.Tablet
+        h.start()
+        h.open(DetailRoute("7"))
+        h.back()
+        h.revisitHome()
+        h.open(DetailRoute("7"))
+        h.shows("screen-home")
+        h.shows("screen-detail")
+        h.back()
+        h.shows("screen-home")
+        h.shows("detail-placeholder")
+    }
+
+    @Test
+    fun poppingToTheRootFromTwoLevelsDeepShowsTheRoot() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        repeat(2) {
+            h.open(DetailRoute("7"))
+            h.open(PickerRoute)
+            h.select(HOME)
+            assertEquals(listOf<stapel.navigation.Route>(HomeRoute), h.routes())
+            h.shows("screen-home")
+        }
+    }
+
+    @Test
+    fun pushBackPushBackOnOneTab() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        repeat(3) {
+            h.open(DetailRoute("7"))
+            h.shows("screen-detail")
+            h.back()
+            h.shows("screen-home")
+        }
+    }
+
+    @Test
+    fun aPushedScreenWaitsInItsTabAndBackLeavesTheRoot() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        h.open(DetailRoute("7"))
+        h.select(PROFILE)
+        h.shows("screen-profile")
+        h.select(HOME)
+        h.shows("screen-detail")
+        h.back()
+        assertEquals(listOf<stapel.navigation.Route>(HomeRoute), h.routes())
+        h.shows("screen-home")
+    }
+
+    @Test
+    fun twoDifferentPushedRoutesAcrossATabSwitch() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        h.open(DetailRoute("7"))
+        h.back()
+        h.revisitHome()
+        h.open(PickerRoute)
+        h.shows("pick-blue")
+        h.back()
+        h.shows("screen-home")
+        h.revisitHome()
+        h.open(DetailRoute("7"))
+        h.open(PickerRoute)
+        h.back()
+        h.shows("screen-detail")
+        h.back()
+        h.shows("screen-home")
+    }
+
+    @Test
+    fun theSameRouteWithOtherArgumentsAfterATabSwitch() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        h.open(DetailRoute("7"))
+        h.back()
+        h.revisitHome()
+        h.open(DetailRoute("8"))
+        onNodeWithTag("screen-detail").assertTextEquals("detail 8")
+        h.back()
+        h.shows("screen-home")
+        h.open(DetailRoute("7"))
+        h.select(PROFILE)
+        h.select(HOME)
+        h.open(DetailRoute("8"))
+        onNodeWithTag("screen-detail").assertTextEquals("detail 8")
+        h.back()
+        onNodeWithTag("screen-detail").assertTextEquals("detail 7")
+        h.back()
+        h.shows("screen-home")
+    }
+
+    @Test
+    fun reselectingTheCurrentTabPopsToItsRootAfterARevisit() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        h.open(DetailRoute("7"))
+        h.back()
+        h.revisitHome()
+        h.open(DetailRoute("7"))
+        h.open(PickerRoute)
+        h.select(HOME)
+        assertEquals(listOf<stapel.navigation.Route>(HomeRoute), h.routes())
+        h.shows("screen-home")
+    }
+
+    @Test
+    fun theTabRootKeepsItsStateThroughTheWholeSequence() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        onNodeWithTag("home-count").performClick()
+        h.open(DetailRoute("7"))
+        h.back()
+        h.revisitHome()
+        onNodeWithTag("home-count").assertTextEquals("home:1")
+        h.open(DetailRoute("7"))
+        h.back()
+        onNodeWithTag("home-count").assertTextEquals("home:1")
+    }
+
+    @Test
+    fun aPoppedEntryIsNotResurrectedByARepush() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        h.open(DetailRoute("7"))
+        onNodeWithTag("detail-count").performClick()
+        val born = onNodeWithTag("detail-born").fetchText()
+        h.back()
+        h.revisitHome()
+        h.open(DetailRoute("7"))
+        onNodeWithTag("detail-count").assertTextEquals("detail:0")
+        assertTrue(onNodeWithTag("detail-born").fetchText() != born, "a fresh entry")
+        h.back()
+        h.shows("screen-home")
     }
 }
 
