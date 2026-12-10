@@ -153,7 +153,7 @@
       "family": "substrate",
       "released": false,
       "wasmJs": false,
-      "wasmJsGap": "Room's bundled SQLite (androidx.sqlite:sqlite-bundled) publishes no wasmJs variant; the web cache needs its own store (IndexedDB or OPFS)"
+      "wasmJsGap": "Room's bundled SQLite (androidx.sqlite:sqlite-bundled) publishes no wasmJs variant; the web's durable store is stapel-cache's IndexedDbCacheStoreFactory (cacheIndexedDbModule)"
     },
     "stapel-cache-session": {
       "version": "0.0.1",
