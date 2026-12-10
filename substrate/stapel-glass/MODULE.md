@@ -17,11 +17,16 @@
   the content changes; **glass inside its own backdrop draws the fallback** — it never samples itself,
   including glass drawn in a graphics layer of its own inside the captured content (an alpha, a
   transform, a lazy row), which is drawn after the capture, not during it.
-- **Self-sampling is decided by the layout tree:** `glassBackdrop` marks its node (a traversable
-  modifier node), and a `glass` surface draws the fallback whenever an ancestor node — its own node's
-  earlier modifiers included — is the capture of the backdrop it was given. A timing flag set while
-  the capture records cannot see a descendant that has its own layer: sampling then put the capture's
-  layer inside itself (a native stack overflow in Skia, recursion in Android's `prepareTree`).
+- **Sampling loops are refused by the layout tree:** `glassBackdrop` marks its node (a traversable
+  modifier node). A `glass` surface samples its backdrop only when that capture's content is not around
+  it (its own node's earlier modifiers included) and every capture around it is also around that
+  content; otherwise it draws the fallback. The first part stops glass sampling the capture it is drawn
+  in; the second stops glass in one capture sampling a sibling capture whose glass samples back (along
+  any chain of sampling the captures lie strictly deeper, so none returns). A timing flag set while the
+  capture records cannot see a descendant that has its own layer: sampling then put the capture's
+  layer inside itself (a native stack overflow in Skia, recursion in Android's `prepareTree`). A
+  page's floating bar next to its own capture, both inside a shell's capture, still samples the page
+  (`GlassTest`: self, sibling and nested shell / card / button / page bar).
 - **Shape:** a rounded rectangle with one radius, capped at half the shorter side. Other shapes are
   not offered: the lens needs the shape's distance field.
 - **Not here:** specular highlights and inner shadows; a tint that adapts to the backdrop's

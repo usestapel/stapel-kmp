@@ -62,6 +62,7 @@ import stapel.ui.StapelListItem
 import stapel.ui.StapelOverlay
 import stapel.ui.StapelPage
 import stapel.ui.StapelSurface
+import stapel.ui.StapelText
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -269,6 +270,40 @@ class GlassSkinTest {
             val px = onNodeWithTag(tag).captureToImage().toPixelMap()
             assertTrue(near(px[6, px.height / 2], raised), "$tag inside the page's capture is the opaque disc")
         }
+    }
+
+    /**
+     * Inside a host's captured content: a glass card holding a glass button, and a page with its own
+     * floating bar and an action. The card and the button sample the capture they are in: opaque. The
+     * page's bar lies outside the page's own capture and inside only the host's, which also holds the
+     * page's capture: it samples the page (stapel-glass `GlassTest` proves that rule in pixels).
+     */
+    @Test
+    fun aGlassCardWithAButtonAndAFloatingPageInsideAHostRender() = runComposeUiTest {
+        var raised = Color.Unspecified
+        setContent {
+            StapelTheme(skin = GlassSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
+                raised = StapelTheme.colors.surfaceRaised
+                Box(Modifier.size(390.dp, 700.dp).background(Color.Red)) {
+                    val chrome = GlassSkin.extension(SkinChromeKey)
+                    chrome.Host { contentArea ->
+                        Column(Modifier.fillMaxSize().then(contentArea)) {
+                            chrome.Surface(androidx.compose.foundation.shape.RoundedCornerShape(24.dp), Modifier.size(200.dp, 80.dp).testTag("card")) {
+                                StapelIconButton(StapelIconIds.Info, "card", {}, testTag = "card.button", event = TestEvent)
+                            }
+                            StapelPage(title = "Nested", actions = listOf(button("page.action"))) { StapelText("content") }
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        onNodeWithTag(STAPEL_PAGE_TOP_BAR_TAG).assertExists()
+        onNodeWithTag("page.action").captureToImage()
+        val card = onNodeWithTag("card").captureToImage().toPixelMap()
+        assertTrue(near(card[card.width - 12, card.height / 2], raised), "the card inside the capture is opaque (${card[card.width - 12, card.height / 2]})")
+        val px = onNodeWithTag("card.button").captureToImage().toPixelMap()
+        assertTrue(near(px[6, px.height / 2], raised), "the button on the card is opaque")
     }
 
     private fun button(tag: String) = IconButtonSpec(StapelIconIds.Info, tag, {}, testTag = tag, event = TestEvent)

@@ -91,6 +91,9 @@ public class GlassStyle(
 public class GlassBackdrop internal constructor() {
     internal var layer: GraphicsLayer? by mutableStateOf(null)
     internal var origin: Offset by mutableStateOf(Offset.Zero)
+
+    /** The node of the content this captures, while it is attached. */
+    internal var mark: GlassBackdropMarkNode? = null
 }
 
 /** A [GlassBackdrop] remembered in the composition. */
@@ -115,10 +118,13 @@ public fun Modifier.glassBackdrop(backdrop: GlassBackdrop): Modifier {
  * Draws this element as glass over [backdrop]: the captured content behind it, blurred and refracted
  * at the rim, under [GlassStyle.tint]; the element's own content is drawn on top. The shape is clipped.
  *
- * Glass never samples a backdrop it is part of: a surface anywhere inside the content marked with the
- * same [backdrop] (by the layout tree, whatever graphics layers lie between) draws [GlassStyle.fallback]
- * instead — sampling it would put the backdrop's layer inside itself. So does every surface where
- * [glassSupport] is [GlassSupport.None].
+ * Glass never samples a capture that can hold it, decided by the layout tree whatever graphics layers
+ * lie between: it samples [backdrop] only when [backdrop]'s content is not around it and every capture
+ * around it is also around [backdrop]'s content. Otherwise it draws [GlassStyle.fallback]: inside its
+ * own backdrop the capture would hold itself, and glass in one capture sampling a sibling capture could
+ * close a loop through glass in that sibling sampling back. (Along any chain of glass sampling captures
+ * the captures then lie strictly deeper, so no chain returns to where it started.) Glass also draws the
+ * fallback where [glassSupport] is [GlassSupport.None] and before [backdrop]'s content is placed.
  */
 @Composable
 public fun Modifier.glass(backdrop: GlassBackdrop, style: GlassStyle): Modifier = then(GlassElement(backdrop, style))
@@ -128,7 +134,9 @@ private class GlassBackdropMarkElement(val backdrop: GlassBackdrop) : ModifierNo
     override fun create(): GlassBackdropMarkNode = GlassBackdropMarkNode(backdrop)
 
     override fun update(node: GlassBackdropMarkNode) {
+        if (node.backdrop.mark === node) node.backdrop.mark = null
         node.backdrop = backdrop
+        if (node.isAttached) backdrop.mark = node
     }
 
     override fun equals(other: Any?): Boolean = other is GlassBackdropMarkElement && other.backdrop === backdrop
@@ -136,10 +144,28 @@ private class GlassBackdropMarkElement(val backdrop: GlassBackdrop) : ModifierNo
     override fun hashCode(): Int = backdrop.hashCode()
 }
 
-private class GlassBackdropMarkNode(var backdrop: GlassBackdrop) : Modifier.Node(), TraversableNode {
+internal class GlassBackdropMarkNode(var backdrop: GlassBackdrop) : Modifier.Node(), TraversableNode {
     override val traverseKey: Any get() = BackdropMarkKey
 
+    override fun onAttach() {
+        backdrop.mark = this
+    }
+
+    override fun onDetach() {
+        if (backdrop.mark === this) backdrop.mark = null
+    }
+
     companion object BackdropMarkKey
+}
+
+/** The captures whose content holds this node (its own layout node's earlier modifiers included). */
+private fun Modifier.Node.enclosingCaptures(): Set<GlassBackdrop> {
+    val found = mutableSetOf<GlassBackdrop>()
+    traverseAncestors(GlassBackdropMarkNode.BackdropMarkKey) { node ->
+        found += (node as GlassBackdropMarkNode).backdrop
+        true
+    }
+    return found
 }
 
 private class GlassElement(val backdrop: GlassBackdrop, val style: GlassStyle) : ModifierNodeElement<GlassNode>() {
@@ -176,14 +202,14 @@ private class GlassNode(var backdrop: GlassBackdrop, var style: GlassStyle) :
         origin = coordinates.positionInRoot()
     }
 
-    /** True when an ancestor (this layout node's earlier modifiers included) is the capture of [backdrop]. */
-    private fun insideBackdrop(): Boolean {
-        var inside = false
-        traverseAncestors(GlassBackdropMarkNode.BackdropMarkKey) { node ->
-            inside = (node as GlassBackdropMarkNode).backdrop === backdrop
-            !inside
-        }
-        return inside
+    /**
+     * True when sampling [backdrop] cannot loop: its content is not around this node, and every capture
+     * around this node is around that content too.
+     */
+    private fun maySample(): Boolean {
+        val mark = backdrop.mark ?: return false
+        val around = enclosingCaptures()
+        return backdrop !in around && mark.enclosingCaptures().containsAll(around)
     }
 
     override fun ContentDrawScope.draw() {
@@ -192,7 +218,7 @@ private class GlassNode(var backdrop: GlassBackdrop, var style: GlassStyle) :
         val corner = CornerRadius(radius)
         val source = backdrop.layer
         val layer = layer
-        if (source == null || layer == null || glassSupport == GlassSupport.None || insideBackdrop()) {
+        if (source == null || layer == null || glassSupport == GlassSupport.None || !maySample()) {
             drawRoundRect(style.fallback, cornerRadius = corner)
         } else {
             val shift = backdrop.origin - origin

@@ -121,6 +121,59 @@ class GlassTest {
         assertTrue(near(px[px.width / 2, px.height / 2], solid, tolerance = 0.05f), "the fallback, not a sample of the layer it is drawn in (${px[px.width / 2, px.height / 2]})")
     }
 
+    /**
+     * Two sibling captures, each holding glass (in a layer of its own) that samples the other: sampling
+     * would loop (A holds glass that records B, B holds glass that records A). Both draw the fallback.
+     */
+    @Test
+    fun siblingCapturesSamplingEachOtherAreFlat() = runComposeUiTest {
+        setContent {
+            val a = rememberGlassBackdrop()
+            val b = rememberGlassBackdrop()
+            Row(Modifier.size(200.dp, 100.dp)) {
+                Box(Modifier.size(100.dp).glassBackdrop(a).background(Color.Red)) {
+                    Box(Modifier.size(40.dp).graphicsLayer { alpha = 0.99f }) { Box(Modifier.fillMaxSize().glass(b, style(blur = 0)).testTag("inA")) }
+                }
+                Box(Modifier.size(100.dp).glassBackdrop(b).background(Color.Blue)) {
+                    Box(Modifier.size(40.dp).graphicsLayer { alpha = 0.99f }) { Box(Modifier.fillMaxSize().glass(a, style(blur = 0)).testTag("inB")) }
+                }
+            }
+        }
+        for (tag in listOf("inA", "inB")) {
+            val px = onNodeWithTag(tag).captureToImage().toPixelMap()
+            assertTrue(near(px[px.width / 2, px.height / 2], solid, tolerance = 0.05f), "$tag samples a sibling capture: the fallback (${px[px.width / 2, px.height / 2]})")
+        }
+    }
+
+    /**
+     * A shell's capture holding a card of glass with a glass button on it (both sampling the shell), and a
+     * page: its own capture (red content) with a floating glass bar beside it, inside the shell's content.
+     * The card and the button are inside the capture they sample: flat. The bar is outside the page's
+     * capture and every capture around it (the shell's) is around the page's too: it samples the page.
+     */
+    @Test
+    fun nestedShellCardButtonAndPageBarDrawFlatOrSampledByTheRule() = runComposeUiTest {
+        setContent {
+            val shell = rememberGlassBackdrop()
+            val page = rememberGlassBackdrop()
+            Box(Modifier.size(200.dp, 200.dp).glassBackdrop(shell).background(Color.Blue)) {
+                Box(Modifier.size(100.dp, 60.dp).glass(shell, style(blur = 0)).testTag("card")) {
+                    Box(Modifier.size(40.dp).graphicsLayer { alpha = 0.99f }) { Box(Modifier.fillMaxSize().glass(shell, style(blur = 0)).testTag("button")) }
+                }
+                Box(Modifier.offset(y = 80.dp).size(200.dp, 120.dp)) {
+                    Box(Modifier.fillMaxSize().glassBackdrop(page).background(Color.Red))
+                    Box(Modifier.size(80.dp, 40.dp).graphicsLayer { alpha = 0.99f }) { Box(Modifier.fillMaxSize().glass(page, style(blur = 0)).testTag("bar")) }
+                }
+            }
+        }
+        for (tag in listOf("card", "button")) {
+            val px = onNodeWithTag(tag).captureToImage().toPixelMap()
+            assertTrue(near(px[px.width - 4, px.height - 4], solid, tolerance = 0.05f), "$tag is inside the capture it samples: flat")
+        }
+        val bar = onNodeWithTag("bar").captureToImage().toPixelMap()
+        assertTrue(near(bar[bar.width / 2, bar.height / 2], Color.Red, tolerance = 0.05f), "the page's bar samples the page (${bar[bar.width / 2, bar.height / 2]})")
+    }
+
     @Test
     fun glassFollowsTheBackdropWhenItChanges() = runComposeUiTest {
         var shift = androidx.compose.runtime.mutableStateOf(0)
