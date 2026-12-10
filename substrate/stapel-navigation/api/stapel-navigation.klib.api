@@ -494,10 +494,12 @@ final class stapel.navigation/NavOverride { // stapel.navigation/NavOverride|nul
 }
 
 final class stapel.navigation/NavOverrides { // stapel.navigation/NavOverrides|null[0]
-    constructor <init>(kotlin.collections/Map<stapel.navigation/DestinationId, stapel.navigation/NavOverride> = ...) // stapel.navigation/NavOverrides.<init>|<init>(kotlin.collections.Map<stapel.navigation.DestinationId,stapel.navigation.NavOverride>){}[0]
+    constructor <init>(kotlin.collections/Map<stapel.navigation/DestinationId, stapel.navigation/NavOverride> = ..., kotlin.collections/Set<stapel.navigation/NavIcon> = ...) // stapel.navigation/NavOverrides.<init>|<init>(kotlin.collections.Map<stapel.navigation.DestinationId,stapel.navigation.NavOverride>;kotlin.collections.Set<stapel.navigation.NavIcon>){}[0]
 
     final val byId // stapel.navigation/NavOverrides.byId|{}byId[0]
         final fun <get-byId>(): kotlin.collections/Map<stapel.navigation/DestinationId, stapel.navigation/NavOverride> // stapel.navigation/NavOverrides.byId.<get-byId>|<get-byId>(){}[0]
+    final val icons // stapel.navigation/NavOverrides.icons|{}icons[0]
+        final fun <get-icons>(): kotlin.collections/Set<stapel.navigation/NavIcon> // stapel.navigation/NavOverrides.icons.<get-icons>|<get-icons>(){}[0]
 }
 
 final class stapel.navigation/NavPolicy { // stapel.navigation/NavPolicy|null[0]

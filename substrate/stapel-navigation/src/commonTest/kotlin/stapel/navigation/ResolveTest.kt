@@ -35,6 +35,24 @@ class ResolveTest {
     }
 
     @Test
+    fun anAppRegistersItsOwnIconKeysAndTheManifestStaysAKey() {
+        val bolt = NavIcon("bolt")
+        val own = NavManifest("app:own", "0", listOf(dest("app.power", "power", HelpRoute.serializer(), PathCodec.constant(HelpRoute), icon = bolt)))
+        assertFailsWith<NavContractException> { resolveNav(listOf(own)) }.also {
+            assertTrue(it.problems.single().startsWith("app.power: icon 'bolt'"), it.problems.toString())
+            assertTrue("NavOverrides(icons" in it.problems.single(), "the refusal names the seam")
+        }
+        val nav = resolveNav(listOf(own), NavOverrides(icons = setOf(bolt)))
+        assertEquals(bolt, nav.byId.getValue(DestinationId("app.power")).icon)
+        val both = resolveNav(listOf(authManifest, own), NavOverrides(icons = setOf(bolt)))
+        assertEquals(authManifest.destinations.first().icon, both.byId.getValue(DestinationId("auth.login")).icon, "the named set still resolves")
+        assertTrue("\"icon\":\"bolt\"" in own.toJson().replace(" ", ""), "the manifest carries the key, as for the named set")
+        // Registering a key does not open the vocabulary: another unknown key is still refused.
+        val other = NavManifest("app:other", "0", listOf(dest("app.other", "other", LoginRoute.serializer(), PathCodec.constant(LoginRoute), icon = NavIcon("rocket"))))
+        assertFailsWith<NavContractException> { resolveNav(listOf(other), NavOverrides(icons = setOf(bolt))) }
+    }
+
+    @Test
     fun contractErrorsAreRefusedNotDegraded() {
         val dup = NavManifest("test:dup", "0", listOf(authManifest.destinations.first()))
         assertFailsWith<NavContractException> { resolveNav(listOf(authManifest, dup)) }.also {

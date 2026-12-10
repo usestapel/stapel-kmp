@@ -22,8 +22,14 @@ public class NavOverride(
  * The project's overrides.
  *
  * @property byId overrides by destination id.
+ * @property icons the app's own icon keys, accepted for its destinations next to [NavIcons.all]
+ *   (`NavIcon("bolt")`). A key names a glyph; the app draws it through its theme's icon set
+ *   (`StapelTheme(icons = AppIcons.orElse(StapelIcons))`), so a manifest stays a list of keys.
  */
-public class NavOverrides(public val byId: Map<DestinationId, NavOverride> = emptyMap())
+public class NavOverrides(
+    public val byId: Map<DestinationId, NavOverride> = emptyMap(),
+    public val icons: Set<NavIcon> = emptySet(),
+)
 
 /**
  * A section no library owns (`account.root`, `admin.root`): the container declares it whenever an
@@ -241,13 +247,15 @@ private val WEB_ONLY_SLOTS = setOf("browsebar", "footer")
  * (`/path`) with its children under it; a member top sits under [memberAreaPath]; a child appends
  * its path to its parent's. Children of an absolute-path top get no route (as in the planner).
  *
- * Throws [NavContractException] for a duplicate id, a duplicate route type, an icon outside [icons],
+ * Throws [NavContractException] for a duplicate id, a duplicate route type, an icon outside [icons]
+ * and the app's own keys ([NavOverrides.icons]),
  * a page-slot embed without `scope` or a chrome-slot embed with one, a relative alias, two aliases
  * (of any libraries) or an alias and a routed path that match the same URLs — naming both owners —
  * and, when [knownIds] is given, a parent that neither an installed library, a container root nor
  * [knownIds] declares. A parent in
  * [knownIds] that is not installed is an orphan: dropped with the reason.
  *
+ * @param icons the icon vocabulary ([NavIcons.all]); [NavOverrides.icons] of [overrides] are added to it.
  * @param knownIds every destination id any library of the platform declares (the registry); null
  *   when unknown, then every missing parent is an orphan.
  */
@@ -264,6 +272,7 @@ public fun resolveNav(
     val byRouteClass = HashMap<KClass<*>, DestinationId>()
     val specs = mutableListOf<DestinationSpec<*>>()
     val containerIds = ContainerRoots.all.map { it.id }.toSet()
+    val vocabulary = icons + overrides.icons
 
     for (m in manifests) for (d in m.destinations) {
         val first = declaredBy[d.id]
@@ -281,8 +290,9 @@ public fun resolveNav(
         } else {
             byRouteClass[d.routeClass] = d.id
         }
-        if (d.icon !in icons) {
-            problems += "${d.id}: icon '${d.icon.key}' is not in the icon vocabulary (${icons.map { it.key }.sorted().joinToString(", ")})"
+        if (d.icon !in vocabulary) {
+            problems += "${d.id}: icon '${d.icon.key}' is not in the icon vocabulary (${vocabulary.map { it.key }.sorted().joinToString(", ")}); " +
+                "an app registers its own keys in NavOverrides(icons = ...)"
         }
         val p = d.placement
         if (p is Placement.Submenu && knownIds != null) {

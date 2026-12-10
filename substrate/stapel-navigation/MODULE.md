@@ -11,6 +11,12 @@
 - **Seams:** `NavAuthSource` (the app adapts its session; navigation knows no auth library),
   `RouteGuard` (replace the default matrix), `NavPolicy` (the app names its sign-in and home
   destinations), `NavOverrides` (project overrides by id), `Navigator` (tests record calls).
+- **Icons:** a destination's icon is a key (`NavIcon`), never a vector: the manifest and the web
+  registry carry the key. `NavIcons.all` is the shared vocabulary every library draws from; an app adds
+  its own keys with `NavOverrides(icons = setOf(NavIcon("bolt")))` (`stapelApp { navigation(overrides
+  = …) }`) and draws them through its theme's icon set (`StapelTheme(icons = AppIcons.orElse(StapelIcons))`,
+  a `StapelIconSet` resolving `"bolt"`). Any other key is still a `NavContractException` naming the
+  seam (`ResolveTest`, `StapelAppTest`). A key with no glyph in the theme draws the `unknown` glyph.
 - **Invariants:** `reduceNav` is pure (uids come from `NavState.nextUid`, never reused after a reset);
   a guard never says "no" for "unresolved" (`Wait`); a refused target is kept in `pendingReturn` and
   replayed after sign-in with its arguments; an orphan is dropped with a reason, never silently;

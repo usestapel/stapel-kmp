@@ -38,6 +38,7 @@ import stapel.shell.Slots
 import stapel.testing.RecordingLogger
 import stapel.testing.testEnvironment
 import stapel.ui.StapelText
+import stapel.ui.orElse
 import stapel.ui.layoutDirectionOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,6 +51,9 @@ private data object HomeRoute : Route
 
 @Serializable
 private data object LoginRoute : Route
+
+@Serializable
+private data object PowerRoute : Route
 
 /** A minimal brick: a refresher for the session, a home and a sign-in screen, one top-bar embed, a bundle. */
 private class DemoBrick(
@@ -162,6 +166,44 @@ class StapelAppTest {
             awaitUntil(5_000) { loaded.value.size == 2 }
             assertEquals(listOf("ru", "ru"), loaded.value, "the device's and an in-app locale outside the set both resolve to it")
             assertEquals("ru", app.strings.locale.value)
+        }
+    }
+
+    @Test
+    fun anAppDestinationCarriesAnIconTheAppRegistered() = runComposeUiTest {
+        val bolt = stapel.navigation.NavIcon("bolt")
+        val asked = MutableStateFlow(emptySet<String>())
+        val appIcons = stapel.ui.StapelIconSet { id ->
+            if (id == bolt.key) {
+                asked.update { it + id }
+                stapel.ui.StapelIcons.resolve(stapel.ui.StapelIconIds.Plus.id)
+            } else {
+                null
+            }
+        }
+        val power = { _: BrickContext ->
+            navContribution("app:own", "0") {
+                destination<PowerRoute>(
+                    id = "app.power", path = "/power", labelKey = "app.power", icon = bolt,
+                    codec = PathCodec.constant(PowerRoute), requiresAuth = false, order = 2,
+                ) { StapelText("power", Modifier.testTag("app.power")) }
+            }
+        }
+        val app = stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            bricks(DemoBrick(owns = false))
+            screens(power)
+            navigation(overrides = stapel.navigation.NavOverrides(icons = setOf(bolt)))
+            theme { content -> stapel.ui.StapelTheme(skin = stapel.ui.skin.FoundationSkin, icons = appIcons.orElse(stapel.ui.StapelIcons), content = content) }
+            overrides(memoryVault)
+            global(false)
+        }
+        try {
+            setContent { StapelAppContent(app) }
+            awaitUntil(10_000) { bolt.key in asked.value }
+            assertEquals(setOf("bolt"), asked.value, "the shell drew the app's destination with the app's glyph")
+        } finally {
+            app.close()
         }
     }
 

@@ -83,7 +83,7 @@ public fun rememberStapelNavigator(
 ): StapelNavigator {
     // Keyed by the overrides' content: a caller recomposing with an equal (new) NavOverrides, like the
     // default argument, must not rebuild the navigation and reset the navigator.
-    val nav = remember(contributions, overrides.byId) { resolveNav(contributions.map { it.manifest }, overrides) }
+    val nav = remember(contributions, overrides.byId, overrides.icons) { resolveNav(contributions.map { it.manifest }, overrides) }
     val codec = remember(nav) { NavStateCodec(nav.manifests) }
     val links = remember(nav, deepLinks) { deepLinks?.let { DeepLinkResolver(nav, it) } }
     val scope = rememberCoroutineScope()
