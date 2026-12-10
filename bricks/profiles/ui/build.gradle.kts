@@ -19,6 +19,8 @@ kotlin {
             api(projects.stapelMviCompose)
             // The avatar crop before upload (optional at run time: shown only when the app binds an ImageEditRenderer).
             api(projects.stapelImageEditor)
+            // The app's supported locales (StapelEnvironment): a single-language app offers no language choice.
+            implementation(projects.stapelConfig)
         }
         getByName("skikoTest").dependencies {
             // Tests render every screen with both shipped skins; test classpaths are not dependency edges.

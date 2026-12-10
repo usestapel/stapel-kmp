@@ -97,11 +97,13 @@ public final class stapel/i18n/StapelStringsBuilder {
 	public final fun getDefaultLocale ()Ljava/lang/String;
 	public final fun getInitialLocale ()Ljava/lang/String;
 	public final fun getLoader ()Lstapel/i18n/LocaleLoader;
+	public final fun getSupportedLocales ()Ljava/util/List;
 	public final fun override (Ljava/lang/String;Ljava/util/Map;)V
 	public final fun register (Lstapel/i18n/I18nBundle;)V
 	public final fun setDefaultLocale (Ljava/lang/String;)V
 	public final fun setInitialLocale (Ljava/lang/String;)V
 	public final fun setLoader (Lstapel/i18n/LocaleLoader;)V
+	public final fun setSupportedLocales (Ljava/util/List;)V
 }
 
 public final class stapel/i18n/StapelStringsKt {
@@ -109,6 +111,8 @@ public final class stapel/i18n/StapelStringsKt {
 	public static final fun audit (Lstapel/i18n/I18nBundle;Ljava/lang/String;Ljava/util/Set;)Ljava/util/List;
 	public static synthetic fun audit$default (Lstapel/i18n/I18nBundle;Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Ljava/util/List;
 	public static final fun interpolate (Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
+	public static final fun isSupportedLocale (Ljava/lang/String;Ljava/util/List;)Z
+	public static final fun supportedLocaleOf (Ljava/lang/String;Ljava/util/List;)Ljava/lang/String;
 }
 
 public final class stapel/i18n/StringKey {

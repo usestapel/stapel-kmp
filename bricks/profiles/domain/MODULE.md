@@ -43,7 +43,9 @@
   wire); without a `MediaUploader` in the graph no upload is offered.
 - The app follows the signed-in person's app language (`AppLanguageSync`, started with the app):
   a choice switches `LocaleProvider` at once, a restart restores it from the profile, "follow the
-  device" hands it back (`AppLanguageSyncTest`, e2e P-7).
+  device" hands it back (`AppLanguageSyncTest`, e2e P-7). The environment's `supportedLocales` bind
+  it: a profile language (or a signed-out choice) outside them never switches the app and is never
+  seeded, and with one supported locale the sync is inert — a single-language app stays on its language.
 - A withheld field of another person's profile (`null` on the wire) is `Disclosed.Withheld` /
   `RelationshipStatus.Withheld`, an unset one (empty) `Disclosed.NotSet`.
 

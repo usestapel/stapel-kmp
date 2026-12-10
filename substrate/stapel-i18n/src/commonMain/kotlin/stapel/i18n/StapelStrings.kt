@@ -55,7 +55,10 @@ public interface StapelStrings {
     /** The template for [key] in the current locale chain, or null when no layer defines it. */
     public fun lookup(key: String): String?
 
-    /** Runs the [LocaleLoader] (when configured) for [locale], then switches to it. */
+    /**
+     * Runs the [LocaleLoader] (when configured) for [locale], then switches to it — to the locale it
+     * resolves to when the app declared [StapelStringsBuilder.supportedLocales].
+     */
     public suspend fun setLocale(locale: String)
 }
 
@@ -73,6 +76,13 @@ public class StapelStringsBuilder internal constructor() {
 
     /** Remote copy loader, consulted by [StapelStrings.setLocale]. */
     public var loader: LocaleLoader? = null
+
+    /**
+     * The locales the app ships, first = the app's default; empty (the default) = any locale. When set,
+     * it binds: [initialLocale] and every [StapelStrings.setLocale] resolve through [supportedLocaleOf],
+     * so a locale outside the set shows the app's default, never a bundle's other language.
+     */
+    public var supportedLocales: List<String> = emptyList()
 
     internal val bundles = mutableListOf<I18nBundle>()
     internal val overrides = mutableMapOf<String, MutableMap<String, String>>()
@@ -98,6 +108,26 @@ private val PLACEHOLDER = Regex("""\{([A-Za-z0-9_.]+)\}""")
 public fun interpolate(template: String, params: Map<String, Any?>): String =
     PLACEHOLDER.replace(template) { m -> if (params.containsKey(m.groupValues[1])) params[m.groupValues[1]].toString() else m.value }
 
+/**
+ * The locale of [supported] that [tag] resolves to: the same tag, else the first supported tag of the
+ * same language (`ru-RU` → `ru`, `ru` → `ru-RU`), else the app's default (the first of [supported]).
+ * Empty [supported] means any locale: [tag] itself (normalised). Tags compare normalised (`pt_br` = `pt-BR`).
+ */
+public fun supportedLocaleOf(tag: String, supported: List<String>): String {
+    val wanted = normalizeTag(tag)
+    if (supported.isEmpty()) return wanted
+    val tags = supported.map(::normalizeTag)
+    tags.firstOrNull { it == wanted }?.let { return it }
+    val language = PluralRules.languageOf(wanted)
+    return tags.firstOrNull { PluralRules.languageOf(it) == language } ?: tags.first()
+}
+
+/** True when [supported] holds a locale of [tag]'s language (always, for an empty set: any locale). */
+public fun isSupportedLocale(tag: String, supported: List<String>): Boolean {
+    val language = PluralRules.languageOf(normalizeTag(tag))
+    return supported.isEmpty() || supported.any { PluralRules.languageOf(normalizeTag(it)) == language }
+}
+
 internal fun normalizeTag(tag: String): String {
     val parts = tag.replace('_', '-').split('-').filter { it.isNotEmpty() }
     if (parts.isEmpty()) return ""
@@ -111,7 +141,8 @@ private class DefaultStapelStrings(config: StapelStringsBuilder) : StapelStrings
     private val loader = config.loader
     private val remote = mutableMapOf<String, I18nDictionary>()
     private val merged = mutableMapOf<String, Map<String, String>>()
-    private val state = MutableStateFlow(normalizeTag(config.initialLocale ?: defaultLocale).ifEmpty { defaultLocale })
+    private val supported = config.supportedLocales.map(::normalizeTag).filter { it.isNotEmpty() }
+    private val state = MutableStateFlow(resolve(config.initialLocale ?: supported.firstOrNull() ?: defaultLocale))
 
     override val locale: StateFlow<String> = state.asStateFlow()
 
@@ -123,9 +154,11 @@ private class DefaultStapelStrings(config: StapelStringsBuilder) : StapelStrings
         }
     }
 
+    private fun resolve(tag: String): String = supportedLocaleOf(tag, supported).ifEmpty { supported.firstOrNull() ?: defaultLocale }
+
     private fun chain(): List<String> {
         val tag = state.value
-        return listOf(tag, PluralRules.languageOf(tag), defaultLocale).distinct()
+        return listOfNotNull(tag, PluralRules.languageOf(tag), supported.firstOrNull(), defaultLocale).distinct()
     }
 
     override fun lookup(key: String): String? = chain().firstNotNullOfOrNull { layer(it)[key] }
@@ -141,7 +174,7 @@ private class DefaultStapelStrings(config: StapelStringsBuilder) : StapelStrings
     }
 
     override suspend fun setLocale(locale: String) {
-        val tag = normalizeTag(locale)
+        val tag = resolve(locale)
         loader?.let { l ->
             val dict = l.load(tag)
             remote[tag] = dict

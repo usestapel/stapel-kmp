@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import stapel.i18n.isSupportedLocale
 import stapel.profiles.model.MyProfile
 import stapel.profiles.model.ProfileUpdate
 import stapel.profiles.repo.MyProfileRepository
@@ -41,12 +42,17 @@ import stapel.session.SessionState
  * The app's strings and layout direction follow [LocaleProvider] (`stapelApp` wires that); this class
  * only decides the in-app choice ([LocaleProvider.setAppLocale]).
  *
+ * The app's [supported] locales bind it: a profile language outside them changes nothing (the app keeps
+ * its locale, the profile is not rewritten), a signed-out choice outside them is neither applied nor
+ * seeded, and with a single supported locale the class does nothing at all — the app has one language.
+ *
  * @param me the own profile.
  * @param session the session state (the profile is read only while signed in).
  * @param locale the app's locale provider.
  * @param preference the device's signed-out choice, or null when the app binds none.
  * @param scope the app scope.
  * @param logger where a refused seed is reported.
+ * @param supported the locales the app ships (`StapelEnvironment.supportedLocales`); empty = any.
  */
 internal class AppLanguageSync(
     private val me: MyProfileRepository,
@@ -55,12 +61,13 @@ internal class AppLanguageSync(
     private val preference: LocalePreference?,
     private val scope: CoroutineScope,
     private val logger: StapelLogger = NoopLogger,
+    private val supported: List<String> = emptyList(),
 ) : AutoCloseable {
     private var appliedFromProfile = false
     private var seeded = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val job: Job = scope.launch {
+    private val job: Job = if (supported.size == 1) Job() else scope.launch {
         session.map { it is SessionState.Authenticated }.distinctUntilChanged()
             .flatMapLatest { signedIn ->
                 seeded = false
@@ -75,8 +82,9 @@ internal class AppLanguageSync(
     }
 
     private fun apply(profile: MyProfile, fromServer: Boolean) {
-        val chosen = preference?.chosen?.value
+        val chosen = chosen()
         val own = profile.appLanguage?.code?.takeIf { it.isNotBlank() }
+        if (own != null && !profile.useDeviceLanguage && !isSupportedLocale(own, supported)) return
         val code: LocaleTag? = when {
             own != null -> if (profile.useDeviceLanguage) null else LocaleTag(own)
             chosen != null -> {
@@ -100,8 +108,11 @@ internal class AppLanguageSync(
     private fun leaveAccount() {
         if (!appliedFromProfile) return
         appliedFromProfile = false
-        locale.setAppLocale(preference?.chosen?.value)
+        locale.setAppLocale(chosen())
     }
+
+    /** The signed-out choice, when the app ships its language. */
+    private fun chosen(): LocaleTag? = preference?.chosen?.value?.takeIf { isSupportedLocale(it.value, supported) }
 
     /** Stops following the profile; the current locale stays. */
     override fun close() {

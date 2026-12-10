@@ -9,7 +9,9 @@
   number) and "show the number" are the only local UI state.
 - **Bindings:** `ProfileSettings`, `ProfileLanguage`, `ProfileNotifications`, `ProfileContacts`,
   `ProfileConnections`, `PublicProfile` remember the presenters through `ProfilesPresenterFactory`
-  (chained to the app's factory) and draw through `LocalProfilesScreens`.
+  (chained to the app's factory) and draw through `LocalProfilesScreens`. `ProfilesBrick` passes the
+  environment's `supportedLocales`: the language screen offers only shipped languages, and with one
+  supported locale the settings container lists no language section.
 - **The settings container:** its sections are `ResolvedDestination.children` of `profiles.settings`
   in the navigation's order — whatever libraries installed under it (`auth.security` names this id as
   its parent). Nothing here knows the auth brick.

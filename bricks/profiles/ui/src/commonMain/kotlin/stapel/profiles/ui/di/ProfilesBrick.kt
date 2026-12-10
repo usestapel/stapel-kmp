@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import org.koin.core.module.Module
 import stapel.app.di.BrickContext
 import stapel.app.di.StapelBrick
+import stapel.config.StapelEnvironment
 import stapel.i18n.I18nBundle
 import stapel.image.edit.ImageEditRenderer
 import stapel.image.editor.ImageEditorBundle
@@ -35,7 +36,9 @@ import stapel.result.text.ErrorCatalog
  * cache is bound to the session by the app builder, never here), the six destinations bound to the
  * app's [StapelProfiles] (the settings container lists every destination installed under it, so
  * `auth.security` appears there when the auth brick is installed), the profiles strings and error
- * texts, and the profiles presenters. Needs no capability from the app. It owns no session: install
+ * texts, and the profiles presenters. The app's `StapelEnvironment.supportedLocales` bind the language
+ * screen: it offers only shipped languages, and a single-language app's settings list no language
+ * section. Needs no capability from the app. It owns no session: install
  * it with a sign-in owner (the auth brick), which binds the session's token refresher.
  *
  * @param avatarUpload which uploader the domain binds: by default the app's `MediaUploader` (install
@@ -65,14 +68,15 @@ public class ProfilesBrick(
     /** The six destinations over the app's [StapelProfiles], drawn through [screens]. */
     override fun navigation(context: BrickContext): NavContribution {
         fun profiles(): StapelProfiles = context.koin.get()
+        val locales = context.koin.getOrNull<StapelEnvironment>()?.supportedLocales.orEmpty()
         return profilesNavContribution(
             version = StapelBuildInfo.VERSION,
             settings = {
                 CompositionLocalProvider(LocalProfilesScreens provides screens) {
-                    ProfileSettings(remember(context) { profiles() }, picker, remember(context) { context.koin.getOrNull<ImageEditRenderer>() })
+                    ProfileSettings(remember(context) { profiles() }, picker, remember(context) { context.koin.getOrNull<ImageEditRenderer>() }, locales)
                 }
             },
-            language = { CompositionLocalProvider(LocalProfilesScreens provides screens) { ProfileLanguage(remember(context) { profiles() }) } },
+            language = { CompositionLocalProvider(LocalProfilesScreens provides screens) { ProfileLanguage(remember(context) { profiles() }, locales) } },
             notifications = { CompositionLocalProvider(LocalProfilesScreens provides screens) { ProfileNotifications(remember(context) { profiles() }) } },
             contacts = { CompositionLocalProvider(LocalProfilesScreens provides screens) { ProfileContacts(remember(context) { profiles() }) } },
             connections = { CompositionLocalProvider(LocalProfilesScreens provides screens) { ProfileConnections(remember(context) { profiles() }) } },

@@ -133,6 +133,43 @@ class StapelStringsTest {
         assertTrue(problems.any { "plural 'p' lacks 'many'" in it }, problems.toString())
         assertEquals(3, problems.size, problems.toString())
     }
+
+    private val shipped = I18nBundle("shipped", mapOf("en" to { mapOf("k" to "floor") }, "ru" to { mapOf("k" to "пол") }))
+    private val brickRu = I18nBundle("brick", mapOf("en" to { mapOf("k" to "brick") }, "ru" to { mapOf("k" to "кирпич") }))
+
+    @Test
+    fun aSingleSupportedLocaleHoldsWhateverTheDeviceAndTheAppAsk() = runTest {
+        // The device is English; the app ships Russian only; something later asks for Arabic.
+        val s = StapelStrings {
+            initialLocale = "en-US"
+            supportedLocales = listOf("ru")
+            register(shipped)
+            register(brickRu)
+        }
+        assertEquals("ru", s.locale.value, "a device locale outside the set starts in the app's default")
+        assertEquals("кирпич", s.t("k"))
+        s.setLocale("ar")
+        assertEquals("ru", s.locale.value, "a requested locale outside the set resolves to the app's default")
+        assertEquals("кирпич", s.t("k"))
+        s.setLocale("en")
+        assertEquals("кирпич", s.t("k"), "a bundle's other language is never shown")
+    }
+
+    @Test
+    fun supportedLocalesMatchTheTagThenItsLanguageThenTheDefault() = runTest {
+        val supported = listOf("en", "ru-RU", "pt-BR")
+        assertEquals("ru-RU", supportedLocaleOf("ru", supported))
+        assertEquals("pt-BR", supportedLocaleOf("pt_br", supported))
+        assertEquals("en", supportedLocaleOf("en-GB", supported))
+        assertEquals("en", supportedLocaleOf("ar", supported), "outside the set: the first, the app's default")
+        assertEquals("de-AT", supportedLocaleOf("de_at", emptyList()), "no set: any locale")
+        assertTrue(isSupportedLocale("ru", supported) && !isSupportedLocale("ar", supported) && isSupportedLocale("ar", emptyList()))
+        val two = StapelStrings { supportedLocales = supported; register(shipped) }
+        assertEquals("en", two.locale.value, "no initial locale: the app's default")
+        two.setLocale("ru")
+        assertEquals("ru-RU", two.locale.value)
+        assertEquals("пол", two.t("k"))
+    }
 }
 
 class PluralRulesTest {

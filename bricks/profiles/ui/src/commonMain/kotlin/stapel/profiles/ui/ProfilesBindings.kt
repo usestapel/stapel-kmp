@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import stapel.i18n.isSupportedLocale
 import stapel.image.edit.ImageEditRenderer
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
@@ -22,6 +23,7 @@ import stapel.profiles.StapelProfiles
 import stapel.profiles.presentation.ConnectionsPresenter
 import stapel.profiles.presentation.ContactsPresenter
 import stapel.profiles.presentation.LanguageCataloguePresenter
+import stapel.profiles.presentation.LanguageCatalogueState
 import stapel.profiles.presentation.ProfileSettingsIntent
 import stapel.profiles.presentation.ProfileSettingsPresenter
 import stapel.profiles.presentation.PublicProfilePresenter
@@ -67,6 +69,14 @@ public fun ProvideProfilesPresenters(profiles: StapelProfiles, content: @Composa
 public fun ResolvedDestination.settingsSections(): List<SettingsSection> =
     children.map { SettingsSection(it.id, it.labelKey, it.icon) }
 
+/** The sections without the language one when the app ships a single locale. */
+internal fun List<SettingsSection>.forLocales(supportedLocales: List<String>): List<SettingsSection> =
+    if (supportedLocales.size == 1) filterNot { it.id == ProfilesNavIds.Language } else this
+
+/** The catalogue narrowed to the languages the app ships (all of it for an empty set). */
+internal fun LanguageCatalogueState.shipped(supportedLocales: List<String>): LanguageCatalogueState =
+    copy(languages = languages.filter { isSupportedLocale(it.code, supportedLocales) })
+
 private fun ScreenScope.open(id: DestinationId) {
     val route = (navigator as? StapelNavigator)?.nav?.defaultRoute(id) ?: return
     navigator.navigate(route)
@@ -75,29 +85,39 @@ private fun ScreenScope.open(id: DestinationId) {
 /**
  * `profiles.settings` bound to [profiles]: its sections are the destinations installed under it. With a
  * [renderer] (the app's `ImageEditRenderer`) a picked avatar is cropped square first ([AvatarCropOverlay]);
- * without one it is uploaded as it was picked.
+ * without one it is uploaded as it was picked. With a single locale in [supportedLocales] (the app's
+ * `StapelEnvironment.supportedLocales`) the language section is not listed: the app has one language.
  */
 @Composable
-public fun ScreenScope.ProfileSettings(profiles: StapelProfiles, picker: AvatarPicker?, renderer: ImageEditRenderer? = null) {
+public fun ScreenScope.ProfileSettings(
+    profiles: StapelProfiles,
+    picker: AvatarPicker?,
+    renderer: ImageEditRenderer? = null,
+    supportedLocales: List<String> = emptyList(),
+) {
     ProvideProfilesPresenters(profiles) {
         val presenter = rememberPresenter<ProfileSettingsPresenter>()
         val state by presenter.collectState()
-        val sections = remember(destination) { destination.settingsSections() }
+        val sections = remember(destination, supportedLocales) { destination.settingsSections().forLocales(supportedLocales) }
         AvatarChange(picker, renderer, { presenter.dispatch(ProfileSettingsIntent.SetAvatar(it)) }) { onPick ->
             LocalProfilesScreens.current.Settings(state, sections, presenter::dispatch, { open(it) }, onPick)
         }
     }
 }
 
-/** `profiles.language` bound to [profiles]. */
+/**
+ * `profiles.language` bound to [profiles]. With [supportedLocales] (the app's
+ * `StapelEnvironment.supportedLocales`) the catalogue offers only the languages the app ships.
+ */
 @Composable
-public fun ProfileLanguage(profiles: StapelProfiles) {
+public fun ProfileLanguage(profiles: StapelProfiles, supportedLocales: List<String> = emptyList()) {
     ProvideProfilesPresenters(profiles) {
         val presenter = rememberPresenter<ProfileSettingsPresenter>()
         val catalogue = rememberPresenter<LanguageCataloguePresenter>()
         val state by presenter.collectState()
         val languages by catalogue.collectState()
-        LocalProfilesScreens.current.Language(state, languages, presenter::dispatch)
+        val shipped = remember(languages, supportedLocales) { languages.shipped(supportedLocales) }
+        LocalProfilesScreens.current.Language(state, shipped, presenter::dispatch)
     }
 }
 

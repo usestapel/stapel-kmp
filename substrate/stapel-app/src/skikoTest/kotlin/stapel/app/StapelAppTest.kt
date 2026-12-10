@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import org.koin.core.error.DefinitionOverrideException
 import org.koin.core.module.Module
@@ -140,6 +141,29 @@ class StapelAppTest {
     }
 
     private fun normalized(tag: String): String = stapel.i18n.StapelStrings { initialLocale = tag }.locale.value
+
+    @Test
+    fun anAppThatShipsOneLanguageStaysOnIt() = runComposeUiTest {
+        val env = testEnvironment().let {
+            stapel.config.StapelEnvironment(it.name, it.posture, defaultEndpoint = it.defaultEndpoint, client = it.client, supportedLocales = listOf("ru"))
+        }
+        // Every switch the strings make goes through the loader, with the locale it resolved to.
+        val loaded = MutableStateFlow(emptyList<String>())
+        stapelApp(PlatformContext()) {
+            environment(env)
+            bricks(DemoBrick())
+            overrides(memoryVault)
+            strings { loader = stapel.i18n.LocaleLoader { tag -> loaded.update { it + tag }; emptyMap() } }
+            global(false)
+        }.use { app ->
+            assertEquals("ru", app.strings.locale.value, "whatever the device's locale, the app's one language")
+            awaitUntil(5_000) { loaded.value.size == 1 }
+            app.koin.get<LocaleProvider>().setAppLocale(LocaleTag("ar"))
+            awaitUntil(5_000) { loaded.value.size == 2 }
+            assertEquals(listOf("ru", "ru"), loaded.value, "the device's and an in-app locale outside the set both resolve to it")
+            assertEquals("ru", app.strings.locale.value)
+        }
+    }
 
     @Test
     fun withoutASessionBrickNavigationIsSignedOut() {

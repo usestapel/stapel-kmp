@@ -5,7 +5,10 @@ package stapel.profiles
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import stapel.i18n.I18nBundle
+import stapel.i18n.StapelStrings
 import stapel.profiles.internal.AppLanguageSync
+import stapel.profiles.model.ProfileUpdate
 import stapel.profiles.presentation.ProfileSettingsIntent
 import stapel.profiles.presentation.ProfileSettingsPresenter
 import stapel.result.text.LocaleTag
@@ -135,6 +138,60 @@ class AppLanguageSyncTest {
         AppLanguageSync(f.profiles.me, MutableStateFlow(SessionState.Authenticated(1, "u1")), locale, preference(locale, null), backgroundScope)
         runCurrent()
         assertEquals(0, f.count(Ops.UPDATE))
+        assertEquals("en", locale.locale.value.value)
+    }
+
+    @Test
+    fun aSingleLanguageAppStaysOnItsLanguageWhateverTheDeviceAndTheProfileSay() = runTest {
+        val f = Fixture(this)
+        val session = MutableStateFlow<SessionState>(SessionState.Unauthenticated(null))
+        val locale = FixedLocaleProvider(LocaleTag("en"))
+        f.transport.on(Ops.ME) { FakeAnswer.Value(profile(language = "de")) }
+        AppLanguageSync(f.profiles.me, session, locale, null, backgroundScope, supported = listOf("ru"))
+        f.signIn()
+        session.value = SessionState.Authenticated(1, "u1")
+        runCurrent()
+        assertEquals("en", locale.locale.value.value, "the profile's language did not switch the app")
+        assertEquals(0, f.count(Ops.ME) + f.count(Ops.UPDATE), "one language: the sync reads and writes nothing")
+        // The strings follow the locale provider, as stapelApp wires them, bound to the one locale.
+        val strings = StapelStrings {
+            initialLocale = locale.locale.value.value
+            supportedLocales = listOf("ru")
+            register(I18nBundle("t", mapOf("en" to { mapOf("k" to "en") }, "de" to { mapOf("k" to "de") }, "ru" to { mapOf("k" to "ru") })))
+        }
+        assertEquals("ru", strings.locale.value)
+        strings.setLocale("de")
+        assertEquals("ru", strings.t("k"), "the app stays on its one language")
+    }
+
+    @Test
+    fun aProfileLanguageOutsideTheSupportedSetDoesNotSwitchTheApp() = runTest {
+        val f = Fixture(this)
+        val locale = FixedLocaleProvider(LocaleTag("en"))
+        f.transport.on(Ops.ME) { FakeAnswer.Value(profile(language = "de")) }
+        f.transport.on(Ops.UPDATE) { FakeAnswer.Value(profile(language = "ru")) }
+        f.signIn()
+        AppLanguageSync(f.profiles.me, MutableStateFlow(SessionState.Authenticated(1, "u1")), locale, null, backgroundScope, supported = listOf("en", "ru"))
+        runCurrent()
+        assertEquals("en", locale.locale.value.value, "de is not shipped: the app keeps its locale")
+        assertEquals(0, f.count(Ops.UPDATE), "the profile's language is not rewritten")
+
+        f.profiles.me.update(ProfileUpdate(appLanguage = "ru"))
+        runCurrent()
+        assertEquals("ru", locale.locale.value.value, "a shipped language still switches the app")
+    }
+
+    @Test
+    fun aSignedOutChoiceOutsideTheSetIsNeitherAppliedNorSeeded() = runTest {
+        val f = Fixture(this)
+        val locale = FixedLocaleProvider(LocaleTag("en"))
+        f.transport.on(Ops.ME) { FakeAnswer.Value(profile()) }
+        f.signIn()
+        val chosen = preference(locale, "fr")
+        locale.setAppLocale(null)
+        AppLanguageSync(f.profiles.me, MutableStateFlow(SessionState.Authenticated(1, "u1")), locale, chosen, backgroundScope, supported = listOf("en", "ru"))
+        runCurrent()
+        assertEquals(0, f.count(Ops.UPDATE), "fr is not shipped: no seed")
         assertEquals("en", locale.locale.value.value)
     }
 }

@@ -66,7 +66,10 @@ public class ServiceEndpoint(baseUrl: String) {
  * @property posture how strict the client is.
  * @property defaultEndpoint where a module without its own entry answers.
  * @property client who the client is (User-Agent, client hints).
- * @property supportedLocales the locales the app ships, first = fallback.
+ * @property supportedLocales the locales the app ships, first = the app's default; empty (the default)
+ *   = any locale. Declared, it binds: the app's strings resolve every locale into this set (a locale
+ *   outside it shows the default), and the profiles brick neither switches the app to a language
+ *   outside it nor, with one locale, offers a language choice at all.
  */
 public class StapelEnvironment(
     public val name: String,
@@ -74,12 +77,11 @@ public class StapelEnvironment(
     endpoints: Map<String, ServiceEndpoint> = emptyMap(),
     public val defaultEndpoint: ServiceEndpoint? = null,
     public val client: ClientInfo,
-    public val supportedLocales: List<String> = listOf("en"),
+    public val supportedLocales: List<String> = emptyList(),
 ) {
     private val endpoints: Map<String, ServiceEndpoint> = endpoints.toMap()
 
     init {
-        require(supportedLocales.isNotEmpty()) { "StapelEnvironment '$name' lists no supported locale" }
         (this.endpoints.entries.map { it.key to it.value } + listOfNotNull(defaultEndpoint?.let { "<default>" to it }))
             .forEach { (module, endpoint) -> checkCleartext(module, endpoint) }
     }

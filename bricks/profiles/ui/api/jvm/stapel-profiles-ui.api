@@ -65,9 +65,9 @@ public final class stapel/profiles/ui/PeopleScreensKt {
 public final class stapel/profiles/ui/ProfilesBindingsKt {
 	public static final fun ProfileConnections (Lstapel/navigation/compose/ScreenScope;Lstapel/profiles/StapelProfiles;Landroidx/compose/runtime/Composer;I)V
 	public static final fun ProfileContacts (Lstapel/profiles/StapelProfiles;Landroidx/compose/runtime/Composer;I)V
-	public static final fun ProfileLanguage (Lstapel/profiles/StapelProfiles;Landroidx/compose/runtime/Composer;I)V
+	public static final fun ProfileLanguage (Lstapel/profiles/StapelProfiles;Ljava/util/List;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ProfileNotifications (Lstapel/profiles/StapelProfiles;Landroidx/compose/runtime/Composer;I)V
-	public static final fun ProfileSettings (Lstapel/navigation/compose/ScreenScope;Lstapel/profiles/StapelProfiles;Lstapel/profiles/ui/AvatarPicker;Lstapel/image/edit/ImageEditRenderer;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ProfileSettings (Lstapel/navigation/compose/ScreenScope;Lstapel/profiles/StapelProfiles;Lstapel/profiles/ui/AvatarPicker;Lstapel/image/edit/ImageEditRenderer;Ljava/util/List;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ProvideProfilesPresenters (Lstapel/profiles/StapelProfiles;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun PublicProfile (Lstapel/navigation/compose/ScreenScope;Lstapel/profiles/StapelProfiles;Lstapel/profiles/ui/PublicProfileRoute;Landroidx/compose/runtime/Composer;I)V
 	public static final fun settingsSections (Lstapel/navigation/ResolvedDestination;)Ljava/util/List;

@@ -7,6 +7,9 @@
 - **Plural lookup:** category key → `key.other` → flat `key` → the key itself. Rules are CLDR cardinal
   rules for integers; en/ru/es are built in, `PluralRules.register` adds more.
 - **Missing text never throws:** a missing key renders as the key.
+- **Supported locales bind:** with `supportedLocales` set, the initial locale and every `setLocale`
+  resolve through `supportedLocaleOf` (the same tag → the same language → the first, the app's
+  default); the chain is then tag → language → the app's default → `defaultLocale`. Empty = any locale.
 - **Not thread-safe for writes:** call `setLocale` from one place (the UI thread / a single coroutine).
 - `I18nBundle.audit` is the completeness gate a UI library runs in its tests (keys, params, plural
   categories per language).

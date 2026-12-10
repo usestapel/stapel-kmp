@@ -15,6 +15,8 @@ import stapel.profiles.StapelProfiles
 import stapel.profiles.avatar.AvatarUploader
 import stapel.profiles.avatar.MediaAvatarUploader
 import stapel.profiles.di.AvatarUpload
+import stapel.profiles.model.Language
+import stapel.profiles.presentation.LanguageCatalogueState
 import stapel.profiles.ui.di.ProfilesBrick
 import stapel.runtime.PlatformContext
 import stapel.session.vault.InMemoryTokenVault
@@ -89,5 +91,19 @@ class ProfilesBrickTest {
             val alone = resolveNav(listOf(security.manifest))
             assertTrue(DestinationId("auth.security") !in alone.byId)
         }
+    }
+
+    @Test
+    fun aSingleLanguageAppListsNoLanguageSectionAndOffersOnlyShippedLanguages() {
+        app().use { app ->
+            val sections = resolveNav(app.contributions.map { it.manifest }).byId.getValue(ProfilesNavIds.Settings).settingsSections()
+            assertEquals(listOf("profiles.language", "profiles.notifications", "profiles.contacts"), sections.map { it.id.value })
+            assertEquals(listOf("profiles.notifications", "profiles.contacts"), sections.forLocales(listOf("ru")).map { it.id.value }, "one locale: no language choice")
+            assertEquals(sections, sections.forLocales(listOf("en", "ru")))
+            assertEquals(sections, sections.forLocales(emptyList()))
+        }
+        val catalogue = LanguageCatalogueState(listOf(Language("en", "English", null), Language("ru", "Русский", null), Language("de", "Deutsch", null)), loading = false)
+        assertEquals(listOf("en", "ru"), catalogue.shipped(listOf("en", "ru-RU")).languages.map { it.code })
+        assertEquals(listOf("en", "ru", "de"), catalogue.shipped(emptyList()).languages.map { it.code })
     }
 }

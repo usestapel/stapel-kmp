@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import stapel.cache.ManagedStapelCache
+import stapel.config.StapelEnvironment
 import stapel.di.StapelQualifiers
 import stapel.mvi.PresenterContext
 import stapel.profiles.StapelProfiles
@@ -49,7 +50,9 @@ public enum class AvatarUpload {
  * (`LocaleProvider.setAppLocale`; "follow the device" hands it back), so a choice in the language
  * screen switches the app's strings and layout direction at once and survives a restart. A language
  * chosen on the device while signed out (`LocalePreference`) seeds a profile that has none; a profile
- * language wins while signed in; signed out again, the device's choice applies.
+ * language wins while signed in; signed out again, the device's choice applies. The environment's
+ * `supportedLocales` bind it: a language outside them never switches the app, and with one supported
+ * locale the app's language is not followed at all.
  *
  * Never binds the cache to the session: the app (or the auth brick) does that once.
  * Needs `runtimeModule()`, `networkModule()`, `sessionModule()` and a [ManagedStapelCache] binding.
@@ -77,6 +80,7 @@ public fun profilesModule(avatarUpload: AvatarUpload = AvatarUpload.Media): Modu
         AppLanguageSync(
             get<StapelProfiles>().me, get<SessionManager>().state, get<LocaleProvider>(), getOrNull<LocalePreference>(),
             get(StapelQualifiers.AppScope), getOrNull<StapelLogger>() ?: NoopLogger,
+            getOrNull<StapelEnvironment>()?.supportedLocales.orEmpty(),
         )
     }
     factory { (ctx: PresenterContext) -> ProfileSettingsPresenter(get(), ctx) }

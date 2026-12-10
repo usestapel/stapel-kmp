@@ -24,6 +24,8 @@
   refuses any duplicate binding, so a brick that does fails at start.
 - The app's strings follow `LocaleProvider`: an in-app locale (`setAppLocale`, e.g. the profiles brick's
   app language) switches the strings, and with them the layout direction, at once (`StapelAppTest`).
+  The environment's `supportedLocales` bind the strings (`StapelStringsBuilder.supportedLocales`): any
+  locale outside them resolves to the first, so an app that ships one language stays on it.
 - At most one installed brick owns sign-in; without one the navigation is a signed-out constant.
 - Sessions are declared: by default `sessionModule()` (which needs the sign-in brick's `TokenRefresher`);
   `withoutSessions()` installs `noSessionsModule()` and no cache-session binding. Either omission fails
