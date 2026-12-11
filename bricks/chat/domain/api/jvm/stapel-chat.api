@@ -21,11 +21,55 @@ public final class stapel/chat/ChatDependencies {
 }
 
 public final class stapel/chat/ChatInbox {
+	public final fun conversations (Lstapel/chat/ConversationFilter;)Lkotlinx/coroutines/flow/Flow;
 	public final fun getConversations ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getStream ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun loadMore (Lstapel/chat/ConversationFilter;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun loadMore$default (Lstapel/chat/ChatInbox;Lstapel/chat/ConversationFilter;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun paging (Lstapel/chat/ConversationFilter;)Lkotlinx/coroutines/flow/StateFlow;
+	public static synthetic fun paging$default (Lstapel/chat/ChatInbox;Lstapel/chat/ConversationFilter;ILjava/lang/Object;)Lkotlinx/coroutines/flow/StateFlow;
 	public final fun refresh (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun start ()V
 	public final fun stop ()V
+}
+
+public final class stapel/chat/ConversationFilter {
+	public static final field Companion Lstapel/chat/ConversationFilter$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Boolean;Lstapel/chat/api/model/ListConversationsMembership;Ljava/lang/Boolean;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/Boolean;Lstapel/chat/api/model/ListConversationsMembership;Ljava/lang/Boolean;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Boolean;
+	public final fun component2 ()Lstapel/chat/api/model/ListConversationsMembership;
+	public final fun component3 ()Ljava/lang/Boolean;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/Boolean;Lstapel/chat/api/model/ListConversationsMembership;Ljava/lang/Boolean;Ljava/lang/String;)Lstapel/chat/ConversationFilter;
+	public static synthetic fun copy$default (Lstapel/chat/ConversationFilter;Ljava/lang/Boolean;Lstapel/chat/api/model/ListConversationsMembership;Ljava/lang/Boolean;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/ConversationFilter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMembership ()Lstapel/chat/api/model/ListConversationsMembership;
+	public final fun getPinned ()Ljava/lang/Boolean;
+	public final fun getSearch ()Ljava/lang/String;
+	public final fun getUnread ()Ljava/lang/Boolean;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/ConversationFilter$Companion {
+	public final fun getNone ()Lstapel/chat/ConversationFilter;
+}
+
+public final class stapel/chat/InboxPaging {
+	public fun <init> ()V
+	public fun <init> (ZZ)V
+	public synthetic fun <init> (ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Lstapel/chat/InboxPaging;
+	public static synthetic fun copy$default (Lstapel/chat/InboxPaging;ZZILjava/lang/Object;)Lstapel/chat/InboxPaging;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHasMore ()Z
+	public final fun getLoading ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class stapel/chat/StapelChat {
@@ -3615,6 +3659,13 @@ public final class stapel/chat/presentation/ConversationListEffect$OpenConversat
 public abstract interface class stapel/chat/presentation/ConversationListIntent {
 }
 
+public final class stapel/chat/presentation/ConversationListIntent$LoadMore : stapel/chat/presentation/ConversationListIntent {
+	public static final field INSTANCE Lstapel/chat/presentation/ConversationListIntent$LoadMore;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/chat/presentation/ConversationListIntent$Open : stapel/chat/presentation/ConversationListIntent {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -3640,6 +3691,17 @@ public final class stapel/chat/presentation/ConversationListIntent$Refresh : sta
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/chat/presentation/ConversationListIntent$SetFilter : stapel/chat/presentation/ConversationListIntent {
+	public fun <init> (Lstapel/chat/ConversationFilter;)V
+	public final fun component1 ()Lstapel/chat/ConversationFilter;
+	public final fun copy (Lstapel/chat/ConversationFilter;)Lstapel/chat/presentation/ConversationListIntent$SetFilter;
+	public static synthetic fun copy$default (Lstapel/chat/presentation/ConversationListIntent$SetFilter;Lstapel/chat/ConversationFilter;ILjava/lang/Object;)Lstapel/chat/presentation/ConversationListIntent$SetFilter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFilter ()Lstapel/chat/ConversationFilter;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/chat/presentation/ConversationListPresenter : stapel/mvi/Presenter {
 	public fun <init> (Lstapel/chat/StapelChat;Lstapel/mvi/PresenterContext;)V
 	public synthetic fun handle (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -3647,19 +3709,25 @@ public final class stapel/chat/presentation/ConversationListPresenter : stapel/m
 
 public final class stapel/chat/presentation/ConversationListState {
 	public fun <init> ()V
-	public fun <init> (Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;Lstapel/chat/ConversationFilter;ZZ)V
+	public synthetic fun <init> (Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;Lstapel/chat/ConversationFilter;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()Z
 	public final fun component3 ()Lstapel/result/StapelError;
 	public final fun component4 ()Lstapel/realtime/RealtimeState;
 	public final fun component5 ()Ljava/lang/String;
-	public final fun copy (Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;)Lstapel/chat/presentation/ConversationListState;
-	public static synthetic fun copy$default (Lstapel/chat/presentation/ConversationListState;Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/presentation/ConversationListState;
+	public final fun component6 ()Lstapel/chat/ConversationFilter;
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun copy (Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;Lstapel/chat/ConversationFilter;ZZ)Lstapel/chat/presentation/ConversationListState;
+	public static synthetic fun copy$default (Lstapel/chat/presentation/ConversationListState;Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;Lstapel/chat/ConversationFilter;ZZILjava/lang/Object;)Lstapel/chat/presentation/ConversationListState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getConversations ()Ljava/util/List;
 	public final fun getError ()Lstapel/result/StapelError;
+	public final fun getFilter ()Lstapel/chat/ConversationFilter;
+	public final fun getHasMore ()Z
 	public final fun getLoading ()Z
+	public final fun getLoadingMore ()Z
 	public final fun getRealtime ()Lstapel/realtime/RealtimeState;
 	public final fun getViewer ()Ljava/lang/String;
 	public fun hashCode ()I

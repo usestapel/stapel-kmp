@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -51,6 +56,13 @@ public fun ConversationListScreen(
     selected: String? = null,
 ) {
     val listState = rememberLazyListState()
+    val more by rememberUpdatedState(state.hasMore && !state.loadingMore)
+    // The end of the held rows is near: ask for the next page (once per change of what is held).
+    LaunchedEffect(listState, state.conversations.size) {
+        snapshotFlow { (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) >= listState.layoutInfo.totalItemsCount - 4 }
+            .distinctUntilChanged()
+            .collect { near -> if (near && more) onIntent(ConversationListIntent.LoadMore) }
+    }
     StapelPage(
         modifier = modifier.testTag(ChatTestTags.LIST),
         title = stapelString(ChatStrings.ListTitle),

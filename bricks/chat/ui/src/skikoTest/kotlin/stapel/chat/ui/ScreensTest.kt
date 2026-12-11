@@ -156,6 +156,21 @@ class ScreensTest {
     }
 
     @Test
+    fun theListAsksForTheNextPageWhenItsEndIsNearAndOnlyWhileThereIsMore() = runComposeUiTest {
+        val intents = Events<ConversationListIntent>()
+        var more by mutableStateOf(true)
+        harness {
+            ConversationListScreen(ConversationListState(listOf(conversation("c1"), conversation("c2")), loading = false, viewer = ME, hasMore = more), intents.sink)
+        }
+        waitForIdle()
+        assertTrue(ConversationListIntent.LoadMore in intents.all, "a short list is already at its end")
+        intents.all.clear()
+        more = false
+        waitForIdle()
+        assertFalse(ConversationListIntent.LoadMore in intents.all, "nothing more to ask")
+    }
+
+    @Test
     fun aRefusedSendOffersRetryAndDiscard() = runComposeUiTest {
         val intents = Events<ThreadIntent>()
         val refused = OutboxEntry("p1", "c1", "late", createdAt = NOW, failure = "error.400.chat_body_too_long")

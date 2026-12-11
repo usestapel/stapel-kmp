@@ -64,7 +64,14 @@ protocol; this file says how the client half keeps it.
    person's sockets, never this client's transport state.
 9. **Inbox**: a `chat.inbox` signal for a row on the page moves it to the top with the drawn last line and
    one more unread when someone else wrote it (system lines never raise a badge); an edit, a tombstone,
-   an unknown row or a cleared history refetches; every (re)`welcome` refetches.
+   an unknown row or a cleared history refetches; every (re)`welcome` refetches. **Paging:**
+   `ChatInbox.loadMore(filter)` appends the next page by the server's anchor (rows already held are not
+   repeated; `paging(filter)` says `hasMore` / `loading`); a refetch returns to the first page. **Filters:**
+   `ConversationFilter` (pinned, membership, unread, search: the operation's own query parameters, nothing
+   invented) gives `conversations(filter)` its own cache entry and its own paging; signals redraw the
+   unfiltered list in place and refetch the observed filtered ones. `stop()` forgets the session: read
+   markers, anchors and observed filters (`InboxTest.nothingOfAPreviousSessionIsObservableAfterStop`).
+   The presenter adds `LoadMore` and `SetFilter` intents and `hasMore`, `loadingMore`, `filter` state.
 
 10. **One thread per conversation.** `StapelChat.thread(id)` hands out a handle on a core shared by every
    open handle of that conversation: one subscription, one snapshot. `open()` starts the core once (a

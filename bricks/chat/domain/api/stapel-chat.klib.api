@@ -1984,6 +1984,25 @@ sealed interface stapel.chat.presentation/ConversationListIntent { // stapel.cha
         final fun toString(): kotlin/String // stapel.chat.presentation/ConversationListIntent.Open.toString|toString(){}[0]
     }
 
+    final class SetFilter : stapel.chat.presentation/ConversationListIntent { // stapel.chat.presentation/ConversationListIntent.SetFilter|null[0]
+        constructor <init>(stapel.chat/ConversationFilter) // stapel.chat.presentation/ConversationListIntent.SetFilter.<init>|<init>(stapel.chat.ConversationFilter){}[0]
+
+        final val filter // stapel.chat.presentation/ConversationListIntent.SetFilter.filter|{}filter[0]
+            final fun <get-filter>(): stapel.chat/ConversationFilter // stapel.chat.presentation/ConversationListIntent.SetFilter.filter.<get-filter>|<get-filter>(){}[0]
+
+        final fun component1(): stapel.chat/ConversationFilter // stapel.chat.presentation/ConversationListIntent.SetFilter.component1|component1(){}[0]
+        final fun copy(stapel.chat/ConversationFilter = ...): stapel.chat.presentation/ConversationListIntent.SetFilter // stapel.chat.presentation/ConversationListIntent.SetFilter.copy|copy(stapel.chat.ConversationFilter){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ConversationListIntent.SetFilter.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.presentation/ConversationListIntent.SetFilter.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.presentation/ConversationListIntent.SetFilter.toString|toString(){}[0]
+    }
+
+    final object LoadMore : stapel.chat.presentation/ConversationListIntent { // stapel.chat.presentation/ConversationListIntent.LoadMore|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ConversationListIntent.LoadMore.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.presentation/ConversationListIntent.LoadMore.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.presentation/ConversationListIntent.LoadMore.toString|toString(){}[0]
+    }
+
     final object Reconnect : stapel.chat.presentation/ConversationListIntent { // stapel.chat.presentation/ConversationListIntent.Reconnect|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ConversationListIntent.Reconnect.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.chat.presentation/ConversationListIntent.Reconnect.hashCode|hashCode(){}[0]
@@ -4008,14 +4027,20 @@ final class stapel.chat.presentation/ConversationListPresenter : stapel.mvi/Pres
 }
 
 final class stapel.chat.presentation/ConversationListState { // stapel.chat.presentation/ConversationListState|null[0]
-    constructor <init>(kotlin.collections/List<stapel.chat.api.model/ConversationResponse> = ..., kotlin/Boolean = ..., stapel.result/StapelError? = ..., stapel.realtime/RealtimeState = ..., kotlin/String? = ...) // stapel.chat.presentation/ConversationListState.<init>|<init>(kotlin.collections.List<stapel.chat.api.model.ConversationResponse>;kotlin.Boolean;stapel.result.StapelError?;stapel.realtime.RealtimeState;kotlin.String?){}[0]
+    constructor <init>(kotlin.collections/List<stapel.chat.api.model/ConversationResponse> = ..., kotlin/Boolean = ..., stapel.result/StapelError? = ..., stapel.realtime/RealtimeState = ..., kotlin/String? = ..., stapel.chat/ConversationFilter = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // stapel.chat.presentation/ConversationListState.<init>|<init>(kotlin.collections.List<stapel.chat.api.model.ConversationResponse>;kotlin.Boolean;stapel.result.StapelError?;stapel.realtime.RealtimeState;kotlin.String?;stapel.chat.ConversationFilter;kotlin.Boolean;kotlin.Boolean){}[0]
 
     final val conversations // stapel.chat.presentation/ConversationListState.conversations|{}conversations[0]
         final fun <get-conversations>(): kotlin.collections/List<stapel.chat.api.model/ConversationResponse> // stapel.chat.presentation/ConversationListState.conversations.<get-conversations>|<get-conversations>(){}[0]
     final val error // stapel.chat.presentation/ConversationListState.error|{}error[0]
         final fun <get-error>(): stapel.result/StapelError? // stapel.chat.presentation/ConversationListState.error.<get-error>|<get-error>(){}[0]
+    final val filter // stapel.chat.presentation/ConversationListState.filter|{}filter[0]
+        final fun <get-filter>(): stapel.chat/ConversationFilter // stapel.chat.presentation/ConversationListState.filter.<get-filter>|<get-filter>(){}[0]
+    final val hasMore // stapel.chat.presentation/ConversationListState.hasMore|{}hasMore[0]
+        final fun <get-hasMore>(): kotlin/Boolean // stapel.chat.presentation/ConversationListState.hasMore.<get-hasMore>|<get-hasMore>(){}[0]
     final val loading // stapel.chat.presentation/ConversationListState.loading|{}loading[0]
         final fun <get-loading>(): kotlin/Boolean // stapel.chat.presentation/ConversationListState.loading.<get-loading>|<get-loading>(){}[0]
+    final val loadingMore // stapel.chat.presentation/ConversationListState.loadingMore|{}loadingMore[0]
+        final fun <get-loadingMore>(): kotlin/Boolean // stapel.chat.presentation/ConversationListState.loadingMore.<get-loadingMore>|<get-loadingMore>(){}[0]
     final val realtime // stapel.chat.presentation/ConversationListState.realtime|{}realtime[0]
         final fun <get-realtime>(): stapel.realtime/RealtimeState // stapel.chat.presentation/ConversationListState.realtime.<get-realtime>|<get-realtime>(){}[0]
     final val viewer // stapel.chat.presentation/ConversationListState.viewer|{}viewer[0]
@@ -4026,7 +4051,10 @@ final class stapel.chat.presentation/ConversationListState { // stapel.chat.pres
     final fun component3(): stapel.result/StapelError? // stapel.chat.presentation/ConversationListState.component3|component3(){}[0]
     final fun component4(): stapel.realtime/RealtimeState // stapel.chat.presentation/ConversationListState.component4|component4(){}[0]
     final fun component5(): kotlin/String? // stapel.chat.presentation/ConversationListState.component5|component5(){}[0]
-    final fun copy(kotlin.collections/List<stapel.chat.api.model/ConversationResponse> = ..., kotlin/Boolean = ..., stapel.result/StapelError? = ..., stapel.realtime/RealtimeState = ..., kotlin/String? = ...): stapel.chat.presentation/ConversationListState // stapel.chat.presentation/ConversationListState.copy|copy(kotlin.collections.List<stapel.chat.api.model.ConversationResponse>;kotlin.Boolean;stapel.result.StapelError?;stapel.realtime.RealtimeState;kotlin.String?){}[0]
+    final fun component6(): stapel.chat/ConversationFilter // stapel.chat.presentation/ConversationListState.component6|component6(){}[0]
+    final fun component7(): kotlin/Boolean // stapel.chat.presentation/ConversationListState.component7|component7(){}[0]
+    final fun component8(): kotlin/Boolean // stapel.chat.presentation/ConversationListState.component8|component8(){}[0]
+    final fun copy(kotlin.collections/List<stapel.chat.api.model/ConversationResponse> = ..., kotlin/Boolean = ..., stapel.result/StapelError? = ..., stapel.realtime/RealtimeState = ..., kotlin/String? = ..., stapel.chat/ConversationFilter = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): stapel.chat.presentation/ConversationListState // stapel.chat.presentation/ConversationListState.copy|copy(kotlin.collections.List<stapel.chat.api.model.ConversationResponse>;kotlin.Boolean;stapel.result.StapelError?;stapel.realtime.RealtimeState;kotlin.String?;stapel.chat.ConversationFilter;kotlin.Boolean;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ConversationListState.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.chat.presentation/ConversationListState.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.chat.presentation/ConversationListState.toString|toString(){}[0]
@@ -4342,9 +4370,55 @@ final class stapel.chat/ChatInbox { // stapel.chat/ChatInbox|null[0]
     final val stream // stapel.chat/ChatInbox.stream|{}stream[0]
         final fun <get-stream>(): kotlinx.coroutines.flow/StateFlow<stapel.realtime/StreamStatus?> // stapel.chat/ChatInbox.stream.<get-stream>|<get-stream>(){}[0]
 
+    final fun conversations(stapel.chat/ConversationFilter): kotlinx.coroutines.flow/Flow<stapel.result.state/Resource<kotlin.collections/List<stapel.chat.api.model/ConversationResponse>>> // stapel.chat/ChatInbox.conversations|conversations(stapel.chat.ConversationFilter){}[0]
+    final fun paging(stapel.chat/ConversationFilter = ...): kotlinx.coroutines.flow/StateFlow<stapel.chat/InboxPaging> // stapel.chat/ChatInbox.paging|paging(stapel.chat.ConversationFilter){}[0]
     final fun start() // stapel.chat/ChatInbox.start|start(){}[0]
     final fun stop() // stapel.chat/ChatInbox.stop|stop(){}[0]
+    final suspend fun loadMore(stapel.chat/ConversationFilter = ...): stapel.result/StapelResult<kotlin/Unit, stapel.result/StapelError> // stapel.chat/ChatInbox.loadMore|loadMore(stapel.chat.ConversationFilter){}[0]
     final suspend fun refresh() // stapel.chat/ChatInbox.refresh|refresh(){}[0]
+}
+
+final class stapel.chat/ConversationFilter { // stapel.chat/ConversationFilter|null[0]
+    constructor <init>(kotlin/Boolean? = ..., stapel.chat.api.model/ListConversationsMembership? = ..., kotlin/Boolean? = ..., kotlin/String? = ...) // stapel.chat/ConversationFilter.<init>|<init>(kotlin.Boolean?;stapel.chat.api.model.ListConversationsMembership?;kotlin.Boolean?;kotlin.String?){}[0]
+
+    final val membership // stapel.chat/ConversationFilter.membership|{}membership[0]
+        final fun <get-membership>(): stapel.chat.api.model/ListConversationsMembership? // stapel.chat/ConversationFilter.membership.<get-membership>|<get-membership>(){}[0]
+    final val pinned // stapel.chat/ConversationFilter.pinned|{}pinned[0]
+        final fun <get-pinned>(): kotlin/Boolean? // stapel.chat/ConversationFilter.pinned.<get-pinned>|<get-pinned>(){}[0]
+    final val search // stapel.chat/ConversationFilter.search|{}search[0]
+        final fun <get-search>(): kotlin/String? // stapel.chat/ConversationFilter.search.<get-search>|<get-search>(){}[0]
+    final val unread // stapel.chat/ConversationFilter.unread|{}unread[0]
+        final fun <get-unread>(): kotlin/Boolean? // stapel.chat/ConversationFilter.unread.<get-unread>|<get-unread>(){}[0]
+
+    final fun component1(): kotlin/Boolean? // stapel.chat/ConversationFilter.component1|component1(){}[0]
+    final fun component2(): stapel.chat.api.model/ListConversationsMembership? // stapel.chat/ConversationFilter.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean? // stapel.chat/ConversationFilter.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // stapel.chat/ConversationFilter.component4|component4(){}[0]
+    final fun copy(kotlin/Boolean? = ..., stapel.chat.api.model/ListConversationsMembership? = ..., kotlin/Boolean? = ..., kotlin/String? = ...): stapel.chat/ConversationFilter // stapel.chat/ConversationFilter.copy|copy(kotlin.Boolean?;stapel.chat.api.model.ListConversationsMembership?;kotlin.Boolean?;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat/ConversationFilter.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat/ConversationFilter.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat/ConversationFilter.toString|toString(){}[0]
+
+    final object Companion { // stapel.chat/ConversationFilter.Companion|null[0]
+        final val None // stapel.chat/ConversationFilter.Companion.None|{}None[0]
+            final fun <get-None>(): stapel.chat/ConversationFilter // stapel.chat/ConversationFilter.Companion.None.<get-None>|<get-None>(){}[0]
+    }
+}
+
+final class stapel.chat/InboxPaging { // stapel.chat/InboxPaging|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ...) // stapel.chat/InboxPaging.<init>|<init>(kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val hasMore // stapel.chat/InboxPaging.hasMore|{}hasMore[0]
+        final fun <get-hasMore>(): kotlin/Boolean // stapel.chat/InboxPaging.hasMore.<get-hasMore>|<get-hasMore>(){}[0]
+    final val loading // stapel.chat/InboxPaging.loading|{}loading[0]
+        final fun <get-loading>(): kotlin/Boolean // stapel.chat/InboxPaging.loading.<get-loading>|<get-loading>(){}[0]
+
+    final fun component1(): kotlin/Boolean // stapel.chat/InboxPaging.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // stapel.chat/InboxPaging.component2|component2(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Boolean = ...): stapel.chat/InboxPaging // stapel.chat/InboxPaging.copy|copy(kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat/InboxPaging.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat/InboxPaging.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat/InboxPaging.toString|toString(){}[0]
 }
 
 final class stapel.chat/StapelChat { // stapel.chat/StapelChat|null[0]

@@ -5,6 +5,7 @@ import stapel.cache.Persistence
 import stapel.cache.QuerySpec
 import stapel.cache.ReadPolicy
 import stapel.chat.api.ChatContract
+import stapel.chat.ConversationFilter
 import stapel.chat.api.model.ConversationResponse
 import stapel.chat.model.OutboxEntry
 import stapel.chat.thread.ThreadSnapshot
@@ -26,6 +27,16 @@ internal object ChatSpecs {
         ReadPolicy.StaleWhileRevalidate(freshFor = 30.seconds, retainFor = Duration.INFINITE),
         Persistence.Durable,
     )
+
+    /** The first page of the list narrowed by [filter]; the unfiltered one is [conversations]. */
+    fun conversations(filter: ConversationFilter): QuerySpec<List<ConversationResponse>> =
+        if (filter.isEmpty) conversations else QuerySpec(
+            CacheKey.of("chat", "conversations", filter.storageSegment),
+            ListSerializer(ConversationResponse.serializer()),
+            HASH,
+            ReadPolicy.StaleWhileRevalidate(freshFor = 30.seconds, retainFor = Duration.INFINITE),
+            Persistence.Durable,
+        )
 
     val conversationsPattern: KeyPattern = KeyPattern.of("chat", "conversations")
 

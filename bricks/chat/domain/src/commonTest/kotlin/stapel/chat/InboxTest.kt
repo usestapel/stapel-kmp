@@ -98,4 +98,109 @@ class InboxTest {
         runCurrent()
         assertEquals(1, unread())
     }
+
+    @Test
+    fun nothingOfAPreviousSessionIsObservableAfterStop() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        fx.api.on(Ops.LIST) { FakeAnswer.Value(list(CONV)) }
+        backgroundScope.launch { fx.chat.inbox.conversations.collect { } }
+        runCurrent()
+        fx.chat.inbox.start()
+        fx.server.nextConnection().accept()
+        runCurrent()
+        // The old session read the thread up to 5 on this device.
+        fx.chat.inbox.noteRead(CONV, 5)
+        fx.chat.inbox.stop()
+        assertEquals(null, fx.chat.inbox.stream.value)
+        // The next session: a message the old session's marker would have swallowed counts again.
+        fx.chat.inbox.start()
+        val inbox = fx.server.nextConnection().accept()
+        inbox.awaitHello()
+        inbox.push(
+            ServerFrames.signal(
+                ChatWire.Sockets.inboxStream(ME), "chat.inbox",
+                JsonObject(mapOf("conversation_id" to JsonPrimitive(CONV), "conversation_kind" to JsonPrimitive("direct"), "last_seq" to JsonPrimitive(5), "message" to wire(5))),
+            ),
+        )
+        runCurrent()
+        assertEquals(1, fx.cache.peek(ChatSpecs.conversations)!!.data.single().unreadCount, "the previous session's read marker is gone")
+    }
+
+    private fun paged(next: String?, vararg ids: String) = PaginatedConversationResponseList(
+        items = ids.map { conversation().copy(id = it) }, nextAnchor = next, hasNext = next != null, hasPrev = false, count = ids.size,
+    )
+
+    @Test
+    fun loadMoreAppendsTheNextPageByItsAnchorWithoutRepeatingRowsAndStopsAtTheLast() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        val anchors = mutableListOf<String?>()
+        fx.api.on(Ops.LIST) { call ->
+            val anchor = call.query.firstOrNull { it.first == "anchor" }?.second
+            anchors += anchor
+            FakeAnswer.Value(
+                when (anchor) {
+                    null -> paged("A1", "a", "b")
+                    "A1" -> paged("A2", "b", "c")
+                    else -> paged(null, "d")
+                },
+            )
+        }
+        backgroundScope.launch { fx.chat.inbox.conversations.collect { } }
+        runCurrent()
+        assertEquals(InboxPaging(hasMore = true), fx.chat.inbox.paging().value)
+        fx.chat.inbox.loadMore()
+        fx.chat.inbox.loadMore()
+        assertEquals(listOf("a", "b", "c", "d"), fx.cache.peek(ChatSpecs.conversations)!!.data.map { it.id })
+        assertEquals(InboxPaging(hasMore = false), fx.chat.inbox.paging().value)
+        fx.chat.inbox.loadMore()
+        assertEquals(listOf(null, "A1", "A2"), anchors, "nothing is asked past the last page")
+    }
+
+    @Test
+    fun aFilteredListAsksTheServerForTheFilterAndKeepsItsOwnRowsAndPaging() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        val queries = mutableListOf<Map<String, String?>>()
+        fx.api.on(Ops.LIST) { call ->
+            val q = call.query.toMap()
+            queries += q
+            FakeAnswer.Value(if (q["pinned"] == "true") paged("P1", "pinned-1") else paged(null, "a", "b"))
+        }
+        val filter = ConversationFilter(pinned = true, membership = stapel.chat.api.model.ListConversationsMembership.Scope)
+        backgroundScope.launch { fx.chat.inbox.conversations.collect { } }
+        backgroundScope.launch { fx.chat.inbox.conversations(filter).collect { } }
+        runCurrent()
+        val filtered = queries.single { it["pinned"] != null }
+        assertEquals(mapOf("pinned" to "true", "membership" to "scope"), filtered.filterValues { it != null && it != "50" })
+        assertEquals(listOf("a", "b"), fx.cache.peek(ChatSpecs.conversations)!!.data.map { it.id })
+        assertEquals(listOf("pinned-1"), fx.cache.peek(ChatSpecs.conversations(filter))!!.data.map { it.id })
+        assertEquals(true, fx.chat.inbox.paging(filter).value.hasMore)
+        assertEquals(false, fx.chat.inbox.paging().value.hasMore)
+    }
+
+    @Test
+    fun theListPresenterLoadsMoreAndSwitchesFilters() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        fx.api.on(Ops.LIST) { call ->
+            val q = call.query.toMap()
+            FakeAnswer.Value(
+                when {
+                    q["pinned"] == "true" -> paged(null, "pin")
+                    q["anchor"] == "A1" -> paged(null, "b")
+                    else -> paged("A1", "a")
+                },
+            )
+        }
+        val presenter = stapel.chat.presentation.ConversationListPresenter(fx.chat, stapel.mvi.PresenterContext(backgroundScope))
+        runCurrent()
+        assertEquals(listOf("a"), presenter.state.value.conversations.map { it.id })
+        assertEquals(true, presenter.state.value.hasMore)
+        presenter.dispatch(stapel.chat.presentation.ConversationListIntent.LoadMore)
+        runCurrent()
+        assertEquals(listOf("a", "b"), presenter.state.value.conversations.map { it.id })
+        assertEquals(false, presenter.state.value.hasMore)
+        presenter.dispatch(stapel.chat.presentation.ConversationListIntent.SetFilter(ConversationFilter(pinned = true)))
+        runCurrent()
+        assertEquals(listOf("pin"), presenter.state.value.conversations.map { it.id })
+        assertEquals(ConversationFilter(pinned = true), presenter.state.value.filter)
+    }
 }

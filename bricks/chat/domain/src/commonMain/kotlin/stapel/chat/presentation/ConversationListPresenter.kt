@@ -1,5 +1,9 @@
 package stapel.chat.presentation
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import stapel.chat.ConversationFilter
 import stapel.chat.StapelChat
 import stapel.chat.api.model.ConversationResponse
 import stapel.mvi.Presenter
@@ -16,6 +20,9 @@ import stapel.result.state.Resource
  * @property error the last failed load (rows stay shown when some were held).
  * @property realtime the transport's state: a list that cannot go live says so, it does not poll.
  * @property viewer the signed-in account id (who "you" are in a row's participants), or null.
+ * @property filter the server-side narrowing in force ([ConversationFilter.None] = the whole list).
+ * @property hasMore the server has more rows after the ones held (ask [ConversationListIntent.LoadMore]).
+ * @property loadingMore the next page is being loaded.
  */
 public data class ConversationListState(
     val conversations: List<ConversationResponse> = emptyList(),
@@ -23,6 +30,9 @@ public data class ConversationListState(
     val error: StapelError? = null,
     val realtime: RealtimeState = RealtimeState(),
     val viewer: String? = null,
+    val filter: ConversationFilter = ConversationFilter.None,
+    val hasMore: Boolean = false,
+    val loadingMore: Boolean = false,
 )
 
 /** What the conversation list screen can ask. */
@@ -34,6 +44,15 @@ public sealed interface ConversationListIntent {
     public data class Open(
         /** The conversation id. */
         val conversationId: String,
+    ) : ConversationListIntent
+
+    /** The end of the held rows is near: append the next page when there is one. */
+    public data object LoadMore : ConversationListIntent
+
+    /** Narrow the list with the server's own filters (pinned, membership, unread, search). */
+    public data class SetFilter(
+        /** The filter; [ConversationFilter.None] clears it. */
+        val filter: ConversationFilter,
     ) : ConversationListIntent
 
     /** The "reconnect" action beside a refused or degraded indicator. */
@@ -49,21 +68,27 @@ public sealed interface ConversationListEffect {
     ) : ConversationListEffect
 }
 
-/** The conversation list: the cached page, live through the inbox stream (started here). */
+/** The conversation list: the cached page(s), live through the inbox stream (started here). */
+@OptIn(ExperimentalCoroutinesApi::class)
 public class ConversationListPresenter(
     private val chat: StapelChat,
     context: PresenterContext,
 ) : Presenter<ConversationListState, ConversationListIntent, ConversationListEffect>(ConversationListState(), context) {
+    private val filter = MutableStateFlow(ConversationFilter.None)
+
     init {
         chat.inbox.start()
         launch {
-            chat.inbox.conversations.collect { resource ->
+            filter.flatMapLatest { chat.inbox.conversations(it) }.collect { resource ->
                 when (resource) {
                     Resource.Loading -> reduce { copy(loading = conversations.isEmpty()) }
                     is Resource.Ready -> reduce { copy(conversations = resource.data, loading = false, error = null, viewer = chat.viewer) }
                     is Resource.Failed -> reduce { copy(loading = false, error = resource.error) }
                 }
             }
+        }
+        launch {
+            filter.flatMapLatest { chat.inbox.paging(it) }.collect { paging -> reduce { copy(hasMore = paging.hasMore, loadingMore = paging.loading) } }
         }
         launch { chat.realtimeState.collect { realtime -> reduce { copy(realtime = realtime) } } }
     }
@@ -73,6 +98,11 @@ public class ConversationListPresenter(
             ConversationListIntent.Refresh -> chat.inbox.refresh()
             is ConversationListIntent.Open -> emit(ConversationListEffect.OpenConversation(intent.conversationId))
             ConversationListIntent.Reconnect -> chat.reconnect()
+            ConversationListIntent.LoadMore -> chat.inbox.loadMore(filter.value)
+            is ConversationListIntent.SetFilter -> {
+                reduce { copy(filter = intent.filter) }
+                filter.value = intent.filter
+            }
         }
     }
 }
