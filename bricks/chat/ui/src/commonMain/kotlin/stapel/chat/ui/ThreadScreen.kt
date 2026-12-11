@@ -47,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -318,6 +319,10 @@ private fun ThreadContent(
         // Decide on the layout that holds the new rows: before it, the list still reports the old position.
         val size = newestFirst.size
         snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it == size }
+        // That emission is born in a measure pass and may resume inside it; `scrollToItem` forces a
+        // remeasure, which Compose forbids there ("performMeasureAndLayout called during measure layout").
+        // A frame callback runs before the frame's measure, never inside one.
+        withFrameNanos { }
         val newest = newestFirst.firstOrNull()
         val anchor = newestFirst.indexOfFirst { it.key == bottomKey.value }.coerceAtLeast(0)
         val follow = listState.firstVisibleItemIndex <= anchor + 1 || (newest as? ThreadRow.Bubble)?.item is ThreadItem.Pending
