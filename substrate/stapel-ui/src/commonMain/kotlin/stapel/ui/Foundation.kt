@@ -86,7 +86,7 @@ public fun StapelIconView(
 @Composable
 public fun StapelLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
+    val focused = interaction.collectIsFocusVisibleAsState()
     val colors = StapelTheme.colors
     StapelText(
         text = text,
@@ -98,11 +98,21 @@ public fun StapelLink(text: String, onClick: () -> Unit, modifier: Modifier = Mo
     )
 }
 
-/** Draws the `focus-ring` outline while [interactionSource] reports focus. */
+/**
+ * Draws the `focus-ring` outline while [interactionSource] reports focus that came from the keyboard (the web
+ * `:focus-visible` rule, see [LocalStapelInputModality]): never after a mouse, touch or stylus press.
+ */
 @Composable
 public fun Modifier.stapelFocusRing(interactionSource: MutableInteractionSource, shape: Shape? = null): Modifier {
+    val visible = interactionSource.collectIsFocusVisibleAsState()
+    return if (visible) this.border(2.dp, StapelTheme.colors.focusRing, shape ?: StapelTheme.shapes.md) else this
+}
+
+/** The ring of a text input: drawn whenever it is focused, as a browser does for an input whatever focused it. */
+@Composable
+internal fun Modifier.stapelTextInputFocusRing(interactionSource: MutableInteractionSource, shape: Shape): Modifier {
     val focused by interactionSource.collectIsFocusedAsState()
-    return if (focused) this.border(2.dp, StapelTheme.colors.focusRing, shape ?: StapelTheme.shapes.md) else this
+    return if (focused) this.border(2.dp, StapelTheme.colors.focusRing, shape) else this
 }
 
 /** [key] in the current locale; recomposes when the locale changes. */

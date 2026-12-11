@@ -124,6 +124,7 @@ import stapel.ui.StapelText
 import stapel.ui.StapelTheme
 import stapel.ui.StapelTone
 import stapel.ui.stapelFocusRing
+import stapel.ui.stapelTextInputFocusRing
 import stapel.ui.stapelString
 import stapel.ui.toColor
 import androidx.compose.ui.graphics.shadow.Shadow as ComposeShadow
@@ -263,7 +264,7 @@ public object FoundationSkin : StapelSkin {
                 modifier = Modifier
                     .background(if (spec.enabled) colors.surface else colors.surfaceSunken, shape)
                     .border(1.dp, outline, shape)
-                    .stapelFocusRing(interaction, shape)
+                    .stapelTextInputFocusRing(interaction, shape)
                     .padding(horizontal = StapelTheme.spacing.s3, vertical = StapelTheme.spacing.s2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

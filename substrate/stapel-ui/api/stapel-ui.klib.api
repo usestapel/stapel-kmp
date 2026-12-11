@@ -289,6 +289,17 @@ final enum class stapel.ui/StapelInput : kotlin/Enum<stapel.ui/StapelInput> { //
     final fun values(): kotlin/Array<stapel.ui/StapelInput> // stapel.ui/StapelInput.values|values#static(){}[0]
 }
 
+final enum class stapel.ui/StapelInputModality : kotlin/Enum<stapel.ui/StapelInputModality> { // stapel.ui/StapelInputModality|null[0]
+    enum entry Keyboard // stapel.ui/StapelInputModality.Keyboard|null[0]
+    enum entry Pointer // stapel.ui/StapelInputModality.Pointer|null[0]
+
+    final val entries // stapel.ui/StapelInputModality.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.ui/StapelInputModality> // stapel.ui/StapelInputModality.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.ui/StapelInputModality // stapel.ui/StapelInputModality.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.ui/StapelInputModality> // stapel.ui/StapelInputModality.values|values#static(){}[0]
+}
+
 final enum class stapel.ui/StapelSizeClass : kotlin/Enum<stapel.ui/StapelSizeClass> { // stapel.ui/StapelSizeClass|null[0]
     enum entry Desktop // stapel.ui/StapelSizeClass.Desktop|null[0]
     enum entry Phone // stapel.ui/StapelSizeClass.Phone|null[0]
@@ -1402,6 +1413,11 @@ final class stapel.ui/StapelIcon { // stapel.ui/StapelIcon|null[0]
     final fun toString(): kotlin/String // stapel.ui/StapelIcon.toString|toString(){}[0]
 }
 
+final class stapel.ui/StapelInputModalityState { // stapel.ui/StapelInputModalityState|null[0]
+    final var current // stapel.ui/StapelInputModalityState.current|{}current[0]
+        final fun <get-current>(): stapel.ui/StapelInputModality // stapel.ui/StapelInputModalityState.current.<get-current>|<get-current>(){}[0]
+}
+
 final class stapel.ui/StapelLayout { // stapel.ui/StapelLayout|null[0]
     constructor <init>(stapel.ui/StapelSizeClass, stapel.ui/StapelInput, androidx.compose.ui.unit/Dp, androidx.compose.ui.unit/Dp, androidx.compose.ui.unit/Dp, stapel.ui/DialogSurface) // stapel.ui/StapelLayout.<init>|<init>(stapel.ui.StapelSizeClass;stapel.ui.StapelInput;androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp;stapel.ui.DialogSurface){}[0]
 
@@ -1883,6 +1899,8 @@ final val stapel.ui/LocalStapelImagePicker // stapel.ui/LocalStapelImagePicker|{
     final fun <get-LocalStapelImagePicker>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/StapelImagePicker> // stapel.ui/LocalStapelImagePicker.<get-LocalStapelImagePicker>|<get-LocalStapelImagePicker>(){}[0]
 final val stapel.ui/LocalStapelImages // stapel.ui/LocalStapelImages|{}LocalStapelImages[0]
     final fun <get-LocalStapelImages>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/StapelImages> // stapel.ui/LocalStapelImages.<get-LocalStapelImages>|<get-LocalStapelImages>(){}[0]
+final val stapel.ui/LocalStapelInputModality // stapel.ui/LocalStapelInputModality|{}LocalStapelInputModality[0]
+    final fun <get-LocalStapelInputModality>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/StapelInputModalityState> // stapel.ui/LocalStapelInputModality.<get-LocalStapelInputModality>|<get-LocalStapelInputModality>(){}[0]
 final val stapel.ui/LocalStapelOverlayHost // stapel.ui/LocalStapelOverlayHost|{}LocalStapelOverlayHost[0]
     final fun <get-LocalStapelOverlayHost>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/StapelOverlayHostState?> // stapel.ui/LocalStapelOverlayHost.<get-LocalStapelOverlayHost>|<get-LocalStapelOverlayHost>(){}[0]
 final val stapel.ui/LocalStapelReduceMotion // stapel.ui/LocalStapelReduceMotion|{}LocalStapelReduceMotion[0]
@@ -1922,6 +1940,7 @@ final val stapel.ui/stapel_ui_StapelImagePicker_None$stableprop // stapel.ui/sta
 final val stapel.ui/stapel_ui_StapelImageState_Failed$stableprop // stapel.ui/stapel_ui_StapelImageState_Failed$stableprop|#static{}stapel_ui_StapelImageState_Failed$stableprop[0]
 final val stapel.ui/stapel_ui_StapelImageState_Loading$stableprop // stapel.ui/stapel_ui_StapelImageState_Loading$stableprop|#static{}stapel_ui_StapelImageState_Loading$stableprop[0]
 final val stapel.ui/stapel_ui_StapelImageState_Ready$stableprop // stapel.ui/stapel_ui_StapelImageState_Ready$stableprop|#static{}stapel_ui_StapelImageState_Ready$stableprop[0]
+final val stapel.ui/stapel_ui_StapelInputModalityState$stableprop // stapel.ui/stapel_ui_StapelInputModalityState$stableprop|#static{}stapel_ui_StapelInputModalityState$stableprop[0]
 final val stapel.ui/stapel_ui_StapelLayout$stableprop // stapel.ui/stapel_ui_StapelLayout$stableprop|#static{}stapel_ui_StapelLayout$stableprop[0]
 final val stapel.ui/stapel_ui_StapelOverlayHostState$stableprop // stapel.ui/stapel_ui_StapelOverlayHostState$stableprop|#static{}stapel_ui_StapelOverlayHostState$stableprop[0]
 final val stapel.ui/stapel_ui_StapelShapes$stableprop // stapel.ui/stapel_ui_StapelShapes$stableprop|#static{}stapel_ui_StapelShapes$stableprop[0]
@@ -2098,6 +2117,7 @@ final fun stapel.ui/stapel_ui_StapelImagePicker_None$stableprop_getter(): kotlin
 final fun stapel.ui/stapel_ui_StapelImageState_Failed$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelImageState_Failed$stableprop_getter|stapel_ui_StapelImageState_Failed$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_StapelImageState_Loading$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelImageState_Loading$stableprop_getter|stapel_ui_StapelImageState_Loading$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_StapelImageState_Ready$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelImageState_Ready$stableprop_getter|stapel_ui_StapelImageState_Ready$stableprop_getter(){}[0]
+final fun stapel.ui/stapel_ui_StapelInputModalityState$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelInputModalityState$stableprop_getter|stapel_ui_StapelInputModalityState$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_StapelLayout$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelLayout$stableprop_getter|stapel_ui_StapelLayout$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_StapelOverlayHostState$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelOverlayHostState$stableprop_getter|stapel_ui_StapelOverlayHostState$stableprop_getter(){}[0]
 final fun stapel.ui/stapel_ui_StapelShapes$stableprop_getter(): kotlin/Int // stapel.ui/stapel_ui_StapelShapes$stableprop_getter|stapel_ui_StapelShapes$stableprop_getter(){}[0]

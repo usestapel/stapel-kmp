@@ -395,7 +395,12 @@ public fun StapelTheme(
     val outerBars = LocalSystemBarRequests.current
     val bars = outerBars ?: remember { SystemBarRequests() }
     if (outerBars == null) RootSystemBars(bars, themeDark = mode == ThemeMode.Dark)
+    // The outermost theme also owns the window's input modality (keyboard vs pointer), which the focus ring follows.
+    val outerModality = LocalStapelInputModalityOwner.current
+    val modality = outerModality ?: remember { StapelInputModalityState(StapelInputModality.Keyboard) }
     CompositionLocalProvider(
+        LocalStapelInputModalityOwner provides modality,
+        LocalStapelInputModality provides modality,
         LocalSystemBarRequests provides bars,
         LocalLayoutDirection provides (explicit ?: derived),
         LocalExplicitLayoutDirection provides explicit,
@@ -403,6 +408,7 @@ public fun StapelTheme(
         LocalStapelStrings provides strings,
         LocalStapelContentColor provides values.colors.text,
         LocalStapelReduceMotion provides reduceMotion,
-        content = content,
-    )
+    ) {
+        if (outerModality == null) InputModalityObserver(modality, content) else content()
+    }
 }

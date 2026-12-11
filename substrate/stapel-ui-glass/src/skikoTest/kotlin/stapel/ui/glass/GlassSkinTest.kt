@@ -23,6 +23,13 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -93,6 +100,35 @@ class GlassSkinTest {
 
     @Test
     fun theGlassSkinKeepsTheSkinContract() = runComposeUiTest { assertSkinContract(GlassSkin) }
+
+    // The ring is a 2 dp border on the item's edge: the pixel at the top edge's middle is the ring's colour or not.
+    private fun ComposeUiTest.ringShown(tag: String, ring: Color): Boolean {
+        val px = onNodeWithTag(tag).captureToImage().toPixelMap()
+        val c = px[px.width / 2, 1]
+        return abs(c.red - ring.red) + abs(c.green - ring.green) + abs(c.blue - ring.blue) < 0.03f
+    }
+
+    @Test
+    fun aNavigationItemShowsTheFocusRingForTheKeyboardOnly() = runComposeUiTest {
+        var selected by mutableStateOf("home")
+        island({ selected }, { selected = it })
+        val ring = Color(StapelDefaultTokens.light.focusRing.value.toInt())
+        assertTrue(!ringShown("tab.home", ring), "no ring before any input")
+        onRoot().performKeyInput { pressKey(Key.Tab) }
+        waitForIdle()
+        onNode(hasTestTag("tab.home")).assertIsFocused()
+        assertTrue(ringShown("tab.home", ring), "Tab to the item shows the ring")
+        onNode(hasTestTag("tab.home")).performClick()
+        waitForIdle()
+        onNode(hasTestTag("tab.home")).assertIsFocused()
+        assertTrue(!ringShown("tab.home", ring), "a click after Tab hides the ring")
+        onNode(hasTestTag("tab.home")).performTouchInput { click() }
+        waitForIdle()
+        assertTrue(!ringShown("tab.home", ring), "a touch leaves no ring")
+        onNode(hasTestTag("tab.chat")).performClick()
+        waitForIdle()
+        assertTrue(!ringShown("tab.chat", ring), "a click on another item leaves no ring on it")
+    }
 
     @Test
     fun theChromeFloats() {

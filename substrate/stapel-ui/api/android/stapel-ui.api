@@ -177,6 +177,10 @@ public final class stapel/ui/InMemoryThemePreferenceStore : stapel/ui/ThemePrefe
 	public fun set (Lstapel/ui/ThemePreference;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class stapel/ui/InputModalityKt {
+	public static final fun getLocalStapelInputModality ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class stapel/ui/LayoutKt {
 	public static final fun currentWindowWidth (Landroidx/compose/runtime/Composer;I)F
 	public static final fun rememberStapelLayout-rAjV9yQ (Lstapel/tokens/StapelTokens;FLandroidx/compose/runtime/Composer;II)Lstapel/ui/StapelLayout;
@@ -544,6 +548,19 @@ public final class stapel/ui/StapelInput : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstapel/ui/StapelInput;
 	public static fun values ()[Lstapel/ui/StapelInput;
+}
+
+public final class stapel/ui/StapelInputModality : java/lang/Enum {
+	public static final field Keyboard Lstapel/ui/StapelInputModality;
+	public static final field Pointer Lstapel/ui/StapelInputModality;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/ui/StapelInputModality;
+	public static fun values ()[Lstapel/ui/StapelInputModality;
+}
+
+public final class stapel/ui/StapelInputModalityState {
+	public static final field $stable I
+	public final fun getCurrent ()Lstapel/ui/StapelInputModality;
 }
 
 public final class stapel/ui/StapelLayout {

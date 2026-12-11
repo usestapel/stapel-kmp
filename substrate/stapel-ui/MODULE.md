@@ -9,6 +9,11 @@
   (`showcase/skin-contract`: `assertSkinContract(skin)`, `assertTopBarSurvivesLargeText`,
   `assertSlotsSurviveLargeText`), which every skin must pass; each duty has an inversion test (a skin
   breaking it is caught) in `FoundationSkinTest`.
+- **Focus ring is keyboard-only:** `stapelFocusRing` (and a link's focused colour) show focus only while the
+  window's last input was a navigation key, as the web `:focus-visible` rule does. The outermost `StapelTheme`
+  tracks it in `LocalStapelInputModality` (pointer press vs Tab/arrows/D-pad/Enter/Space) because Compose's own
+  input mode stays on the keyboard mode on desktop and web. A skin draws a focus indication only through
+  `stapelFocusRing`; a text input uses the internal always-on variant.
 - **Analytics seam** (`Analytics.kt`, `skin/TrackingSkin.kt`): interactive specs carry `event:
   Tracking?` (a catalogue's `StapelEvent`, `.with(props)`, `FlowStep`, `Untracked(reason)`). `StapelTheme`
   wraps whatever skin it is given in `TrackingSkin`, which arms each spec (nested ones too: dialog and

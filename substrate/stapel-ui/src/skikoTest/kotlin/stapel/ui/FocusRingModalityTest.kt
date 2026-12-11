@@ -1,0 +1,111 @@
+package stapel.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import stapel.runtime.Untracked
+import stapel.tokens.ThemeMode
+import stapel.ui.skin.ButtonSpec
+import stapel.ui.skin.ButtonVariant
+import stapel.ui.skin.ChipKind
+import stapel.ui.skin.ChipSpec
+import stapel.ui.skin.FoundationSkin
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+// The focus ring follows the web `:focus-visible` rule: shown for keyboard-driven focus, never after a pointer.
+@OptIn(ExperimentalTestApi::class)
+class FocusRingModalityTest {
+    private var ring = Color.Unspecified
+
+    private fun ComposeUiTest.window(content: @Composable () -> Unit) = setContent {
+        StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light) {
+            ring = StapelTheme.colors.focusRing
+            Column(Modifier.padding(16.dp)) { content() }
+        }
+    }
+
+    // The ring is a 2 dp border on the element's edge: the pixel at the top edge's middle is the ring's colour or not.
+    private fun SemanticsNodeInteraction.ringShown(): Boolean {
+        val px = captureToImage().toPixelMap()
+        val c = px[px.width / 2, 1]
+        return abs(c.red - ring.red) + abs(c.green - ring.green) + abs(c.blue - ring.blue) < 0.03f
+    }
+
+    private fun ComposeUiTest.tab() {
+        onRoot().performKeyInput { pressKey(Key.Tab) }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.chip() = window {
+        FoundationSkin.Chip(ChipSpec("Fresh", ChipKind.Choice, false, {}, testTag = "subject", event = Untracked("test")), Modifier)
+        FoundationSkin.Button(ButtonSpec("Other", {}, ButtonVariant.Secondary, testTag = "other", event = Untracked("test")), Modifier)
+    }
+
+    private fun ComposeUiTest.button() = window {
+        FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Secondary, testTag = "subject", event = Untracked("test")), Modifier)
+        FoundationSkin.Button(ButtonSpec("Other", {}, ButtonVariant.Secondary, testTag = "other", event = Untracked("test")), Modifier)
+    }
+
+    private fun ComposeUiTest.keyboardThenPointer(name: String) {
+        val subject = onNodeWithTag("subject")
+        val other = onNodeWithTag("other")
+        assertTrue(!subject.ringShown(), "$name: no ring before any input")
+        tab()
+        subject.assertIsFocused()
+        assertTrue(subject.ringShown(), "$name: Tab to it shows the ring")
+        subject.performClick()
+        waitForIdle()
+        subject.assertIsFocused()
+        assertTrue(!subject.ringShown(), "$name: a click after Tab hides the ring")
+        tab()
+        other.assertIsFocused()
+        assertTrue(other.ringShown(), "$name: Tab after a click shows the ring on the next element")
+        assertTrue(!subject.ringShown(), "$name: the element focus left has no ring")
+    }
+
+    private fun ComposeUiTest.pointerOnly(name: String, touch: Boolean) {
+        val subject = onNodeWithTag("subject")
+        if (touch) subject.performTouchInput { click() } else subject.performClick()
+        waitForIdle()
+        subject.assertIsFocused()
+        assertTrue(!subject.ringShown(), "$name: ${if (touch) "a touch" else "a mouse click"} leaves no ring on the focused element")
+    }
+
+    @Test
+    fun chipRingFollowsKeyboardNotPointer() = runComposeUiTest { chip(); keyboardThenPointer("chip") }
+
+    @Test
+    fun buttonRingFollowsKeyboardNotPointer() = runComposeUiTest { button(); keyboardThenPointer("button") }
+
+    @Test
+    fun aMouseClickOnAChipLeavesNoRing() = runComposeUiTest { chip(); pointerOnly("chip", touch = false) }
+
+    @Test
+    fun aTouchOnAChipLeavesNoRing() = runComposeUiTest { chip(); pointerOnly("chip", touch = true) }
+
+    @Test
+    fun aMouseClickOnAButtonLeavesNoRing() = runComposeUiTest { button(); pointerOnly("button", touch = false) }
+
+    @Test
+    fun aTouchOnAButtonLeavesNoRing() = runComposeUiTest { button(); pointerOnly("button", touch = true) }
+}
