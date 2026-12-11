@@ -22,6 +22,11 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import stapel.runtime.Untracked
+import stapel.tokens.Argb
+import stapel.tokens.ColorTokens
+import stapel.tokens.StapelDefaultTokens
+import stapel.tokens.StapelPresetTokens
+import stapel.tokens.StapelTokens
 import stapel.tokens.ThemeMode
 import stapel.ui.skin.ButtonSpec
 import stapel.ui.skin.ButtonVariant
@@ -37,8 +42,8 @@ import kotlin.test.assertTrue
 class FocusRingModalityTest {
     private var ring = Color.Unspecified
 
-    private fun ComposeUiTest.window(content: @Composable () -> Unit) = setContent {
-        StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light) {
+    private fun ComposeUiTest.window(tokens: StapelTokens = StapelDefaultTokens, content: @Composable () -> Unit) = setContent {
+        StapelTheme(skin = FoundationSkin, tokens = tokens, mode = ThemeMode.Light) {
             ring = StapelTheme.colors.focusRing
             Column(Modifier.padding(16.dp)) { content() }
         }
@@ -108,4 +113,42 @@ class FocusRingModalityTest {
 
     @Test
     fun aTouchOnAButtonLeavesNoRing() = runComposeUiTest { button(); pointerOnly("button", touch = true) }
+
+    private fun ComposeUiTest.focusedButton(tokens: StapelTokens) {
+        window(tokens) {
+            FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Secondary, testTag = "subject", event = Untracked("test")), Modifier)
+        }
+        tab()
+    }
+
+    private fun Argb.toColor() = Color(value.toInt())
+
+    @Test
+    fun theRingTakesTheBrandColourOfTheTheme() = runComposeUiTest {
+        val crimson = StapelPresetTokens.all.getValue("crimson")
+        assertTrue(crimson.light.brand != StapelDefaultTokens.light.brand, "the preset's brand is not the default blue")
+        focusedButton(crimson)
+        assertTrue(onNodeWithTag("subject").ringShown())
+        assertTrue(ring == crimson.light.brand.toColor(), "the ring colour is the brand colour")
+    }
+
+    @Test
+    fun anExplicitFocusRingTokenWinsOverTheBrand() = runComposeUiTest {
+        val base = StapelPresetTokens.all.getValue("crimson")
+        val l = base.light
+        val own = Argb(0xFF00AA00u)
+        val light = ColorTokens(
+            l.surface, l.surfaceRaised, l.surfaceSunken, l.surfaceOverlay, l.text, l.textMuted, l.textSubtle, l.textOnAccent,
+            l.border, l.borderSubtle, own, l.brand, l.brandHover, l.brandActive, l.brandSubtle, l.link, l.linkHover,
+            l.success, l.successBg, l.successBorder, l.successOn, l.warning, l.warningBg, l.warningBorder, l.warningOn,
+            l.error, l.errorBg, l.errorBorder, l.errorOn, l.info, l.infoBg, l.infoBorder, l.infoOn,
+        )
+        val tokens = StapelTokens(
+            light, base.dark, base.fontFamily, base.fontSize, base.fontWeight, base.spacing, base.radii, base.controls,
+            base.breakpoints, base.responsive, base.elevation, base.sourceId,
+        )
+        focusedButton(tokens)
+        assertTrue(onNodeWithTag("subject").ringShown())
+        assertTrue(ring == own.toColor() && ring != l.brand.toColor(), "the explicit token is the ring colour")
+    }
 }
