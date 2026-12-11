@@ -17,7 +17,7 @@ Coordinates: `io.github.usestapel:stapel-audio-platform` (all targets).
 ```kotlin
 stapelApp(platform) {
     bricks(ChatBrick())
-    modules(audioModule(authHosts = setOfNotNull(environment.endpoint("cdn").host)))
+    modules(environmentAudioModule(authModules = setOf("cdn")))   // hosts and base URL from the bound StapelEnvironment
 }
 val recorder = koin.get<AudioRecorder>()   // or PlatformAudio(platform, lifecycle, clock, ids, dispatchers).recorder
 val players = koin.get<AudioPlayers>()

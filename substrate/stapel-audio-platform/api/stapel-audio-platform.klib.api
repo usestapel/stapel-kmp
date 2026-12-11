@@ -63,4 +63,5 @@ final class stapel.audio.platform/PlatformAudio : kotlin/AutoCloseable { // stap
 }
 
 final fun stapel.audio.platform.di/audioModule(kotlin.collections/Set<kotlin/String> = ..., stapel.audio/RecorderConfig = ..., kotlin/String? = ...): org.koin.core.module/Module // stapel.audio.platform.di/audioModule|audioModule(kotlin.collections.Set<kotlin.String>;stapel.audio.RecorderConfig;kotlin.String?){}[0]
+final fun stapel.audio.platform.di/environmentAudioModule(kotlin.collections/Set<kotlin/String>? = ..., kotlin/String? = ..., stapel.audio/RecorderConfig = ...): org.koin.core.module/Module // stapel.audio.platform.di/environmentAudioModule|environmentAudioModule(kotlin.collections.Set<kotlin.String>?;kotlin.String?;stapel.audio.RecorderConfig){}[0]
 final fun stapel.audio.platform/audioStorages(stapel.runtime/PlatformContext): stapel.audio.platform/AudioStorages // stapel.audio.platform/audioStorages|audioStorages(stapel.runtime.PlatformContext){}[0]

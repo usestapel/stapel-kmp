@@ -49,5 +49,7 @@ public final class stapel/audio/platform/PlatformAudio : java/lang/AutoCloseable
 public final class stapel/audio/platform/di/AudioModuleKt {
 	public static final fun audioModule (Ljava/util/Set;Lstapel/audio/RecorderConfig;Ljava/lang/String;)Lorg/koin/core/module/Module;
 	public static synthetic fun audioModule$default (Ljava/util/Set;Lstapel/audio/RecorderConfig;Ljava/lang/String;ILjava/lang/Object;)Lorg/koin/core/module/Module;
+	public static final fun environmentAudioModule (Ljava/util/Set;Ljava/lang/String;Lstapel/audio/RecorderConfig;)Lorg/koin/core/module/Module;
+	public static synthetic fun environmentAudioModule$default (Ljava/util/Set;Ljava/lang/String;Lstapel/audio/RecorderConfig;ILjava/lang/Object;)Lorg/koin/core/module/Module;
 }
 

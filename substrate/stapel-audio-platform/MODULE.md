@@ -11,6 +11,12 @@
   A host-relative audio URL (`/path`: the `href` a backend renders for an attachment) is resolved against
   `baseUrl` (the app's backend; the same rule as the image loader's), so a voice message from the server
   plays; without `baseUrl` such a URL fails as a network error (`HttpAudioFetcherTest`).
+  **From the environment:** `environmentAudioModule(authModules, baseUrlModule, config)` is the same graph with
+  the hosts and the base URL read from the bound `StapelEnvironment` (`networkModule(environment)`) when the
+  audio is first injected: `authModules` names the environment modules whose hosts get the bearer (null =
+  every endpoint the environment names, an empty set = no token), `baseUrlModule` the module whose endpoint
+  resolves host-relative URLs (null = the default endpoint). No environment bound fails at injection naming
+  `networkModule(environment)`; a module the environment lacks fails naming it (`DesktopAudioTest`).
   The rules (too short, interruptions, one sounding player, bounded levels) are `stapel-audio`'s; this
   module only implements its engine SPI.
 - **Storage (`AudioStorages`):** Android, iOS and the desktop keep files (`AudioStorage.files`, a handle is

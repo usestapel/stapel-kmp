@@ -22,7 +22,13 @@ import stapel.audio.StartOutcome
 import stapel.audio.engine.AudioFetcher
 import stapel.audio.engine.PlayerEngineEvents
 import stapel.audio.engine.PlayerEngineOpen
+import org.koin.dsl.module
+import stapel.audio.platform.di.audioHostsOf
 import stapel.audio.platform.di.audioModule
+import stapel.audio.platform.di.environmentAudioModule
+import stapel.config.ServiceEndpoint
+import stapel.config.StapelEnvironment
+import stapel.testing.testEnvironment
 import stapel.di.stapelKoin
 import stapel.network.di.noSessionsModule
 import stapel.runtime.PlatformContext
@@ -200,6 +206,52 @@ class DesktopAudioTest {
             val e = assertFailsWith<Exception> { app.koin.get<AudioFetcher>() }
             val messages = generateSequence<Throwable>(e) { it.cause }.mapNotNull { it.message }.joinToString(" | ")
             assertTrue("audioModule(authHosts): no RequestAuthenticator is bound" in messages && "sessionModule()" in messages, messages)
+        } finally {
+            app.close()
+        }
+    }
+
+    private val environment = testEnvironment(
+        "https://Api.Example.test/",
+        endpoints = mapOf("cdn" to ServiceEndpoint("https://media.example.test/v1/"), "chat" to ServiceEndpoint("https://chat.example.test/")),
+    )
+
+    @Test
+    fun theEnvironmentNamesTheAuthenticatedHostsLowerCased() {
+        assertEquals(setOf("api.example.test", "media.example.test", "chat.example.test"), audioHostsOf(environment, null))
+        assertEquals(setOf("media.example.test"), audioHostsOf(environment, setOf("cdn")))
+        assertEquals(emptySet(), audioHostsOf(environment, emptySet()))
+        assertFailsWith<IllegalStateException> { audioHostsOf(StapelEnvironment("bare", stapel.config.Posture.Live, client = stapel.testing.testClientInfo()), setOf("nope")) }
+    }
+
+    @Test
+    fun theEnvironmentModuleResolvesHostsAndBaseUrlWhenInjectedNotWhenBuilt() = runTest {
+        // Built before any environment exists; the environment is bound later, in the graph.
+        val audio = environmentAudioModule(authModules = setOf("cdn"), baseUrlModule = "chat")
+        val app = stapelKoin(
+            modules = listOf(runtimeModule(object : PlatformContext {}), noSessionsModule(), module { single<StapelEnvironment> { environment } }, audio),
+            overrides = listOf(testOverridesModule(backgroundScope, TestDispatchers(StandardTestDispatcher(testScheduler)), transport = FakeTransport())),
+            global = false,
+        )
+        try {
+            assertIs<HttpAudioFetcher>(app.koin.get<AudioFetcher>())
+            assertTrue(app.koin.get<AudioRecorder>().available)
+        } finally {
+            app.close()
+        }
+    }
+
+    @Test
+    fun theEnvironmentModuleWithoutAnEnvironmentFailsNamingTheFix() = runTest {
+        val app = stapelKoin(
+            modules = listOf(runtimeModule(object : PlatformContext {}), noSessionsModule(), environmentAudioModule()),
+            overrides = listOf(testOverridesModule(backgroundScope, TestDispatchers(StandardTestDispatcher(testScheduler)), transport = FakeTransport())),
+            global = false,
+        )
+        try {
+            val e = assertFailsWith<Exception> { app.koin.get<AudioFetcher>() }
+            val messages = generateSequence<Throwable>(e) { it.cause }.mapNotNull { it.message }.joinToString(" | ")
+            assertTrue("no StapelEnvironment is bound" in messages && "networkModule(environment)" in messages, messages)
         } finally {
             app.close()
         }
