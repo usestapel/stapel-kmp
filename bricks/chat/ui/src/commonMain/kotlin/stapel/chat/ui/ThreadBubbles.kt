@@ -69,6 +69,7 @@ internal class BubbleActions(
     val onCopy: (() -> Unit)?,
     val onEdit: (() -> Unit)?,
     val onDelete: (() -> Unit)?,
+    val custom: List<MenuItemSpec> = emptyList(),
 )
 
 /**
@@ -112,6 +113,7 @@ internal fun MessageBubble(
         actions.onDelete?.let {
             add(MenuItemSpec(stapelString(ChatUiStrings.MenuDelete), it, destructive = true, testTag = ChatTestTags.MENU_DELETE, event = ChatUiEvents.MessageDeleted))
         }
+        addAll(actions.custom)
     }
     val menuOpened = { via: String -> track(ChatUiEvents.MenuOpened, mapOf("target" to "message", "via" to via)) }
     val shape = remember(mine, row.tail, row.groupedAbove) { BubbleShape(mine, row.tail, row.groupedAbove) }

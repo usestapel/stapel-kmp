@@ -57,6 +57,18 @@ public final class stapel/chat/ui/ChatIconsKt {
 	public static final fun getChatIconIdsDrawn ()Ljava/util/Set;
 }
 
+public final class stapel/chat/ui/ChatMessageAction {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lstapel/ui/StapelIcon;ZLkotlin/jvm/functions/Function2;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lstapel/ui/StapelIcon;ZLkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDestructive ()Z
+	public final fun getIcon ()Lstapel/ui/StapelIcon;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function1;
+	public final fun getVisible ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class stapel/chat/ui/ChatNavIds {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/chat/ui/ChatNavIds;
@@ -270,6 +282,7 @@ public final class stapel/chat/ui/ChatTestTags {
 	public static final field VOICE_HINT Ljava/lang/String;
 	public static final field VOICE_SETTINGS Ljava/lang/String;
 	public final fun bubble (Ljava/lang/String;)Ljava/lang/String;
+	public final fun menuAction (Ljava/lang/String;)Ljava/lang/String;
 	public final fun pending (Ljava/lang/String;)Ljava/lang/String;
 	public final fun pendingFailed (Ljava/lang/String;)Ljava/lang/String;
 	public final fun pendingPicture (Ljava/lang/String;I)Ljava/lang/String;
@@ -293,11 +306,12 @@ public final class stapel/chat/ui/ChatThreadSlots {
 	public static final field $stable I
 	public static final field Companion Lstapel/chat/ui/ChatThreadSlots$Companion;
 	public fun <init> ()V
-	public fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ljava/util/List;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAttachment ()Lkotlin/jvm/functions/Function4;
 	public final fun getComposerIdle ()Lkotlin/jvm/functions/Function2;
 	public final fun getComposerLeading ()Lkotlin/jvm/functions/Function2;
+	public final fun getMessageActions ()Ljava/util/List;
 	public final fun getOnOpenImage ()Lkotlin/jvm/functions/Function2;
 	public final fun getSystemText ()Lkotlin/jvm/functions/Function1;
 }
@@ -317,6 +331,7 @@ public final class stapel/chat/ui/ChatUiEvents : stapel/runtime/EventCatalog {
 	public final fun getEditStarted ()Lstapel/runtime/StapelEvent;
 	public final fun getLatestTapped ()Lstapel/runtime/StapelEvent;
 	public final fun getMenuOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getMessageActionChosen ()Lstapel/runtime/StapelEvent;
 	public final fun getMessageCopied ()Lstapel/runtime/StapelEvent;
 	public final fun getMessageDeleted ()Lstapel/runtime/StapelEvent;
 	public final fun getMessageSent ()Lstapel/runtime/StapelEvent;

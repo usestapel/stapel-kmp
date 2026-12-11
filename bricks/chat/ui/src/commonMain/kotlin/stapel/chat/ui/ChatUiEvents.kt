@@ -65,6 +65,13 @@ public object ChatUiEvents : EventCatalog("chat") {
     /** A message's text was copied. */
     public val MessageCopied: StapelEvent = event("chat.message.copied", "A message's text was copied from its menu")
 
+    /** An action the app added to the message menu was chosen. */
+    public val MessageActionChosen: StapelEvent = event(
+        "chat.message.action_chosen",
+        "An action the app added to a message's menu was chosen",
+        "action" to "the action's id as the app named it",
+    )
+
     /** The menu of a message or of a failed send was opened. */
     public val MenuOpened: StapelEvent = event(
         "chat.message.menu_opened",

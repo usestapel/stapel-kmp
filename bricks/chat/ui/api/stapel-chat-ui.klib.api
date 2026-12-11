@@ -98,6 +98,23 @@ final class stapel.chat.ui/ChatClock { // stapel.chat.ui/ChatClock|null[0]
         final fun <get-zone>(): kotlinx.datetime/TimeZone // stapel.chat.ui/ChatClock.zone.<get-zone>|<get-zone>(){}[0]
 }
 
+final class stapel.chat.ui/ChatMessageAction { // stapel.chat.ui/ChatMessageAction|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Function1<stapel.chat.model/ChatMessage, kotlin/Unit>, stapel.ui/StapelIcon? = ..., kotlin/Boolean = ..., kotlin/Function2<stapel.chat.model/ChatMessage, kotlin/Boolean, kotlin/Boolean> = ...) // stapel.chat.ui/ChatMessageAction.<init>|<init>(kotlin.String;kotlin.String;kotlin.Function1<stapel.chat.model.ChatMessage,kotlin.Unit>;stapel.ui.StapelIcon?;kotlin.Boolean;kotlin.Function2<stapel.chat.model.ChatMessage,kotlin.Boolean,kotlin.Boolean>){}[0]
+
+    final val destructive // stapel.chat.ui/ChatMessageAction.destructive|{}destructive[0]
+        final fun <get-destructive>(): kotlin/Boolean // stapel.chat.ui/ChatMessageAction.destructive.<get-destructive>|<get-destructive>(){}[0]
+    final val icon // stapel.chat.ui/ChatMessageAction.icon|{}icon[0]
+        final fun <get-icon>(): stapel.ui/StapelIcon? // stapel.chat.ui/ChatMessageAction.icon.<get-icon>|<get-icon>(){}[0]
+    final val id // stapel.chat.ui/ChatMessageAction.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.chat.ui/ChatMessageAction.id.<get-id>|<get-id>(){}[0]
+    final val label // stapel.chat.ui/ChatMessageAction.label|{}label[0]
+        final fun <get-label>(): kotlin/String // stapel.chat.ui/ChatMessageAction.label.<get-label>|<get-label>(){}[0]
+    final val onClick // stapel.chat.ui/ChatMessageAction.onClick|{}onClick[0]
+        final fun <get-onClick>(): kotlin/Function1<stapel.chat.model/ChatMessage, kotlin/Unit> // stapel.chat.ui/ChatMessageAction.onClick.<get-onClick>|<get-onClick>(){}[0]
+    final val visible // stapel.chat.ui/ChatMessageAction.visible|{}visible[0]
+        final fun <get-visible>(): kotlin/Function2<stapel.chat.model/ChatMessage, kotlin/Boolean, kotlin/Boolean> // stapel.chat.ui/ChatMessageAction.visible.<get-visible>|<get-visible>(){}[0]
+}
+
 final class stapel.chat.ui/ChatPalette { // stapel.chat.ui/ChatPalette|null[0]
     constructor <init>(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color) // stapel.chat.ui/ChatPalette.<init>|<init>(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color){}[0]
 
@@ -194,7 +211,7 @@ final class stapel.chat.ui/ChatRoute : stapel.navigation/Route { // stapel.chat.
 }
 
 final class stapel.chat.ui/ChatThreadSlots { // stapel.chat.ui/ChatThreadSlots|null[0]
-    constructor <init>(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? = ..., kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? = ..., kotlin/Function4<stapel.chat.model/ChatMessage, stapel.chat.api.model/AttachmentResponse, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? = ..., kotlin/Function2<stapel.chat.model/ChatMessage, stapel.chat.api.model/AttachmentResponse, kotlin/Unit>? = ..., kotlin/Function1<kotlin/String, kotlin/String?>? = ...) // stapel.chat.ui/ChatThreadSlots.<init>|<init>(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function4<stapel.chat.model.ChatMessage,stapel.chat.api.model.AttachmentResponse,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<stapel.chat.model.ChatMessage,stapel.chat.api.model.AttachmentResponse,kotlin.Unit>?;kotlin.Function1<kotlin.String,kotlin.String?>?){}[0]
+    constructor <init>(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? = ..., kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? = ..., kotlin/Function4<stapel.chat.model/ChatMessage, stapel.chat.api.model/AttachmentResponse, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? = ..., kotlin/Function2<stapel.chat.model/ChatMessage, stapel.chat.api.model/AttachmentResponse, kotlin/Unit>? = ..., kotlin/Function1<kotlin/String, kotlin/String?>? = ..., kotlin.collections/List<stapel.chat.ui/ChatMessageAction> = ...) // stapel.chat.ui/ChatThreadSlots.<init>|<init>(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function4<stapel.chat.model.ChatMessage,stapel.chat.api.model.AttachmentResponse,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<stapel.chat.model.ChatMessage,stapel.chat.api.model.AttachmentResponse,kotlin.Unit>?;kotlin.Function1<kotlin.String,kotlin.String?>?;kotlin.collections.List<stapel.chat.ui.ChatMessageAction>){}[0]
 
     final val attachment // stapel.chat.ui/ChatThreadSlots.attachment|{}attachment[0]
         final fun <get-attachment>(): kotlin/Function4<stapel.chat.model/ChatMessage, stapel.chat.api.model/AttachmentResponse, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? // stapel.chat.ui/ChatThreadSlots.attachment.<get-attachment>|<get-attachment>(){}[0]
@@ -202,6 +219,8 @@ final class stapel.chat.ui/ChatThreadSlots { // stapel.chat.ui/ChatThreadSlots|n
         final fun <get-composerIdle>(): kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? // stapel.chat.ui/ChatThreadSlots.composerIdle.<get-composerIdle>|<get-composerIdle>(){}[0]
     final val composerLeading // stapel.chat.ui/ChatThreadSlots.composerLeading|{}composerLeading[0]
         final fun <get-composerLeading>(): kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? // stapel.chat.ui/ChatThreadSlots.composerLeading.<get-composerLeading>|<get-composerLeading>(){}[0]
+    final val messageActions // stapel.chat.ui/ChatThreadSlots.messageActions|{}messageActions[0]
+        final fun <get-messageActions>(): kotlin.collections/List<stapel.chat.ui/ChatMessageAction> // stapel.chat.ui/ChatThreadSlots.messageActions.<get-messageActions>|<get-messageActions>(){}[0]
     final val onOpenImage // stapel.chat.ui/ChatThreadSlots.onOpenImage|{}onOpenImage[0]
         final fun <get-onOpenImage>(): kotlin/Function2<stapel.chat.model/ChatMessage, stapel.chat.api.model/AttachmentResponse, kotlin/Unit>? // stapel.chat.ui/ChatThreadSlots.onOpenImage.<get-onOpenImage>|<get-onOpenImage>(){}[0]
     final val systemText // stapel.chat.ui/ChatThreadSlots.systemText|{}systemText[0]
@@ -403,6 +422,7 @@ final object stapel.chat.ui/ChatTestTags { // stapel.chat.ui/ChatTestTags|null[0
         final fun <get-VOICE_SETTINGS>(): kotlin/String // stapel.chat.ui/ChatTestTags.VOICE_SETTINGS.<get-VOICE_SETTINGS>|<get-VOICE_SETTINGS>(){}[0]
 
     final fun bubble(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.bubble|bubble(kotlin.String){}[0]
+    final fun menuAction(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.menuAction|menuAction(kotlin.String){}[0]
     final fun pending(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.pending|pending(kotlin.String){}[0]
     final fun pendingFailed(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.pendingFailed|pendingFailed(kotlin.String){}[0]
     final fun pendingPicture(kotlin/String, kotlin/Int): kotlin/String // stapel.chat.ui/ChatTestTags.pendingPicture|pendingPicture(kotlin.String;kotlin.Int){}[0]
@@ -439,6 +459,8 @@ final object stapel.chat.ui/ChatUiEvents : stapel.runtime/EventCatalog { // stap
         final fun <get-LatestTapped>(): stapel.runtime/StapelEvent // stapel.chat.ui/ChatUiEvents.LatestTapped.<get-LatestTapped>|<get-LatestTapped>(){}[0]
     final val MenuOpened // stapel.chat.ui/ChatUiEvents.MenuOpened|{}MenuOpened[0]
         final fun <get-MenuOpened>(): stapel.runtime/StapelEvent // stapel.chat.ui/ChatUiEvents.MenuOpened.<get-MenuOpened>|<get-MenuOpened>(){}[0]
+    final val MessageActionChosen // stapel.chat.ui/ChatUiEvents.MessageActionChosen|{}MessageActionChosen[0]
+        final fun <get-MessageActionChosen>(): stapel.runtime/StapelEvent // stapel.chat.ui/ChatUiEvents.MessageActionChosen.<get-MessageActionChosen>|<get-MessageActionChosen>(){}[0]
     final val MessageCopied // stapel.chat.ui/ChatUiEvents.MessageCopied|{}MessageCopied[0]
         final fun <get-MessageCopied>(): stapel.runtime/StapelEvent // stapel.chat.ui/ChatUiEvents.MessageCopied.<get-MessageCopied>|<get-MessageCopied>(){}[0]
     final val MessageDeleted // stapel.chat.ui/ChatUiEvents.MessageDeleted|{}MessageDeleted[0]
@@ -682,6 +704,7 @@ final val stapel.chat.ui/LocalChatThreadSlots // stapel.chat.ui/LocalChatThreadS
 final val stapel.chat.ui/stapel_chat_ui_ChatAudio$stableprop // stapel.chat.ui/stapel_chat_ui_ChatAudio$stableprop|#static{}stapel_chat_ui_ChatAudio$stableprop[0]
 final val stapel.chat.ui/stapel_chat_ui_ChatClock$stableprop // stapel.chat.ui/stapel_chat_ui_ChatClock$stableprop|#static{}stapel_chat_ui_ChatClock$stableprop[0]
 final val stapel.chat.ui/stapel_chat_ui_ChatIconIds$stableprop // stapel.chat.ui/stapel_chat_ui_ChatIconIds$stableprop|#static{}stapel_chat_ui_ChatIconIds$stableprop[0]
+final val stapel.chat.ui/stapel_chat_ui_ChatMessageAction$stableprop // stapel.chat.ui/stapel_chat_ui_ChatMessageAction$stableprop|#static{}stapel_chat_ui_ChatMessageAction$stableprop[0]
 final val stapel.chat.ui/stapel_chat_ui_ChatNavIds$stableprop // stapel.chat.ui/stapel_chat_ui_ChatNavIds$stableprop|#static{}stapel_chat_ui_ChatNavIds$stableprop[0]
 final val stapel.chat.ui/stapel_chat_ui_ChatPalette$stableprop // stapel.chat.ui/stapel_chat_ui_ChatPalette$stableprop|#static{}stapel_chat_ui_ChatPalette$stableprop[0]
 final val stapel.chat.ui/stapel_chat_ui_ChatPeople_None$stableprop // stapel.chat.ui/stapel_chat_ui_ChatPeople_None$stableprop|#static{}stapel_chat_ui_ChatPeople_None$stableprop[0]
@@ -715,6 +738,7 @@ final fun stapel.chat.ui/rememberChatVoiceState(androidx.compose.runtime/Compose
 final fun stapel.chat.ui/stapel_chat_ui_ChatAudio$stableprop_getter(): kotlin/Int // stapel.chat.ui/stapel_chat_ui_ChatAudio$stableprop_getter|stapel_chat_ui_ChatAudio$stableprop_getter(){}[0]
 final fun stapel.chat.ui/stapel_chat_ui_ChatClock$stableprop_getter(): kotlin/Int // stapel.chat.ui/stapel_chat_ui_ChatClock$stableprop_getter|stapel_chat_ui_ChatClock$stableprop_getter(){}[0]
 final fun stapel.chat.ui/stapel_chat_ui_ChatIconIds$stableprop_getter(): kotlin/Int // stapel.chat.ui/stapel_chat_ui_ChatIconIds$stableprop_getter|stapel_chat_ui_ChatIconIds$stableprop_getter(){}[0]
+final fun stapel.chat.ui/stapel_chat_ui_ChatMessageAction$stableprop_getter(): kotlin/Int // stapel.chat.ui/stapel_chat_ui_ChatMessageAction$stableprop_getter|stapel_chat_ui_ChatMessageAction$stableprop_getter(){}[0]
 final fun stapel.chat.ui/stapel_chat_ui_ChatNavIds$stableprop_getter(): kotlin/Int // stapel.chat.ui/stapel_chat_ui_ChatNavIds$stableprop_getter|stapel_chat_ui_ChatNavIds$stableprop_getter(){}[0]
 final fun stapel.chat.ui/stapel_chat_ui_ChatPalette$stableprop_getter(): kotlin/Int // stapel.chat.ui/stapel_chat_ui_ChatPalette$stableprop_getter|stapel_chat_ui_ChatPalette$stableprop_getter(){}[0]
 final fun stapel.chat.ui/stapel_chat_ui_ChatPeople_None$stableprop_getter(): kotlin/Int // stapel.chat.ui/stapel_chat_ui_ChatPeople_None$stableprop_getter|stapel_chat_ui_ChatPeople_None$stableprop_getter(){}[0]

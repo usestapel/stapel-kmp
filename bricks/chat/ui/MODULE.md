@@ -16,6 +16,20 @@
   and strips are glass and the bubbles stay opaque, with no background picture; under docked skins it is
   flat. The thread pads by `LocalStapelTopChromeInset` (a floating bar over it) and the composer keeps
   clear of the IME / bottom safe area. This library never sees `stapel-glass` or `stapel-ui-glass`.
+- **Message actions** (`ChatThreadSlots.messageActions`, `ChatMessageAction`): the app adds its own items
+  (a "Report", a "Forward") to every message's menu, after the built-in ones, in the same menu under every
+  skin. Each action has an `id` (analytics `chat.message.action_chosen`, test tag
+  `ChatTestTags.menuAction(id)`), a `label` the app resolves, an optional icon, `destructive`, `visible(message, mine)`
+  (default: every message that is not hidden; own / others / hidden are the predicate's to say) and
+  `onClick(message)`. An app action opens the menu even where the built-in ones are off, so a closed or
+  write-forbidden room still offers it while reply, edit and delete stay off (`MessageActionsTest`).
+
+  ```kotlin
+  val report = ChatMessageAction("report", stapelString(AppStrings.Report), { message -> reports.open(message.id) }, visible = { _, mine -> !mine })
+  CompositionLocalProvider(LocalChatThreadSlots provides ChatThreadSlots(messageActions = listOf(report))) {
+      ThreadScreen(state, onIntent, onBack)
+  }
+  ```
 - **Tags:** `ChatTestTags.LIST` is the conversation list screen in every state (empty too),
   `LIST_ROWS` its rows.
 - **Palette** (`ChatPalette.from`, roles only, no literal): thread `surface-sunken`; own bubble

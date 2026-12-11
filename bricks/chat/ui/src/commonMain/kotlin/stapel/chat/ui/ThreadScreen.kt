@@ -36,6 +36,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
 import stapel.ui.skin.AvatarSize
+import stapel.ui.skin.MenuItemSpec
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -575,6 +576,12 @@ private fun BubbleRow(
                     onCopy = message.body.takeIf { it.isNotBlank() && !message.hidden }?.let { body -> { copy(body) } },
                     onEdit = if (writable && item.mine && message.body.isNotBlank()) ({ onIntent(ThreadIntent.StartEdit(message.id)) }) else null,
                     onDelete = if (writable && item.mine) ({ onIntent(ThreadIntent.Delete(message.id)) }) else null,
+                    custom = LocalChatThreadSlots.current.messageActions.filter { it.visible(message, item.mine) }.map { a ->
+                        MenuItemSpec(
+                            a.label, { a.onClick(message) }, icon = a.icon, destructive = a.destructive, testTag = ChatTestTags.menuAction(a.id),
+                            event = ChatUiEvents.MessageActionChosen.with("action" to a.id),
+                        )
+                    },
                 )
                 val name = if (group && !item.mine && row.firstOfRun) authorOf(item) else null
                 SwipeToReply(enabled = writable, accent = palette.accent, onReply = reply) {

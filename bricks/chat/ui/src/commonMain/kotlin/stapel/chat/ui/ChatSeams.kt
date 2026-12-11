@@ -9,6 +9,7 @@ import kotlinx.datetime.TimeZone
 import stapel.chat.api.model.AttachmentResponse
 import stapel.chat.model.ChatMessage
 import stapel.image.StapelImage
+import stapel.ui.StapelIcon
 import kotlin.time.Instant
 
 /**
@@ -54,6 +55,31 @@ public class ChatClock(public val now: Instant?, public val zone: TimeZone)
 public val LocalChatClock: ProvidableCompositionLocal<ChatClock> = staticCompositionLocalOf { ChatClock(null, TimeZone.UTC) }
 
 /**
+ * One action the app adds to the message menu (a "Report", a "Forward"): drawn after the built-in
+ * items, in the same menu in every skin, also in a read-only (closed) room where reply, edit and delete
+ * are not offered, so a person can still act on what they read.
+ *
+ * @property id a stable name for analytics and the test tag (`chat.menu.action.<id>`); never message
+ *   text or a person's id.
+ * @property label the visible label and accessible name; resolved by the app, in composition, in the
+ *   person's language.
+ * @property icon an optional leading glyph.
+ * @property destructive drawn in the error role.
+ * @property visible whether the action is offered for a message: `mine` is true for the viewer's own
+ *   message; the message says whether it is hidden. Default: every message that is not hidden.
+ * @property onClick runs with the message the menu was opened on; the menu then closes.
+ */
+@Immutable
+public class ChatMessageAction(
+    public val id: String,
+    public val label: String,
+    public val onClick: (message: ChatMessage) -> Unit,
+    public val icon: StapelIcon? = null,
+    public val destructive: Boolean = false,
+    public val visible: (message: ChatMessage, mine: Boolean) -> Boolean = { message, _ -> !message.hidden },
+)
+
+/**
  * What the thread leaves to the app. Each null slot draws nothing; none of them is faked.
  *
  * @property composerLeading drawn at the start of the composer pill (an attach button).
@@ -64,6 +90,8 @@ public val LocalChatClock: ProvidableCompositionLocal<ChatClock> = staticComposi
  * @property onOpenImage a tapped picture (a full-screen viewer); null = pictures are not tappable.
  * @property systemText the words of a system line from its marker key; null or a null answer =
  *   "System message".
+ * @property messageActions actions the app adds to every message's menu ([ChatMessageAction]), after
+ *   the built-in ones.
  */
 @Immutable
 public class ChatThreadSlots(
@@ -72,6 +100,7 @@ public class ChatThreadSlots(
     public val attachment: (@Composable (message: ChatMessage, attachment: AttachmentResponse) -> Unit)? = null,
     public val onOpenImage: ((message: ChatMessage, attachment: AttachmentResponse) -> Unit)? = null,
     public val systemText: ((marker: String) -> String?)? = null,
+    public val messageActions: List<ChatMessageAction> = emptyList(),
 ) {
     /** The empty slot set. */
     public companion object {

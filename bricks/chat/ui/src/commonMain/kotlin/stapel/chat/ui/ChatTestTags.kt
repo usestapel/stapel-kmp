@@ -56,6 +56,9 @@ public object ChatTestTags {
     /** Menu item: delete. */
     public const val MENU_DELETE: String = "chat.menu.delete"
 
+    /** Menu item of an app-added message action ([ChatMessageAction.id]). */
+    public fun menuAction(id: String): String = "chat.menu.action.$id"
+
     /** The menu of a refused send. */
     public const val PENDING_MENU: String = "chat.pending.menu"
 
