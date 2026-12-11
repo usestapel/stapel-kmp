@@ -123,7 +123,7 @@ class ChatEventsTest {
             r.take(),
         )
 
-        onNodeWithTag(ChatTestTags.bubble("m1")).performTouchInput {
+        onNodeWithTag(ChatTestTags.swipeReply("m1")).performTouchInput {
             down(center)
             repeat(10) { moveBy(Offset(-10.dp.toPx(), 0f)) }
             up()

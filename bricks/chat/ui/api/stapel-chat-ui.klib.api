@@ -435,6 +435,7 @@ final object stapel.chat.ui/ChatTestTags { // stapel.chat.ui/ChatTestTags|null[0
     final fun stagedOpen(kotlin/Long): kotlin/String // stapel.chat.ui/ChatTestTags.stagedOpen|stagedOpen(kotlin.Long){}[0]
     final fun stagedRemove(kotlin/Long): kotlin/String // stapel.chat.ui/ChatTestTags.stagedRemove|stagedRemove(kotlin.Long){}[0]
     final fun stagedRetry(kotlin/Long): kotlin/String // stapel.chat.ui/ChatTestTags.stagedRetry|stagedRetry(kotlin.Long){}[0]
+    final fun swipeReply(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.swipeReply|swipeReply(kotlin.String){}[0]
     final fun voice(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.voice|voice(kotlin.String){}[0]
     final fun voicePlay(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.voicePlay|voicePlay(kotlin.String){}[0]
     final fun voiceSpeed(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.voiceSpeed|voiceSpeed(kotlin.String){}[0]

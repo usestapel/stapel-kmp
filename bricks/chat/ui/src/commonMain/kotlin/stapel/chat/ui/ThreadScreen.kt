@@ -584,7 +584,7 @@ private fun BubbleRow(
                     },
                 )
                 val name = if (group && !item.mine && row.firstOfRun) authorOf(item) else null
-                SwipeToReply(enabled = writable, accent = palette.accent, onReply = reply) {
+                SwipeToReply(enabled = writable, accent = palette.accent, onReply = reply, testTag = ChatTestTags.swipeReply(message.id)) {
                     MessageBubble(
                         row, message, item.readByAll, name, quoteOf(message.replyTo, state.items, state.thread.hasOlder, jumpTo, state.thread.purged),
                         actions, maxBubble, highlight, localVoice = message.clientMsgId?.let { state.localVoices[it] },

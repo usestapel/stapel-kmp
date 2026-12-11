@@ -295,6 +295,7 @@ public final class stapel/chat/ui/ChatTestTags {
 	public final fun stagedOpen (J)Ljava/lang/String;
 	public final fun stagedRemove (J)Ljava/lang/String;
 	public final fun stagedRetry (J)Ljava/lang/String;
+	public final fun swipeReply (Ljava/lang/String;)Ljava/lang/String;
 	public final fun voice (Ljava/lang/String;)Ljava/lang/String;
 	public final fun voicePlay (Ljava/lang/String;)Ljava/lang/String;
 	public final fun voiceSpeed (Ljava/lang/String;)Ljava/lang/String;

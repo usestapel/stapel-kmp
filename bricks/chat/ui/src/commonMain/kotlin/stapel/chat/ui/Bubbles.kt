@@ -49,7 +49,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -66,6 +69,7 @@ import stapel.ui.LocalStapelReduceMotion
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
 import stapel.ui.rememberTrack
+import stapel.ui.stapelString
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -269,10 +273,12 @@ internal val ReplySwipeTrigger: Dp = 56.dp
  * Pull a bubble towards its start-of-reading edge (left in left-to-right) to answer it. The pull stops
  * at 1.35 × the trigger; on release the bubble springs back first and the reply starts after, so the
  * screen never changes with the bubble still pulled. Only that direction is consumed: the opposite one
- * stays free for a host's back gesture, and vertical motion stays the list's.
+ * stays free for a host's back gesture, and vertical motion stays the list's. The same reply is a
+ * semantics custom action ("Reply"), so a screen reader needs no gesture, and [testTag] names the pulled
+ * box for tests.
  */
 @Composable
-internal fun SwipeToReply(enabled: Boolean, accent: Color, onReply: () -> Unit, content: @Composable () -> Unit) {
+internal fun SwipeToReply(enabled: Boolean, accent: Color, onReply: () -> Unit, testTag: String? = null, content: @Composable () -> Unit) {
     if (!enabled) {
         content()
         return
@@ -282,12 +288,23 @@ internal fun SwipeToReply(enabled: Boolean, accent: Color, onReply: () -> Unit, 
     val trigger = with(LocalDensity.current) { ReplySwipeTrigger.toPx() }
     val sign = if (LocalLayoutDirection.current == LayoutDirection.Ltr) -1f else 1f
     val pull = remember { Animatable(0f) }
+    val replyLabel = stapelString(ChatUiStrings.MenuReply)
     val progress = (pull.value / trigger).coerceIn(0f, 1f)
     Box(contentAlignment = Alignment.CenterEnd) {
         ChatGlyph(ChatIconIds.Reply, accent, Modifier.padding(end = 12.dp).alpha(progress), size = 20.dp)
         Box(
             Modifier
                 .graphicsLayer { translationX = sign * pull.value }
+                .semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction(replyLabel) {
+                            track(ChatUiEvents.ReplyStarted, mapOf("via" to "accessibility"))
+                            onReply()
+                            true
+                        },
+                    )
+                }
+                .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
                 .pointerInput(sign, trigger) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)

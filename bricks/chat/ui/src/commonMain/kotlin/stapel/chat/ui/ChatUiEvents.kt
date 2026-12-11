@@ -53,7 +53,7 @@ public object ChatUiEvents : EventCatalog("chat") {
     public val ReplyStarted: StapelEvent = event(
         "chat.message.reply_started",
         "Answering a message was started",
-        "via" to "menu, double_tap or swipe",
+        "via" to "menu, double_tap, swipe or accessibility",
     )
 
     /** Answering was cancelled from the strip above the composer. */

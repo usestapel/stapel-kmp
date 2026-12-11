@@ -6,6 +6,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import stapel.chat.model.ThreadAccess
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
@@ -126,6 +133,26 @@ class ScreensTest {
         waitForIdle()
         assertTrue(ThreadIntent.ReplyTo("m1") in intents.all)
         assertTrue(ThreadIntent.StartEdit("m2") in intents.all)
+    }
+
+    @Test
+    fun theSwipeToReplyBoxCarriesAReplyActionForScreenReadersAndNoneWhereReplyIsOff() = runComposeUiTest {
+        val intents = Events<ThreadIntent>()
+        val base = thread()
+        var closed by mutableStateOf(false)
+        harness { ThreadScreen(if (closed) base.copy(thread = base.thread.copy(access = ThreadAccess.RoomClosed)) else base, intents.sink, {}) }
+        waitForIdle()
+        val box = ChatTestTags.swipeReply("m1")
+        onNode(hasTestTag(box)).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
+        val label = onNode(hasTestTag(box)).fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+        assertEquals(listOf("Reply"), label)
+        val reply = onNode(hasTestTag(box)).fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
+        runOnIdle { assertTrue(reply.action()) }
+        waitForIdle()
+        assertEquals(listOf<ThreadIntent>(ThreadIntent.ReplyTo("m1")), intents.all.filterIsInstance<ThreadIntent.ReplyTo>())
+        closed = true
+        waitForIdle()
+        assertFalse(exists(box), "no reply, no swipe box, no action")
     }
 
     @Test

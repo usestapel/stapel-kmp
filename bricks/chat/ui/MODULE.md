@@ -16,6 +16,10 @@
   and strips are glass and the bubbles stay opaque, with no background picture; under docked skins it is
   flat. The thread pads by `LocalStapelTopChromeInset` (a floating bar over it) and the composer keeps
   clear of the IME / bottom safe area. This library never sees `stapel-glass` or `stapel-ui-glass`.
+- **Swipe to reply** (`SwipeToReply`): the pulled box of a bubble is `ChatTestTags.swipeReply(messageId)` and carries
+  a semantics custom action "Reply" (event `via=accessibility`), so a screen reader replies without the gesture;
+  where reply is off (read-only, hidden message) there is no box and no action (`ScreensTest`; the swipe tests
+  drive the tag).
 - **Message actions** (`ChatThreadSlots.messageActions`, `ChatMessageAction`): the app adds its own items
   (a "Report", a "Forward") to every message's menu, after the built-in ones, in the same menu under every
   skin. Each action has an `id` (analytics `chat.message.action_chosen`, test tag

@@ -56,6 +56,9 @@ public object ChatTestTags {
     /** Menu item: delete. */
     public const val MENU_DELETE: String = "chat.menu.delete"
 
+    /** The box of [messageId]'s bubble that is pulled to reply; carries the "Reply" semantics custom action. */
+    public fun swipeReply(messageId: String): String = "chat.swipe.reply.$messageId"
+
     /** Menu item of an app-added message action ([ChatMessageAction.id]). */
     public fun menuAction(id: String): String = "chat.menu.action.$id"
 

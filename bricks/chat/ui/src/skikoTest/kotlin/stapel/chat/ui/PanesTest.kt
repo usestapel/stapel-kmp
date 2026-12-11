@@ -426,7 +426,7 @@ class PanesTest {
     fun swipeToReplyAndSwipeBackBothWorkOnTheSameThreadOnAPhone() = runComposeUiTest {
         val h = chat(WidthClass.Phone)
         h.open("c2")
-        val bubble = ChatTestTags.bubble("c2-m${LONG - 2}")
+        val bubble = ChatTestTags.swipeReply("c2-m${LONG - 2}")
         h.swipe(bubble, (-80).dp)
         awaitUntil(3_000) { h.exists(ChatTestTags.REPLY_STRIP) }
         assertEquals(listOf<Any>(ChatRoute(), ChatRoute("c2")), h.routes(), "a pull toward the start replies, it does not go back")
@@ -554,7 +554,7 @@ class PanesTest {
         assertEquals(listOf<Any>(ChatRoute(), ChatRoute("c2")), h.routes(), "and only the preview")
         assertTrue(h.uploader.files.isEmpty(), "nothing was staged")
 
-        val bubble = ChatTestTags.bubble("c2-m${LONG - 2}")
+        val bubble = ChatTestTags.swipeReply("c2-m${LONG - 2}")
         h.swipe(bubble, (-80).dp)
         awaitUntil(3_000) { h.exists(ChatTestTags.REPLY_STRIP) }
         h.swipe(bubble, 140.dp)
