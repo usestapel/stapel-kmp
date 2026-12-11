@@ -391,7 +391,8 @@ internal class Pipeline(
         override var attempt: Int = 0
         private val headers = linkedMapOf<String, Pair<String, String>>()
 
-        override fun header(name: String): String? = headers[name.lowercase()]?.second
+        override fun header(name: String): String? =
+            headers[name.lowercase()]?.second ?: callHeaders.firstOrNull { it.second != null && it.first.equals(name, ignoreCase = true) }?.second
 
         override fun setHeader(name: String, value: String) {
             headers[name.lowercase()] = name to value

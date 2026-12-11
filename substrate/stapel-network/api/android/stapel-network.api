@@ -1,3 +1,7 @@
+public abstract interface class stapel/network/ActiveWorkspace {
+	public abstract fun current ()Ljava/lang/String;
+}
+
 public abstract interface class stapel/network/CallEvent {
 }
 
@@ -397,12 +401,29 @@ public final class stapel/network/WireRequest {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/network/WorkspaceHeaderPlugin : stapel/network/NetworkPlugin {
+	public static final field Companion Lstapel/network/WorkspaceHeaderPlugin$Companion;
+	public static final field DEFAULT_HEADER Ljava/lang/String;
+	public fun <init> (Lstapel/network/ActiveWorkspace;Ljava/lang/String;)V
+	public synthetic fun <init> (Lstapel/network/ActiveWorkspace;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun decorate (Lstapel/network/RequestContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getId ()Ljava/lang/String;
+	public fun getOrder ()I
+	public fun observe (Lstapel/network/CallEvent;)V
+	public fun recover (Lstapel/network/RequestContext;Lstapel/result/StapelError;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/network/WorkspaceHeaderPlugin$Companion {
+}
+
 public final class stapel/network/di/NetworkModuleKt {
 	public static final fun apiOrigins (Lstapel/config/StapelEnvironment;)Ljava/util/Set;
 	public static final fun networkModule (Lstapel/config/StapelEnvironment;Lstapel/network/NetworkConfig;)Lorg/koin/core/module/Module;
 	public static synthetic fun networkModule$default (Lstapel/config/StapelEnvironment;Lstapel/network/NetworkConfig;ILjava/lang/Object;)Lorg/koin/core/module/Module;
 	public static final fun noSessionsModule ()Lorg/koin/core/module/Module;
 	public static final fun sessionAuthenticator (Lorg/koin/core/scope/Scope;Ljava/lang/String;)Lstapel/network/RequestAuthenticator;
+	public static final fun workspaceHeaderModule (Ljava/lang/String;)Lorg/koin/core/module/Module;
+	public static synthetic fun workspaceHeaderModule$default (Ljava/lang/String;ILjava/lang/Object;)Lorg/koin/core/module/Module;
 }
 
 public final class stapel/network/di/NetworkQualifiers {

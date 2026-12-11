@@ -13,7 +13,9 @@ import stapel.di.contribute
 import stapel.network.HttpTransport
 import stapel.network.NetworkConfig
 import stapel.network.NetworkDependencies
+import stapel.network.ActiveWorkspace
 import stapel.network.NetworkPlugin
+import stapel.network.WorkspaceHeaderPlugin
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionMode
 import stapel.network.SessionSupport
@@ -105,3 +107,18 @@ public fun Scope.sessionAuthenticator(requiredBy: String): RequestAuthenticator 
 /** The origins (`scheme://host[:port]`) of every endpoint of [environment]: the app's own API. */
 public fun apiOrigins(environment: StapelEnvironment): Set<String> =
     (environment.modules.map { environment.endpoint(it).origin } + listOfNotNull(environment.defaultEndpoint?.origin)).toSet()
+
+/**
+ * Opt-in: sends the selected workspace on every request as [headerName] (default `X-Workspace-Id`), from the
+ * [ActiveWorkspace] the app binds (`single<ActiveWorkspace> { … }`). Needs [networkModule]; a call that sets the
+ * header itself keeps its value, and no selection sends no header. Without a bound [ActiveWorkspace] the
+ * transport fails at first use naming this function.
+ */
+public fun workspaceHeaderModule(headerName: String = WorkspaceHeaderPlugin.DEFAULT_HEADER): Module = module {
+    contribute<NetworkPlugin>("workspace") {
+        WorkspaceHeaderPlugin(
+            getOrNull<ActiveWorkspace>() ?: error("workspaceHeaderModule(): no ActiveWorkspace is bound; add single<ActiveWorkspace> { … }"),
+            headerName,
+        )
+    }
+}

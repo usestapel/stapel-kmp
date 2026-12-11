@@ -257,6 +257,45 @@ class PipelineTest {
         assertEquals("""{"phone":"+1","captcha_token":"tok"}""", (wire.requests[1].body as WireBody.Bytes).text())
     }
 
+    // Workspace header -----------------------------------------------------------------------
+
+    private suspend fun workspaceCall(workspace: ActiveWorkspace, call: OperationCall<Unit> = OperationCall()) {
+        wire.enqueue(200, """{"id":"u1","name":"Ann"}""")
+        transport(plugins = listOf(WorkspaceHeaderPlugin(workspace))).execute(getMe, call)
+    }
+
+    @Test
+    fun theWorkspaceHeaderIsSetFromTheProvider() = runTest {
+        workspaceCall(ActiveWorkspace { "w-1" })
+        assertEquals("w-1", wire.requests.single().header("X-Workspace-Id"))
+    }
+
+    @Test
+    fun aHeaderTheCallSetItselfWinsOverTheProvider() = runTest {
+        workspaceCall(ActiveWorkspace { "w-1" }, OperationCall(headers = listOf("X-Workspace-Id" to "explicit")))
+        assertEquals("explicit", wire.requests.single().header("X-Workspace-Id"))
+    }
+
+    @Test
+    fun noSelectionSendsNoHeader() = runTest {
+        workspaceCall(ActiveWorkspace { null })
+        assertNull(wire.requests.single().header("X-Workspace-Id"))
+    }
+
+    @Test
+    fun theProviderIsReadPerRequestSoASwitchTakesEffectOnTheNextCall() = runTest {
+        var selected: String? = "w-1"
+        val t = transport(plugins = listOf(WorkspaceHeaderPlugin(ActiveWorkspace { selected }, "X-Org")))
+        repeat(3) { wire.enqueue(200, """{"id":"u1","name":"Ann"}""") }
+        t.execute(getMe, OperationCall())
+        selected = "w-2"
+        t.execute(getMe, OperationCall())
+        selected = null
+        t.execute(getMe, OperationCall())
+        assertEquals(listOf("w-1", "w-2", null), wire.requests.map { it.header("X-Org") })
+        assertNull(wire.requests.first().header("X-Workspace-Id"))
+    }
+
     // Envelope decoding ----------------------------------------------------------------------
 
     @Test
