@@ -5,6 +5,7 @@ package stapel.cache.session
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.serializer
@@ -38,6 +39,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 class CacheSessionBindingTest {
@@ -132,6 +134,27 @@ class CacheSessionBindingTest {
         runCurrent()
         assertEquals(emptyList(), seenAtSignedOut, "account data still present when signed-out was published")
         assertNull(cache.peek(me))
+    }
+
+    @Test
+    fun theWipeDoesNotWaitForAnAppHookThatHangsAndIsDoneBeforeSignedOutIsPublished() = runTest {
+        val factory = KeepingFactory()
+        val cache = cache(backgroundScope, factory)
+        val session = session(stored = tokens(7))
+        // An app hook registered BEFORE the binding: hooks start together, so it cannot hold the wipe back.
+        session.registerLogoutHook { kotlinx.coroutines.awaitCancellation() }
+        CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        runCurrent()
+        cache.write(me, "me v1")
+        val out = backgroundScope.launch { session.logout() }
+        runCurrent()
+        assertEquals(emptyList(), factory.listPartitions(), "the wipe waited for the hanging hook")
+        assertTrue(session.state.value is SessionState.Authenticated, "signed-out is published only once the hooks are done or cut off")
+        advanceTimeBy(stapel.session.SessionConfig().logoutHookTimeout + 1.milliseconds)
+        runCurrent()
+        assertTrue(out.isCompleted)
+        assertEquals(SessionState.Unauthenticated(SessionEnd.Logout), session.state.value)
     }
 
     @Test

@@ -265,6 +265,84 @@ class SessionManagerTest {
         assertEquals(2, seen.size, "a closed hook handle unregisters: $seen")
     }
 
+    // Rule 6: bounded, concurrent hooks -----------------------------------------------------
+
+    @Test
+    fun aHangingLogoutHookDoesNotBlockTheSignOutPastTheBudget() = runTest {
+        val h = Harness(this)
+        h.manager.restore()
+        val seen = mutableListOf<String>()
+        h.manager.registerLogoutHook { kotlinx.coroutines.awaitCancellation() }
+        h.manager.registerLogoutHook { seen += "later hook" }
+        val done = async { h.manager.logout() }
+        advanceTimeBy(SessionConfig().logoutHookTimeout - 1.milliseconds)
+        assertEquals(listOf("later hook"), seen, "a hook behind a hanging one must still run")
+        assertFalse(done.isCompleted)
+        assertEquals(SessionState.Authenticated(1), h.manager.state.value, "published after the hooks, not before")
+        assertNull(h.manager.accessToken(), "the tokens are gone at once: no request goes out meanwhile")
+        advanceTimeBy(2.milliseconds)
+        done.await()
+        assertEquals(SessionState.Unauthenticated(SessionEnd.Logout), h.manager.state.value)
+    }
+
+    @Test
+    fun logoutHooksStartTogetherSoNoneWaitsForAnother() = runTest {
+        val h = Harness(this)
+        h.manager.restore()
+        val second = CompletableDeferred<Unit>()
+        val order = mutableListOf<String>()
+        h.manager.registerLogoutHook {
+            second.await() // would wait forever if the hooks ran one after another
+            order += "first"
+        }
+        h.manager.registerLogoutHook {
+            order += "second"
+            second.complete(Unit)
+        }
+        h.manager.logout()
+        assertEquals(listOf("second", "first"), order)
+        assertEquals(SessionState.Unauthenticated(SessionEnd.Logout), h.manager.state.value)
+    }
+
+    @Test
+    fun aHookWaitingForTheRequestThatAwaitsTheRefreshVerdictIsCutOff() = runTest {
+        val h = Harness(this, answer = { RefreshOutcome.Rejected(SessionEnd.Revoked) })
+        h.manager.restore()
+        val request = CompletableDeferred<kotlinx.coroutines.Deferred<RefreshVerdict>>()
+        var cancelled = false
+        h.manager.registerLogoutHook {
+            try {
+                request.await().await() // the anti-pattern: waiting for in-flight work
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                cancelled = true
+                throw e
+            }
+        }
+        val verdict = async { h.manager.refresh("access-A") }
+        request.complete(verdict)
+        advanceTimeBy(SessionConfig().logoutHookTimeout + 1.milliseconds)
+        assertEquals(RefreshVerdict.SessionEnded, verdict.await())
+        assertTrue(cancelled, "the hook is cancelled at the budget")
+        assertEquals(SessionState.Unauthenticated(SessionEnd.Revoked), h.manager.state.value)
+    }
+
+    @Test
+    fun theNextSignInWaitsForTheEndingSessionsHooks() = runTest {
+        val h = Harness(this)
+        h.manager.restore()
+        h.manager.registerLogoutHook { kotlinx.coroutines.awaitCancellation() }
+        val out = async { h.manager.logout() }
+        runCurrent()
+        val adopted = async { h.manager.adopt(pair("B"), SessionKind.Authenticated) }
+        runCurrent()
+        assertFalse(adopted.isCompleted, "B must not start while A's local erasure runs")
+        advanceUntilIdle()
+        out.await()
+        adopted.await()
+        assertEquals(SessionState.Authenticated(2), h.manager.state.value, "A's late Unauthenticated overwrote B")
+        assertEquals("access-B", h.manager.accessToken())
+    }
+
     @Test
     fun sessionLostDuringExplicitLogoutIsANoOp() = runTest {
         val h = Harness(this)

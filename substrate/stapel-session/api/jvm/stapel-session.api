@@ -80,18 +80,20 @@ public final class stapel/session/RefreshOutcome$Transient : stapel/session/Refr
 
 public final class stapel/session/SessionConfig {
 	public fun <init> ()V
-	public synthetic fun <init> (JJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (JJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-UwyO8pc ()J
 	public final fun component2-UwyO8pc ()J
 	public final fun component3-UwyO8pc ()J
-	public final fun component4 ()Lstapel/network/SessionMode;
-	public final fun component5 ()Lstapel/session/CookieProbe;
-	public final fun copy-FOyU4gI (JJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;)Lstapel/session/SessionConfig;
-	public static synthetic fun copy-FOyU4gI$default (Lstapel/session/SessionConfig;JJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;ILjava/lang/Object;)Lstapel/session/SessionConfig;
+	public final fun component4-UwyO8pc ()J
+	public final fun component5 ()Lstapel/network/SessionMode;
+	public final fun component6 ()Lstapel/session/CookieProbe;
+	public final fun copy-iegRE6s (JJJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;)Lstapel/session/SessionConfig;
+	public static synthetic fun copy-iegRE6s$default (Lstapel/session/SessionConfig;JJJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;ILjava/lang/Object;)Lstapel/session/SessionConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCookieProbe ()Lstapel/session/CookieProbe;
 	public final fun getFarewellTimeout-UwyO8pc ()J
+	public final fun getLogoutHookTimeout-UwyO8pc ()J
 	public final fun getMode ()Lstapel/network/SessionMode;
 	public final fun getProactiveRefreshWindow-UwyO8pc ()J
 	public final fun getRotationHandoffWindow-UwyO8pc ()J

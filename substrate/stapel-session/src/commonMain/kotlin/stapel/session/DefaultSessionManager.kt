@@ -2,6 +2,8 @@ package stapel.session
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.NonCancellable
@@ -96,6 +98,9 @@ internal class DefaultSessionManager(
     private var inflightSession: Live? = null
     private var ending = false
 
+    /** Completes when the running teardown's hooks finished or were cut off; [adopt] waits for it. */
+    private var teardownJob: Job? = null
+
     /** The farewell hooks are running (rule 6a): a rejected refresh or [sessionLost] does not end the session meanwhile. */
     private var leaving = false
 
@@ -184,6 +189,8 @@ internal class DefaultSessionManager(
     override suspend fun awaitReady(): SessionState = state.first { it !is SessionState.Initializing }
 
     override suspend fun adopt(tokens: TokenPair, kind: SessionKind) {
+        // The previous session's local erasure finishes (or is cut off) before the next session starts.
+        lock.withLock { teardownJob }?.join()
         val next = lock.withLock {
             val live = Live.of(tokens, kind, keepTokens = !cookies, rotation = 1, generation = ++generation)
             if (!cookies) persist(StoredSession(tokens, kind))
@@ -358,7 +365,15 @@ internal class DefaultSessionManager(
         return teardown(cause, explicit = false, expected = null)
     }
 
+    /**
+     * Ends the session. Order: the tokens are dropped from memory (new requests see no session at once), the
+     * vault is cleared, every [LogoutHook] runs concurrently under one budget ([SessionConfig.logoutHookTimeout]),
+     * then the state is published and [SessionEvent.Ended] emitted: an observer of "signed out" never still
+     * finds the account's data, and a hook that hangs delays that moment by the budget at most. The next
+     * [adopt] waits for this to finish.
+     */
     private suspend fun teardown(cause: SessionEnd, explicit: Boolean, expected: Live?): Boolean {
+        val finished = Job()
         val proceed = lock.withLock {
             when {
                 ending -> false
@@ -367,6 +382,7 @@ internal class DefaultSessionManager(
                 else -> {
                     ending = true
                     current = null
+                    teardownJob = finished
                     true
                 }
             }
@@ -375,23 +391,43 @@ internal class DefaultSessionManager(
         try {
             withContext(NonCancellable) {
                 clearVault()
-                for (hook in hooks.value) {
-                    try {
-                        hook.onSessionEnd(cause)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        deps.logger.warn(TAG, e) { "logout hook failed" }
-                    }
-                }
+                runLogoutHooks(cause)
                 mutableState.value = SessionState.Unauthenticated(cause)
                 mutableEvents.tryEmit(SessionEvent.Ended(cause))
             }
         } finally {
-            withContext(NonCancellable) { lock.withLock { ending = false } }
+            withContext(NonCancellable) {
+                lock.withLock {
+                    ending = false
+                    if (teardownJob === finished) teardownJob = null
+                }
+                finished.complete()
+            }
         }
         deps.logger.info(TAG) { "session ended: $cause (explicit=$explicit)" }
         return true
+    }
+
+    /** Every hook starts at once; all of them share [SessionConfig.logoutHookTimeout], after which the rest are cancelled. */
+    private suspend fun runLogoutHooks(cause: SessionEnd) {
+        val all = hooks.value
+        if (all.isEmpty()) return
+        val running = all.map { hook ->
+            deps.scope.launch {
+                try {
+                    hook.onSessionEnd(cause)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    deps.logger.warn(TAG, e) { "logout hook failed" }
+                }
+            }
+        }
+        val done = withTimeoutOrNull(config.logoutHookTimeout) { running.joinAll() }
+        if (done == null) {
+            deps.logger.warn(TAG) { "logout hooks cut off after ${config.logoutHookTimeout}" }
+            running.forEach { it.cancel() }
+        }
     }
 
     override fun registerFarewellHook(hook: FarewellHook): AutoCloseable {

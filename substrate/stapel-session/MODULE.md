@@ -16,11 +16,27 @@ Born `Initializing`; single-flight refresh; compare-before-rotate, per session (
 refresh never signs out: `RefreshOutcome.Transient` with the endpoint's `answer` gives
 `RefreshVerdict.Deferred`, so calls read as the server's answer; without one, `Unavailable`, read as the connection); rotated pair persisted before any waiter gets it, rotation marker before
 the call; explicit sign-out runs the farewell hooks first (once per session, concurrently, one shared budget;
-a refresh rejected meanwhile does not change the cause from `Logout`); teardown order vault → hooks → state → event, `sessionLost` a no-op during logout;
+a refresh rejected meanwhile does not change the cause from `Logout`); teardown order tokens dropped (new requests see no session at once) → vault cleared → every logout hook, concurrently, one shared `SessionConfig.logoutHookTimeout` budget → state published → event, `sessionLost` a no-op during logout, the next `adopt` waits for the teardown;
 proactive refresh before `exp` on the request path (none offline); unreadable vault (a record that
 exists but cannot be read) = `StorageLost`, never plaintext; a wiped or never-written vault, and an
 iOS process with no Keychain at all (`errSecMissingEntitlement` / `errSecNotAvailable`: nothing can
 have been written) = `Empty`, no session and no "session lost" (a write there still fails and is logged).
+
+## Logout hooks: the contract
+- **Order.** Nothing orders the hooks among themselves: they all start at once, in the application scope. The
+  cache's per-account partition wipe (`stapel-cache-session`'s `CacheSessionBinding`) is just one `LogoutHook`
+  registered at its construction; it is neither before nor after an app hook, whatever the registration order
+  (`CacheSessionBindingTest`). A hook must not depend on another hook having run.
+- **Bound.** All hooks share `SessionConfig.logoutHookTimeout` (3 s). A hook still running then is cancelled
+  and the sign-out goes on; a hook that ignores cancellation is abandoned, not awaited. A throwing hook does not
+  stop the others. The state is published (and `SessionEvent.Ended` emitted) once the hooks finished or the
+  budget ran out, so "signed out" is never observed with the account's cached data still present, and never
+  later than the budget after the tokens were dropped.
+- **Hooks cancel, they do not wait.** A hook must not wait for in-flight work: a request awaiting the verdict
+  of a refresh that was just rejected is held by that very teardown, so a hook waiting for the request deadlocks
+  until the budget cuts it off. Cancel the work (scopes, jobs, the realtime connection) and return. A hook
+  may not call `adopt` (it waits for the teardown that runs the hook).
+- **Not here.** Work that needs the bearer (unregistering a push token on the server) is a `FarewellHook`.
 
 ## Session modes (`SessionConfig.mode`, rule 10)
 | Mode | Where the credential lives | Default on |

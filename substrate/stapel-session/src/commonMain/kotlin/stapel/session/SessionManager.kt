@@ -29,8 +29,10 @@ import kotlin.time.Duration.Companion.seconds
  *    changes (an unmeasured refresh never signs anybody out).
  * 5. The rotated pair is in the vault before any waiter receives it; a rotation marker is written
  *    before the refresh call so a process killed mid-rotation is detected on the next start.
- * 6. Teardown: tokens dropped → vault cleared → every logout hook (one throwing does not stop the
- *    rest) → state published → [SessionEvent.Ended]. During an explicit [logout], [sessionLost] is a no-op.
+ * 6. Teardown: tokens dropped (new requests see no session at once) → vault cleared → every [LogoutHook],
+ *    concurrently, one shared budget ([SessionConfig.logoutHookTimeout]; one throwing or hanging does not stop
+ *    the rest or the sign-out) → state published → [SessionEvent.Ended]. The state therefore flips once the
+ *    hooks are done or the budget ran out, never later. The next [adopt] waits for the teardown. During an explicit [logout], [sessionLost] is a no-op.
  * 6a. An explicit [logout] first runs the farewell hooks ([farewell]) while the tokens are still
  *    current, bounded by [SessionConfig.farewellTimeout]; a refresh rejected meanwhile does not end
  *    the session under another cause — the sign-out that follows ends it as [SessionEnd.Logout].
@@ -144,6 +146,12 @@ public data class SessionConfig(
      * cancelled and the sign-out goes on.
      */
     val farewellTimeout: Duration = 3.seconds,
+    /**
+     * The budget all [LogoutHook]s share when a session ends (they start together); a hook still running after
+     * it is cancelled and the session end goes on. It bounds how long the session state stays signed in after
+     * the tokens were dropped, and how long a request waiting for a rejected refresh's verdict is held.
+     */
+    val logoutHookTimeout: Duration = 3.seconds,
     /**
      * Where the credential lives; null = the platform's ([SessionMode.defaultFor], resolved by
      * `sessionModule()` from the environment's client platform). The plain [SessionManager] factory reads
