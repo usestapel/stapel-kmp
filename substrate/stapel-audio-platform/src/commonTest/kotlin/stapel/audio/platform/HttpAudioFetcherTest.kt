@@ -10,6 +10,7 @@ import stapel.audio.AudioFailure
 import stapel.audio.engine.FetchResult
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionCredential
 import stapel.network.WireOutcome
 import stapel.result.TransportFailure
 import stapel.testing.FakeTransport
@@ -109,6 +110,33 @@ class HttpAudioFetcherTest {
         transport.enqueue(401)
         assertEquals(AudioFailure.Http(401), assertIs<FetchResult.Failed>(strict.fetch("https://api.example.test/media/5")).failure)
         assertEquals(1, ended.refreshes)
+    }
+
+    @Test
+    fun aRejectedRequestIsNotRetriedUnderAnotherAccountsSession() = runTest {
+        val transport = FakeTransport()
+        var generation = 1L
+        var token = "tA"
+        val auth = object : RequestAuthenticator {
+            override suspend fun accessToken(): String = token
+
+            override suspend fun credential() = SessionCredential.Bearer(token, generation)
+
+            override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.Refreshed(token)
+
+            override suspend fun refresh(failed: SessionCredential): RefreshVerdict =
+                if (failed.session == generation) RefreshVerdict.Refreshed(token) else RefreshVerdict.SessionEnded
+        }
+        val fetcher = HttpAudioFetcher(transport, AudioAuth(auth, setOf("api.example.test")), directory(), StandardTestDispatcher(testScheduler))
+        transport.enqueue {
+            // The user signs out and account B signs in while A's download is on the wire.
+            generation = 2
+            token = "tB"
+            WireOutcome.Response(401, emptyList(), ByteArray(0))
+        }
+        transport.enqueue(ok())
+        assertEquals(AudioFailure.Http(401), assertIs<FetchResult.Failed>(fetcher.fetch("https://api.example.test/media/6")).failure)
+        assertEquals(listOf("Bearer tA"), transport.requests.map { it.header("Authorization") }, "A's request went out under B's token")
     }
 
     @Test

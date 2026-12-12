@@ -218,6 +218,9 @@ internal class DefaultRealtimeClient(
             return cursor
         }
 
+        /** The credential of the current attempt: a refresh is asked for it, so another session's never answers it. */
+        private var attemptCredential: SessionCredential? = null
+
         suspend fun run() {
             while (true) {
                 if (!renewing) {
@@ -228,6 +231,7 @@ internal class DefaultRealtimeClient(
                 if (firstAttemptAt == null) firstAttemptAt = now()
                 publish()
                 val credential = deps.authenticator.credential()
+                attemptCredential = credential
                 // The stamp names the credential to the single-flight refresh; for a bearer it is the token.
                 val token = credential?.stamp
                 val bearer = (credential as? SessionCredential.Bearer)?.token
@@ -278,7 +282,7 @@ internal class DefaultRealtimeClient(
             setStatus { it.copy(state = StreamState.Reconnecting) }
             publish()
             val verdict = try {
-                deps.authenticator.refresh(outcome.failedToken)
+                attemptCredential?.let { deps.authenticator.refresh(it) } ?: deps.authenticator.refresh(outcome.failedToken)
             } finally {
                 refreshesInFlight -= 1
             }
@@ -368,7 +372,8 @@ internal class DefaultRealtimeClient(
 
         /** Asks the single-flight refresh for a credential other than [token]; false leaves the socket as it is. */
         private suspend fun renewed(token: String): Boolean {
-            val fresh = (deps.authenticator.refresh(token) as? RefreshVerdict.Refreshed)?.accessToken ?: return false
+            val verdict = attemptCredential?.let { deps.authenticator.refresh(it) } ?: deps.authenticator.refresh(token)
+            val fresh = (verdict as? RefreshVerdict.Refreshed)?.accessToken ?: return false
             return fresh != token
         }
 

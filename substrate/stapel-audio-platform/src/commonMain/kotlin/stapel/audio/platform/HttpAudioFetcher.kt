@@ -10,6 +10,7 @@ import stapel.audio.engine.FetchResult
 import stapel.network.HttpTransport
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionCredential
 import stapel.network.WireOutcome
 import stapel.network.WireRequest
 import kotlin.coroutines.CoroutineContext
@@ -105,10 +106,12 @@ public class HttpAudioFetcher(
     private suspend fun send(url: String): WireOutcome {
         val authenticator = auth?.takeIf { it.authorizes(url) }?.authenticator
             ?: return transport.send(request(url, null))
-        val token = authenticator.accessToken()
+        val credential = authenticator.credential()
+        val token = (credential as? SessionCredential.Bearer)?.token
         val first = transport.send(request(url, token))
         if (first !is WireOutcome.Response || first.status != 401) return first
-        val verdict = authenticator.refresh(token)
+        // Bound to the session the first request went out under: another account's session never retries it.
+        val verdict = if (credential != null) authenticator.refresh(credential) else authenticator.refresh(token)
         return if (verdict is RefreshVerdict.Refreshed) transport.send(request(url, verdict.accessToken)) else first
     }
 

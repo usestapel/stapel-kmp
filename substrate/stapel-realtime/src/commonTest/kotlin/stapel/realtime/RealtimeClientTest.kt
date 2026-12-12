@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionCredential
 import stapel.realtime.testing.FakeConnection
 import stapel.realtime.testing.FakeRealtimeServer
 import stapel.realtime.testing.ServerFrames
@@ -35,7 +36,15 @@ private class ScriptedAuth(var token: String? = "t1") : RequestAuthenticator {
     val verdicts = ArrayDeque<RefreshVerdict>()
     var gate: CompletableDeferred<Unit>? = null
 
+    /** The session the credentials belong to; a refresh for an older one is answered `SessionEnded`. */
+    var generation = 1L
+
     override suspend fun accessToken(): String? = token
+
+    override suspend fun credential(): SessionCredential? = token?.let { SessionCredential.Bearer(it, generation) }
+
+    override suspend fun refresh(failed: SessionCredential): RefreshVerdict =
+        if (failed.session == generation) refresh(failed.stamp) else RefreshVerdict.SessionEnded
 
     override suspend fun refresh(failedToken: String?): RefreshVerdict {
         refreshes += failedToken
@@ -227,6 +236,19 @@ class RealtimeClientTest {
         rig.server.nextConnection().accept().also { it.awaitHello() }.close(4401)
         runCurrent()
         assertEquals(RealtimeRefusal.Session, sub.status.value.refusal)
+    }
+
+    @Test
+    fun aSocketOfAnEndedSessionIsNotReauthenticatedUnderTheNextAccount() = runTest {
+        val auth = ScriptedAuth()
+        val rig = Rig(this, auth)
+        val sub = rig.subscribe()
+        val first = rig.server.nextConnection().accept().also { it.awaitHello() }
+        auth.generation = 2 // account A signed out and B signed in while A's socket was open
+        first.close(4401)
+        runCurrent()
+        assertEquals(RealtimeRefusal.Session, sub.status.value.refusal)
+        assertNull(rig.server.pendingConnection(), "A's stream was reopened with B's token")
     }
 
     @Test

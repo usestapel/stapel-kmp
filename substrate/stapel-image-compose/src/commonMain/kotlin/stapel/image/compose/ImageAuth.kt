@@ -12,6 +12,7 @@ import coil3.request.ImageResult
 import coil3.request.Options
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionCredential
 
 /**
  * Which image hosts receive the session's bearer token: exactly [hosts] (the app's API host and its
@@ -61,11 +62,14 @@ internal class BearerInterceptor(private val auth: ImageAuth) : Interceptor {
             val stripped = request.withoutAuthorization() ?: return chain.proceed()
             return chain.withRequest(stripped).proceed()
         }
-        val token = auth.authenticator.accessToken() ?: return chain.withRequest(request.withoutAuthorization() ?: request).proceed()
+        val credential = auth.authenticator.credential()
+        val token = (credential as? SessionCredential.Bearer)?.token
+            ?: return chain.withRequest(request.withoutAuthorization() ?: request).proceed()
         val result = chain.withRequest(request.withBearer(token)).proceed()
         val status = ((result as? ErrorResult)?.throwable as? HttpException)?.response?.code
         if (status != 401) return result
-        return when (val verdict = auth.authenticator.refresh(token)) {
+        // Bound to the session the first request went out under: another account's session never retries it.
+        return when (val verdict = auth.authenticator.refresh(credential)) {
             is RefreshVerdict.Refreshed -> chain.withRequest(request.withBearer(verdict.accessToken)).proceed()
             else -> result
         }
