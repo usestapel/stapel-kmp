@@ -15,6 +15,7 @@ import stapel.result.state.Resource
 import stapel.testing.FakeAnswer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class InboxTest {
@@ -202,5 +203,25 @@ class InboxTest {
         runCurrent()
         assertEquals(listOf("pin"), presenter.state.value.conversations.map { it.id })
         assertEquals(ConversationFilter(pinned = true), presenter.state.value.filter)
+    }
+
+    // The inbox stream's status follows the current subscription only.
+
+    @Test
+    fun aStoppedInboxIsNotOverwrittenByTheClosedSubscriptionsLastStatusAndTheNextStartIsFollowedAlone() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        fx.api.on(Ops.LIST) { FakeAnswer.Value(list(CONV)) }
+        fx.chat.inbox.start()
+        fx.server.nextConnection().accept()
+        runCurrent()
+        assertNotEquals(stapel.realtime.StreamState.Closed, fx.chat.inbox.stream.value?.state)
+        fx.chat.inbox.stop()
+        runCurrent()
+        assertEquals(null, fx.chat.inbox.stream.value, "the closed subscription's final status overwrote the stopped inbox")
+        fx.chat.inbox.start()
+        fx.server.nextConnection().accept()
+        runCurrent()
+        assertNotEquals(null, fx.chat.inbox.stream.value, "the new subscription's status is published")
+        assertNotEquals(stapel.realtime.StreamState.Closed, fx.chat.inbox.stream.value?.state, "the old subscription's Closed overwrote the new one")
     }
 }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import stapel.chat.api.model.ConversationResponse
 import stapel.chat.api.model.ConversationResponseState
@@ -52,6 +53,9 @@ import stapel.result.state.Resource
 public class ChatInbox internal constructor(private val chat: StapelChat) {
     private val deps = chat.deps
     private var subscription: RealtimeSubscription? = null
+
+    /** The status collector of the current subscription, cancelled by [stop]. */
+    private var collector: Job? = null
     private val readMarks = HashMap<String, Long>()
     private val _stream = MutableStateFlow<StreamStatus?>(null)
 
@@ -136,11 +140,13 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
             onFrame = ::onFrame,
         )
         subscription = sub
-        deps.scope.launch { sub.status.collect { _stream.value = it } }
+        collector = deps.scope.launch { sub.status.collect { if (subscription === sub) _stream.value = it } }
     }
 
     /** Closes the inbox stream (sign-out) and forgets what this session knew: read markers, paging anchors, observed filters. */
     public fun stop() {
+        collector?.cancel()
+        collector = null
         subscription?.close()
         subscription = null
         _stream.value = null
