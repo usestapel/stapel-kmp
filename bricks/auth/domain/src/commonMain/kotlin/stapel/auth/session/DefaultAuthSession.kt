@@ -67,8 +67,8 @@ internal class DefaultAuthSession(
     override val state: StateFlow<AuthState> = combine(sessions.state, user) { session, known ->
         when (session) {
             SessionState.Initializing -> AuthState.Restoring
-            is SessionState.Authenticated -> AuthState.SignedIn(known?.takeUnless { it.isGuest })
-            is SessionState.Anonymous -> AuthState.Guest(known?.takeIf { it.isGuest })
+            is SessionState.Authenticated -> AuthState.SignedIn(known?.takeUnless { it.isGuest }, session.accountId)
+            is SessionState.Anonymous -> AuthState.Guest(known?.takeIf { it.isGuest }, session.accountId)
             is SessionState.Unauthenticated -> AuthState.SignedOut(session.cause?.toReason())
         }
     }.stateIn(scope, SharingStarted.Eagerly, AuthState.Restoring)

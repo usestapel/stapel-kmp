@@ -33,10 +33,10 @@ data object CodeStepRoute : Route
  * remembers on an involuntary sign-out and restores after the next sign-in.
  */
 class AuthNavBridgeTest {
-    private fun access(exp: Long = 4_000_000_000L): String {
+    private fun access(exp: Long = 4_000_000_000L, user: String = "u1"): String {
         val enc = Base64.getUrlEncoder().withoutPadding()
         return enc.encodeToString("""{"alg":"none"}""".toByteArray()) + "." +
-            enc.encodeToString("""{"user_id":"u1","exp":$exp}""".toByteArray()) + ".sig"
+            enc.encodeToString("""{"user_id":"$user","exp":$exp}""".toByteArray()) + ".sig"
     }
 
     private val codeStep = navContribution("test:code-step", "0") {
@@ -82,6 +82,31 @@ class AuthNavBridgeTest {
                 "an auth step survived: ${back.allRoutes()}",
             )
             assertEquals(null, stack.navBridge.returnTo.value)
+        }
+    }
+
+    @Test
+    fun anotherAccountSigningInAfterAnInvoluntarySignOutStartsCleanWhileTheSameAccountReturns(): Unit = runBlocking {
+        DemoStack("http://127.0.0.1:9/", "bridge-owner").use { stack ->
+            val nav = resolveNav(listOf(boundAuthContribution(stack.auth), demoContribution(stack.auth)).map { it.manifest })
+            val navigator = StapelNavigator(nav, NavPolicy(signIn = AuthNavIds.Login, home = DestinationId("demo.home")), stack.navBridge, stack.scope)
+            stack.navBridge.attach(navigator)
+            stack.auth.session.restore()
+
+            // Account u1 has Settings open when its session is revoked.
+            stack.sessions.adopt(TokenPair(access(user = "u1"), "r-1"), SessionKind.Authenticated)
+            navigator.await { it.auth == NavAuthState.Member }
+            navigator.navigate(SettingsRoute)
+            stack.sessions.sessionLost(SessionEnd.Revoked)
+            navigator.await { it.auth == NavAuthState.Anonymous }
+            assertTrue(SettingsRoute in withTimeout(10.seconds) { stack.navBridge.returnTo.first { it != null } }!!)
+
+            // Account u2 signs in: the bridge decides (reopen or forget) before the navigator is read, and u2 lands
+            // on the start screen, not in u1's route.
+            stack.sessions.adopt(TokenPair(access(user = "u2"), "r-2"), SessionKind.Authenticated)
+            withTimeout(10.seconds) { stack.navBridge.returnTo.first { it == null } }
+            val landed = navigator.await { it.auth == NavAuthState.Member }
+            assertTrue(landed.allRoutes().none { it == SettingsRoute }, "account u2 landed in u1's route: ${landed.allRoutes()}")
         }
     }
 }

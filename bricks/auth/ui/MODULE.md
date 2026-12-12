@@ -10,8 +10,9 @@
   presenters (`stapel.auth.presentation`) onto the screen states and events, through
   `AuthPresenterFactory` (installed by the bindings, chained to the app's factory). The screens never
   see a presenter. `AuthNavBridge` adapts the session to navigation and reopens the screens a session
-  ended on when it ended involuntarily (expired, revoked): navigation's reducer resets on every
-  sign-out because it cannot see the reason.
+  ended on when it ended involuntarily (expired, revoked), but only for the account that owned them: another
+  account signing in (or one whose id is not known) starts clean (`AuthState.SignedIn.accountId`);
+  navigation's reducer resets on every sign-out because it cannot see the reason.
 - **Override table:** `AuthScreens` / `DefaultAuthScreens` / `LocalAuthScreens`. The sign-in screen
   draws its steps through `LocalAuthScreens`, so replacing a step replaces it inside the default screen.
 - **Auth widgets:** `AuthSkin` through `StapelSkin.extension(AuthSkinKey)` (session row, method

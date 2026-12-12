@@ -10308,11 +10308,14 @@ public abstract interface class stapel/auth/session/AuthState {
 }
 
 public final class stapel/auth/session/AuthState$Guest : stapel/auth/session/AuthState {
-	public fun <init> (Lstapel/auth/model/AuthUser;)V
+	public fun <init> (Lstapel/auth/model/AuthUser;Ljava/lang/String;)V
+	public synthetic fun <init> (Lstapel/auth/model/AuthUser;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/auth/model/AuthUser;
-	public final fun copy (Lstapel/auth/model/AuthUser;)Lstapel/auth/session/AuthState$Guest;
-	public static synthetic fun copy$default (Lstapel/auth/session/AuthState$Guest;Lstapel/auth/model/AuthUser;ILjava/lang/Object;)Lstapel/auth/session/AuthState$Guest;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Lstapel/auth/model/AuthUser;Ljava/lang/String;)Lstapel/auth/session/AuthState$Guest;
+	public static synthetic fun copy$default (Lstapel/auth/session/AuthState$Guest;Lstapel/auth/model/AuthUser;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/session/AuthState$Guest;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccountId ()Ljava/lang/String;
 	public final fun getUser ()Lstapel/auth/model/AuthUser;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -10326,11 +10329,14 @@ public final class stapel/auth/session/AuthState$Restoring : stapel/auth/session
 }
 
 public final class stapel/auth/session/AuthState$SignedIn : stapel/auth/session/AuthState {
-	public fun <init> (Lstapel/auth/model/AuthUser;)V
+	public fun <init> (Lstapel/auth/model/AuthUser;Ljava/lang/String;)V
+	public synthetic fun <init> (Lstapel/auth/model/AuthUser;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/auth/model/AuthUser;
-	public final fun copy (Lstapel/auth/model/AuthUser;)Lstapel/auth/session/AuthState$SignedIn;
-	public static synthetic fun copy$default (Lstapel/auth/session/AuthState$SignedIn;Lstapel/auth/model/AuthUser;ILjava/lang/Object;)Lstapel/auth/session/AuthState$SignedIn;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Lstapel/auth/model/AuthUser;Ljava/lang/String;)Lstapel/auth/session/AuthState$SignedIn;
+	public static synthetic fun copy$default (Lstapel/auth/session/AuthState$SignedIn;Lstapel/auth/model/AuthUser;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/session/AuthState$SignedIn;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccountId ()Ljava/lang/String;
 	public final fun getUser ()Lstapel/auth/model/AuthUser;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

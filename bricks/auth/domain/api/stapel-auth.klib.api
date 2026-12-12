@@ -5522,26 +5522,32 @@ sealed interface stapel.auth.presentation/SignOutState { // stapel.auth.presenta
 
 sealed interface stapel.auth.session/AuthState { // stapel.auth.session/AuthState|null[0]
     final class Guest : stapel.auth.session/AuthState { // stapel.auth.session/AuthState.Guest|null[0]
-        constructor <init>(stapel.auth.model/AuthUser?) // stapel.auth.session/AuthState.Guest.<init>|<init>(stapel.auth.model.AuthUser?){}[0]
+        constructor <init>(stapel.auth.model/AuthUser?, kotlin/String? = ...) // stapel.auth.session/AuthState.Guest.<init>|<init>(stapel.auth.model.AuthUser?;kotlin.String?){}[0]
 
+        final val accountId // stapel.auth.session/AuthState.Guest.accountId|{}accountId[0]
+            final fun <get-accountId>(): kotlin/String? // stapel.auth.session/AuthState.Guest.accountId.<get-accountId>|<get-accountId>(){}[0]
         final val user // stapel.auth.session/AuthState.Guest.user|{}user[0]
             final fun <get-user>(): stapel.auth.model/AuthUser? // stapel.auth.session/AuthState.Guest.user.<get-user>|<get-user>(){}[0]
 
         final fun component1(): stapel.auth.model/AuthUser? // stapel.auth.session/AuthState.Guest.component1|component1(){}[0]
-        final fun copy(stapel.auth.model/AuthUser? = ...): stapel.auth.session/AuthState.Guest // stapel.auth.session/AuthState.Guest.copy|copy(stapel.auth.model.AuthUser?){}[0]
+        final fun component2(): kotlin/String? // stapel.auth.session/AuthState.Guest.component2|component2(){}[0]
+        final fun copy(stapel.auth.model/AuthUser? = ..., kotlin/String? = ...): stapel.auth.session/AuthState.Guest // stapel.auth.session/AuthState.Guest.copy|copy(stapel.auth.model.AuthUser?;kotlin.String?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.session/AuthState.Guest.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.auth.session/AuthState.Guest.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.auth.session/AuthState.Guest.toString|toString(){}[0]
     }
 
     final class SignedIn : stapel.auth.session/AuthState { // stapel.auth.session/AuthState.SignedIn|null[0]
-        constructor <init>(stapel.auth.model/AuthUser?) // stapel.auth.session/AuthState.SignedIn.<init>|<init>(stapel.auth.model.AuthUser?){}[0]
+        constructor <init>(stapel.auth.model/AuthUser?, kotlin/String? = ...) // stapel.auth.session/AuthState.SignedIn.<init>|<init>(stapel.auth.model.AuthUser?;kotlin.String?){}[0]
 
+        final val accountId // stapel.auth.session/AuthState.SignedIn.accountId|{}accountId[0]
+            final fun <get-accountId>(): kotlin/String? // stapel.auth.session/AuthState.SignedIn.accountId.<get-accountId>|<get-accountId>(){}[0]
         final val user // stapel.auth.session/AuthState.SignedIn.user|{}user[0]
             final fun <get-user>(): stapel.auth.model/AuthUser? // stapel.auth.session/AuthState.SignedIn.user.<get-user>|<get-user>(){}[0]
 
         final fun component1(): stapel.auth.model/AuthUser? // stapel.auth.session/AuthState.SignedIn.component1|component1(){}[0]
-        final fun copy(stapel.auth.model/AuthUser? = ...): stapel.auth.session/AuthState.SignedIn // stapel.auth.session/AuthState.SignedIn.copy|copy(stapel.auth.model.AuthUser?){}[0]
+        final fun component2(): kotlin/String? // stapel.auth.session/AuthState.SignedIn.component2|component2(){}[0]
+        final fun copy(stapel.auth.model/AuthUser? = ..., kotlin/String? = ...): stapel.auth.session/AuthState.SignedIn // stapel.auth.session/AuthState.SignedIn.copy|copy(stapel.auth.model.AuthUser?;kotlin.String?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.session/AuthState.SignedIn.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.auth.session/AuthState.SignedIn.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.auth.session/AuthState.SignedIn.toString|toString(){}[0]

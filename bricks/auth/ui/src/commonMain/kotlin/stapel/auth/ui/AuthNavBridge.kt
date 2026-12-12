@@ -27,8 +27,9 @@ public fun AuthState.toNavAuthState(): NavAuthState = when (this) {
  * Adapts the auth session to navigation ([NavAuthSource]) and brings the user back after an
  * involuntary sign-out: when a session ends for any reason but the user's own (expired, revoked,
  * disabled), the screens that were open are remembered before navigation resets to sign-in, and are
- * reopened (through the guard) as soon as a session exists again. A voluntary sign-out forgets them.
- * No step of the sign-in destination's flow is ever remembered.
+ * reopened (through the guard) when the same account signs in again. Another account (or one whose identity
+ * is not known) starts clean, and a voluntary sign-out forgets the screens. No step of the sign-in
+ * destination's flow is ever remembered.
  *
  * Navigation's reducer resets the stack on every sign-out (it cannot tell the reasons apart); this
  * bridge is where the reason is known.
@@ -38,6 +39,13 @@ public class AuthNavBridge(private val auth: StapelAuth, private val scope: Coro
     private var navigator: StapelNavigator? = null
     private val pending = MutableStateFlow<List<Route>?>(null)
 
+    /** The account the remembered screens belong to; they are reopened for it and nobody else. */
+    private var pendingOwner: String? = null
+
+    /** The account acting now, as the session names it (null while signed out or not yet known). */
+    private var acting: String? = null
+    private var navAuth: NavAuthState = NavAuthState.Unresolved
+
     /** The screens to reopen after the next sign-in, if any (for tests and diagnostics). */
     public val returnTo: StateFlow<List<Route>?> = pending.asStateFlow()
 
@@ -46,9 +54,23 @@ public class AuthNavBridge(private val auth: StapelAuth, private val scope: Coro
             auth.session.state.collect { s ->
                 if (s is AuthState.SignedOut) {
                     val reason = s.reason
-                    pending.value = if (reason != null && reason != SignOutReason.UserRequested) openScreens() ?: pending.value else null
+                    if (reason != null && reason != SignOutReason.UserRequested) {
+                        openScreens()?.let {
+                            pending.value = it
+                            pendingOwner = acting
+                        }
+                    } else {
+                        pending.value = null
+                        pendingOwner = null
+                    }
+                }
+                acting = when (s) {
+                    is AuthState.SignedIn -> s.accountId ?: s.user?.id
+                    is AuthState.Guest -> s.accountId ?: s.user?.id
+                    else -> null
                 }
                 nav.value = s.toNavAuthState()
+                restorePending()
             }
         }
     }
@@ -61,13 +83,22 @@ public class AuthNavBridge(private val auth: StapelAuth, private val scope: Coro
         this.navigator = navigator
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             navigator.state.collect { st ->
-                val routes = pending.value
-                if (routes != null && (st.auth == NavAuthState.Member || st.auth == NavAuthState.Guest)) {
-                    pending.value = null
-                    navigator.dispatch(NavCommand.OpenStack(routes))
-                }
+                navAuth = st.auth
+                restorePending()
             }
         }
+    }
+
+    /** Reopens the remembered screens once a session exists again, for the account that owned them only. */
+    private fun restorePending() {
+        val routes = pending.value ?: return
+        val navigator = navigator ?: return
+        if (navAuth != NavAuthState.Member && navAuth != NavAuthState.Guest) return
+        val account = acting ?: return // the new session's identity is not known yet
+        pending.value = null
+        val owner = pendingOwner
+        pendingOwner = null
+        if (owner != null && owner == account) navigator.dispatch(NavCommand.OpenStack(routes))
     }
 
     private fun openScreens(): List<Route>? {

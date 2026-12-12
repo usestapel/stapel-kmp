@@ -22,12 +22,16 @@ public sealed interface AuthState {
     public data class Guest(
         /** The guest user, when known. */
         val user: AuthUser?,
+        /** The guest account's id as the session's token names it: known at once, unlike [user]. */
+        val accountId: String? = null,
     ) : AuthState
 
     /** A signed-in account. [user] is null until the profile was read after a cold start. */
     public data class SignedIn(
         /** The user, when known. */
         val user: AuthUser?,
+        /** The account's id as the session's token names it: known at once, unlike [user]. */
+        val accountId: String? = null,
     ) : AuthState
 }
 
