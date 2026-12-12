@@ -42,8 +42,12 @@ import kotlin.test.assertTrue
 class FocusRingModalityTest {
     private var ring = Color.Unspecified
 
-    private fun ComposeUiTest.window(tokens: StapelTokens = StapelDefaultTokens, content: @Composable () -> Unit) = setContent {
-        StapelTheme(skin = FoundationSkin, tokens = tokens, mode = ThemeMode.Light) {
+    private fun ComposeUiTest.window(
+        tokens: StapelTokens = StapelDefaultTokens,
+        mode: ThemeMode = ThemeMode.Light,
+        content: @Composable () -> Unit,
+    ) = setContent {
+        StapelTheme(skin = FoundationSkin, tokens = tokens, mode = mode) {
             ring = StapelTheme.colors.focusRing
             Column(Modifier.padding(16.dp)) { content() }
         }
@@ -150,5 +154,36 @@ class FocusRingModalityTest {
         focusedButton(tokens)
         assertTrue(onNodeWithTag("subject").ringShown())
         assertTrue(ring == own.toColor() && ring != l.brand.toColor(), "the explicit token is the ring colour")
+    }
+
+    // A ring the colour of the fill is no ring: on a brand button the ring is told apart by its inner band.
+    private fun SemanticsNodeInteraction.ringIsToldApartFromTheFill(): Boolean {
+        val px = captureToImage().toPixelMap()
+        val fill = px[px.width / 8, px.height / 2]
+        return (0..8).any { y ->
+            val c = px[px.width / 2, y]
+            abs(c.red - fill.red) + abs(c.green - fill.green) + abs(c.blue - fill.blue) > 0.15f
+        }
+    }
+
+    private fun ComposeUiTest.primaryButton(mode: ThemeMode) = window(mode = mode) {
+        FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Primary, testTag = "subject", event = Untracked("test")), Modifier)
+    }
+
+    @Test
+    fun theRingOnABrandFilledButtonIsVisibleAgainstItsFillInLightAndDark() {
+        for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
+            runComposeUiTest {
+                primaryButton(mode)
+                val subject = onNodeWithTag("subject")
+                assertTrue(!subject.ringIsToldApartFromTheFill(), "$mode: nothing to see before focus")
+                tab()
+                subject.assertIsFocused()
+                assertTrue(subject.ringIsToldApartFromTheFill(), "$mode: Tab onto a brand button shows a ring that differs from its fill")
+                subject.performClick()
+                waitForIdle()
+                assertTrue(!subject.ringIsToldApartFromTheFill(), "$mode: a click hides it again")
+            }
+        }
     }
 }

@@ -4,6 +4,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -101,12 +105,28 @@ public fun StapelLink(text: String, onClick: () -> Unit, modifier: Modifier = Mo
 /**
  * Draws the `focus-ring` outline while [interactionSource] reports focus that came from the keyboard (the web
  * `:focus-visible` rule, see [LocalStapelInputModality]): never after a mouse, touch or stylus press.
+ *
+ * The ring is two bands inside the element's edge: 2 dp of `focus-ring`, then 2 dp of the `surface` colour.
+ * The surface band is what keeps it visible on a control filled with the ring's own colour (a brand button
+ * under a brand ring) and on any other fill, in light and dark; it draws over the content's edge only, so
+ * layout is untouched and a clipping parent cannot hide it.
  */
 @Composable
 public fun Modifier.stapelFocusRing(interactionSource: MutableInteractionSource, shape: Shape? = null): Modifier {
     val visible = interactionSource.collectIsFocusVisibleAsState()
-    return if (visible) this.border(2.dp, StapelTheme.colors.focusRing, shape ?: StapelTheme.shapes.md) else this
+    if (!visible) return this
+    val ring = StapelTheme.colors.focusRing
+    val halo = StapelTheme.colors.surface
+    val outline = shape ?: StapelTheme.shapes.md
+    return this.drawWithContent {
+        drawContent()
+        val band = FOCUS_BAND.toPx()
+        inset(band / 2f) { drawOutline(outline.createOutline(size, layoutDirection, this), ring, style = Stroke(band)) }
+        inset(band * 1.5f) { drawOutline(outline.createOutline(size, layoutDirection, this), halo, style = Stroke(band)) }
+    }
 }
+
+private val FOCUS_BAND = 2.dp
 
 /** The ring of a text input: drawn whenever it is focused, as a browser does for an input whatever focused it. */
 @Composable

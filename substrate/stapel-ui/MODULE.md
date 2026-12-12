@@ -14,6 +14,8 @@
   tracks it in `LocalStapelInputModality` (pointer press vs Tab/arrows/D-pad/Enter/Space) because Compose's own
   input mode stays on the keyboard mode on desktop and web. A skin draws a focus indication only through
   `stapelFocusRing`; a text input uses the internal always-on variant.
+  The ring is two bands inside the edge (`focus-ring`, then `surface`), so it shows on a control filled with the ring's own
+  colour (a brand button) in light and dark (`FocusRingModalityTest`).
 - **Analytics seam** (`Analytics.kt`, `skin/TrackingSkin.kt`): interactive specs carry `event:
   Tracking?` (a catalogue's `StapelEvent`, `.with(props)`, `FlowStep`, `Untracked(reason)`). `StapelTheme`
   wraps whatever skin it is given in `TrackingSkin`, which arms each spec (nested ones too: dialog and
