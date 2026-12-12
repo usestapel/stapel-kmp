@@ -41,10 +41,18 @@ public sealed interface SessionCredential {
      */
     public val stamp: String
 
+    /**
+     * The identity of the session this credential was issued under (the session's generation), or null
+     * when the authenticator keeps none. A request is bound to it: a refresh or a retry is never
+     * answered with another session's credential.
+     */
+    public val session: Long?
+
     /** A bearer token the pipeline sends as `Authorization: Bearer`. */
     public class Bearer(
         /** The access token. */
         public val token: String,
+        override val session: Long? = null,
     ) : SessionCredential {
         override val stamp: String get() = token
 
@@ -60,6 +68,7 @@ public sealed interface SessionCredential {
     public class Cookies(
         /** The refresh count of the session when the request left. */
         public val rotation: Long,
+        override val session: Long? = null,
     ) : SessionCredential {
         override val stamp: String get() = "$COOKIE_STAMP_PREFIX$rotation"
 

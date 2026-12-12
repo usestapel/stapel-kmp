@@ -21,8 +21,10 @@ import kotlin.time.Duration.Companion.seconds
  *
  * 1. Born [SessionState.Initializing]; [restore] settles it from the vault.
  * 2. Single-flight refresh: concurrent callers join one refresh call.
- * 3. Compare before rotating: a 401 for a token that is no longer current is answered with the
- *    current token, without a network call.
+ * 3. Compare before rotating: a 401 for a token that is no longer current, in the same session, is
+ *    answered with the current token, without a network call. A request is bound to the session
+ *    ([SessionState.Authenticated.generation]) it started under: once that session is over (sign-out,
+ *    or another sign-in) the answer is [RefreshVerdict.SessionEnded], never another account's token.
  * 4. Three outcomes: rotated → persist, then publish; rejected → teardown; transient → nothing
  *    changes (an unmeasured refresh never signs anybody out).
  * 5. The rotated pair is in the vault before any waiter receives it; a rotation marker is written

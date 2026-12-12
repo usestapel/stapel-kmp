@@ -40,7 +40,8 @@ private const val TAG = "stapel.session"
 /**
  * The session the manager holds. [tokens] is the pair in [SessionMode.BearerTokens] and null in
  * [SessionMode.HttpOnlyCookies], where only what the claims said is kept. [rotation] counts the refreshes of
- * this session (a cookie session's rule-3 identity).
+ * this session (a cookie session's rule-3 identity); [generation] is the session's identity (it changes on
+ * every sign-in, never on a refresh) and travels on every credential it issues.
  */
 internal class Live(
     val kind: SessionKind,
@@ -49,19 +50,21 @@ internal class Live(
     val accessExpiry: Instant?,
     val issuedAt: Instant?,
     val rotation: Long,
+    val generation: Long,
 ) {
     val credential: SessionCredential
-        get() = tokens?.let { SessionCredential.Bearer(it.accessToken) } ?: SessionCredential.Cookies(rotation)
+        get() = tokens?.let { SessionCredential.Bearer(it.accessToken, generation) } ?: SessionCredential.Cookies(rotation, generation)
 
     companion object {
         /** A live session from an issued [pair]; [keepTokens] is false for a cookie session. */
-        fun of(pair: TokenPair, kind: SessionKind, keepTokens: Boolean, rotation: Long): Live = Live(
+        fun of(pair: TokenPair, kind: SessionKind, keepTokens: Boolean, rotation: Long, generation: Long): Live = Live(
             kind = kind,
             tokens = if (keepTokens) pair else null,
             accountId = jwtAccountId(pair.accessToken),
             accessExpiry = pair.accessExpiry,
             issuedAt = jwtIssuedAt(pair.accessToken),
             rotation = rotation,
+            generation = generation,
         )
     }
 }
@@ -88,6 +91,9 @@ internal class DefaultSessionManager(
     private var current: Live? = null
     private var generation = 0L
     private var inflight: Deferred<RefreshVerdict>? = null
+
+    /** The session [inflight] rotates; a refresh for another session never joins it. */
+    private var inflightSession: Live? = null
     private var ending = false
 
     /** The farewell hooks are running (rule 6a): a rejected refresh or [sessionLost] does not end the session meanwhile. */
@@ -131,12 +137,11 @@ internal class DefaultSessionManager(
                     mutableEvents.tryEmit(SessionEvent.Ended(SessionEnd.StorageLost))
                 }
                 is VaultRead.Present -> {
-                    val live = Live.of(read.session.tokens, read.session.kind, keepTokens = true, rotation = 0)
-                    val gen = lock.withLock {
-                        current = live
-                        ++generation
+                    val live = lock.withLock {
+                        Live.of(read.session.tokens, read.session.kind, keepTokens = true, rotation = 0, generation = ++generation)
+                            .also { current = it }
                     }
-                    mutableState.value = stateFor(live, gen)
+                    mutableState.value = stateFor(live)
                 }
             }
         }
@@ -166,12 +171,10 @@ internal class DefaultSessionManager(
         }
         if (outcome is RefreshOutcome.Rotated) {
             val kind = if (jwtIsAnonymous(outcome.tokens.accessToken)) SessionKind.Anonymous else SessionKind.Authenticated
-            val live = Live.of(outcome.tokens, kind, keepTokens = false, rotation = 1)
-            val gen = lock.withLock {
-                current = live
-                ++generation
+            val live = lock.withLock {
+                Live.of(outcome.tokens, kind, keepTokens = false, rotation = 1, generation = ++generation).also { current = it }
             }
-            mutableState.value = stateFor(live, gen)
+            mutableState.value = stateFor(live)
             return
         }
         if (outcome is RefreshOutcome.Transient) deps.logger.info(TAG) { "cookie probe reached no verdict: ${outcome.detail}" }
@@ -181,15 +184,15 @@ internal class DefaultSessionManager(
     override suspend fun awaitReady(): SessionState = state.first { it !is SessionState.Initializing }
 
     override suspend fun adopt(tokens: TokenPair, kind: SessionKind) {
-        val next = Live.of(tokens, kind, keepTokens = !cookies, rotation = 1)
-        val gen = lock.withLock {
+        val next = lock.withLock {
+            val live = Live.of(tokens, kind, keepTokens = !cookies, rotation = 1, generation = ++generation)
             if (!cookies) persist(StoredSession(tokens, kind))
-            current = next
+            current = live
             rotationInterrupted = false
-            ++generation
+            live
         }
         restoreLock.withLock { restored = true }
-        mutableState.value = stateFor(next, gen)
+        mutableState.value = stateFor(next)
     }
 
     override suspend fun accessToken(): String? = (credential() as? SessionCredential.Bearer)?.token
@@ -219,17 +222,25 @@ internal class DefaultSessionManager(
         return expiry - deps.clock.now() < effectiveProactiveWindow(config.proactiveRefreshWindow, session.issuedAt, expiry)
     }
 
-    override suspend fun refresh(failedToken: String?): RefreshVerdict {
+    override suspend fun refresh(failedToken: String?): RefreshVerdict = refresh(failedToken, session = null)
+
+    /**
+     * Rule 3 with identity: [session] is the generation the failed request was issued under. A request of an
+     * ended session is answered [RefreshVerdict.SessionEnded], never with the current session's credential.
+     */
+    internal suspend fun refresh(failedToken: String?, session: Long?): RefreshVerdict {
         awaitReady()
         val job = lock.withLock {
-            val session = current ?: return RefreshVerdict.NoSession
-            val stamp = session.credential.stamp
+            val live = current ?: return RefreshVerdict.NoSession
+            if (session != null && session != live.generation) return RefreshVerdict.SessionEnded
+            val stamp = live.credential.stamp
             if (failedToken != null && stamp != failedToken) {
-                // Rule 3: the credential that failed is already superseded; replay with the current one.
+                // Rule 3: the credential that failed is already superseded (same session); replay with the current one.
                 return RefreshVerdict.Refreshed(stamp)
             }
-            inflight ?: deps.scope.async(start = CoroutineStart.LAZY) { rotate(session) }.also {
+            inflight?.takeIf { inflightSession === live } ?: deps.scope.async(start = CoroutineStart.LAZY) { rotate(live) }.also {
                 inflight = it
+                inflightSession = live
                 it.start()
             }
         }
@@ -252,7 +263,7 @@ internal class DefaultSessionManager(
             }
             return when (outcome) {
                 is RefreshOutcome.Rotated -> {
-                    val next = Live.of(outcome.tokens, session.kind, keepTokens = pair != null, rotation = session.rotation + 1)
+                    val next = Live.of(outcome.tokens, session.kind, keepTokens = pair != null, rotation = session.rotation + 1, generation = session.generation)
                     val applied = lock.withLock {
                         if (current !== session || ending) {
                             false
@@ -264,10 +275,8 @@ internal class DefaultSessionManager(
                             true
                         }
                     }
-                    if (!applied) {
-                        return lock.withLock { current }?.let { RefreshVerdict.Refreshed(it.credential.stamp) }
-                            ?: RefreshVerdict.SessionEnded
-                    }
+                    // The session this rotation belonged to ended meanwhile: its waiters never get another one's token.
+                    if (!applied) return RefreshVerdict.SessionEnded
                     mutableEvents.tryEmit(SessionEvent.Refreshed)
                     RefreshVerdict.Refreshed(next.credential.stamp)
                 }
@@ -289,7 +298,14 @@ internal class DefaultSessionManager(
                 }
             }
         } finally {
-            withContext(NonCancellable) { lock.withLock { inflight = null } }
+            withContext(NonCancellable) {
+                lock.withLock {
+                    if (inflightSession === session) {
+                        inflight = null
+                        inflightSession = null
+                    }
+                }
+            }
         }
     }
 
@@ -393,6 +409,9 @@ internal class DefaultSessionManager(
 
         override suspend fun refresh(failedToken: String?): RefreshVerdict = this@DefaultSessionManager.refresh(failedToken)
 
+        override suspend fun refresh(failed: SessionCredential): RefreshVerdict =
+            this@DefaultSessionManager.refresh(failed.stamp, failed.session)
+
         override suspend fun credential(): SessionCredential? = this@DefaultSessionManager.credential()
     }
 
@@ -425,9 +444,9 @@ internal class DefaultSessionManager(
         }
     }
 
-    private fun stateFor(live: Live, generation: Long): SessionState = when (live.kind) {
-        SessionKind.Authenticated -> SessionState.Authenticated(generation, live.accountId)
-        SessionKind.Anonymous -> SessionState.Anonymous(generation, live.accountId)
+    private fun stateFor(live: Live): SessionState = when (live.kind) {
+        SessionKind.Authenticated -> SessionState.Authenticated(live.generation, live.accountId)
+        SessionKind.Anonymous -> SessionState.Anonymous(live.generation, live.accountId)
     }
 }
 

@@ -145,6 +145,9 @@ internal class Pipeline(
         val used = mutableSetOf<String>()
         var transportAttempts = 0
         var final: Final
+        // The session the call started under; every later attempt must carry the same one.
+        var boundSession: Long? = null
+        var bound = false
 
         attempts@ while (true) {
             context.attempt++
@@ -153,6 +156,18 @@ internal class Pipeline(
                 break
             }
             val sent = if (spec.auth == AuthRequirement.None) null else authenticator.credential()
+            if (spec.auth != AuthRequirement.None) {
+                if (bound && (sent == null || sent.session != boundSession)) {
+                    // The session the call started under is over (signed out, or signed in as someone
+                    // else): the call is never re-sent under another session's credential.
+                    final = Final.Failed(TransportFailure.Unauthenticated(null), null)
+                    break
+                }
+                if (!bound && sent != null) {
+                    bound = true
+                    boundSession = sent.session
+                }
+            }
             if (sent == null && spec.auth == AuthRequirement.Required) {
                 // A protected call with no session fails locally: no request is sent.
                 final = Final.Failed(TransportFailure.Unauthenticated(null), null)
@@ -184,7 +199,7 @@ internal class Pipeline(
                     break
                 }
                 used += AUTH_RECOVERY
-                when (val verdict = authenticator.refresh(sent.stamp)) {
+                when (val verdict = authenticator.refresh(sent)) {
                     is RefreshVerdict.Refreshed -> {
                         transportAttempts-- // a recovery does not consume a transport attempt
                         continue@attempts

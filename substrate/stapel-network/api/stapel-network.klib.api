@@ -59,6 +59,7 @@ abstract interface stapel.network/RequestAuthenticator { // stapel.network/Reque
     abstract suspend fun accessToken(): kotlin/String? // stapel.network/RequestAuthenticator.accessToken|accessToken(){}[0]
     abstract suspend fun refresh(kotlin/String?): stapel.network/RefreshVerdict // stapel.network/RequestAuthenticator.refresh|refresh(kotlin.String?){}[0]
     open suspend fun credential(): stapel.network/SessionCredential? // stapel.network/RequestAuthenticator.credential|credential(){}[0]
+    open suspend fun refresh(stapel.network/SessionCredential): stapel.network/RefreshVerdict // stapel.network/RequestAuthenticator.refresh|refresh(stapel.network.SessionCredential){}[0]
 
     final object Companion { // stapel.network/RequestAuthenticator.Companion|null[0]
         final val None // stapel.network/RequestAuthenticator.Companion.None|{}None[0]
@@ -206,12 +207,16 @@ sealed interface stapel.network/RefreshVerdict { // stapel.network/RefreshVerdic
 }
 
 sealed interface stapel.network/SessionCredential { // stapel.network/SessionCredential|null[0]
+    abstract val session // stapel.network/SessionCredential.session|{}session[0]
+        abstract fun <get-session>(): kotlin/Long? // stapel.network/SessionCredential.session.<get-session>|<get-session>(){}[0]
     abstract val stamp // stapel.network/SessionCredential.stamp|{}stamp[0]
         abstract fun <get-stamp>(): kotlin/String // stapel.network/SessionCredential.stamp.<get-stamp>|<get-stamp>(){}[0]
 
     final class Bearer : stapel.network/SessionCredential { // stapel.network/SessionCredential.Bearer|null[0]
-        constructor <init>(kotlin/String) // stapel.network/SessionCredential.Bearer.<init>|<init>(kotlin.String){}[0]
+        constructor <init>(kotlin/String, kotlin/Long? = ...) // stapel.network/SessionCredential.Bearer.<init>|<init>(kotlin.String;kotlin.Long?){}[0]
 
+        final val session // stapel.network/SessionCredential.Bearer.session|{}session[0]
+            final fun <get-session>(): kotlin/Long? // stapel.network/SessionCredential.Bearer.session.<get-session>|<get-session>(){}[0]
         final val stamp // stapel.network/SessionCredential.Bearer.stamp|{}stamp[0]
             final fun <get-stamp>(): kotlin/String // stapel.network/SessionCredential.Bearer.stamp.<get-stamp>|<get-stamp>(){}[0]
         final val token // stapel.network/SessionCredential.Bearer.token|{}token[0]
@@ -221,10 +226,12 @@ sealed interface stapel.network/SessionCredential { // stapel.network/SessionCre
     }
 
     final class Cookies : stapel.network/SessionCredential { // stapel.network/SessionCredential.Cookies|null[0]
-        constructor <init>(kotlin/Long) // stapel.network/SessionCredential.Cookies.<init>|<init>(kotlin.Long){}[0]
+        constructor <init>(kotlin/Long, kotlin/Long? = ...) // stapel.network/SessionCredential.Cookies.<init>|<init>(kotlin.Long;kotlin.Long?){}[0]
 
         final val rotation // stapel.network/SessionCredential.Cookies.rotation|{}rotation[0]
             final fun <get-rotation>(): kotlin/Long // stapel.network/SessionCredential.Cookies.rotation.<get-rotation>|<get-rotation>(){}[0]
+        final val session // stapel.network/SessionCredential.Cookies.session|{}session[0]
+            final fun <get-session>(): kotlin/Long? // stapel.network/SessionCredential.Cookies.session.<get-session>|<get-session>(){}[0]
         final val stamp // stapel.network/SessionCredential.Cookies.stamp|{}stamp[0]
             final fun <get-stamp>(): kotlin/String // stapel.network/SessionCredential.Cookies.stamp.<get-stamp>|<get-stamp>(){}[0]
 

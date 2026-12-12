@@ -7,6 +7,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import stapel.network.RefreshVerdict
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
 import stapel.config.ClientInfo
@@ -71,6 +74,11 @@ private val getMe = OperationSpec<Unit, Me, ApiError>(
     BodyEncoding.None, null, ResponseKind.Json, mapOf(200 to Me.serializer()), ApiError,
 )
 
+private val sendNote = OperationSpec<RefreshBody, Me, ApiError>(
+    "notes_send", "notes", "POST", "/notes/api/v1/notes/", OperationKind.Mutation, AuthRequirement.Required,
+    BodyEncoding.Json, RefreshBody.serializer(), ResponseKind.Json, mapOf(200 to Me.serializer()), ApiError,
+)
+
 private val refreshOp = OperationSpec<RefreshBody, Pair2, ApiError>(
     "auth_token_refresh", "auth", "POST", "/auth/api/v1/token/refresh/", OperationKind.Mutation, AuthRequirement.None,
     BodyEncoding.Json, RefreshBody.serializer(), ResponseKind.Json, mapOf(200 to Pair2.serializer()), ApiError,
@@ -83,10 +91,15 @@ private class Backend(var liveAccess: String = "access-B") : HttpTransport {
         WireOutcome.Response(200, emptyList(), """{"access":"access-B","refresh":"refresh-B"}""".encodeToByteArray())
     }
 
+    var faultFirst = false
     val refreshCalls get() = requests.count { it.url.endsWith("/token/refresh/") }
 
     override suspend fun send(request: WireRequest): WireOutcome {
         requests += request
+        if (faultFirst) {
+            faultFirst = false
+            return WireOutcome.Failure(TransportFailure.ConnectionFailed("reset"), requestSent = false)
+        }
         delay(10.milliseconds)
         return when {
             request.url.endsWith("/token/refresh/") -> refreshAnswer(request)
@@ -195,4 +208,69 @@ class PipelineSessionTest {
         assertEquals("Bearer access-B", stack.backend.requests.last().header("Authorization"))
     }
 
+    // Rule 3 is per session: a request is bound to the session it started under.
+
+    @Test
+    fun aRequestOfAccountAIsNeverReplayedUnderAccountB() = runTest {
+        val stack = Stack(this)
+        stack.session.restore()
+        val call = async { stack.api.execute(sendNote, OperationCall(body = RefreshBody("body-of-A"))) }
+        runCurrent() // A's request is on the wire carrying access-A
+        stack.session.logout()
+        stack.session.adopt(pair("B"), SessionKind.Authenticated)
+        advanceUntilIdle() // the 401 for access-A arrives
+        val failure = ((call.await() as StapelResult.Err).error as ApiError.Transport).failure
+        assertIs<TransportFailure.Unauthenticated>(failure)
+        val notes = stack.backend.requests.filter { it.url.endsWith("/notes/") }
+        assertEquals(listOf("Bearer access-A"), notes.map { it.header("Authorization") }, "A's body must never leave under B's token")
+        assertEquals(0, stack.backend.refreshCalls, "B's session must not be refreshed on A's behalf")
+        assertEquals(SessionState.Authenticated(2), stack.session.state.value)
+    }
+
+    @Test
+    fun aRotationOfTheSameAccountIsRetriedOnceWithTheRotatedToken() = runTest {
+        val stack = Stack(this)
+        stack.session.restore()
+        val call = async { stack.api.execute(sendNote, OperationCall(body = RefreshBody("body-of-A"))) }
+        runCurrent()
+        // Meanwhile another call refreshes the same session: access-A is superseded when its 401 arrives.
+        val rotated = async { stack.session.refresh("access-A") }
+        advanceUntilIdle()
+        assertIs<RefreshVerdict.Refreshed>(rotated.await())
+        assertIs<StapelResult.Ok<Me>>(call.await())
+        assertEquals(1, stack.backend.refreshCalls, "the late 401 is answered without a second refresh")
+        val notes = stack.backend.requests.filter { it.url.endsWith("/notes/") }
+        assertEquals(listOf("Bearer access-A", "Bearer access-B"), notes.map { it.header("Authorization") })
+    }
+
+    @Test
+    fun aRequestInFlightAtLogoutFailsAsSessionEndedWithoutANewLogin() = runTest {
+        val stack = Stack(this)
+        stack.session.restore()
+        val call = async { stack.api.execute(sendNote, OperationCall(body = RefreshBody("body-of-A"))) }
+        runCurrent()
+        stack.session.logout()
+        advanceUntilIdle()
+        val failure = ((call.await() as StapelResult.Err).error as ApiError.Transport).failure
+        assertIs<TransportFailure.Unauthenticated>(failure)
+        assertEquals(1, stack.backend.requests.count { it.url.endsWith("/notes/") })
+        assertEquals(0, stack.backend.refreshCalls)
+    }
+
+    @Test
+    fun aQueryRetriedAfterATransportFaultIsNotSentUnderTheNextAccount() = runTest {
+        val stack = Stack(this)
+        stack.backend.faultFirst = true
+        stack.session.restore()
+        val call = async { stack.api.execute(getMe, OperationCall()) }
+        runCurrent() // the first attempt fails at the wire; the retry waits out its backoff
+        stack.session.logout()
+        stack.session.adopt(pair("B"), SessionKind.Authenticated)
+        advanceUntilIdle()
+        assertIs<StapelResult.Err<*>>(call.await())
+        assertEquals(
+            0, stack.backend.requests.count { it.header("Authorization") == "Bearer access-B" },
+            "a retry of A's query went out under B's token",
+        )
+    }
 }

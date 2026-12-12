@@ -23,6 +23,14 @@ public interface RequestAuthenticator {
     public suspend fun refresh(failedToken: String?): RefreshVerdict
 
     /**
+     * The same recovery for a request that carried [failed]. An implementation that knows the session
+     * behind a credential ([SessionCredential.session]) answers [RefreshVerdict.SessionEnded] when that
+     * session is no longer the current one, so a request is never re-authorised under another account.
+     * The default ignores the session and answers by [SessionCredential.stamp].
+     */
+    public suspend fun refresh(failed: SessionCredential): RefreshVerdict = refresh(failed.stamp)
+
+    /**
      * What the next request carries, or null when there is no session. The default is the bearer of
      * [accessToken]; a session in [SessionMode.HttpOnlyCookies] answers [SessionCredential.Cookies] (the
      * browser attaches the cookies, the pipeline attaches nothing).
@@ -54,7 +62,11 @@ public sealed interface RefreshVerdict {
         override fun toString(): String = "Refreshed(***)"
     }
 
-    /** The server said the credential is dead; the session is already torn down. Do not retry. */
+    /**
+     * The session the request belonged to is over (the server said the credential is dead, or the user
+     * signed out or in as someone else meanwhile); it is already torn down. Do not retry: the request
+     * fails as unauthenticated and is never sent under another session's credential.
+     */
     public data object SessionEnded : RefreshVerdict
 
     /**
