@@ -111,14 +111,19 @@ public fun apiOrigins(environment: StapelEnvironment): Set<String> =
 /**
  * Opt-in: sends the selected workspace on every request as [headerName] (default `X-Workspace-Id`), from the
  * [ActiveWorkspace] the app binds (`single<ActiveWorkspace> { … }`). Needs [networkModule]; a call that sets the
- * header itself keeps its value, and no selection sends no header. Without a bound [ActiveWorkspace] the
- * transport fails at first use naming this function.
+ * header itself keeps its value, and no selection sends no header. The header goes only to the environment's own
+ * endpoints ([apiOrigins]) and to [extraOrigins]: a call to any other host never carries it. Without a bound
+ * [ActiveWorkspace] the transport fails at first use naming this function.
  */
-public fun workspaceHeaderModule(headerName: String = WorkspaceHeaderPlugin.DEFAULT_HEADER): Module = module {
+public fun workspaceHeaderModule(
+    headerName: String = WorkspaceHeaderPlugin.DEFAULT_HEADER,
+    extraOrigins: Set<String> = emptySet(),
+): Module = module {
     contribute<NetworkPlugin>("workspace") {
         WorkspaceHeaderPlugin(
             getOrNull<ActiveWorkspace>() ?: error("workspaceHeaderModule(): no ActiveWorkspace is bound; add single<ActiveWorkspace> { … }"),
             headerName,
+            apiOrigins(get<StapelEnvironment>()) + extraOrigins,
         )
     }
 }

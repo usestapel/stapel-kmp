@@ -466,7 +466,7 @@ final class stapel.network/WireRequest { // stapel.network/WireRequest|null[0]
 }
 
 final class stapel.network/WorkspaceHeaderPlugin : stapel.network/NetworkPlugin { // stapel.network/WorkspaceHeaderPlugin|null[0]
-    constructor <init>(stapel.network/ActiveWorkspace, kotlin/String = ...) // stapel.network/WorkspaceHeaderPlugin.<init>|<init>(stapel.network.ActiveWorkspace;kotlin.String){}[0]
+    constructor <init>(stapel.network/ActiveWorkspace, kotlin/String = ..., kotlin.collections/Set<kotlin/String>? = ...) // stapel.network/WorkspaceHeaderPlugin.<init>|<init>(stapel.network.ActiveWorkspace;kotlin.String;kotlin.collections.Set<kotlin.String>?){}[0]
 
     final val id // stapel.network/WorkspaceHeaderPlugin.id|{}id[0]
         final fun <get-id>(): kotlin/String // stapel.network/WorkspaceHeaderPlugin.id.<get-id>|<get-id>(){}[0]
@@ -497,7 +497,7 @@ final fun (org.koin.core.scope/Scope).stapel.network.di/sessionAuthenticator(kot
 final fun stapel.network.di/apiOrigins(stapel.config/StapelEnvironment): kotlin.collections/Set<kotlin/String> // stapel.network.di/apiOrigins|apiOrigins(stapel.config.StapelEnvironment){}[0]
 final fun stapel.network.di/networkModule(stapel.config/StapelEnvironment, stapel.network/NetworkConfig = ...): org.koin.core.module/Module // stapel.network.di/networkModule|networkModule(stapel.config.StapelEnvironment;stapel.network.NetworkConfig){}[0]
 final fun stapel.network.di/noSessionsModule(): org.koin.core.module/Module // stapel.network.di/noSessionsModule|noSessionsModule(){}[0]
-final fun stapel.network.di/workspaceHeaderModule(kotlin/String = ...): org.koin.core.module/Module // stapel.network.di/workspaceHeaderModule|workspaceHeaderModule(kotlin.String){}[0]
+final fun stapel.network.di/workspaceHeaderModule(kotlin/String = ..., kotlin.collections/Set<kotlin/String> = ...): org.koin.core.module/Module // stapel.network.di/workspaceHeaderModule|workspaceHeaderModule(kotlin.String;kotlin.collections.Set<kotlin.String>){}[0]
 final fun stapel.network/StapelTransport(stapel.network/NetworkDependencies, stapel.network/NetworkConfig = ..., stapel.network/RequestAuthenticator = ..., stapel.network/VerificationHandler? = ..., kotlin.collections/List<stapel.network/NetworkPlugin> = ..., stapel.network/HttpTransport = ...): stapel.wire/ApiTransport // stapel.network/StapelTransport|StapelTransport(stapel.network.NetworkDependencies;stapel.network.NetworkConfig;stapel.network.RequestAuthenticator;stapel.network.VerificationHandler?;kotlin.collections.List<stapel.network.NetworkPlugin>;stapel.network.HttpTransport){}[0]
 final fun stapel.network/cookieScopedTransport(kotlin.collections/Set<kotlin/String>, stapel.network/HttpTransport, stapel.network/HttpTransport): stapel.network/HttpTransport // stapel.network/cookieScopedTransport|cookieScopedTransport(kotlin.collections.Set<kotlin.String>;stapel.network.HttpTransport;stapel.network.HttpTransport){}[0]
 final fun stapel.network/platformTransport(stapel.network/CertificatePins = ..., kotlin.collections/Set<kotlin/String> = ...): stapel.network/HttpTransport // stapel.network/platformTransport|platformTransport(stapel.network.CertificatePins;kotlin.collections.Set<kotlin.String>){}[0]

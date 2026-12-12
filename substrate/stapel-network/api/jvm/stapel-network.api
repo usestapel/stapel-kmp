@@ -411,8 +411,8 @@ public final class stapel/network/WireRequest {
 public final class stapel/network/WorkspaceHeaderPlugin : stapel/network/NetworkPlugin {
 	public static final field Companion Lstapel/network/WorkspaceHeaderPlugin$Companion;
 	public static final field DEFAULT_HEADER Ljava/lang/String;
-	public fun <init> (Lstapel/network/ActiveWorkspace;Ljava/lang/String;)V
-	public synthetic fun <init> (Lstapel/network/ActiveWorkspace;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/network/ActiveWorkspace;Ljava/lang/String;Ljava/util/Set;)V
+	public synthetic fun <init> (Lstapel/network/ActiveWorkspace;Ljava/lang/String;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun decorate (Lstapel/network/RequestContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getId ()Ljava/lang/String;
 	public fun getOrder ()I
@@ -429,8 +429,8 @@ public final class stapel/network/di/NetworkModuleKt {
 	public static synthetic fun networkModule$default (Lstapel/config/StapelEnvironment;Lstapel/network/NetworkConfig;ILjava/lang/Object;)Lorg/koin/core/module/Module;
 	public static final fun noSessionsModule ()Lorg/koin/core/module/Module;
 	public static final fun sessionAuthenticator (Lorg/koin/core/scope/Scope;Ljava/lang/String;)Lstapel/network/RequestAuthenticator;
-	public static final fun workspaceHeaderModule (Ljava/lang/String;)Lorg/koin/core/module/Module;
-	public static synthetic fun workspaceHeaderModule$default (Ljava/lang/String;ILjava/lang/Object;)Lorg/koin/core/module/Module;
+	public static final fun workspaceHeaderModule (Ljava/lang/String;Ljava/util/Set;)Lorg/koin/core/module/Module;
+	public static synthetic fun workspaceHeaderModule$default (Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Lorg/koin/core/module/Module;
 }
 
 public final class stapel/network/di/NetworkQualifiers {

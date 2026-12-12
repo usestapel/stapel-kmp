@@ -9,7 +9,7 @@
 - The wire: `HttpTransport`, `WireRequest`, `WireBody`, `WirePart`, `WireOutcome`;
   `platformTransport(pins, cookieOrigins)`.
 - `ActiveWorkspace` + `WorkspaceHeaderPlugin` (order 300) and the opt-in `di.workspaceHeaderModule(headerName = "X-Workspace-Id")`:
-  the app binds `ActiveWorkspace` (null = no selection); the header is set per attempt from it, read on every request
+  the app binds `ActiveWorkspace` (null = no selection); the header goes only to the environment's own endpoints (`WorkspaceHeaderPlugin(allowedOrigins)`, `extraOrigins` adds more; a call to any other host never carries it) and is set per attempt from it, read on every request
   (a switch applies to the next call), never over a header the call set itself (`RequestContext.header` also reports the call's own header parameters) (`PipelineTest`). Off unless installed.
 - `di.networkModule(environment, config)`; `di.NetworkQualifiers.Bare`; `di.noSessionsModule()`;
   `di.sessionAuthenticator(requiredBy)` (the bound authenticator or a named failure); `SessionSupport`.

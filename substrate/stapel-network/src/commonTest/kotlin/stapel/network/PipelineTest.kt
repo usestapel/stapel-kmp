@@ -5,6 +5,7 @@ import stapel.result.ErrorCode
 import stapel.result.StapelResult
 import stapel.result.TimeoutPhase
 import stapel.result.TransportFailure
+import stapel.network.di.apiOrigins
 import stapel.runtime.Connectivity
 import stapel.runtime.NetworkStatus
 import stapel.testing.FakeTransport
@@ -294,6 +295,42 @@ class PipelineTest {
         t.execute(getMe, OperationCall())
         assertEquals(listOf("w-1", "w-2", null), wire.requests.map { it.header("X-Org") })
         assertNull(wire.requests.first().header("X-Workspace-Id"))
+    }
+
+    @Test
+    fun theWorkspaceHeaderNeverReachesAHostOutsideTheAllowList() = runTest {
+        // An absolute URL aimed elsewhere (the pipeline builds URLs from the environment today; a future caller may not).
+        val plugin = WorkspaceHeaderPlugin(ActiveWorkspace { "w-1" }, allowedOrigins = setOf("https://api.example.com"))
+        fun context(url: String) = object : RequestContext {
+            val headers = mutableMapOf<String, String>()
+            override val operation get() = getMe
+            override val callId = "c"
+            override val attempt = 1
+            override val url = url
+            override fun header(name: String) = headers[name]
+            override fun setHeader(name: String, value: String) { headers[name] = value }
+            override fun removeHeader(name: String) { headers.remove(name) }
+            override fun setBodyField(name: String, value: String) = false
+        }
+        for (foreign in listOf("https://evil.example.org/me", "https://api.example.com.evil.org/me", "http://api.example.com/me", "https://api.example.com@evil.org/me", "https://api.example.com:8443/me")) {
+            val c = context(foreign)
+            plugin.decorate(c)
+            assertNull(c.header("X-Workspace-Id"), "the header went to $foreign")
+        }
+        for (own in listOf("https://api.example.com/auth/api/v1/me/", "HTTPS://API.EXAMPLE.COM/x?y=1")) {
+            val c = context(own)
+            plugin.decorate(c)
+            assertEquals("w-1", c.header("X-Workspace-Id"), "the header is missing for $own")
+        }
+    }
+
+    @Test
+    fun theWorkspaceHeaderOfTheModuleDefaultIsLimitedToTheEnvironmentsEndpoints() = runTest {
+        // The pipeline's URLs are the environment's: the default allow-list admits exactly them.
+        val t = transport(plugins = listOf(WorkspaceHeaderPlugin(ActiveWorkspace { "w-1" }, allowedOrigins = apiOrigins(testEnvironment()))))
+        wire.enqueue(200, """{"id":"u1","name":"Ann"}""")
+        t.execute(getMe, OperationCall())
+        assertEquals("w-1", wire.requests.single().header("X-Workspace-Id"))
     }
 
     // Envelope decoding ----------------------------------------------------------------------
