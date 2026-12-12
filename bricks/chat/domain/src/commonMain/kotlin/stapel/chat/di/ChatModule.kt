@@ -18,6 +18,7 @@ import stapel.chat.upload.MediaUploaderQueue
 import stapel.config.StapelEnvironment
 import stapel.di.StapelQualifiers
 import stapel.mvi.PresenterContext
+import stapel.network.ActiveWorkspace
 import stapel.realtime.RealtimeClient
 import stapel.runtime.IdGenerator
 import stapel.session.SessionManager
@@ -61,6 +62,7 @@ public fun chatModule(pageSize: Int = 50): Module = module {
                 socketBaseUrl = { environment.endpoint("chat").baseUrl },
                 viewer = { sessions.value.accountId() },
                 pageSize = pageSize,
+                workspace = { getOrNull<ActiveWorkspace>()?.current() },
             ),
         )
     }

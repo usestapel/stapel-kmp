@@ -147,9 +147,12 @@ internal class Fixture(
     val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock, storeFactory = stores))
     val realtime = RealtimeClient(RealtimeDependencies(server, Auth, scope.backgroundScope, clock, Random(3)))
     private var nextId = 0
+
+    /** The selected workspace (stapel-network's `ActiveWorkspace`), read by the chat on every use. */
+    var workspace: String? = null
     val chat = StapelChat(
         ChatDependencies(ChatApiClient(HeldTransport(api, holds)), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media),
-        ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }),
+        ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }, workspace = { workspace }),
     )
 
     suspend fun signIn() {

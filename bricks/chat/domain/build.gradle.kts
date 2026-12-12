@@ -24,6 +24,7 @@ kotlin {
             api(projects.stapelRealtime)
             api(projects.stapelRuntime)
             implementation(projects.stapelSession)
+            implementation(projects.stapelNetwork)
             implementation(projects.stapelConfig)
             implementation(projects.stapelDi)
             implementation(libs.kotlinx.coroutines.core)
@@ -31,7 +32,6 @@ kotlin {
         commonTest.dependencies {
             implementation(projects.stapelTesting)
             implementation(projects.stapelRealtimeTesting)
-            implementation(projects.stapelNetwork)
         }
     }
 }

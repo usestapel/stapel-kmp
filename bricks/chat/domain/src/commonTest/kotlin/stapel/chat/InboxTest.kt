@@ -224,4 +224,79 @@ class InboxTest {
         assertNotEquals(null, fx.chat.inbox.stream.value, "the new subscription's status is published")
         assertNotEquals(stapel.realtime.StreamState.Closed, fx.chat.inbox.stream.value?.state, "the old subscription's Closed overwrote the new one")
     }
+
+    // Quiet refresh, read marks on filtered lists, workspace keys.
+
+    private fun row(id: String, updated: kotlin.time.Instant = T0, pinned: Boolean? = null, unread: Int = 0, lastSeq: Int = 0) =
+        conversation().copy(id = id, updatedAt = updated, pinned = pinned, unreadCount = unread, lastSeq = lastSeq)
+
+    private fun pagedRows(next: String?, vararg rows: stapel.chat.api.model.ConversationResponse) = PaginatedConversationResponseList(
+        items = rows.toList(), nextAnchor = next, hasNext = next != null, hasPrev = false, count = rows.size,
+    )
+
+    @Test
+    fun aQuietRefreshMergesTheFreshHeadWithTheLoadedPagesInsteadOfDroppingThem() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        var head: PaginatedConversationResponseList = paged("A1", "a", "b")
+        fx.api.on(Ops.LIST) { call -> FakeAnswer.Value(if (call.query.firstOrNull { it.first == "anchor" }?.second != null) paged(null, "c", "d") else head) }
+        backgroundScope.launch { fx.chat.inbox.conversations.collect { } }
+        runCurrent()
+        fx.chat.inbox.loadMore()
+        assertEquals(listOf("a", "b", "c", "d"), fx.cache.peek(ChatSpecs.conversations)!!.data.map { it.id })
+        // A new row arrived and b was pushed below the head: the tail is kept, nothing repeats.
+        head = paged("A1", "e", "a")
+        fx.chat.inbox.refreshQuietly()
+        assertEquals(listOf("e", "a", "b", "c", "d"), fx.cache.peek(ChatSpecs.conversations)!!.data.map { it.id })
+        assertEquals(InboxPaging(hasMore = false), fx.chat.inbox.paging().value, "the held pages' anchor is kept")
+        // The head is the whole list: whatever it lacks is gone.
+        head = paged(null, "e", "c")
+        fx.chat.inbox.refreshQuietly()
+        assertEquals(listOf("e", "c"), fx.cache.peek(ChatSpecs.conversations)!!.data.map { it.id })
+    }
+
+    @Test
+    fun aQuietRefreshDropsAHeldRowTheHeadProvesGoneAndKeepsOneItMerelyPushedDown() {
+        val newer = T0 + kotlin.time.Duration.parse("1h")
+        val held = listOf(row("gone", updated = newer + kotlin.time.Duration.parse("1h")), row("a", updated = newer), row("tail", updated = T0))
+        val head = listOf(row("a", updated = newer))
+        // `gone` ranks above the head's last row yet is missing from it; `tail` ranks below: it was only pushed down.
+        assertEquals(listOf("a", "tail"), mergeHead(held, head, headIsAll = false).map { it.id })
+        // A pinned row is never proved gone by an unpinned head's recency.
+        val pinned = listOf(row("pin", updated = newer + kotlin.time.Duration.parse("1h"), pinned = true), row("a", updated = newer))
+        assertEquals(listOf("a", "pin"), mergeHead(pinned, head, headIsAll = false).map { it.id })
+    }
+
+    @Test
+    fun readingAThreadClearsItsCountInEveryHeldFilteredListToo() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        fx.api.on(Ops.LIST) { FakeAnswer.Value(pagedRows(null, row(CONV, pinned = true, unread = 3, lastSeq = 4))) }
+        val pinned = ConversationFilter(pinned = true)
+        val unread = ConversationFilter(unread = true)
+        backgroundScope.launch { fx.chat.inbox.conversations.collect { } }
+        backgroundScope.launch { fx.chat.inbox.conversations(pinned).collect { } }
+        backgroundScope.launch { fx.chat.inbox.conversations(unread).collect { } }
+        runCurrent()
+        fx.chat.inbox.noteRead(CONV, 4)
+        assertEquals(0, fx.cache.peek(ChatSpecs.conversations)!!.data.single().unreadCount)
+        assertEquals(0, fx.cache.peek(ChatSpecs.conversations(pinned))!!.data.single().unreadCount, "the pinned list kept the old badge")
+        assertEquals(emptyList(), fx.cache.peek(ChatSpecs.conversations(unread))!!.data.map { it.id }, "a read row leaves the unread list")
+    }
+
+    @Test
+    fun aWorkspaceSwitchNeverShowsThePreviousWorkspacesRooms() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        fx.workspace = "w1"
+        fx.api.on(Ops.LIST) { FakeAnswer.Value(list(if (fx.workspace == "w1") "room-of-w1" else "room-of-w2")) }
+        val first = mutableListOf<List<String>>()
+        val jobFirst = backgroundScope.launch { fx.chat.inbox.conversations.collect { r -> if (r is Resource.Ready) first += r.data.map { it.id } } }
+        runCurrent()
+        assertEquals(listOf("room-of-w1"), first.last())
+        jobFirst.cancel()
+        fx.workspace = "w2"
+        val second = mutableListOf<List<String>>()
+        backgroundScope.launch { fx.chat.inbox.conversations.collect { r -> if (r is Resource.Ready) second += r.data.map { it.id } } }
+        runCurrent()
+        assertEquals(listOf(listOf("room-of-w2")), second.distinct(), "the new workspace saw the previous one's rooms: $second")
+        assertEquals(listOf("room-of-w1"), fx.cache.peek(ChatSpecs.conversations(ConversationFilter.None, "w1"))!!.data.map { it.id })
+    }
 }

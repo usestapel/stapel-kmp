@@ -1,10 +1,11 @@
 public final class stapel/chat/ChatConfig {
-	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/String;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/String;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getInboxPath ()Ljava/lang/String;
 	public final fun getPageSize ()I
 	public final fun getSocketBaseUrl ()Lkotlin/jvm/functions/Function0;
 	public final fun getViewer ()Lkotlin/jvm/functions/Function0;
+	public final fun getWorkspace ()Lkotlin/jvm/functions/Function0;
 }
 
 public final class stapel/chat/ChatDependencies {
@@ -29,6 +30,8 @@ public final class stapel/chat/ChatInbox {
 	public final fun paging (Lstapel/chat/ConversationFilter;)Lkotlinx/coroutines/flow/StateFlow;
 	public static synthetic fun paging$default (Lstapel/chat/ChatInbox;Lstapel/chat/ConversationFilter;ILjava/lang/Object;)Lkotlinx/coroutines/flow/StateFlow;
 	public final fun refresh (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun refreshQuietly (Lstapel/chat/ConversationFilter;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun refreshQuietly$default (Lstapel/chat/ChatInbox;Lstapel/chat/ConversationFilter;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun start ()V
 	public final fun stop ()V
 }

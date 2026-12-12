@@ -1,6 +1,9 @@
 package stapel.chat
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import stapel.cache.QuerySpec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,7 +57,7 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
     private val deps = chat.deps
     private var subscription: RealtimeSubscription? = null
 
-    /** The status collector of the current subscription, cancelled by [stop]. */
+    /** Everything [start] launched: the status collector of the current subscription, cancelled by [stop]. */
     private var collector: Job? = null
     private val readMarks = HashMap<String, Long>()
     private val _stream = MutableStateFlow<StreamStatus?>(null)
@@ -65,6 +68,7 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
     private val pagingState = HashMap<String, MutableStateFlow<InboxPaging>>()
     private val anchors = HashMap<String, String>()
     private val observed = HashMap<String, ConversationFilter>()
+    private val observedIn = HashMap<String, String?>()
     private val pagingLock = Mutex()
 
     /**
@@ -73,32 +77,48 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
      */
     public val conversations: Flow<Resource<List<ConversationResponse>>> = conversations(ConversationFilter.None)
 
+    /** The cache entry and the paging slot of [filter]'s list in the workspace selected right now. */
+    private fun spec(filter: ConversationFilter) = ChatSpecs.conversations(filter, chat.config.workspace())
+
+    private fun slot(filter: ConversationFilter, workspace: String? = chat.config.workspace()): String =
+        filter.storageSegment + (workspace?.let { "@$it" } ?: "")
+
     /**
      * The conversations narrowed by [filter] (the server's own filters), kept apart from the unfiltered
      * list: its own cache entry and its own paging ([paging], [loadMore]). Live signals redraw the
      * unfiltered list in place; a filtered one refetches instead, because whether a row still belongs
      * is the server's to say.
+     *
+     * The list belongs to the workspace selected ([ChatConfig.workspace]) when collection starts: its cache
+     * entry and paging are that workspace's, so rows of another workspace are never shown. A switch is
+     * followed by collecting again (a new presenter, a restarted collector); a collector that keeps running
+     * keeps the workspace it started in.
      */
-    public fun conversations(filter: ConversationFilter): Flow<Resource<List<ConversationResponse>>> {
-        observed[filter.storageSegment] = filter
-        return deps.cache.observe(ChatSpecs.conversations(filter)) {
-            val key = filter.storageSegment
-            deps.api.listPage(filter, chat.config.pageSize, null).map { page ->
-                setPaging(key, page.next)
-                page.items
-            }
-        }
+    public fun conversations(filter: ConversationFilter): Flow<Resource<List<ConversationResponse>>> = flow {
+        val workspace = chat.config.workspace()
+        val key = slot(filter, workspace)
+        observed[key] = filter
+        observedIn[key] = workspace
+        emitAll(
+            deps.cache.observe(ChatSpecs.conversations(filter, workspace)) {
+                deps.api.listPage(filter, chat.config.pageSize, null).map { page ->
+                    setPaging(key, page.next)
+                    page.items
+                }
+            },
+        )
     }
 
     /** Whether more rows can be loaded for [filter] and whether a [loadMore] is running. */
-    public fun paging(filter: ConversationFilter = ConversationFilter.None): StateFlow<InboxPaging> = pagingFlow(filter.storageSegment).asStateFlow()
+    public fun paging(filter: ConversationFilter = ConversationFilter.None): StateFlow<InboxPaging> = pagingFlow(slot(filter)).asStateFlow()
 
     /**
      * Appends the next page of [filter]'s list (rows already held are not repeated). Does nothing while
      * a load runs or when there is no more; a failure leaves the held rows and the anchor as they are.
      */
     public suspend fun loadMore(filter: ConversationFilter = ConversationFilter.None): StapelResult<Unit, StapelError> {
-        val key = filter.storageSegment
+        val workspace = chat.config.workspace()
+        val key = slot(filter, workspace)
         val anchor = pagingLock.withLock {
             val state = pagingFlow(key)
             val next = anchors[key]
@@ -109,7 +129,7 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
         val result = deps.api.listPage(filter, chat.config.pageSize, anchor)
         return result.fold(
             onOk = { page ->
-                deps.cache.update(ChatSpecs.conversations(filter)) { rows ->
+                deps.cache.update(ChatSpecs.conversations(filter, workspace)) { rows ->
                     val held = rows.mapTo(HashSet()) { it.id }
                     rows + page.items.filter { it.id !in held }
                 }
@@ -153,24 +173,63 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
         readMarks.clear()
         anchors.clear()
         observed.clear()
+        observedIn.clear()
         pagingState.values.forEach { it.value = InboxPaging() }
     }
 
-    /** The viewer read [conversationId] up to [uptoSeq] here: its row stops counting what that covers. */
+    /**
+     * The viewer read [conversationId] up to [uptoSeq] here: its row stops counting what that covers, in the
+     * unfiltered list and in every filtered list held (a row a list holds only for being unread leaves it).
+     */
     internal suspend fun noteRead(conversationId: String, uptoSeq: Long) {
         readMarks[conversationId] = maxOf(readMarks[conversationId] ?: 0L, uptoSeq)
-        deps.cache.update(ChatSpecs.conversations) { rows ->
-            rows.map { row ->
-                val last = row.lastMessage?.seq?.toLong() ?: row.lastSeq.toLong()
-                if (row.id == conversationId && row.unreadCount > 0 && uptoSeq >= last) row.copy(unreadCount = 0) else row
+        forEachHeldList { filter, spec ->
+            deps.cache.update(spec) { rows ->
+                rows.mapNotNull { row ->
+                    val last = row.lastMessage?.seq?.toLong() ?: row.lastSeq.toLong()
+                    if (row.id == conversationId && row.unreadCount > 0 && uptoSeq >= last) {
+                        if (filter.unread == true) null else row.copy(unreadCount = 0)
+                    } else {
+                        row
+                    }
+                }
             }
         }
     }
 
-    /** Takes [conversationId] off the held page (the viewer can no longer read it). */
+    /** Takes [conversationId] off the held lists (the viewer can no longer read it). */
     internal suspend fun drop(conversationId: String) {
         readMarks.remove(conversationId)
-        deps.cache.update(ChatSpecs.conversations) { rows -> rows.filterNot { it.id == conversationId } }
+        forEachHeldList { _, spec -> deps.cache.update(spec) { rows -> rows.filterNot { it.id == conversationId } } }
+    }
+
+    /** The unfiltered list and every filtered list this session observed, each in the workspace it was observed in. */
+    private suspend fun forEachHeldList(action: suspend (ConversationFilter, QuerySpec<List<ConversationResponse>>) -> Unit) {
+        action(ConversationFilter.None, spec(ConversationFilter.None))
+        observed.entries.toList().forEach { (key, filter) ->
+            if (!filter.isEmpty) action(filter, ChatSpecs.conversations(filter, observedIn[key]))
+        }
+    }
+
+    /**
+     * Refetches the head of the list and merges it with the pages already held: the head's rows first, in the
+     * server's order and as the server drew them; the held rows past the head stay in their order, so the tail
+     * a user scrolled to survives; a held row the head proves gone drops out (the head is the whole list, or
+     * the row ranks above the head's last row, by pin then recency, and is missing from it). The paging anchor
+     * is kept, so [loadMore] continues after the held tail. Use it on a tab return or a foreground; [refresh]
+     * starts over from the first page. A failure changes nothing and is returned.
+     */
+    public suspend fun refreshQuietly(filter: ConversationFilter = ConversationFilter.None): StapelResult<Unit, StapelError> {
+        val workspace = chat.config.workspace()
+        val key = slot(filter, workspace)
+        return deps.api.listPage(filter, chat.config.pageSize, null).fold(
+            onOk = { head ->
+                deps.cache.update(ChatSpecs.conversations(filter, workspace)) { held -> mergeHead(held, head.items, head.next == null) }
+                if (head.next == null) setPaging(key, null)
+                StapelResult.Ok(Unit)
+            },
+            onErr = { StapelResult.Err(it) },
+        )
     }
 
     /** Refetches the list. */
@@ -180,7 +239,9 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
 
     /** A filtered list is the server's to compute: a signal refetches the ones being observed. */
     private suspend fun refreshFiltered() {
-        observed.values.filterNot { it.isEmpty }.forEach { deps.cache.invalidate(KeyPattern.exact(ChatSpecs.conversations(it).key)) }
+        observed.entries.toList().forEach { (key, filter) ->
+            if (!filter.isEmpty) deps.cache.invalidate(KeyPattern.exact(ChatSpecs.conversations(filter, observedIn[key]).key))
+        }
     }
 
     private suspend fun onFrame(frame: RealtimeFrame) {
@@ -194,7 +255,7 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
                 }
                 var found = false
                 val readUpTo = readMarks[signal.conversationId] ?: 0L
-                deps.cache.update(ChatSpecs.conversations) { rows ->
+                deps.cache.update(spec(ConversationFilter.None)) { rows ->
                     val row = rows.firstOrNull { it.id == signal.conversationId } ?: return@update rows
                     found = true
                     listOf(applyInbox(row, message, chat.config.viewer(), readUpTo)) + rows.filterNot { it.id == row.id }
@@ -205,7 +266,7 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
             ChatWire.ServerFrames.CHAT_INBOX_ROOM_UPDATED -> {
                 val room = ChatSocket.decode(frame.payload, ChatInboxRoomUpdatedPayload.serializer()) ?: return refresh()
                 var found = false
-                deps.cache.update(ChatSpecs.conversations) { rows ->
+                deps.cache.update(spec(ConversationFilter.None)) { rows ->
                     if (rows.none { it.id == room.conversationId }) return@update rows
                     found = true
                     if (room.hidden) rows.filterNot { it.id == room.conversationId } else rows.map { if (it.id == room.conversationId) applyRoom(it, room) else it }
@@ -215,6 +276,24 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
             }
         }
     }
+}
+
+/**
+ * [held] rows merged with a freshly fetched [head] (the first page): the head's rows lead; a held row missing
+ * from it stays after them in its order unless the head proves it gone ([headIsAll], or it ranks above the
+ * head's last row by pin and recency).
+ */
+internal fun mergeHead(held: List<ConversationResponse>, head: List<ConversationResponse>, headIsAll: Boolean): List<ConversationResponse> {
+    val inHead = head.mapTo(HashSet()) { it.id }
+    val last = head.lastOrNull()
+    val tail = held.filter { row ->
+        when {
+            row.id in inHead -> false
+            headIsAll || last == null -> false
+            else -> !((row.pinned == true) == (last.pinned == true) && row.updatedAt > last.updatedAt)
+        }
+    }
+    return head + tail
 }
 
 /** A row after one new message, as the backend would draw it (`last_message`, `unread_count`). */

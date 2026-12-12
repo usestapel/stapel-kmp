@@ -28,10 +28,14 @@ internal object ChatSpecs {
         Persistence.Durable,
     )
 
-    /** The first page of the list narrowed by [filter]; the unfiltered one is [conversations]. */
-    fun conversations(filter: ConversationFilter): QuerySpec<List<ConversationResponse>> =
-        if (filter.isEmpty) conversations else QuerySpec(
-            CacheKey.of("chat", "conversations", filter.storageSegment),
+    /**
+     * The first page of the list narrowed by [filter] (the unfiltered one is [conversations]) in [workspace]
+     * (null: the app has no workspace selection, the key is the plain one): a list is never read under
+     * another workspace's key.
+     */
+    fun conversations(filter: ConversationFilter, workspace: String? = null): QuerySpec<List<ConversationResponse>> =
+        if (filter.isEmpty && workspace == null) conversations else QuerySpec(
+            CacheKey.of("chat", "conversations", *listOfNotNull(filter.storageSegment, workspace?.let { "ws=$it" }).toTypedArray()),
             ListSerializer(ConversationResponse.serializer()),
             HASH,
             ReadPolicy.StaleWhileRevalidate(freshFor = 30.seconds, retainFor = Duration.INFINITE),

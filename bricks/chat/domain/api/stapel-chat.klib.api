@@ -4331,7 +4331,7 @@ final class stapel.chat.upload/StagedPicture { // stapel.chat.upload/StagedPictu
 }
 
 final class stapel.chat/ChatConfig { // stapel.chat/ChatConfig|null[0]
-    constructor <init>(kotlin/Function0<kotlin/String>, kotlin/Function0<kotlin/String?>, kotlin/Int = ..., kotlin/String = ...) // stapel.chat/ChatConfig.<init>|<init>(kotlin.Function0<kotlin.String>;kotlin.Function0<kotlin.String?>;kotlin.Int;kotlin.String){}[0]
+    constructor <init>(kotlin/Function0<kotlin/String>, kotlin/Function0<kotlin/String?>, kotlin/Int = ..., kotlin/String = ..., kotlin/Function0<kotlin/String?> = ...) // stapel.chat/ChatConfig.<init>|<init>(kotlin.Function0<kotlin.String>;kotlin.Function0<kotlin.String?>;kotlin.Int;kotlin.String;kotlin.Function0<kotlin.String?>){}[0]
 
     final val inboxPath // stapel.chat/ChatConfig.inboxPath|{}inboxPath[0]
         final fun <get-inboxPath>(): kotlin/String // stapel.chat/ChatConfig.inboxPath.<get-inboxPath>|<get-inboxPath>(){}[0]
@@ -4341,6 +4341,8 @@ final class stapel.chat/ChatConfig { // stapel.chat/ChatConfig|null[0]
         final fun <get-socketBaseUrl>(): kotlin/Function0<kotlin/String> // stapel.chat/ChatConfig.socketBaseUrl.<get-socketBaseUrl>|<get-socketBaseUrl>(){}[0]
     final val viewer // stapel.chat/ChatConfig.viewer|{}viewer[0]
         final fun <get-viewer>(): kotlin/Function0<kotlin/String?> // stapel.chat/ChatConfig.viewer.<get-viewer>|<get-viewer>(){}[0]
+    final val workspace // stapel.chat/ChatConfig.workspace|{}workspace[0]
+        final fun <get-workspace>(): kotlin/Function0<kotlin/String?> // stapel.chat/ChatConfig.workspace.<get-workspace>|<get-workspace>(){}[0]
 }
 
 final class stapel.chat/ChatDependencies { // stapel.chat/ChatDependencies|null[0]
@@ -4376,6 +4378,7 @@ final class stapel.chat/ChatInbox { // stapel.chat/ChatInbox|null[0]
     final fun stop() // stapel.chat/ChatInbox.stop|stop(){}[0]
     final suspend fun loadMore(stapel.chat/ConversationFilter = ...): stapel.result/StapelResult<kotlin/Unit, stapel.result/StapelError> // stapel.chat/ChatInbox.loadMore|loadMore(stapel.chat.ConversationFilter){}[0]
     final suspend fun refresh() // stapel.chat/ChatInbox.refresh|refresh(){}[0]
+    final suspend fun refreshQuietly(stapel.chat/ConversationFilter = ...): stapel.result/StapelResult<kotlin/Unit, stapel.result/StapelError> // stapel.chat/ChatInbox.refreshQuietly|refreshQuietly(stapel.chat.ConversationFilter){}[0]
 }
 
 final class stapel.chat/ConversationFilter { // stapel.chat/ConversationFilter|null[0]

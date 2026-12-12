@@ -44,12 +44,15 @@ import kotlin.time.Clock
  * @property viewer the signed-in account id, or null (the inbox stream key and "is this mine").
  * @property pageSize messages per history page.
  * @property inboxPath the inbox socket route (`ws/chat/inbox` on the shipped backend).
+ * @property workspace the selected workspace id, or null for none (stapel-network's `ActiveWorkspace` when the app
+ *   binds one): the conversation lists are cached per workspace, so a switch never shows the previous one's rooms.
  */
 public class ChatConfig(
     public val socketBaseUrl: () -> String,
     public val viewer: () -> String?,
     public val pageSize: Int = 50,
     public val inboxPath: String = ChatWire.Sockets.INBOX_PATH,
+    public val workspace: () -> String? = { null },
 )
 
 /**
