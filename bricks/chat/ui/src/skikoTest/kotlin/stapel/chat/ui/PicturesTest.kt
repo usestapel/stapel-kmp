@@ -192,6 +192,34 @@ class PicturesTest {
     }
 
     @Test
+    fun aSentPictureWithoutAPreviewWaitsInAQuietBoxNotTheErrorArm() = runComposeUiTest {
+        val intents = Events<ThreadIntent>()
+        val pending = OutboxEntry(
+            "p1", "c1", "", attachments = listOf(JsonObject(mapOf("key" to JsonPrimitive("image/h4"), "type" to JsonPrimitive("image")))),
+            createdAt = NOW,
+        )
+        // The picker gave no preview (a browser file, a desktop file dialog): only the size is known.
+        val state = thread(pending = listOf(pending)).copy(localPictures = mapOf("image/h4" to LocalPicture(null, 4, 3)))
+        // A real loader refuses an empty address (Coil: "no fetcher"): what the old bubble then drew.
+        val refusing = object : stapel.ui.StapelImages {
+            @androidx.compose.runtime.Composable
+            override fun painter(source: String): androidx.compose.ui.graphics.painter.Painter? = null
+
+            @androidx.compose.runtime.Composable
+            override fun load(request: stapel.image.ImageRequest): stapel.ui.StapelImageState =
+                if (request.url.isEmpty()) stapel.ui.StapelImageState.Failed(stapel.image.ImageError.Refused("empty")) else stapel.ui.StapelImageState.Loading
+        }
+        harness {
+            CompositionLocalProvider(LocalStapelImagePicker provides StapelImagePicker.None, LocalStapelImages provides refusing) {
+                ThreadScreen(state, intents.sink, {})
+            }
+        }
+        waitForIdle()
+        assertTrue(exists(ChatTestTags.pendingPicture("p1", 0)), "the pending send shows its picture's place")
+        assertFalse(exists(ChatTestTags.pendingPicture("p1", 0) + stapel.ui.ASYNC_IMAGE_ERROR_TAG), "not the failed-picture arm")
+    }
+
+    @Test
     fun tappingAPictureOpensTheViewerOverEveryPictureOfTheThreadAtThatPicture() = runComposeUiTest {
         val intents = Events<ThreadIntent>()
         val first = message(1, ANA, "").copy(attachments = listOf(attachment(1), attachment(2)))

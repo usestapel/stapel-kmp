@@ -1,5 +1,8 @@
 package stapel.chat.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -267,16 +270,28 @@ private fun Picture(
     val opened = onOpen?.let { open -> tracked(ChatUiEvents.PhotoOpened.with("pending" to pending.toString())) { open() } }
     val aspect = (image.reservedAspect?.toFloat() ?: (4f / 3f)).coerceIn(0.6f, 2f)
     Box(Modifier.padding(1.dp), contentAlignment = Alignment.BottomEnd) {
-        StapelAsyncImage(
-            image,
-            stapelString(ChatStrings.AttachmentImageAlt),
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .then(opened?.let { open -> Modifier.clickable(role = Role.Image, onClick = open) } ?: Modifier),
-            aspectRatio = aspect,
-            testTag = testTag,
-        )
+        if (pending && image.url.isEmpty()) {
+            // Sent from a picker that gave no preview: a quiet box at the picture's aspect until the server's
+            // picture replaces it, never the error arm of a picture that failed to load.
+            val alt = stapelString(ChatStrings.AttachmentImageAlt)
+            Box(
+                Modifier.fillMaxWidth().aspectRatio(aspect).clip(shape).background(StapelTheme.colors.surfaceSunken)
+                    .semantics { contentDescription = alt }
+                    .testTag(testTag),
+                contentAlignment = Alignment.Center,
+            ) { stapel.ui.StapelProgress(modifier = Modifier.size(24.dp)) }
+        } else {
+            StapelAsyncImage(
+                image,
+                stapelString(ChatStrings.AttachmentImageAlt),
+                Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .then(opened?.let { open -> Modifier.clickable(role = Role.Image, onClick = open) } ?: Modifier),
+                aspectRatio = aspect,
+                testTag = testTag,
+            )
+        }
         overlay()
     }
 }
