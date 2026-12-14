@@ -455,7 +455,7 @@ private fun TopBar(
                     titleBlock()
                 } else {
                     val hasAvatar = title.spec?.avatar != null
-                    chrome.Surface(RoundedCornerShape(FLOATING_TITLE_RADIUS), Modifier.heightIn(min = FLOATING_TITLE_HEIGHT)) {
+                    chrome.TitleSurface(RoundedCornerShape(FLOATING_TITLE_RADIUS), Modifier.heightIn(min = FLOATING_TITLE_HEIGHT)) {
                         Box(
                             Modifier.heightIn(min = FLOATING_TITLE_HEIGHT).padding(start = if (hasAvatar) 2.dp else 16.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
                             contentAlignment = Alignment.CenterStart,

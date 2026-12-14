@@ -316,6 +316,10 @@ class ShellInsetsAndPanesUiTest {
         val bar = onNodeWithTag(ShellTags.TopBar).getUnclippedBoundsInRoot()
         val under = onNodeWithTag("under").getUnclippedBoundsInRoot()
         assertEquals(content.top, under.top, "the content starts under the bar, not below it")
+        // The title's pill is the chrome's title surface: a skin may draw its title its own way and keep its
+        // floating surfaces (a composer, a round button) as they are.
+        assertEquals(1, onAllNodesWithTag("chrome.title_surface").fetchSemanticsNodes().size, "the title in the title surface")
+        assertEquals(0, onAllNodesWithTag("chrome.surface").fetchSemanticsNodes().size, "no other floating surface on this screen")
         assertNear(content.top + 24.dp, bar.top, "the bar lies over the content, its own padding keeping the status bar clear")
         assertNear(bar.bottom - content.top, covered, "the room the bar covers is published to the screen")
         // The floating navigation keeps the navigation bar (a phone's gesture handle) clear, like the docked one.
@@ -340,6 +344,16 @@ private object FloatingTestChrome : SkinChrome {
     @androidx.compose.runtime.Composable
     override fun Host(content: @androidx.compose.runtime.Composable (contentArea: Modifier) -> Unit) {
         content(Modifier)
+    }
+
+    @androidx.compose.runtime.Composable
+    override fun Surface(shape: androidx.compose.ui.graphics.Shape, modifier: Modifier, content: @androidx.compose.runtime.Composable () -> Unit) {
+        Box(modifier.testTag("chrome.surface")) { content() }
+    }
+
+    @androidx.compose.runtime.Composable
+    override fun TitleSurface(shape: androidx.compose.ui.graphics.Shape, modifier: Modifier, content: @androidx.compose.runtime.Composable () -> Unit) {
+        Box(modifier.testTag("chrome.title_surface")) { content() }
     }
 }
 

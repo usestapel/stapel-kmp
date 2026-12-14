@@ -1006,6 +1006,7 @@ public final class stapel/ui/skin/DockedChrome : stapel/ui/skin/SkinChrome {
 	public fun Host (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
 	public fun StatusBarScrim-kHDZbjc (FLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public fun Surface (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public fun TitleSurface (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun getFloatingNavigation ()Z
 	public fun getFloatingTopBar ()Z
 }
@@ -1311,6 +1312,7 @@ public abstract interface class stapel/ui/skin/SkinChrome {
 	public abstract fun Host (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
 	public fun StatusBarScrim-kHDZbjc (FLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public fun Surface (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public fun TitleSurface (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun getFloatingNavigation ()Z
 	public fun getFloatingTopBar ()Z
 }
@@ -1318,6 +1320,7 @@ public abstract interface class stapel/ui/skin/SkinChrome {
 public final class stapel/ui/skin/SkinChrome$DefaultImpls {
 	public static fun StatusBarScrim-kHDZbjc (Lstapel/ui/skin/SkinChrome;FLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public static fun Surface (Lstapel/ui/skin/SkinChrome;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static fun TitleSurface (Lstapel/ui/skin/SkinChrome;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static fun getFloatingTopBar (Lstapel/ui/skin/SkinChrome;)Z
 }
 

@@ -53,6 +53,16 @@ public interface SkinChrome {
     }
 
     /**
+     * The floating title's surface (the shell's pill around a screen's title). A skin that draws its title
+     * without a pill overrides this alone; every other floating surface (a composer pill, a strip, a round
+     * button) stays [Surface]. The default is [Surface].
+     */
+    @Composable
+    public fun TitleSurface(shape: Shape, modifier: Modifier, content: @Composable () -> Unit) {
+        Surface(shape, modifier, content)
+    }
+
+    /**
      * The fade a host draws over the content, under a floating top bar, so the system status bar stays
      * legible over content scrolling under it: the page colour (`surface`, so it follows the theme) behind
      * the status bar, [statusBar] tall, fading out over [StatusBarFade] below it. Nothing when [statusBar]
