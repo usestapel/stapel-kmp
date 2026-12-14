@@ -20,6 +20,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -255,5 +258,68 @@ class ImageEditorUiTest {
         waitForIdle()
         val arrow = assertIs<EditShape.Arrow>(state.edit.shapes.single())
         assertTrue(arrow.to.x > arrow.from.x, "the picture is not mirrored: a left-to-right drag stays left to right")
+    }
+
+    @Test
+    fun theWheelZoomsAboutThePointerAndADragOffTheCropPans() = runComposeUiTest {
+        val (state, _) = editor(ImageEditorOptions.Avatar, initial = ImageEdit(display, crop = EditRect(400f, 400f, 200f, 200f)))
+        onNodeWithTag(ImageEditorTags.CANVAS).performMouseInput {
+            moveTo(center)
+            scroll(-3f)
+        }
+        waitForIdle()
+        assertTrue(state.zoom > 1.4f, "three notches up zoom in: ${state.zoom}")
+        val zoomed = state.zoom
+        onNodeWithTag(ImageEditorTags.CANVAS).performMouseInput {
+            moveTo(center)
+            scroll(1f)
+        }
+        waitForIdle()
+        assertTrue(state.zoom < zoomed, "a notch down zooms out: ${state.zoom}")
+        // Zoomed, a drag that starts off the crop (above the square, on the picture) moves the view, not the crop.
+        val crop = state.shownCrop
+        state.zoom = 1.5f
+        state.panX = 0f
+        state.panY = 0f
+        waitForIdle()
+        val size = onNodeWithTag(ImageEditorTags.CANVAS).fetchSemanticsNode().size
+        val vp = viewportOf(state, size.width.toFloat(), size.height.toFloat(), with(density) { 16.dp.toPx() })
+        val off = vp.screen(stapel.image.edit.EditPoint(250f, 250f))
+        onNodeWithTag(ImageEditorTags.CANVAS).performTouchInput {
+            val start = off
+            down(start)
+            moveTo(start + Offset(60f, 0f))
+            moveTo(start + Offset(120f, 0f))
+            up()
+        }
+        waitForIdle()
+        assertEquals(crop, state.shownCrop, "the crop stays")
+        assertTrue(state.panX != 0f, "the view moved: ${state.panX}")
+    }
+
+    @Test
+    fun theAvatarCropShadesEverythingButTheCircle() = runComposeUiTest {
+        val white = ImageBitmap(100, 100).also { b ->
+            androidx.compose.ui.graphics.Canvas(b).drawRect(0f, 0f, 100f, 100f, androidx.compose.ui.graphics.Paint().apply { color = androidx.compose.ui.graphics.Color.White })
+        }
+        val state = ImageEditorState(display, ImageEditorOptions.Avatar.startEdit(display), ImageEditorOptions.Avatar)
+        setContent {
+            Themed(false) {
+                Box(Modifier.size(390.dp, 760.dp)) { ImageEditor(white, state, onCancel = {}, onDone = {}) }
+            }
+        }
+        waitForIdle()
+        val node = onNodeWithTag(ImageEditorTags.CANVAS)
+        val bounds = node.fetchSemanticsNode().size
+        val pixels = node.captureToImage().toPixelMap()
+        val vp = viewportOf(state, bounds.width.toFloat(), bounds.height.toFloat(), with(density) { 16.dp.toPx() })
+        val crop = state.shownCrop
+        val inside = vp.toScreen(stapel.image.edit.EditPoint(crop.x + crop.width / 2f, crop.y + crop.height / 2f))
+        // A point inside the square but outside the circle: near the crop's top-left corner.
+        val corner = vp.toScreen(stapel.image.edit.EditPoint(crop.x + crop.width * 0.08f, crop.y + crop.height * 0.08f))
+        val centre = pixels[inside.x.toInt(), inside.y.toInt()]
+        val cut = pixels[corner.x.toInt(), corner.y.toInt()]
+        assertTrue(centre.red > 0.95f, "the circle shows the picture as it is: $centre")
+        assertTrue(cut.red < 0.6f, "the square's corner, outside the circle, is shaded: $cut")
     }
 }

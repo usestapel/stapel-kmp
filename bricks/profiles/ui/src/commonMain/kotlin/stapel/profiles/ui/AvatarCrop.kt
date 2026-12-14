@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.launch
+import stapel.image.DownscalePolicy
 import stapel.image.ImageSource
 import stapel.image.edit.ImageEditRenderer
 import stapel.image.editor.EditablePicture
@@ -31,9 +32,9 @@ import stapel.wire.FilePart
 
 /**
  * The avatar crop over the whole window (a `StapelOverlay`): [picture] opens in the editor's crop mode
- * with the avatar options (a square crop, the circle guide, no drawing), then the preview with cancel and
- * "Set as avatar", which exports the cropped picture through [renderer] and hands it to [onConfirm] as the
- * file to upload. Platform back is the editor's (asking before discarding a change), then the preview's.
+ * with the avatar options (a square crop under a circle mask, wheel / pinch zoom and pan, no drawing), then
+ * the preview with cancel and "Set as avatar", which exports the cropped picture at most 512 × 512
+ * ([DownscalePolicy.Avatar]) through [renderer] and hands it to [onConfirm] as the file to upload. Platform back is the editor's (asking before discarding a change), then the preview's.
  *
  * @param picture the picked picture, decoded for editing (`rememberEditablePicture`).
  * @param renderer the platform export (`stapel-image-codec`'s `PlatformImageEditRenderer`).
@@ -51,6 +52,7 @@ public fun AvatarCropOverlay(picture: EditablePicture, renderer: ImageEditRender
                 onConfirm = { edited -> edited.image.let { onConfirm(FilePart(it.fileName, it.contentType, it.size, it.open)) } },
                 onCancel = onCancel,
                 options = ImageEditorOptions.Avatar,
+                policy = DownscalePolicy.Avatar,
                 openEditor = EditorMode.Crop,
             )
         }

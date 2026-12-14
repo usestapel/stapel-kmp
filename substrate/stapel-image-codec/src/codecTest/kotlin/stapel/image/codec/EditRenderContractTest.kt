@@ -152,6 +152,16 @@ class EditRenderContractTest : CodecTestBase() {
     }
 
     @Test
+    fun anUneditedPictureLargerThanTheBoxIsDrawnDownToIt() = runTest {
+        // The 800 x 600 file, unedited, under the avatar box (512): drawn down, not passed through.
+        val smallTurned = smallTurned()
+        val prepared = renderWith(codec, source(smallTurned, "IMG_1.JPG"), ImageEdit(PixelSize(800, 600)), DownscalePolicy.Avatar)
+        assertIs<PrepareOutcome.Reencoded>(prepared.outcome)
+        val header = readImageHeader(bytesOf(prepared))
+        assertEquals(PixelSize(512, 384), header.size, "the long side at the avatar box")
+    }
+
+    @Test
     fun anEditedPictureIsEncodedOnceInsideTheUploadBox() = runTest {
         val large = large()
         val edit = ImageEditFormat.fromJson(case("large-mirrored").getValue("edit").jsonObject)

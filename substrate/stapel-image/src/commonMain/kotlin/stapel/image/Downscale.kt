@@ -98,6 +98,15 @@ public data class DownscalePolicy(
 
         /** 1920 × 1080, JPEG 0.80, keep under 1 MiB. */
         public val FullHd: DownscalePolicy = DownscalePolicy()
+
+        /** The long side of an avatar: three times a 160 dp profile header picture, above the CDN's avatar tiers. */
+        public const val AVATAR_EDGE: Int = 512
+
+        /**
+         * An avatar: at most 512 × 512 (an avatar is drawn at most ~160 dp, 3× density), JPEG 0.85, kept
+         * as it is only under 256 KiB.
+         */
+        public val Avatar: DownscalePolicy = DownscalePolicy(AVATAR_EDGE, AVATAR_EDGE, 0.85f, 262_144L)
     }
 }
 

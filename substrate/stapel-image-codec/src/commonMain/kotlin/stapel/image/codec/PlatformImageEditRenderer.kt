@@ -113,13 +113,15 @@ internal suspend fun workingCopyWith(codec: Codec, source: ImageSource, maxLongE
 }
 
 internal suspend fun renderWith(codec: Codec, source: ImageSource, edit: ImageEdit, policy: DownscalePolicy): PreparedImage {
-    if (edit.isEmpty) return PreparedImage.kept(source, KeepReason.Unedited)
     val header = readImageHeader(readLeading(source, HEADER_BYTES))
     if (header.format == ImageFormat.Unknown) {
+        if (edit.isEmpty) return PreparedImage.kept(source, KeepReason.Unedited)
         return PreparedImage.kept(source, KeepReason.Undecodable("not a picture this device recognises"))
     }
     val probe = codec.probe(source, header)
-        ?: return PreparedImage.kept(source, KeepReason.Undecodable("${header.format} is not decodable on this device"), header.format)
+    // Unedited and inside the box: the original as it is. Unedited but larger: drawn down to the box.
+    if (edit.isEmpty && (probe == null || policy.fit(probe.display) == probe.display)) return PreparedImage.kept(source, KeepReason.Unedited)
+    if (probe == null) return PreparedImage.kept(source, KeepReason.Undecodable("${header.format} is not decodable on this device"), header.format)
     val plan = edit.exportPlan(policy)
     val rendered = codec.draw(source, probe, edit.source, plan)
         ?: return PreparedImage.kept(source, KeepReason.Undecodable("${probe.format} decode failed"), probe.format)

@@ -775,6 +775,8 @@ final class stapel.image/DownscalePolicy { // stapel.image/DownscalePolicy|null[
     final fun toString(): kotlin/String // stapel.image/DownscalePolicy.toString|toString(){}[0]
 
     final object Companion { // stapel.image/DownscalePolicy.Companion|null[0]
+        final const val AVATAR_EDGE // stapel.image/DownscalePolicy.Companion.AVATAR_EDGE|{}AVATAR_EDGE[0]
+            final fun <get-AVATAR_EDGE>(): kotlin/Int // stapel.image/DownscalePolicy.Companion.AVATAR_EDGE.<get-AVATAR_EDGE>|<get-AVATAR_EDGE>(){}[0]
         final const val DEFAULT_JPEG_QUALITY // stapel.image/DownscalePolicy.Companion.DEFAULT_JPEG_QUALITY|{}DEFAULT_JPEG_QUALITY[0]
             final fun <get-DEFAULT_JPEG_QUALITY>(): kotlin/Float // stapel.image/DownscalePolicy.Companion.DEFAULT_JPEG_QUALITY.<get-DEFAULT_JPEG_QUALITY>|<get-DEFAULT_JPEG_QUALITY>(){}[0]
         final const val DEFAULT_KEEP_UNDER_BYTES // stapel.image/DownscalePolicy.Companion.DEFAULT_KEEP_UNDER_BYTES|{}DEFAULT_KEEP_UNDER_BYTES[0]
@@ -784,6 +786,8 @@ final class stapel.image/DownscalePolicy { // stapel.image/DownscalePolicy|null[
         final const val FULL_HD_SHORT_EDGE // stapel.image/DownscalePolicy.Companion.FULL_HD_SHORT_EDGE|{}FULL_HD_SHORT_EDGE[0]
             final fun <get-FULL_HD_SHORT_EDGE>(): kotlin/Int // stapel.image/DownscalePolicy.Companion.FULL_HD_SHORT_EDGE.<get-FULL_HD_SHORT_EDGE>|<get-FULL_HD_SHORT_EDGE>(){}[0]
 
+        final val Avatar // stapel.image/DownscalePolicy.Companion.Avatar|{}Avatar[0]
+            final fun <get-Avatar>(): stapel.image/DownscalePolicy // stapel.image/DownscalePolicy.Companion.Avatar.<get-Avatar>|<get-Avatar>(){}[0]
         final val FullHd // stapel.image/DownscalePolicy.Companion.FullHd|{}FullHd[0]
             final fun <get-FullHd>(): stapel.image/DownscalePolicy // stapel.image/DownscalePolicy.Companion.FullHd.<get-FullHd>|<get-FullHd>(){}[0]
     }

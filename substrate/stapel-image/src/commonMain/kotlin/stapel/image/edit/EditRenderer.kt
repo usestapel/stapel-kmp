@@ -44,9 +44,10 @@ public interface ImageEditRenderer {
      * cropped, marked, sized by [outputSize] under [policy] (inside the upload box) and encoded once
      * with no metadata — JPEG at the policy's quality (stepping down while above
      * [DownscalePolicy.keepUnderBytes], so the uploader keeps it as it is), or PNG when the picture
-     * has real transparency. An [ImageEdit.isEmpty] edit returns the original untouched
-     * ([KeepReason.Unedited]); an undecodable source returns it untouched with
-     * [KeepReason.Undecodable].
+     * has real transparency. An [ImageEdit.isEmpty] edit of a picture inside the [policy]'s box
+     * returns the original untouched ([KeepReason.Unedited]); a larger one is drawn down to the box
+     * (an avatar policy holds an uncropped square photo to its size). An undecodable source returns it
+     * untouched with [KeepReason.Undecodable].
      */
     public suspend fun render(source: ImageSource, edit: ImageEdit, policy: DownscalePolicy = DownscalePolicy.FullHd): PreparedImage
 }

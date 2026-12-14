@@ -180,13 +180,24 @@ private val cropStory = Story(
 
 private val avatarStory = Story(
     "avatar", "Avatar crop", "Image editor", StoryKind.Composite,
-    description = "ImageEditorOptions.Avatar: opens in crop mode with the largest centred square and a circle guide; " +
-        "no drawing tools.",
-    states = listOf(StoryState("default", "Square with a circle guide"), StoryState("ru", "Russian", locale = "ru")),
+    description = "ImageEditorOptions.Avatar: opens in crop mode with the largest centred square under a circle mask " +
+        "(everything the round avatar will not show is shaded, the square's corners too); no drawing tools. The wheel " +
+        "(or a pinch) zooms about the pointer, a drag off the crop pans the zoomed picture. Exported at most 512 × 512 " +
+        "(DownscalePolicy.Avatar).",
+    states = listOf(
+        StoryState("default", "Square under a circle mask"),
+        StoryState("face", "A smaller crop on the house"),
+        StoryState("ru", "Russian", locale = "ru"),
+    ),
     canvas = canvas,
+    snippet = "ImageConfirmOverlay(picture, renderer, primaryLabel = \"Set as avatar\", onConfirm = { upload(it.image) }, " +
+        "onCancel = ::close, options = ImageEditorOptions.Avatar, policy = DownscalePolicy.Avatar, openEditor = EditorMode.Crop)",
 ) {
+    val face = state.id == "face"
     Editor {
-        ImageEditorState(DISPLAY, ImageEditorOptions.Avatar.startEdit(DISPLAY), ImageEditorOptions.Avatar)
+        ImageEditorState(DISPLAY, ImageEditorOptions.Avatar.startEdit(DISPLAY), ImageEditorOptions.Avatar).also { s ->
+            if (face) s.apply(s.edit.copy(crop = EditRect(400f, 750f, 900f, 900f)))
+        }
     }
 }
 

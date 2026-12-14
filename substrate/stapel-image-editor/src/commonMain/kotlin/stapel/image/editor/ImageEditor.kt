@@ -1,5 +1,10 @@
 package stapel.image.editor
 
+import kotlin.math.pow
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.Path
 import stapel.runtime.Untracked
 import stapel.ui.tracked
 import androidx.compose.foundation.Canvas
@@ -382,7 +387,8 @@ private fun EditorCanvas(picture: ImageBitmap, state: ImageEditorState, modifier
                 contentDescription = name
                 stateDescription = modeName
             }
-            .pointerInput(state, state.mode, density, inset) { editorGestures(state, density, inset) },
+            .pointerInput(state, state.mode, density, inset) { editorGestures(state, density, inset) }
+            .pointerInput(state, inset) { wheelZoom(state, inset) },
     ) {
         val vp = viewportOf(state, size.width, size.height, inset)
         drawEditorPicture(picture, state, vp, measurer)
@@ -419,23 +425,32 @@ private fun DrawScope.drawCropFrame(state: ImageEditorState, vp: EditorViewport)
     val picR = vp.left + vp.region.width * vp.scale
     val picB = vp.top + vp.region.height * vp.scale
     val scrim = PhotoInk.Shade.copy(alpha = 0.55f)
-    // Dim what is cut away: above, below, left, right of the crop, within the picture.
-    drawRect(scrim, Offset(picL, picT), Size(picR - picL, tl.y - picT))
-    drawRect(scrim, Offset(picL, br.y), Size(picR - picL, picB - br.y))
-    drawRect(scrim, Offset(picL, tl.y), Size(tl.x - picL, br.y - tl.y))
-    drawRect(scrim, Offset(br.x, tl.y), Size(picR - br.x, br.y - tl.y))
     val w = br.x - tl.x
     val h = br.y - tl.y
-    val line = 1.dp.toPx()
-    val guide = PhotoInk.Light.copy(alpha = 0.6f)
-    for (i in 1..2) {
-        drawLine(guide, Offset(tl.x + w * i / 3f, tl.y), Offset(tl.x + w * i / 3f, br.y), line)
-        drawLine(guide, Offset(tl.x, tl.y + h * i / 3f), Offset(br.x, tl.y + h * i / 3f), line)
-    }
     if (state.options.circleGuide) {
+        // The circle mask: everything but the circle the avatar shows is shaded, the crop's corners too.
+        val cut = Path().apply {
+            fillType = PathFillType.EvenOdd
+            addRect(Rect(picL, picT, picR, picB))
+            addOval(Rect(tl.x, tl.y, br.x, br.y))
+        }
+        drawPath(cut, scrim)
         drawOval(PhotoInk.Light, Offset(tl.x, tl.y), Size(w, h), style = Stroke(width = 2.dp.toPx()))
+        drawRect(PhotoInk.Light.copy(alpha = 0.35f), Offset(tl.x, tl.y), Size(w, h), style = Stroke(width = 1.dp.toPx()))
+    } else {
+        // Dim what is cut away: above, below, left, right of the crop, within the picture.
+        drawRect(scrim, Offset(picL, picT), Size(picR - picL, tl.y - picT))
+        drawRect(scrim, Offset(picL, br.y), Size(picR - picL, picB - br.y))
+        drawRect(scrim, Offset(picL, tl.y), Size(tl.x - picL, br.y - tl.y))
+        drawRect(scrim, Offset(br.x, tl.y), Size(picR - br.x, br.y - tl.y))
+        val line = 1.dp.toPx()
+        val guide = PhotoInk.Light.copy(alpha = 0.6f)
+        for (i in 1..2) {
+            drawLine(guide, Offset(tl.x + w * i / 3f, tl.y), Offset(tl.x + w * i / 3f, br.y), line)
+            drawLine(guide, Offset(tl.x, tl.y + h * i / 3f), Offset(br.x, tl.y + h * i / 3f), line)
+        }
+        drawRect(PhotoInk.Light, Offset(tl.x, tl.y), Size(w, h), style = Stroke(width = 1.5.dp.toPx()))
     }
-    drawRect(PhotoInk.Light, Offset(tl.x, tl.y), Size(w, h), style = Stroke(width = 1.5.dp.toPx()))
     val arm = minOf(22.dp.toPx(), w / 3f, h / 3f)
     val stroke = 4.dp.toPx()
     for ((cx, cy, sx, sy) in listOf(
@@ -502,7 +517,14 @@ internal suspend fun PointerInputScope.editorGestures(state: ImageEditorState, d
             val p = vp.toFrame(change.position.x, change.position.y)
             when (state.mode) {
                 EditorMode.Draw -> if (state.tool != EditTool.Text) state.strokeTo(clampToFrame(p, state.edit.region), 1.5f / vp.scale)
-                EditorMode.Crop -> if (handle != null) state.cropDrag(handle, startFrame, p, cropStart)
+                EditorMode.Crop -> if (handle != null) {
+                    state.cropDrag(handle, startFrame, p, cropStart)
+                } else if (state.zoom > 1f) {
+                    // Off the crop on a zoomed picture: one finger (or the mouse) pans.
+                    val moved1 = vp.transformed(change.position.x, change.position.y, 1f, change.position.x - change.previousPosition.x, change.position.y - change.previousPosition.y)
+                    state.panX = moved1.panX
+                    state.panY = moved1.panY
+                }
             }
             change.consume()
         }
@@ -517,6 +539,31 @@ internal suspend fun PointerInputScope.editorGestures(state: ImageEditorState, d
         }
     }
 }
+
+/**
+ * The mouse wheel (and a touchpad's pinch, which a browser and the desktop deliver as a wheel) zooms
+ * about the pointer: one notch is ×1.15, within the viewport's 1..[EditorViewport.MAX_ZOOM].
+ */
+internal suspend fun PointerInputScope.wheelZoom(state: ImageEditorState, inset: Float) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent()
+            if (event.type != PointerEventType.Scroll) continue
+            val change = event.changes.firstOrNull() ?: continue
+            val notches = change.scrollDelta.y
+            if (notches == 0f) continue
+            val zoomBy = WHEEL_STEP.pow(-notches.coerceIn(-4f, 4f))
+            val vp = viewportOf(state, size.width.toFloat(), size.height.toFloat(), inset).transformed(change.position.x, change.position.y, zoomBy, 0f, 0f)
+            state.zoom = vp.zoom
+            state.panX = vp.panX
+            state.panY = vp.panY
+            event.changes.forEach { it.consume() }
+        }
+    }
+}
+
+/** The zoom of one wheel notch. */
+private const val WHEEL_STEP: Float = 1.15f
 
 private fun clampToFrame(p: EditPoint, region: EditRect): EditPoint =
     EditPoint(p.x.coerceIn(region.x, region.right), p.y.coerceIn(region.y, region.bottom))
