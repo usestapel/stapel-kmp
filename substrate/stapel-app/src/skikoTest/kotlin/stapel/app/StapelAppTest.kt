@@ -111,6 +111,10 @@ class StapelAppTest {
             assertEquals(listOf("demo.badge"), app.slots.filled[Slots.TopbarEnd]?.map { it.value })
             assertEquals(DestinationId("demo.login"), app.policy.signIn)
             assertEquals("Demo home", app.strings.t("demo.home"))
+            // The shell's own words come with the app: never a raw key on the detail placeholder or the wait screen.
+            for (key in listOf("shell.detail.empty", "shell.waiting", "shell.nav.more", "shell.nav.back")) {
+                assertTrue(app.strings.t(key) != key, "$key has a text")
+            }
             assertEquals(listOf("test:demo-demo"), app.contributions.map { it.manifest.artifact })
         }
     }

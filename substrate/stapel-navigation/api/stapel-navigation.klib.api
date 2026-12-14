@@ -222,16 +222,19 @@ sealed interface stapel.navigation/NavCommand { // stapel.navigation/NavCommand|
     }
 
     final class Push : stapel.navigation/NavCommand { // stapel.navigation/NavCommand.Push|null[0]
-        constructor <init>(stapel.navigation/Route, kotlin/Boolean = ...) // stapel.navigation/NavCommand.Push.<init>|<init>(stapel.navigation.Route;kotlin.Boolean){}[0]
+        constructor <init>(stapel.navigation/Route, kotlin/Boolean = ..., kotlin/Boolean = ...) // stapel.navigation/NavCommand.Push.<init>|<init>(stapel.navigation.Route;kotlin.Boolean;kotlin.Boolean){}[0]
 
         final val route // stapel.navigation/NavCommand.Push.route|{}route[0]
             final fun <get-route>(): stapel.navigation/Route // stapel.navigation/NavCommand.Push.route.<get-route>|<get-route>(){}[0]
         final val singleTop // stapel.navigation/NavCommand.Push.singleTop|{}singleTop[0]
             final fun <get-singleTop>(): kotlin/Boolean // stapel.navigation/NavCommand.Push.singleTop.<get-singleTop>|<get-singleTop>(){}[0]
+        final val twoPane // stapel.navigation/NavCommand.Push.twoPane|{}twoPane[0]
+            final fun <get-twoPane>(): kotlin/Boolean // stapel.navigation/NavCommand.Push.twoPane.<get-twoPane>|<get-twoPane>(){}[0]
 
         final fun component1(): stapel.navigation/Route // stapel.navigation/NavCommand.Push.component1|component1(){}[0]
         final fun component2(): kotlin/Boolean // stapel.navigation/NavCommand.Push.component2|component2(){}[0]
-        final fun copy(stapel.navigation/Route = ..., kotlin/Boolean = ...): stapel.navigation/NavCommand.Push // stapel.navigation/NavCommand.Push.copy|copy(stapel.navigation.Route;kotlin.Boolean){}[0]
+        final fun component3(): kotlin/Boolean // stapel.navigation/NavCommand.Push.component3|component3(){}[0]
+        final fun copy(stapel.navigation/Route = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): stapel.navigation/NavCommand.Push // stapel.navigation/NavCommand.Push.copy|copy(stapel.navigation.Route;kotlin.Boolean;kotlin.Boolean){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.navigation/NavCommand.Push.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.navigation/NavCommand.Push.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.navigation/NavCommand.Push.toString|toString(){}[0]
@@ -776,6 +779,10 @@ final class stapel.navigation/StapelNavigator : stapel.navigation/Navigator { //
         final fun <get-policy>(): stapel.navigation/NavPolicy // stapel.navigation/StapelNavigator.policy.<get-policy>|<get-policy>(){}[0]
     final val state // stapel.navigation/StapelNavigator.state|{}state[0]
         final fun <get-state>(): kotlinx.coroutines.flow/StateFlow<stapel.navigation/NavState> // stapel.navigation/StapelNavigator.state.<get-state>|<get-state>(){}[0]
+
+    final var twoPane // stapel.navigation/StapelNavigator.twoPane|{}twoPane[0]
+        final fun <get-twoPane>(): kotlin/Boolean // stapel.navigation/StapelNavigator.twoPane.<get-twoPane>|<get-twoPane>(){}[0]
+        final fun <set-twoPane>(kotlin/Boolean) // stapel.navigation/StapelNavigator.twoPane.<set-twoPane>|<set-twoPane>(kotlin.Boolean){}[0]
 
     final fun <#A1: kotlin/Any> backWithResult(stapel.navigation/ResultKey<#A1>, #A1) // stapel.navigation/StapelNavigator.backWithResult|backWithResult(stapel.navigation.ResultKey<0:0>;0:0){0§<kotlin.Any>}[0]
     final fun <#A1: kotlin/Any> finishFlowWithResult(stapel.navigation/ResultKey<#A1>, #A1, stapel.navigation/FlowId?): kotlin/Boolean // stapel.navigation/StapelNavigator.finishFlowWithResult|finishFlowWithResult(stapel.navigation.ResultKey<0:0>;0:0;stapel.navigation.FlowId?){0§<kotlin.Any>}[0]

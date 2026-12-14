@@ -226,10 +226,14 @@ class ShellInsetsAndPanesUiTest {
         assertEquals(0, backArrows(), "the first detail screen: the list is right there")
         runOnIdle { h.navigator.navigate(DrillRoute(2)) }
         waitForIdle()
-        assertEquals(1, backArrows(), "a screen pushed inside the detail pane goes back in it")
-        onNodeWithContentDescription("shell.nav.back").performClick()
+        onNodeWithTag("drill-2").assertIsDisplayed()
+        assertEquals(0, onAllNodesWithTag("drill-1").fetchSemanticsNodes().size, "the next screen replaces the detail, it does not stack")
+        assertEquals(0, backArrows(), "no back arrow in the detail pane")
+        runOnIdle { h.navigator.back() }
         waitForIdle()
-        onNodeWithTag("drill-1").assertIsDisplayed()
+        assertEquals(0, onAllNodesWithTag("drill-2").fetchSemanticsNodes().size, "back clears the detail")
+        runOnIdle { h.navigator.navigate(DrillRoute(1)) }
+        waitForIdle()
         // Crossing to a phone: the drilled screen is pushed over the list and shows back.
         h.at(390.dp)
         onNodeWithTag("drill-1").assertIsDisplayed()
@@ -273,11 +277,10 @@ class ShellInsetsAndPanesUiTest {
             text to node.boundsInRoot.left
         }.sortedBy { it.second }.map { it.first }
         assertEquals(listOf("i.home", "i.drill"), titles, "list pane: the tab; detail pane: the drilled screen")
-        // Back belongs to the detail pane's bar, and only once it has a screen of its own to return to.
+        // Neither pane's bar offers back: the detail holds one screen, replaced by the next.
         runOnIdle { h.navigator.navigate(DrillRoute(2)) }
         waitForIdle()
-        val back = onNodeWithContentDescription("shell.nav.back").getUnclippedBoundsInRoot()
-        assertTrue(back.left >= detail.left && back.right <= detail.right, "back sits in the detail pane's bar")
+        assertEquals(0, onAllNodesWithContentDescription("shell.nav.back").fetchSemanticsNodes().size)
         h.at(390.dp)
         onNodeWithTag(ShellTags.TopBar).assertIsDisplayed()
         assertEquals(0, onAllNodesWithTag(ShellTags.ListTopBar).fetchSemanticsNodes().size, "a phone has one bar")

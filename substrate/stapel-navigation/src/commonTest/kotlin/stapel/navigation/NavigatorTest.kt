@@ -43,6 +43,20 @@ class NavigatorTest {
     }
 
     @Test
+    fun navigateFollowsTheHostsLayout() = runTest {
+        val scope = owned()
+        val n = StapelNavigator(testNav, redirectPolicy, { MutableStateFlow(NavAuthState.Member) }, scope)
+        n.twoPane = true
+        n.navigate(ThreadRoute("1"))
+        n.navigate(ThreadRoute("2"))
+        assertEquals(listOf<Route>(ThreadRoute("2")), n.state.value.panes(testNav, true).detail.map { it.route }, "two panes: replaced")
+        n.twoPane = false
+        n.navigate(ThreadRoute("3"))
+        assertEquals(listOf<Route>(ThreadRoute("2"), ThreadRoute("3")), n.state.value.panes(testNav, true).detail.map { it.route }, "a phone: pushed")
+        scope.cancel()
+    }
+
+    @Test
     fun backReportsWhetherItHandledTheEvent() = runTest {
         val scope = owned()
         val n = StapelNavigator(testNav, redirectPolicy, { MutableStateFlow(NavAuthState.Member) }, scope)

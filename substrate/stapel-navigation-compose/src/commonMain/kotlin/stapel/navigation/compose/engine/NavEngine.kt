@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -108,6 +109,8 @@ internal fun NavEngine(
 
     // The panes are a pure image of the one stack: a width change re-splits it, it never moves an entry.
     val panes = state.panes(nav, twoPane = listPaneWidth != null)
+    // What the navigator's pushes go by: in two panes a screen replaces the detail instead of stacking on it.
+    SideEffect { navigator.twoPane = listPaneWidth != null }
     val optOuts = remember { SwipeBackOptOuts() }
     val requestBack = rememberBackChannel(navigator)
     FollowBrowserHistory(navigator, webHistory, requestBack)
@@ -355,9 +358,9 @@ private class SheetScene(
  * Two panes from the pure split ([paneLayout]): the top of the list part and the top of the detail
  * part (or the list alone) form one scene whenever the shown stack has a list part and nothing
  * drawn over it — at every width. Wide ([listWidth] non-null) it draws the list in a fixed-width
- * pane beside the detail (or [placeholder]); narrow it draws only the top one. The scene's key does
- * not depend on the width, so crossing the breakpoint re-lays the same scene out in place: no scene
- * transition, no state change. The engine keeps each entry's content movable (measured: Navigation 3
+ * pane beside the detail (or [placeholder]); narrow it draws only the top one. Wide, the scene is keyed
+ * by the list alone, so the detail changes in place; narrow, by both tops. Crossing the breakpoint is one
+ * scene change and changes no navigation state. The engine keeps each entry's content movable (measured: Navigation 3
  * 1.2.0's scene setup decorator wraps entries in `movableContentOf`), so moving between a pane and
  * the full screen keeps even plain `remember` state (UI test counts the births). Back and deep links need nothing of their own:
  * popping the one stack pops the detail first, then clears it, then reaches the list.
@@ -387,8 +390,10 @@ private class PaneScene(
     private val frame: State<PaneFrame>,
     private val placeholder: @Composable () -> Unit,
 ) : Scene<StackEntry> {
-    // Keyed by both tops: the scene for "list alone" (what back returns to) differs from "list + detail".
-    override val key: Any = "panes:" + list.contentKey + ":" + detail?.contentKey
+    // Side by side the scene is the list's: opening, replacing or clearing the detail redraws the one scene in
+    // place (a scene per detail would leave every earlier one in the display's walk, each still holding the list
+    // entry). One pane at a time it is keyed by both tops, so a drill and a back are scene transitions.
+    override val key: Any = if (listWidth.value != null) "panes:" + list.contentKey else "panes:" + list.contentKey + ":" + detail?.contentKey
     override val entries: List<NavEntry<StackEntry>> = listOfNotNull(list, detail)
     override val content: @Composable () -> Unit = {
         val draw: @Composable (NavEntry<StackEntry>) -> Unit = { e -> e.Content() }

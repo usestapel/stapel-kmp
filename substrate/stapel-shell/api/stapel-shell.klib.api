@@ -144,6 +144,8 @@ final object stapel.shell/Slots { // stapel.shell/Slots|null[0]
         final fun <get-chrome>(): kotlin.collections/List<stapel.navigation/SlotId> // stapel.shell/Slots.chrome.<get-chrome>|<get-chrome>(){}[0]
 }
 
+final val stapel.shell/ShellBundle // stapel.shell/ShellBundle|{}ShellBundle[0]
+    final fun <get-ShellBundle>(): stapel.i18n/I18nBundle // stapel.shell/ShellBundle.<get-ShellBundle>|<get-ShellBundle>(){}[0]
 final val stapel.shell/stapel_shell_ShellAction$stableprop // stapel.shell/stapel_shell_ShellAction$stableprop|#static{}stapel_shell_ShellAction$stableprop[0]
 final val stapel.shell/stapel_shell_ShellConfig$stableprop // stapel.shell/stapel_shell_ShellConfig$stableprop|#static{}stapel_shell_ShellConfig$stableprop[0]
 final val stapel.shell/stapel_shell_ShellDefaults$stableprop // stapel.shell/stapel_shell_ShellDefaults$stableprop|#static{}stapel_shell_ShellDefaults$stableprop[0]

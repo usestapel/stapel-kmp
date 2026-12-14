@@ -522,12 +522,34 @@ class FlowAndPaneUiTest {
     }
 
     @Test
-    fun theSwipeIsPhoneOnlyAndCanBeTurnedOff() = runComposeUiTest {
+    fun inTwoPanesOpeningAnotherItemReplacesTheDetailInPlace() = runComposeUiTest {
         val h = Harness(this)
         h.width = WidthClass.Tablet
         h.start()
+        h.open(DetailRoute("1"))
+        onNodeWithTag("screen-detail").assertTextEquals("detail 1")
+        h.open(DetailRoute("2"))
+        onNodeWithTag("screen-detail").assertTextEquals("detail 2")
+        assertEquals(listOf(HomeRoute, DetailRoute("2")), h.routes(), "replaced, not stacked")
+        h.open(DetailRoute("3"))
+        h.open(DetailRoute("4"))
+        assertEquals(listOf(HomeRoute, DetailRoute("4")), h.routes())
+        h.systemBack()
+        onNodeWithTag("detail-placeholder").assertExists()
+        assertEquals(listOf<stapel.navigation.Route>(HomeRoute), h.routes())
+        h.open(DetailRoute("5"))
+        onNodeWithTag("screen-detail").assertTextEquals("detail 5")
+    }
+
+    @Test
+    fun theSwipeIsPhoneOnlyAndCanBeTurnedOff() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        // Built on a phone (two panes would keep one screen in the detail pane), then widened.
         h.open(DetailRoute("7"))
         h.open(PickerRoute)
+        h.width = WidthClass.Tablet
+        waitForIdle()
         h.swipe("pick-blue", 120.dp)
         assertEquals(listOf(HomeRoute, DetailRoute("7"), PickerRoute), h.routes(), "two panes: no swipe back")
         h.width = WidthClass.Phone

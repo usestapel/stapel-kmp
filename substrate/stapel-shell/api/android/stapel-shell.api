@@ -54,6 +54,10 @@ public final class stapel/shell/ShellKt {
 	public static final fun UnavailableScreen (Lstapel/navigation/ResolvedDestination;Ljava/util/Set;Landroidx/compose/runtime/Composer;I)V
 }
 
+public final class stapel/shell/ShellStringsKt {
+	public static final fun getShellBundle ()Lstapel/i18n/I18nBundle;
+}
+
 public final class stapel/shell/ShellTags {
 	public static final field $stable I
 	public static final field Action Ljava/lang/String;

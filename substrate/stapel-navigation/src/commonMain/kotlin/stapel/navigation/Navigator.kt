@@ -25,7 +25,10 @@ public interface Navigator {
     /** The navigation state. */
     public val state: StateFlow<NavState>
 
-    /** Opens [route] (guarded; a refusal is reported, not thrown). */
+    /**
+     * Opens [route] (guarded; a refusal is reported, not thrown). In two panes a screen replaces the
+     * detail pane's screen instead of stacking on it ([NavCommand.Push]).
+     */
     public fun navigate(route: Route, singleTop: Boolean = false)
 
     /**
@@ -115,8 +118,15 @@ public class StapelNavigator(
         }
     }
 
+    /**
+     * Whether the host draws two panes (list and detail) now; the host sets it as the window crosses the
+     * breakpoint. In two panes [navigate] replaces the detail pane instead of pushing onto it ([NavCommand.Push]).
+     */
+    @kotlin.concurrent.Volatile
+    public var twoPane: Boolean = false
+
     override fun navigate(route: Route, singleTop: Boolean) {
-        dispatch(NavCommand.Push(route, singleTop))
+        dispatch(NavCommand.Push(route, singleTop, twoPane))
     }
 
     override fun replace(route: Route, twoPane: Boolean) {

@@ -108,12 +108,39 @@ class PaneTest {
     }
 
     @Test
+    fun inTwoPanesAPushReplacesTheDetailInsteadOfStacking() {
+        fun wide(route: Route) = NavCommand.Push(route, twoPane = true)
+        // From the list: one thread, then another one: the second takes the first one's place.
+        var s = start().then(wide(ThreadRoute("1")), wide(ThreadRoute("2")))
+        assertEquals(listOf<Route>(ThreadRoute("2")), s.panes(nav, true).detail.map { it.route })
+        // From inside the detail (a link in the thread): still one screen in the pane, no arrow.
+        s = s.then(wide(ItemRoute("x")))
+        assertEquals(listOf<Route>(ItemRoute("x")), s.panes(nav, true).detail.map { it.route })
+        assertFalse(s.panes(nav, true).showsBack)
+        assertEquals(listOf<Route>(InboxRoute), s.panes(nav, true).list.map { it.route }, "the list pane is untouched")
+        // Back clears the detail: the placeholder shows.
+        assertEquals(emptyList(), s.then(NavCommand.Back).panes(nav, true).detail)
+        // The same item again keeps its entry (and so its screen's state).
+        assertSame(s, s.then(wide(ItemRoute("x"))))
+        // A list destination joins the list pane; a cover goes over both panes: both are pushed.
+        val list = start().then(wide(MailListRoute), wide(MailRoute("a")), wide(MailRoute("b")))
+        assertEquals(Triple(listOf(InboxRoute, MailListRoute), listOf<Route>(MailRoute("b")), emptyList()), list.panes(nav, true).routes())
+        val cover = s.then(wide(CoverRoute))
+        assertEquals(listOf<Route>(CoverRoute), cover.panes(nav, true).above.map { it.route })
+        // On a phone the same pushes stack, each with its back arrow.
+        val phone = start().then(push(ThreadRoute("1")), push(ThreadRoute("2")))
+        assertEquals(listOf(InboxRoute, ThreadRoute("1"), ThreadRoute("2")), phone.visibleRoutes())
+        assertTrue(phone.panes(nav, false).showsBack)
+    }
+
+    @Test
     fun theBackArrowDependsOnThePane() {
         val first = start().then(push(ThreadRoute("1")))
         assertFalse(first.panes(nav, true).showsBack, "the first detail screen: the list is right there")
         assertTrue(first.panes(nav, false).showsBack, "on a phone every drilled screen shows back")
         val second = first.then(push(ItemRoute("2")))
-        assertTrue(second.panes(nav, true).showsBack, "a screen pushed inside the detail pane can go back in it")
+        assertFalse(second.panes(nav, true).showsBack, "two panes: no arrow in the detail pane, even over a stack built on a phone")
+        assertTrue(second.panes(nav, false).showsBack)
         assertFalse(start().panes(nav, true).showsBack, "the tab root alone")
         assertFalse(start().panes(nav, false).showsBack)
         val list = start().then(push(MailListRoute))

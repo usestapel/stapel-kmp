@@ -5,10 +5,17 @@ public sealed interface NavCommand {
     /**
      * Opens [route] on the topmost layer.
      *
+     * In two panes ([twoPane] true, the shown stack has a list part with nothing over it) a plain screen
+     * that is not a [PaneRole.List] destination replaces the detail pane's whole stack instead of being
+     * pushed onto it: the detail pane never grows a stack of its own and never shows a back arrow, and
+     * opening another item (from the list or from the detail itself) shows that item in place of the last.
+     * On a phone, and for covers, dialogs and sheets, it is pushed.
+     *
      * @property route the target.
      * @property singleTop replace the top entry when it is the same destination.
+     * @property twoPane the caller's layout: whether the host draws two panes (`StapelNavigator.twoPane`).
      */
-    public data class Push(public val route: Route, public val singleTop: Boolean = false) : NavCommand
+    public data class Push(public val route: Route, public val singleTop: Boolean = false, public val twoPane: Boolean = false) : NavCommand
 
     /**
      * Replaces with [route] in one step, as a NEW entry (a new uid: fresh saved state, a fresh
@@ -183,6 +190,10 @@ private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: Ro
         ) {
             return switchTab(state, dest.id, reselectPops = true)
         }
+        if (command.twoPane && dest.presentation == Presentation.Screen && dest.spec?.pane != PaneRole.List) {
+            val split = state.panes(nav, twoPane = true)
+            if (split.twoPane && split.above.isEmpty()) return replaceDetail(state, split, command.route)
+        }
         val layer = layerFor(state, dest.presentation)
         if (command.singleTop) {
             val stack = state.stackOf(layer)
@@ -203,7 +214,7 @@ private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: Ro
         }
         val split = state.panes(nav, twoPane = command.twoPane)
         val dropped: Set<String> = when {
-            split.twoPane && split.above.isEmpty() -> split.detail.mapTo(HashSet()) { it.uid }
+            split.twoPane && split.above.isEmpty() -> return replaceDetail(state, split, command.route)
             else -> {
                 val top = state.top ?: return state.pushTo(layerFor(state, dest.presentation), command.route)
                 val tabRootAlone = state.root.isEmpty() && state.overlays.isEmpty() && state.selectedStack.size == 1
@@ -216,6 +227,19 @@ private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: Ro
             overlays = state.overlays.filterNot { it.uid in dropped },
         )
         return kept.pushTo(layerFor(kept, dest.presentation), command.route)
+    }
+
+    /** The detail pane's whole stack of [split] replaced by [route] alone (a new entry). */
+    private fun replaceDetail(state: NavState, split: PaneLayout, route: Route): NavState {
+        // The item already open alone in the detail pane stays as it is (its screen keeps its state).
+        if (split.detail.singleOrNull()?.route == route) return state
+        val dropped = split.detail.mapTo(HashSet()) { it.uid }
+        val kept = state.copy(
+            tabStacks = state.tabStacks.mapValues { (tab, stack) -> if (tab == state.selectedTab) stack.filterNot { it.uid in dropped } else stack },
+            root = state.root.filterNot { it.uid in dropped },
+        )
+        val dest = nav.destinationOf(route)!!
+        return kept.pushTo(layerFor(kept, dest.presentation), route)
     }
 
     private fun layerFor(state: NavState, presentation: Presentation): Layer = when {

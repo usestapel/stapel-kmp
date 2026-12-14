@@ -238,6 +238,7 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
             initialLocale = koin.getOrNull<LocaleProvider>()?.locale?.value?.value
             supportedLocales = env.supportedLocales
             register(CoreUiBundle)
+            register(stapel.shell.ShellBundle)
             bricks.flatMap { it.strings }.forEach { register(it) }
             stringConfig.forEach { it() }
         }
