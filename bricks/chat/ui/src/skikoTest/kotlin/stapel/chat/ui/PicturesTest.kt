@@ -35,6 +35,7 @@ import stapel.ui.PickedImage
 import stapel.ui.StapelImageState
 import stapel.ui.StapelImagePicker
 import stapel.ui.StapelImages
+import androidx.compose.ui.test.getBoundsInRoot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -100,6 +101,20 @@ class PicturesTest {
         }
         waitForIdle()
         assertFalse(exists(ChatTestTags.ATTACH), "no upload queue: no attach button")
+    }
+
+    @Test
+    fun attachFieldAndSendAreSeparateIslands() = runComposeUiTest {
+        val intents = Events<ThreadIntent>()
+        screen(thread().copy(canAttach = true, composer = "hi"), OnePicker(), intents)
+        waitForIdle()
+        val pill = onNode(hasTestTag(ChatTestTags.COMPOSER_PILL)).getBoundsInRoot()
+        val attach = onNode(hasTestTag(ChatTestTags.ATTACH)).getBoundsInRoot()
+        val send = onNode(hasTestTag(ChatTestTags.SEND)).getBoundsInRoot()
+        val field = onNode(hasTestTag(ChatTestTags.COMPOSER)).getBoundsInRoot()
+        assertTrue(attach.right < pill.left, "the attach button sits before the pill, not in it: $attach / $pill")
+        assertTrue(send.left > pill.right, "the send button sits after the pill, not in it: $send / $pill")
+        assertTrue(field.left >= pill.left && field.right <= pill.right, "the field is in the pill")
     }
 
     @Test

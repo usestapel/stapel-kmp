@@ -352,6 +352,8 @@ final object stapel.chat.ui/ChatTestTags { // stapel.chat.ui/ChatTestTags|null[0
         final fun <get-ATTACH>(): kotlin/String // stapel.chat.ui/ChatTestTags.ATTACH.<get-ATTACH>|<get-ATTACH>(){}[0]
     final const val COMPOSER // stapel.chat.ui/ChatTestTags.COMPOSER|{}COMPOSER[0]
         final fun <get-COMPOSER>(): kotlin/String // stapel.chat.ui/ChatTestTags.COMPOSER.<get-COMPOSER>|<get-COMPOSER>(){}[0]
+    final const val COMPOSER_PILL // stapel.chat.ui/ChatTestTags.COMPOSER_PILL|{}COMPOSER_PILL[0]
+        final fun <get-COMPOSER_PILL>(): kotlin/String // stapel.chat.ui/ChatTestTags.COMPOSER_PILL.<get-COMPOSER_PILL>|<get-COMPOSER_PILL>(){}[0]
     final const val COMPOSER_ROW // stapel.chat.ui/ChatTestTags.COMPOSER_ROW|{}COMPOSER_ROW[0]
         final fun <get-COMPOSER_ROW>(): kotlin/String // stapel.chat.ui/ChatTestTags.COMPOSER_ROW.<get-COMPOSER_ROW>|<get-COMPOSER_ROW>(){}[0]
     final const val DEGRADED // stapel.chat.ui/ChatTestTags.DEGRADED|{}DEGRADED[0]

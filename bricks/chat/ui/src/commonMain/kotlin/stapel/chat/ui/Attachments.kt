@@ -116,18 +116,20 @@ internal fun threadPictures(items: List<ThreadItem>, local: Map<String, LocalPic
     }
 }
 
-/** The attach button at the start of the composer pill: opens the app's picture picker. */
+/** The attach button, an island of its own before the composer pill: opens the app's picture picker. */
 @Composable
 internal fun AttachButton(onClick: () -> Unit) {
     val colors = StapelTheme.colors
     val label = stapelString(ChatUiStrings.Attach)
-    Box(
-        Modifier.size(ComposerMetrics.Disc).clip(CircleShape)
-            .clickable(role = Role.Button, onClick = tracked(ChatUiEvents.AttachOpened) { onClick() })
-            .semantics { contentDescription = label }
-            .testTag(ChatTestTags.ATTACH),
-        contentAlignment = Alignment.Center,
-    ) { ChatGlyph(ChatIconIds.Attach, colors.textMuted, size = 22.dp) }
+    chatSkin().Floating(CircleShape, Modifier.size(ComposerMetrics.Height)) {
+        Box(
+            Modifier.size(ComposerMetrics.Height).clip(CircleShape)
+                .clickable(role = Role.Button, onClick = tracked(ChatUiEvents.AttachOpened) { onClick() })
+                .semantics { contentDescription = label }
+                .testTag(ChatTestTags.ATTACH),
+            contentAlignment = Alignment.Center,
+        ) { ChatGlyph(ChatIconIds.Attach, colors.textMuted, size = 22.dp) }
+    }
 }
 
 /**

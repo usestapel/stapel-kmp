@@ -17,6 +17,9 @@ public object ChatTestTags {
     /** The composer's text field. */
     public const val COMPOSER: String = "chat.composer"
 
+    /** The composer's pill: the island around the text field (the attach and send buttons are islands of their own). */
+    public const val COMPOSER_PILL: String = "chat.composer.pill"
+
     /** The send button. */
     public const val SEND: String = "chat.composer.send"
 

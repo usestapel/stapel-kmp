@@ -82,7 +82,7 @@ public class ChatMessageAction(
 /**
  * What the thread leaves to the app. Each null slot draws nothing; none of them is faked.
  *
- * @property composerLeading drawn at the start of the composer pill (an attach button).
+ * @property composerLeading drawn before the composer pill in place of the attach island (an island of the app's own).
  * @property composerIdle drawn in the send button's place while the composer is empty; when filled it
  *   replaces the built-in voice button ([LocalChatAudio]).
  * @property attachment draws an attachment this library does not render (anything but `image`/`gif`/
