@@ -24,6 +24,17 @@ class StringsTest {
     }
 
     @Test
+    fun thePhoneNumberScreensSpeakOfNoBuyersOrSellers() {
+        val trade = Regex("(?i)buyer|seller|listing|покупател|продав|объявлен|выдава|выдан")
+        for (locale in listOf("en", "ru")) {
+            val strings = StapelStrings { initialLocale = locale; register(CoreUiBundle); register(ProfilesUiBundle) }
+            val contacts = PROFILES_WEB_EN.keys.filter { it.startsWith("profiles.contacts.") }
+            val leftovers = contacts.map { it to strings.t(it) }.filter { (_, text) -> trade.containsMatchIn(text) }
+            assertEquals(emptyList(), leftovers, "$locale: classified-ads words on the phone-number screens")
+        }
+    }
+
+    @Test
     fun theAuditCatchesAMissingKeyAndADriftedPlaceholder() {
         val broken = I18nBundle(
             "profiles",

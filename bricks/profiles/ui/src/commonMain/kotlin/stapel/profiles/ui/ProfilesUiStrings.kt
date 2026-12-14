@@ -67,6 +67,34 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "profiles.ui.public.sign_in_hint" to "Войдите, чтобы подписываться на людей.",
 )
 
+/**
+ * The phone-number copy in neutral words. The web pair's texts were written for a classified-ads product
+ * (numbers "buyers" ask for, a "seller's" phone, a number "handed over"); the profiles library serves any
+ * product, so these replace them in the default bundle. An app words them its own way in its strings.
+ */
+private val NEUTRAL_EN: Map<String, String> = mapOf(
+    "profiles.contacts.subtitle" to "Phone numbers on your profile. You decide who may see each one, and you can see how often it was opened.",
+    "profiles.contacts.confirm_delete.body" to "Nobody will see it any more, and the record of who opened it is deleted too.",
+    "profiles.contacts.policy_label" to "Who may see it",
+    "profiles.contacts.reveal.none" to "This person has no phone number to show.",
+    "profiles.contacts.reveal.register" to "Sign in to see the phone number.",
+    "profiles.contacts.reveals.total" to "Opened {count} times in total",
+    "profiles.contacts.empty_hint" to "Add a number and confirm it by SMS — until it is confirmed, nobody sees it.",
+    "profiles.contacts.unverified_hint" to "Confirm this number by SMS — until then nobody sees it.",
+)
+
+private val NEUTRAL_RU: Map<String, String> = mapOf(
+    "profiles.contacts.subtitle" to "Номера телефонов в вашем профиле. Вы решаете, кому их показывать, и видите, как часто их открывали.",
+    "profiles.contacts.confirm_delete.body" to "Его больше никто не увидит, и записи о том, кто его открывал, тоже будут удалены.",
+    "profiles.contacts.policy_label" to "Кому показывать",
+    "profiles.contacts.reveal.none" to "У этого человека нет телефона для показа.",
+    "profiles.contacts.reveal.register" to "Войдите, чтобы увидеть телефон.",
+    "profiles.contacts.reveals.total" to "Открывали всего раз: {count}",
+    "profiles.contacts.number_placeholder" to "+7 900 000-00-00",
+    "profiles.contacts.empty_hint" to "Добавьте номер и подтвердите его по SMS — до подтверждения его никто не увидит.",
+    "profiles.contacts.unverified_hint" to "Подтвердите номер по SMS — до этого его никто не увидит.",
+)
+
 /** Every plural family of this library's copy (shared and mobile-only), for `I18nBundle.audit`. */
 public val ProfilesPluralFamilies: Set<String> = setOf(
     ProfilesStrings.ContactsRevealBudget.key,
@@ -81,10 +109,13 @@ public val ProfilesPluralFamilies: Set<String> = setOf(
 /** Keys this library has that the web pair does not (all under `profiles.ui.*`). */
 public val ProfilesUiMobileOnlyKeys: Set<String> get() = MOBILE_EN.keys
 
-/** This library's copy in English and Russian: the web pair's keys plus the mobile-only ones. */
+/**
+ * This library's copy in English and Russian: the web pair's keys (the phone-number texts in neutral
+ * words) plus the mobile-only ones.
+ */
 public val ProfilesUiBundle: I18nBundle = I18nBundle(
     namespace = "profiles",
-    locales = mapOf("en" to { PROFILES_WEB_EN + MOBILE_EN }, "ru" to { PROFILES_WEB_RU + MOBILE_RU }),
+    locales = mapOf("en" to { PROFILES_WEB_EN + NEUTRAL_EN + MOBILE_EN }, "ru" to { PROFILES_WEB_RU + NEUTRAL_RU + MOBILE_RU }),
 )
 
 /**

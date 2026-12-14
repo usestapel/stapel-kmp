@@ -43,7 +43,7 @@ public object ProfilesErrorTextsRu : ErrorCatalog {
         "error.400.display_name_too_short" to "Отображаемое имя должно содержать не менее 2 символов",
         "error.400.invalid_avatar_format" to "Неверный формат ссылки на аватар. Ожидается: avatar/<hash>",
         "error.400.invalid_currency" to "Неверный код валюты",
-        "error.403.contacts_registration_required" to "Зарегистрируйтесь, чтобы увидеть телефон продавца",
+        "error.403.contacts_registration_required" to "Войдите, чтобы увидеть телефон",
         "error.404.contact_not_found" to "Контакт не найден",
         "error.404.profile_not_found" to "Профиль не найден",
         "error.409.contacts_duplicate" to "Вы уже добавили этот номер",
