@@ -62,6 +62,18 @@ public final class stapel/profiles/ui/PeopleScreensKt {
 	public static final fun PublicProfileScreen (Lstapel/profiles/presentation/PublicProfileState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class stapel/profiles/ui/ProfileThemeKt {
+	public static final fun toProfile (Lstapel/ui/ThemePreference;)Lstapel/profiles/model/ThemePreference;
+	public static final fun toUi (Lstapel/profiles/model/ThemePreference;)Lstapel/ui/ThemePreference;
+}
+
+public final class stapel/profiles/ui/ProfileThemePreferenceStore : stapel/ui/ThemePreferenceStore {
+	public static final field $stable I
+	public fun <init> (Lstapel/profiles/repo/MyProfileRepository;Lkotlinx/coroutines/CoroutineScope;)V
+	public fun getPreference ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun set (Lstapel/ui/ThemePreference;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class stapel/profiles/ui/ProfilesBindingsKt {
 	public static final fun ProfileConnections (Lstapel/navigation/compose/ScreenScope;Lstapel/profiles/StapelProfiles;Landroidx/compose/runtime/Composer;I)V
 	public static final fun ProfileContacts (Lstapel/profiles/StapelProfiles;Landroidx/compose/runtime/Composer;I)V

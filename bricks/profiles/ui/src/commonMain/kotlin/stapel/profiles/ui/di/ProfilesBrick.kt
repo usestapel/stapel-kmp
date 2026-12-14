@@ -3,6 +3,10 @@ package stapel.profiles.ui.di
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import org.koin.core.module.Module
+import org.koin.dsl.module
+import stapel.di.StapelQualifiers
+import stapel.profiles.ui.ProfileThemePreferenceStore
+import stapel.ui.ThemePreferenceStore
 import stapel.app.di.BrickContext
 import stapel.app.di.StapelBrick
 import stapel.config.StapelEnvironment
@@ -62,8 +66,16 @@ public class ProfilesBrick(
     /** The contract's English texts and the Russian catalog ([profilesErrorCatalogs]). */
     override val errorCatalogs: List<ErrorCatalog> = profilesErrorCatalogs()
 
-    /** `profilesModule(avatarUpload)`. */
-    override fun modules(): List<Module> = listOf(profilesModule(avatarUpload))
+    /**
+     * `profilesModule(avatarUpload)` and the app's [ThemePreferenceStore]: the person's profile theme
+     * ([ProfileThemePreferenceStore]), so the theme the settings screen stores is the one the app draws.
+     */
+    override fun modules(): List<Module> = listOf(
+        profilesModule(avatarUpload),
+        module {
+            single<ThemePreferenceStore> { ProfileThemePreferenceStore(get<StapelProfiles>().me, get(StapelQualifiers.AppScope)) }
+        },
+    )
 
     /** The six destinations over the app's [StapelProfiles], drawn through [screens]. */
     override fun navigation(context: BrickContext): NavContribution {

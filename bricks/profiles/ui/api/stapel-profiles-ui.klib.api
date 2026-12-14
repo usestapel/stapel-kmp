@@ -34,6 +34,15 @@ final class stapel.profiles.ui.di/ProfilesBrick : stapel.app.di/StapelBrick { //
     final fun presenters(stapel.app.di/BrickContext, stapel.mvi.compose/PresenterFactory): stapel.mvi.compose/PresenterFactory // stapel.profiles.ui.di/ProfilesBrick.presenters|presenters(stapel.app.di.BrickContext;stapel.mvi.compose.PresenterFactory){}[0]
 }
 
+final class stapel.profiles.ui/ProfileThemePreferenceStore : stapel.ui/ThemePreferenceStore { // stapel.profiles.ui/ProfileThemePreferenceStore|null[0]
+    constructor <init>(stapel.profiles.repo/MyProfileRepository, kotlinx.coroutines/CoroutineScope) // stapel.profiles.ui/ProfileThemePreferenceStore.<init>|<init>(stapel.profiles.repo.MyProfileRepository;kotlinx.coroutines.CoroutineScope){}[0]
+
+    final val preference // stapel.profiles.ui/ProfileThemePreferenceStore.preference|{}preference[0]
+        final fun <get-preference>(): kotlinx.coroutines.flow/StateFlow<stapel.ui/ThemePreference> // stapel.profiles.ui/ProfileThemePreferenceStore.preference.<get-preference>|<get-preference>(){}[0]
+
+    final suspend fun set(stapel.ui/ThemePreference) // stapel.profiles.ui/ProfileThemePreferenceStore.set|set(stapel.ui.ThemePreference){}[0]
+}
+
 final class stapel.profiles.ui/ProfilesPresenterFactory : stapel.mvi.compose/PresenterFactory { // stapel.profiles.ui/ProfilesPresenterFactory|null[0]
     constructor <init>(stapel.profiles/StapelProfiles, stapel.mvi.compose/PresenterFactory? = ...) // stapel.profiles.ui/ProfilesPresenterFactory.<init>|<init>(stapel.profiles.StapelProfiles;stapel.mvi.compose.PresenterFactory?){}[0]
 
@@ -562,6 +571,7 @@ final val stapel.profiles.ui/stapel_profiles_ui_ContactsRoute$stableprop // stap
 final val stapel.profiles.ui/stapel_profiles_ui_DefaultProfilesScreens$stableprop // stapel.profiles.ui/stapel_profiles_ui_DefaultProfilesScreens$stableprop|#static{}stapel_profiles_ui_DefaultProfilesScreens$stableprop[0]
 final val stapel.profiles.ui/stapel_profiles_ui_LanguageRoute$stableprop // stapel.profiles.ui/stapel_profiles_ui_LanguageRoute$stableprop|#static{}stapel_profiles_ui_LanguageRoute$stableprop[0]
 final val stapel.profiles.ui/stapel_profiles_ui_NotificationsRoute$stableprop // stapel.profiles.ui/stapel_profiles_ui_NotificationsRoute$stableprop|#static{}stapel_profiles_ui_NotificationsRoute$stableprop[0]
+final val stapel.profiles.ui/stapel_profiles_ui_ProfileThemePreferenceStore$stableprop // stapel.profiles.ui/stapel_profiles_ui_ProfileThemePreferenceStore$stableprop|#static{}stapel_profiles_ui_ProfileThemePreferenceStore$stableprop[0]
 final val stapel.profiles.ui/stapel_profiles_ui_ProfilesErrorTextsRu$stableprop // stapel.profiles.ui/stapel_profiles_ui_ProfilesErrorTextsRu$stableprop|#static{}stapel_profiles_ui_ProfilesErrorTextsRu$stableprop[0]
 final val stapel.profiles.ui/stapel_profiles_ui_ProfilesNavIds$stableprop // stapel.profiles.ui/stapel_profiles_ui_ProfilesNavIds$stableprop|#static{}stapel_profiles_ui_ProfilesNavIds$stableprop[0]
 final val stapel.profiles.ui/stapel_profiles_ui_ProfilesPresenterFactory$stableprop // stapel.profiles.ui/stapel_profiles_ui_ProfilesPresenterFactory$stableprop|#static{}stapel_profiles_ui_ProfilesPresenterFactory$stableprop[0]
@@ -578,6 +588,8 @@ final fun (stapel.navigation.compose/ScreenScope).stapel.profiles.ui/ProfileConn
 final fun (stapel.navigation.compose/ScreenScope).stapel.profiles.ui/ProfileSettings(stapel.profiles/StapelProfiles, stapel.profiles.ui/AvatarPicker?, stapel.image.edit/ImageEditRenderer?, kotlin.collections/List<kotlin/String>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.profiles.ui/ProfileSettings|ProfileSettings@stapel.navigation.compose.ScreenScope(stapel.profiles.StapelProfiles;stapel.profiles.ui.AvatarPicker?;stapel.image.edit.ImageEditRenderer?;kotlin.collections.List<kotlin.String>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun (stapel.navigation.compose/ScreenScope).stapel.profiles.ui/PublicProfile(stapel.profiles/StapelProfiles, stapel.profiles.ui/PublicProfileRoute, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.profiles.ui/PublicProfile|PublicProfile@stapel.navigation.compose.ScreenScope(stapel.profiles.StapelProfiles;stapel.profiles.ui.PublicProfileRoute;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun (stapel.navigation/ResolvedDestination).stapel.profiles.ui/settingsSections(): kotlin.collections/List<stapel.profiles.ui/SettingsSection> // stapel.profiles.ui/settingsSections|settingsSections@stapel.navigation.ResolvedDestination(){}[0]
+final fun (stapel.profiles.model/ThemePreference).stapel.profiles.ui/toUi(): stapel.ui/ThemePreference // stapel.profiles.ui/toUi|toUi@stapel.profiles.model.ThemePreference(){}[0]
+final fun (stapel.ui/ThemePreference).stapel.profiles.ui/toProfile(): stapel.profiles.model/ThemePreference // stapel.profiles.ui/toProfile|toProfile@stapel.ui.ThemePreference(){}[0]
 final fun stapel.profiles.ui.di/stapel_profiles_ui_di_ProfilesBrick$stableprop_getter(): kotlin/Int // stapel.profiles.ui.di/stapel_profiles_ui_di_ProfilesBrick$stableprop_getter|stapel_profiles_ui_di_ProfilesBrick$stableprop_getter(){}[0]
 final fun stapel.profiles.ui/AvatarCropOverlay(stapel.image.editor/EditablePicture, stapel.image.edit/ImageEditRenderer, kotlin/Function1<stapel.wire/FilePart, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.profiles.ui/AvatarCropOverlay|AvatarCropOverlay(stapel.image.editor.EditablePicture;stapel.image.edit.ImageEditRenderer;kotlin.Function1<stapel.wire.FilePart,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.profiles.ui/ConnectionsScreen(stapel.profiles.presentation/ConnectionsState, kotlin/Function1<stapel.profiles.presentation/ConnectionsIntent, kotlin/Unit>, kotlin/Function1<kotlin/String, kotlin/Unit>, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.profiles.ui/ConnectionsScreen|ConnectionsScreen(stapel.profiles.presentation.ConnectionsState;kotlin.Function1<stapel.profiles.presentation.ConnectionsIntent,kotlin.Unit>;kotlin.Function1<kotlin.String,kotlin.Unit>;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -597,6 +609,7 @@ final fun stapel.profiles.ui/stapel_profiles_ui_ContactsRoute$stableprop_getter(
 final fun stapel.profiles.ui/stapel_profiles_ui_DefaultProfilesScreens$stableprop_getter(): kotlin/Int // stapel.profiles.ui/stapel_profiles_ui_DefaultProfilesScreens$stableprop_getter|stapel_profiles_ui_DefaultProfilesScreens$stableprop_getter(){}[0]
 final fun stapel.profiles.ui/stapel_profiles_ui_LanguageRoute$stableprop_getter(): kotlin/Int // stapel.profiles.ui/stapel_profiles_ui_LanguageRoute$stableprop_getter|stapel_profiles_ui_LanguageRoute$stableprop_getter(){}[0]
 final fun stapel.profiles.ui/stapel_profiles_ui_NotificationsRoute$stableprop_getter(): kotlin/Int // stapel.profiles.ui/stapel_profiles_ui_NotificationsRoute$stableprop_getter|stapel_profiles_ui_NotificationsRoute$stableprop_getter(){}[0]
+final fun stapel.profiles.ui/stapel_profiles_ui_ProfileThemePreferenceStore$stableprop_getter(): kotlin/Int // stapel.profiles.ui/stapel_profiles_ui_ProfileThemePreferenceStore$stableprop_getter|stapel_profiles_ui_ProfileThemePreferenceStore$stableprop_getter(){}[0]
 final fun stapel.profiles.ui/stapel_profiles_ui_ProfilesErrorTextsRu$stableprop_getter(): kotlin/Int // stapel.profiles.ui/stapel_profiles_ui_ProfilesErrorTextsRu$stableprop_getter|stapel_profiles_ui_ProfilesErrorTextsRu$stableprop_getter(){}[0]
 final fun stapel.profiles.ui/stapel_profiles_ui_ProfilesNavIds$stableprop_getter(): kotlin/Int // stapel.profiles.ui/stapel_profiles_ui_ProfilesNavIds$stableprop_getter|stapel_profiles_ui_ProfilesNavIds$stableprop_getter(){}[0]
 final fun stapel.profiles.ui/stapel_profiles_ui_ProfilesPresenterFactory$stableprop_getter(): kotlin/Int // stapel.profiles.ui/stapel_profiles_ui_ProfilesPresenterFactory$stableprop_getter|stapel_profiles_ui_ProfilesPresenterFactory$stableprop_getter(){}[0]

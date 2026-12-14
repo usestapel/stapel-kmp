@@ -54,6 +54,7 @@ class ProfilesBrickTest {
         app().use { app ->
             assertNotNull(app.koin.getOrNull<StapelProfiles>())
             assertIs<MediaAvatarUploader>(app.koin.get<AvatarUploader>())
+            assertIs<ProfileThemePreferenceStore>(app.koin.get<stapel.ui.ThemePreferenceStore>(), "the app's theme is the profile's")
             assertNotNull(app.koin.getOrNull<CacheSessionBinding>(), "exactly one cache-session binding (the builder's)")
             assertEquals(listOf(PROFILES_UI_ARTIFACT), app.contributions.map { it.manifest.artifact })
             assertEquals(
