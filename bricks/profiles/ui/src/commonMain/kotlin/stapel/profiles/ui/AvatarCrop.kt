@@ -24,6 +24,7 @@ import stapel.image.editor.ImageConfirmOverlay
 import stapel.image.editor.ImageEditorOptions
 import stapel.image.editor.PictureLoad
 import stapel.image.editor.rememberEditablePicture
+import stapel.ui.LocalStapelImagePicker
 import stapel.ui.StapelOverlay
 import stapel.ui.StapelProgress
 import stapel.ui.StapelTheme
@@ -60,10 +61,11 @@ public fun AvatarCropOverlay(picture: EditablePicture, renderer: ImageEditRender
 }
 
 /**
- * The avatar change: [content] gets the "Change avatar" action (null without a [picker]); a picked file
- * opens [AvatarCropOverlay] when there is a [renderer] and goes to [onUpload] once cropped, else (no
- * renderer, or a file this device cannot decode) goes to [onUpload] as it was picked. Cancelling the crop
- * uploads nothing.
+ * The avatar change: [content] gets the "Change avatar" action — through [picker], else through the app's
+ * picture picker ([LocalStapelImagePicker], the one the chat's attach button uses), else null (no picker:
+ * no avatar change). A picked file opens [AvatarCropOverlay] when there is a [renderer] and goes to
+ * [onUpload] once cropped, else (no renderer, or a file this device cannot decode) goes to [onUpload] as
+ * it was picked. Cancelling the crop uploads nothing.
  */
 @Composable
 internal fun AvatarChange(
@@ -75,14 +77,16 @@ internal fun AvatarChange(
     val scope = rememberCoroutineScope()
     val upload by rememberUpdatedState(onUpload)
     var cropping by remember { mutableStateOf<FilePart?>(null) }
-    val pick = picker?.let { p ->
-        {
-            scope.launch {
-                val file = p.pick() ?: return@launch
-                if (renderer != null) cropping = file else upload(file)
-            }
-            Unit
+    val take: (FilePart) -> Unit = { file -> if (renderer != null) cropping = file else upload(file) }
+    val images = LocalStapelImagePicker.current
+    val pick: (() -> Unit)? = when {
+        picker != null -> fun() {
+            scope.launch { picker.pick()?.let(take) }
         }
+        images.available -> images.rememberLauncher(1) { picked ->
+            picked.firstOrNull()?.source?.let { s -> take(FilePart(s.fileName, s.contentType, s.size, s.open)) }
+        }
+        else -> null
     }
     Box {
         content(pick)

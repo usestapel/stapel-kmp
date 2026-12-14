@@ -47,8 +47,8 @@ import stapel.result.text.ErrorCatalog
  *
  * @param avatarUpload which uploader the domain binds: by default the app's `MediaUploader` (install
  *   stapel-cdn's with `modules(cdnModule())`); without one, no avatar change is offered.
- * @param picker the app's picture picker — the one wiring point for avatar upload; null = no avatar
- *   change is offered. With an `ImageEditRenderer` in the graph (stapel-image-codec's
+ * @param picker a picker of the app's own for the avatar; null = the app's `LocalStapelImagePicker` (the
+ *   one its chat attaches with), and with neither no avatar change is offered. With an `ImageEditRenderer` in the graph (stapel-image-codec's
  *   `imageCodecModule()`) the picked picture is cropped square before it is uploaded.
  * @param screens the screen table (replace single screens by delegation to [DefaultProfilesScreens]).
  */

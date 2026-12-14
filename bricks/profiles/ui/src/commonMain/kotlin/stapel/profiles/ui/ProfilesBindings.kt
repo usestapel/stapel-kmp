@@ -32,8 +32,9 @@ import kotlin.reflect.KClass
 
 /**
  * Picks a picture for the avatar (a photo picker, a camera, a file chooser): the app's platform code,
- * since this library is common-only. Null from [pick] = the person cancelled. Without a picker the
- * settings screen offers no avatar change.
+ * since this library is common-only. Null from [pick] = the person cancelled. Optional: without one the
+ * settings screen picks through the app's [stapel.ui.LocalStapelImagePicker], and with neither it offers
+ * no avatar change.
  */
 public fun interface AvatarPicker {
     /** The picked picture, or null when nothing was picked. */

@@ -16,6 +16,8 @@ import kotlinx.io.readByteArray
 import stapel.image.editor.ImageConfirmTags
 import stapel.image.editor.ImageEditorTags
 import stapel.wire.FilePart
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -43,6 +45,41 @@ class AvatarCropTest {
         AvatarChange({ photo() }, renderer, { uploads += it }) { onPick ->
             BasicText("pick", Modifier.testTag(PICK).clickable(enabled = onPick != null) { onPick?.invoke() })
         }
+    }
+
+    @Test
+    fun withoutAnAvatarPickerTheAppsImagePickerIsUsedAndWithNeitherNothingIsOffered() = runComposeUiTest {
+        val uploads = mutableListOf<FilePart>()
+        var offered: Boolean? = null
+        val appPicker = object : stapel.ui.StapelImagePicker {
+            var max = 0
+            override val available: Boolean get() = true
+
+            @androidx.compose.runtime.Composable
+            override fun rememberLauncher(max: Int, onPicked: (List<stapel.ui.PickedImage>) -> Unit): () -> Unit = {
+                this.max = max
+                val p = photo()
+                onPicked(listOf(stapel.ui.PickedImage(stapel.image.ImageSource(p.fileName, p.contentType, p.size, p.open))))
+            }
+        }
+        var picker: stapel.ui.StapelImagePicker by androidx.compose.runtime.mutableStateOf(stapel.ui.StapelImagePicker.None)
+        harness {
+            androidx.compose.runtime.CompositionLocalProvider(stapel.ui.LocalStapelImagePicker provides picker) {
+                AvatarChange(null, null, { uploads += it }) { onPick ->
+                    offered = onPick != null
+                    BasicText("pick", Modifier.testTag(PICK).clickable(enabled = onPick != null) { onPick?.invoke() })
+                }
+            }
+        }
+        waitForIdle()
+        assertEquals(false, offered, "no picker of either kind: no avatar change")
+        picker = appPicker
+        waitForIdle()
+        assertEquals(true, offered)
+        click(PICK)
+        waitUntil(timeoutMillis = 5_000) { uploads.isNotEmpty() }
+        assertEquals(1, appPicker.max, "one picture")
+        assertEquals(listOf<Byte>(1, 2, 3), uploads.single().bytes().toList())
     }
 
     @Test
