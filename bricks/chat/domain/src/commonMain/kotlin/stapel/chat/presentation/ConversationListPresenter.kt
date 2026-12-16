@@ -2,7 +2,9 @@ package stapel.chat.presentation
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import stapel.chat.ConversationFilter
 import stapel.chat.StapelChat
 import stapel.chat.api.model.ConversationResponse
@@ -68,7 +70,13 @@ public sealed interface ConversationListEffect {
     ) : ConversationListEffect
 }
 
-/** The conversation list: the cached page(s), live through the inbox stream (started here). */
+/**
+ * The conversation list: the cached page(s), live through the inbox stream (started here and by every
+ * [ConversationListIntent.Refresh] / [ConversationListIntent.Reconnect]). It follows [stapel.chat.ChatInbox.running]:
+ * when the inbox stops (a sign-out, a membership that ended) the rows held are dropped and the state returns
+ * to empty, even while this presenter outlives the screen in its store; the list loads again once the inbox
+ * is started again (the list screen starts it whenever it is shown).
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 public class ConversationListPresenter(
     private val chat: StapelChat,
@@ -79,8 +87,11 @@ public class ConversationListPresenter(
     init {
         chat.inbox.start()
         launch {
-            filter.flatMapLatest { chat.inbox.conversations(it) }.collect { resource ->
+            chat.inbox.running.flatMapLatest { running ->
+                if (running) filter.flatMapLatest { chat.inbox.conversations(it) } else flowOf(null)
+            }.collect { resource ->
                 when (resource) {
+                    null -> reduce { ConversationListState(loading = false, realtime = this.realtime, filter = this.filter) }
                     Resource.Loading -> reduce { copy(loading = conversations.isEmpty()) }
                     is Resource.Ready -> reduce { copy(conversations = resource.data, loading = false, error = null, viewer = chat.viewer) }
                     is Resource.Failed -> reduce { copy(loading = false, error = resource.error) }
@@ -88,16 +99,24 @@ public class ConversationListPresenter(
             }
         }
         launch {
-            filter.flatMapLatest { chat.inbox.paging(it) }.collect { paging -> reduce { copy(hasMore = paging.hasMore, loadingMore = paging.loading) } }
+            chat.inbox.running.flatMapLatest { running ->
+                if (running) filter.flatMapLatest { chat.inbox.paging(it) } else emptyFlow()
+            }.collect { paging -> reduce { copy(hasMore = paging.hasMore, loadingMore = paging.loading) } }
         }
         launch { chat.realtimeState.collect { realtime -> reduce { copy(realtime = realtime) } } }
     }
 
     override suspend fun handle(intent: ConversationListIntent) {
         when (intent) {
-            ConversationListIntent.Refresh -> chat.inbox.refresh()
+            ConversationListIntent.Refresh -> {
+                chat.inbox.start()
+                chat.inbox.refresh()
+            }
             is ConversationListIntent.Open -> emit(ConversationListEffect.OpenConversation(intent.conversationId))
-            ConversationListIntent.Reconnect -> chat.reconnect()
+            ConversationListIntent.Reconnect -> {
+                chat.inbox.start()
+                chat.reconnect()
+            }
             ConversationListIntent.LoadMore -> chat.inbox.loadMore(filter.value)
             is ConversationListIntent.SetFilter -> {
                 reduce { copy(filter = intent.filter) }

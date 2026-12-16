@@ -205,6 +205,30 @@ class InboxTest {
         assertEquals(ConversationFilter(pinned = true), presenter.state.value.filter)
     }
 
+    // A stopped inbox (a sign-out, a membership that ended) empties the list presenter that outlives the screen.
+
+    @Test
+    fun aStoppedInboxEmptiesTheListPresenterAndAStartedOneFillsItAgain() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        fx.api.on(Ops.LIST) { FakeAnswer.Value(list("a", CONV)) }
+        val presenter = stapel.chat.presentation.ConversationListPresenter(fx.chat, stapel.mvi.PresenterContext(backgroundScope))
+        runCurrent()
+        assertEquals(true, fx.chat.inbox.running.value)
+        assertEquals(listOf("a", CONV), presenter.state.value.conversations.map { it.id })
+        fx.chat.inbox.stop()
+        runCurrent()
+        assertEquals(false, fx.chat.inbox.running.value)
+        val emptied = presenter.state.value
+        assertEquals(emptyList(), emptied.conversations, "rows of the ended session stayed in the presenter")
+        assertEquals(false, emptied.loading)
+        assertEquals(null, emptied.viewer)
+        // The list shown again (or a pull to refresh) starts the inbox; the presenter follows it.
+        presenter.dispatch(stapel.chat.presentation.ConversationListIntent.Refresh)
+        runCurrent()
+        assertEquals(true, fx.chat.inbox.running.value)
+        assertEquals(listOf("a", CONV), presenter.state.value.conversations.map { it.id })
+    }
+
     // The inbox stream's status follows the current subscription only.
 
     @Test

@@ -4369,6 +4369,8 @@ final class stapel.chat/ChatDependencies { // stapel.chat/ChatDependencies|null[
 final class stapel.chat/ChatInbox { // stapel.chat/ChatInbox|null[0]
     final val conversations // stapel.chat/ChatInbox.conversations|{}conversations[0]
         final fun <get-conversations>(): kotlinx.coroutines.flow/Flow<stapel.result.state/Resource<kotlin.collections/List<stapel.chat.api.model/ConversationResponse>>> // stapel.chat/ChatInbox.conversations.<get-conversations>|<get-conversations>(){}[0]
+    final val running // stapel.chat/ChatInbox.running|{}running[0]
+        final fun <get-running>(): kotlinx.coroutines.flow/StateFlow<kotlin/Boolean> // stapel.chat/ChatInbox.running.<get-running>|<get-running>(){}[0]
     final val stream // stapel.chat/ChatInbox.stream|{}stream[0]
         final fun <get-stream>(): kotlinx.coroutines.flow/StateFlow<stapel.realtime/StreamStatus?> // stapel.chat/ChatInbox.stream.<get-stream>|<get-stream>(){}[0]
 

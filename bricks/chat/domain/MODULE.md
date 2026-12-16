@@ -70,7 +70,10 @@ protocol; this file says how the client half keeps it.
    `ConversationFilter` (pinned, membership, unread, search: the operation's own query parameters, nothing
    invented) gives `conversations(filter)` its own cache entry and its own paging; signals redraw the
    unfiltered list in place and refetch the observed filtered ones. `stop()` forgets the session: read
-   markers, anchors and observed filters (`InboxTest.nothingOfAPreviousSessionIsObservableAfterStop`).
+   markers, anchors and observed filters (`InboxTest.nothingOfAPreviousSessionIsObservableAfterStop`),
+   and turns `running` false: `ConversationListPresenter` then drops its rows (it may outlive the screen in
+   its view-model store) and loads again when the inbox is started again — by `Refresh`, `Reconnect` or the
+   list being shown (`InboxTest.aStoppedInboxEmptiesTheListPresenterAndAStartedOneFillsItAgain`).
    The presenter adds `LoadMore` and `SetFilter` intents and `hasMore`, `loadingMore`, `filter` state.
 
 10. **One thread per conversation.** `StapelChat.thread(id)` hands out a handle on a core shared by every

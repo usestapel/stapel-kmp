@@ -116,6 +116,9 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
         val id = route.conversationId
         if (id == null) {
             val presenter = rememberPresenter<ConversationListPresenter>()
+            // A presenter kept in its store across a stopped inbox (a session or membership that ended) loads
+            // again once the list is shown: showing the list starts the inbox (idempotent).
+            LaunchedEffect(chat) { chat.inbox.start() }
             val state by presenter.collectState()
             presenter.CollectEffects { effect ->
                 when (effect) {

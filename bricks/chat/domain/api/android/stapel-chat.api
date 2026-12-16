@@ -24,6 +24,7 @@ public final class stapel/chat/ChatDependencies {
 public final class stapel/chat/ChatInbox {
 	public final fun conversations (Lstapel/chat/ConversationFilter;)Lkotlinx/coroutines/flow/Flow;
 	public final fun getConversations ()Lkotlinx/coroutines/flow/Flow;
+	public final fun getRunning ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getStream ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun loadMore (Lstapel/chat/ConversationFilter;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun loadMore$default (Lstapel/chat/ChatInbox;Lstapel/chat/ConversationFilter;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;

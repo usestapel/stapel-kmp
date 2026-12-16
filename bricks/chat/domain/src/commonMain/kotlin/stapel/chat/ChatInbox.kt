@@ -65,6 +65,16 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
     /** The inbox socket's status, or null before [start]. */
     public val stream: StateFlow<StreamStatus?> = _stream.asStateFlow()
 
+    private val _running = MutableStateFlow(false)
+
+    /**
+     * Whether the inbox is started: true from a [start] that subscribed (a signed-in viewer) until [stop].
+     * Whoever shows rows of this session follows it: on false they drop what they hold (the conversation
+     * list presenter returns to its empty state), so nothing of a session that ended (a sign-out, a
+     * membership revoked under a live session) stays in memory behind the screen.
+     */
+    public val running: StateFlow<Boolean> = _running.asStateFlow()
+
     private val pagingState = HashMap<String, MutableStateFlow<InboxPaging>>()
     private val anchors = HashMap<String, String>()
     private val observed = HashMap<String, ConversationFilter>()
@@ -161,10 +171,15 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
         )
         subscription = sub
         collector = deps.scope.launch { sub.status.collect { if (subscription === sub) _stream.value = it } }
+        _running.value = true
     }
 
-    /** Closes the inbox stream (sign-out) and forgets what this session knew: read markers, paging anchors, observed filters. */
+    /**
+     * Closes the inbox stream (sign-out, a membership that ended) and forgets what this session knew: read
+     * markers, paging anchors, observed filters; [running] turns false, so presenters drop the rows they hold.
+     */
     public fun stop() {
+        _running.value = false
         collector?.cancel()
         collector = null
         subscription?.close()
