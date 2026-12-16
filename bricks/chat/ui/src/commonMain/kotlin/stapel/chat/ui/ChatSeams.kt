@@ -17,9 +17,16 @@ import kotlin.time.Instant
  *
  * @property name the display name.
  * @property avatar their picture, or null (initials are drawn).
+ * @property subtitle a short line the app adds after the name in a group thread's author line (what the
+ *   person is in this room: a unit, a role), resolved by the app in the person's language; null or blank
+ *   draws the name alone. Never shown where only the name fits (quotes, typing, list previews).
  */
 @Immutable
-public class ChatPerson(public val name: String, public val avatar: StapelImage? = null)
+public class ChatPerson(
+    public val name: String,
+    public val avatar: StapelImage? = null,
+    public val subtitle: String? = null,
+)
 
 /**
  * Names the people of a conversation. The chat backend knows user ids only; the app answers from

@@ -120,10 +120,11 @@ public final class stapel/chat/ui/ChatPeople$None : stapel/chat/ui/ChatPeople {
 
 public final class stapel/chat/ui/ChatPerson {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Lstapel/image/StapelImage;)V
-	public synthetic fun <init> (Ljava/lang/String;Lstapel/image/StapelImage;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lstapel/image/StapelImage;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/image/StapelImage;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAvatar ()Lstapel/image/StapelImage;
 	public final fun getName ()Ljava/lang/String;
+	public final fun getSubtitle ()Ljava/lang/String;
 }
 
 public final class stapel/chat/ui/ChatPictureConfirmState {
@@ -282,6 +283,7 @@ public final class stapel/chat/ui/ChatTestTags {
 	public static final field VOICE_DRAFT_DISCARD Ljava/lang/String;
 	public static final field VOICE_HINT Ljava/lang/String;
 	public static final field VOICE_SETTINGS Ljava/lang/String;
+	public final fun author (Ljava/lang/String;)Ljava/lang/String;
 	public final fun bubble (Ljava/lang/String;)Ljava/lang/String;
 	public final fun menuAction (Ljava/lang/String;)Ljava/lang/String;
 	public final fun pending (Ljava/lang/String;)Ljava/lang/String;

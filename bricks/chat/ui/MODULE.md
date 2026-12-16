@@ -16,6 +16,10 @@
   and strips are glass and the bubbles stay opaque, with no background picture; under docked skins it is
   flat. The thread pads by `LocalStapelTopChromeInset` (a floating bar over it) and the composer keeps
   clear of the IME / bottom safe area. This library never sees `stapel-glass` or `stapel-ui-glass`.
+- **Author line** (group threads): the first bubble of another person's run carries `ChatPerson.name`, then
+  `ChatPerson.subtitle` when the app gives one (" · " between, the subtitle in the meta colour, the name
+  ellipsizes first); tag `ChatTestTags.author(messageId)`. Quotes, typing and previews keep the name only
+  (`AuthorSubtitleTest`).
 - **Swipe to reply** (`SwipeToReply`): the pulled box of a bubble is `ChatTestTags.swipeReply(messageId)` and carries
   a semantics custom action "Reply" (event `via=accessibility`), so a screen reader replies without the gesture;
   where reply is off (read-only, hidden message) there is no box and no action (`ScreensTest`; the swipe tests

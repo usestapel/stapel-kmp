@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -91,6 +92,7 @@ internal fun MessageBubble(
     highlight: Float,
     modifier: Modifier = Modifier,
     localVoice: stapel.chat.model.OutboxVoice? = null,
+    senderSubtitle: String? = null,
 ) {
     val palette = chatSkin().palette()
     val clock = LocalChatClock.current
@@ -160,10 +162,7 @@ internal fun MessageBubble(
                     .testTag(ChatTestTags.bubble(message.id)),
             ) {
                 if (senderName != null) {
-                    StapelText(
-                        senderName, Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp),
-                        style = StapelTheme.type.label, color = palette.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+                    AuthorLine(senderName, senderSubtitle, palette.accent, palette.meta(mine), Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp).testTag(ChatTestTags.author(message.id)))
                 }
                 if (quote != null) {
                     QuoteRow(
@@ -416,6 +415,29 @@ internal fun quoteOf(replyTo: String?, items: List<ThreadItem>, hasOlder: Boolea
         replyTo in purged -> Quote(null, stapelString(ChatStrings.ListPreviewDeleted), null)
         hasOlder -> Quote(null, stapelString(ChatUiStrings.QuoteEarlier)) { onJump(replyTo) }
         else -> Quote(null, stapelString(ChatStrings.ListPreviewDeleted), null)
+    }
+}
+
+/** Between the author's name and their [ChatPerson.subtitle]. */
+internal const val AUTHOR_SUBTITLE_SEPARATOR: String = " · "
+
+/**
+ * The author line of a group bubble: the name in [nameColor], then the subtitle (when there is one) in
+ * [subtitleColor]. A long name gives way first, so the subtitle stays readable.
+ */
+@Composable
+internal fun AuthorLine(name: String, subtitle: String?, nameColor: Color, subtitleColor: Color, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        StapelText(
+            name, Modifier.weight(1f, fill = false),
+            style = StapelTheme.type.label, color = nameColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        if (!subtitle.isNullOrBlank()) {
+            StapelText(
+                AUTHOR_SUBTITLE_SEPARATOR + subtitle.trim(), style = StapelTheme.type.label, color = subtitleColor,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

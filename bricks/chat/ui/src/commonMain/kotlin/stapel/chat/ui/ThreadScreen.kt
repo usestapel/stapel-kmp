@@ -583,11 +583,14 @@ private fun BubbleRow(
                         )
                     },
                 )
-                val name = if (group && !item.mine && row.firstOfRun) authorOf(item) else null
+                val introduced = group && !item.mine && row.firstOfRun
+                val author = if (introduced) item.message.senderId?.let { LocalChatPeople.current.person(it) } else null
+                val name = if (introduced) author?.name ?: stapelString(ChatStrings.PersonSomeone) else null
                 SwipeToReply(enabled = writable, accent = palette.accent, onReply = reply, testTag = ChatTestTags.swipeReply(message.id)) {
                     MessageBubble(
                         row, message, item.readByAll, name, quoteOf(message.replyTo, state.items, state.thread.hasOlder, jumpTo, state.thread.purged),
                         actions, maxBubble, highlight, localVoice = message.clientMsgId?.let { state.localVoices[it] },
+                        senderSubtitle = author?.subtitle,
                     )
                 }
             }

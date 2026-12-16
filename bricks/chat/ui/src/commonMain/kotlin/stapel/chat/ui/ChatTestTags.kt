@@ -140,6 +140,9 @@ public object ChatTestTags {
     /** A committed message's bubble. */
     public fun bubble(messageId: String): String = "chat.bubble.$messageId"
 
+    /** The author line above a group bubble (the name, then the person's subtitle when there is one). */
+    public fun author(messageId: String): String = "chat.bubble.$messageId.author"
+
     /** A bubble's quote. */
     public fun quote(messageId: String): String = "chat.quote.$messageId"
 

@@ -159,12 +159,14 @@ final class stapel.chat.ui/ChatPalette { // stapel.chat.ui/ChatPalette|null[0]
 }
 
 final class stapel.chat.ui/ChatPerson { // stapel.chat.ui/ChatPerson|null[0]
-    constructor <init>(kotlin/String, stapel.image/StapelImage? = ...) // stapel.chat.ui/ChatPerson.<init>|<init>(kotlin.String;stapel.image.StapelImage?){}[0]
+    constructor <init>(kotlin/String, stapel.image/StapelImage? = ..., kotlin/String? = ...) // stapel.chat.ui/ChatPerson.<init>|<init>(kotlin.String;stapel.image.StapelImage?;kotlin.String?){}[0]
 
     final val avatar // stapel.chat.ui/ChatPerson.avatar|{}avatar[0]
         final fun <get-avatar>(): stapel.image/StapelImage? // stapel.chat.ui/ChatPerson.avatar.<get-avatar>|<get-avatar>(){}[0]
     final val name // stapel.chat.ui/ChatPerson.name|{}name[0]
         final fun <get-name>(): kotlin/String // stapel.chat.ui/ChatPerson.name.<get-name>|<get-name>(){}[0]
+    final val subtitle // stapel.chat.ui/ChatPerson.subtitle|{}subtitle[0]
+        final fun <get-subtitle>(): kotlin/String? // stapel.chat.ui/ChatPerson.subtitle.<get-subtitle>|<get-subtitle>(){}[0]
 }
 
 final class stapel.chat.ui/ChatPictureConfirmState { // stapel.chat.ui/ChatPictureConfirmState|null[0]
@@ -423,6 +425,7 @@ final object stapel.chat.ui/ChatTestTags { // stapel.chat.ui/ChatTestTags|null[0
     final const val VOICE_SETTINGS // stapel.chat.ui/ChatTestTags.VOICE_SETTINGS|{}VOICE_SETTINGS[0]
         final fun <get-VOICE_SETTINGS>(): kotlin/String // stapel.chat.ui/ChatTestTags.VOICE_SETTINGS.<get-VOICE_SETTINGS>|<get-VOICE_SETTINGS>(){}[0]
 
+    final fun author(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.author|author(kotlin.String){}[0]
     final fun bubble(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.bubble|bubble(kotlin.String){}[0]
     final fun menuAction(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.menuAction|menuAction(kotlin.String){}[0]
     final fun pending(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.pending|pending(kotlin.String){}[0]
