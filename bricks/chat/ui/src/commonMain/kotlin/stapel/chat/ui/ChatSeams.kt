@@ -99,6 +99,10 @@ public class ChatMessageAction(
  *   "System message".
  * @property messageActions actions the app adds to every message's menu ([ChatMessageAction]), after
  *   the built-in ones.
+ * @property systemLineAction what tapping a system line does, from its marker key (a notice that names
+ *   something the app can open, e.g. a record created from the conversation); null, or a null answer
+ *   for a marker = the line is plain text, not tappable. A tappable line is a button in the accent colour,
+ *   tagged `ChatTestTags.systemLine(messageId)`.
  */
 @Immutable
 public class ChatThreadSlots(
@@ -108,6 +112,7 @@ public class ChatThreadSlots(
     public val onOpenImage: ((message: ChatMessage, attachment: AttachmentResponse) -> Unit)? = null,
     public val systemText: ((marker: String) -> String?)? = null,
     public val messageActions: List<ChatMessageAction> = emptyList(),
+    public val systemLineAction: ((marker: String) -> (() -> Unit)?)? = null,
 ) {
     /** The empty slot set. */
     public companion object {

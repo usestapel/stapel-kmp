@@ -213,7 +213,7 @@ final class stapel.chat.ui/ChatRoute : stapel.navigation/Route { // stapel.chat.
 }
 
 final class stapel.chat.ui/ChatThreadSlots { // stapel.chat.ui/ChatThreadSlots|null[0]
-    constructor <init>(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? = ..., kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? = ..., kotlin/Function4<stapel.chat.model/ChatMessage, stapel.chat.api.model/AttachmentResponse, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? = ..., kotlin/Function2<stapel.chat.model/ChatMessage, stapel.chat.api.model/AttachmentResponse, kotlin/Unit>? = ..., kotlin/Function1<kotlin/String, kotlin/String?>? = ..., kotlin.collections/List<stapel.chat.ui/ChatMessageAction> = ...) // stapel.chat.ui/ChatThreadSlots.<init>|<init>(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function4<stapel.chat.model.ChatMessage,stapel.chat.api.model.AttachmentResponse,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<stapel.chat.model.ChatMessage,stapel.chat.api.model.AttachmentResponse,kotlin.Unit>?;kotlin.Function1<kotlin.String,kotlin.String?>?;kotlin.collections.List<stapel.chat.ui.ChatMessageAction>){}[0]
+    constructor <init>(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? = ..., kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? = ..., kotlin/Function4<stapel.chat.model/ChatMessage, stapel.chat.api.model/AttachmentResponse, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? = ..., kotlin/Function2<stapel.chat.model/ChatMessage, stapel.chat.api.model/AttachmentResponse, kotlin/Unit>? = ..., kotlin/Function1<kotlin/String, kotlin/String?>? = ..., kotlin.collections/List<stapel.chat.ui/ChatMessageAction> = ..., kotlin/Function1<kotlin/String, kotlin/Function0<kotlin/Unit>?>? = ...) // stapel.chat.ui/ChatThreadSlots.<init>|<init>(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function4<stapel.chat.model.ChatMessage,stapel.chat.api.model.AttachmentResponse,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<stapel.chat.model.ChatMessage,stapel.chat.api.model.AttachmentResponse,kotlin.Unit>?;kotlin.Function1<kotlin.String,kotlin.String?>?;kotlin.collections.List<stapel.chat.ui.ChatMessageAction>;kotlin.Function1<kotlin.String,kotlin.Function0<kotlin.Unit>?>?){}[0]
 
     final val attachment // stapel.chat.ui/ChatThreadSlots.attachment|{}attachment[0]
         final fun <get-attachment>(): kotlin/Function4<stapel.chat.model/ChatMessage, stapel.chat.api.model/AttachmentResponse, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? // stapel.chat.ui/ChatThreadSlots.attachment.<get-attachment>|<get-attachment>(){}[0]
@@ -225,6 +225,8 @@ final class stapel.chat.ui/ChatThreadSlots { // stapel.chat.ui/ChatThreadSlots|n
         final fun <get-messageActions>(): kotlin.collections/List<stapel.chat.ui/ChatMessageAction> // stapel.chat.ui/ChatThreadSlots.messageActions.<get-messageActions>|<get-messageActions>(){}[0]
     final val onOpenImage // stapel.chat.ui/ChatThreadSlots.onOpenImage|{}onOpenImage[0]
         final fun <get-onOpenImage>(): kotlin/Function2<stapel.chat.model/ChatMessage, stapel.chat.api.model/AttachmentResponse, kotlin/Unit>? // stapel.chat.ui/ChatThreadSlots.onOpenImage.<get-onOpenImage>|<get-onOpenImage>(){}[0]
+    final val systemLineAction // stapel.chat.ui/ChatThreadSlots.systemLineAction|{}systemLineAction[0]
+        final fun <get-systemLineAction>(): kotlin/Function1<kotlin/String, kotlin/Function0<kotlin/Unit>?>? // stapel.chat.ui/ChatThreadSlots.systemLineAction.<get-systemLineAction>|<get-systemLineAction>(){}[0]
     final val systemText // stapel.chat.ui/ChatThreadSlots.systemText|{}systemText[0]
         final fun <get-systemText>(): kotlin/Function1<kotlin/String, kotlin/String?>? // stapel.chat.ui/ChatThreadSlots.systemText.<get-systemText>|<get-systemText>(){}[0]
 
@@ -441,6 +443,7 @@ final object stapel.chat.ui/ChatTestTags { // stapel.chat.ui/ChatTestTags|null[0
     final fun stagedRemove(kotlin/Long): kotlin/String // stapel.chat.ui/ChatTestTags.stagedRemove|stagedRemove(kotlin.Long){}[0]
     final fun stagedRetry(kotlin/Long): kotlin/String // stapel.chat.ui/ChatTestTags.stagedRetry|stagedRetry(kotlin.Long){}[0]
     final fun swipeReply(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.swipeReply|swipeReply(kotlin.String){}[0]
+    final fun systemLine(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.systemLine|systemLine(kotlin.String){}[0]
     final fun voice(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.voice|voice(kotlin.String){}[0]
     final fun voicePlay(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.voicePlay|voicePlay(kotlin.String){}[0]
     final fun voiceSpeed(kotlin/String): kotlin/String // stapel.chat.ui/ChatTestTags.voiceSpeed|voiceSpeed(kotlin.String){}[0]

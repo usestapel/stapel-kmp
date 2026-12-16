@@ -66,7 +66,8 @@
 - **Seams left to the app** (`ChatThreadSlots`, `ChatBrick(slots = …)`): `composerLeading` (attach),
   `composerIdle` (in the send button's place while empty; when filled it replaces the built-in voice
   button), `attachment` (every attachment that is not `image`/`gif`/`audio`: video, documents), `onOpenImage` (a full-screen viewer), `systemText`
-  (words for system markers). Nothing is drawn for an empty slot; an attachment nobody renders is the
+  (words for system markers), `systemLineAction` (from a marker, what tapping that system line does: the line
+  becomes a button in the accent colour; a marker it does not answer stays plain text; `SystemLinesTest`). Nothing is drawn for an empty slot; an attachment nobody renders is the
   neutral "Attachment" line. Video is not here (the picture editor is, below).
 - **Pictures:** the attach button (paper clip, `ChatTestTags.ATTACH`) is drawn only when
   `LocalStapelImagePicker` is available and the presenter can attach (an upload queue is wired, no edit

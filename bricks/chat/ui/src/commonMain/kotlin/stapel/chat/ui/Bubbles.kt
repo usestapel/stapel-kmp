@@ -49,10 +49,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -255,13 +257,23 @@ internal fun QuoteRow(author: String?, preview: String, accent: Color, body: Col
     }
 }
 
-/** A centred pill on the thread's background: a day chip or a system line. */
+/**
+ * A centred pill on the thread's background: a day chip or a system line. With [onClick] it is a button
+ * (the accent colour says so); without, plain text.
+ */
 @Composable
-internal fun ThreadChip(text: String, modifier: Modifier = Modifier) {
+internal fun ThreadChip(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pillTag: String? = null) {
     val palette = chatSkin().palette()
     Box(modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.clip(CircleShape).background(palette.chip).padding(horizontal = 12.dp, vertical = 5.dp)) {
-            StapelText(text, style = metaTextStyle(), color = palette.onChip)
+        Box(
+            Modifier
+                .clip(CircleShape)
+                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .then(if (pillTag != null) Modifier.testTag(pillTag) else Modifier)
+                .background(palette.chip)
+                .padding(horizontal = 12.dp, vertical = 5.dp),
+        ) {
+            StapelText(text, style = metaTextStyle(), color = if (onClick != null) palette.accent else palette.onChip)
         }
     }
 }

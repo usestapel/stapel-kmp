@@ -299,6 +299,7 @@ public final class stapel/chat/ui/ChatTestTags {
 	public final fun stagedRemove (J)Ljava/lang/String;
 	public final fun stagedRetry (J)Ljava/lang/String;
 	public final fun swipeReply (Ljava/lang/String;)Ljava/lang/String;
+	public final fun systemLine (Ljava/lang/String;)Ljava/lang/String;
 	public final fun voice (Ljava/lang/String;)Ljava/lang/String;
 	public final fun voicePlay (Ljava/lang/String;)Ljava/lang/String;
 	public final fun voiceSpeed (Ljava/lang/String;)Ljava/lang/String;
@@ -310,13 +311,14 @@ public final class stapel/chat/ui/ChatThreadSlots {
 	public static final field $stable I
 	public static final field Companion Lstapel/chat/ui/ChatThreadSlots$Companion;
 	public fun <init> ()V
-	public fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ljava/util/List;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAttachment ()Lkotlin/jvm/functions/Function4;
 	public final fun getComposerIdle ()Lkotlin/jvm/functions/Function2;
 	public final fun getComposerLeading ()Lkotlin/jvm/functions/Function2;
 	public final fun getMessageActions ()Ljava/util/List;
 	public final fun getOnOpenImage ()Lkotlin/jvm/functions/Function2;
+	public final fun getSystemLineAction ()Lkotlin/jvm/functions/Function1;
 	public final fun getSystemText ()Lkotlin/jvm/functions/Function1;
 }
 

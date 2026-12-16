@@ -477,7 +477,11 @@ private fun ThreadContent(
                         items(newestFirst, key = { it.key }) { row ->
                             when (row) {
                                 is ThreadRow.Day -> ThreadChip(dayLabel(row.day, clock))
-                                is ThreadRow.System -> ThreadChip(systemLineText(row.message.body))
+                                is ThreadRow.System -> ThreadChip(
+                                    systemLineText(row.message.body),
+                                    onClick = LocalChatThreadSlots.current.systemLineAction?.invoke(row.message.body),
+                                    pillTag = ChatTestTags.systemLine(row.message.id),
+                                )
                                 is ThreadRow.Bubble -> BubbleRow(row, state, onIntent, group, maxBubble, if (highlighted != null && row.message?.id == highlighted) flash.value else 0f, ::jumpTo)
                             }
                         }
