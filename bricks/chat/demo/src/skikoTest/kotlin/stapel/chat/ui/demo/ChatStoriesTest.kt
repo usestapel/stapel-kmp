@@ -1,12 +1,15 @@
 package stapel.chat.ui.demo
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,6 +22,7 @@ import stapel.showcase.StoryTarget
 import stapel.tokens.StapelDefaultTokens
 import stapel.tokens.ThemeMode
 import stapel.ui.StapelInput
+import stapel.ui.LocalStapelTestTags
 import stapel.ui.StapelTheme
 import stapel.ui.material3.StapelMaterialTheme
 import stapel.ui.skin.FoundationSkin
@@ -26,7 +30,6 @@ import stapel.ui.stapelLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import stapel.ui.testing.setStapelContent
 
 @OptIn(ExperimentalTestApi::class)
 class ChatStoriesTest {
@@ -42,7 +45,7 @@ class ChatStoriesTest {
     fun thePictureStoriesShowThePreviewAndTheEditorOnTheirFirstFrame() = runComposeUiTest {
         // Effect-free first frames: the pictures are handed over decoded, nothing waits on a load.
         var current by mutableStateOf<stapel.showcase.Story?>(null)
-        setStapelContent {
+        setTaggedContent {
             val strings = remember { StapelStrings { initialLocale = "en"; register(CoreUiBundle); storyCatalog.environment.bundles.forEach { register(it) } } }
             val layout = stapelLayout(StapelDefaultTokens, 390.dp, input = StapelInput.Touch, platformTouchFloor = 44.dp)
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = layout) {
@@ -72,7 +75,7 @@ class ChatStoriesTest {
         var index by mutableStateOf(0)
         var material by mutableStateOf(false)
         var locale by mutableStateOf("en")
-        setStapelContent {
+        setTaggedContent {
             val strings = remember(locale) {
                 StapelStrings { initialLocale = locale; register(CoreUiBundle); storyCatalog.environment.bundles.forEach { register(it) } }
             }
@@ -94,4 +97,13 @@ class ChatStoriesTest {
             }
         }
     }
+}
+
+/**
+ * [ComposeUiTest.setContent] with test tags on: the stories are found by their tags. The demo does not take the
+ * `stapel-ui-testing` kit (its tests act on no event), which keeps its wasm test executable small enough to link.
+ */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.setTaggedContent(content: @Composable () -> Unit) {
+    setContent { CompositionLocalProvider(LocalStapelTestTags provides true, content = content) }
 }
