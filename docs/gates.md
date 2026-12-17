@@ -88,7 +88,11 @@ the gallery, the screenshot baselines and the docs export.
 - `verifyScreenshots` compares pixel for pixel. Baselines are recorded and
   verified on macOS only: measured, a macOS CI runner and a local Mac render
   identical pixels, Linux differs in ~4.6 % of pixels (text rasterisation).
-  The task is skipped on other systems with that reason.
+  The task is skipped on other systems with that reason. A Mac on a newer
+  macOS / Xcode than the runner's does not match it (measured: macOS 27.2 with
+  Xcode 27.3 against the `macos-26` runner moved ~400 baselines of three
+  catalogues); the runner's render is the baseline, and a failed `docs` job
+  uploads it as `actual.png` in the `screenshot-report-<sha>` artifact.
 - `./gradlew :showcase:gallery:exportCatalog` writes
   `showcase/gallery/build/showcase/catalog/` — `catalog.json` (catalogues,
   stories, states with image paths, knobs, coverage, anatomy, snippets) and
