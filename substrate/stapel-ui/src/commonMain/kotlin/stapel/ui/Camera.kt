@@ -155,10 +155,12 @@ public interface CameraRoute {
  * @param transcoder the app's codec (`stapel-image-codec`'s `PlatformImageTranscoder`): applies the EXIF
  *   orientation, fits the request's policy box and re-encodes with no metadata. `ImageTranscoder.Passthrough`
  *   hands pictures over as taken.
+ * @param previewOf makes a preview of a re-encoded capture ([CapturePreview]); null keeps the taken picture's.
  */
 public class RoutedCamera(
     private val routes: List<CameraRoute>,
     private val transcoder: ImageTranscoder,
+    private val previewOf: CapturePreview? = null,
 ) : StapelCamera {
     override val isCameraAvailable: Boolean get() = routes.any { it.available }
 
@@ -180,7 +182,7 @@ public class RoutedCamera(
                 if (picked == null) {
                     latest(null)
                 } else {
-                    scope.launch { latest(normalizeCapture(picked, transcoder, request.policy)) }
+                    scope.launch { latest(normalizeCapture(picked, transcoder, request.policy, previewOf = previewOf)) }
                 }
             }
         }
@@ -203,18 +205,39 @@ public class RoutedCamera(
 }
 
 /**
+ * Makes the preview of a re-encoded capture from its prepared bytes, so a phone holds the small prepared picture
+ * instead of the full-size original (the browser camera makes a `blob:` URL and revokes the taken one).
+ */
+public fun interface CapturePreview {
+    /** The preview source of [prepared], replacing [taken] (the taken picture's preview, which it may release); null keeps [taken]. */
+    public suspend fun of(prepared: ImageSource, taken: String?): String?
+}
+
+/**
  * [picked] prepared by [transcoder] under [policy]: the picture the camera seam answers. With a platform codec it
  * is decoded, turned upright (the EXIF orientation applied, the tag gone), fitted into the box and re-encoded as
- * JPEG with no metadata at all — no location, no camera make, no capture time. The one exception is the codec's
- * own: an upright picture that fits, carries no location and would not get smaller is sent as it is, so its other
- * metadata stays. A picture the device cannot decode (HEIC in a Chromium browser) is kept for the server.
- * [PickedImage.preview] stays the taken picture's; the size is the prepared one when it was re-encoded.
+ * JPEG with no metadata at all — no location, no camera make, no capture time. [alwaysReencode] (true for every
+ * capture) makes that hold even for an upright, fitting, location-free picture whose re-encode is not smaller,
+ * which the shared upload rule would send as it is ([DownscalePolicy.alwaysReencode]). Only a picture the device
+ * cannot decode (HEIC in a Chromium browser) or an animated one is kept, for the server. The size is the
+ * prepared one when re-encoded; the preview comes from [previewOf] then (the taken picture's otherwise).
  */
-public suspend fun normalizeCapture(picked: PickedImage, transcoder: ImageTranscoder, policy: DownscalePolicy): PickedImage {
-    val prepared = transcoder.prepare(picked.source, policy)
+public suspend fun normalizeCapture(
+    picked: PickedImage,
+    transcoder: ImageTranscoder,
+    policy: DownscalePolicy,
+    alwaysReencode: Boolean = true,
+    previewOf: CapturePreview? = null,
+): PickedImage {
+    val prepared = transcoder.prepare(picked.source, if (alwaysReencode) policy.copy(alwaysReencode = true) else policy)
     val source = ImageSource(prepared.fileName, prepared.contentType, prepared.size, prepared.open)
     return when (val outcome = prepared.outcome) {
-        is PrepareOutcome.Reencoded -> PickedImage(source, picked.preview, outcome.to.width, outcome.to.height)
+        is PrepareOutcome.Reencoded -> PickedImage(
+            source,
+            previewOf?.of(source, picked.preview) ?: picked.preview,
+            outcome.to.width,
+            outcome.to.height,
+        )
         is PrepareOutcome.Kept -> PickedImage(source, picked.preview, picked.width, picked.height)
     }
 }

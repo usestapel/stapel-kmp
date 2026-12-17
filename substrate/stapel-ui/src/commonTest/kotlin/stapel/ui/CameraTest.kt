@@ -65,19 +65,38 @@ class CameraTest {
             ) { Buffer().apply { write(byteArrayOf(9, 9)) } }.also { check(source.fileName == "IMG_1.HEIC") }
         }
         val policy = DownscalePolicy(2048, 2048, 0.9f, 0)
-        val out = normalizeCapture(picked("IMG_1.HEIC"), transcoder, policy)
-        assertSame(policy, seen)
+        val out = normalizeCapture(picked("IMG_1.HEIC"), transcoder, policy, previewOf = { prepared, taken -> "small:${prepared.fileName}:$taken" })
+        assertEquals(policy.copy(alwaysReencode = true), seen, "a capture always asks for a re-encode")
         assertEquals("image.jpg", out.source.fileName)
         assertEquals("image/jpeg", out.source.contentType)
         assertEquals(2L, out.source.size)
         assertEquals(1536, out.width)
         assertEquals(2048, out.height)
-        assertEquals("blob:taken", out.preview, "the taken picture stays the preview")
+        assertEquals("small:image.jpg:blob:taken", out.preview, "the prepared picture is the preview")
+    }
+
+    @Test
+    fun theSharedUploadRuleIsUsedOnlyWhenAskedAndNoPreviewHookKeepsTheTakenOne() = runTest {
+        var seen: DownscalePolicy? = null
+        val transcoder = ImageTranscoder { source, policy ->
+            seen = policy
+            PreparedImage("x.jpg", "image/jpeg", 1, PrepareOutcome.Reencoded(PixelSize(10, 10), PixelSize(10, 10), OutputFormat.Jpeg), source.open)
+        }
+        val out = normalizeCapture(picked(), transcoder, DownscalePolicy.FullHd, alwaysReencode = false)
+        assertSame(DownscalePolicy.FullHd, seen)
+        assertEquals(false, seen?.alwaysReencode)
+        assertEquals("blob:taken", out.preview)
     }
 
     @Test
     fun aKeptCaptureKeepsItsSizeAndName() = runTest {
-        val out = normalizeCapture(picked(), ImageTranscoder { s, _ -> PreparedImage.kept(s, KeepReason.Undecodable("heic")) }, DownscalePolicy.Capture)
+        val out = normalizeCapture(
+            picked(),
+            ImageTranscoder { s, _ -> PreparedImage.kept(s, KeepReason.Undecodable("heic")) },
+            DownscalePolicy.Capture,
+            previewOf = { _, _ -> error("a kept capture keeps its preview") },
+        )
+        assertEquals("blob:taken", out.preview)
         assertEquals("image.jpg", out.source.fileName)
         assertEquals(4032, out.width)
         assertEquals(3024, out.height)

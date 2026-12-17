@@ -49,13 +49,18 @@ public final class stapel/ui/CameraFallbackReason : java/lang/Enum {
 
 public final class stapel/ui/CameraKt {
 	public static final fun getLocalStapelCamera ()Landroidx/compose/runtime/ProvidableCompositionLocal;
-	public static final fun normalizeCapture (Lstapel/ui/PickedImage;Lstapel/image/ImageTranscoder;Lstapel/image/DownscalePolicy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun normalizeCapture (Lstapel/ui/PickedImage;Lstapel/image/ImageTranscoder;Lstapel/image/DownscalePolicy;ZLstapel/ui/CapturePreview;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun normalizeCapture$default (Lstapel/ui/PickedImage;Lstapel/image/ImageTranscoder;Lstapel/image/DownscalePolicy;ZLstapel/ui/CapturePreview;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun rememberPhotoCapture (Lstapel/ui/CameraFacing;Lstapel/image/DownscalePolicy;Lstapel/ui/StapelCamera;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lkotlin/jvm/functions/Function0;
 }
 
 public abstract interface class stapel/ui/CameraRoute {
 	public abstract fun getAvailable ()Z
 	public abstract fun rememberLauncher (Lstapel/ui/PhotoCaptureRequest;Lstapel/ui/CameraFallback;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
+}
+
+public abstract interface class stapel/ui/CapturePreview {
+	public abstract fun of (Lstapel/image/ImageSource;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/ui/ChromeTitleSpec {
@@ -336,7 +341,8 @@ public final class stapel/ui/PullRefreshState {
 
 public final class stapel/ui/RoutedCamera : stapel/ui/StapelCamera {
 	public static final field $stable I
-	public fun <init> (Ljava/util/List;Lstapel/image/ImageTranscoder;)V
+	public fun <init> (Ljava/util/List;Lstapel/image/ImageTranscoder;Lstapel/ui/CapturePreview;)V
+	public synthetic fun <init> (Ljava/util/List;Lstapel/image/ImageTranscoder;Lstapel/ui/CapturePreview;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun isCameraAvailable ()Z
 	public fun rememberPhotoCapture (Lstapel/ui/PhotoCaptureRequest;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
 }

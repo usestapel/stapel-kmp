@@ -40,6 +40,9 @@ class TranscodePlanTest {
             TranscodePlan.Reencode(PixelSize(3024, 4032)),
             planTranscode(probe(stored = PixelSize(4032, 3024), orientation = ExifOrientation.Rotate90, bytes = 4_000_000, location = true), capture),
         )
+        // alwaysReencode: even a compliant file under the byte ceiling is re-encoded.
+        assertEquals(TranscodePlan.Reencode(PixelSize(800, 600)), planTranscode(probe(), policy.copy(alwaysReencode = true)))
+        assertFalse(DownscalePolicy.FullHd.alwaysReencode, "the shared upload rule keeps compliant files")
         // A 48 MP photo is fitted into 4096 on its long edge.
         assertEquals(TranscodePlan.Reencode(PixelSize(4096, 3072)), planTranscode(probe(stored = PixelSize(8064, 6048), bytes = 9_000_000), capture))
     }

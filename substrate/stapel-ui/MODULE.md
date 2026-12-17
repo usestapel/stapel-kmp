@@ -117,8 +117,10 @@
   one as its `CameraFallback`, which the route opens only from a click of its own UI (`StapelUiEvents.CameraFellBack`
   records the `CameraFallbackReason`). Every picture goes through `normalizeCapture` (the app's `ImageTranscoder`,
   `stapel-image-codec`'s in practice, under `PhotoCaptureRequest.policy`, `DownscalePolicy.Capture` by default:
-  4096 box, JPEG 0.92, orientation baked into the pixels, no metadata; the codec's own exception: an upright,
-  fitting, location-free picture whose re-encode is not smaller is sent as it is). In the browser `BrowserCamera(
+  4096 box, JPEG 0.92, orientation baked into the pixels; `alwaysReencode = true` for every capture, so no
+  metadata at all leaves the client, only an undecodable or animated file is kept for the server). A re-encoded
+  capture's preview comes from `RoutedCamera(previewOf = CapturePreview)`; the browser camera makes a `blob:` of
+  the prepared bytes and revokes the full-size original's. In the browser `BrowserCamera(
   transcoder, screen = null)` (wasmJs) routes `screen` (the in-app capture screen of `stapel-camera`, when given)
   then `BrowserCaptureInput` (a hidden `<input type="file" capture="environment|user">`, available only where
   `capture` opens a camera: `browserCaptureWorks()`, a phone or tablet browser). Android, iOS and desktop: no

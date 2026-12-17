@@ -183,13 +183,16 @@ public val KEEPABLE_FORMATS: Set<ImageFormat> = setOf(ImageFormat.Jpeg, ImageFor
  *    [DownscalePolicy.keepUnderBytes] is kept ([KeepReason.AlreadyCompliant]); an unknown size or
  *    an unknown location is not compliant (re-encoding is the side that cannot leak or overshoot);
  * 3. anything else is re-encoded at [DownscalePolicy.fit] of its display size.
+ *
+ * Under [DownscalePolicy.alwaysReencode] step 2 never keeps.
  */
 public fun planTranscode(probe: ImageProbe, policy: DownscalePolicy): TranscodePlan {
     if (probe.format == ImageFormat.Gif || probe.animated == true) return TranscodePlan.Keep(KeepReason.Animated)
     val display = probe.display
     val target = policy.fit(display)
     val bytes = probe.byteSize
-    val compliant = target == display &&
+    val compliant = !policy.alwaysReencode &&
+        target == display &&
         probe.format in KEEPABLE_FORMATS &&
         probe.orientation == ExifOrientation.Normal &&
         probe.hasLocation == false &&

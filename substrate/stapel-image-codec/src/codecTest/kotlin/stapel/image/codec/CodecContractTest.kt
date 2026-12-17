@@ -116,6 +116,21 @@ class CodecContractTest : CodecTestBase() {
     }
 
     @Test
+    fun alwaysReencodeSendsNoMetadataEvenForAnUprightLocationFreePicture() = runTest {
+        // Upright, small, no location, but a description: the shared rule may send it as it is; a capture may not.
+        val input = ExifFixtures.withExif(TestImages.jpeg(800, 600, RED, BLUE), orientation = 1, gps = false)
+        assertTrue(ExifFixtures.contains(input, ExifFixtures.DESC_SENTINEL))
+        val prepared = prepareWith(codec, source(input, "capture.jpg"), DownscalePolicy.Capture.copy(alwaysReencode = true))
+        val output = readAll(ImageSource(prepared.fileName, prepared.contentType, prepared.size, prepared.open))
+        assertEquals(PrepareOutcome.Reencoded(PixelSize(800, 600), PixelSize(800, 600), OutputFormat.Jpeg), prepared.outcome)
+        assertFalse(ExifFixtures.contains(output, ExifFixtures.DESC_SENTINEL), "no metadata at all")
+
+        val small = TestImages.jpeg(800, 600, RED, BLUE)
+        val kept = prepareWith(codec, source(small), DownscalePolicy.FullHd.copy(alwaysReencode = true))
+        assertIs<PrepareOutcome.Reencoded>(kept.outcome, "even a compliant file under the byte ceiling")
+    }
+
+    @Test
     fun aCompliantPictureWithALocationIsReencodedNotSent() = runTest {
         val input = ExifFixtures.withExif(TestImages.jpeg(800, 600, RED, BLUE), orientation = 1, gps = true)
         val (prepared, output) = prepare(input)
