@@ -1,6 +1,7 @@
 package stapel.ui.interaction
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.InteractionSource
@@ -34,6 +35,7 @@ import stapel.ui.LocalStapelAnalytics
 import stapel.ui.stapelTag
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.math.abs
 
 /** How long a container must be still before its depth is sampled. */
 internal val SCROLL_SETTLE: Duration = 150.milliseconds
@@ -64,17 +66,24 @@ internal const val SCROLL_RECORDS_PER_APPEARANCE: Int = 5
  * Android, iOS, desktop and the browser. A move without one (the app's `animateScrollTo` or
  * `scrollToItem`, a chat jumping to its newest message, content shrinking under a fixed offset, a
  * screen reader's scroll action) moves the baseline instead: the depth it reaches is never recorded.
+ * Only input along the container's axis counts: a sideways drag over a vertical list (a carousel row in
+ * it, a swipe-to-reply), a sideways wheel or a left / right arrow is not a scroll of it, so the next depth
+ * change it did not cause is a baseline, not the person's.
  * Put the modifier on the container itself (or an ancestor that receives its pointer and key events).
  *
  * @param event what a deeper scroll records and who the container is.
  * @param state the container's state ([ScrollState], [LazyListState], [LazyGridState],
  *   [LazyStaggeredGridState]; any other state reports only `reached_end`).
+ * @param orientation the container's axis; null: a lazy state's own (`layoutInfo.orientation`), else
+ *   vertical. A `horizontalScroll` container passes [Orientation.Horizontal].
  */
 @Composable
-public fun Modifier.interactionScroll(event: Tracking, state: ScrollableState): Modifier {
+public fun Modifier.interactionScroll(event: Tracking, state: ScrollableState, orientation: Orientation? = null): Modifier {
     val analytics = LocalStapelAnalytics.current
     val what by rememberUpdatedState(event)
-    val input = remember(state) { UserScrollInput() }
+    val input = remember(state) { UserScrollInput(state) }
+    // Read at event time (never in composition: a lazy state's layout info changes on every scroll frame).
+    input.orientation = orientation
     LaunchedEffect(state, analytics) {
         interactionSourceOf(state)?.let { source ->
             launch { source.interactions.collect { if (it is DragInteraction.Start) input.moved = true } }
@@ -101,9 +110,19 @@ public fun Modifier.interactionScroll(event: Tracking, state: ScrollableState): 
     return observeUserScroll(input).stapelTag(event.id)
 }
 
-/** Whether the person moved the container since its last recorded settle. */
-internal class UserScrollInput {
+/** Whether the person moved the container since its last recorded settle, and along which axis it scrolls. */
+internal class UserScrollInput(private val state: ScrollableState) {
     var moved: Boolean = false
+    var orientation: Orientation? = null
+    val axis: Orientation get() = orientation ?: orientationOf(state) ?: Orientation.Vertical
+}
+
+/** A lazy state's own axis; null for a [ScrollState] (it does not know its axis) and any other state. */
+private fun orientationOf(state: ScrollableState): Orientation? = when (state) {
+    is LazyListState -> state.layoutInfo.orientation
+    is LazyGridState -> state.layoutInfo.orientation
+    is LazyStaggeredGridState -> state.layoutInfo.orientation
+    else -> null
 }
 
 /** The interaction source a scroll state's own `scrollable` reports drags to, where it has one. */
@@ -115,36 +134,73 @@ private fun interactionSourceOf(state: ScrollableState): InteractionSource? = wh
     else -> null
 }
 
-/** Keys that scroll a focused container (desktop and browser keyboards; a hardware keyboard on a phone). */
-private val SCROLL_KEYS: Set<Key> = setOf(
-    Key.PageUp, Key.PageDown, Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight,
-    Key.MoveHome, Key.MoveEnd, Key.Spacebar,
+/** Keys that scroll a focused vertical container (desktop and browser keyboards; a hardware keyboard on a phone). */
+private val VERTICAL_SCROLL_KEYS: Set<Key> = setOf(
+    Key.PageUp, Key.PageDown, Key.DirectionUp, Key.DirectionDown, Key.MoveHome, Key.MoveEnd, Key.Spacebar,
 )
 
+/** Keys that scroll a focused horizontal container. */
+private val HORIZONTAL_SCROLL_KEYS: Set<Key> = setOf(
+    Key.PageUp, Key.PageDown, Key.DirectionLeft, Key.DirectionRight, Key.MoveHome, Key.MoveEnd,
+)
+
+/** The component of [delta] along [axis]. */
+private fun along(axis: Orientation, delta: Offset): Float = if (axis == Orientation.Vertical) delta.y else delta.x
+
+/** The component of [delta] across [axis]. */
+private fun across(axis: Orientation, delta: Offset): Float = if (axis == Orientation.Vertical) delta.x else delta.y
+
 /**
- * Marks [input] when the person scrolls inside this element: a drag past the touch slop, a wheel or
- * trackpad scroll, a scrolling key. Observes only (never consumes), in the initial pass.
+ * Marks [input] when the person scrolls inside this element along its axis: a drag whose first move past
+ * the touch slop is along the axis (the axis is decided once per gesture, as a scrollable decides it), a
+ * wheel or trackpad scroll with a component along the axis, a key that scrolls that axis. Observes only
+ * (never consumes), in the initial pass.
  */
 private fun Modifier.observeUserScroll(input: UserScrollInput): Modifier =
     pointerInput(input) {
         awaitPointerEventScope {
             var down: Offset? = null
+            // The gesture's axis, decided once past the touch slop: true along this container, false across it.
+            var alongAxis: Boolean? = null
             while (true) {
                 val e = awaitPointerEvent(PointerEventPass.Initial)
                 val change = e.changes.firstOrNull() ?: continue
                 when (e.type) {
-                    PointerEventType.Scroll -> input.moved = true
-                    PointerEventType.Press -> down = change.position
-                    PointerEventType.Release -> down = null
+                    PointerEventType.Scroll -> {
+                        val wheel = change.scrollDelta
+                        if (along(input.axis, wheel) != 0f || (input.axis == Orientation.Horizontal && wheel.y != 0f && wheel.x == 0f)) input.moved = true
+                    }
+                    PointerEventType.Press -> {
+                        down = change.position
+                        alongAxis = null
+                    }
+                    PointerEventType.Release -> {
+                        down = null
+                        alongAxis = null
+                    }
                     PointerEventType.Move -> {
                         val from = down
-                        if (change.pressed && from != null && (change.position - from).getDistance() > viewConfiguration.touchSlop) input.moved = true
+                        if (change.pressed && from != null) {
+                            if (alongAxis == null) {
+                                val delta = change.position - from
+                                val slop = viewConfiguration.touchSlop
+                                alongAxis = when {
+                                    abs(along(input.axis, delta)) > slop -> true
+                                    // A sideways gesture (a carousel in the list, a swipe-to-reply): not this container's scroll.
+                                    abs(across(input.axis, delta)) > slop -> false
+                                    else -> null
+                                }
+                            }
+                            // Every move of a gesture along the axis counts (a settle may clear the mark mid-gesture).
+                            if (alongAxis == true) input.moved = true
+                        }
                     }
                 }
             }
         }
     }.onPreviewKeyEvent { key ->
-        if (key.type == KeyEventType.KeyDown && key.key in SCROLL_KEYS) input.moved = true
+        val keys = if (input.axis == Orientation.Vertical) VERTICAL_SCROLL_KEYS else HORIZONTAL_SCROLL_KEYS
+        if (key.type == KeyEventType.KeyDown && key.key in keys) input.moved = true
         false
     }
 

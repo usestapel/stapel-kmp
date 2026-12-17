@@ -1,5 +1,21 @@
 package stapel.ui
 
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.foundation.combinedClickable
 import stapel.ui.skin.armed
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
@@ -571,5 +587,110 @@ class TagCanonTest {
         val recording = ButtonSpec("Go", {}, event = TagEvents.Button)
         assertTrue(recording.armed(Recorder(), tags = false) !== recording, "a recording spec carries its wrapped handler")
         assertEquals(null, recording.armed(Recorder(), tags = false).testTag, "with tags off nothing is derived")
+    }
+
+    @Test
+    fun pageDownScrollingIsThePersonsScroll() = runComposeUiTest {
+        val r = Recorder()
+        val state = ScrollState(0)
+        val first = FocusRequester()
+        render(tags = true, recorder = r) {
+            Column(Modifier.height(200.dp).verticalScroll(state).interactionScroll(TagEvents.Scrolled, state)) {
+                Box(Modifier.size(40.dp).focusRequester(first).focusable().stapelTestTag("focus.first"))
+                for (i in 1..60) StapelText("Line $i", Modifier.height(40.dp))
+            }
+        }
+        mainClock.advanceTimeBy(500)
+        runOnIdle { first.requestFocus() }
+        repeat(20) { onNodeWithTag("focus.first").performKeyInput { pressKey(Key.PageDown) } }
+        mainClock.advanceTimeBy(1_000)
+        waitForIdle()
+        assertTrue(state.value > 0, "page down scrolled the container: ${state.value}")
+        assertTrue(r.tracked.isNotEmpty(), "a keyboard scroll records")
+        assertTrue(r.tracked.all { it.first == "tag.raw.list.scrolled" && it.second["kind"] == "scroll" }, "${r.tracked}")
+        assertEquals("100", r.tracked.last().second["depth"], "${r.tracked}")
+    }
+
+    @Test
+    fun arrowKeyScrollingIsThePersonsScroll() = runComposeUiTest {
+        val r = Recorder()
+        val state = ScrollState(0)
+        val first = FocusRequester()
+        render(tags = true, recorder = r) {
+            val scope = rememberCoroutineScope()
+            Column(Modifier.height(200.dp).verticalScroll(state).interactionScroll(TagEvents.Scrolled, state)) {
+                // A roving-focus list: the focused element handles the arrow and scrolls by code, after the
+                // container has seen the key (the seam observes keys in the preview pass, before any handler).
+                Box(
+                    Modifier.size(40.dp).focusRequester(first).focusable().stapelTestTag("focus.first").onKeyEvent {
+                        if (it.type == KeyEventType.KeyDown && it.key == Key.DirectionDown) {
+                            scope.launch { state.scrollBy(400f) }
+                            true
+                        } else {
+                            false
+                        }
+                    },
+                )
+                for (i in 1..60) StapelText("Line $i", Modifier.height(40.dp))
+            }
+        }
+        mainClock.advanceTimeBy(500)
+        runOnIdle { first.requestFocus() }
+        repeat(8) {
+            onNodeWithTag("focus.first").performKeyInput { pressKey(Key.DirectionDown) }
+            mainClock.advanceTimeBy(300)
+        }
+        waitForIdle()
+        assertTrue(state.value > 0, "the arrow scrolled the container: ${state.value}")
+        assertTrue(r.tracked.isNotEmpty(), "an arrow-key scroll records")
+        assertTrue(r.tracked.all { it.second["kind"] == "scroll" }, "${r.tracked}")
+        val depths = r.tracked.map { it.second.getValue("depth").toInt() }
+        assertEquals(depths.sorted(), depths, "each record is deeper: $depths")
+    }
+
+    @Test
+    fun aSidewaysDragDoesNotMakeTheNextDepthChangeThePersons() = runComposeUiTest {
+        val r = Recorder()
+        var scope: CoroutineScope? = null
+        val state = ScrollState(0)
+        render(tags = true, recorder = r) {
+            scope = rememberCoroutineScope()
+            Column(Modifier.height(200.dp).verticalScroll(state).interactionScroll(TagEvents.Scrolled, state)) {
+                for (i in 1..60) StapelText("Line $i", Modifier.height(40.dp))
+            }
+        }
+        mainClock.advanceTimeBy(500)
+        onNodeWithTag("tag.raw.list.scrolled").performTouchInput { swipeRight() }
+        mainClock.advanceTimeBy(500)
+        waitForIdle()
+        assertEquals(0, state.value, "a sideways drag does not scroll a vertical container")
+        runOnIdle { scope!!.launch { state.scrollTo(state.maxValue) } }
+        mainClock.advanceTimeBy(500)
+        waitForIdle()
+        assertEquals(state.maxValue, state.value)
+        assertEquals(emptyList(), r.tracked, "the app's scroll after a sideways drag is not the person's")
+        runOnIdle { scope!!.launch { state.scrollTo(0) } }
+        mainClock.advanceTimeBy(500)
+        repeat(12) { onNodeWithTag("tag.raw.list.scrolled").performTouchInput { swipeUp() } }
+        mainClock.advanceTimeBy(500)
+        assertEquals(emptyList(), r.tracked, "depths the app reached stay the baseline")
+    }
+
+    @Test
+    fun aDragAlongAHorizontalContainerIsItsScroll() = runComposeUiTest {
+        val r = Recorder()
+        val state = ScrollState(0)
+        render(tags = true, recorder = r) {
+            Row(Modifier.width(200.dp).horizontalScroll(state).interactionScroll(TagEvents.Scrolled, state, Orientation.Horizontal)) {
+                for (i in 1..60) StapelText("Cell $i", Modifier.width(40.dp))
+            }
+        }
+        mainClock.advanceTimeBy(500)
+        onNodeWithTag("tag.raw.list.scrolled").performTouchInput { swipeUp() }
+        mainClock.advanceTimeBy(500)
+        assertEquals(emptyList(), r.tracked, "a vertical drag is not a horizontal container's scroll")
+        repeat(12) { onNodeWithTag("tag.raw.list.scrolled").performTouchInput { swipeLeft() } }
+        mainClock.advanceTimeBy(500)
+        assertTrue(r.tracked.isNotEmpty(), "a drag along the axis records")
     }
 }

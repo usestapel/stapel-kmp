@@ -781,7 +781,7 @@ public final class stapel/ui/interaction/InteractionKt {
 }
 
 public final class stapel/ui/interaction/ScrollSamplingKt {
-	public static final fun interactionScroll (Landroidx/compose/ui/Modifier;Lstapel/runtime/Tracking;Landroidx/compose/foundation/gestures/ScrollableState;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun interactionScroll (Landroidx/compose/ui/Modifier;Lstapel/runtime/Tracking;Landroidx/compose/foundation/gestures/ScrollableState;Landroidx/compose/foundation/gestures/Orientation;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
 }
 
 public final class stapel/ui/skin/AvatarSize : java/lang/Enum {
