@@ -27,7 +27,13 @@ config.set({
         // A module whose tests record (stapel-audio-platform) sets STAPEL_FAKE_MEDIA=1 on its test task:
         // Chrome's synthetic microphone (a beep) and the permission prompt answered "allow".
         process.env.STAPEL_FAKE_MEDIA === "1"
-          ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"]
+          ? [
+              // STAPEL_FAKE_MEDIA_DEVICES=<n> (stapel-camera): n synthetic cameras instead of one.
+              "--use-fake-device-for-media-stream" +
+                (process.env.STAPEL_FAKE_MEDIA_DEVICES ? "=device-count=" + process.env.STAPEL_FAKE_MEDIA_DEVICES : ""),
+              "--use-fake-ui-for-media-stream",
+              "--autoplay-policy=no-user-gesture-required",
+            ]
           : [],
       ),
     },

@@ -1,0 +1,602 @@
+public final class stapel/camera/CameraCaptureColors {
+	public static final field $stable I
+	public static final field Companion Lstapel/camera/CameraCaptureColors$Companion;
+	public synthetic fun <init> (JJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBackdrop-0d7_KjU ()J
+	public final fun getOnBackdrop-0d7_KjU ()J
+	public final fun getRecord-0d7_KjU ()J
+	public final fun getShutter-0d7_KjU ()J
+	public final fun getShutterRing-0d7_KjU ()J
+}
+
+public final class stapel/camera/CameraCaptureColors$Companion {
+	public final fun fromTheme (Landroidx/compose/runtime/Composer;I)Lstapel/camera/CameraCaptureColors;
+}
+
+public final class stapel/camera/CameraCaptureTags {
+	public static final field $stable I
+	public static final field CLOSE Ljava/lang/String;
+	public static final field DEVICE_PREFIX Ljava/lang/String;
+	public static final field FAILURE Ljava/lang/String;
+	public static final field FALLBACK Ljava/lang/String;
+	public static final field INSTANCE Lstapel/camera/CameraCaptureTags;
+	public static final field MODE_SLOT Ljava/lang/String;
+	public static final field PHOTO Ljava/lang/String;
+	public static final field PICKER Ljava/lang/String;
+	public static final field RETAKE Ljava/lang/String;
+	public static final field SCREEN Ljava/lang/String;
+	public static final field SHUTTER Ljava/lang/String;
+	public static final field STATUS Ljava/lang/String;
+	public static final field SWITCH Ljava/lang/String;
+	public static final field USE Ljava/lang/String;
+	public static final field VIEWFINDER Ljava/lang/String;
+}
+
+public final class stapel/camera/CameraDevice {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/camera/CameraFacing;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lstapel/camera/CameraFacing;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lstapel/camera/CameraFacing;)Lstapel/camera/CameraDevice;
+	public static synthetic fun copy$default (Lstapel/camera/CameraDevice;Ljava/lang/String;Ljava/lang/String;Lstapel/camera/CameraFacing;ILjava/lang/Object;)Lstapel/camera/CameraDevice;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFacing ()Lstapel/camera/CameraFacing;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CameraEvents : stapel/runtime/EventCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/camera/CameraEvents;
+	public final fun getCancelled ()Lstapel/runtime/StapelEvent;
+	public final fun getFailed ()Lstapel/runtime/StapelEvent;
+	public final fun getFallbackChosen ()Lstapel/runtime/StapelEvent;
+	public final fun getOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getPermissionAnswered ()Lstapel/runtime/StapelEvent;
+	public final fun getPickerOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getRetaken ()Lstapel/runtime/StapelEvent;
+	public final fun getShotTaken ()Lstapel/runtime/StapelEvent;
+	public final fun getSwitched ()Lstapel/runtime/StapelEvent;
+	public final fun getUsed ()Lstapel/runtime/StapelEvent;
+}
+
+public final class stapel/camera/CameraFacing : java/lang/Enum {
+	public static final field Back Lstapel/camera/CameraFacing;
+	public static final field Front Lstapel/camera/CameraFacing;
+	public static final field Unknown Lstapel/camera/CameraFacing;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/camera/CameraFacing;
+	public static fun values ()[Lstapel/camera/CameraFacing;
+}
+
+public abstract interface class stapel/camera/CameraMemory {
+	public abstract fun recall ()Lstapel/camera/RememberedCamera;
+	public abstract fun remember (Lstapel/camera/RememberedCamera;)V
+}
+
+public final class stapel/camera/CameraMemory$InPage : stapel/camera/CameraMemory {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/camera/CameraMemory$InPage;
+	public final fun clear ()V
+	public fun recall ()Lstapel/camera/RememberedCamera;
+	public fun remember (Lstapel/camera/RememberedCamera;)V
+}
+
+public final class stapel/camera/CameraPermission : java/lang/Enum {
+	public static final field Denied Lstapel/camera/CameraPermission;
+	public static final field Granted Lstapel/camera/CameraPermission;
+	public static final field Prompt Lstapel/camera/CameraPermission;
+	public static final field Unknown Lstapel/camera/CameraPermission;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/camera/CameraPermission;
+	public static fun values ()[Lstapel/camera/CameraPermission;
+}
+
+public abstract interface class stapel/camera/CameraPort {
+	public abstract fun devices (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getVisible ()Lkotlinx/coroutines/flow/Flow;
+	public abstract fun open (Lstapel/camera/CameraSelector;Lstapel/camera/CaptureConstraints;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun permission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun unavailable ()Lstapel/camera/CaptureFailure;
+}
+
+public final class stapel/camera/CameraScenarios {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/camera/CameraScenarios;
+	public final fun getPhoto ()Lstapel/permissions/PermissionScenario;
+}
+
+public abstract interface class stapel/camera/CameraSelector {
+}
+
+public final class stapel/camera/CameraSelector$ByFacing : stapel/camera/CameraSelector {
+	public static final field $stable I
+	public fun <init> (Lstapel/camera/CameraFacing;)V
+	public final fun component1 ()Lstapel/camera/CameraFacing;
+	public final fun copy (Lstapel/camera/CameraFacing;)Lstapel/camera/CameraSelector$ByFacing;
+	public static synthetic fun copy$default (Lstapel/camera/CameraSelector$ByFacing;Lstapel/camera/CameraFacing;ILjava/lang/Object;)Lstapel/camera/CameraSelector$ByFacing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFacing ()Lstapel/camera/CameraFacing;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CameraSelector$ById : stapel/camera/CameraSelector {
+	public static final field $stable I
+	public fun <init> (Lstapel/camera/CameraDevice;)V
+	public final fun component1 ()Lstapel/camera/CameraDevice;
+	public final fun copy (Lstapel/camera/CameraDevice;)Lstapel/camera/CameraSelector$ById;
+	public static synthetic fun copy$default (Lstapel/camera/CameraSelector$ById;Lstapel/camera/CameraDevice;ILjava/lang/Object;)Lstapel/camera/CameraSelector$ById;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDevice ()Lstapel/camera/CameraDevice;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/camera/CameraStream {
+	public abstract fun Preview (ZZLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun awaitFirstFrame (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getDevice ()Lstapel/camera/CameraDevice;
+	public abstract fun getEnded ()Lkotlinx/coroutines/flow/Flow;
+	public abstract fun getLive ()Z
+	public abstract fun grab (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun stop ()V
+}
+
+public final class stapel/camera/CameraStrings {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/camera/CameraStrings;
+	public final fun failureText-TjJphi8 (Lstapel/camera/CaptureFailure;)Ljava/lang/String;
+	public final fun failureTitle-TjJphi8 (Lstapel/camera/CaptureFailure;)Ljava/lang/String;
+	public final fun getBackCamera-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getClose-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getFrontCamera-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getOtherCamera-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPhotoTaken-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPickerTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getRequesting-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getRetake-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getScreen-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getShutter-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getStarting-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSwitchCamera-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getUsePhoto-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getUseSystemCamera-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getViewfinder-GpgQ0-4 ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CaptureConstraints {
+	public static final field $stable I
+	public fun <init> (IIID)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()D
+	public final fun copy (IIID)Lstapel/camera/CaptureConstraints;
+	public static synthetic fun copy$default (Lstapel/camera/CaptureConstraints;IIIDILjava/lang/Object;)Lstapel/camera/CaptureConstraints;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIdealHeight ()I
+	public final fun getIdealWidth ()I
+	public final fun getJpegQuality ()D
+	public final fun getMaxEdge ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CaptureFailure : java/lang/Enum {
+	public static final field Denied Lstapel/camera/CaptureFailure;
+	public static final field Error Lstapel/camera/CaptureFailure;
+	public static final field InUse Lstapel/camera/CaptureFailure;
+	public static final field InsecureContext Lstapel/camera/CaptureFailure;
+	public static final field Interrupted Lstapel/camera/CaptureFailure;
+	public static final field NoCamera Lstapel/camera/CaptureFailure;
+	public static final field Timeout Lstapel/camera/CaptureFailure;
+	public static final field Unsupported Lstapel/camera/CaptureFailure;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/camera/CaptureFailure;
+	public static fun values ()[Lstapel/camera/CaptureFailure;
+}
+
+public final class stapel/camera/CaptureMode : java/lang/Enum {
+	public static final field Photo Lstapel/camera/CaptureMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/camera/CaptureMode;
+	public static fun values ()[Lstapel/camera/CaptureMode;
+}
+
+public final class stapel/camera/CaptureScreenKt {
+	public static final fun CameraCaptureScreen (Lstapel/camera/CaptureSession;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun PhotoCaptureScreen (Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lstapel/camera/PhotoRequest;Lstapel/camera/CameraPort;Lstapel/camera/CameraMemory;Lstapel/permissions/PermissionPromptStore;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class stapel/camera/CaptureScreenRoute : stapel/ui/CameraRoute {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lstapel/camera/CameraPort;Lstapel/camera/CameraMemory;Lstapel/camera/PhotoRequest;Lstapel/permissions/PermissionPromptStore;)V
+	public synthetic fun <init> (Lstapel/camera/CameraPort;Lstapel/camera/CameraMemory;Lstapel/camera/PhotoRequest;Lstapel/permissions/PermissionPromptStore;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAvailable ()Z
+	public fun rememberLauncher (Lstapel/ui/PhotoCaptureRequest;Lstapel/ui/CameraFallback;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
+}
+
+public final class stapel/camera/CaptureScreenRouteKt {
+	public static final fun toPickedImage (Lstapel/camera/CapturedPhoto;)Lstapel/ui/PickedImage;
+}
+
+public final class stapel/camera/CaptureSession {
+	public static final field $stable I
+	public fun <init> (Lstapel/camera/CameraPort;Lstapel/camera/PhotoRequest;Lkotlinx/coroutines/CoroutineScope;Lstapel/camera/CameraMemory;Lstapel/runtime/Analytics;Lstapel/permissions/PermissionPromptStore;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lstapel/camera/CameraPort;Lstapel/camera/PhotoRequest;Lkotlinx/coroutines/CoroutineScope;Lstapel/camera/CameraMemory;Lstapel/runtime/Analytics;Lstapel/permissions/PermissionPromptStore;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun cancel ()V
+	public final fun close ()V
+	public final fun declineRationale ()V
+	public final fun getFinished ()Z
+	public final fun getRequest ()Lstapel/camera/PhotoRequest;
+	public final fun getResult ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun onVisibility (Z)V
+	public final fun proceed ()V
+	public final fun retake ()V
+	public final fun shoot ()V
+	public final fun start ()V
+	public final fun switchTo (Lstapel/camera/CameraDevice;)V
+	public final fun use ()V
+	public final fun useSystemCamera ()V
+}
+
+public abstract interface class stapel/camera/CaptureState {
+}
+
+public final class stapel/camera/CaptureState$Cancelled : stapel/camera/CaptureState {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/camera/CaptureState$Cancelled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CaptureState$Capturing : stapel/camera/CaptureState {
+	public static final field $stable I
+	public fun <init> (Lstapel/camera/CaptureState$Live;)V
+	public final fun component1 ()Lstapel/camera/CaptureState$Live;
+	public final fun copy (Lstapel/camera/CaptureState$Live;)Lstapel/camera/CaptureState$Capturing;
+	public static synthetic fun copy$default (Lstapel/camera/CaptureState$Capturing;Lstapel/camera/CaptureState$Live;ILjava/lang/Object;)Lstapel/camera/CaptureState$Capturing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLive ()Lstapel/camera/CaptureState$Live;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CaptureState$Done : stapel/camera/CaptureState {
+	public static final field $stable I
+	public fun <init> (Lstapel/camera/CapturedPhoto;)V
+	public final fun component1 ()Lstapel/camera/CapturedPhoto;
+	public final fun copy (Lstapel/camera/CapturedPhoto;)Lstapel/camera/CaptureState$Done;
+	public static synthetic fun copy$default (Lstapel/camera/CaptureState$Done;Lstapel/camera/CapturedPhoto;ILjava/lang/Object;)Lstapel/camera/CaptureState$Done;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPhoto ()Lstapel/camera/CapturedPhoto;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CaptureState$Explaining : stapel/camera/CaptureState {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/camera/CaptureState$Explaining;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CaptureState$Failed : stapel/camera/CaptureState {
+	public static final field $stable I
+	public fun <init> (Lstapel/camera/CaptureFailure;)V
+	public final fun component1 ()Lstapel/camera/CaptureFailure;
+	public final fun copy (Lstapel/camera/CaptureFailure;)Lstapel/camera/CaptureState$Failed;
+	public static synthetic fun copy$default (Lstapel/camera/CaptureState$Failed;Lstapel/camera/CaptureFailure;ILjava/lang/Object;)Lstapel/camera/CaptureState$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lstapel/camera/CaptureFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CaptureState$Idle : stapel/camera/CaptureState {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/camera/CaptureState$Idle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CaptureState$Live : stapel/camera/CaptureState {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;Lstapel/camera/CameraDevice;Lstapel/camera/CameraFacing;Lstapel/camera/CameraStream;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Lstapel/camera/CameraDevice;
+	public final fun component3 ()Lstapel/camera/CameraFacing;
+	public final fun component4 ()Lstapel/camera/CameraStream;
+	public final fun copy (Ljava/util/List;Lstapel/camera/CameraDevice;Lstapel/camera/CameraFacing;Lstapel/camera/CameraStream;)Lstapel/camera/CaptureState$Live;
+	public static synthetic fun copy$default (Lstapel/camera/CaptureState$Live;Ljava/util/List;Lstapel/camera/CameraDevice;Lstapel/camera/CameraFacing;Lstapel/camera/CameraStream;ILjava/lang/Object;)Lstapel/camera/CaptureState$Live;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCanSwitch ()Z
+	public final fun getDevices ()Ljava/util/List;
+	public final fun getFacing ()Lstapel/camera/CameraFacing;
+	public final fun getMirrored ()Z
+	public final fun getSelected ()Lstapel/camera/CameraDevice;
+	public final fun getStream ()Lstapel/camera/CameraStream;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CaptureState$Paused : stapel/camera/CaptureState {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/camera/CaptureState$Paused;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CaptureState$Preview : stapel/camera/CaptureState {
+	public static final field $stable I
+	public fun <init> (Lstapel/camera/CapturedPhoto;Lstapel/camera/CaptureState$Live;)V
+	public final fun component1 ()Lstapel/camera/CapturedPhoto;
+	public final fun component2 ()Lstapel/camera/CaptureState$Live;
+	public final fun copy (Lstapel/camera/CapturedPhoto;Lstapel/camera/CaptureState$Live;)Lstapel/camera/CaptureState$Preview;
+	public static synthetic fun copy$default (Lstapel/camera/CaptureState$Preview;Lstapel/camera/CapturedPhoto;Lstapel/camera/CaptureState$Live;ILjava/lang/Object;)Lstapel/camera/CaptureState$Preview;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLive ()Lstapel/camera/CaptureState$Live;
+	public final fun getPhoto ()Lstapel/camera/CapturedPhoto;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CaptureState$Requesting : stapel/camera/CaptureState {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/camera/CaptureState$Requesting;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CaptureState$Starting : stapel/camera/CaptureState {
+	public static final field $stable I
+	public fun <init> (Lstapel/camera/CameraStream;)V
+	public final fun component1 ()Lstapel/camera/CameraStream;
+	public final fun copy (Lstapel/camera/CameraStream;)Lstapel/camera/CaptureState$Starting;
+	public static synthetic fun copy$default (Lstapel/camera/CaptureState$Starting;Lstapel/camera/CameraStream;ILjava/lang/Object;)Lstapel/camera/CaptureState$Starting;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStream ()Lstapel/camera/CameraStream;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CapturedPhoto {
+	public static final field $stable I
+	public static final field Companion Lstapel/camera/CapturedPhoto$Companion;
+	public static final field JPEG Ljava/lang/String;
+	public fun <init> ([BIILstapel/camera/CameraFacing;Ljava/lang/String;)V
+	public synthetic fun <init> ([BIILstapel/camera/CameraFacing;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBytes ()[B
+	public final fun getFacing ()Lstapel/camera/CameraFacing;
+	public final fun getHeight ()I
+	public final fun getMimeType ()Ljava/lang/String;
+	public final fun getWidth ()I
+	public final fun toImageSource ()Lstapel/image/ImageSource;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/CapturedPhoto$Companion {
+}
+
+public final class stapel/camera/FakeCameraPort : stapel/camera/CameraPort {
+	public static final field $stable I
+	public static final field Companion Lstapel/camera/FakeCameraPort$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Lstapel/camera/CameraPermission;)V
+	public synthetic fun <init> (Ljava/util/List;Lstapel/camera/CameraPermission;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun devices (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getCameras ()Ljava/util/List;
+	public final fun getFirstFrame ()Ljava/lang/Boolean;
+	public final fun getGate ()Lkotlinx/coroutines/CompletableDeferred;
+	public final fun getGrabs ()Z
+	public final fun getIdGone ()Z
+	public final fun getLiveStreams ()Ljava/util/List;
+	public final fun getLog ()Ljava/util/List;
+	public final fun getOpenFailure ()Lstapel/camera/CaptureFailure;
+	public final fun getOpens ()Ljava/util/List;
+	public final fun getPermission ()Lstapel/camera/CameraPermission;
+	public final fun getStreams ()Ljava/util/List;
+	public final fun getUnavailableReason ()Lstapel/camera/CaptureFailure;
+	public fun getVisible ()Lkotlinx/coroutines/flow/Flow;
+	public fun open (Lstapel/camera/CameraSelector;Lstapel/camera/CaptureConstraints;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun permission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setCameras (Ljava/util/List;)V
+	public final fun setFirstFrame (Ljava/lang/Boolean;)V
+	public final fun setGate (Lkotlinx/coroutines/CompletableDeferred;)V
+	public final fun setGrabs (Z)V
+	public final fun setIdGone (Z)V
+	public final fun setOpenFailure (Lstapel/camera/CaptureFailure;)V
+	public final fun setPermission (Lstapel/camera/CameraPermission;)V
+	public final fun setUnavailableReason (Lstapel/camera/CaptureFailure;)V
+	public final fun setVisible (Z)V
+	public fun unavailable ()Lstapel/camera/CaptureFailure;
+}
+
+public final class stapel/camera/FakeCameraPort$Companion {
+	public final fun getBACK ()Lstapel/camera/CameraDevice;
+	public final fun getFRONT ()Lstapel/camera/CameraDevice;
+	public final fun getTEST_CARD_JPEG ()[B
+	public final fun getULTRA_WIDE ()Lstapel/camera/CameraDevice;
+}
+
+public final class stapel/camera/FakeCameraStream : stapel/camera/CameraStream {
+	public static final field $stable I
+	public fun Preview (ZZLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public fun awaitFirstFrame (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun end ()V
+	public final fun getConstraints ()Lstapel/camera/CaptureConstraints;
+	public fun getDevice ()Lstapel/camera/CameraDevice;
+	public fun getEnded ()Lkotlinx/coroutines/flow/Flow;
+	public final fun getEndedCollectors ()I
+	public fun getLive ()Z
+	public final fun getStops ()I
+	public fun grab (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun stop ()V
+}
+
+public abstract interface class stapel/camera/OpenResult {
+}
+
+public final class stapel/camera/OpenResult$Failed : stapel/camera/OpenResult {
+	public static final field $stable I
+	public fun <init> (Lstapel/camera/CaptureFailure;Z)V
+	public synthetic fun <init> (Lstapel/camera/CaptureFailure;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/camera/CaptureFailure;
+	public final fun component2 ()Z
+	public final fun copy (Lstapel/camera/CaptureFailure;Z)Lstapel/camera/OpenResult$Failed;
+	public static synthetic fun copy$default (Lstapel/camera/OpenResult$Failed;Lstapel/camera/CaptureFailure;ZILjava/lang/Object;)Lstapel/camera/OpenResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lstapel/camera/CaptureFailure;
+	public final fun getOverconstrained ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/OpenResult$Opened : stapel/camera/OpenResult {
+	public static final field $stable I
+	public fun <init> (Lstapel/camera/CameraStream;)V
+	public final fun getStream ()Lstapel/camera/CameraStream;
+}
+
+public final class stapel/camera/PhotoCapture {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lstapel/camera/CameraPort;Lstapel/camera/CameraMemory;)V
+	public synthetic fun <init> (Lstapel/camera/CameraPort;Lstapel/camera/CameraMemory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun capturePhoto (Lstapel/camera/PhotoRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun capturePhoto$default (Lstapel/camera/PhotoCapture;Lstapel/camera/PhotoRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun unavailable ()Lstapel/camera/CaptureFailure;
+}
+
+public final class stapel/camera/PhotoCaptureKt {
+	public static final fun PhotoCaptureHost (Lstapel/camera/PhotoCapture;Landroidx/compose/runtime/Composer;I)V
+	public static final fun rememberCaptureScreen (Lstapel/camera/PhotoRequest;Lstapel/camera/CameraPort;Lstapel/camera/CameraMemory;Lstapel/permissions/PermissionPromptStore;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lkotlin/jvm/functions/Function0;
+}
+
+public abstract interface class stapel/camera/PhotoCaptureResult {
+}
+
+public final class stapel/camera/PhotoCaptureResult$Cancelled : stapel/camera/PhotoCaptureResult {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/camera/PhotoCaptureResult$Cancelled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/PhotoCaptureResult$Captured : stapel/camera/PhotoCaptureResult {
+	public static final field $stable I
+	public fun <init> (Lstapel/camera/CapturedPhoto;)V
+	public final fun component1 ()Lstapel/camera/CapturedPhoto;
+	public final fun copy (Lstapel/camera/CapturedPhoto;)Lstapel/camera/PhotoCaptureResult$Captured;
+	public static synthetic fun copy$default (Lstapel/camera/PhotoCaptureResult$Captured;Lstapel/camera/CapturedPhoto;ILjava/lang/Object;)Lstapel/camera/PhotoCaptureResult$Captured;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPhoto ()Lstapel/camera/CapturedPhoto;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/PhotoCaptureResult$Fallback : stapel/camera/PhotoCaptureResult {
+	public static final field $stable I
+	public fun <init> (Lstapel/camera/CaptureFailure;)V
+	public final fun component1 ()Lstapel/camera/CaptureFailure;
+	public final fun copy (Lstapel/camera/CaptureFailure;)Lstapel/camera/PhotoCaptureResult$Fallback;
+	public static synthetic fun copy$default (Lstapel/camera/PhotoCaptureResult$Fallback;Lstapel/camera/CaptureFailure;ILjava/lang/Object;)Lstapel/camera/PhotoCaptureResult$Fallback;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lstapel/camera/CaptureFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/PhotoCaptureResult$SystemCamera : stapel/camera/PhotoCaptureResult {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/camera/PhotoCaptureResult$SystemCamera;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/PhotoRequest {
+	public static final field $stable I
+	public static final field Companion Lstapel/camera/PhotoRequest$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (Lstapel/camera/CameraFacing;IDIILstapel/permissions/PermissionScenario;ZJJJZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/camera/CameraFacing;IDIILstapel/permissions/PermissionScenario;ZJJJZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/camera/CameraFacing;
+	public final fun component10-UwyO8pc ()J
+	public final fun component11 ()Z
+	public final fun component2 ()I
+	public final fun component3 ()D
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()Lstapel/permissions/PermissionScenario;
+	public final fun component7 ()Z
+	public final fun component8-UwyO8pc ()J
+	public final fun component9-UwyO8pc ()J
+	public final fun copy-0m3plRQ (Lstapel/camera/CameraFacing;IDIILstapel/permissions/PermissionScenario;ZJJJZ)Lstapel/camera/PhotoRequest;
+	public static synthetic fun copy-0m3plRQ$default (Lstapel/camera/PhotoRequest;Lstapel/camera/CameraFacing;IDIILstapel/permissions/PermissionScenario;ZJJJZILjava/lang/Object;)Lstapel/camera/PhotoRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExplain ()Z
+	public final fun getFacing ()Lstapel/camera/CameraFacing;
+	public final fun getIdealHeight ()I
+	public final fun getIdealWidth ()I
+	public final fun getJpegQuality ()D
+	public final fun getMaxEdge ()I
+	public final fun getPromptTimeout-UwyO8pc ()J
+	public final fun getReviewIdleStop-UwyO8pc ()J
+	public final fun getScenario ()Lstapel/permissions/PermissionScenario;
+	public final fun getStartTimeout-UwyO8pc ()J
+	public final fun getSystemCameraOnDecline ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/PhotoRequest$Companion {
+	public final fun getREVIEW_IDLE_STOP-UwyO8pc ()J
+}
+
+public final class stapel/camera/Platform_androidKt {
+	public static final fun platformCameraPort ()Lstapel/camera/CameraPort;
+}
+
+public final class stapel/camera/RememberedCamera {
+	public static final field $stable I
+	public fun <init> (Lstapel/camera/CameraFacing;Ljava/lang/String;)V
+	public final fun component1 ()Lstapel/camera/CameraFacing;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Lstapel/camera/CameraFacing;Ljava/lang/String;)Lstapel/camera/RememberedCamera;
+	public static synthetic fun copy$default (Lstapel/camera/RememberedCamera;Lstapel/camera/CameraFacing;Ljava/lang/String;ILjava/lang/Object;)Lstapel/camera/RememberedCamera;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFacing ()Lstapel/camera/CameraFacing;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/camera/StringsKt {
+	public static final fun getCameraUiBundle ()Lstapel/i18n/I18nBundle;
+}
+
+public final class stapel/camera/UnsupportedCameraPort : stapel/camera/CameraPort {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/camera/UnsupportedCameraPort;
+	public fun devices (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getVisible ()Lkotlinx/coroutines/flow/Flow;
+	public fun open (Lstapel/camera/CameraSelector;Lstapel/camera/CaptureConstraints;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun permission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun unavailable ()Lstapel/camera/CaptureFailure;
+}
+
