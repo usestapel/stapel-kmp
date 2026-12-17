@@ -25,13 +25,19 @@ in production builds, every interaction recorded from the same seam.
   declared and recorded; under a test kit it throws. The same rule covers every declaration break
   (malformed or duplicate name, free-text prop) and every value outside its declared set.
 - Props are typed: `EventCatalog.event(name, description, "via" to Prop.oneOf("…", "menu", "swipe"))` with
-  `Prop.oneOf` / `id` / `qualifiedId` / `number` / `boolean`. The `"name" to "description"` form no longer
-  compiles (`@Deprecated(level = ERROR)`, with a replacement to `Prop.id` to refine): it declared free text,
-  which the catalogue refuses, so a catalogue that merely compiled lost the prop at run time. The overload
-  stays in the binary for catalogues compiled against an earlier version (reported and dropped; a test kit
-  throws). `Prop.qualifiedId` is a dotted lower-case id, `[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)*`, 1-64
-  characters: no upper case, `:` or `@` (a destination id, a lower-cased string key). `profiles.language.changed`
-  `language` is now `Prop.id` (`pt-BR`); `shell.action.tapped` `action` is the lower-cased label key.
+  `Prop.oneOf` / `id` / `qualifiedId` / `languageTag` / `number` / `boolean` (the table of types:
+  stapel-runtime `MODULE.md`, "Typed props"). The `"name" to "description"` form no longer compiles
+  (`@Deprecated(level = ERROR)`): it declared free text, which the catalogue refuses, so a catalogue that
+  merely compiled lost the prop at run time. It has **no automatic replacement** (no `ReplaceWith`): a value
+  outside the chosen type is dropped at run time, so a blanket `Prop.id` would turn the compile error into
+  a silent drop of every dotted or spaced value; choose each prop's type from what its values are. The
+  overload stays in the binary for catalogues compiled against an earlier version (reported and dropped; a
+  test kit throws). `Prop.qualifiedId` is a dotted lower-case id, `[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)*`, 1-64
+  characters: no upper case, `:` or `@` (a destination id, a lower-cased string key). `Prop.languageTag` is a
+  BCP 47 tag, `[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*`, at most 35 characters. `profiles.language.changed`:
+  `language` is a `Prop.languageTag` (`pt-BR`), sent only for a language of the list; the new `choice`
+  (`device` | `language`) says which radio was picked (the device's language used to be `language=device`).
+  `shell.action.tapped` `action` is the lower-cased label key.
 - Events armed through a skin must declare the props the seam sends with them: `checked` (toggles, filter
   chips), `index` (tabs, pager), `destination` (navigation bar and rail), `value` (stepper), `depth` and
   `reached_end` (`interactionScroll`). A prop the event does not declare is dropped with one
@@ -60,9 +66,8 @@ existing sites are held by its `lint-baseline.txt` (`stapelLintBaseline`), new o
 `interactionScroll(event, state, orientation = null)`: only input along the container's axis is the person's
 scroll (a lazy state's own axis, else vertical; `Orientation.Horizontal` for a `horizontalScroll`).
 
-Fixed: a browser back right after two in-app pushes (before the page had drawn the new stack) was
-swallowed on wasm: the back channel reached no enabled handler and the history went forward again. The
-navigation back channel now pops the navigator itself when no handler would receive the back.
+`CanonViolations` keeps and logs at most 200 distinct lines; past the cap it logs one
+`stapel.canon further violations suppressed` line and only counts the rest.
 
 Build: `wasmJs` test-executable links run one at a time (a shared build service): each holds most of the
 Kotlin daemon's heap.
@@ -98,8 +103,10 @@ the image editor, the showcase and tests. Moving them to marks is the follow-up;
 
 Consumer migration checklist (any app on the previous version):
 
-- [ ] Every catalogue prop is typed (`"x" to Prop.oneOf(…)` / `id` / `qualifiedId` / `number` / `boolean`); the
-      `"x" to "description"` form no longer compiles. `qualifiedId` values are lower-case dotted ids.
+- [ ] Every catalogue prop is typed (`"x" to Prop.oneOf(…)` / `id` / `qualifiedId` / `languageTag` / `number` /
+      `boolean`); the `"x" to "description"` form no longer compiles and has no automatic replacement: pick
+      each type from the prop's real values (MODULE.md table) — a value outside it is dropped at run time.
+      `qualifiedId` values are lower-case dotted ids.
 - [ ] No event declares a prop named `kind`; dashboards read the renamed brick props above.
 - [ ] Events passed to skin components declare the props the seam sends (`checked`, `index`, `destination`,
       `value`, `depth` / `reached_end`).
@@ -109,8 +116,12 @@ Consumer migration checklist (any app on the previous version):
 - [ ] Environments that UI tests, stands or release smokes run against set `"testTags": true` explicitly;
       production environments do not (a release smoke asserts the absence of `stapel.ui TEST TAGS ON`).
 - [ ] The environment generator fails on a missing or unknown `posture`.
-- [ ] Raw `Modifier.testTag` becomes `Modifier.stapelTestTag`; apply `stapel.lint` and commit the baseline
-      it writes so new raw tags fail.
+- [ ] Raw `Modifier.testTag` becomes `Modifier.stapelTestTag`, called from a composable (it reads
+      `LocalStapelTestTags`); apply `stapel.lint` and commit the baseline it writes so new raw tags fail. The
+      baseline is a ratchet, not the release guarantee: a raw tag it holds stays raw and still ships in
+      release builds until it is moved to the seam.
+- [ ] Instrumented UI tests (Android UI Automator / Espresso on a device, iOS XCUITest) run against a build
+      whose environment sets `"testTags": true`; without it the app carries no tags for them to find.
 - [ ] Repeated elements keyed by personal data use a non-personal key; `stableKey` only for high-entropy ids.
 - [ ] Code compiled against the old `StapelEnvironment` constructor is recompiled.
 - [ ] The release is consumed from a new local Maven directory labelled with the release commit, with

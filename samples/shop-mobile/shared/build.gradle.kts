@@ -21,6 +21,8 @@ plugins {
 val IOS_FLOOR = "15.0"
 
 // --- the app's environment: stapel.environments.json -> generated AppEnvironment.kt (-Pstapel.env=<name>) ---
+// The skin (the scaffold's choice): -Pstapel.skin=glass (default: stapel-ui-glass, the floating navigation
+// island) | material (stapel-ui-material3, the docked bar); gradle.properties holds the default.
 // `posture` is required ("prototype" | "live"): a missing or unknown value fails the build instead of
 // defaulting. `testTags` is false unless the environment sets it to true (a stand, a UI-test build). The
 // rules are local functions of the task action (the configuration cache serializes no script object) and
