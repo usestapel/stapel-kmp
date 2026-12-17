@@ -46,12 +46,15 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - run: ./gradlew -p build-logic check -Pstapel.testkitHome=$HOME/.gradle/stapel-testkit
 
+  # Timeouts are about 1.5x the measured cold wall time of each job (empty caches, run 49976165862):
+  # build-logic 5, fast 19, fast-web 19.5, ios 37, docs 40, publish-smoke 18, ios-bridges 10, sample 59,
+  # sample-oldest-ios 29 minutes.
   # stapelCheckFast runs as two parallel shards whose union is exactly stapelCheckFast: `fast` runs it without
   # its browser part (stapelCheckWeb), `fast-web` runs that part. Rule tested by build-logic CiWorkflowTest.
   fast:
     name: fast (jvm + android host + gates)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -74,7 +77,7 @@ jobs:
   fast-web:
     name: fast-web (wasmJs browser tests + web app size and smoke)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -101,7 +104,7 @@ jobs:
     concurrency:
       group: macos-ios-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    timeout-minutes: 75
+    timeout-minutes: 60
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
     steps:
@@ -133,7 +136,7 @@ jobs:
     concurrency:
       group: macos-docs-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
     steps:
@@ -169,7 +172,7 @@ jobs:
     concurrency:
       group: macos-publish-smoke-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    timeout-minutes: 75
+    timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
     steps:
@@ -206,7 +209,7 @@ jobs:
     concurrency:
       group: macos-sample-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    timeout-minutes: 120
+    timeout-minutes: 90
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
     steps:
@@ -313,7 +316,7 @@ jobs:
     concurrency:
       group: macos-sample-oldest-ios-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    timeout-minutes: 75
+    timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       IOS_SMOKE_RUNTIME: oldest
@@ -389,7 +392,7 @@ jobs:
     concurrency:
       group: macos-ios-bridges-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    timeout-minutes: 45
+    timeout-minutes: 20
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
     steps:
