@@ -99,7 +99,7 @@ class ChatEventsTest {
         assertEquals(emptyList(), r.take(), "a scroll and typing record nothing")
 
         tap(ChatTestTags.SEND)
-        assertEquals(listOf(e("chat.message.sent", "kind" to "text", "reply" to "false")), r.take())
+        assertEquals(listOf(e("chat.message.sent", "content" to "text", "reply" to "false")), r.take())
 
         press(ChatTestTags.bubble("m1"))
         tap(ChatTestTags.MENU_REPLY)
@@ -107,7 +107,7 @@ class ChatEventsTest {
         assertEquals(
             listOf(
                 e("chat.message.menu_opened", "target" to "message", "via" to "long_press"),
-                e("chat.message.reply_started", "via" to "menu"),
+                e("chat.message.reply_started", "via" to "menu", "kind" to "click"),
                 e("chat.message.reply_cancelled"),
             ),
             r.take(),
@@ -119,7 +119,7 @@ class ChatEventsTest {
         waitForIdle()
         tap(ChatTestTags.SEND)
         assertEquals(
-            listOf(e("chat.message.reply_started", "via" to "double_tap"), e("chat.message.sent", "kind" to "text", "reply" to "true")),
+            listOf(e("chat.message.reply_started", "via" to "double_tap"), e("chat.message.sent", "content" to "text", "reply" to "true")),
             r.take(),
         )
 
@@ -143,13 +143,13 @@ class ChatEventsTest {
         assertEquals(
             listOf(
                 e("chat.message.menu_opened", "target" to "message", "via" to "long_press"),
-                e("chat.message.edit_started"),
+                e("chat.message.edit_started", "kind" to "click"),
                 e("chat.message.edit_cancelled"),
                 e("chat.message.menu_opened", "target" to "message", "via" to "long_press"),
-                e("chat.message.edit_started"),
+                e("chat.message.edit_started", "kind" to "click"),
                 e("chat.message.edit_saved"),
                 e("chat.message.menu_opened", "target" to "message", "via" to "long_press"),
-                e("chat.message.deleted"),
+                e("chat.message.deleted", "kind" to "click"),
             ),
             r.take(),
         )
@@ -164,9 +164,9 @@ class ChatEventsTest {
         assertEquals(
             listOf(
                 e("chat.message.menu_opened", "target" to "failed_send", "via" to "tap"),
-                e("chat.message.retried"),
+                e("chat.message.retried", "kind" to "click"),
                 e("chat.message.menu_opened", "target" to "failed_send", "via" to "tap"),
-                e("chat.message.discarded"),
+                e("chat.message.discarded", "kind" to "click"),
             ),
             r.take(),
         )
@@ -219,7 +219,7 @@ class ChatEventsTest {
         waitForIdle()
         assertEquals(emptyList(), r.take(), "a scroll records nothing")
         tap(ChatTestTags.row("c1"))
-        assertEquals(listOf(e("chat.conversation.opened", "kind" to "direct")), r.take())
+        assertEquals(listOf(e("chat.conversation.opened", "conversation" to "direct", "kind" to "click")), r.take())
         assertEquals(listOf(ConversationListIntent.Open("c1")), intents.filterIsInstance<ConversationListIntent.Open>())
     }
 

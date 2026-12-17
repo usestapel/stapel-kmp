@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
+
 package stapel.profiles.ui
 
 import stapel.runtime.Untracked
@@ -156,7 +158,7 @@ public fun ConnectionsScreen(
             StapelTabs(
                 items = kinds.map { stapelString(kindLabel(it)) },
                 selectedIndex = kinds.indexOf(state.kind),
-                onSelect = tracked(ProfilesUiEvents.ConnectionsFiltered, { i: Int -> mapOf("kind" to kinds[i].name.lowercase()) }) {
+                onSelect = tracked(ProfilesUiEvents.ConnectionsFiltered, { i: Int -> mapOf("list" to kinds[i].name.lowercase()) }) {
                     onIntent(ConnectionsIntent.Show(kinds[it]))
                 },
                 variant = TabsVariant.Segmented,

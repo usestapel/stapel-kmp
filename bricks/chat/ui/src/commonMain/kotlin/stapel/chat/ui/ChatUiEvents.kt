@@ -12,7 +12,7 @@ public object ChatUiEvents : EventCatalog("chat") {
     public val ConversationOpened: StapelEvent = event(
         "chat.conversation.opened",
         "A conversation was opened from the list",
-        "kind" to "direct or group",
+        "conversation" to "direct or group",
     )
 
     /** The conversation list was refreshed. */
@@ -36,7 +36,7 @@ public object ChatUiEvents : EventCatalog("chat") {
     public val MessageSent: StapelEvent = event(
         "chat.message.sent",
         "A message was sent from the composer",
-        "kind" to "text or pictures (staged pictures go with it)",
+        "content" to "text or pictures (staged pictures go with it)",
         "reply" to "true when it answers a message",
     )
 

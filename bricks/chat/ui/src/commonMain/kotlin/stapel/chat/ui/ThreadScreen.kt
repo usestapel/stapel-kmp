@@ -429,7 +429,7 @@ private fun ThreadContent(
                     } else {
                         track(
                             ChatUiEvents.MessageSent,
-                            mapOf("kind" to if (state.staged.isEmpty()) "text" else "pictures", "reply" to (state.replyTo != null).toString()),
+                            mapOf("content" to if (state.staged.isEmpty()) "text" else "pictures", "reply" to (state.replyTo != null).toString()),
                         )
                     }
                     onIntent(ThreadIntent.Send)

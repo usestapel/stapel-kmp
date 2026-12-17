@@ -1,0 +1,20 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-ui-testing>
+final val stapel.ui.testing/recordedAnalytics // stapel.ui.testing/recordedAnalytics|@androidx.compose.ui.test.ComposeUiTest{}recordedAnalytics[0]
+    final fun (androidx.compose.ui.test/ComposeUiTest).<get-recordedAnalytics>(): stapel.analytics.testing/RecordingAnalytics // stapel.ui.testing/recordedAnalytics.<get-recordedAnalytics>|<get-recordedAnalytics>@androidx.compose.ui.test.ComposeUiTest(){}[0]
+final val stapel.ui.testing/scenarioLines // stapel.ui.testing/scenarioLines|{}scenarioLines[0]
+    final fun <get-scenarioLines>(): kotlin.collections/List<kotlin/String> // stapel.ui.testing/scenarioLines.<get-scenarioLines>|<get-scenarioLines>(){}[0]
+
+final fun (androidx.compose.ui.test/ComposeUiTest).stapel.ui.testing/act(stapel.runtime/Tracking, kotlin/String? = ..., kotlin/Function1<androidx.compose.ui.test/SemanticsNodeInteraction, kotlin/Unit> = ...): androidx.compose.ui.test/SemanticsNodeInteraction // stapel.ui.testing/act|act@androidx.compose.ui.test.ComposeUiTest(stapel.runtime.Tracking;kotlin.String?;kotlin.Function1<androidx.compose.ui.test.SemanticsNodeInteraction,kotlin.Unit>){}[0]
+final fun (androidx.compose.ui.test/ComposeUiTest).stapel.ui.testing/see(stapel.runtime/Tracking, kotlin/String? = ...): androidx.compose.ui.test/SemanticsNodeInteraction // stapel.ui.testing/see|see@androidx.compose.ui.test.ComposeUiTest(stapel.runtime.Tracking;kotlin.String?){}[0]
+final fun (androidx.compose.ui.test/ComposeUiTest).stapel.ui.testing/setStapelContent(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // stapel.ui.testing/setStapelContent|setStapelContent@androidx.compose.ui.test.ComposeUiTest(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+final fun <#A: kotlin/Any?> stapel.ui.testing/runScenario(kotlin/String, kotlin/String? = ..., kotlin/Function0<#A>): #A // stapel.ui.testing/runScenario|runScenario(kotlin.String;kotlin.String?;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+final fun stapel.ui.testing/StapelTestContent(stapel.analytics.testing/RecordingAnalytics?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui.testing/StapelTestContent|StapelTestContent(stapel.analytics.testing.RecordingAnalytics?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.ui.testing/hasInteraction(stapel.runtime/Tracking, kotlin/String? = ...): androidx.compose.ui.test/SemanticsMatcher // stapel.ui.testing/hasInteraction|hasInteraction(stapel.runtime.Tracking;kotlin.String?){}[0]
+final fun stapel.ui.testing/tagOf(stapel.runtime/Tracking, kotlin/String? = ...): kotlin/String // stapel.ui.testing/tagOf|tagOf(stapel.runtime.Tracking;kotlin.String?){}[0]

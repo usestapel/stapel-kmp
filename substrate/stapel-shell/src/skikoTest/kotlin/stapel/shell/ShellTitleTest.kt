@@ -32,6 +32,7 @@ import stapel.ui.skin.FoundationSkin
 import stapel.ui.stapelLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import stapel.ui.testing.setStapelContent
 
 @Serializable private data object TitledRoute : Route
 @Serializable private data object PlainRoute : Route
@@ -63,7 +64,7 @@ class ShellTitleTest {
             auth = NavAuthSource { MutableStateFlow(NavAuthState.Member) },
             label = { it },
         )
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp)) {
                 Box(Modifier.size(390.dp, 800.dp)) {
                     StapelShell(rememberStapelNavigator(config.contributions, config.policy, config.auth), config)

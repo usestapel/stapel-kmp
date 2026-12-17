@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
+
 package stapel.showcase.stories.shell
 
 import androidx.compose.foundation.layout.WindowInsets

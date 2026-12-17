@@ -23,6 +23,8 @@ private const val JS_SPACE = "\\t\\n\\u000B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\
 private val EMAIL = Regex("[^${JS_SPACE}@]+@[^${JS_SPACE}@]+\\.[a-zA-Z]{2,}")
 private val PHONE_SHAPE = Regex("\\+?[0-9${JS_SPACE}\\-().]{7,}")
 
+internal fun Char.isJsWhitespace(): Boolean = isJsSpace()
+
 private fun Char.isJsSpace(): Boolean = this == '\t' || this == '\n' || this == '\u000B' || this == '\u000C' ||
     this == '\r' || this == ' ' || this == ' ' || this == ' ' || this in ' '..' ' ||
     this == ' ' || this == ' ' || this == ' ' || this == ' ' || this == '　' || this == '﻿'
@@ -55,3 +57,6 @@ internal fun guardPii(props: Map<String, String>, mode: PiiGuard): PiiOutcome {
         PiiGuard.Warn, PiiGuard.Off -> PiiOutcome.Keep(props, true)
     }
 }
+
+/** The names of the props in [props] whose value is free text ([isPropValueShaped] false), in order. */
+internal fun freeTextProps(props: Map<String, String>): List<String> = props.filterValues { !isPropValueShaped(it) }.keys.toList()

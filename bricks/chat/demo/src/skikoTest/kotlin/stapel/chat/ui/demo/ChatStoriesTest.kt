@@ -26,6 +26,7 @@ import stapel.ui.stapelLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import stapel.ui.testing.setStapelContent
 
 @OptIn(ExperimentalTestApi::class)
 class ChatStoriesTest {
@@ -41,7 +42,7 @@ class ChatStoriesTest {
     fun thePictureStoriesShowThePreviewAndTheEditorOnTheirFirstFrame() = runComposeUiTest {
         // Effect-free first frames: the pictures are handed over decoded, nothing waits on a load.
         var current by mutableStateOf<stapel.showcase.Story?>(null)
-        setContent {
+        setStapelContent {
             val strings = remember { StapelStrings { initialLocale = "en"; register(CoreUiBundle); storyCatalog.environment.bundles.forEach { register(it) } } }
             val layout = stapelLayout(StapelDefaultTokens, 390.dp, input = StapelInput.Touch, platformTouchFloor = 44.dp)
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = layout) {
@@ -71,7 +72,7 @@ class ChatStoriesTest {
         var index by mutableStateOf(0)
         var material by mutableStateOf(false)
         var locale by mutableStateOf("en")
-        setContent {
+        setStapelContent {
             val strings = remember(locale) {
                 StapelStrings { initialLocale = locale; register(CoreUiBundle); storyCatalog.environment.bundles.forEach { register(it) } }
             }

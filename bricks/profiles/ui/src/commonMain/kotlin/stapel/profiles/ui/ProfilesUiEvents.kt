@@ -12,7 +12,7 @@ public object ProfilesUiEvents : EventCatalog("profiles") {
     public val ConnectionsFiltered: StapelEvent = event(
         "profiles.connections.filtered",
         "The connections list switched what it shows",
-        "kind" to "followers, following or blocked",
+        "list" to "followers, following or blocked",
     )
 
     /** A relationship was changed from a person's row. */

@@ -21,7 +21,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import stapel.i18n.CoreUiStrings
@@ -195,4 +194,5 @@ public fun <T> LoadList(
     }
 }
 
-private fun Modifier.optionalTag(tag: String?): Modifier = if (tag == null) this else testTag(tag)
+@Composable
+private fun Modifier.optionalTag(tag: String?): Modifier = stapelTag(tag)

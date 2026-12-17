@@ -8,3 +8,12 @@ plugins {
 stapel {
     description = "Test kit for apps using stapel-profiles-ui: the screens' test tags, settings walkers for Compose UI tests and sample profiles."
 }
+
+kotlin {
+    sourceSets {
+        getByName("skikoTest").dependencies {
+            // Tests turn test tags on and find elements by interaction identity.
+            implementation(projects.stapelUiTesting)
+        }
+    }
+}

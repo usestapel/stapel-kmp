@@ -138,7 +138,7 @@ private fun ConversationRow(conversation: ConversationResponse, viewer: String?,
             null
         },
         onClick = onClick,
-        event = ChatUiEvents.ConversationOpened.with("kind" to conversation.kind),
+        event = ChatUiEvents.ConversationOpened.with("conversation" to conversation.kind),
         selected = selected,
         headlineMaxLines = 1,
         supportingMaxLines = 1,

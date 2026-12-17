@@ -11,6 +11,10 @@ plugins {
 
 kotlin {
     sourceSets {
+        getByName("skikoTest").dependencies {
+            // Tests turn test tags on and find elements by interaction identity.
+            implementation(projects.stapelUiTesting)
+        }
         commonMain.dependencies {
             api(projects.stapelUiMaterial3)
             api(projects.stapelUiGlass)

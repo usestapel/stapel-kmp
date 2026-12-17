@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
+
 package stapel.ui.material3
 
 import androidx.compose.foundation.layout.Box
@@ -32,6 +34,7 @@ import stapel.ui.skin.StapelSkin
 import stapel.ui.toColor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import stapel.ui.testing.setStapelContent
 
 private object MaterialContractTheme : SkinContractTheme {
     @Composable
@@ -83,7 +86,7 @@ class Material3SkinTest {
     fun delegationReplacesOnlyTheButton() = runComposeUiTest {
         var back = 0
         var scheme: androidx.compose.material3.ColorScheme? = null
-        setContent {
+        setStapelContent {
             StapelMaterialTheme(skin = AppSkin, mode = ThemeMode.Light) {
                 scheme = MaterialTheme.colorScheme
                 StapelButton("Pay", {}, event = TestEvent)

@@ -265,6 +265,9 @@ public class BatchOptions(
  * @property sessionTimeout background time after which the next foreground starts a new session.
  * @property storageNamespace directory (Android, iOS) or folder name (desktop) of the default
  *   file storage.
+ * @property rateLimit at most so many events of one name per window (20 per 10 s); the rest are dropped,
+ *   counted and logged as `stapel.analytics throttled <name> <n>` when the next window opens or on flush;
+ *   null: no cap.
  */
 public class AnalyticsOptions(
     public val consentDefault: ConsentDefault = ConsentDefault.OptIn,
@@ -275,11 +278,40 @@ public class AnalyticsOptions(
     public val pendingBufferLimit: Int = 500,
     public val sessionTimeout: Duration = 30.minutes,
     public val storageNamespace: String = "stapel-analytics",
+    public val rateLimit: RateLimit? = RateLimit(),
 ) {
     init {
         require(pendingBufferLimit > 0) { "pendingBufferLimit must be positive" }
     }
 }
+
+/**
+ * The hub's per-name rate cap: at most [events] of one name in a fixed [window] that opens at the first
+ * event of the name; the rest of the window is dropped and counted. The shared `sampling-vectors.json`
+ * (`rateLimit`) holds the cases both stacks run.
+ *
+ * @property events events admitted per window.
+ * @property window the window's length.
+ */
+public class RateLimit(
+    public val events: Int = 20,
+    public val window: Duration = 10.seconds,
+) {
+    init {
+        require(events > 0 && window.isPositive()) { "a rate limit needs a positive count and window" }
+    }
+}
+
+/** Longest string a prop value may be: anything longer is user text, not a fact (`pii rejected`). */
+public const val PROP_VALUE_MAX_LENGTH: Int = 64
+
+/**
+ * True when [value] can be a prop value: at most [PROP_VALUE_MAX_LENGTH] characters and no whitespace
+ * (JavaScript's `\s`, the no-break space included: an identifier, an enum value, a number), the same verdict
+ * as the web on every `freeText` case of the shared `sampling-vectors.json`. The hub drops any other value's
+ * prop (`stapel.analytics pii rejected <name> <prop>`, once per event and prop) and delivers the rest.
+ */
+public fun isPropValueShaped(value: String): Boolean = value.length <= PROP_VALUE_MAX_LENGTH && value.none { it.isJsWhitespace() }
 
 /**
  * Source of the anonymous id carried by every event. Without a binding the hub keeps its own random

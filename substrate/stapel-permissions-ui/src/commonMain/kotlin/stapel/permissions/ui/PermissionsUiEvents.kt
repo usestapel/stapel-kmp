@@ -10,7 +10,7 @@ public object PermissionsUiEvents : EventCatalog("permissions") {
         "permissions.prompt.answered",
         "A button of the permission prompt was pressed",
         "scenario" to "The scenario id",
-        "kind" to "The permission kind id",
+        "permission" to "The permission kind id",
         "step" to "ask, denied_soft or denied_destructive",
         "choice" to "primary (continue, open settings) or secondary (not now, don't show again)",
     )

@@ -26,7 +26,7 @@ class IconsTest {
         awaitStapelIcons()
         val ids = StapelIconIdsDrawn.toList()
         val resolved = mutableMapOf<String, ImageVector?>()
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light) {
                 androidx.compose.foundation.layout.Column {
                     ids.chunked(6).forEach { row ->

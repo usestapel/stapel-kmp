@@ -90,7 +90,7 @@ final class stapel.config/ServiceEndpoint { // stapel.config/ServiceEndpoint|nul
 }
 
 final class stapel.config/StapelEnvironment { // stapel.config/StapelEnvironment|null[0]
-    constructor <init>(kotlin/String, stapel.config/Posture, kotlin.collections/Map<kotlin/String, stapel.config/ServiceEndpoint> = ..., stapel.config/ServiceEndpoint? = ..., stapel.config/ClientInfo, kotlin.collections/List<kotlin/String> = ...) // stapel.config/StapelEnvironment.<init>|<init>(kotlin.String;stapel.config.Posture;kotlin.collections.Map<kotlin.String,stapel.config.ServiceEndpoint>;stapel.config.ServiceEndpoint?;stapel.config.ClientInfo;kotlin.collections.List<kotlin.String>){}[0]
+    constructor <init>(kotlin/String, stapel.config/Posture, kotlin.collections/Map<kotlin/String, stapel.config/ServiceEndpoint> = ..., stapel.config/ServiceEndpoint? = ..., stapel.config/ClientInfo, kotlin.collections/List<kotlin/String> = ..., kotlin/Boolean = ...) // stapel.config/StapelEnvironment.<init>|<init>(kotlin.String;stapel.config.Posture;kotlin.collections.Map<kotlin.String,stapel.config.ServiceEndpoint>;stapel.config.ServiceEndpoint?;stapel.config.ClientInfo;kotlin.collections.List<kotlin.String>;kotlin.Boolean){}[0]
 
     final val client // stapel.config/StapelEnvironment.client|{}client[0]
         final fun <get-client>(): stapel.config/ClientInfo // stapel.config/StapelEnvironment.client.<get-client>|<get-client>(){}[0]
@@ -104,6 +104,8 @@ final class stapel.config/StapelEnvironment { // stapel.config/StapelEnvironment
         final fun <get-posture>(): stapel.config/Posture // stapel.config/StapelEnvironment.posture.<get-posture>|<get-posture>(){}[0]
     final val supportedLocales // stapel.config/StapelEnvironment.supportedLocales|{}supportedLocales[0]
         final fun <get-supportedLocales>(): kotlin.collections/List<kotlin/String> // stapel.config/StapelEnvironment.supportedLocales.<get-supportedLocales>|<get-supportedLocales>(){}[0]
+    final val testTags // stapel.config/StapelEnvironment.testTags|{}testTags[0]
+        final fun <get-testTags>(): kotlin/Boolean // stapel.config/StapelEnvironment.testTags.<get-testTags>|<get-testTags>(){}[0]
 
     final fun endpoint(kotlin/String): stapel.config/ServiceEndpoint // stapel.config/StapelEnvironment.endpoint|endpoint(kotlin.String){}[0]
     final fun toString(): kotlin/String // stapel.config/StapelEnvironment.toString|toString(){}[0]

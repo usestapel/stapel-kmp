@@ -61,7 +61,7 @@ class MediaViewerTest {
 
     private fun ComposeUiTest.viewer(rtl: Boolean = false, still: Boolean = true, start: Int = 0): Outcome {
         val outcome = Outcome()
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = still) {
                 CompositionLocalProvider(LocalStapelImages provides Loaded, LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     Box(Modifier.size(390.dp, 800.dp)) {

@@ -58,6 +58,8 @@ final class stapel.app.di/StapelApp : kotlin/AutoCloseable { // stapel.app.di/St
         final fun <get-slots>(): stapel.shell/SlotPlan // stapel.app.di/StapelApp.slots.<get-slots>|<get-slots>(){}[0]
     final val strings // stapel.app.di/StapelApp.strings|{}strings[0]
         final fun <get-strings>(): stapel.i18n/StapelStrings // stapel.app.di/StapelApp.strings.<get-strings>|<get-strings>(){}[0]
+    final val testTags // stapel.app.di/StapelApp.testTags|{}testTags[0]
+        final fun <get-testTags>(): kotlin/Boolean // stapel.app.di/StapelApp.testTags.<get-testTags>|<get-testTags>(){}[0]
 
     final fun close() // stapel.app.di/StapelApp.close|close(){}[0]
     final fun openUrl(kotlin/String): kotlin/Boolean // stapel.app.di/StapelApp.openUrl|openUrl(kotlin.String){}[0]
@@ -81,6 +83,8 @@ final class stapel.app.di/StapelAppBuilder { // stapel.app.di/StapelAppBuilder|n
     final fun withoutSessions() // stapel.app.di/StapelAppBuilder.withoutSessions|withoutSessions(){}[0]
 }
 
+final const val stapel.app.di/ANALYTICS_NOT_ARMED_TAG // stapel.app.di/ANALYTICS_NOT_ARMED_TAG|{}ANALYTICS_NOT_ARMED_TAG[0]
+    final fun <get-ANALYTICS_NOT_ARMED_TAG>(): kotlin/String // stapel.app.di/ANALYTICS_NOT_ARMED_TAG.<get-ANALYTICS_NOT_ARMED_TAG>|<get-ANALYTICS_NOT_ARMED_TAG>(){}[0]
 final const val stapel.app.di/APP_LOG_TAG // stapel.app.di/APP_LOG_TAG|{}APP_LOG_TAG[0]
     final fun <get-APP_LOG_TAG>(): kotlin/String // stapel.app.di/APP_LOG_TAG.<get-APP_LOG_TAG>|<get-APP_LOG_TAG>(){}[0]
 

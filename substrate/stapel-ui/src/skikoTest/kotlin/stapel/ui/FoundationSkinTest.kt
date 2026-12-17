@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
+
 package stapel.ui
 
 import androidx.compose.ui.graphics.graphicsLayer
@@ -439,7 +441,7 @@ class FoundationSkinTest {
     @Test
     fun stapelTabsDrawsThroughTheSkinSlot() = runComposeUiTest {
         var picked = -1
-        setContent {
+        setStapelContent {
             StapelTheme(skin = MarkedTabsSkin, mode = ThemeMode.Light) {
                 StapelTabs(listOf("Phone", "E-mail"), 0, { picked = it }, testTag = "tabs", event = TestEvent)
             }
@@ -540,7 +542,7 @@ class FoundationSkinTest {
 
     @Test
     fun theChipGroupDrawsTheProjectsChip() = runComposeUiTest {
-        setContent {
+        setStapelContent {
             StapelTheme(skin = MarkedChipSkin, mode = ThemeMode.Light) {
                 StapelChipGroup(listOf(ChipSpec("Fresh"), ChipSpec("Local")), "Filters")
             }
@@ -612,7 +614,7 @@ class FoundationSkinTest {
     @Test
     fun delegationReplacesExactlyOneSlot() = runComposeUiTest {
         var back = 0
-        setContent {
+        setStapelContent {
             StapelTheme(skin = BrandButtonSkin, mode = ThemeMode.Light) {
                 StapelButton("Pay", {}, event = TestEvent)
                 StapelIconButton(StapelIconIds.ArrowBack, "Back", { back++ }, testTag = "icon", event = TestEvent)
@@ -628,7 +630,7 @@ class FoundationSkinTest {
     fun pageGutterIsTheTokenValuePerSizeClass() = runComposeUiTest {
         var width by mutableStateOf(390.dp)
         var edge by mutableStateOf(false)
-        setContent {
+        setStapelContent {
             val layout = stapelLayout(StapelDefaultTokens, width, StapelInput.Touch, 44.dp)
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, layout = layout) {
                 Box(Modifier.size(width, 600.dp)) {
@@ -652,7 +654,7 @@ class FoundationSkinTest {
             register(CoreUiBundle)
             override("ru", mapOf("stapel.ui.retry" to "Ещё раз"))
         }
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings) {
                 StapelText(stapelString(CoreUiStrings.Retry))
             }
@@ -666,7 +668,7 @@ class FoundationSkinTest {
     @Test
     fun loadBoundaryHasDistinctArmsAndErrorsUseTheLadder() = runComposeUiTest {
         var state by mutableStateOf<Resource<String>>(Resource.Loading)
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = StapelStrings { initialLocale = "en"; register(CoreUiBundle) }) {
                 LoadBoundary(state, retry = TrackedAction({}, TestEvent)) { StapelText("Data: $it") }
             }
@@ -711,7 +713,7 @@ private object PlainArrowIcons : StapelIconSet {
 class IconMirrorTest {
     @Test
     fun aDirectionalIconMirrorsInRtlWhateverTheSetSays() = runComposeUiTest {
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, icons = PlainArrowIcons) {
                 androidx.compose.foundation.layout.Row {
                     StapelIconView(StapelIconIds.ArrowBack, null, Modifier.testTag("ltr"), size = 24.dp)

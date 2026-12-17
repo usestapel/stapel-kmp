@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
+
 package stapel.ui
 
 import androidx.compose.foundation.layout.Column
@@ -55,7 +57,7 @@ class TrackingTest {
     }
 
     private fun ComposeUiTest.themed(recorder: Analytics?, skin: StapelSkin = FoundationSkin, content: @Composable () -> Unit) {
-        setContent {
+        setStapelContent {
             StapelTheme(skin = skin, mode = ThemeMode.Light) {
                 if (recorder != null) CompositionLocalProvider(LocalStapelAnalytics provides recorder) { content() } else content()
             }
@@ -71,7 +73,7 @@ class TrackingTest {
                 StapelButton("Save", { order += "handler:${r.tracked.size}" }, testTag = "save", event = TestEvents.Saved.with("where" to "form"))
             }
             onNodeWithTag("save").performClick()
-            assertEquals(listOf("test.item.saved" to mapOf("where" to "form")), r.tracked, "$skin")
+            assertEquals(listOf("test.item.saved" to mapOf("where" to "form", "kind" to "click")), r.tracked, "$skin")
             assertEquals(listOf("handler:1"), order, "$skin: the event is recorded before the handler runs")
         }
     }
@@ -90,7 +92,7 @@ class TrackingTest {
         onNodeWithTag("switch").performClick()
         onNodeWithText("Two").performClick()
         assertEquals(
-            listOf("test.option.switched" to mapOf("checked" to "true"), "test.tab.picked" to mapOf("index" to "1")),
+            listOf("test.option.switched" to mapOf("checked" to "true", "kind" to "toggle"), "test.tab.picked" to mapOf("index" to "1", "kind" to "select")),
             r.tracked,
         )
     }

@@ -50,7 +50,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import stapel.ui.skin.LocalStapelBottomChromeInset
 import stapel.ui.skin.SkinChromeKey
 import androidx.compose.ui.semantics.onClick
@@ -98,6 +97,7 @@ import stapel.ui.skin.BadgeSpec
 import stapel.ui.skin.ElevationStep
 import stapel.ui.skin.NavigationItemSpec
 import stapel.ui.skin.NavigationSpec
+import stapel.ui.skin.optionalTestTag
 
 /** Test tags of the shell's own parts (stable, for app UI tests). */
 public object ShellTags {
@@ -228,7 +228,7 @@ public fun StapelShell(
             val windowWidth = maxWidth
             Row(Modifier.fillMaxSize()) {
                 when (chrome) {
-                    Chrome.Rail -> Column(Modifier.fillMaxHeight().windowInsetsPadding(side).testTag(ShellTags.Rail)) {
+                    Chrome.Rail -> Column(Modifier.fillMaxHeight().windowInsetsPadding(side).optionalTestTag(ShellTags.Rail)) {
                         EmbedSlot(Slots.SidenavHead, navigator, config.contributions, filter = embedFilter)
                         StapelNavigationRail(navigationSpec(navigator, state.tabs, state.selectedTab?.value, badges, short = false, via = "rail", action = config.action), Modifier.weight(1f))
                         EmbedSlot(Slots.SidenavFoot, navigator, config.contributions, filter = embedFilter)
@@ -297,10 +297,10 @@ public fun StapelShell(
                             if (id == MORE_ID) moreOpen = true else navigator.selectTab(DestinationId(id))
                         }
                         Box(insets) {
-                            StapelNavigationBar(spec, Modifier.testTag(ShellTags.BottomBar))
+                            StapelNavigationBar(spec, Modifier.optionalTestTag(ShellTags.BottomBar))
                         }
                     }
-                    Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(contentConsumes).testTag(ShellTags.Content)) {
+                    Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(contentConsumes).optionalTestTag(ShellTags.Content)) {
                         CompositionLocalProvider(LocalStapelChromeTitle provides chromeTitle.takeIf { titled }) {
                             // Keyed on the skin, never on the bars' state: the host keeps its place in the tree (and
                             // every screen its state) when a bar appears, hides or stops floating.
@@ -315,7 +315,7 @@ public fun StapelShell(
                                         LocalStapelTopChromeInset provides if (floatTop) coveredTop else 0.dp,
                                     ) { host(contentArea.fillMaxSize()) }
                                     if (floatTop) {
-                                        skinChrome.StatusBarScrim(topSides.calculateTopPadding(), Modifier.align(Alignment.TopCenter).testTag(STAPEL_STATUS_BAR_SCRIM_TAG))
+                                        skinChrome.StatusBarScrim(topSides.calculateTopPadding(), Modifier.align(Alignment.TopCenter).optionalTestTag(STAPEL_STATUS_BAR_SCRIM_TAG))
                                         Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { coveredTop = with(density) { it.height.toDp() } }) {
                                             TopBar(navigator, config, embedFilter, panes.showsBack, Modifier.padding(topSides), chromeTitle, BarParts.All, floating = true)
                                         }
@@ -432,9 +432,9 @@ private fun TopBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 published?.avatar?.let { StapelAvatar(it, Modifier.padding(end = 12.dp)) }
                 Column {
-                    StapelText(published?.text ?: label(destination.labelKey), Modifier.testTag(ShellTags.Title), style = StapelTheme.type.title)
+                    StapelText(published?.text ?: label(destination.labelKey), Modifier.optionalTestTag(ShellTags.Title), style = StapelTheme.type.title)
                     published?.subtitle?.let {
-                        StapelText(it, Modifier.testTag(ShellTags.Subtitle), style = StapelTheme.type.caption, color = StapelTheme.colors.textMuted)
+                        StapelText(it, Modifier.optionalTestTag(ShellTags.Subtitle), style = StapelTheme.type.caption, color = StapelTheme.colors.textMuted)
                     }
                 }
             }
@@ -444,7 +444,7 @@ private fun TopBar(
         // Floating chrome: no row of its own; the back button, the title pill and the embeds lie over the content.
         val chrome = StapelTheme.skin.extension(SkinChromeKey)
         Row(
-            Modifier.fillMaxWidth().then(modifier).testTag(testTag).padding(horizontal = 8.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().then(modifier).optionalTestTag(testTag).padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -468,7 +468,7 @@ private fun TopBar(
         return
     }
     Row(
-        Modifier.fillMaxWidth().background(StapelTheme.colors.surfaceRaised).then(modifier).testTag(testTag).padding(horizontal = 4.dp),
+        Modifier.fillMaxWidth().background(StapelTheme.colors.surfaceRaised).then(modifier).optionalTestTag(testTag).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (canGoBack) BackButton(navigator, label("shell.nav.back"))
@@ -527,7 +527,7 @@ private fun PaneChrome(
                 Box(Modifier.fillMaxSize().then(contentArea)) {
                     CompositionLocalProvider(LocalStapelTopChromeInset provides covered) { content() }
                 }
-                skinChrome.StatusBarScrim(padding.calculateTopPadding(), Modifier.testTag(STAPEL_STATUS_BAR_SCRIM_TAG))
+                skinChrome.StatusBarScrim(padding.calculateTopPadding(), Modifier.optionalTestTag(STAPEL_STATUS_BAR_SCRIM_TAG))
                 Box(Modifier.fillMaxWidth().onSizeChanged { covered = with(density) { it.height.toDp() } }) {
                     TopBar(navigator, config, filter, back, Modifier.padding(padding), title, parts, floating = true, entry = entry, testTag = tag)
                 }
@@ -600,7 +600,7 @@ private fun MoreSheet(
 ) {
     val label = LocalShellLabel.current
     ShellOverlay(Presentation.Sheet, onClose) {
-        Column(Modifier.testTag(ShellTags.MoreSheet)) {
+        Column(Modifier.optionalTestTag(ShellTags.MoreSheet)) {
             for (id in overflow) {
                 val d = navigator.nav.byId[id] ?: continue
                 StapelListItem(
@@ -647,14 +647,14 @@ private fun Refusal(navigator: StapelNavigator) {
 
 @Composable
 private fun DetailPlaceholder() {
-    Box(Modifier.fillMaxSize().background(StapelTheme.colors.surfaceRaised).testTag(ShellTags.DetailPlaceholder), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(StapelTheme.colors.surfaceRaised).optionalTestTag(ShellTags.DetailPlaceholder), contentAlignment = Alignment.Center) {
         StapelText(LocalShellLabel.current("shell.detail.empty"))
     }
 }
 
 @Composable
 private fun WaitScreen() {
-    Box(Modifier.fillMaxSize().testTag(ShellTags.Waiting), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().optionalTestTag(ShellTags.Waiting), contentAlignment = Alignment.Center) {
         StapelProgress(label = LocalShellLabel.current("shell.waiting"))
     }
 }
@@ -665,7 +665,7 @@ public fun SectionScreen(root: DestinationId, modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current as? StapelNavigator ?: return
     val section = navigator.nav.byId[root] ?: return
     val label = LocalShellLabel.current
-    StapelPage(modifier.testTag("stapel.shell.section.${root.value}")) {
+    StapelPage(modifier.optionalTestTag("stapel.shell.section.${root.value}")) {
         StapelScreenTitle(label(section.labelKey))
         for (child in section.children.filter { it.menuVisible }) {
             val route = navigator.nav.defaultRoute(child.id) ?: continue
@@ -685,7 +685,7 @@ public fun SectionScreen(root: DestinationId, modifier: Modifier = Modifier) {
 @Composable
 public fun UnavailableScreen(destination: ResolvedDestination, missing: Set<CapabilityKey>) {
     val label = LocalShellLabel.current
-    StapelPage(Modifier.testTag(ShellTags.Unavailable)) {
+    StapelPage(Modifier.optionalTestTag(ShellTags.Unavailable)) {
         StapelScreenTitle(label(destination.labelKey))
         StapelText(
             if (missing.isEmpty()) {

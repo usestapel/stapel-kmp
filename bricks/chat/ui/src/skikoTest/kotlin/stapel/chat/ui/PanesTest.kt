@@ -93,6 +93,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import stapel.ui.testing.setStapelContent
 
 private const val BO = "u-bo"
 
@@ -212,7 +213,7 @@ private class ChatHost(private val test: ComposeUiTest, private val pictures: Bo
     }
 
     suspend fun start(deepLinks: DeepLinkConfig? = null) {
-        test.setContent {
+        test.setStapelContent {
             val layout = stapelLayout(StapelDefaultTokens, 1000.dp, platformTouchFloor = 48.dp)
             CompositionLocalProvider(
                 LocalViewModelStoreOwner provides store,

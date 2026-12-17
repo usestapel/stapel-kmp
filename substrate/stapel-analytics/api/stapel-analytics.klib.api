@@ -224,7 +224,7 @@ final class stapel.analytics/AnalyticsHub : stapel.analytics/AnalyticsControl, s
 }
 
 final class stapel.analytics/AnalyticsOptions { // stapel.analytics/AnalyticsOptions|null[0]
-    constructor <init>(stapel.analytics/ConsentDefault = ..., stapel.analytics/PiiGuard = ..., kotlin.collections/Set<kotlin/String>? = ..., stapel.analytics/Unregistered = ..., stapel.analytics/BatchOptions = ..., kotlin/Int = ..., kotlin.time/Duration = ..., kotlin/String = ...) // stapel.analytics/AnalyticsOptions.<init>|<init>(stapel.analytics.ConsentDefault;stapel.analytics.PiiGuard;kotlin.collections.Set<kotlin.String>?;stapel.analytics.Unregistered;stapel.analytics.BatchOptions;kotlin.Int;kotlin.time.Duration;kotlin.String){}[0]
+    constructor <init>(stapel.analytics/ConsentDefault = ..., stapel.analytics/PiiGuard = ..., kotlin.collections/Set<kotlin/String>? = ..., stapel.analytics/Unregistered = ..., stapel.analytics/BatchOptions = ..., kotlin/Int = ..., kotlin.time/Duration = ..., kotlin/String = ..., stapel.analytics/RateLimit? = ...) // stapel.analytics/AnalyticsOptions.<init>|<init>(stapel.analytics.ConsentDefault;stapel.analytics.PiiGuard;kotlin.collections.Set<kotlin.String>?;stapel.analytics.Unregistered;stapel.analytics.BatchOptions;kotlin.Int;kotlin.time.Duration;kotlin.String;stapel.analytics.RateLimit?){}[0]
 
     final val batch // stapel.analytics/AnalyticsOptions.batch|{}batch[0]
         final fun <get-batch>(): stapel.analytics/BatchOptions // stapel.analytics/AnalyticsOptions.batch.<get-batch>|<get-batch>(){}[0]
@@ -234,6 +234,8 @@ final class stapel.analytics/AnalyticsOptions { // stapel.analytics/AnalyticsOpt
         final fun <get-pendingBufferLimit>(): kotlin/Int // stapel.analytics/AnalyticsOptions.pendingBufferLimit.<get-pendingBufferLimit>|<get-pendingBufferLimit>(){}[0]
     final val piiGuard // stapel.analytics/AnalyticsOptions.piiGuard|{}piiGuard[0]
         final fun <get-piiGuard>(): stapel.analytics/PiiGuard // stapel.analytics/AnalyticsOptions.piiGuard.<get-piiGuard>|<get-piiGuard>(){}[0]
+    final val rateLimit // stapel.analytics/AnalyticsOptions.rateLimit|{}rateLimit[0]
+        final fun <get-rateLimit>(): stapel.analytics/RateLimit? // stapel.analytics/AnalyticsOptions.rateLimit.<get-rateLimit>|<get-rateLimit>(){}[0]
     final val registry // stapel.analytics/AnalyticsOptions.registry|{}registry[0]
         final fun <get-registry>(): kotlin.collections/Set<kotlin/String>? // stapel.analytics/AnalyticsOptions.registry.<get-registry>|<get-registry>(){}[0]
     final val sessionTimeout // stapel.analytics/AnalyticsOptions.sessionTimeout|{}sessionTimeout[0]
@@ -308,6 +310,15 @@ final class stapel.analytics/LogSink : stapel.analytics/AnalyticsSink { // stape
     final suspend fun deliver(kotlin.collections/List<stapel.analytics/AnalyticsEvent>): stapel.analytics/SinkReceipt // stapel.analytics/LogSink.deliver|deliver(kotlin.collections.List<stapel.analytics.AnalyticsEvent>){}[0]
 }
 
+final class stapel.analytics/RateLimit { // stapel.analytics/RateLimit|null[0]
+    constructor <init>(kotlin/Int = ..., kotlin.time/Duration = ...) // stapel.analytics/RateLimit.<init>|<init>(kotlin.Int;kotlin.time.Duration){}[0]
+
+    final val events // stapel.analytics/RateLimit.events|{}events[0]
+        final fun <get-events>(): kotlin/Int // stapel.analytics/RateLimit.events.<get-events>|<get-events>(){}[0]
+    final val window // stapel.analytics/RateLimit.window|{}window[0]
+        final fun <get-window>(): kotlin.time/Duration // stapel.analytics/RateLimit.window.<get-window>|<get-window>(){}[0]
+}
+
 final class stapel.analytics/SinkStatus { // stapel.analytics/SinkStatus|null[0]
     constructor <init>(kotlin/String, stapel.analytics/SinkAvailability, kotlin/String?, kotlin/Int) // stapel.analytics/SinkStatus.<init>|<init>(kotlin.String;stapel.analytics.SinkAvailability;kotlin.String?;kotlin.Int){}[0]
 
@@ -334,8 +345,11 @@ final const val stapel.analytics/ANALYTICS_LOG_TAG // stapel.analytics/ANALYTICS
     final fun <get-ANALYTICS_LOG_TAG>(): kotlin/String // stapel.analytics/ANALYTICS_LOG_TAG.<get-ANALYTICS_LOG_TAG>|<get-ANALYTICS_LOG_TAG>(){}[0]
 final const val stapel.analytics/PII_REDACTED // stapel.analytics/PII_REDACTED|{}PII_REDACTED[0]
     final fun <get-PII_REDACTED>(): kotlin/String // stapel.analytics/PII_REDACTED.<get-PII_REDACTED>|<get-PII_REDACTED>(){}[0]
+final const val stapel.analytics/PROP_VALUE_MAX_LENGTH // stapel.analytics/PROP_VALUE_MAX_LENGTH|{}PROP_VALUE_MAX_LENGTH[0]
+    final fun <get-PROP_VALUE_MAX_LENGTH>(): kotlin/Int // stapel.analytics/PROP_VALUE_MAX_LENGTH.<get-PROP_VALUE_MAX_LENGTH>|<get-PROP_VALUE_MAX_LENGTH>(){}[0]
 
 final fun stapel.analytics.di/analyticsModule(stapel.analytics/AnalyticsOptions = ...): org.koin.core.module/Module // stapel.analytics.di/analyticsModule|analyticsModule(stapel.analytics.AnalyticsOptions){}[0]
+final fun stapel.analytics/isPropValueShaped(kotlin/String): kotlin/Boolean // stapel.analytics/isPropValueShaped|isPropValueShaped(kotlin.String){}[0]
 final fun stapel.analytics/looksLikePii(kotlin/String): kotlin/Boolean // stapel.analytics/looksLikePii|looksLikePii(kotlin.String){}[0]
 final fun stapel.analytics/platformAnalyticsStorage(stapel.runtime/PlatformContext, stapel.runtime/StapelDispatchers, kotlin/String = ...): stapel.analytics/AnalyticsStorage // stapel.analytics/platformAnalyticsStorage|platformAnalyticsStorage(stapel.runtime.PlatformContext;stapel.runtime.StapelDispatchers;kotlin.String){}[0]
 final fun stapel.analytics/sha256Hex(kotlin/String): kotlin/String // stapel.analytics/sha256Hex|sha256Hex(kotlin.String){}[0]

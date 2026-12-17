@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
+
 package stapel.image.editor
 
 import kotlin.math.pow
@@ -50,7 +52,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -81,6 +82,7 @@ import stapel.ui.skin.TextFieldKind
 import stapel.ui.stapelString
 import kotlin.math.abs
 import kotlin.math.hypot
+import stapel.ui.skin.optionalTestTag
 
 /** Test tags of the editor's parts. */
 public object ImageEditorTags {
@@ -382,7 +384,7 @@ private fun EditorCanvas(picture: ImageBitmap, state: ImageEditorState, modifier
     val modeName = editorString(if (state.mode == EditorMode.Crop) ImageEditorStrings.CropMode else ImageEditorStrings.DrawMode)
     Canvas(
         modifier
-            .testTag(ImageEditorTags.CANVAS)
+            .optionalTestTag(ImageEditorTags.CANVAS)
             .semantics {
                 contentDescription = name
                 stateDescription = modeName

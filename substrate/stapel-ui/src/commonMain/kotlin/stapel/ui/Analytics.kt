@@ -1,3 +1,5 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.ui
 
 import androidx.compose.runtime.Composable
@@ -65,7 +67,7 @@ public fun <T> tracked(event: StapelEvent, props: (T) -> Map<String, String>, ha
  * The outcome for a spec whose handler already records: it is wrapped by [tracked], or emits through
  * [rememberTrack], where the committed value is known. Name the event once, where the handler is born.
  */
-public val HandlerRecords: Tracking = Untracked("the handler records")
+public val HandlerRecords: Tracking = Untracked.unmarked("the handler records")
 
 /** A handler with the event it records: an optional action of a component is a nullable [TrackedAction], so the two are never apart. */
 public class TrackedAction(

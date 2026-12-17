@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import stapel.ui.skin.AvatarSpec
@@ -90,7 +89,7 @@ public fun StapelScreenTitle(
     if (chrome == null) {
         StapelText(
             text,
-            modifier.semantics { heading() }.then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+            modifier.semantics { heading() }.stapelTag(testTag),
             style = StapelTheme.type.heading,
         )
     } else {

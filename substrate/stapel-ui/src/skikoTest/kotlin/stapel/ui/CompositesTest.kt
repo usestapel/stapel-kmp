@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
+
 package stapel.ui
 
 import androidx.compose.foundation.layout.Box
@@ -49,7 +51,7 @@ class CompositesTest {
     private val countries = listOf("Austria", "Belgium", "Česko", "Denmark", "España", "France")
 
     private fun androidx.compose.ui.test.ComposeUiTest.themed(skin: StapelSkin = FoundationSkin, width: Int = 390, content: @androidx.compose.runtime.Composable () -> Unit) {
-        setContent {
+        setStapelContent {
             StapelTheme(skin = skin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, width.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
                 Box(Modifier.size(width.dp, 800.dp)) { content() }
             }
@@ -147,7 +149,7 @@ class CompositesTest {
     @Test
     fun adaptiveGridLaysOutColumnsFromTheWidth() = runComposeUiTest {
         var width by mutableStateOf(360)
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light) {
                 AdaptiveGrid((0 until 5).toList(), 160.dp, Modifier.width(width.dp), spacing = 10.dp) { Box(Modifier.height(40.dp).testTag("cell$it")) }
             }

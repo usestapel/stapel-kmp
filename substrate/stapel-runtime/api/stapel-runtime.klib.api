@@ -32,6 +32,28 @@ final enum class stapel.runtime/FlowStepPhase : kotlin/Enum<stapel.runtime/FlowS
     final fun values(): kotlin/Array<stapel.runtime/FlowStepPhase> // stapel.runtime/FlowStepPhase.values|values#static(){}[0]
 }
 
+final enum class stapel.runtime/InteractionKind : kotlin/Enum<stapel.runtime/InteractionKind> { // stapel.runtime/InteractionKind|null[0]
+    enum entry Click // stapel.runtime/InteractionKind.Click|null[0]
+    enum entry Drag // stapel.runtime/InteractionKind.Drag|null[0]
+    enum entry Edit // stapel.runtime/InteractionKind.Edit|null[0]
+    enum entry Key // stapel.runtime/InteractionKind.Key|null[0]
+    enum entry LongPress // stapel.runtime/InteractionKind.LongPress|null[0]
+    enum entry Refresh // stapel.runtime/InteractionKind.Refresh|null[0]
+    enum entry Scroll // stapel.runtime/InteractionKind.Scroll|null[0]
+    enum entry Select // stapel.runtime/InteractionKind.Select|null[0]
+    enum entry Submit // stapel.runtime/InteractionKind.Submit|null[0]
+    enum entry Swipe // stapel.runtime/InteractionKind.Swipe|null[0]
+    enum entry Toggle // stapel.runtime/InteractionKind.Toggle|null[0]
+
+    final val entries // stapel.runtime/InteractionKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.runtime/InteractionKind> // stapel.runtime/InteractionKind.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val wire // stapel.runtime/InteractionKind.wire|{}wire[0]
+        final fun <get-wire>(): kotlin/String // stapel.runtime/InteractionKind.wire.<get-wire>|<get-wire>(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.runtime/InteractionKind // stapel.runtime/InteractionKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.runtime/InteractionKind> // stapel.runtime/InteractionKind.values|values#static(){}[0]
+}
+
 final enum class stapel.runtime/LogLevel : kotlin/Enum<stapel.runtime/LogLevel> { // stapel.runtime/LogLevel|null[0]
     enum entry Debug // stapel.runtime/LogLevel.Debug|null[0]
     enum entry Error // stapel.runtime/LogLevel.Error|null[0]
@@ -44,6 +66,21 @@ final enum class stapel.runtime/LogLevel : kotlin/Enum<stapel.runtime/LogLevel> 
 
     final fun valueOf(kotlin/String): stapel.runtime/LogLevel // stapel.runtime/LogLevel.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<stapel.runtime/LogLevel> // stapel.runtime/LogLevel.values|values#static(){}[0]
+}
+
+final enum class stapel.runtime/UntrackedReason : kotlin/Enum<stapel.runtime/UntrackedReason> { // stapel.runtime/UntrackedReason|null[0]
+    enum entry Overflow // stapel.runtime/UntrackedReason.Overflow|null[0]
+    enum entry Passthrough // stapel.runtime/UntrackedReason.Passthrough|null[0]
+    enum entry Stream // stapel.runtime/UntrackedReason.Stream|null[0]
+    enum entry Typing // stapel.runtime/UntrackedReason.Typing|null[0]
+
+    final val entries // stapel.runtime/UntrackedReason.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.runtime/UntrackedReason> // stapel.runtime/UntrackedReason.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val wire // stapel.runtime/UntrackedReason.wire|{}wire[0]
+        final fun <get-wire>(): kotlin/String // stapel.runtime/UntrackedReason.wire.<get-wire>|<get-wire>(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.runtime/UntrackedReason // stapel.runtime/UntrackedReason.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.runtime/UntrackedReason> // stapel.runtime/UntrackedReason.values|values#static(){}[0]
 }
 
 abstract fun interface stapel.runtime/IdGenerator { // stapel.runtime/IdGenerator|null[0]
@@ -152,7 +189,10 @@ sealed interface stapel.runtime/NetworkStatus { // stapel.runtime/NetworkStatus|
     }
 }
 
-sealed interface stapel.runtime/Tracking // stapel.runtime/Tracking|null[0]
+sealed interface stapel.runtime/Tracking { // stapel.runtime/Tracking|null[0]
+    abstract val id // stapel.runtime/Tracking.id|{}id[0]
+        abstract fun <get-id>(): kotlin/String? // stapel.runtime/Tracking.id.<get-id>|<get-id>(){}[0]
+}
 
 abstract class stapel.runtime/EventCatalog { // stapel.runtime/EventCatalog|null[0]
     constructor <init>(kotlin/String) // stapel.runtime/EventCatalog.<init>|<init>(kotlin.String){}[0]
@@ -161,17 +201,25 @@ abstract class stapel.runtime/EventCatalog { // stapel.runtime/EventCatalog|null
         final fun <get-area>(): kotlin/String // stapel.runtime/EventCatalog.area.<get-area>|<get-area>(){}[0]
     final val events // stapel.runtime/EventCatalog.events|{}events[0]
         final fun <get-events>(): kotlin.collections/List<stapel.runtime/StapelEvent> // stapel.runtime/EventCatalog.events.<get-events>|<get-events>(){}[0]
+    final val marks // stapel.runtime/EventCatalog.marks|{}marks[0]
+        final fun <get-marks>(): kotlin.collections/List<stapel.runtime/Mark> // stapel.runtime/EventCatalog.marks.<get-marks>|<get-marks>(){}[0]
     final val registry // stapel.runtime/EventCatalog.registry|{}registry[0]
         final fun <get-registry>(): kotlin.collections/Set<kotlin/String> // stapel.runtime/EventCatalog.registry.<get-registry>|<get-registry>(){}[0]
 
     final fun event(kotlin/String, kotlin/String, kotlin/Array<out kotlin/Pair<kotlin/String, kotlin/String>>...): stapel.runtime/StapelEvent // stapel.runtime/EventCatalog.event|event(kotlin.String;kotlin.String;kotlin.Array<out|kotlin.Pair<kotlin.String,kotlin.String>>...){}[0]
+    final fun mark(kotlin/String, kotlin/String): stapel.runtime/Mark // stapel.runtime/EventCatalog.mark|mark(kotlin.String;kotlin.String){}[0]
 }
 
 final class stapel.runtime/FlowStep : stapel.runtime/Tracking { // stapel.runtime/FlowStep|null[0]
     constructor <init>(kotlin/String) // stapel.runtime/FlowStep.<init>|<init>(kotlin.String){}[0]
+    constructor <init>(kotlin/String, stapel.runtime/Mark) // stapel.runtime/FlowStep.<init>|<init>(kotlin.String;stapel.runtime.Mark){}[0]
 
     final val flowId // stapel.runtime/FlowStep.flowId|{}flowId[0]
         final fun <get-flowId>(): kotlin/String // stapel.runtime/FlowStep.flowId.<get-flowId>|<get-flowId>(){}[0]
+    final val id // stapel.runtime/FlowStep.id|{}id[0]
+        final fun <get-id>(): kotlin/String? // stapel.runtime/FlowStep.id.<get-id>|<get-id>(){}[0]
+    final val mark // stapel.runtime/FlowStep.mark|{}mark[0]
+        final fun <get-mark>(): stapel.runtime/Mark? // stapel.runtime/FlowStep.mark.<get-mark>|<get-mark>(){}[0]
 
     final fun toString(): kotlin/String // stapel.runtime/FlowStep.toString|toString(){}[0]
 }
@@ -211,6 +259,20 @@ final class stapel.runtime/InMemoryLocalePreferenceStorage : stapel.runtime/Loca
     final fun write(kotlin/String?) // stapel.runtime/InMemoryLocalePreferenceStorage.write|write(kotlin.String?){}[0]
 }
 
+final class stapel.runtime/Mark : stapel.runtime/Tracking { // stapel.runtime/Mark|null[0]
+    final val description // stapel.runtime/Mark.description|{}description[0]
+        final fun <get-description>(): kotlin/String // stapel.runtime/Mark.description.<get-description>|<get-description>(){}[0]
+    final val id // stapel.runtime/Mark.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.runtime/Mark.id.<get-id>|<get-id>(){}[0]
+    final val key // stapel.runtime/Mark.key|{}key[0]
+        final fun <get-key>(): kotlin/String? // stapel.runtime/Mark.key.<get-key>|<get-key>(){}[0]
+    final val name // stapel.runtime/Mark.name|{}name[0]
+        final fun <get-name>(): kotlin/String // stapel.runtime/Mark.name.<get-name>|<get-name>(){}[0]
+
+    final fun at(kotlin/String): stapel.runtime/Mark // stapel.runtime/Mark.at|at(kotlin.String){}[0]
+    final fun toString(): kotlin/String // stapel.runtime/Mark.toString|toString(){}[0]
+}
+
 final class stapel.runtime/SessionTelemetryEvent { // stapel.runtime/SessionTelemetryEvent|null[0]
     constructor <init>(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // stapel.runtime/SessionTelemetryEvent.<init>|<init>(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
 
@@ -230,11 +292,14 @@ final class stapel.runtime/SessionTelemetryEvent { // stapel.runtime/SessionTele
 final class stapel.runtime/StapelEvent : stapel.runtime/Tracking { // stapel.runtime/StapelEvent|null[0]
     final val description // stapel.runtime/StapelEvent.description|{}description[0]
         final fun <get-description>(): kotlin/String // stapel.runtime/StapelEvent.description.<get-description>|<get-description>(){}[0]
+    final val id // stapel.runtime/StapelEvent.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.runtime/StapelEvent.id.<get-id>|<get-id>(){}[0]
     final val name // stapel.runtime/StapelEvent.name|{}name[0]
         final fun <get-name>(): kotlin/String // stapel.runtime/StapelEvent.name.<get-name>|<get-name>(){}[0]
     final val props // stapel.runtime/StapelEvent.props|{}props[0]
         final fun <get-props>(): kotlin.collections/Map<kotlin/String, kotlin/String> // stapel.runtime/StapelEvent.props.<get-props>|<get-props>(){}[0]
 
+    final fun at(kotlin/String): stapel.runtime/TrackedEvent // stapel.runtime/StapelEvent.at|at(kotlin.String){}[0]
     final fun toString(): kotlin/String // stapel.runtime/StapelEvent.toString|toString(){}[0]
     final fun undeclared(kotlin.collections/Map<kotlin/String, kotlin/String>): kotlin.collections/Set<kotlin/String> // stapel.runtime/StapelEvent.undeclared|undeclared(kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
     final fun with(kotlin.collections/Map<kotlin/String, kotlin/String>): stapel.runtime/TrackedEvent // stapel.runtime/StapelEvent.with|with(kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
@@ -257,22 +322,37 @@ final class stapel.runtime/StoredLocalePreference : stapel.runtime/LocalePrefere
 
 final class stapel.runtime/TrackedEvent : stapel.runtime/Tracking { // stapel.runtime/TrackedEvent|null[0]
     constructor <init>(stapel.runtime/StapelEvent, kotlin.collections/Map<kotlin/String, kotlin/String>) // stapel.runtime/TrackedEvent.<init>|<init>(stapel.runtime.StapelEvent;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    constructor <init>(stapel.runtime/StapelEvent, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/String?) // stapel.runtime/TrackedEvent.<init>|<init>(stapel.runtime.StapelEvent;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String?){}[0]
 
     final val event // stapel.runtime/TrackedEvent.event|{}event[0]
         final fun <get-event>(): stapel.runtime/StapelEvent // stapel.runtime/TrackedEvent.event.<get-event>|<get-event>(){}[0]
+    final val id // stapel.runtime/TrackedEvent.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.runtime/TrackedEvent.id.<get-id>|<get-id>(){}[0]
+    final val key // stapel.runtime/TrackedEvent.key|{}key[0]
+        final fun <get-key>(): kotlin/String? // stapel.runtime/TrackedEvent.key.<get-key>|<get-key>(){}[0]
     final val props // stapel.runtime/TrackedEvent.props|{}props[0]
         final fun <get-props>(): kotlin.collections/Map<kotlin/String, kotlin/String> // stapel.runtime/TrackedEvent.props.<get-props>|<get-props>(){}[0]
 
+    final fun at(kotlin/String): stapel.runtime/TrackedEvent // stapel.runtime/TrackedEvent.at|at(kotlin.String){}[0]
     final fun toString(): kotlin/String // stapel.runtime/TrackedEvent.toString|toString(){}[0]
 }
 
 final class stapel.runtime/Untracked : stapel.runtime/Tracking { // stapel.runtime/Untracked|null[0]
     constructor <init>(kotlin/String) // stapel.runtime/Untracked.<init>|<init>(kotlin.String){}[0]
+    constructor <init>(stapel.runtime/Mark, stapel.runtime/UntrackedReason) // stapel.runtime/Untracked.<init>|<init>(stapel.runtime.Mark;stapel.runtime.UntrackedReason){}[0]
 
+    final val id // stapel.runtime/Untracked.id|{}id[0]
+        final fun <get-id>(): kotlin/String? // stapel.runtime/Untracked.id.<get-id>|<get-id>(){}[0]
+    final val mark // stapel.runtime/Untracked.mark|{}mark[0]
+        final fun <get-mark>(): stapel.runtime/Mark? // stapel.runtime/Untracked.mark.<get-mark>|<get-mark>(){}[0]
+    final val note // stapel.runtime/Untracked.note|{}note[0]
+        final fun <get-note>(): kotlin/String // stapel.runtime/Untracked.note.<get-note>|<get-note>(){}[0]
     final val reason // stapel.runtime/Untracked.reason|{}reason[0]
-        final fun <get-reason>(): kotlin/String // stapel.runtime/Untracked.reason.<get-reason>|<get-reason>(){}[0]
+        final fun <get-reason>(): stapel.runtime/UntrackedReason? // stapel.runtime/Untracked.reason.<get-reason>|<get-reason>(){}[0]
 
     final fun toString(): kotlin/String // stapel.runtime/Untracked.toString|toString(){}[0]
+
+    final object Companion // stapel.runtime/Untracked.Companion|null[0]
 }
 
 final object stapel.runtime/NoopLogger : stapel.runtime/StapelLogger { // stapel.runtime/NoopLogger|null[0]
@@ -280,7 +360,10 @@ final object stapel.runtime/NoopLogger : stapel.runtime/StapelLogger { // stapel
     final fun log(stapel.runtime/LogLevel, kotlin/String, kotlin/String, kotlin/Throwable?, kotlin.collections/Map<kotlin/String, kotlin/String>) // stapel.runtime/NoopLogger.log|log(stapel.runtime.LogLevel;kotlin.String;kotlin.String;kotlin.Throwable?;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
 }
 
-final fun (stapel.runtime/Analytics).stapel.runtime/track(stapel.runtime/Tracking, kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // stapel.runtime/track|track@stapel.runtime.Analytics(stapel.runtime.Tracking;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+final const val stapel.runtime/KIND_PROP // stapel.runtime/KIND_PROP|{}KIND_PROP[0]
+    final fun <get-KIND_PROP>(): kotlin/String // stapel.runtime/KIND_PROP.<get-KIND_PROP>|<get-KIND_PROP>(){}[0]
+
+final fun (stapel.runtime/Analytics).stapel.runtime/track(stapel.runtime/Tracking, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., stapel.runtime/InteractionKind? = ...) // stapel.runtime/track|track@stapel.runtime.Analytics(stapel.runtime.Tracking;kotlin.collections.Map<kotlin.String,kotlin.String>;stapel.runtime.InteractionKind?){}[0]
 final fun (stapel.runtime/Analytics).stapel.runtime/trackFlowStep(kotlin/String, kotlin/String, stapel.runtime/FlowStepPhase, kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // stapel.runtime/trackFlowStep|trackFlowStep@stapel.runtime.Analytics(kotlin.String;kotlin.String;stapel.runtime.FlowStepPhase;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
 final fun stapel.runtime.di/runtimeModule(stapel.runtime/PlatformContext, stapel.runtime/StapelLogger = ...): org.koin.core.module/Module // stapel.runtime.di/runtimeModule|runtimeModule(stapel.runtime.PlatformContext;stapel.runtime.StapelLogger){}[0]
 final fun stapel.runtime/PlatformContext(): stapel.runtime/PlatformContext // stapel.runtime/PlatformContext|PlatformContext(){}[0]

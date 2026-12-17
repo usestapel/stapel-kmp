@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
+
 package stapel.ui
 
 import androidx.compose.foundation.layout.Box
@@ -35,7 +37,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class ScrollGesturesTest {
     private fun ComposeUiTest.themed(content: @androidx.compose.runtime.Composable () -> Unit) {
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
                 Box(Modifier.size(390.dp, 800.dp)) { content() }
             }
@@ -206,7 +208,7 @@ class ScrollGesturesTest {
                 FoundationSkin.TopBar(spec, modifier)
             }
         }
-        setContent {
+        setStapelContent {
             StapelTheme(skin = recording, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
                 Box(Modifier.size(390.dp, 800.dp)) {
                     StapelPage(title = "Feed", topBarBehavior = TopBarBehavior.HideOnScroll, insets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) {

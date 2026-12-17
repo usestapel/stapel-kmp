@@ -11,6 +11,8 @@ kotlin {
             implementation(projects.stapelShell)
         }
         getByName("skikoTest").dependencies {
+            // Tests turn test tags on and find elements by interaction identity.
+            implementation(projects.stapelUiTesting)
             implementation(projects.stapelUiMaterial3)
         }
     }

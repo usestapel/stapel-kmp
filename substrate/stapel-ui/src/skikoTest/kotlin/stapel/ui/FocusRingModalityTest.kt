@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
+
 package stapel.ui
 
 import androidx.compose.foundation.layout.Column
@@ -46,7 +48,7 @@ class FocusRingModalityTest {
         tokens: StapelTokens = StapelDefaultTokens,
         mode: ThemeMode = ThemeMode.Light,
         content: @Composable () -> Unit,
-    ) = setContent {
+    ) = setStapelContent {
         StapelTheme(skin = FoundationSkin, tokens = tokens, mode = mode) {
             ring = StapelTheme.colors.focusRing
             Column(Modifier.padding(16.dp)) { content() }

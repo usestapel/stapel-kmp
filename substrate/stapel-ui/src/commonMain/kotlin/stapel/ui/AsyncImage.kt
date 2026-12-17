@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -93,7 +92,7 @@ public fun StapelAsyncImage(
                     role = Role.Image
                 }
             }
-            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+            .stapelTag(testTag),
         contentAlignment = Alignment.Center,
     ) {
         val state = when {
@@ -106,7 +105,7 @@ public fun StapelAsyncImage(
             is StapelImageState.Ready -> Image(state.painter, null, Modifier.fillMaxSize(), contentScale = scale)
             StapelImageState.Loading -> Placeholder(request?.placeholder ?: image.placeholder(), fit, testTag)
             is StapelImageState.Failed -> Box(
-                Modifier.fillMaxSize().then(if (testTag != null) Modifier.testTag(testTag + ASYNC_IMAGE_ERROR_TAG) else Modifier),
+                Modifier.fillMaxSize().stapelTag(testTag?.plus(ASYNC_IMAGE_ERROR_TAG)),
                 contentAlignment = Alignment.Center,
             ) {
                 if (error != null) error(state.error) else DefaultImageError(contentDescription)
@@ -117,7 +116,7 @@ public fun StapelAsyncImage(
 
 @Composable
 private fun Placeholder(placeholder: ImagePlaceholder, fit: Fit, testTag: String?) {
-    val tag = if (testTag != null) Modifier.testTag(testTag + ASYNC_IMAGE_PLACEHOLDER_TAG) else Modifier
+    val tag = Modifier.stapelTag(testTag?.plus(ASYNC_IMAGE_PLACEHOLDER_TAG))
     val bitmap = (placeholder as? ImagePlaceholder.Preview)?.let { remember(it) { decodeOrNull(it.bytes) } }
     if (placeholder is ImagePlaceholder.Preview && bitmap != null) {
         val kind = placeholder.kind

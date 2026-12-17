@@ -15,6 +15,7 @@ import stapel.showcase.gallery.generated.discoveredCatalogs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import stapel.ui.testing.setStapelContent
 
 @OptIn(ExperimentalTestApi::class)
 class GalleryUiTest {
@@ -22,7 +23,7 @@ class GalleryUiTest {
 
     private fun ComposeUiTest.gallery(link: String? = null, copied: MutableList<String> = mutableListOf()): GalleryState {
         val state = GalleryState(catalogs)
-        setContent { Gallery(catalogs, initialLink = link, copyText = { copied += it }, state = state) }
+        setStapelContent { Gallery(catalogs, initialLink = link, copyText = { copied += it }, state = state) }
         waitForIdle()
         return state
     }

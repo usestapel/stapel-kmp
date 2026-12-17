@@ -1,4 +1,5 @@
 public final class stapel/app/di/AppContentKt {
+	public static final field ANALYTICS_NOT_ARMED_TAG Ljava/lang/String;
 	public static final field APP_LOG_TAG Ljava/lang/String;
 	public static final fun StapelAppContent (Lstapel/app/di/StapelApp;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
@@ -32,6 +33,7 @@ public final class stapel/app/di/StapelApp : java/lang/AutoCloseable {
 	public final fun getPolicy ()Lstapel/navigation/NavPolicy;
 	public final fun getSlots ()Lstapel/shell/SlotPlan;
 	public final fun getStrings ()Lstapel/i18n/StapelStrings;
+	public final fun getTestTags ()Z
 	public final fun openUrl (Ljava/lang/String;)Z
 }
 

@@ -47,6 +47,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import stapel.ui.testing.setStapelContent
 
 /**
  * UI analytics on the ASSEMBLED app: built as a generated app builds it (`stapelApp { bricks(AuthBrick(),
@@ -120,7 +121,7 @@ class AssembledEventsTest {
             val recorder = Recorder()
             val app = app(backend, recorder)
             try {
-                setContent { Phone { StapelAppContent(app) } }
+                setStapelContent { Phone { StapelAppContent(app) } }
                 await(AuthTestTags.IDENTIFIER)
                 onNode(hasTestTag(AuthTestTags.IDENTIFIER) and hasSetTextAction()).performTextInput("ada@example.com")
                 tap(AuthTestTags.SEND_CODE)
@@ -157,14 +158,14 @@ class AssembledEventsTest {
                     listOf(
                         "auth.code.requested" to mapOf("method" to "email"),
                         "auth.code.submitted" to emptyMap(),
-                        "shell.tab.selected" to mapOf("via" to "bar", "destination" to "profiles.connections"),
-                        "shell.tab.selected" to mapOf("via" to "bar", "destination" to "profiles.settings"),
-                        "profiles.section.opened" to mapOf("section" to "profiles.language"),
-                        "profiles.auto_translate.toggled" to mapOf("checked" to "true"),
+                        "shell.tab.selected" to mapOf("via" to "bar", "destination" to "profiles.connections", "kind" to "select"),
+                        "shell.tab.selected" to mapOf("via" to "bar", "destination" to "profiles.settings", "kind" to "select"),
+                        "profiles.section.opened" to mapOf("section" to "profiles.language", "kind" to "click"),
+                        "profiles.auto_translate.toggled" to mapOf("checked" to "true", "kind" to "toggle"),
                         "shell.back.committed" to mapOf("via" to "swipe"),
-                        "profiles.section.opened" to mapOf("section" to "auth.security"),
-                        "auth.sessions.refreshed" to mapOf("via" to "pull"),
-                        "shell.back.committed" to mapOf("via" to "button"),
+                        "profiles.section.opened" to mapOf("section" to "auth.security", "kind" to "click"),
+                        "auth.sessions.refreshed" to mapOf("via" to "pull", "kind" to "refresh"),
+                        "shell.back.committed" to mapOf("via" to "button", "kind" to "click"),
                     ),
                     recorder.tracked.toList(),
                 )

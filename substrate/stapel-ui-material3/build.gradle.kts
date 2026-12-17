@@ -17,6 +17,8 @@ kotlin {
             api(libs.compose.material3)
         }
         getByName("skikoTest").dependencies {
+            // Tests turn test tags on and find elements by interaction identity.
+            implementation(projects.stapelUiTesting)
             implementation(projects.showcase.skinContract)
         }
     }

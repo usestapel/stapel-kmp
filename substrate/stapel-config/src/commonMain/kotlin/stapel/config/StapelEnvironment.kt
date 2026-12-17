@@ -70,6 +70,9 @@ public class ServiceEndpoint(baseUrl: String) {
  *   = any locale. Declared, it binds: the app's strings resolve every locale into this set (a locale
  *   outside it shows the default), and the profiles brick neither switches the app to a language
  *   outside it nor, with one locale, offers a language choice at all.
+ * @property testTags whether the UI emits test tags (`stapel-app` provides it as `LocalStapelTestTags`;
+ *   every seam modifier returns its receiver while it is false). Default: on under [Posture.Prototype],
+ *   off under [Posture.Live]; `stapel.environments.json` overrides it per environment with `"testTags"`.
  */
 public class StapelEnvironment(
     public val name: String,
@@ -78,6 +81,7 @@ public class StapelEnvironment(
     public val defaultEndpoint: ServiceEndpoint? = null,
     public val client: ClientInfo,
     public val supportedLocales: List<String> = emptyList(),
+    public val testTags: Boolean = posture == Posture.Prototype,
 ) {
     private val endpoints: Map<String, ServiceEndpoint> = endpoints.toMap()
 
@@ -134,7 +138,7 @@ public class StapelEnvironment(
     }
 
     /** Debug form without any secret (there are none here). */
-    override fun toString(): String = "StapelEnvironment($name, $posture, modules=${endpoints.keys}, default=$defaultEndpoint)"
+    override fun toString(): String = "StapelEnvironment($name, $posture, modules=${endpoints.keys}, default=$defaultEndpoint, testTags=$testTags)"
 
     /** Holder of [single]. */
     public companion object {

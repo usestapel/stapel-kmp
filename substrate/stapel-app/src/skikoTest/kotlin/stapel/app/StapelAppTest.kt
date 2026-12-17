@@ -45,6 +45,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import stapel.ui.testing.setStapelContent
 
 @Serializable
 private data object HomeRoute : Route
@@ -203,7 +204,7 @@ class StapelAppTest {
             global(false)
         }
         try {
-            setContent { StapelAppContent(app) }
+            setStapelContent { StapelAppContent(app) }
             awaitUntil(10_000) { bolt.key in asked.value }
             assertEquals(setOf("bolt"), asked.value, "the shell drew the app's destination with the app's glyph")
         } finally {
@@ -226,7 +227,7 @@ class StapelAppTest {
         val app = app(brick, logger = logger)
         try {
             app.openUrl("elsewhere://nowhere/login")
-            setContent { StapelAppContent(app) }
+            setStapelContent { StapelAppContent(app) }
             awaitUntil(10_000) { onAllNodes(hasTestTag("demo.login")).fetchSemanticsNodes().isNotEmpty() }
             assertEquals(1, brick.restored)
             brick.auth.value = NavAuthState.Member
@@ -258,7 +259,7 @@ class StapelAppTest {
         val brick = DemoBrick()
         val app = app(brick, extra = listOf(module { single<stapel.runtime.Analytics> { recorder } }))
         try {
-            setContent { StapelAppContent(app) }
+            setStapelContent { StapelAppContent(app) }
             awaitUntil(10_000) { onAllNodes(hasTestTag("demo.login")).fetchSemanticsNodes().isNotEmpty() }
             brick.auth.value = NavAuthState.Member
             awaitUntil(10_000) { recorder.pages.contains("demo.home") }

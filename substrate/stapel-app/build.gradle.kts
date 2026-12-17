@@ -8,7 +8,7 @@ plugins {
 
 stapel {
     description = "One composition entry for Stapel apps: stapelApp { } wires the substrate, the bricks' StapelBrick descriptors, theme and shell."
-    platformSubject("jvmMain holds the build-time entry of the nav-manifest export (exportNavManifest), run by the brick UI convention")
+    platformSubject("jvmMain holds the build-time entry of the nav-manifest export (exportNavManifest), run by the brick UI convention; androidMain exposes test tags as resource ids (testTagsAsResourceId, Android only)")
 }
 
 kotlin {
@@ -31,6 +31,8 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {
+            // Tests turn test tags on and find elements by interaction identity.
+            implementation(projects.stapelUiTesting)
             implementation(projects.stapelTesting)
         }
         jvmTest.dependencies {

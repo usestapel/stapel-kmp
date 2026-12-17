@@ -221,16 +221,19 @@ public fun testClientInfo(): ClientInfo = ClientInfo(
 
 /**
  * A test environment: every module at [baseUrl] (default `https://api.test/`, a reserved name
- * that never resolves), [Posture.Live] unless told otherwise.
+ * that never resolves), [Posture.Live] unless told otherwise, test tags on unless told otherwise (a UI
+ * test finds elements by their tags; a release-proof test passes `testTags = false`).
  */
 public fun testEnvironment(
     baseUrl: String = "https://api.test/",
     posture: Posture = Posture.Live,
     endpoints: Map<String, ServiceEndpoint> = emptyMap(),
+    testTags: Boolean = true,
 ): StapelEnvironment = StapelEnvironment(
     name = "test",
     posture = posture,
     endpoints = endpoints,
     defaultEndpoint = ServiceEndpoint(baseUrl),
     client = testClientInfo(),
+    testTags = testTags,
 )

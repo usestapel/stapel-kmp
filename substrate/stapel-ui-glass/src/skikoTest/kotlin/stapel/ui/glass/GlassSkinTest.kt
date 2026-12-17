@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
+
 package stapel.ui.glass
 
 import androidx.compose.foundation.background
@@ -74,6 +76,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import stapel.ui.testing.setStapelContent
 
 @OptIn(ExperimentalTestApi::class)
 class GlassSkinTest {
@@ -85,7 +88,7 @@ class GlassSkinTest {
         stripes: Boolean = false,
         action: IconButtonSpec? = null,
         reduceMotion: Boolean = true,
-    ) = setContent {
+    ) = setStapelContent {
         StapelTheme(skin = GlassSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = reduceMotion) {
             Box(Modifier.size(390.dp, 300.dp).background(Color.White)) {
                 GlassSkin.extension(SkinChromeKey).Host { contentArea ->
@@ -222,7 +225,7 @@ class GlassSkinTest {
     @Test
     fun overAGlassHostTheTopBarFloatsAndBareItIsDocked() = runComposeUiTest {
         var floating by mutableStateOf(true)
-        setContent {
+        setStapelContent {
             StapelTheme(skin = GlassSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
                 Box(Modifier.size(390.dp, 300.dp).background(Color.Red)) {
                     val bar: @Composable () -> Unit = {
@@ -262,7 +265,7 @@ class GlassSkinTest {
     @Test
     fun glassInsideTheCapturedContentIsOpaqueAndNeverSamplesItself() = runComposeUiTest {
         var raised = Color.Unspecified
-        setContent {
+        setStapelContent {
             StapelTheme(skin = GlassSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
                 raised = StapelTheme.colors.surfaceRaised
                 Box(Modifier.size(390.dp, 700.dp).background(Color.Red)) {
@@ -291,7 +294,7 @@ class GlassSkinTest {
     @Test
     fun aPageWithActionsUnderTheGlassSkinRenders() = runComposeUiTest {
         var raised = Color.Unspecified
-        setContent {
+        setStapelContent {
             StapelTheme(skin = GlassSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
                 raised = StapelTheme.colors.surfaceRaised
                 Box(Modifier.size(390.dp, 700.dp)) {
@@ -317,7 +320,7 @@ class GlassSkinTest {
     @Test
     fun aGlassCardWithAButtonAndAFloatingPageInsideAHostRender() = runComposeUiTest {
         var raised = Color.Unspecified
-        setContent {
+        setStapelContent {
             StapelTheme(skin = GlassSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
                 raised = StapelTheme.colors.surfaceRaised
                 Box(Modifier.size(390.dp, 700.dp).background(Color.Red)) {

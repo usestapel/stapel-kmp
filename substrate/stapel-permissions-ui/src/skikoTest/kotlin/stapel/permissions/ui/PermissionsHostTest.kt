@@ -57,6 +57,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import stapel.ui.testing.setStapelContent
 
 private object FixedClock : Clock {
     override fun now(): Instant = Instant.fromEpochMilliseconds(1_800_000_000_000)
@@ -95,7 +96,7 @@ class PermissionsHostTest {
 
     private fun ComposeUiTest.host(platform: PermissionPlatform, width: Dp = 390.dp, rtl: Boolean = false): Permissions {
         val permissions = Permissions(platform, InMemoryPermissionPromptStore(), FixedClock)
-        setContent { Themed(width, rtl) { StapelPermissionsHost(permissions) } }
+        setStapelContent { Themed(width, rtl) { StapelPermissionsHost(permissions) } }
         waitForIdle()
         return permissions
     }
@@ -180,7 +181,7 @@ class PermissionsHostTest {
         val store = InMemoryPermissionPromptStore()
         val permissions = Permissions(platform, store, FixedClock)
         store.save(store.load().with(nudge, stapel.permissions.ScenarioRecord(deniedShown = 1)))
-        setContent { Themed { StapelPermissionsHost(permissions) } }
+        setStapelContent { Themed { StapelPermissionsHost(permissions) } }
         val pending = launch { permissions.nudge(nudge) }
         onNodeWithText("Don't show again").performClick()
         assertEquals(PermissionOutcome.Dismissed(PromptStep.DeniedDestructive, never = true), outcome(pending))
@@ -192,7 +193,7 @@ class PermissionsHostTest {
         val platform = ScriptedPlatform(PermissionStatus.CanAsk)
         val permissions = Permissions(platform, InMemoryPermissionPromptStore(), FixedClock)
         val strings = StapelStrings { initialLocale = "ru"; register(PermissionsUiBundle) }
-        setContent {
+        setStapelContent {
             CompositionLocalProvider(LocalStapelStrings provides strings) { Themed(width = 1024.dp) { StapelPermissionsHost(permissions) } }
         }
         val pending = launch { permissions.request(voice) }
@@ -207,7 +208,7 @@ class PermissionsHostTest {
         val custom = PermissionScenario("chat.voice", PermissionKind.Microphone, ScenarioPurpose.Essential, texts = PromptTexts.keys("chat.voice"))
         val permissions = Permissions(platform, InMemoryPermissionPromptStore(), FixedClock)
         val strings = StapelStrings { override("en", mapOf("stapel.permissions.chat.voice.ask.title" to "Record a voice message?")) }
-        setContent { CompositionLocalProvider(LocalStapelStrings provides strings) { Themed { StapelPermissionsHost(permissions) } } }
+        setStapelContent { CompositionLocalProvider(LocalStapelStrings provides strings) { Themed { StapelPermissionsHost(permissions) } } }
         val pending = launch { permissions.request(custom) }
         onNodeWithText("Record a voice message?").assertIsDisplayed()
         onNodeWithText("The microphone is needed to record voice messages.").assertIsDisplayed()
@@ -220,7 +221,7 @@ class PermissionsHostTest {
         val platform = ScriptedPlatform(PermissionStatus.CanAsk)
         val permissions = Permissions(platform, InMemoryPermissionPromptStore(), FixedClock)
         var toast by mutableStateOf(true)
-        setContent {
+        setStapelContent {
             Themed {
                 HoldPermissionPrompts(permissions, toast)
                 StapelPermissionsHost(permissions)
@@ -256,7 +257,7 @@ class PermissionsHostTest {
             }
         }
         val resolved = mutableMapOf<String, StapelIcon>()
-        setContent {
+        setStapelContent {
             Themed { for (id in predefinedIds()) resolved[id] = promptIcon(id) }
         }
         waitForIdle()

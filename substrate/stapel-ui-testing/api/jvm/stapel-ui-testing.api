@@ -1,0 +1,17 @@
+public final class stapel/ui/testing/StapelUiTestingKt {
+	public static final fun StapelTestContent (Lstapel/analytics/testing/RecordingAnalytics;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun act (Landroidx/compose/ui/test/ComposeUiTest;Lstapel/runtime/Tracking;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+	public static synthetic fun act$default (Landroidx/compose/ui/test/ComposeUiTest;Lstapel/runtime/Tracking;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+	public static final fun getRecordedAnalytics (Landroidx/compose/ui/test/ComposeUiTest;)Lstapel/analytics/testing/RecordingAnalytics;
+	public static final fun getScenarioLines ()Ljava/util/List;
+	public static final fun hasInteraction (Lstapel/runtime/Tracking;Ljava/lang/String;)Landroidx/compose/ui/test/SemanticsMatcher;
+	public static synthetic fun hasInteraction$default (Lstapel/runtime/Tracking;Ljava/lang/String;ILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsMatcher;
+	public static final fun runScenario (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public static synthetic fun runScenario$default (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun see (Landroidx/compose/ui/test/ComposeUiTest;Lstapel/runtime/Tracking;Ljava/lang/String;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+	public static synthetic fun see$default (Landroidx/compose/ui/test/ComposeUiTest;Lstapel/runtime/Tracking;Ljava/lang/String;ILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+	public static final fun setStapelContent (Landroidx/compose/ui/test/ComposeUiTest;Lkotlin/jvm/functions/Function2;)V
+	public static final fun tagOf (Lstapel/runtime/Tracking;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun tagOf$default (Lstapel/runtime/Tracking;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+}
+

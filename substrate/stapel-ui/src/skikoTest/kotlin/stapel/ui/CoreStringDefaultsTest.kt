@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
+
 package stapel.ui
 
 import androidx.compose.foundation.layout.Box
@@ -27,7 +29,7 @@ import kotlin.test.Test
 class CoreStringDefaultsTest {
     private fun androidx.compose.ui.test.ComposeUiTest.themed(locale: String, content: @androidx.compose.runtime.Composable () -> Unit) {
         val strings = StapelStrings { initialLocale = locale; register(CoreUiBundle) }
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
                 Box(Modifier.size(390.dp, 800.dp)) { content() }
             }

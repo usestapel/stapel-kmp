@@ -4,6 +4,7 @@ public final class stapel/ui/glass/GlassChrome : stapel/ui/skin/SkinChrome {
 	public fun Host (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
 	public fun StatusBarScrim-kHDZbjc (FLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public fun Surface (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public fun TitleSurface (Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun getFloatingNavigation ()Z
 	public fun getFloatingTopBar ()Z
 }

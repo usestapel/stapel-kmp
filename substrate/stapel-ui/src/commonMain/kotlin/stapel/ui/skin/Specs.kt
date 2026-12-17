@@ -1,3 +1,5 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.ui.skin
 
 import androidx.compose.foundation.text.input.InputTransformation
@@ -14,14 +16,14 @@ import stapel.ui.StapelIcon
 import stapel.ui.StapelTone
 
 /** The event of a spec that has no handler: there is nothing to record. */
-internal val NoInteraction: Tracking = Untracked("no handler")
+internal val NoInteraction: Tracking = Untracked.unmarked("no handler")
 
 /**
  * The event of a spec a skin builds itself to draw something the theme already dealt with: a dismissal, a
  * control the skin owns (a password reveal), or the handler of the spec it was handed, already armed. The
  * theme's armed copies carry it too, so nothing records twice.
  */
-public val SkinDrawn: Tracking = Untracked("drawn by the skin; the theme armed the handler")
+public val SkinDrawn: Tracking = Untracked.unmarked("drawn by the skin; the theme armed the handler")
 
 /** Button emphasis. */
 public enum class ButtonVariant {
@@ -179,7 +181,42 @@ public class TextFieldSpec(
      * formats on its own. Not applied to [TextFieldKind.Password] (a secure field has none).
      */
     public val outputTransformation: OutputTransformation? = null,
-)
+    /**
+     * What an edit records: the theme records it once, with `kind` `edit`, when focus leaves the field
+     * and its text differs from what it held when focus arrived; never per keystroke, never the text.
+     * Its identity tags the editable node.
+     */
+    public val event: Tracking,
+) {
+    /** A field without an event: it records nothing and is tagged only by [testTag]. */
+    @Deprecated("Name the field's event: TextFieldSpec(…, event = …)")
+    public constructor(
+        state: TextFieldState,
+        label: String,
+        kind: TextFieldKind = TextFieldKind.Text,
+        placeholder: String? = null,
+        supportingText: String? = null,
+        error: String? = null,
+        enabled: Boolean = true,
+        readOnly: Boolean = false,
+        leadingIcon: StapelIcon? = null,
+        suffix: String? = null,
+        trailingAction: IconButtonSpec? = null,
+        imeAction: ImeAction = ImeAction.Default,
+        onImeAction: (() -> Unit)? = null,
+        autofill: ContentType? = null,
+        minLines: Int = 1,
+        maxLines: Int = 1,
+        testTag: String? = null,
+        loading: Boolean = false,
+        clearLabel: String? = null,
+        inputTransformation: InputTransformation? = null,
+        outputTransformation: OutputTransformation? = null,
+    ) : this(
+        state, label, kind, placeholder, supportingText, error, enabled, readOnly, leadingIcon, suffix, trailingAction, imeAction,
+        onImeAction, autofill, minLines, maxLines, testTag, loading, clearLabel, inputTransformation, outputTransformation, NoInteraction,
+    )
+}
 
 /**
  * A fixed-length numeric code (OTP). Accepts digits only, up to [length]; calls [onComplete] once full.

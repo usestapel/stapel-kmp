@@ -14,7 +14,20 @@ Rank 1 substrate: `stapel-result`, `stapel-di`, coroutines.
 | `Connectivity` | `platformConnectivity` | network (feeds `reportReachable/Unreachable`, short-circuits on `Offline`), cache |
 | `StapelLogger`, `StapelTelemetry` | `platformLogger`, apps | everything |
 | `Analytics` | `stapel-analytics` (not bound here) | flow machines |
-| `Tracking`, `EventCatalog` (`Events.kt`) | each module's catalogue object (`ShellEvents`, `AuthUiEvents`, …) | `stapel-ui` specs and `tracked`; apps' `AnalyticsOptions.registry` |
+| `Tracking`, `EventCatalog` (`Events.kt`) | each module's catalogue object (`ShellEvents`, `AuthUiEvents`, …) | `stapel-ui` specs, `tracked` and `stapel.ui.interaction`; apps' `AnalyticsOptions.registry` |
+
+## Interaction identity (`Events.kt`)
+
+- `Tracking.id` is the element's identity and its test tag: `StapelEvent` → its name; `TrackedEvent` →
+  `name` or `name#key`; `Mark` → `name` or `name#key`; `FlowStep(flowId, mark)` and
+  `Untracked(mark, UntrackedReason)` → the mark's; the deprecated `FlowStep(flowId)` / `Untracked("…")` and
+  the library sentinels (`Untracked.unmarked`, internal) → null (untagged).
+- `EventCatalog.event(…)` and `EventCatalog.mark(name, description)` share the grammar
+  `[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,5}`, the `<area>.` prefix and one namespace; an event never declares
+  the prop `kind` (`KIND_PROP`, the seam's). `registry` lists events only (marks record nothing).
+- `.at(key)`: `[A-Za-z0-9_-]{1,64}` or `IllegalArgumentException`. The key is never sent: an event that needs
+  it on the wire declares a prop.
+- `Analytics.track(tracking, props, kind)` adds `kind` (an `InteractionKind` wire name) to the props.
 
 ## Platform actuals
 
