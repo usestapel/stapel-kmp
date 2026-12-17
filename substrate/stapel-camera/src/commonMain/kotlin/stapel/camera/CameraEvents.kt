@@ -52,10 +52,10 @@ public object CameraEvents : EventCatalog("camera") {
         "reason" to "unsupported, insecure_context, denied, no_camera, in_use, timeout, interrupted or error",
     )
 
-    /** The person chose the system camera after a failure. */
+    /** The person chose the system camera: after a failure, or with "Not now" on the rationale. */
     public val FallbackChosen: StapelEvent = event(
         "camera.fallback.chosen",
-        "The system camera was chosen after the in-app camera failed",
-        "reason" to "The failure's reason",
+        "The system camera was chosen instead of the in-app camera",
+        "reason" to "The failure's reason, or rationale (\"Not now\" on the rationale opened the system camera)",
     )
 }

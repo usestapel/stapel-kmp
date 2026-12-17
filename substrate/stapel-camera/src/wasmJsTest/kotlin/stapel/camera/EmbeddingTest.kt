@@ -49,6 +49,13 @@ private external fun topIdAt(x: Int, y: Int): String
 @JsFun("(id) => { const v = document.getElementById(id).querySelector('video'); return v ? (v.videoWidth > 0 && !v.paused) : false; }")
 private external fun videoPlaying(hostId: String): Boolean
 
+// Holds the tracks of the screen's <video> (the session clears srcObject when it stops, the element leaves the page).
+@JsFun("(id) => { const v = document.getElementById(id).querySelector('video'); globalThis.__embedTracks = v && v.srcObject ? v.srcObject.getTracks() : []; return globalThis.__embedTracks.length; }")
+private external fun holdTracks(hostId: String): Int
+
+@JsFun("() => globalThis.__embedTracks.map((t) => t.readyState).join(',')")
+private external fun heldTrackStates(): String
+
 @JsFun("(id) => { const v = document.getElementById(id).querySelector('video'); if (!v) return ''; const r = v.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), Math.round(r.left), Math.round(r.right)].join(','); }")
 private external fun videoRect(hostId: String): String
 
@@ -97,7 +104,9 @@ class EmbeddingTest {
         val (top, bottom) = videoRect("screen-host").split(',').map { it.toInt() }
         assertTrue(top >= 56, "the video starts below the 56 dp top bar: top=$top")
         assertTrue(bottom <= 700 - 76, "the video ends above the shutter bar: bottom=$bottom")
+        assertEquals(1, holdTracks("screen-host"), "one video track, no audio")
         session.cancel()
+        assertEquals("ended", heldTrackStates(), "cancel stops the camera's track itself, not just the element")
         assertTrue(until { !videoPlaying("screen-host") })
         scope.cancel()
         removeHost("screen-host")

@@ -6,6 +6,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import stapel.image.ImageTranscoder
+import stapel.permissions.InMemoryPermissionPromptStore
+import stapel.permissions.PermissionKind
+import stapel.permissions.PermissionPromptState
+import stapel.permissions.SystemAnswer
+import stapel.permissions.camera.Camera
 import stapel.permissions.ui.PermissionPromptTags
 import stapel.ui.CameraFallback
 import stapel.ui.CameraFallbackReason
@@ -44,7 +49,7 @@ class CaptureScreenRouteTest {
     @AfterTest
     fun forget() = CameraMemory.InPage.clear()
 
-    private fun camera() = RoutedCamera(listOf(CaptureScreenRoute(port), system), ImageTranscoder.Passthrough)
+    private fun camera() = RoutedCamera(listOf(CaptureScreenRoute(port, promptStore = null), system), ImageTranscoder.Passthrough)
 
     @Test
     fun aPhotoReachesTheSeamAsAPickedJpeg() = runComposeUiTest {
@@ -111,6 +116,53 @@ class CaptureScreenRouteTest {
         assertEquals(CameraFallbackReason.NoCamera, fallbackReasonOf(CaptureFailure.NoCamera))
         assertEquals(CameraFallbackReason.Failed, fallbackReasonOf(CaptureFailure.InUse))
         assertNull(PhotoRequest().facing)
+    }
+
+    @Test
+    fun notNowOnTheRationaleOpensTheSystemCameraInsideTheTap() = runComposeUiTest {
+        port.permission = CameraPermission.Prompt
+        var launch: (() -> Unit)? = null
+        setContent { StapelTheme(skin = FoundationSkin) { launch = rememberPhotoCapture(camera = camera()) { picked += it } } }
+        waitForIdle()
+        assertNotNull(launch).invoke()
+        waitForIdle()
+        onNodeWithTag(PermissionPromptTags.SECONDARY).performClick()
+        assertEquals(1, system.opened, "the system camera opened inside the tap, not a capture with no photo")
+        waitForIdle()
+        assertEquals(emptyList(), picked)
+        assertEquals(emptyList(), port.opens, "our camera was never asked for")
+    }
+
+    @Test
+    fun notNowWithoutASystemCameraIsAClose() = runComposeUiTest {
+        port.permission = CameraPermission.Prompt
+        var launch: (() -> Unit)? = null
+        val alone = RoutedCamera(listOf(CaptureScreenRoute(port, promptStore = null)), ImageTranscoder.Passthrough)
+        setContent { StapelTheme(skin = FoundationSkin) { launch = rememberPhotoCapture(camera = alone) { picked += it } } }
+        waitForIdle()
+        assertNotNull(launch).invoke()
+        waitForIdle()
+        onNodeWithTag(PermissionPromptTags.SECONDARY).performClick()
+        waitForIdle()
+        assertEquals(listOf<PickedImage?>(null), picked)
+    }
+
+    @Test
+    fun theCamerasAnswerIsWrittenToTheGivenPermissionsStore() = runComposeUiTest {
+        port.permission = CameraPermission.Prompt
+        val store = InMemoryPermissionPromptStore(PermissionPromptState().withAnswer(PermissionKind.Camera, SystemAnswer.MayAskAgain))
+        val withStore = RoutedCamera(listOf(CaptureScreenRoute(port, promptStore = store), system), ImageTranscoder.Passthrough)
+        var launch: (() -> Unit)? = null
+        setContent { StapelTheme(skin = FoundationSkin) { launch = rememberPhotoCapture(camera = withStore) { picked += it } } }
+        waitForIdle()
+        assertNotNull(launch).invoke()
+        waitForIdle()
+        onNodeWithTag(PermissionPromptTags.PRIMARY).performClick()
+        waitForIdle()
+        onNodeWithTag(CameraCaptureTags.SHUTTER).assertExists()
+        assertNull(store.state.answers[PermissionKind.Camera.id], "the grant replaced the recorded refusal")
+        onNodeWithTag(CameraCaptureTags.CLOSE).performClick()
+        waitForIdle()
     }
 
     @Test

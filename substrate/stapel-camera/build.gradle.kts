@@ -27,6 +27,8 @@ kotlin {
         }
         wasmJsMain.dependencies {
             implementation(libs.kotlinx.browser)
+            // The permissions layer's browser store, where the camera's answer is recorded.
+            implementation(projects.stapelPermissionsPlatform)
         }
     }
 }

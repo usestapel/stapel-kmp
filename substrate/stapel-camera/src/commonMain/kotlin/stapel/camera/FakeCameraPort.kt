@@ -152,6 +152,9 @@ public class FakeCameraStream internal constructor(
 
     override val ended: Flow<Unit> get() = endings
 
+    /** How many collectors listen to [ended] now (a test proves a restart leaves none behind). */
+    public val endedCollectors: Int get() = endings.subscriptionCount.value
+
     /** Ends the stream as an unplugged camera would (not through [stop]). */
     public fun end() {
         stopped = true

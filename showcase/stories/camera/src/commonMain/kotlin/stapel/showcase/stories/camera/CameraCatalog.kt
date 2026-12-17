@@ -110,7 +110,7 @@ private val capture = Story(
     snippet = "val takePhoto = rememberCaptureScreen { result ->\n" +
         "    when (result) {\n" +
         "        is PhotoCaptureResult.Captured -> upload(result.photo.toImageSource())\n" +
-        "        is PhotoCaptureResult.Fallback -> systemCamera.open()\n" +
+        "        is PhotoCaptureResult.Fallback, PhotoCaptureResult.SystemCamera -> systemCamera.open()\n" +
         "        PhotoCaptureResult.Cancelled -> Unit\n" +
         "    }\n" +
         "}",

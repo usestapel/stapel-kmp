@@ -109,6 +109,11 @@ public object CameraScenarios {
  * @property explain false: no rationale before the system prompt.
  * @property promptTimeout how long the system prompt may stay unanswered.
  * @property startTimeout how long a granted camera may take to deliver its first frame.
+ * @property reviewIdleStop how long the photo under review may stay on screen before the camera behind it is
+ *   turned off (the indicator goes out; "Retake" opens it again).
+ * @property systemCameraOnDecline true: "Not now" on the rationale ends in [PhotoCaptureResult.SystemCamera] (the
+ *   caller opens the system camera inside that tap) instead of a cancel. `CaptureScreenRoute` sets it when the
+ *   camera seam has a next route.
  */
 @Immutable
 public data class PhotoRequest(
@@ -121,10 +126,18 @@ public data class PhotoRequest(
     val explain: Boolean = true,
     val promptTimeout: Duration = 60.seconds,
     val startTimeout: Duration = 10.seconds,
+    val reviewIdleStop: Duration = REVIEW_IDLE_STOP,
+    val systemCameraOnDecline: Boolean = false,
 ) {
     init {
         require(maxEdge > 0) { "maxEdge must be positive, got $maxEdge" }
         require(jpegQuality in 0.0..1.0) { "jpegQuality must be within 0..1, got $jpegQuality" }
+    }
+
+    /** Defaults. */
+    public companion object {
+        /** The camera behind a photo under review is turned off after this long: 15 s. */
+        public val REVIEW_IDLE_STOP: Duration = 15.seconds
     }
 }
 
@@ -169,8 +182,14 @@ public sealed interface PhotoCaptureResult {
      */
     public data class Captured(val photo: CapturedPhoto) : PhotoCaptureResult
 
-    /** The person closed the camera (close button, Esc, back, "not now" on the rationale). */
+    /** The person closed the camera (close button, Esc, back, "not now" on the rationale without a system camera). */
     public data object Cancelled : PhotoCaptureResult
+
+    /**
+     * The person chose the system camera over the in-app one ("Not now" on the rationale with
+     * [PhotoRequest.systemCameraOnDecline]): open it now, inside this tap. Nothing was asked of the platform.
+     */
+    public data object SystemCamera : PhotoCaptureResult
 
     /**
      * The in-app camera cannot be used: open the system camera instead, without an error of your own

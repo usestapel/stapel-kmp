@@ -1,9 +1,11 @@
 package stapel.camera
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,6 +13,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import stapel.permissions.PermissionKind
+import stapel.permissions.PermissionPromptStore
+import stapel.permissions.SystemAnswer
+import stapel.permissions.camera.Camera
 import stapel.runtime.Analytics
 import stapel.runtime.track
 
@@ -112,6 +118,9 @@ public sealed interface CaptureState {
  *   the controls record their own.
  * @param onResult called once, synchronously, when [result] is set: inside the tap that ended the
  *   capture, so a fallback can open the system camera within the same user gesture.
+ * @param promptStore the permissions layer's store: the camera's answer is written there once the camera opened
+ *   or was refused (granted forgets a refusal, a refusal is final), so a later camera ask elsewhere in the app
+ *   shows the right step. Null writes nothing.
  */
 public class CaptureSession(
     private val port: CameraPort,
@@ -119,6 +128,7 @@ public class CaptureSession(
     private val scope: CoroutineScope,
     private val memory: CameraMemory = CameraMemory.InPage,
     private val analytics: Analytics = Analytics.Noop,
+    private val promptStore: PermissionPromptStore? = null,
     private val onResult: (PhotoCaptureResult) -> Unit = {},
 ) {
     private val current = MutableStateFlow<CaptureState>(CaptureState.Idle)
@@ -127,6 +137,8 @@ public class CaptureSession(
     private var stream: CameraStream? = null
     private var op: Job? = null
     private var watchers: Job? = null
+    private var endedWatch: Job? = null
+    private var reviewIdle: Job? = null
     private var lastLive: CaptureState.Live? = null
 
     /** The state to draw. */
@@ -180,7 +192,9 @@ public class CaptureSession(
                 analytics.track(CameraEvents.Failed.with("reason" to CaptureFailure.Error.wire))
                 current.value = live
             } else {
-                current.value = CaptureState.Preview(photo, live)
+                val preview = CaptureState.Preview(photo, live)
+                current.value = preview
+                stopWhenIdleIn(preview)
             }
         }
     }
@@ -225,6 +239,16 @@ public class CaptureSession(
         finish(PhotoCaptureResult.Fallback(failed.reason), failed)
     }
 
+    /**
+     * "Not now" on the rationale: with [PhotoRequest.systemCameraOnDecline] the capture ends in
+     * [PhotoCaptureResult.SystemCamera] (synchronously, so the system camera opens inside this tap), else it is
+     * [cancel]led. Nothing was asked of the platform yet.
+     */
+    public fun declineRationale() {
+        if (current.value != CaptureState.Explaining) return
+        if (request.systemCameraOnDecline) finish(PhotoCaptureResult.SystemCamera, CaptureState.Cancelled) else cancel()
+    }
+
     /** Closes the capture (close, Esc, back, "not now"): the camera stops, [result] is [PhotoCaptureResult.Cancelled]. */
     public fun cancel() {
         if (finished) return
@@ -237,6 +261,7 @@ public class CaptureSession(
         stopStream()
         op?.cancel()
         watchers?.cancel()
+        reviewIdle?.cancel()
     }
 
     /** The page became [visible] or hidden (the port's flow calls it; exposed for hosts with their own lifecycle). */
@@ -296,6 +321,10 @@ public class CaptureSession(
             }
             if (answer != null) analytics.track(CameraEvents.PermissionAnswered.with("result" to answer))
         }
+        when {
+            opened is OpenResult.Opened -> record(granted = true)
+            failure == CaptureFailure.Denied -> record(granted = false)
+        }
         if (opened !is OpenResult.Opened) return failure.also { if (failOnError && it != null) fail(it) }
         val s = opened.stream
         if (finished || !currentCoroutineContext().isActive) {
@@ -340,8 +369,38 @@ public class CaptureSession(
         is CameraSelector.ById -> selector.device.facing
     }
 
-    private fun watchEnded(s: CameraStream) {
+    /**
+     * Writes the camera's answer to the permissions layer's store: a grant forgets a recorded refusal, a refusal is
+     * final (a browser asks again only after the site settings change). Off the session's own work, so a slow
+     * store never delays the preview; only a change is saved; a failing store is ignored.
+     */
+    private fun record(granted: Boolean) {
+        val store = promptStore ?: return
         scope.launch {
+            try {
+                val before = store.load()
+                val after = before.withAnswer(PermissionKind.Camera, if (granted) null else SystemAnswer.Final)
+                if (after != before) store.save(after)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A store that cannot be written costs the record, never the capture.
+            }
+        }
+    }
+
+    /** Turns the camera off when [preview] stays on screen for [PhotoRequest.reviewIdleStop]; retake reopens it. */
+    private fun stopWhenIdleIn(preview: CaptureState.Preview) {
+        reviewIdle?.cancel()
+        reviewIdle = scope.launch {
+            delay(request.reviewIdleStop)
+            if (current.value === preview) stopStream()
+        }
+    }
+
+    private fun watchEnded(s: CameraStream) {
+        endedWatch?.cancel()
+        endedWatch = scope.launch {
             s.ended.collect {
                 if (stream !== s || finished) return@collect
                 when (val now = current.value) {
@@ -372,6 +431,7 @@ public class CaptureSession(
     private fun finish(result: PhotoCaptureResult, state: CaptureState) {
         if (finished) return
         stopStream()
+        reviewIdle?.cancel()
         current.value = state
         outcome.value = result
         watchers?.cancel()
@@ -379,6 +439,8 @@ public class CaptureSession(
     }
 
     private fun stopStream() {
+        endedWatch?.cancel()
+        endedWatch = null
         val s = stream ?: return
         stream = null
         s.stop()

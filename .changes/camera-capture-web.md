@@ -15,3 +15,12 @@ events (`CameraEvents`) and test tags (`CameraCaptureTags`). `CaptureScreenRoute
 (`BrowserCamera(transcoder, screen = CaptureScreenRoute())`). `rememberCaptureScreen` and
 `PhotoCapture.capturePhoto` report `PhotoCaptureResult.Captured | Cancelled | Fallback(CaptureFailure)`.
 Android, iOS and the desktop report the camera as unavailable. Stories: `showcase/stories/camera`.
+
+Review follow-ups: "Not now" on the rationale opens the system camera inside that tap when the seam has one
+(`PhotoRequest.systemCameraOnDecline`, `PhotoCaptureResult.SystemCamera`, `CaptureSession.declineRationale`,
+`CameraFallbackReason.Chosen`), else it closes; the camera's answer is written to the permissions layer's
+`PermissionPromptStore` (`CaptureSession` / `PhotoCaptureScreen` / `rememberCaptureScreen` `promptStore`,
+`CaptureScreenRoute(promptStore = the platform store)`) and to the browser layer's in-page grant; the camera
+behind a photo under review goes off after `PhotoRequest.reviewIdleStop` (`REVIEW_IDLE_STOP`, 15 s), retake
+reopens it; one `ended` listener per session (`FakeCameraStream.endedCollectors`); the grab's canvas is released
+after `toBlob`. Photos are ~2 MP and JPEG-encoded twice (grab, then the seam's normalisation): documented.

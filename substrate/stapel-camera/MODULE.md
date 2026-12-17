@@ -1,20 +1,22 @@
 # stapel-camera — module map
 
 ## Provides
-- `CaptureSession(port, request, scope, memory, analytics, onResult)` — the capture state machine; intents
-  `start`, `proceed`, `shoot`, `retake`, `use`, `switchTo(device)`, `useSystemCamera`, `cancel`, `close`,
-  `onVisibility`; `state: StateFlow<CaptureState>`, `result: StateFlow<PhotoCaptureResult?>`.
+- `CaptureSession(port, request, scope, memory, analytics, promptStore, onResult)` — the capture state machine;
+  intents `start`, `proceed`, `declineRationale`, `shoot`, `retake`, `use`, `switchTo(device)`, `useSystemCamera`,
+  `cancel`, `close`, `onVisibility`; `state: StateFlow<CaptureState>`, `result: StateFlow<PhotoCaptureResult?>`.
 - `CameraPort` / `CameraStream` — the platform half (`platformCameraPort()`): `BrowserCameraPort` (wasmJs),
   `UnsupportedCameraPort` (Android, iOS, JVM). `FakeCameraPort` — scripted, for tests and stories.
-- UI: `PhotoCaptureScreen(onResult, request, port, memory)` (makes and owns the session),
-  `CameraCaptureScreen(session)` (draws a session), `rememberCaptureScreen(request) { result -> }` (a launcher),
+- UI: `PhotoCaptureScreen(onResult, request, port, memory, promptStore)` (makes and owns the session),
+  `CameraCaptureScreen(session)` (draws a session), `rememberCaptureScreen(request, port, memory, promptStore) { result -> }` (a launcher),
   `PhotoCapture.capturePhoto(request)` + `PhotoCaptureHost(capture)` (suspend form).
-- `CaptureScreenRoute(port, memory, request)` — the screen as a `stapel-ui` `CameraRoute`: the preferred route
+- `CaptureScreenRoute(port, memory, request, promptStore = the platform's permissions store)` — the screen as a
+  `stapel-ui` `CameraRoute`: the preferred route
   of the seam's `BrowserCamera(transcoder, screen = CaptureScreenRoute())`, ahead of the system camera input;
   `CapturedPhoto.toPickedImage()` (a `blob:` preview in the browser).
 - `PhotoRequest` (facing, max edge 1920, JPEG 0.92, ideal stream 1920 × 1080, scenario, explain, prompt timeout
-  60 s, start timeout 10 s), `CapturedPhoto` (bytes, size, facing; `toImageSource()`), `PhotoCaptureResult`
-  (`Captured` / `Cancelled` / `Fallback(CaptureFailure)`), `CaptureFailure`, `CameraMemory` (`InPage`),
+  60 s, start timeout 10 s, `reviewIdleStop` = `REVIEW_IDLE_STOP` 15 s, `systemCameraOnDecline`), `CapturedPhoto`
+  (bytes, size, facing; `toImageSource()`), `PhotoCaptureResult` (`Captured` / `Cancelled` /
+  `Fallback(CaptureFailure)` / `SystemCamera`), `CaptureFailure`, `CameraMemory` (`InPage`),
   `CameraScenarios.Photo` (`camera.capture.photo`, Camera, Essential), `CameraEvents`, `CameraCaptureTags`,
   `CameraStrings` / `CameraUiBundle` (en, ru), `CameraCaptureColors`.
 
@@ -25,8 +27,11 @@ Idle ─start─► Explaining ─proceed─► Requesting ─stream─► Start
   └ any state ─cancel / close / back / Esc─► Cancelled          Live ─switchTo─► Starting ─► Live (or back to the old one)
   page hidden: Starting/Live/Capturing ─► Paused (camera off) ─visible─► Starting ─► Live (same camera)
   Failed(reason) ─useSystemCamera─► result Fallback(reason)
+  Explaining ─declineRationale─► result SystemCamera (request.systemCameraOnDecline) or Cancelled
+  Preview ─15 s idle─► Preview with the camera off (retake reopens it)
 ```
-Every transition and every failure reason is a test in `CaptureSessionTest` (fake port).
+Every transition and every failure reason is a test in `CaptureSessionTest`, `CaptureSessionLifecycleTest` and
+`CaptureSessionAdversarialTest` (fake port: pending switches, hide/show storms, an end in review).
 
 ## Lifecycle guarantees (tested on the fake and in headless Chrome)
 - No stream outlives the session: `use`, `cancel`, `close` (the screen leaving the composition), a failure,
@@ -35,9 +40,11 @@ Every transition and every failure reason is a test in `CaptureSessionTest` (fak
   (`BrowserCameraTest.aStreamArrivingAfterTheTimeoutIsStopped`; inverted: it fails without the rule).
 - Switching stops the current camera before opening the next (phones open one camera at a time); a failed
   switch reopens the previous camera, and only when that fails too is the capture `Failed`.
-- A stream that ends by itself (unplugged, taken by a call) is reopened once; else `Failed(Interrupted)`.
-- The camera stays on during the review (retake is instant); a page hide during the review keeps the photo
-  and turns the camera off, retake reopens it.
+- A stream that ends by itself (unplugged, taken by a call) is reopened once; else `Failed(Interrupted)`. One
+  `ended` listener at a time: stopping a stream cancels its listener, so restarts do not pile them up.
+- The camera stays on during the review for `PhotoRequest.reviewIdleStop` (15 s), so a quick retake is
+  instant; after that, or on a page hide, the photo stays and the camera goes off (the indicator too); retake
+  reopens it.
 - Intents run undispatched: `proceed` calls `getUserMedia` inside the person's tap.
 
 ## Fallback contract (for the camera seam)
@@ -56,6 +63,16 @@ Every transition and every failure reason is a test in `CaptureSessionTest` (fak
 ## Camera seam (`stapel-ui`'s `StapelCamera` / `RoutedCamera`)
 - `available` = `port.unavailable() == null` (synchronous: `getUserMedia` on a secure page); otherwise the
   seam skips the route without a gesture and opens the system camera input directly.
+- "Not now" on our rationale never ends with no photo when the seam has a next route: the route sets
+  `PhotoRequest.systemCameraOnDecline`, the session answers `SystemCamera` inside that tap and the route opens
+  the next route with `CameraFallbackReason.Chosen` (gesture rule). With no next route it is a close (null).
+  Dismissing the rationale without a button (outside tap, back) is a close either way.
+- The permissions layer's record: the screen calls `getUserMedia` itself, so it writes the answer into the
+  layer's `PermissionPromptStore` when `getUserMedia` settles (granted forgets a recorded refusal, a refusal is
+  `SystemAnswer.Final`) and marks the browser layer's in-page grant (`__stapelPermissions.grantedInPage`), so a
+  later camera ask elsewhere shows the right step. `CaptureScreenRoute(promptStore = …)`: pass the app's single
+  store instance; the default is the platform's store (wasmJs: `localStorage` `stapel.permissions.state`; another
+  store instance that already cached the state sees the write on its next load), null writes nothing.
 - `Captured` → the picture (`toPickedImage()`; the seam normalises it to the request's policy); `Cancelled` →
   null; `Fallback(reason)` → `fallback.open(reason)` from the panel's tap (reasons: Denied → denied, Timeout →
   timeout, NoCamera / Unsupported / InsecureContext → no_camera, the rest → error); no next route → null.
@@ -75,7 +92,15 @@ Every transition and every failure reason is a test in `CaptureSessionTest` (fak
   `CameraMemory` keeps facing + label and a label no longer listed falls back to the facing.
 - Preview: `<video playsinline muted autoplay>` with `srcObject`, `object-fit: cover`; mirrored by CSS for any
   camera that is not a back camera. Photo: a canvas at the video's intrinsic size (scaled to `maxEdge`),
-  `toBlob('image/jpeg', quality)`: upright as displayed, never mirrored, no EXIF.
+  `toBlob('image/jpeg', quality)`: upright as displayed, never mirrored, no EXIF (a pixel test feeds a
+  red-left / blue-right canvas stream as a front camera with the preview mirrored and reads red on the left of
+  the saved JPEG). The canvas is zero-sized right after `toBlob`, so repeated shots do not hold frames.
+- Size and encoding: with the default `PhotoRequest` a photo is about 2 MP (ideal stream 1920 × 1080, at most
+  1920 on its long side) and is JPEG-encoded twice — the grab at 0.92, then the camera seam's
+  `normalizeCapture` re-encode under the request's policy (`DownscalePolicy.Capture`: 4096 box, 0.92). The
+  second pass is kept: skipping it needs a "clean JPEG" flag on `stapel-ui`'s `PickedImage`, a released public
+  class whose constructor would change, for one decode + encode of a 2 MP frame. An app that uploads at Full HD
+  passes `DownscalePolicy.FullHd`, so the second pass is also the upload's downscale.
 
 ## Embedding decision: the `<video>` in a cut-out, never under Compose controls
 Compose for web draws into one canvas; `HtmlElementView` places the element in an interop container that

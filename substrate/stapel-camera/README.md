@@ -16,7 +16,8 @@ Coordinates: `io.github.usestapel:stapel-camera` (all targets).
 val takePhoto = rememberCaptureScreen(PhotoRequest(facing = CameraFacing.Back)) { result ->
     when (result) {
         is PhotoCaptureResult.Captured -> queue.add(result.photo.toImageSource())
-        is PhotoCaptureResult.Fallback -> systemCameraInput()   // called inside the tap that ended it
+        is PhotoCaptureResult.Fallback, PhotoCaptureResult.SystemCamera ->
+            systemCameraInput()   // called inside the tap that ended it
         PhotoCaptureResult.Cancelled -> Unit
     }
 }

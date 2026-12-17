@@ -13,10 +13,18 @@ import org.khronos.webgl.Int8Array
 import org.khronos.webgl.toByteArray
 import org.khronos.webgl.toInt8Array
 import org.w3c.dom.HTMLElement
+import stapel.permissions.PermissionPromptStore
+import stapel.permissions.platform.platformPermissionStore
+import stapel.runtime.PlatformContext
+import stapel.runtime.defaultDispatchers
 import kotlin.js.Promise
 
 /** The browser's camera: [BrowserCameraPort]. */
 public actual fun platformCameraPort(): CameraPort = BrowserCameraPort
+
+/** The permissions layer's browser store: `localStorage` `stapel.permissions.state` of the page's origin. */
+internal actual fun platformCameraPromptStore(): PermissionPromptStore? =
+    platformPermissionStore(PlatformContext(), defaultDispatchers())
 
 // The browser half. Rules it keeps (MODULE.md, "Browser"):
 //  1. an insecure page has no `navigator.mediaDevices` at all: `insecure_context`, known before anything is asked;
@@ -76,8 +84,12 @@ public actual fun platformCameraPort(): CameraPort = BrowserCameraPort
             } catch (e) {
                 started = Promise.reject(e);
             }
+            // The permissions layer's page memory (stapel-permissions-platform), when loaded: its status then
+            // reads granted / denied like ours.
+            const layer = () => { const p = globalThis.__stapelPermissions; return p && p.grantedInPage; };
             h.promise = started.then((stream) => {
                 camera.grantedInPage = true;
+                if (layer()) layer().add('camera');
                 if (h.cancelled) { stream.getTracks().forEach((t) => t.stop()); return 'cancelled'; }
                 h.stream = stream;
                 const v = document.createElement('video');
@@ -104,7 +116,11 @@ public actual fun platformCameraPort(): CameraPort = BrowserCameraPort
                 const played = v.play();
                 if (played && typeof played.catch === 'function') played.catch(() => {});
                 return '';
-            }, (e) => (h.cancelled ? 'cancelled' : errorCode(e, !!deviceId)));
+            }, (e) => {
+                const code = errorCode(e, !!deviceId);
+                if (code === 'denied' && layer()) layer().delete('camera');
+                return h.cancelled ? 'cancelled' : code;
+            });
             return h;
         },
         cancel: (h) => { h.cancelled = true; camera.stop(h); },
@@ -163,10 +179,14 @@ public actual fun platformCameraPort(): CameraPort = BrowserCameraPort
             const c = document.createElement('canvas');
             c.width = cw;
             c.height = ch;
+            // A canvas holds its pixels until collected; zero-sized at once, a phone's tab does not pile them up.
+            const release = () => { c.width = 0; c.height = 0; };
+            h.grabCanvas = c;
             const ctx = c.getContext('2d');
-            if (!ctx) return resolve(null);
+            if (!ctx) { release(); return resolve(null); }
             ctx.drawImage(v, 0, 0, cw, ch);
             c.toBlob((b) => {
+                release();
                 if (!b) return resolve(null);
                 b.arrayBuffer().then((ab) => resolve({ bytes: new Int8Array(ab), width: cw, height: ch }), () => resolve(null));
             }, 'image/jpeg', quality);
@@ -221,6 +241,9 @@ private external fun grabWidth(g: JsAny): Int
 
 @JsFun("(g) => g.height")
 private external fun grabHeight(g: JsAny): Int
+
+@JsFun("(h) => (h.grabCanvas ? h.grabCanvas.width + 'x' + h.grabCanvas.height : '')")
+private external fun jsGrabCanvasSize(h: JsAny): String
 
 @JsFun("(h) => h.video")
 private external fun jsVideo(h: JsAny): HTMLElement
@@ -361,6 +384,9 @@ internal class BrowserCameraStream(private val handle: JsAny, private val constr
             update = { jsShow(it, mirrored, hidden) },
         )
     }
+
+    /** The size of the last grab's canvas, `WxH` (tests: `0x0` once released), or empty before a grab. */
+    internal val grabCanvasSize: String get() = jsGrabCanvasSize(handle)
 
     /** The `<video>` (tests read its state). */
     internal val element: HTMLElement get() = jsVideo(handle)

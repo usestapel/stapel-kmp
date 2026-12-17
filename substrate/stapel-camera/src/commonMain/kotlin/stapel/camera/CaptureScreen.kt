@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.decodeToImageBitmap
+import stapel.permissions.PermissionPromptStore
 import stapel.permissions.PromptChoice
 import stapel.permissions.PromptStep
 import stapel.permissions.ui.PermissionPromptDialog
@@ -156,7 +157,8 @@ public class CameraCaptureColors(
  * The in-app camera for one photo: makes a [CaptureSession] over [port], starts it, and reports how it
  * ended through [onResult] (once, synchronously from the tap that ended it). The camera stops when the
  * screen leaves the composition, whatever happened. A camera the platform cannot offer answers
- * [PhotoCaptureResult.Fallback] at once, before anything is drawn.
+ * [PhotoCaptureResult.Fallback] at once, before anything is drawn. [promptStore]: the permissions layer's store
+ * the camera's answer is written to ([CaptureSession]).
  */
 @Composable
 public fun PhotoCaptureScreen(
@@ -165,11 +167,12 @@ public fun PhotoCaptureScreen(
     request: PhotoRequest = PhotoRequest(),
     port: CameraPort = remember { platformCameraPort() },
     memory: CameraMemory = CameraMemory.InPage,
+    promptStore: PermissionPromptStore? = null,
 ) {
     val scope = rememberCoroutineScope()
     val analytics = LocalStapelAnalytics.current
     val latest by rememberUpdatedState(onResult)
-    val session = remember(port, request) { CaptureSession(port, request, scope, memory, analytics) { latest(it) } }
+    val session = remember(port, request) { CaptureSession(port, request, scope, memory, analytics, promptStore) { latest(it) } }
     DisposableEffect(session) {
         session.start()
         onDispose { session.close() }
@@ -273,11 +276,17 @@ private fun CaptureContent(session: CaptureSession, modifier: Modifier) {
     }
     if (state == CaptureState.Explaining) {
         PermissionPromptDialog(session.request.scenario, PromptStep.Ask) { choice ->
-            if (choice == PromptChoice.Primary) {
-                session.proceed()
-            } else {
-                track(CameraEvents.Cancelled.with("via" to "rationale"))
-                session.cancel()
+            when {
+                choice == PromptChoice.Primary -> session.proceed()
+                // "Not now" is not "no photo": the system camera opens inside this tap when there is one.
+                choice == PromptChoice.Secondary && session.request.systemCameraOnDecline -> {
+                    track(CameraEvents.FallbackChosen.with("reason" to "rationale"))
+                    session.declineRationale()
+                }
+                else -> {
+                    track(CameraEvents.Cancelled.with("via" to "rationale"))
+                    session.cancel()
+                }
             }
         }
     }

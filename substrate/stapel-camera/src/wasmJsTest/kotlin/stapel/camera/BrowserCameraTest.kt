@@ -32,6 +32,23 @@ import kotlin.time.Duration.Companion.seconds
     const t = { streams: [], mode: '', delayMs: 0, calls: [] };
     md.getUserMedia = (c) => {
         t.calls.push(JSON.stringify(c));
+        if (t.mode === 'canvas') {
+            // A camera whose picture is red on its left half and blue on its right half.
+            const canvas = document.createElement('canvas');
+            canvas.width = 320;
+            canvas.height = 240;
+            const stream = canvas.captureStream(30);
+            const draw = () => {
+                if (stream.getTracks().every((k) => k.readyState === 'ended')) { clearInterval(timer); return; }
+                const g = canvas.getContext('2d');
+                g.fillStyle = '#ff0000'; g.fillRect(0, 0, 160, 240);
+                g.fillStyle = '#0000ff'; g.fillRect(160, 0, 160, 240);
+            };
+            const timer = setInterval(draw, 40);
+            draw();
+            t.streams.push(stream);
+            return Promise.resolve(stream);
+        }
         if (t.mode && t.mode !== 'delay') return Promise.reject(new DOMException('scripted', t.mode));
         const p = real(c).then((s) => { t.streams.push(s); return s; });
         if (t.mode === 'delay') return new Promise((ok, no) => setTimeout(() => p.then(ok, no), t.delayMs));
@@ -59,6 +76,18 @@ private external fun calls(): String
 
 @JsFun("(bytes) => createImageBitmap(new Blob([bytes], { type: 'image/jpeg' })).then((b) => b.width + 'x' + b.height, () => 'undecodable')")
 private external fun decodedSize(bytes: Int8Array): Promise<JsString>
+
+// The colour at a quarter and three quarters of the width, mid-height: "r,g,b|r,g,b".
+@JsFun(
+    """(bytes) => createImageBitmap(new Blob([bytes], { type: 'image/jpeg' })).then((b) => {
+    const c = new OffscreenCanvas(b.width, b.height);
+    const g = c.getContext('2d');
+    g.drawImage(b, 0, 0);
+    const px = (x, y) => Array.from(g.getImageData(x, y, 1, 1).data.slice(0, 3)).join(',');
+    return px(Math.floor(b.width / 4), Math.floor(b.height / 2)) + '|' + px(Math.floor(3 * b.width / 4), Math.floor(b.height / 2));
+})""",
+)
+private external fun halves(bytes: Int8Array): Promise<JsString>
 
 @JsFun("(v) => v.videoWidth + 'x' + v.videoHeight")
 private external fun videoSize(video: org.w3c.dom.HTMLElement): String
@@ -278,6 +307,21 @@ class BrowserCameraTest {
         stream.stop()
         assertTrue(picked.preview.orEmpty().startsWith("blob:"), "preview: ${picked.preview}")
         assertEquals(CapturedPhoto.JPEG, picked.source.contentType)
+    }
+
+    @Test
+    fun aFrontCameraPhotoIsSavedUnmirroredAndItsCanvasReleased() = runTest(timeout = 60.seconds) {
+        script("canvas", 0)
+        val stream = assertIs<OpenResult.Opened>(port.open(CameraSelector.ByFacing(CameraFacing.Front), constraints)).stream as BrowserCameraStream
+        assertTrue(stream.awaitFirstFrame())
+        mirror(stream.element, true)
+        assertEquals("scaleX(-1)", transformOf(stream.element), "the preview is mirrored, as the screen shows a front camera")
+        val photo = assertNotNull(stream.grab())
+        assertEquals("0x0", stream.grabCanvasSize, "the grab's canvas gives its pixels back")
+        stream.stop()
+        val (left, right) = halves(photo.bytes.toInt8Array()).await<JsString>().toString().split('|').map { it.split(',').map(String::toInt) }
+        assertTrue(left[0] > 200 && left[1] < 60 && left[2] < 60, "red stays on the left of the saved photo: $left")
+        assertTrue(right[2] > 200 && right[0] < 60 && right[1] < 60, "blue stays on the right: $right")
     }
 
     @Test

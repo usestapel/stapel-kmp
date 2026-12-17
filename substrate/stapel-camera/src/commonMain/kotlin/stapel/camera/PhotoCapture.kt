@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import stapel.permissions.PermissionPromptStore
 
 /**
  * The in-app camera as a suspend call, for code outside composition (a view model, an upload flow):
@@ -84,13 +85,15 @@ public fun PhotoCaptureHost(capture: PhotoCapture) {
  * screen is drawn here (a full-window overlay) while open; [onResult] receives the outcome once. When the
  * camera is unavailable the launcher answers [PhotoCaptureResult.Fallback] synchronously, inside the
  * button's own click, so the caller can open the system camera in the same gesture (browsers open a
- * file input only from one).
+ * file input only from one). [promptStore]: the permissions layer's store the camera's answer is written to
+ * ([CaptureSession]).
  */
 @Composable
 public fun rememberCaptureScreen(
     request: PhotoRequest = PhotoRequest(),
     port: CameraPort = remember { platformCameraPort() },
     memory: CameraMemory = CameraMemory.InPage,
+    promptStore: PermissionPromptStore? = null,
     onResult: (PhotoCaptureResult) -> Unit,
 ): () -> Unit {
     var open by remember { mutableStateOf(false) }
@@ -104,6 +107,7 @@ public fun rememberCaptureScreen(
             request = request,
             port = port,
             memory = memory,
+            promptStore = promptStore,
         )
     }
     return remember(port) {
