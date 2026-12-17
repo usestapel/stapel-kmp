@@ -44,4 +44,17 @@ public object StapelUiEvents : EventCatalog("ui") {
         "The camera opened its next way of taking a photo",
         "reason" to "no_camera, denied, timeout, error or chosen (CameraFallbackReason.wire)",
     )
+
+    /** A capture left the camera seam as taken, not re-encoded (its metadata goes to the server, which strips it). */
+    public val CameraKept: StapelEvent = event(
+        "ui.camera.kept",
+        "A camera photo was sent as taken instead of re-encoded on the device",
+        "reason" to "undecodable (the device could not decode it: a format it lacks, or memory pressure), animated, no_transcoder or other",
+    )
+
+    /** A photo was taken but the camera seam could not prepare it; the caller got no photo. */
+    public val CameraNormalizeFailed: StapelEvent = event(
+        "ui.camera.normalize_failed",
+        "A camera photo was taken but could not be prepared, so the caller got none",
+    )
 }

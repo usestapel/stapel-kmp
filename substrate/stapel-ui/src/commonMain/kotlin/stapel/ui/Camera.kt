@@ -9,11 +9,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import stapel.image.DownscalePolicy
 import stapel.image.ImageSource
 import stapel.image.ImageTranscoder
+import stapel.image.KeepReason
 import stapel.image.PrepareOutcome
+import stapel.runtime.Analytics
 import stapel.runtime.track
 
 /** Which camera a capture asks for first. */
@@ -31,7 +34,9 @@ public enum class CameraFacing {
  * @property facing the camera to open first (a route may let the person switch).
  * @property policy how the picture is normalised on its way out ([normalizeCapture]): orientation applied,
  *   fitted into the policy's box, re-encoded as JPEG at its quality. [DownscalePolicy.Capture] (4096, JPEG 0.92)
- *   by default; an app that uploads at most Full HD may pass [DownscalePolicy.FullHd] and skip a second pass.
+ *   by default, which keeps a 12 MP phone photo at full size (~100 MB of decoded pixels at the peak in a browser's
+ *   wasm heap, a 3–5 MB upload). For chat-like uploads pass [DownscalePolicy.FullHd] (1920 × 1080, decoded
+ *   subsampled), or [DownscalePolicy.Avatar] for a profile picture.
  */
 @Immutable
 public class PhotoCaptureRequest(
@@ -116,12 +121,20 @@ public enum class CameraFallbackReason(public val wire: String) {
 }
 
 /**
- * Opens the next route of a [RoutedCamera]. Call [open] only from a click of the route's own UI: the next route
- * may be a browser file input, which opens only inside a fresh user gesture.
+ * The next route of a [RoutedCamera], as a route holds it. Only a [RoutedCamera] makes one: a route never
+ * builds its own way out. Wire it to a control of the route's own UI with [onClick] ("Use the system camera
+ * instead"), or call [open] synchronously inside such a click: the next route may be a browser file input,
+ * which opens only inside the person's gesture. Opened outside a gesture, the browser's file input ends at once
+ * with no picture and reports a canon violation (a test fails; an app logs one `stapel.canon` line).
  */
-public fun interface CameraFallback {
-    /** Opens the next route, recording [reason]. */
-    public fun open(reason: CameraFallbackReason)
+public class CameraFallback internal constructor(private val next: (CameraFallbackReason) -> Unit) {
+    /** Opens the next route now, recording [reason]; call it only inside a click handler. */
+    public fun open(reason: CameraFallbackReason) {
+        next(reason)
+    }
+
+    /** The click handler of a control that opens the next route with [reason]: pass it as the control's `onClick`. */
+    public fun onClick(reason: CameraFallbackReason): () -> Unit = { next(reason) }
 }
 
 /**
@@ -140,7 +153,7 @@ public interface CameraRoute {
     /**
      * Remembers the launcher of this route. [onResult] gets the picture as taken (null on cancel). [fallback] is
      * the next available route, or null when there is none: a route that fails after it started (denied, timed
-     * out) shows its own action that calls it from a click, never automatically.
+     * out) shows its own action whose click opens it ([CameraFallback.onClick]), never automatically.
      */
     @Composable
     public fun rememberLauncher(request: PhotoCaptureRequest, fallback: CameraFallback?, onResult: (PickedImage?) -> Unit): () -> Unit
@@ -150,7 +163,9 @@ public interface CameraRoute {
  * A [StapelCamera] over [routes] in order of preference: the first available route launches; each route gets
  * the next available one as its [CameraFallback] (recorded as [StapelUiEvents.CameraFellBack]); every picture
  * goes through [normalizeCapture] with [transcoder] before it reaches the caller. [isCameraAvailable] is true
- * when any route is available.
+ * when any route is available. A transcoder that throws costs the photo, not the app: the caller gets null
+ * ([StapelUiEvents.CameraNormalizeFailed]); a caller that leaves composition while a picture is normalised gets
+ * nothing (the work is cancelled with its scope).
  *
  * @param transcoder the app's codec (`stapel-image-codec`'s `PlatformImageTranscoder`): applies the EXIF
  *   orientation, fits the request's policy box and re-encodes with no metadata. `ImageTranscoder.Passthrough`
@@ -177,12 +192,14 @@ public class RoutedCamera(
         val scope = rememberCoroutineScope()
         val analytics = LocalStapelAnalytics.current
         val launchers = remember(routes) { arrayOfNulls<() -> Unit>(routes.size) }
-        val onResult: (PickedImage?) -> Unit = remember(scope, request) {
+        val onResult: (PickedImage?) -> Unit = remember(scope, request, analytics) {
             { picked ->
                 if (picked == null) {
                     latest(null)
                 } else {
-                    scope.launch { latest(normalizeCapture(picked, transcoder, request.policy, previewOf = previewOf)) }
+                    // Runs in the composition's scope: when the caller leaves composition mid-normalisation the
+                    // work is cancelled and nothing is delivered (the caller that asked is gone).
+                    scope.launch { latest(normalizeOrNull(picked, request.policy, analytics)) }
                 }
             }
         }
@@ -202,6 +219,32 @@ public class RoutedCamera(
         }
         return remember(launchers) { { firstRoute()?.let { launchers[it]?.invoke() } } }
     }
+
+    /**
+     * [picked] normalised, or null when the transcoder failed ([StapelUiEvents.CameraNormalizeFailed]: a photo
+     * lost is reported as a cancel, never as a crash of the caller's scope). A picture kept as taken is counted
+     * by [StapelUiEvents.CameraKept] with its reason.
+     */
+    internal suspend fun normalizeOrNull(picked: PickedImage, policy: DownscalePolicy, analytics: Analytics): PickedImage? {
+        val outcome = try {
+            normalizeCaptureOutcome(picked, transcoder, policy, alwaysReencode = true, previewOf = previewOf)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            analytics.track(StapelUiEvents.CameraNormalizeFailed)
+            return null
+        }
+        outcome.kept?.let { analytics.track(StapelUiEvents.CameraKept.with("reason" to keptReasonWire(it))) }
+        return outcome.picture
+    }
+}
+
+/** The `reason` of [StapelUiEvents.CameraKept]: kinds only, never the codec's detail text. */
+internal fun keptReasonWire(reason: KeepReason): String = when (reason) {
+    is KeepReason.Undecodable -> "undecodable"
+    KeepReason.Animated -> "animated"
+    KeepReason.NoTranscoder -> "no_transcoder"
+    else -> "other"
 }
 
 /**
@@ -219,8 +262,11 @@ public fun interface CapturePreview {
  * JPEG with no metadata at all — no location, no camera make, no capture time. [alwaysReencode] (true for every
  * capture) makes that hold even for an upright, fitting, location-free picture whose re-encode is not smaller,
  * which the shared upload rule would send as it is ([DownscalePolicy.alwaysReencode]). Only a picture the device
- * cannot decode (HEIC in a Chromium browser) or an animated one is kept, for the server. The size is the
- * prepared one when re-encoded; the preview comes from [previewOf] then (the taken picture's otherwise).
+ * cannot decode (HEIC in a Chromium browser) or an animated one is kept, for the server. A decode that fails for
+ * any other reason (a large photo under memory pressure) is kept too: that original still carries the camera's
+ * EXIF, location included, and the server strips it. [RoutedCamera] counts every kept capture
+ * ([StapelUiEvents.CameraKept]). The size is the prepared one when re-encoded; the preview comes from
+ * [previewOf] then (the taken picture's otherwise).
  */
 public suspend fun normalizeCapture(
     picked: PickedImage,
@@ -228,16 +274,25 @@ public suspend fun normalizeCapture(
     policy: DownscalePolicy,
     alwaysReencode: Boolean = true,
     previewOf: CapturePreview? = null,
-): PickedImage {
+): PickedImage = normalizeCaptureOutcome(picked, transcoder, policy, alwaysReencode, previewOf).picture
+
+/** A normalised capture and, when it was kept as taken, why. */
+internal class NormalizedCapture(val picture: PickedImage, val kept: KeepReason?)
+
+internal suspend fun normalizeCaptureOutcome(
+    picked: PickedImage,
+    transcoder: ImageTranscoder,
+    policy: DownscalePolicy,
+    alwaysReencode: Boolean,
+    previewOf: CapturePreview?,
+): NormalizedCapture {
     val prepared = transcoder.prepare(picked.source, if (alwaysReencode) policy.copy(alwaysReencode = true) else policy)
     val source = ImageSource(prepared.fileName, prepared.contentType, prepared.size, prepared.open)
     return when (val outcome = prepared.outcome) {
-        is PrepareOutcome.Reencoded -> PickedImage(
-            source,
-            previewOf?.of(source, picked.preview) ?: picked.preview,
-            outcome.to.width,
-            outcome.to.height,
+        is PrepareOutcome.Reencoded -> NormalizedCapture(
+            PickedImage(source, previewOf?.of(source, picked.preview) ?: picked.preview, outcome.to.width, outcome.to.height),
+            kept = null,
         )
-        is PrepareOutcome.Kept -> PickedImage(source, picked.preview, picked.width, picked.height)
+        is PrepareOutcome.Kept -> NormalizedCapture(PickedImage(source, picked.preview, picked.width, picked.height), outcome.reason)
     }
 }

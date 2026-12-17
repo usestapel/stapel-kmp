@@ -31,8 +31,10 @@ public final class stapel/ui/CameraFacing : java/lang/Enum {
 	public static fun values ()[Lstapel/ui/CameraFacing;
 }
 
-public abstract interface class stapel/ui/CameraFallback {
-	public abstract fun open (Lstapel/ui/CameraFallbackReason;)V
+public final class stapel/ui/CameraFallback {
+	public static final field $stable I
+	public final fun onClick (Lstapel/ui/CameraFallbackReason;)Lkotlin/jvm/functions/Function0;
+	public final fun open (Lstapel/ui/CameraFallbackReason;)V
 }
 
 public final class stapel/ui/CameraFallbackReason : java/lang/Enum {
@@ -784,6 +786,8 @@ public final class stapel/ui/StapelUiEvents : stapel/runtime/EventCatalog {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/ui/StapelUiEvents;
 	public final fun getCameraFellBack ()Lstapel/runtime/StapelEvent;
+	public final fun getCameraKept ()Lstapel/runtime/StapelEvent;
+	public final fun getCameraNormalizeFailed ()Lstapel/runtime/StapelEvent;
 	public final fun getImageSourceChosen ()Lstapel/runtime/StapelEvent;
 	public final fun getMediaDismissed ()Lstapel/runtime/StapelEvent;
 	public final fun getMediaPaged ()Lstapel/runtime/StapelEvent;
