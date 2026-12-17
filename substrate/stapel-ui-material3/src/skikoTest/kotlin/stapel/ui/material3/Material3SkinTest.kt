@@ -32,6 +32,7 @@ import stapel.ui.skin.StapelSkin
 import stapel.ui.toColor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import stapel.ui.testing.setStapelContent
 
 private object MaterialContractTheme : SkinContractTheme {
     @Composable
@@ -83,7 +84,7 @@ class Material3SkinTest {
     fun delegationReplacesOnlyTheButton() = runComposeUiTest {
         var back = 0
         var scheme: androidx.compose.material3.ColorScheme? = null
-        setContent {
+        setStapelContent {
             StapelMaterialTheme(skin = AppSkin, mode = ThemeMode.Light) {
                 scheme = MaterialTheme.colorScheme
                 StapelButton("Pay", {}, event = TestEvent)
@@ -107,4 +108,4 @@ class Material3RtlTest {
     }
 }
 
-private val TestEvent: Tracking = Untracked("test")
+private val TestEvent: Tracking = @Suppress("DEPRECATION") Untracked("test")

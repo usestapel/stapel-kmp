@@ -48,7 +48,6 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +60,7 @@ import stapel.ui.StapelInput
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
 import stapel.ui.stapelString
+import stapel.ui.stapelTestTag
 
 /**
  * The composer's geometry: islands 42.5 dp tall (the pill, the round attach, send and voice buttons) 6 dp
@@ -134,7 +134,7 @@ internal fun Composer(
     LaunchedEffect(strip?.editing, strip?.preview) { if (strip != null) focus.requestFocus() }
     Column(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (strip != null) {
-            skin.Floating(RoundedCornerShape(20.dp), Modifier.fillMaxWidth().testTag(if (strip.editing) ChatTestTags.EDIT_STRIP else ChatTestTags.REPLY_STRIP)) {
+            skin.Floating(RoundedCornerShape(20.dp), Modifier.fillMaxWidth().stapelTestTag(if (strip.editing) ChatTestTags.EDIT_STRIP else ChatTestTags.REPLY_STRIP)) {
                 Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (strip.editing) {
                         ChatGlyph(ChatIconIds.Edit, palette.accent, size = 18.dp)
@@ -149,7 +149,7 @@ internal fun Composer(
                         Modifier.size(StapelTheme.layout.minTouchTarget.coerceAtLeast(32.dp)).clip(CircleShape)
                             .clickable(role = Role.Button, onClick = onCancelStrip)
                             .semantics { contentDescription = cancel }
-                            .testTag(ChatTestTags.STRIP_CANCEL),
+                            .stapelTestTag(ChatTestTags.STRIP_CANCEL),
                         contentAlignment = Alignment.Center,
                     ) { ChatGlyph(ChatIconIds.Close, colors.textMuted, size = 20.dp) }
                 }
@@ -166,7 +166,7 @@ internal fun Composer(
         val draft = if (recording) null else voice?.draft
         val covered = recording || draft != null
         val mic = voice != null && slots.composerIdle == null && !showSend && strip?.editing != true
-        Row(Modifier.fillMaxWidth().testTag(ChatTestTags.COMPOSER_ROW), verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.fillMaxWidth().stapelTestTag(ChatTestTags.COMPOSER_ROW), verticalAlignment = Alignment.Bottom) {
             // Three islands: the attach button (or the app's leading slot), the field's pill, the send disc.
             // A recording or a voice draft covers the attach island and the pill together.
             Box(Modifier.weight(1f)) {
@@ -181,7 +181,7 @@ internal fun Composer(
                     if (leading != null || pictures.onAttach != null) Spacer(Modifier.width(ComposerMetrics.Gap))
                     skin.Floating(
                         RoundedCornerShape(ComposerMetrics.Corner),
-                        Modifier.weight(1f).heightIn(min = ComposerMetrics.Height).testTag(ChatTestTags.COMPOSER_PILL).then(inert),
+                        Modifier.weight(1f).heightIn(min = ComposerMetrics.Height).stapelTestTag(ChatTestTags.COMPOSER_PILL).then(inert),
                     ) {
                         Row(Modifier.padding(3.dp), verticalAlignment = Alignment.Bottom) {
                             Box(Modifier.weight(1f).heightIn(min = ComposerMetrics.Disc).padding(horizontal = 10.dp, vertical = 6.dp), contentAlignment = Alignment.CenterStart) {
@@ -204,7 +204,7 @@ internal fun Composer(
                                                 false
                                             }
                                         }
-                                        .testTag(ChatTestTags.COMPOSER),
+                                        .stapelTestTag(ChatTestTags.COMPOSER),
                                     textStyle = style.copy(color = colors.text),
                                     cursorBrush = SolidColor(palette.accent),
                                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -231,7 +231,7 @@ internal fun Composer(
                         Modifier.size(ComposerMetrics.Height).clip(CircleShape).background(if (canSend) palette.accent else colors.textSubtle)
                             .clickable(role = Role.Button, enabled = canSend, onClick = onSend)
                             .semantics { contentDescription = label }
-                            .testTag(ChatTestTags.SEND),
+                            .stapelTestTag(ChatTestTags.SEND),
                         contentAlignment = Alignment.Center,
                     ) { ChatGlyph(if (strip?.editing == true) stapel.ui.StapelIconIds.Check else ChatIconIds.Send, palette.onAccent, size = 20.dp) }
                 }

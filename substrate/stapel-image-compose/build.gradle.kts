@@ -24,6 +24,8 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
         }
         getByName("skikoTest").dependencies {
+            // Tests turn test tags on and find elements by interaction identity.
+            implementation(projects.stapelUiTesting)
             implementation(libs.coil.test)
         }
         // Wire tests: a real in-process server on a loopback socket, reached by the platform engine.

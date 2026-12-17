@@ -112,5 +112,20 @@ class SourceRulesTest {
         val errors = applyBaseline("stapel-x", emptyMap(), entry, today)
         assertTrue(errors.single().contains("remove the line"))
     }
-}
 
+    @Test
+    fun `G-U1 finds a raw testTag call and nothing else`() {
+        assertEquals(listOf(1), rawTestTagFindings("Box(Modifier.testTag(\"a\"))").map { it.line })
+        assertEquals(listOf(2), rawTestTagFindings("val m = Modifier\n    .testTag ( id )").map { it.line })
+        assertEquals(listOf(1), rawTestTagFindings("fun Modifier.x() = testTag(\"a\")").map { it.line })
+        for (clean in listOf(
+            "Modifier.stapelTestTag(\"a\")",
+            "Modifier.optionalTestTag(tag)",
+            "onNode(hasTestTag(\"a\"))",
+            "import androidx.compose.ui.platform.testTag",
+            "// Modifier.testTag(\"a\") is not used",
+            "val s = \"Modifier.testTag(x)\"",
+            "ButtonSpec(label, onClick, testTag = \"a\")",
+        )) assertEquals(emptyList(), rawTestTagFindings(clean), clean)
+    }
+}

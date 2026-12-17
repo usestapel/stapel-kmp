@@ -17,6 +17,7 @@ import stapel.ui.skin.FoundationSkin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import stapel.ui.testing.setStapelContent
 
 @OptIn(ExperimentalTestApi::class)
 class ProfilesWalkerTest {
@@ -25,7 +26,7 @@ class ProfilesWalkerTest {
         val intents = mutableListOf<ProfileSettingsIntent>()
         val opened = mutableListOf<DestinationId>()
         val strings = StapelStrings { register(CoreUiBundle); register(ProfilesUiBundle) }
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings) {
                 ProfileSettingsScreen(
                     ProfileSettingsState(profile = ProfilesSamples.me, loading = false),

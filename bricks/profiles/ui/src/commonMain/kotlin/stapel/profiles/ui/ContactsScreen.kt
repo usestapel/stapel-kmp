@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import stapel.i18n.StringKey
 import stapel.profiles.error.ProfilesErrorReason
 import stapel.profiles.model.Contact
@@ -44,6 +43,7 @@ import stapel.ui.skin.TextFieldKind
 import stapel.ui.skin.ToggleKind
 import stapel.ui.stapelPlural
 import stapel.ui.stapelString
+import stapel.ui.stapelTestTag
 
 /**
  * Phone numbers (`profiles.contacts`, web `ContactsManager`): each number masked to its last two
@@ -54,7 +54,7 @@ import stapel.ui.stapelString
 @Composable
 public fun ContactsScreen(state: ContactsState, onIntent: (ContactsIntent) -> Unit, modifier: Modifier = Modifier) {
     var confirmDelete by rememberSaveable { mutableStateOf<Int?>(null) }
-    StapelPage(modifier.testTag(ProfilesTestTags.CONTACTS), measure = PaneMeasure.Reading) {
+    StapelPage(modifier.stapelTestTag(ProfilesTestTags.CONTACTS), measure = PaneMeasure.Reading) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
             StapelScreenTitle(stapelString(ProfilesStrings.ContactsTitle))
             StapelText(stapelString(ProfilesStrings.ContactsSubtitle), color = StapelTheme.colors.textMuted)
@@ -153,7 +153,7 @@ private fun ContactCard(
             }
             StapelButton(
                 stapelString(ProfilesStrings.ContactsDelete), onDelete, variant = ButtonVariant.Danger, enabled = !busy,
-                event = Untracked("asks for the confirmation; confirming records"),
+                event = @Suppress("DEPRECATION") Untracked("asks for the confirmation; confirming records"),
             )
         }
     }
@@ -165,7 +165,7 @@ private fun Verification(expiresIn: Int?, confirming: Boolean, state: ContactsSt
     StapelText(stapelString(ProfilesStrings.ContactsVerifySent))
     expiresIn?.let { StapelText(stapelString(ProfilesStrings.ContactsVerifyExpiresIn, "seconds" to it), color = StapelTheme.colors.textMuted) }
     val attempts = state.error?.takeIf { it.reason == ProfilesErrorReason.InvalidCode }?.attemptsRemaining
-    StapelTextField(
+    @Suppress("DEPRECATION") StapelTextField(
         code,
         stapelString(ProfilesStrings.ContactsVerifyCodeField),
         Modifier.fillMaxWidth(),
@@ -194,7 +194,7 @@ private fun AddNumber(state: ContactsState, onIntent: (ContactsIntent) -> Unit) 
     val number = rememberTextFieldState()
     val label = rememberTextFieldState()
     SectionHeader(stapelString(ProfilesStrings.ContactsAdd))
-    StapelTextField(
+    @Suppress("DEPRECATION") StapelTextField(
         number,
         stapelString(ProfilesStrings.ContactsNumberField),
         Modifier.fillMaxWidth(),
@@ -202,7 +202,7 @@ private fun AddNumber(state: ContactsState, onIntent: (ContactsIntent) -> Unit) 
         placeholder = stapelString(ProfilesStrings.ContactsNumberPlaceholder),
         testTag = ProfilesTestTags.CONTACT_NUMBER,
     )
-    StapelTextField(
+    @Suppress("DEPRECATION") StapelTextField(
         label,
         stapelString(ProfilesStrings.ContactsLabelField),
         Modifier.fillMaxWidth(),

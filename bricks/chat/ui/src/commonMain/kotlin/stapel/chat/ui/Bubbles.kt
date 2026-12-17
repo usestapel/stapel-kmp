@@ -50,7 +50,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -77,6 +76,7 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
+import stapel.ui.stapelTestTag
 
 /** The bubble geometry: the corner radius, the corner against a neighbour of the same run, the tail. */
 internal object BubbleMetrics {
@@ -269,7 +269,7 @@ internal fun ThreadChip(text: String, modifier: Modifier = Modifier, onClick: ((
             Modifier
                 .clip(CircleShape)
                 .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-                .then(if (pillTag != null) Modifier.testTag(pillTag) else Modifier)
+                .then(if (pillTag != null) Modifier.stapelTestTag(pillTag) else Modifier)
                 .background(palette.chip)
                 .padding(horizontal = 12.dp, vertical = 5.dp),
         ) {
@@ -316,7 +316,7 @@ internal fun SwipeToReply(enabled: Boolean, accent: Color, onReply: () -> Unit, 
                         },
                     )
                 }
-                .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+                .then(if (testTag != null) Modifier.stapelTestTag(testTag) else Modifier)
                 .pointerInput(sign, trigger) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)

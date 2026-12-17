@@ -266,6 +266,7 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
             theme = theme,
             strings = strings,
             errorTexts = ErrorTextResolver(bricks.flatMap { it.errorCatalogs }),
+            testTags = env.testTags,
         )
     }
 }
@@ -296,6 +297,8 @@ public class StapelApp internal constructor(
     public val strings: StapelStrings,
     /** Error texts: the bricks' catalogs over the client floor. */
     public val errorTexts: ErrorTextResolver,
+    /** Whether the UI emits test tags (`StapelEnvironment.testTags`), provided as `LocalStapelTestTags`. */
+    public val testTags: Boolean = false,
 ) : AutoCloseable {
     /** The app's Koin graph. */
     public val koin: Koin get() = koinApplication.koin

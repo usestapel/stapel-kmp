@@ -146,4 +146,4 @@ private fun demoConfig(action: ShellAction? = null): ShellConfig {
 /** The shell's stories, discovered by the gallery. */
 val storyCatalog: StoryCatalog = StoryCatalog("shell", "Shell", shellStories)
 
-private val StoryEvent: Tracking = Untracked("story")
+private val StoryEvent: Tracking = @Suppress("DEPRECATION") Untracked("story")

@@ -71,3 +71,6 @@ internal actual fun platformReduceMotion(): Boolean = mediaQuery(REDUCED_MOTION)
 internal actual fun platformSystemBars(darkBackground: Boolean) {
     SideEffect { setColorScheme(if (darkBackground) "dark" else "light") }
 }
+
+// No view resource ids outside Android: test tags reach the platform tree as they are.
+internal actual fun androidx.compose.ui.Modifier.platformTagsWindowRoot(): androidx.compose.ui.Modifier = this

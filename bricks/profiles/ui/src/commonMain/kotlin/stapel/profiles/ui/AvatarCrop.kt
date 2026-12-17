@@ -13,7 +13,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.launch
 import stapel.image.DownscalePolicy
 import stapel.image.ImageSource
@@ -30,6 +29,7 @@ import stapel.ui.StapelProgress
 import stapel.ui.StapelTheme
 import stapel.ui.stapelString
 import stapel.wire.FilePart
+import stapel.ui.stapelTestTag
 
 /**
  * The avatar crop over the whole window (a `StapelOverlay`): [picture] opens in the editor's crop mode
@@ -45,7 +45,7 @@ import stapel.wire.FilePart
 @Composable
 public fun AvatarCropOverlay(picture: EditablePicture, renderer: ImageEditRenderer, onConfirm: (FilePart) -> Unit, onCancel: () -> Unit) {
     StapelOverlay(onBack = null) {
-        Box(Modifier.fillMaxSize().testTag(ProfilesTestTags.AVATAR_CROP)) {
+        Box(Modifier.fillMaxSize().stapelTestTag(ProfilesTestTags.AVATAR_CROP)) {
             ImageConfirmOverlay(
                 picture = picture,
                 renderer = renderer,
@@ -105,7 +105,7 @@ private fun AvatarCrop(file: FilePart, renderer: ImageEditRenderer, onConfirm: (
         // This device cannot decode it: uploaded as it was picked, as without the crop.
         PictureLoad.Failed -> LaunchedEffect(file) { onConfirm(file) }
         PictureLoad.Loading -> StapelOverlay(onBack = null) {
-            Box(Modifier.fillMaxSize().background(StapelTheme.colors.surface).testTag(ProfilesTestTags.AVATAR_CROP), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(StapelTheme.colors.surface).stapelTestTag(ProfilesTestTags.AVATAR_CROP), contentAlignment = Alignment.Center) {
                 StapelProgress()
             }
         }

@@ -66,8 +66,8 @@ public final class stapel/testing/FakeTransport : stapel/network/HttpTransport {
 
 public final class stapel/testing/FakesKt {
 	public static final fun testClientInfo ()Lstapel/config/ClientInfo;
-	public static final fun testEnvironment (Ljava/lang/String;Lstapel/config/Posture;Ljava/util/Map;)Lstapel/config/StapelEnvironment;
-	public static synthetic fun testEnvironment$default (Ljava/lang/String;Lstapel/config/Posture;Ljava/util/Map;ILjava/lang/Object;)Lstapel/config/StapelEnvironment;
+	public static final fun testEnvironment (Ljava/lang/String;Lstapel/config/Posture;Ljava/util/Map;Z)Lstapel/config/StapelEnvironment;
+	public static synthetic fun testEnvironment$default (Ljava/lang/String;Lstapel/config/Posture;Ljava/util/Map;ZILjava/lang/Object;)Lstapel/config/StapelEnvironment;
 	public static final fun virtualTimeClock (Lkotlinx/coroutines/test/TestScope;Lkotlin/time/Instant;)Lkotlin/time/Clock;
 	public static synthetic fun virtualTimeClock$default (Lkotlinx/coroutines/test/TestScope;Lkotlin/time/Instant;ILjava/lang/Object;)Lkotlin/time/Clock;
 }

@@ -36,6 +36,7 @@ import stapel.ui.material3.StapelMaterialTheme
 import stapel.ui.skin.FoundationSkin
 import stapel.ui.skin.StapelSkin
 import stapel.ui.stapelLayout
+import stapel.ui.testing.setStapelContent
 
 /** The two shipped skins every screen is rendered with. */
 enum class TestSkin { Foundation, Material3 }
@@ -78,7 +79,7 @@ class Harness {
 fun ComposeUiTest.harness(content: @Composable () -> Unit = {}): Harness {
     val h = Harness()
     h.content = content
-    setContent { h.Render() }
+    setStapelContent { h.Render() }
     return h
 }
 

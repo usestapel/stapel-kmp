@@ -1,0 +1,126 @@
+{
+  "$comment": "Sampling and privacy vectors of the interaction seam (interaction canon §2.4), shared by @stapel/analytics (createAnalytics.ts, scrollSampler.ts) and stapel-kmp's stapel-analytics / stapel-ui; both stacks run this file unchanged. freeText: a string prop value is rejected (dropped, marker `stapel.analytics pii rejected <name> <prop>`) when longer than max characters or holding whitespace. rateLimit: per event name at most max records per windowMs; a window opens at the first record of a name; drops are logged as `stapel.analytics throttled <name> <n>` when the next window opens or on flush (here: one flush after the last event). scroll: positions are fractions of the measured extent; a record is made when no position arrived for settleMs and a deeper bucket was reached since the container appeared; at most maxEvents records per appearance; emits lists the depth of each record in order (reached_end is depth == 100).",
+  "freeText": {
+    "max": 64,
+    "cases": [
+      { "value": "pro", "rejected": false },
+      { "value": "appeal_42", "rejected": false },
+      { "value": "in-progress", "rejected": false },
+      { "value": "", "rejected": false },
+      { "value": "naïve", "rejected": false },
+      { "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "rejected": false },
+      { "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "rejected": true },
+      { "value": "two words", "rejected": true },
+      { "value": " leading", "rejected": true },
+      { "value": "tab\tseparated", "rejected": true },
+      { "value": "line\nbreak", "rejected": true },
+      { "value": "no-break space", "rejected": true }
+    ]
+  },
+  "rateLimit": {
+    "max": 20,
+    "windowMs": 10000,
+    "cases": [
+      {
+        "title": "the 21st record of a name within one window is dropped",
+        "events": [{ "at": 0, "name": "a.list.item.opened", "count": 25 }],
+        "accepted": { "a.list.item.opened": 20 },
+        "throttled": [{ "name": "a.list.item.opened", "n": 5 }]
+      },
+      {
+        "title": "a new window opens after windowMs and reports the previous drops",
+        "events": [
+          { "at": 0, "name": "a.list.item.opened", "count": 22 },
+          { "at": 10000, "name": "a.list.item.opened", "count": 3 }
+        ],
+        "accepted": { "a.list.item.opened": 23 },
+        "throttled": [{ "name": "a.list.item.opened", "n": 2 }]
+      },
+      {
+        "title": "a record just before the window ends is still counted in it",
+        "events": [
+          { "at": 0, "name": "a.list.item.opened", "count": 20 },
+          { "at": 9999, "name": "a.list.item.opened", "count": 1 }
+        ],
+        "accepted": { "a.list.item.opened": 20 },
+        "throttled": [{ "name": "a.list.item.opened", "n": 1 }]
+      },
+      {
+        "title": "names are capped independently",
+        "events": [
+          { "at": 0, "name": "a.list.item.opened", "count": 21 },
+          { "at": 0, "name": "a.list.filter.applied", "count": 20 }
+        ],
+        "accepted": { "a.list.item.opened": 20, "a.list.filter.applied": 20 },
+        "throttled": [{ "name": "a.list.item.opened", "n": 1 }]
+      }
+    ]
+  },
+  "scroll": {
+    "settleMs": 150,
+    "buckets": [25, 50, 75, 100],
+    "maxEvents": 5,
+    "cases": [
+      {
+        "title": "a slow full pass records each bucket once",
+        "steps": [
+          { "at": 0, "fraction": 0.1 },
+          { "at": 300, "fraction": 0.3 },
+          { "at": 600, "fraction": 0.55 },
+          { "at": 900, "fraction": 0.8 },
+          { "at": 1200, "fraction": 1.0 }
+        ],
+        "emits": [25, 50, 75, 100]
+      },
+      {
+        "title": "a second pass over reached buckets records nothing",
+        "steps": [
+          { "at": 0, "fraction": 0.3 },
+          { "at": 300, "fraction": 0.55 },
+          { "at": 600, "fraction": 0.8 },
+          { "at": 900, "fraction": 1.0 },
+          { "at": 1200, "fraction": 0.0 },
+          { "at": 1500, "fraction": 0.3 },
+          { "at": 1800, "fraction": 0.55 },
+          { "at": 2100, "fraction": 0.8 },
+          { "at": 2400, "fraction": 1.0 }
+        ],
+        "emits": [25, 50, 75, 100]
+      },
+      {
+        "title": "a fast pass that never settles in between records the deepest bucket once",
+        "steps": [
+          { "at": 0, "fraction": 0.3 },
+          { "at": 50, "fraction": 0.6 },
+          { "at": 100, "fraction": 1.0 }
+        ],
+        "emits": [100]
+      },
+      {
+        "title": "movement inside one bucket records once",
+        "steps": [
+          { "at": 0, "fraction": 0.3 },
+          { "at": 300, "fraction": 0.35 },
+          { "at": 600, "fraction": 0.45 }
+        ],
+        "emits": [25]
+      },
+      {
+        "title": "scrolling back up before settling keeps the deepest bucket reached",
+        "steps": [
+          { "at": 0, "fraction": 0.8 },
+          { "at": 100, "fraction": 0.2 }
+        ],
+        "emits": [75]
+      },
+      {
+        "title": "below the first bucket nothing is recorded",
+        "steps": [
+          { "at": 0, "fraction": 0.1 },
+          { "at": 300, "fraction": 0.24 }
+        ],
+        "emits": []
+      }
+    ]
+  }
+}

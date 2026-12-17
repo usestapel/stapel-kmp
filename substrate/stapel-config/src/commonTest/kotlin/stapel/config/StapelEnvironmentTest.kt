@@ -27,6 +27,16 @@ class StapelEnvironmentTest {
     }
 
     @Test
+    fun testTagsAreOffUnlessTheEnvironmentSetsThem() {
+        assertFalse(env.testTags, "a live build emits no test tags")
+        assertFalse(StapelEnvironment.single("dev", "http://127.0.0.1:8000/", Posture.Prototype, client).testTags, "a missing flag is off, under any posture")
+        assertFalse(StapelEnvironment("dev", Posture.Prototype, client = client).testTags)
+        assertTrue(StapelEnvironment.single("dev", "http://127.0.0.1:8000/", Posture.Prototype, client, testTags = true).testTags)
+        assertTrue(StapelEnvironment("stand", Posture.Live, defaultEndpoint = ServiceEndpoint("https://stand.example.com/"), client = client, testTags = true).testTags)
+        assertFalse(StapelEnvironment("dev", Posture.Prototype, client = client, testTags = false).testTags)
+    }
+
+    @Test
     fun canonicalPathsAreRebasedOntoTheModuleMount() {
         assertEquals("https://auth.example.com/auth/api/v1/sessions/7/", env.url("auth", "/auth/api/v1/sessions/7/"))
         assertEquals("https://auth.example.com/auth/api/v1/sessions/", env.url("auth", "sessions/"))

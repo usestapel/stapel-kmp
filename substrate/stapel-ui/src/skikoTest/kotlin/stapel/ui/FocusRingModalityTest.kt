@@ -46,7 +46,7 @@ class FocusRingModalityTest {
         tokens: StapelTokens = StapelDefaultTokens,
         mode: ThemeMode = ThemeMode.Light,
         content: @Composable () -> Unit,
-    ) = setContent {
+    ) = setStapelContent {
         StapelTheme(skin = FoundationSkin, tokens = tokens, mode = mode) {
             ring = StapelTheme.colors.focusRing
             Column(Modifier.padding(16.dp)) { content() }
@@ -66,13 +66,13 @@ class FocusRingModalityTest {
     }
 
     private fun ComposeUiTest.chip() = window {
-        FoundationSkin.Chip(ChipSpec("Fresh", ChipKind.Choice, false, {}, testTag = "subject", event = Untracked("test")), Modifier)
-        FoundationSkin.Button(ButtonSpec("Other", {}, ButtonVariant.Secondary, testTag = "other", event = Untracked("test")), Modifier)
+        FoundationSkin.Chip(ChipSpec("Fresh", ChipKind.Choice, false, {}, testTag = "subject", event = @Suppress("DEPRECATION") Untracked("test")), Modifier)
+        FoundationSkin.Button(ButtonSpec("Other", {}, ButtonVariant.Secondary, testTag = "other", event = @Suppress("DEPRECATION") Untracked("test")), Modifier)
     }
 
     private fun ComposeUiTest.button() = window {
-        FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Secondary, testTag = "subject", event = Untracked("test")), Modifier)
-        FoundationSkin.Button(ButtonSpec("Other", {}, ButtonVariant.Secondary, testTag = "other", event = Untracked("test")), Modifier)
+        FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Secondary, testTag = "subject", event = @Suppress("DEPRECATION") Untracked("test")), Modifier)
+        FoundationSkin.Button(ButtonSpec("Other", {}, ButtonVariant.Secondary, testTag = "other", event = @Suppress("DEPRECATION") Untracked("test")), Modifier)
     }
 
     private fun ComposeUiTest.keyboardThenPointer(name: String) {
@@ -120,7 +120,7 @@ class FocusRingModalityTest {
 
     private fun ComposeUiTest.focusedButton(tokens: StapelTokens) {
         window(tokens) {
-            FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Secondary, testTag = "subject", event = Untracked("test")), Modifier)
+            FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Secondary, testTag = "subject", event = @Suppress("DEPRECATION") Untracked("test")), Modifier)
         }
         tab()
     }
@@ -167,7 +167,7 @@ class FocusRingModalityTest {
     }
 
     private fun ComposeUiTest.primaryButton(mode: ThemeMode) = window(mode = mode) {
-        FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Primary, testTag = "subject", event = Untracked("test")), Modifier)
+        FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Primary, testTag = "subject", event = @Suppress("DEPRECATION") Untracked("test")), Modifier)
     }
 
     @Test

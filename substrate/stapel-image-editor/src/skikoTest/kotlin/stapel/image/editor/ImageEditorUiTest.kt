@@ -44,6 +44,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import stapel.ui.testing.setStapelContent
 
 /**
  * The editor driven by real pointer input on the skiko targets (desktop and the iOS simulator). The
@@ -69,7 +70,7 @@ class ImageEditorUiTest {
     ): Pair<ImageEditorState, Outcome> {
         val outcome = Outcome()
         val state = ImageEditorState(display, initial ?: options.startEdit(display), options).also(prepare)
-        setContent {
+        setStapelContent {
             Themed(rtl) {
                 Box(Modifier.size(390.dp, 760.dp)) {
                     ImageEditor(picture, state, onCancel = { outcome.cancelled++ }, onDone = { outcome.done = it })
@@ -227,7 +228,7 @@ class ImageEditorUiTest {
     fun everyControlHasAnAccessibleName() = runComposeUiTest {
         for (mode in EditorMode.entries) {
             val state = ImageEditorState(display, ImageEdit(display), ImageEditorOptions(initialMode = mode))
-            setContent { Themed(false) { Box(Modifier.size(390.dp, 760.dp)) { ImageEditor(picture, state, {}, {}) } } }
+            setStapelContent { Themed(false) { Box(Modifier.size(390.dp, 760.dp)) { ImageEditor(picture, state, {}, {}) } } }
             waitForIdle()
             val clickable = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)).fetchSemanticsNodes()
             assertTrue(clickable.size >= if (mode == EditorMode.Draw) 15 else 8, "$mode: ${clickable.size} controls")
@@ -303,7 +304,7 @@ class ImageEditorUiTest {
             androidx.compose.ui.graphics.Canvas(b).drawRect(0f, 0f, 100f, 100f, androidx.compose.ui.graphics.Paint().apply { color = androidx.compose.ui.graphics.Color.White })
         }
         val state = ImageEditorState(display, ImageEditorOptions.Avatar.startEdit(display), ImageEditorOptions.Avatar)
-        setContent {
+        setStapelContent {
             Themed(false) {
                 Box(Modifier.size(390.dp, 760.dp)) { ImageEditor(white, state, onCancel = {}, onDone = {}) }
             }

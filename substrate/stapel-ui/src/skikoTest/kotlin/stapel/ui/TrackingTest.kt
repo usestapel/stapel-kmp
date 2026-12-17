@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import stapel.runtime.Analytics
 import stapel.runtime.EventCatalog
+import stapel.runtime.Prop
 import stapel.runtime.StapelEvent
 import stapel.runtime.Untracked
 import stapel.tokens.ThemeMode
@@ -33,12 +35,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 private object TestEvents : EventCatalog("test") {
-    val Saved: StapelEvent = event("test.item.saved", "Saved", "where" to "Where")
+    val Saved: StapelEvent = event("test.item.saved", "Saved", "where" to Prop.qualifiedId("Where"))
     val Opened: StapelEvent = event("test.row.opened", "A row was opened")
     val Acted: StapelEvent = event("test.row.acted", "The row's button was pressed")
-    val Switched: StapelEvent = event("test.option.switched", "A switch", "checked" to "New state")
-    val Picked: StapelEvent = event("test.tab.picked", "A tab", "index" to "Picked tab")
-    val Sent: StapelEvent = event("test.form.sent", "A handler wrapped by tracked", "size" to "Size")
+    val Switched: StapelEvent = event("test.option.switched", "A switch", "checked" to Prop.boolean("New state"))
+    val Picked: StapelEvent = event("test.tab.picked", "A tab", "index" to Prop.number("Picked tab"))
+    val Sent: StapelEvent = event("test.form.sent", "A handler wrapped by tracked", "size" to Prop.number("Size"))
     val Whole: StapelEvent = event("test.surface.swiped", "A whole-surface gesture")
 }
 
@@ -55,7 +57,7 @@ class TrackingTest {
     }
 
     private fun ComposeUiTest.themed(recorder: Analytics?, skin: StapelSkin = FoundationSkin, content: @Composable () -> Unit) {
-        setContent {
+        setStapelContent {
             StapelTheme(skin = skin, mode = ThemeMode.Light) {
                 if (recorder != null) CompositionLocalProvider(LocalStapelAnalytics provides recorder) { content() } else content()
             }
@@ -71,7 +73,7 @@ class TrackingTest {
                 StapelButton("Save", { order += "handler:${r.tracked.size}" }, testTag = "save", event = TestEvents.Saved.with("where" to "form"))
             }
             onNodeWithTag("save").performClick()
-            assertEquals(listOf("test.item.saved" to mapOf("where" to "form")), r.tracked, "$skin")
+            assertEquals(listOf("test.item.saved" to mapOf("where" to "form", "kind" to "click")), r.tracked, "$skin")
             assertEquals(listOf("handler:1"), order, "$skin: the event is recorded before the handler runs")
         }
     }
@@ -90,9 +92,38 @@ class TrackingTest {
         onNodeWithTag("switch").performClick()
         onNodeWithText("Two").performClick()
         assertEquals(
-            listOf("test.option.switched" to mapOf("checked" to "true"), "test.tab.picked" to mapOf("index" to "1")),
+            listOf("test.option.switched" to mapOf("checked" to "true", "kind" to "toggle"), "test.tab.picked" to mapOf("index" to "1", "kind" to "select")),
             r.tracked,
         )
+    }
+
+    /** A release build: tags off. The records do not depend on them (an element found by its text records). */
+    @Test
+    fun withTagsOffAnElementFoundByItsTextStillRecords() = runComposeUiTest {
+        val r = Recorder()
+        themed(r) {
+            CompositionLocalProvider(LocalStapelTestTags provides false) {
+                var on by remember { mutableStateOf(false) }
+                var tab by remember { mutableStateOf(0) }
+                Column {
+                    StapelButton("Save", {}, event = TestEvents.Saved.with("where" to "form"))
+                    StapelToggle(ToggleKind.Switch, on, { on = it }, "Option", event = TestEvents.Switched)
+                    StapelTabs(listOf("One", "Two"), tab, { tab = it }, event = TestEvents.Picked)
+                }
+            }
+        }
+        onNodeWithText("Save").performClick()
+        onNodeWithText("Option").performClick()
+        onNodeWithText("Two").performClick()
+        assertEquals(
+            listOf(
+                "test.item.saved" to mapOf("where" to "form", "kind" to "click"),
+                "test.option.switched" to mapOf("checked" to "true", "kind" to "toggle"),
+                "test.tab.picked" to mapOf("index" to "1", "kind" to "select"),
+            ),
+            r.tracked,
+        )
+        assertEquals(0, onAllNodes(hasTestTag(TestEvents.Saved.name)).fetchSemanticsNodes().size, "no tag was written")
     }
 
     @Test
@@ -118,8 +149,8 @@ class TrackingTest {
             val send = tracked(TestEvents.Sent, { n: Int -> mapOf("size" to "$n") }) { got = it }
             val track = rememberTrack()
             Column {
-                StapelButton("Send", { send(3) }, testTag = "send", event = Untracked("the wrapped handler records"))
-                StapelButton("Whole", { track(TestEvents.Whole) }, testTag = "whole", event = Untracked("the emitter records"))
+                StapelButton("Send", { send(3) }, testTag = "send", event = @Suppress("DEPRECATION") Untracked("the wrapped handler records"))
+                StapelButton("Whole", { track(TestEvents.Whole) }, testTag = "whole", event = @Suppress("DEPRECATION") Untracked("the emitter records"))
             }
         }
         onNodeWithTag("send").performClick()

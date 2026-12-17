@@ -71,7 +71,7 @@ class LoadListTest {
 
     private fun ComposeUiTest.show(state: () -> PagingState<Int>, refreshable: Boolean = false) {
         val strings = StapelStrings { initialLocale = "en"; register(CoreUiBundle) }
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, reduceMotion = true) {
                 Box(Modifier.size(390.dp, 600.dp)) {
                     LoadList(
@@ -197,7 +197,7 @@ class LoadListTest {
         }
         machine.start()
         val strings = StapelStrings { initialLocale = "en"; register(CoreUiBundle) }
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, reduceMotion = true) {
                 val state by machine.state.collectAsState()
                 Box(Modifier.size(390.dp, 600.dp)) {
@@ -223,4 +223,4 @@ class LoadListTest {
     }
 }
 
-private val TestEvent: Tracking = Untracked("test")
+private val TestEvent: Tracking = @Suppress("DEPRECATION") Untracked("test")

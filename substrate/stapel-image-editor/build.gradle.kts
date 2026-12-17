@@ -13,6 +13,10 @@ stapel {
 
 kotlin {
     sourceSets {
+        getByName("skikoTest").dependencies {
+            // Tests turn test tags on and find elements by interaction identity.
+            implementation(projects.stapelUiTesting)
+        }
         commonMain.dependencies {
             api(projects.stapelUi)
             api(projects.stapelImage)

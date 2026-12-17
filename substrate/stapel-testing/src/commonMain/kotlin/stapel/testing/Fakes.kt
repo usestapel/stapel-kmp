@@ -14,6 +14,7 @@ import stapel.config.StapelEnvironment
 import stapel.result.text.LocaleTag
 import stapel.runtime.AppLifecycle
 import stapel.runtime.AppPhase
+import stapel.runtime.CanonViolations
 import stapel.runtime.Connectivity
 import stapel.runtime.IdGenerator
 import stapel.runtime.LocaleProvider
@@ -221,16 +222,26 @@ public fun testClientInfo(): ClientInfo = ClientInfo(
 
 /**
  * A test environment: every module at [baseUrl] (default `https://api.test/`, a reserved name
- * that never resolves), [Posture.Live] unless told otherwise.
+ * that never resolves), [Posture.Live] unless told otherwise, test tags on unless told otherwise (a UI
+ * test finds elements by their tags; a release-proof test passes `testTags = false`). Being the test kit,
+ * it also turns `CanonViolations.strict` on: from here a canon violation (a reserved or free-text prop, a
+ * value outside its declared set, a malformed key) throws instead of being logged.
  */
 public fun testEnvironment(
     baseUrl: String = "https://api.test/",
     posture: Posture = Posture.Live,
     endpoints: Map<String, ServiceEndpoint> = emptyMap(),
-): StapelEnvironment = StapelEnvironment(
+    testTags: Boolean = true,
+): StapelEnvironment {
+    CanonViolations.strict = true
+    return testEnvironmentOf(baseUrl, posture, endpoints, testTags)
+}
+
+private fun testEnvironmentOf(baseUrl: String, posture: Posture, endpoints: Map<String, ServiceEndpoint>, testTags: Boolean) = StapelEnvironment(
     name = "test",
     posture = posture,
     endpoints = endpoints,
     defaultEndpoint = ServiceEndpoint(baseUrl),
     client = testClientInfo(),
+    testTags = testTags,
 )

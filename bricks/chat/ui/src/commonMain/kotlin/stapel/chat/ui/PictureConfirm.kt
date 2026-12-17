@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -38,6 +37,7 @@ import stapel.ui.StapelProgress
 import stapel.ui.StapelTheme
 import stapel.ui.stapelString
 import kotlin.io.encoding.Base64
+import stapel.ui.stapelTestTag
 
 /**
  * The platform export the chat's picture preview and editor run on (`stapel-image-codec`'s
@@ -125,7 +125,7 @@ internal fun PictureConfirm(state: ChatPictureConfirmState, renderer: ImageEditR
     val target = state.target ?: return
     key(target) {
         StapelOverlay(onBack = null) {
-            Box(Modifier.fillMaxSize().testTag(ChatTestTags.PICTURE_CONFIRM)) {
+            Box(Modifier.fillMaxSize().stapelTestTag(ChatTestTags.PICTURE_CONFIRM)) {
                 val load = if (target.loaded != null) PictureLoad.Ready(target.loaded) else rememberEditablePicture(target.pristine.source, renderer)
                 when (load) {
                     is PictureLoad.Ready -> ImageConfirmOverlay(

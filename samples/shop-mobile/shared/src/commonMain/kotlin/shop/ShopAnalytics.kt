@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.core.Koin
@@ -30,6 +29,7 @@ import stapel.session.SessionState
 import stapel.ui.StapelButton
 import stapel.ui.StapelText
 import stapel.ui.stapelString
+import stapel.ui.stapelTestTag
 
 /**
  * The app's analytics: the stapel-analytics hub with opt-in consent and the bricks' generated event
@@ -73,7 +73,7 @@ fun AnalyticsConsentSheet(koin: Koin) {
     val consent by control.consent.collectAsState()
     if (consent.analytics != ConsentState.Pending) return
     val scope = rememberCoroutineScope()
-    StapelText(stapelString(ShopText.ConsentQuestion), Modifier.testTag("shop.consent"))
+    StapelText(stapelString(ShopText.ConsentQuestion), Modifier.stapelTestTag("shop.consent"))
     StapelButton(
         stapelString(ShopText.ConsentAllow), { scope.launch { control.setConsent(Consent(ConsentState.Granted)) } }, testTag = "shop.consent.allow",
         event = ShopEvents.ConsentAnswered.with("choice" to "allow"),

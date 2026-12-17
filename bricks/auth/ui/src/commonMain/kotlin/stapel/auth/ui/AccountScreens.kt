@@ -15,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import stapel.result.state.Resource
 import stapel.result.state.dataOrNull
 import stapel.ui.ConfirmDialog
@@ -36,11 +35,14 @@ import stapel.ui.StapelTheme
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.PullToRefreshSpec
 import stapel.ui.stapelString
+import stapel.runtime.stableKey
+import stapel.ui.LocalStapelTestTags
+import stapel.ui.stapelTestTag
 
 /** The guest wall: a guest reached something that needs an account. Sign in, create one, or not now. */
 @Composable
 public fun GuestUpgradeScreen(state: GuestUpgradeState, onEvent: (GuestUpgradeEvent) -> Unit, modifier: Modifier = Modifier) {
-    StapelPage(modifier.testTag(AuthTestTags.GUEST_WALL), measure = PaneMeasure.Narrow) {
+    StapelPage(modifier.stapelTestTag(AuthTestTags.GUEST_WALL), measure = PaneMeasure.Narrow) {
         AuthCard {
             AuthHeading(stapelString(AuthUiStrings.GuestTitle))
             StapelText(stapelString(AuthUiStrings.GuestBody), color = StapelTheme.colors.textMuted)
@@ -81,7 +83,7 @@ public fun SessionsScreen(state: SessionsState, onEvent: (SessionsEvent) -> Unit
     // single-line bar title would truncate at large text sizes, the body heading wraps.
     val refreshLabel = stapelString(AuthUiStrings.SessionsRefresh)
     StapelPage(
-        modifier.testTag(AuthTestTags.SESSIONS),
+        modifier.stapelTestTag(AuthTestTags.SESSIONS),
         measure = PaneMeasure.Reading,
         scrollable = false,
     ) {
@@ -121,7 +123,9 @@ public fun SessionsScreen(state: SessionsState, onEvent: (SessionsEvent) -> Unit
                         onRevoke = if (row.isCurrent) null else ({ onEvent(SessionsEvent.AskRevoke(row.id)) }),
                         onConfirmMine = if (row.isSuspicious) ({ onEvent(SessionsEvent.ConfirmMine(row.id)) }) else null,
                     )
-                    authSkin.SessionRow(row, actions, Modifier.fillMaxWidth().testTag("${AuthTestTags.SESSION_ROW}.${row.id}"))
+                    // The session id is hashed only while tags are on: a release build never computes it.
+                    val tag = if (LocalStapelTestTags.current) Modifier.stapelTestTag(AuthTestTags.SESSION_ROW, stableKey(row.id)) else Modifier
+                    authSkin.SessionRow(row, actions, Modifier.fillMaxWidth().then(tag))
                 }
                 val others = state.sessions.dataOrNull().orEmpty().count { !it.isCurrent }
                 if (others > 0) {
@@ -132,7 +136,7 @@ public fun SessionsScreen(state: SessionsState, onEvent: (SessionsEvent) -> Unit
                         loading = state.revokingOthers,
                         fillWidth = true,
                         testTag = AuthTestTags.SIGN_OUT_OTHERS,
-                        event = Untracked("asks for confirmation; the confirmation is auth.session.revoked"),
+                        event = @Suppress("DEPRECATION") Untracked("asks for confirmation; the confirmation is auth.session.revoked"),
                     )
                 }
             }
@@ -191,7 +195,7 @@ internal fun DefaultSessionRow(row: SessionRowState, actions: SessionRowActions,
                 actions.onRevoke?.let {
                     StapelButton(
                         stapelString(AuthUiStrings.SessionsSignOut), it, variant = ButtonVariant.Text, loading = actions.busy,
-                        event = Untracked("asks for confirmation; the confirmation is auth.session.revoked"),
+                        event = @Suppress("DEPRECATION") Untracked("asks for confirmation; the confirmation is auth.session.revoked"),
                     )
                 }
             }
@@ -241,7 +245,7 @@ public fun AccountMenu(
         { open = true },
         modifier,
         testTag = AuthTestTags.ACCOUNT_MENU,
-        event = Untracked("opens the account menu; its choices are recorded"),
+        event = @Suppress("DEPRECATION") Untracked("opens the account menu; its choices are recorded"),
     )
     if (open) {
         StapelDialog(onDismiss = { open = false }, dismissLabel = stapelString(AuthUiStrings.Close), title = identity) {
@@ -250,7 +254,7 @@ public fun AccountMenu(
                     StapelButton(stapelString(AuthUiStrings.AccountMenuOpen), {
                         open = false
                         it()
-                    }, variant = ButtonVariant.Secondary, fillWidth = true, event = Untracked("navigation to the account section, recorded as its page view"))
+                    }, variant = ButtonVariant.Secondary, fillWidth = true, event = @Suppress("DEPRECATION") Untracked("navigation to the account section, recorded as its page view"))
                 }
                 StapelButton(
                     stapelString(AuthUiStrings.AccountMenuSignOut),
@@ -262,7 +266,7 @@ public fun AccountMenu(
                     leadingIcon = StapelIconIds.LogOut,
                     fillWidth = true,
                     testTag = AuthTestTags.ACCOUNT_MENU_SIGN_OUT,
-                    event = Untracked("asks for confirmation; the confirmation is auth.sign_out.confirmed"),
+                    event = @Suppress("DEPRECATION") Untracked("asks for confirmation; the confirmation is auth.sign_out.confirmed"),
                 )
             }
         }

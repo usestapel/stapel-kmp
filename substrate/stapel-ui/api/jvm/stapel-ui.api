@@ -98,6 +98,7 @@ public final class stapel/ui/ComponentsKt {
 	public static final fun StapelSurface (Landroidx/compose/ui/Modifier;Lstapel/ui/skin/SurfaceTone;Lstapel/ui/skin/ElevationStep;ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Lstapel/runtime/Tracking;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelTabs (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/TabsVariant;Ljava/lang/String;Ljava/util/List;ZZLstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelTextField-k0YeMRI (Landroidx/compose/foundation/text/input/TextFieldState;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/TextFieldKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;ILkotlin/jvm/functions/Function0;Landroidx/compose/ui/autofill/ContentType;IILjava/lang/String;ZLjava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/foundation/text/input/OutputTransformation;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun StapelTextField-pJg-yok (Landroidx/compose/foundation/text/input/TextFieldState;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/TextFieldKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;ILkotlin/jvm/functions/Function0;Landroidx/compose/ui/autofill/ContentType;IILjava/lang/String;ZLjava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/foundation/text/input/OutputTransformation;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;IIII)V
 	public static final fun StapelToggle (Lstapel/ui/skin/ToggleKind;ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLjava/lang/String;ZLjava/lang/String;ZLjava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;III)V
 	public static final fun StapelTopBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/IconButtonSpec;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Lstapel/ui/skin/AvatarSpec;FLandroidx/compose/runtime/Composer;II)V
 	public static final fun getLARGE_TITLE_COLLAPSE_DISTANCE ()F
@@ -725,6 +726,15 @@ public final class stapel/ui/SystemFonts : stapel/ui/StapelFontResolver {
 	public fun resolve (Lstapel/tokens/FontFamilies;Landroidx/compose/runtime/Composer;I)Lstapel/ui/StapelFonts;
 }
 
+public final class stapel/ui/TestTagsKt {
+	public static final fun getLocalStapelTestTags ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun stapelTagOf (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun stapelTestTag (Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun stapelTestTag (Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun testTagsWindowRoot (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun testTagsWindowRoot (Landroidx/compose/ui/Modifier;Z)Landroidx/compose/ui/Modifier;
+}
+
 public final class stapel/ui/ThemePreference : java/lang/Enum {
 	public static final field Dark Lstapel/ui/ThemePreference;
 	public static final field Light Lstapel/ui/ThemePreference;
@@ -761,6 +771,17 @@ public final class stapel/ui/TrackedAction {
 	public fun <init> (Lkotlin/jvm/functions/Function0;Lstapel/runtime/Tracking;)V
 	public final fun getEvent ()Lstapel/runtime/Tracking;
 	public final fun getOnAction ()Lkotlin/jvm/functions/Function0;
+}
+
+public final class stapel/ui/interaction/InteractionKt {
+	public static final fun interaction-2LTV9f0 (Landroidx/compose/ui/Modifier;Lstapel/runtime/Tracking;ZLandroidx/compose/ui/semantics/Role;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/foundation/Indication;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+	public static final fun interactionDrag (Landroidx/compose/ui/Modifier;Lstapel/runtime/Tracking;Landroidx/compose/foundation/gestures/DraggableState;Landroidx/compose/foundation/gestures/Orientation;ZLandroidx/compose/foundation/interaction/MutableInteractionSource;ZLjava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)Landroidx/compose/ui/Modifier;
+	public static final fun interactionTag (Landroidx/compose/ui/Modifier;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun interactionToggle-RlTB8q0 (Landroidx/compose/ui/Modifier;Lstapel/runtime/Tracking;ZZLandroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+}
+
+public final class stapel/ui/interaction/ScrollSamplingKt {
+	public static final fun interactionScroll (Landroidx/compose/ui/Modifier;Lstapel/runtime/Tracking;Landroidx/compose/foundation/gestures/ScrollableState;Landroidx/compose/foundation/gestures/Orientation;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
 }
 
 public final class stapel/ui/skin/AvatarSize : java/lang/Enum {
@@ -1059,7 +1080,7 @@ public final class stapel/ui/skin/FoundationSkinKt {
 	public static final field SHIMMER_PERIOD_MS I
 	public static final field TOP_BAR_TITLE_MAX_LINES I
 	public static final fun getTOP_BAR_TITLE_MIN_SIZE ()J
-	public static final fun optionalTestTag (Landroidx/compose/ui/Modifier;Ljava/lang/String;)Landroidx/compose/ui/Modifier;
+	public static final fun optionalTestTag (Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
 	public static final fun shimmerBrush (Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/graphics/Brush;
 	public static final fun stapelShadow (Landroidx/compose/ui/Modifier;Lstapel/tokens/Shadow;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
 	public static final fun stapelTouchTarget (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
@@ -1504,10 +1525,13 @@ public final class stapel/ui/skin/TextFieldSpec {
 	public static final field $stable I
 	public synthetic fun <init> (Landroidx/compose/foundation/text/input/TextFieldState;Ljava/lang/String;Lstapel/ui/skin/TextFieldKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;ILkotlin/jvm/functions/Function0;Landroidx/compose/ui/autofill/ContentType;IILjava/lang/String;ZLjava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/foundation/text/input/OutputTransformation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Landroidx/compose/foundation/text/input/TextFieldState;Ljava/lang/String;Lstapel/ui/skin/TextFieldKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;ILkotlin/jvm/functions/Function0;Landroidx/compose/ui/autofill/ContentType;IILjava/lang/String;ZLjava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/foundation/text/input/OutputTransformation;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Landroidx/compose/foundation/text/input/TextFieldState;Ljava/lang/String;Lstapel/ui/skin/TextFieldKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;ILkotlin/jvm/functions/Function0;Landroidx/compose/ui/autofill/ContentType;IILjava/lang/String;ZLjava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/foundation/text/input/OutputTransformation;Lstapel/runtime/Tracking;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Landroidx/compose/foundation/text/input/TextFieldState;Ljava/lang/String;Lstapel/ui/skin/TextFieldKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLstapel/ui/StapelIcon;Ljava/lang/String;Lstapel/ui/skin/IconButtonSpec;ILkotlin/jvm/functions/Function0;Landroidx/compose/ui/autofill/ContentType;IILjava/lang/String;ZLjava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/foundation/text/input/OutputTransformation;Lstapel/runtime/Tracking;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAutofill ()Landroidx/compose/ui/autofill/ContentType;
 	public final fun getClearLabel ()Ljava/lang/String;
 	public final fun getEnabled ()Z
 	public final fun getError ()Ljava/lang/String;
+	public final fun getEvent ()Lstapel/runtime/Tracking;
 	public final fun getImeAction-eUduSuo ()I
 	public final fun getInputTransformation ()Landroidx/compose/foundation/text/input/InputTransformation;
 	public final fun getKind ()Lstapel/ui/skin/TextFieldKind;

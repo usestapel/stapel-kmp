@@ -41,6 +41,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import stapel.ui.testing.setStapelContent
 
 /** A transport answering the calls the sign-in screen makes with a typed offline failure. */
 private class OfflineTransport(private val fake: FakeApiTransport = FakeApiTransport()) : ApiTransport by fake {
@@ -70,7 +71,7 @@ class AuthBrickTest {
     private suspend fun androidx.compose.ui.test.ComposeUiTest.firstLaunch(vault: () -> TokenVault): AuthState {
         val app = app(AuthBrick(), vault = vault)
         try {
-            setContent { StapelAppContent(app) }
+            setStapelContent { StapelAppContent(app) }
             awaitUntil(10_000) { onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().isNotEmpty() }
             waitForIdle()
             return app.koin.get<StapelAuth>().session.state.value
@@ -132,7 +133,7 @@ class AuthBrickTest {
     fun theContentRestoresTheSessionAndShowsSignIn() = runComposeUiTest {
         val app = app(AuthBrick())
         try {
-            setContent { StapelAppContent(app) }
+            setStapelContent { StapelAppContent(app) }
             awaitUntil(10_000) { onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().isNotEmpty() }
             assertEquals(AuthState.SignedOut(null), app.koin.get<StapelAuth>().session.state.value)
             assertEquals(NavAuthState.Anonymous, app.navAuth.authState().value)

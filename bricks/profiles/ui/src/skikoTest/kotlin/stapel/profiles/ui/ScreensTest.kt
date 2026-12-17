@@ -68,7 +68,7 @@ class ScreensTest {
     @Test
     fun languageChoicesAndTheTranslationSwitch() = runComposeUiTest {
         val intents = Events<ProfileSettingsIntent>()
-        harness { LanguageScreen(ProfileSettingsState(profile = ada, loading = false), LanguageCatalogueState(languages, loading = false), intents.sink) }
+        val h = harness { LanguageScreen(ProfileSettingsState(profile = ada, loading = false), LanguageCatalogueState(languages, loading = false), intents.sink) }
         waitForIdle()
         onNode(hasTestTag("${ProfilesTestTags.LANGUAGE_CHOICE}.en")).performClick()
         onNode(hasTestTag("${ProfilesTestTags.LANGUAGE_CHOICE}.device")).performClick()
@@ -77,6 +77,12 @@ class ScreensTest {
         assertEquals(
             listOf<ProfileSettingsIntent>(ProfileSettingsIntent.SetLanguage("en"), ProfileSettingsIntent.SetLanguage(null), ProfileSettingsIntent.SetAutoTranslate(true)),
             intents.all,
+        )
+        val languageRecords = h.ui.records.filter { it.name == ProfilesUiEvents.LanguageChanged.name }.map { it.props - "kind" - "checked" }
+        assertEquals(
+            listOf(mapOf("choice" to "language", "language" to "en"), mapOf("choice" to "device")),
+            languageRecords,
+            "a language tag, or the device's language without one",
         )
     }
 

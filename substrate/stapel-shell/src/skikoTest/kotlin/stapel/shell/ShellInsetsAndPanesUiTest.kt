@@ -60,6 +60,7 @@ import stapel.ui.skin.StapelSkin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import stapel.ui.testing.setStapelContent
 
 @Serializable data object InsetHomeRoute : Route
 @Serializable data object InsetOtherRoute : Route
@@ -109,7 +110,7 @@ private class InsetsHarness(val test: ComposeUiTest, template: ShellTemplate = S
     )
 
     fun start() {
-        test.setContent {
+        test.setStapelContent {
             val layout = stapelLayout(StapelDefaultTokens, width, StapelInput.Touch, 44.dp)
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, layout = layout) {
                 Box(Modifier.size(width, HEIGHT)) {
@@ -306,7 +307,7 @@ class ShellInsetsAndPanesUiTest {
             auth = NavAuthSource { MutableStateFlow(NavAuthState.Member) }, label = { it },
             action = ShellAction("f.create", StapelIconIds.Plus, { created++ }),
         )
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FloatingTestSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp)) {
                 Box(Modifier.size(390.dp, HEIGHT)) { StapelShell(config, windowInsets = FAKE) }
             }

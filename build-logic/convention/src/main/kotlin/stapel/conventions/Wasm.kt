@@ -6,6 +6,8 @@ import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputFile
@@ -15,6 +17,7 @@ import org.gradle.api.tasks.TaskAction
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink
 import org.jetbrains.kotlin.gradle.targets.js.testing.KotlinJsTest
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnLockMismatchReport
 import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenEnvSpec
@@ -88,8 +91,30 @@ internal fun Project.applyStapelWasm(kmp: KotlinMultiplatformExtension) {
     }
     configureWebToolchains()
     requireChromeForBrowserTests()
+    serializeWasmTestLinks()
     tasks.named("stapelCheckFast").configure { dependsOn(tasks.matching { it.name == "wasmJsBrowserTest" }) }
 }
+
+/**
+ * One `wasmJs` test-executable link at a time in the whole build. A link runs in the shared Kotlin daemon
+ * (`kotlin.daemon.jvmargs`, 3 GB) and lowers every dependency of the test binary at once: a cold link of
+ * `stapel-chat-ui-demo`'s tests alone takes the daemon to about 3.6 GB resident, so two or three of them
+ * beside the JVM and Android compilations of a `--continue` run exhaust it (`GC overhead limit exceeded`
+ * in a CI job). Compilations and the other tasks keep running in parallel around the one link.
+ */
+internal fun Project.serializeWasmTestLinks() {
+    val slot = gradle.sharedServices.registerIfAbsent(WASM_TEST_LINK_SLOT, WasmTestLinkSlot::class.java) {
+        maxParallelUsages.set(1)
+    }
+    tasks.withType(KotlinJsIrLink::class.java).configureEach {
+        if (name.startsWith("compileTest") && name.endsWith("KotlinWasmJs")) usesService(slot)
+    }
+}
+
+/** The build service whose single slot [serializeWasmTestLinks] hands to one link at a time. */
+abstract class WasmTestLinkSlot : BuildService<BuildServiceParameters.None>
+
+private const val WASM_TEST_LINK_SLOT = "stapelWasmTestLinkSlot"
 
 /** Fails a browser test task up front, with the fix, when [CHROME_BIN] does not name an executable. */
 internal fun Project.requireChromeForBrowserTests() {

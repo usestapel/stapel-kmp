@@ -18,3 +18,6 @@ internal actual fun platformReduceMotion(): Boolean = false
 @androidx.compose.runtime.Composable
 internal actual fun platformSystemBars(darkBackground: Boolean) {
 }
+
+// No view resource ids outside Android: test tags reach the platform tree as they are.
+internal actual fun androidx.compose.ui.Modifier.platformTagsWindowRoot(): androidx.compose.ui.Modifier = this

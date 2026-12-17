@@ -18,7 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import stapel.result.StapelError
 import stapel.ui.ErrorState
@@ -37,6 +36,7 @@ import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.TabsSpec
 import stapel.ui.skin.TextFieldKind
 import stapel.ui.stapelString
+import stapel.ui.stapelTestTag
 
 /**
  * The sign-in screen (web `AuthPanel`): title and notice, the main methods as tabs (or a lone form),
@@ -52,7 +52,7 @@ public fun SignInScreen(
 ) {
     val screens = LocalAuthScreens.current
     var moreOpen by rememberSaveable { mutableStateOf(false) }
-    StapelPage(modifier.testTag(AuthTestTags.SIGN_IN), measure = PaneMeasure.Narrow) {
+    StapelPage(modifier.stapelTestTag(AuthTestTags.SIGN_IN), measure = PaneMeasure.Narrow) {
         AuthCard {
             slots.brand?.invoke()
             AuthHeading(
@@ -93,7 +93,7 @@ public fun SignInScreen(
                     authSkin.MethodButton(m, stapelString(m.labelKey()), tracked(AuthUiEvents.MethodSelected.with("method" to m.wire(), "via" to "more")) {
                         moreOpen = false
                         onEvent(SignInEvent.SelectMethod(m))
-                    }, Modifier.fillMaxWidth().testTag("${AuthTestTags.METHOD_BUTTON}.${m.name.lowercase()}"))
+                    }, Modifier.fillMaxWidth().stapelTestTag("${AuthTestTags.METHOD_BUTTON}.${m.name.lowercase()}"))
                 }
             }
         }
@@ -145,7 +145,7 @@ private fun IdentifierForm(method: SignInMethod, step: SignInStep.Form, onEvent:
     }
     val email = method == SignInMethod.Email
     val label = stapelString(if (email) AuthUiStrings.EmailLabel else AuthUiStrings.PhoneLabel)
-    StapelTextField(
+    @Suppress("DEPRECATION") StapelTextField(
         value,
         label = label,
         kind = if (email) TextFieldKind.Email else TextFieldKind.Phone,
@@ -176,7 +176,7 @@ private fun PasswordForm(step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) 
     val submit = tracked(AuthUiEvents.PasswordSubmitted) {
         if (ready) onEvent(SignInEvent.SignInWithPassword(login.text.toString().trim(), password.text.toString()))
     }
-    StapelTextField(
+    @Suppress("DEPRECATION") StapelTextField(
         login,
         label = stapelString(AuthUiStrings.EmailLabel),
         kind = TextFieldKind.Email,
@@ -186,7 +186,7 @@ private fun PasswordForm(step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) 
         autofill = ContentType.Username,
         testTag = AuthTestTags.LOGIN,
     )
-    StapelTextField(
+    @Suppress("DEPRECATION") StapelTextField(
         password,
         label = stapelString(AuthUiStrings.PasswordLabel),
         kind = TextFieldKind.Password,
@@ -220,7 +220,7 @@ private fun RegisterForm(step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) 
         mismatch = password.text.toString() != confirm.text.toString()
         if (ready && !mismatch) onEvent(SignInEvent.RegisterWithPassword(email.text.toString().trim(), password.text.toString()))
     }
-    StapelTextField(
+    @Suppress("DEPRECATION") StapelTextField(
         email,
         label = stapelString(AuthUiStrings.EmailLabel),
         kind = TextFieldKind.Email,
@@ -264,7 +264,7 @@ internal fun PasswordPair(
     enabled: Boolean,
     onDone: () -> Unit,
 ) {
-    StapelTextField(
+    @Suppress("DEPRECATION") StapelTextField(
         password,
         label = newLabel,
         kind = TextFieldKind.Password,
@@ -274,7 +274,7 @@ internal fun PasswordPair(
         autofill = ContentType.NewPassword,
         testTag = AuthTestTags.PASSWORD,
     )
-    StapelTextField(
+    @Suppress("DEPRECATION") StapelTextField(
         confirm,
         label = confirmLabel,
         kind = TextFieldKind.Password,
@@ -320,7 +320,7 @@ private fun Alternatives(state: SignInState, active: SignInMethod?, onEvent: (Si
         val rows = (if (offMain) state.zones.main.take(1) else emptyList()) + bottom.filter { it != active }
         for (m in rows) {
             authSkin.MethodButton(m, stapelString(m.labelKey()), tracked(AuthUiEvents.MethodSelected.with("method" to m.wire(), "via" to "list")) { onEvent(SignInEvent.SelectMethod(m)) },
-                Modifier.fillMaxWidth().testTag("${AuthTestTags.METHOD_BUTTON}.${m.name.lowercase()}"))
+                Modifier.fillMaxWidth().stapelTestTag("${AuthTestTags.METHOD_BUTTON}.${m.name.lowercase()}"))
         }
         if (overflow.any { it != active }) {
             StapelButton(
@@ -329,7 +329,7 @@ private fun Alternatives(state: SignInState, active: SignInMethod?, onEvent: (Si
                 variant = ButtonVariant.Text,
                 fillWidth = true,
                 testTag = AuthTestTags.MORE_METHODS,
-                event = Untracked("opens the full method list; the pick is auth.method.selected"),
+                event = @Suppress("DEPRECATION") Untracked("opens the full method list; the pick is auth.method.selected"),
             )
         }
     }
@@ -389,5 +389,5 @@ internal fun DefaultMethodButton(method: SignInMethod, label: String, onClick: (
         SignInMethod.Phone -> stapel.ui.StapelIconIds.Phone
         SignInMethod.Password -> stapel.ui.StapelIconIds.Lock
     }
-    StapelButton(label, onClick, modifier, variant = ButtonVariant.Secondary, leadingIcon = icon, fillWidth = true, event = Untracked("the caller's handler records"))
+    StapelButton(label, onClick, modifier, variant = ButtonVariant.Secondary, leadingIcon = icon, fillWidth = true, event = @Suppress("DEPRECATION") Untracked("the caller's handler records"))
 }

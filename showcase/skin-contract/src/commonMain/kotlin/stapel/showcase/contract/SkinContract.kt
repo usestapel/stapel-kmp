@@ -15,7 +15,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -23,6 +22,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import stapel.result.InternalStapelApi
+import stapel.ui.LocalStapelTestTags
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
@@ -116,6 +117,7 @@ import stapel.ui.stapelLayout
 import kotlin.test.assertEquals
 import kotlin.math.abs
 import androidx.compose.foundation.background
+import stapel.ui.stapelTestTag
 
 /** Counters the contract's callbacks increment. */
 private class Hits {
@@ -162,7 +164,7 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
         val s = StapelTheme.skin
         if (phase == Phase.Gestures) {
             s.PullToRefresh(PullToRefreshSpec(false, { hits.hit("ptr.swipe") }, "Refresh by pull", testTag = "c.ptr.swipe", event = FixtureEvent), Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().height(320.dp).verticalScroll(rememberScrollState()).testTag("c.ptr.swipe.content")) {
+                Column(Modifier.fillMaxWidth().height(320.dp).verticalScroll(rememberScrollState()).stapelTestTag("c.ptr.swipe.content")) {
                     StapelText("Pull me")
                 }
             }
@@ -241,9 +243,9 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
             s.Button(ButtonSpec("Busy", { hits.hit("button.loading") }, loading = true, testTag = "c.button.loading", event = FixtureEvent), Modifier)
             s.Button(ButtonSpec("Gated", { hits.hit("button.gated") }, gatedReason = "Verify your e-mail first", testTag = "c.button.gated", event = FixtureEvent), Modifier)
             s.IconButton(IconButtonSpec(StapelIconIds.Settings, "Open settings", { hits.hit("iconbutton") }, testTag = "c.iconbutton", event = FixtureEvent), Modifier)
-            s.TextField(TextFieldSpec(fields.text, "Your name", testTag = "c.textfield"), Modifier)
-            s.TextField(TextFieldSpec(fields.invalid, "E-mail", kind = TextFieldKind.Email, error = "Enter a valid e-mail", testTag = "c.textfield.error"), Modifier)
-            s.TextField(TextFieldSpec(fields.password, "Password", kind = TextFieldKind.Password, testTag = "c.textfield.password"), Modifier)
+            s.TextField(TextFieldSpec(fields.text, "Your name", testTag = "c.textfield", event = FixtureEvent), Modifier)
+            s.TextField(TextFieldSpec(fields.invalid, "E-mail", kind = TextFieldKind.Email, error = "Enter a valid e-mail", testTag = "c.textfield.error", event = FixtureEvent), Modifier)
+            s.TextField(TextFieldSpec(fields.password, "Password", kind = TextFieldKind.Password, testTag = "c.textfield.password", event = FixtureEvent), Modifier)
             s.CodeField(CodeFieldSpec(fields.code, 4, "Code", onComplete = { hits.values["code"] = it }, testTag = "c.codefield"), Modifier)
             s.Banner(
                 BannerSpec(
@@ -262,7 +264,7 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
                 TopBarSpec("Bar title", navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Go back", { hits.hit("topbar.back") }, event = FixtureEvent), testTag = "c.topbar"),
                 Modifier,
             )
-            s.Divider(Modifier.testTag("c.divider"))
+            s.Divider(Modifier.stapelTestTag("c.divider"))
             s.Snackbar(
                 SnackbarSpec("Snack message", actionLabel = "Undo", onAction = { hits.hit("snack.action") }, testTag = "c.snackbar", event = FixtureEvent),
                 Modifier,
@@ -280,8 +282,8 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
                 selectedId = "one",
                 onSelect = { hits.values["nav"] = it }, event = FixtureEvent,
             )
-            s.NavigationBar(nav, Modifier.testTag("c.navbar"))
-            s.NavigationRail(nav, Modifier.testTag("c.navrail").size(width = 88.dp, height = 200.dp))
+            s.NavigationBar(nav, Modifier.stapelTestTag("c.navbar"))
+            s.NavigationRail(nav, Modifier.stapelTestTag("c.navrail").size(width = 88.dp, height = 200.dp))
             s.PullToRefresh(PullToRefreshSpec(false, { hits.hit("ptr") }, "Refresh", testTag = "c.ptr", event = FixtureEvent), Modifier) { StapelText("Refreshable body") }
             s.PullToRefresh(PullToRefreshSpec(true, { hits.hit("ptr.busy") }, "Refreshing list", testTag = "c.ptr.busy", event = FixtureEvent), Modifier) { StapelText("Busy body") }
             // Depth of the later slots.
@@ -343,11 +345,11 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
             s.ListItem(ListItemSpec("Disabled row", onClick = { hits.hit("listitem.disabled") }, enabled = false, testTag = "c.listitem.disabled", event = FixtureEvent), Modifier)
             // Slots added after the first twenty.
             s.TextField(
-                TextFieldSpec(fields.search, "Search products", TextFieldKind.Search, loading = true, clearLabel = "Clear search", testTag = "c.textfield.search"),
+                TextFieldSpec(fields.search, "Search products", TextFieldKind.Search, loading = true, clearLabel = "Clear search", testTag = "c.textfield.search", event = FixtureEvent),
                 Modifier,
             )
             s.TextField(
-                TextFieldSpec(fields.masked, "Reference", inputTransformation = UpperCase, outputTransformation = DashAfterThree, testTag = "c.textfield.mask"),
+                TextFieldSpec(fields.masked, "Reference", inputTransformation = UpperCase, outputTransformation = DashAfterThree, testTag = "c.textfield.mask", event = FixtureEvent),
                 Modifier,
             )
             s.CodeField(CodeFieldSpec(fields.folded, 4, "Folded code", inputTransformation = FoldArabicIndicDigits, testTag = "c.codefield.fold"), Modifier)
@@ -384,7 +386,7 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
                 )
             }
             hits.values["liststatus.min"] = StapelTheme.layout.controlHeight
-            androidx.compose.foundation.layout.Box(Modifier.width(300.dp).testTag("c.liststatus.box")) {
+            androidx.compose.foundation.layout.Box(Modifier.width(300.dp).stapelTestTag("c.liststatus.box")) {
                 Column {
                     s.ListStatus(ListStatusSpec(ListStatusKind.Appending, "Loading more rows", "Ignored", { hits.hit("ls.appending") }, testTag = "c.ls.appending", event = FixtureEvent), Modifier)
                     s.ListStatus(ListStatusSpec(ListStatusKind.AppendFailed, "Rows failed to load", "Retry rows", { hits.hit("ls.retry") }, testTag = "c.ls.failed", event = FixtureEvent), Modifier)
@@ -442,7 +444,7 @@ public fun ComposeUiTest.assertSkinContract(
     val fields = Fields()
     var phase by mutableStateOf(Phase.Slots)
     mainClock.autoAdvance = false
-    setContent { ContractScreen(skin, tokens, mode, theme, hits, fields, phase) }
+    setTaggedContent { ContractScreen(skin, tokens, mode, theme, hits, fields, phase) }
     mainClock.advanceTimeBy(500)
     waitForIdle()
 
@@ -713,7 +715,7 @@ public fun ComposeUiTest.assertTopBarSurvivesLargeText(
     fontScale: Float = 2f,
 ) {
     var title by mutableStateOf(LARGE_TEXT_TITLES.first())
-    setContent {
+    setTaggedContent {
         val base = androidx.compose.ui.platform.LocalDensity.current
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density, fontScale),
@@ -900,7 +902,7 @@ public fun ComposeUiTest.assertSlotsSurviveLargeText(
     theme: SkinContractTheme = PlainContractTheme,
     fontScale: Float = 2f,
 ) {
-    setContent {
+    setTaggedContent {
         val base = androidx.compose.ui.platform.LocalDensity.current
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density, fontScale),
@@ -921,7 +923,7 @@ public fun ComposeUiTest.assertSlotsSurviveLargeText(
                             listOf(NavigationItemSpec("a", "Home", StapelIconIds.Home), NavigationItemSpec("b", Large.NAV, StapelIconIds.User)),
                             selectedId = "a", onSelect = {}, event = FixtureEvent,
                         ),
-                        Modifier.testTag("l.nav"),
+                        Modifier.stapelTestTag("l.nav"),
                     )
                     s.Stepper(StepperSpec(12, {}, "Quantity", "Remove one", "Add one", valueText = Large.STEPPER, testTag = "l.stepper", event = FixtureEvent), Modifier)
                     s.ChipGroup(
@@ -1063,7 +1065,7 @@ public fun ComposeUiTest.assertSkeletonRespectsReduceMotion(
     theme: SkinContractTheme = PlainContractTheme,
 ) {
     mainClock.autoAdvance = false
-    setContent {
+    setTaggedContent {
         val layout = stapelLayout(tokens, 390.dp, input = StapelInput.Touch)
         theme.Wrap(skin, tokens, ThemeMode.Light, layout) {
             Column(Modifier.size(width = 390.dp, height = 400.dp)) {
@@ -1294,7 +1296,7 @@ public fun ComposeUiTest.assertSlotsMirrorInRtl(
 ) {
     val code = TextFieldState()
     val label = TextFieldState("shoes")
-    setContent {
+    setTaggedContent {
         val layout = stapelLayout(tokens, 360.dp, input = StapelInput.Touch)
         // Right to left the way an app gets there: the active strings locale is Arabic and the theme
         // derives the direction from it (the platform direction says LTR and must not win).
@@ -1322,12 +1324,12 @@ public fun ComposeUiTest.assertSlotsMirrorInRtl(
                     s.Tabs(TabsSpec(listOf("First", "Second"), 0, {}, testTag = "r.tabs", event = FixtureEvent), Modifier.fillMaxWidth())
                     s.NavigationBar(
                         NavigationSpec(listOf(NavigationItemSpec("a", "Alpha", StapelIconIds.Home), NavigationItemSpec("b", "Beta", StapelIconIds.User)), "a", {}, event = FixtureEvent),
-                        Modifier.testTag("r.nav"),
+                        Modifier.stapelTestTag("r.nav"),
                     )
                     s.Stepper(StepperSpec(2, {}, "Quantity", "Remove one", "Add one", testTag = "r.stepper", event = FixtureEvent), Modifier)
                     s.PagerIndicator(PagerIndicatorSpec(3, 0, "Page 1 of 3", onSelect = {}, dotLabel = { "Dot ${it + 1}" }, testTag = "r.pager", event = FixtureEvent), Modifier)
-                    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().testTag("r.fieldbox")) {
-                        s.TextField(TextFieldSpec(label, "Search products", TextFieldKind.Search, clearLabel = "Clear the search", testTag = "r.field"), Modifier.fillMaxWidth())
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().stapelTestTag("r.fieldbox")) {
+                        s.TextField(TextFieldSpec(label, "Search products", TextFieldKind.Search, clearLabel = "Clear the search", testTag = "r.field", event = FixtureEvent), Modifier.fillMaxWidth())
                     }
                     s.CodeField(CodeFieldSpec(code, 4, "Code", testTag = "r.code"), Modifier)
                     Row {
@@ -1435,4 +1437,11 @@ private fun ComposeUiTest.assertBarVariants() {
     }
 }
 
-private val FixtureEvent: Tracking = Untracked("skin contract fixture")
+@OptIn(InternalStapelApi::class)
+private val FixtureEvent: Tracking = Untracked.unmarked("skin contract fixture")
+
+/** [ComposeUiTest.setContent] with test tags on: the contract finds every node by its tag. */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.setTaggedContent(content: @Composable () -> Unit) {
+    setContent { CompositionLocalProvider(LocalStapelTestTags provides true, content = content) }
+}

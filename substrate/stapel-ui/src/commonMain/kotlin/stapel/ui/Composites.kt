@@ -1,3 +1,5 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -138,7 +140,7 @@ public fun ConfirmDialog(
         dismissible = !busy,
         testTag = testTag,
         footer = {
-            StapelButton(cancelLabel, onDismiss, variant = ButtonVariant.Text, enabled = !busy, event = Untracked("a dismissal"))
+            StapelButton(cancelLabel, onDismiss, variant = ButtonVariant.Text, enabled = !busy, event = Untracked.unmarked("a dismissal"))
             StapelButton(confirmLabel, onConfirm, variant = if (danger) ButtonVariant.Danger else ButtonVariant.Primary, loading = busy, event = event)
         },
     ) {

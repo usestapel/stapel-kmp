@@ -15,6 +15,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import stapel.ui.LocalStapelTestTags
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
@@ -39,7 +42,7 @@ class StoryCanvasTest {
         val events = mutableListOf<String>()
         var state by androidx.compose.runtime.mutableStateOf(story.states[0])
         var overrides by androidx.compose.runtime.mutableStateOf(emptyMap<String, Any?>())
-        setContent { StoryCanvas(story, state, values, overrides = overrides, onEvent = { events += it }, showAnatomy = true) }
+        setContent { TagsOn { StoryCanvas(story, state, values, overrides = overrides, onEvent = { events += it }, showAnatomy = true) } }
         onNodeWithTag("probe.text").assertTextEquals("Live default")
         values[label] = "Edited"
         waitForIdle()
@@ -63,8 +66,12 @@ class StoryCanvasTest {
 
     @Test
     fun anatomyIsDrawnOnlyWhenAsked() = runComposeUiTest {
-        setContent { StoryCanvas(story) }
+        setContent { TagsOn { StoryCanvas(story) } }
         onNodeWithTag(STORY_CANVAS_TAG).assertExists()
         onNodeWithTag("stapel.showcase.anatomy.text").assertDoesNotExist()
     }
 }
+
+/** The canvas's tags are written only while test tags are on, as under `stapel-ui-testing`. */
+@Composable
+private fun TagsOn(content: @Composable () -> Unit) = CompositionLocalProvider(LocalStapelTestTags provides true, content = content)

@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableStateFlow
 import stapel.navigation.DeepLinkResolver
@@ -53,6 +52,7 @@ import stapel.ui.StapelTheme
 import stapel.ui.skin.FoundationSkin
 import stapel.ui.skin.TextFieldKind
 import stapel.ui.stapelLayout
+import stapel.ui.stapelTestTag
 
 /**
  * What the gallery holds across pages: the catalogues, the global controls, the search query, the
@@ -134,7 +134,7 @@ fun Gallery(
                 ControlsBar(state)
                 Row(Modifier.fillMaxSize()) {
                     if (wide) {
-                        Column(Modifier.width(300.dp).fillMaxHeight().background(StapelTheme.colors.surface).testTag("gallery.sidebar")) {
+                        Column(Modifier.width(300.dp).fillMaxHeight().background(StapelTheme.colors.surface).stapelTestTag("gallery.sidebar")) {
                             CatalogTree(state, navigator)
                         }
                     }
@@ -162,11 +162,11 @@ internal fun CatalogTree(state: GalleryState, navigator: Navigator) {
     var query by remember { mutableStateOf("") }
     LaunchedEffect(state.query) { snapshotFlow { state.query.text.toString() }.collect { query = it } }
     Column(Modifier.fillMaxSize()) {
-        StapelTextField(state.query, "Search stories", Modifier.fillMaxWidth().padding(8.dp), kind = TextFieldKind.Search, testTag = "gallery.search")
+        @Suppress("DEPRECATION") StapelTextField(state.query, "Search stories", Modifier.fillMaxWidth().padding(8.dp), kind = TextFieldKind.Search, testTag = "gallery.search")
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             if (query.isNotBlank()) {
                 val hits = searchStories(state.catalogs, query)
-                if (hits.isEmpty()) StapelText("No stories match “$query”", Modifier.padding(16.dp).testTag("gallery.no-hits"))
+                if (hits.isEmpty()) StapelText("No stories match “$query”", Modifier.padding(16.dp).stapelTestTag("gallery.no-hits"))
                 hits.forEach { hit ->
                     val qid = hit.catalog.qualifiedId(hit.story)
                     StapelListItem(
@@ -197,7 +197,7 @@ internal fun CatalogTree(state: GalleryState, navigator: Navigator) {
 
 @Composable
 private fun HomePage(state: GalleryState, navigator: Navigator) {
-    Column(Modifier.fillMaxSize().testTag("gallery.page.home")) {
+    Column(Modifier.fillMaxSize().stapelTestTag("gallery.page.home")) {
         BoxWithConstraints {
             if (maxWidth < 600.dp) {
                 CatalogTree(state, navigator)
@@ -216,7 +216,7 @@ private fun HomePage(state: GalleryState, navigator: Navigator) {
 @Composable
 private fun CatalogPage(state: GalleryState, route: CatalogRoute, navigator: Navigator) {
     val catalog = state.catalog(route.catalog)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag("gallery.page.catalog.${route.catalog}")) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).stapelTestTag("gallery.page.catalog.${route.catalog}")) {
         if (catalog == null) {
             EmptyState("No catalogue “${route.catalog}”", description = "Known: ${state.catalogs.joinToString { it.id }}")
             return@Column
@@ -257,11 +257,11 @@ internal fun Frames(
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         modesOf(state.controls.mode).forEach { mode ->
             StoryFrame(
-                story, catalog.environment, state.controls, mode, Modifier.testTag("$tag.${mode.name.lowercase()}"),
+                story, catalog.environment, state.controls, mode, Modifier.stapelTestTag("$tag.${mode.name.lowercase()}"),
                 storyState, values, overrides, { state.log("${catalog.qualifiedId(story)}: $it") }, showAnatomy,
             )
         }
     }
 }
 
-private val DemoEvent: Tracking = Untracked("demo")
+private val DemoEvent: Tracking = @Suppress("DEPRECATION") Untracked("demo")

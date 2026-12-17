@@ -33,6 +33,22 @@ public final class stapel/runtime/AppPhase : java/lang/Enum {
 	public static fun values ()[Lstapel/runtime/AppPhase;
 }
 
+public final class stapel/runtime/CanonKt {
+	public static final field CANON_LOG_TAG Ljava/lang/String;
+	public static final fun stableKey (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class stapel/runtime/CanonViolations {
+	public static final field INSTANCE Lstapel/runtime/CanonViolations;
+	public final fun clear ()V
+	public final fun getLogger ()Lstapel/runtime/StapelLogger;
+	public final fun getReported ()Ljava/util/List;
+	public final fun getStrict ()Z
+	public final fun report (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun setLogger (Lstapel/runtime/StapelLogger;)V
+	public final fun setStrict (Z)V
+}
+
 public abstract interface class stapel/runtime/Connectivity {
 	public abstract fun getStatus ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun reportReachable ()V
@@ -41,20 +57,29 @@ public abstract interface class stapel/runtime/Connectivity {
 
 public abstract class stapel/runtime/EventCatalog {
 	public fun <init> (Ljava/lang/String;)V
+	protected final fun event (Ljava/lang/String;Ljava/lang/String;Lkotlin/Pair;[Lkotlin/Pair;)Lstapel/runtime/StapelEvent;
 	protected final fun event (Ljava/lang/String;Ljava/lang/String;[Lkotlin/Pair;)Lstapel/runtime/StapelEvent;
 	public final fun getArea ()Ljava/lang/String;
 	public final fun getEvents ()Ljava/util/List;
+	public final fun getMarks ()Ljava/util/List;
 	public final fun getRegistry ()Ljava/util/Set;
+	protected final fun mark (Ljava/lang/String;Ljava/lang/String;)Lstapel/runtime/Mark;
 }
 
 public final class stapel/runtime/EventsKt {
-	public static final fun track (Lstapel/runtime/Analytics;Lstapel/runtime/Tracking;Ljava/util/Map;)V
-	public static synthetic fun track$default (Lstapel/runtime/Analytics;Lstapel/runtime/Tracking;Ljava/util/Map;ILjava/lang/Object;)V
+	public static final field KIND_PROP Ljava/lang/String;
+	public static final fun instanceKey (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun isInstanceKey (Ljava/lang/String;)Z
+	public static final fun track (Lstapel/runtime/Analytics;Lstapel/runtime/Tracking;Ljava/util/Map;Lstapel/runtime/InteractionKind;)V
+	public static synthetic fun track$default (Lstapel/runtime/Analytics;Lstapel/runtime/Tracking;Ljava/util/Map;Lstapel/runtime/InteractionKind;ILjava/lang/Object;)V
 }
 
 public final class stapel/runtime/FlowStep : stapel/runtime/Tracking {
 	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Lstapel/runtime/Mark;)V
 	public final fun getFlowId ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public final fun getMark ()Lstapel/runtime/Mark;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -101,6 +126,28 @@ public final class stapel/runtime/InMemoryLocalePreferenceStorage : stapel/runti
 	public fun write (Ljava/lang/String;)V
 }
 
+public final class stapel/runtime/InteractionKind : java/lang/Enum {
+	public static final field Click Lstapel/runtime/InteractionKind;
+	public static final field Drag Lstapel/runtime/InteractionKind;
+	public static final field Edit Lstapel/runtime/InteractionKind;
+	public static final field Key Lstapel/runtime/InteractionKind;
+	public static final field LongPress Lstapel/runtime/InteractionKind;
+	public static final field Refresh Lstapel/runtime/InteractionKind;
+	public static final field Scroll Lstapel/runtime/InteractionKind;
+	public static final field Select Lstapel/runtime/InteractionKind;
+	public static final field Submit Lstapel/runtime/InteractionKind;
+	public static final field Swipe Lstapel/runtime/InteractionKind;
+	public static final field Toggle Lstapel/runtime/InteractionKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/runtime/InteractionKind;
+	public static fun values ()[Lstapel/runtime/InteractionKind;
+}
+
+public abstract interface class stapel/runtime/InteractionObserver {
+	public abstract fun interacted (Ljava/lang/String;)V
+}
+
 public abstract interface class stapel/runtime/LocalePreference {
 	public abstract fun choose-knluWF4 (Ljava/lang/String;)V
 	public abstract fun getChosen ()Lkotlinx/coroutines/flow/StateFlow;
@@ -142,6 +189,15 @@ public final class stapel/runtime/LoggingKt {
 	public static final fun info (Lstapel/runtime/StapelLogger;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
 	public static final fun warn (Lstapel/runtime/StapelLogger;Ljava/lang/String;Ljava/lang/Throwable;Lkotlin/jvm/functions/Function0;)V
 	public static synthetic fun warn$default (Lstapel/runtime/StapelLogger;Ljava/lang/String;Ljava/lang/Throwable;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+}
+
+public final class stapel/runtime/Mark : stapel/runtime/Tracking {
+	public final fun at (Ljava/lang/String;)Lstapel/runtime/Mark;
+	public final fun getDescription ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class stapel/runtime/NetworkStatus {
@@ -199,6 +255,38 @@ public final class stapel/runtime/Platform_androidKt {
 	public static final fun platformTimeZoneProvider (Lstapel/runtime/PlatformContext;)Lstapel/runtime/TimeZoneProvider;
 }
 
+public final class stapel/runtime/Prop {
+	public static final field INSTANCE Lstapel/runtime/Prop;
+	public final fun boolean (Ljava/lang/String;)Lstapel/runtime/PropSpec;
+	public final fun id (Ljava/lang/String;)Lstapel/runtime/PropSpec;
+	public final fun languageTag (Ljava/lang/String;)Lstapel/runtime/PropSpec;
+	public final fun number (Ljava/lang/String;)Lstapel/runtime/PropSpec;
+	public final fun oneOf (Ljava/lang/String;[Ljava/lang/String;)Lstapel/runtime/PropSpec;
+	public final fun qualifiedId (Ljava/lang/String;)Lstapel/runtime/PropSpec;
+}
+
+public final class stapel/runtime/PropSpec {
+	public final fun accepts (Ljava/lang/String;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getOptions ()Ljava/util/List;
+	public final fun getType ()Lstapel/runtime/PropType;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/runtime/PropType : java/lang/Enum {
+	public static final field Boolean Lstapel/runtime/PropType;
+	public static final field FreeText Lstapel/runtime/PropType;
+	public static final field Id Lstapel/runtime/PropType;
+	public static final field LanguageTag Lstapel/runtime/PropType;
+	public static final field Number Lstapel/runtime/PropType;
+	public static final field OneOf Lstapel/runtime/PropType;
+	public static final field QualifiedId Lstapel/runtime/PropType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/runtime/PropType;
+	public static fun values ()[Lstapel/runtime/PropType;
+}
+
 public final class stapel/runtime/SessionTelemetryEvent {
 	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -221,8 +309,11 @@ public abstract interface class stapel/runtime/StapelDispatchers {
 
 public final class stapel/runtime/StapelEvent : stapel/runtime/Tracking {
 	public static final field Companion Lstapel/runtime/StapelEvent$Companion;
+	public final fun at (Ljava/lang/String;)Lstapel/runtime/TrackedEvent;
 	public final fun getDescription ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;
+	public final fun getPropSpecs ()Ljava/util/Map;
 	public final fun getProps ()Ljava/util/Map;
 	public fun toString ()Ljava/lang/String;
 	public final fun undeclared (Ljava/util/Map;)Ljava/util/Set;
@@ -275,18 +366,42 @@ public abstract interface class stapel/runtime/TimeZoneProvider {
 
 public final class stapel/runtime/TrackedEvent : stapel/runtime/Tracking {
 	public fun <init> (Lstapel/runtime/StapelEvent;Ljava/util/Map;)V
+	public fun <init> (Lstapel/runtime/StapelEvent;Ljava/util/Map;Ljava/lang/String;)V
+	public final fun at (Ljava/lang/String;)Lstapel/runtime/TrackedEvent;
 	public final fun getEvent ()Lstapel/runtime/StapelEvent;
+	public fun getId ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
 	public final fun getProps ()Ljava/util/Map;
 	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class stapel/runtime/Tracking {
+	public abstract fun getId ()Ljava/lang/String;
 }
 
 public final class stapel/runtime/Untracked : stapel/runtime/Tracking {
+	public static final field Companion Lstapel/runtime/Untracked$Companion;
 	public fun <init> (Ljava/lang/String;)V
-	public final fun getReason ()Ljava/lang/String;
+	public fun <init> (Lstapel/runtime/Mark;Lstapel/runtime/UntrackedReason;)V
+	public fun getId ()Ljava/lang/String;
+	public final fun getMark ()Lstapel/runtime/Mark;
+	public final fun getNote ()Ljava/lang/String;
+	public final fun getReason ()Lstapel/runtime/UntrackedReason;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/runtime/Untracked$Companion {
+}
+
+public final class stapel/runtime/UntrackedReason : java/lang/Enum {
+	public static final field Overflow Lstapel/runtime/UntrackedReason;
+	public static final field Passthrough Lstapel/runtime/UntrackedReason;
+	public static final field Stream Lstapel/runtime/UntrackedReason;
+	public static final field Typing Lstapel/runtime/UntrackedReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/runtime/UntrackedReason;
+	public static fun values ()[Lstapel/runtime/UntrackedReason;
 }
 
 public final class stapel/runtime/di/RuntimeModuleKt {

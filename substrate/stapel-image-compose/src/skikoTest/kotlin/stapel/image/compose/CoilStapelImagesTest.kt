@@ -34,6 +34,7 @@ import stapel.ui.skin.FoundationSkin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import stapel.ui.testing.setStapelContent
 
 private const val GREEN = 0xFF2E7D32.toInt()
 private const val OK = "https://media.example/ok.png"
@@ -54,7 +55,7 @@ private fun fakeLoader(): ImageLoader {
 @OptIn(ExperimentalTestApi::class)
 class CoilStapelImagesTest {
     private fun ComposeUiTest.show(loader: ImageLoader?, content: @Composable () -> Unit) {
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, reduceMotion = true) {
                 val column: @Composable () -> Unit = { androidx.compose.foundation.layout.Column { content() } }
                 if (loader != null) ProvideStapelImages(loader, column) else column()

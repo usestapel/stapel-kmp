@@ -143,6 +143,7 @@ public final class stapel/auth/ui/AuthTestTags {
 	public static final field TOTP_STEP Ljava/lang/String;
 	public static final field TOTP_TOGGLE Ljava/lang/String;
 	public static final field VARIANT_SWITCH Ljava/lang/String;
+	public final fun sessionRow (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class stapel/auth/ui/AuthUiEvents : stapel/runtime/EventCatalog {

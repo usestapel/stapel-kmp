@@ -33,3 +33,5 @@ stapel:
     active: true
   StapelDirectSkinSlot:
     active: true
+  StapelRawTestTag:
+    active: true

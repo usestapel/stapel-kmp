@@ -23,6 +23,8 @@ kotlin {
             implementation(projects.stapelConfig)
         }
         getByName("skikoTest").dependencies {
+            // Tests turn test tags on and find elements by interaction identity.
+            implementation(projects.stapelUiTesting)
             // Tests render every screen with both shipped skins; test classpaths are not dependency edges.
             implementation(projects.stapelUiMaterial3)
             implementation(projects.stapelTesting)

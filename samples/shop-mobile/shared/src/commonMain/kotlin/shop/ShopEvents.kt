@@ -7,6 +7,7 @@ import stapel.image.editor.ImageEditorEvents
 import stapel.permissions.ui.PermissionsUiEvents
 import stapel.profiles.ui.ProfilesUiEvents
 import stapel.runtime.EventCatalog
+import stapel.runtime.Prop
 import stapel.runtime.StapelEvent
 import stapel.shell.ShellEvents
 import stapel.ui.StapelUiEvents
@@ -14,7 +15,7 @@ import stapel.ui.StapelUiEvents
 /** The shop's own interaction events; the libraries declare theirs in their catalogues. */
 object ShopEvents : EventCatalog("shop") {
     /** The analytics consent sheet was answered. */
-    val ConsentAnswered: StapelEvent = event("shop.consent.answered", "The analytics consent sheet was answered", "choice" to "allow or decline")
+    val ConsentAnswered: StapelEvent = event("shop.consent.answered", "The analytics consent sheet was answered", "choice" to Prop.oneOf("allow or decline", "allow", "decline"))
 
     /** The home screen's orders were requested. */
     val OrdersRequested: StapelEvent = event("shop.orders.requested", "The orders were requested from the home screen")

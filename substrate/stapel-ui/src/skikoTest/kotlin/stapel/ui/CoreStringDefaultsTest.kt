@@ -27,7 +27,7 @@ import kotlin.test.Test
 class CoreStringDefaultsTest {
     private fun androidx.compose.ui.test.ComposeUiTest.themed(locale: String, content: @androidx.compose.runtime.Composable () -> Unit) {
         val strings = StapelStrings { initialLocale = locale; register(CoreUiBundle) }
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
                 Box(Modifier.size(390.dp, 800.dp)) { content() }
             }
@@ -58,7 +58,7 @@ class CoreStringDefaultsTest {
     @Test
     fun searchFieldAndChipAndConfirmDialogDefaults() = runComposeUiTest {
         themed("en") {
-            StapelTextField(TextFieldState("shoes"), "Search", kind = TextFieldKind.Search)
+            @Suppress("DEPRECATION") StapelTextField(TextFieldState("shoes"), "Search", kind = TextFieldKind.Search)
             StapelChip("Ada", onRemove = {})
             ConfirmDialog("Sign out?", onConfirm = {}, onDismiss = {}, event = TestEvent)
         }
@@ -80,4 +80,4 @@ class CoreStringDefaultsTest {
     }
 }
 
-private val TestEvent: Tracking = Untracked("test")
+private val TestEvent: Tracking = @Suppress("DEPRECATION") Untracked("test")

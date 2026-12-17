@@ -46,7 +46,7 @@ class LayoutDirectionTest {
     @Test
     fun anInAppSwitchToAnRtlLocaleMirrorsTheUi() = runComposeUiTest {
         val strings = StapelStrings { initialLocale = "en"; register(CoreUiBundle) }
-        setContent {
+        setStapelContent {
             // The platform side says LTR; the strings locale is the truth.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings) { Probe() }
@@ -69,7 +69,7 @@ class LayoutDirectionTest {
     @Test
     fun anRtlPlatformDirectionDoesNotWinOverAnLtrStringsLocale() = runComposeUiTest {
         val strings = StapelStrings { initialLocale = "en"; register(CoreUiBundle) }
-        setContent {
+        setStapelContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings) { Probe() }
             }
@@ -81,7 +81,7 @@ class LayoutDirectionTest {
     @Test
     fun aBareThemeWithoutAppStringsFollowsThePlatformDirection() = runComposeUiTest {
         var platform by mutableStateOf(LayoutDirection.Rtl)
-        setContent {
+        setStapelContent {
             // The host's direction comes from the platform locale; no app strings means no app locale.
             CompositionLocalProvider(LocalLayoutDirection provides platform) {
                 StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light) { Probe() }
@@ -99,7 +99,7 @@ class LayoutDirectionTest {
     fun anExplicitDirectionOverridesTheLocaleAndIsInheritedByNestedThemes() = runComposeUiTest {
         val strings = StapelStrings { initialLocale = "ar"; register(CoreUiBundle) }
         var nested: LayoutDirection? = null
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layoutDirection = LayoutDirection.Ltr) {
                 Probe()
                 StapelTheme(skin = FoundationSkin, mode = ThemeMode.Dark) { nested = LocalLayoutDirection.current }
@@ -114,7 +114,7 @@ class LayoutDirectionTest {
     fun theDefaultDerivesFromTheStringsLocale() = runComposeUiTest {
         var nested: LayoutDirection? = null
         val strings = StapelStrings { initialLocale = "he"; register(CoreUiBundle) }
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings) {
                 StapelTheme(skin = FoundationSkin, mode = ThemeMode.Dark) { nested = LocalLayoutDirection.current }
             }

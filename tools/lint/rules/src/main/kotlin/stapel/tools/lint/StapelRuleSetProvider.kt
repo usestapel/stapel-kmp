@@ -14,6 +14,7 @@ import stapel.tools.lint.rules.StapelRawColor
 import stapel.tools.lint.rules.StapelRawNetwork
 import stapel.tools.lint.rules.StapelRawSocket
 import stapel.tools.lint.rules.StapelRawStorage
+import stapel.tools.lint.rules.StapelRawTestTag
 import stapel.tools.lint.rules.StapelSessionFallback
 import stapel.tools.lint.rules.StapelSuppressionReason
 import stapel.tools.lint.rules.StapelUntrackedInteraction
@@ -40,6 +41,7 @@ public class StapelRuleSetProvider : RuleSetProvider {
             RuleName("StapelRawSocket") to ::StapelRawSocket,
             RuleName("StapelSuppressionReason") to ::StapelSuppressionReason,
             RuleName("StapelDirectSkinSlot") to ::StapelDirectSkinSlot,
+            RuleName("StapelRawTestTag") to ::StapelRawTestTag,
         ),
     )
 

@@ -230,7 +230,7 @@ private object ClearlessSearchSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun TextField(spec: TextFieldSpec, modifier: Modifier) {
         FoundationSkin.TextField(
-            TextFieldSpec(
+            @Suppress("DEPRECATION") TextFieldSpec(
                 spec.state, spec.label, spec.kind, spec.placeholder, spec.supportingText, spec.error, spec.enabled, spec.readOnly, spec.leadingIcon,
                 spec.suffix, spec.trailingAction, spec.imeAction, spec.onImeAction, spec.autofill, spec.minLines, spec.maxLines, spec.testTag, spec.loading, null,
                 spec.inputTransformation, spec.outputTransformation,
@@ -245,7 +245,7 @@ private object FormattingSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun TextField(spec: TextFieldSpec, modifier: Modifier) {
         FoundationSkin.TextField(
-            TextFieldSpec(
+            @Suppress("DEPRECATION") TextFieldSpec(
                 spec.state, spec.label, spec.kind, spec.placeholder, spec.supportingText, spec.error, spec.enabled, spec.readOnly, spec.leadingIcon,
                 spec.suffix, spec.trailingAction, spec.imeAction, spec.onImeAction, spec.autofill, spec.minLines, spec.maxLines, spec.testTag,
                 spec.loading, spec.clearLabel, null, null,
@@ -439,7 +439,7 @@ class FoundationSkinTest {
     @Test
     fun stapelTabsDrawsThroughTheSkinSlot() = runComposeUiTest {
         var picked = -1
-        setContent {
+        setStapelContent {
             StapelTheme(skin = MarkedTabsSkin, mode = ThemeMode.Light) {
                 StapelTabs(listOf("Phone", "E-mail"), 0, { picked = it }, testTag = "tabs", event = TestEvent)
             }
@@ -491,9 +491,9 @@ class FoundationSkinTest {
             override fun androidx.compose.foundation.text.input.TextFieldBuffer.transformInput() = Unit
         }
         val state = androidx.compose.foundation.text.input.TextFieldState()
-        assertEquals(androidx.compose.ui.text.input.KeyboardType.NumberPassword, TextFieldSpec(state, "x", inputTransformation = numeric).keyboardOptions().keyboardType)
-        assertEquals(androidx.compose.ui.text.input.KeyboardType.Email, TextFieldSpec(state, "x", TextFieldKind.Email).keyboardOptions().keyboardType)
-        assertEquals(androidx.compose.ui.text.input.ImeAction.Search, TextFieldSpec(state, "x", TextFieldKind.Search).keyboardOptions().imeAction)
+        assertEquals(androidx.compose.ui.text.input.KeyboardType.NumberPassword, @Suppress("DEPRECATION") TextFieldSpec(state, "x", inputTransformation = numeric).keyboardOptions().keyboardType)
+        assertEquals(androidx.compose.ui.text.input.KeyboardType.Email, @Suppress("DEPRECATION") TextFieldSpec(state, "x", TextFieldKind.Email).keyboardOptions().keyboardType)
+        assertEquals(androidx.compose.ui.text.input.ImeAction.Search, @Suppress("DEPRECATION") TextFieldSpec(state, "x", TextFieldKind.Search).keyboardOptions().imeAction)
     }
 
     @Test
@@ -540,7 +540,7 @@ class FoundationSkinTest {
 
     @Test
     fun theChipGroupDrawsTheProjectsChip() = runComposeUiTest {
-        setContent {
+        setStapelContent {
             StapelTheme(skin = MarkedChipSkin, mode = ThemeMode.Light) {
                 StapelChipGroup(listOf(ChipSpec("Fresh"), ChipSpec("Local")), "Filters")
             }
@@ -612,7 +612,7 @@ class FoundationSkinTest {
     @Test
     fun delegationReplacesExactlyOneSlot() = runComposeUiTest {
         var back = 0
-        setContent {
+        setStapelContent {
             StapelTheme(skin = BrandButtonSkin, mode = ThemeMode.Light) {
                 StapelButton("Pay", {}, event = TestEvent)
                 StapelIconButton(StapelIconIds.ArrowBack, "Back", { back++ }, testTag = "icon", event = TestEvent)
@@ -628,7 +628,7 @@ class FoundationSkinTest {
     fun pageGutterIsTheTokenValuePerSizeClass() = runComposeUiTest {
         var width by mutableStateOf(390.dp)
         var edge by mutableStateOf(false)
-        setContent {
+        setStapelContent {
             val layout = stapelLayout(StapelDefaultTokens, width, StapelInput.Touch, 44.dp)
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, layout = layout) {
                 Box(Modifier.size(width, 600.dp)) {
@@ -652,7 +652,7 @@ class FoundationSkinTest {
             register(CoreUiBundle)
             override("ru", mapOf("stapel.ui.retry" to "Ещё раз"))
         }
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings) {
                 StapelText(stapelString(CoreUiStrings.Retry))
             }
@@ -666,7 +666,7 @@ class FoundationSkinTest {
     @Test
     fun loadBoundaryHasDistinctArmsAndErrorsUseTheLadder() = runComposeUiTest {
         var state by mutableStateOf<Resource<String>>(Resource.Loading)
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = StapelStrings { initialLocale = "en"; register(CoreUiBundle) }) {
                 LoadBoundary(state, retry = TrackedAction({}, TestEvent)) { StapelText("Data: $it") }
             }
@@ -711,7 +711,7 @@ private object PlainArrowIcons : StapelIconSet {
 class IconMirrorTest {
     @Test
     fun aDirectionalIconMirrorsInRtlWhateverTheSetSays() = runComposeUiTest {
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, icons = PlainArrowIcons) {
                 androidx.compose.foundation.layout.Row {
                     StapelIconView(StapelIconIds.ArrowBack, null, Modifier.testTag("ltr"), size = 24.dp)
@@ -736,4 +736,4 @@ class IconMirrorTest {
     }
 }
 
-private val TestEvent: Tracking = Untracked("test")
+private val TestEvent: Tracking = @Suppress("DEPRECATION") Untracked("test")

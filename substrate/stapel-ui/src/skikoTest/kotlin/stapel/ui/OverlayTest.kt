@@ -38,7 +38,7 @@ class OverlayTest {
     private var input: DirectNavigationEventInput? = null
 
     private fun ComposeUiTest.window(withHost: Boolean, content: @Composable () -> Unit) {
-        setContent {
+        setStapelContent {
             val dispatcher = LocalNavigationEventDispatcherOwner.current!!.navigationEventDispatcher
             if (input == null) input = DirectNavigationEventInput().also { dispatcher.addInput(it) }
             Box(Modifier.size(800.dp, 600.dp).testTag("window")) {
@@ -121,7 +121,7 @@ class OverlayTest {
     fun theOverlayLeavesWithItsOwner() = runComposeUiTest {
         val state = StapelOverlayHostState()
         var owner by mutableStateOf(true)
-        setContent {
+        setStapelContent {
             StapelOverlayHost(Modifier.size(400.dp), state) {
                 if (owner) StapelOverlay(onBack = null) { Box(Modifier.fillMaxSize().testTag("overlay")) }
             }

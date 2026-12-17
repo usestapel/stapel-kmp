@@ -99,6 +99,7 @@ loader's own `HttpClient`: `stapelImageLoader` takes the client as a parameter).
 | `StapelRawSocket` | `no-adhoc-socket` | 0 |
 | `StapelSuppressionReason` | `require-disable-description` | 0 |
 | `StapelDirectSkinSlot` | — (stapel-ui MODULE.md) | 2 / 5 → 0 |
+| `StapelRawTestTag` | — (the web twin is the L2 slice's) | 0 (G-U1 had already moved this repository's 98 raw sites to the seam) |
 
 ### `StapelRawColor`
 
@@ -149,16 +150,34 @@ with a flow machine (`no-double-count`: not checkable without types). Whether an
 compiler's job: events are catalogue properties, never strings, and a catalogue rejects a malformed or
 duplicate name when first used.
 
-**The seam.** Every committed interaction has one of three outcomes, the web's: tracked, a step of a
-declared flow, or opted out with a reason (`stapel.runtime.Tracking`). Events are declared in a module's
-`EventCatalog` (`ShellEvents`, `AuthUiEvents`, …; names `<area>.<object>.<action>`), never written as
-strings. A shared component takes its event from its spec (`event: Tracking?`); the theme arms the skin
+**The seam.** One identity per user-reactive element: its event or mark declaration (`stapel.runtime.Tracking`),
+from which both the analytics record and the test tag come — there is no second namespace. Declarations
+live in a module's `EventCatalog`: `event(name, description, props…)` records and tags, `mark(name,
+description)` only tags (a landmark a test reads, a flow-step control, an opted-out element); names are
+`<area>.<object>[.<part>…].<action>`, three to six lower-case segments, events and marks share one
+namespace, and no event declares the prop `kind` (the seam's). The tag is `Tracking.id`: `<name>`, or
+`<name>#<key>` for one instance of a repeated element (`Event.at(key)`, `Mark.at(key)`; a key is
+`[A-Za-z0-9_-]{1,64}`; anything else is reported and replaced by its `stableKey`, a test kit throws). Every interaction has one of three outcomes, the web's: an
+event; a step of a declared flow (`FlowStep(flowId, mark)`); or an opt-out from the closed list
+(`Untracked(mark, UntrackedReason.Typing | Stream | Passthrough | Overflow)`). The free-text forms
+`Untracked("…")` and `FlowStep(flowId)` are deprecated (no identity, so no tag). A shared component takes
+its event from its spec (`event: Tracking`, `TextFieldSpec` included); the theme arms the skin
 (`TrackingSkin`, applied by `StapelTheme`), so any skin records it once, before the handler, with the
-committed value (`checked`, `index`, `value`, `destination`). Raw handlers use
-`tracked(event[, props]) { }` (the `(T) -> Unit` form takes props from the argument); whole-surface
-gestures use `rememberTrack()`. `LocalStapelAnalytics` is a no-op until `stapel-app` provides the bound
-`Analytics`. An app lists every catalogue's `registry` in `AnalyticsOptions.registry`. `event` is optional
-on the specs while chat-ui adopts the seam; this rule is what enforces it until it becomes required.
+committed value (`checked`, `index`, `value`, `destination`) and the interaction's `kind` (`click`,
+`long_press`, `toggle`, `select`, `edit`, `refresh`, …, sent as the prop `kind`), and fills the spec's tag
+from the event when the caller gave none (an explicit spec `testTag` is a deprecated override). A text
+field records one `edit` when focus leaves it changed, never the text. Raw surfaces go through
+`stapel.ui.interaction` — `Modifier.interaction(event, …) { }` (tap and long press),
+`interactionToggle`, `interactionDrag` (one record at the commit), `interactionScroll` (sampled: when
+settled for 150 ms and deeper than before, at most five per appearance) and `interactionTag(tracking)`
+(tag only) —, the only callers of the foundation interaction APIs outside the skins. `tracked(event[, props])
+{ }` and `rememberTrack()` stay for handlers that record themselves. Test tags are emitted only while
+`LocalStapelTestTags` is on: off by default, on from `StapelEnvironment.testTags` (off under every
+posture unless `"testTags": true` in `stapel.environments.json`) and in tests through `stapel-ui-testing`
+(`setStapelContent { }`); off, every seam modifier returns its receiver (measured: 0.002 B per call,
+`TagCostTest`). `LocalStapelAnalytics` is a no-op until `stapel-app` provides the bound `Analytics`
+(without one the app logs `stapel.analytics NOT ARMED` once). An app lists every catalogue's `registry` in
+`AnalyticsOptions.registry`.
 
 ### `StapelNonEnglishSource`
 
@@ -230,6 +249,26 @@ wrapper carries the defaults every skin relies on. **Reports** `StapelTheme.skin
 `skin.<Slot>(…)`; slots with no wrapper (`slotsWithoutWrapper`: `Floating`, `Backdrop`) pass. **Exempt.**
 Tests; `stapel-ui`, the skin artifacts, the skin contract and stories (overlay). **Cannot see** a skin
 held in another variable name.
+
+### `StapelRawTestTag`
+
+**Why.** The UI interaction canon (G-U1 of `checkSourceRules`, here for apps too): a test tag is written
+only through the seam, so it follows `LocalStapelTestTags` (off in release builds) and is the element's one
+identity (its event or mark). **Reports** a `testTag(…)` call (`Modifier.testTag(…)`, any receiver, also
+under an import alias of `androidx.compose.ui.platform.testTag` / `androidx.compose.ui.semantics.testTag`);
+`testTag = …` (bare, `this.` / `this@x.` or any receiver, or an alias of the semantics one) inside a
+`semantics { }` / `clearAndSetSemantics { }` block, a lambda declared as `SemanticsPropertyReceiver.() -> Unit`
+(a variable holding it is reported at the assignment) or a function with a `SemanticsPropertyReceiver`
+receiver; and any reference to `SemanticsProperties.TestTag` (`set(SemanticsProperties.TestTag, x)`) or an
+import of it (a read too: a UI test kit's main sources that read tags are exempted by path, as this
+repository's overlay does for `stapel-ui-testing`). A spec's or wrapper's named argument `testTag = …` passes.
+**Fix.** `Modifier.stapelTestTag(tag)` (`stapelTestTag(tag, key)` for a repeated element) or the element's
+`event` / mark. **Exempt.** Tests and test fixtures; this repository's overlay exempts `stapel-ui`'s
+`TestTags.kt` (the seam) and `stapel-ui-testing`'s `StapelUiTesting.kt` (reads tags). An app adopting it holds its existing sites in `lint-baseline.txt`
+(`stapelLintBaseline`) and fails on any new one: the baseline is a ratchet, not a release guarantee (a held
+raw tag still ships in release builds). **Cannot see** (no type resolution) an app helper that wraps
+`testTag` under another name (only its definition is reported), or a `SemanticsPropertyReceiver.() -> Unit`
+lambda passed straight to a parameter (only one held in a declared variable).
 
 ### Candidates not implemented
 

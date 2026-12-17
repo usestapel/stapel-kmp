@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import stapel.navigation.Route
 import stapel.navigation.StapelNavigator
@@ -45,6 +44,7 @@ import stapel.ui.StapelToggle
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.ControlSize
 import stapel.ui.skin.ToggleKind
+import stapel.ui.stapelTestTag
 
 /** The tabs of a story page, in order. */
 enum class StoryTab(val id: String, val title: String) {
@@ -60,7 +60,7 @@ enum class StoryTab(val id: String, val title: String) {
 internal fun ControlsBar(state: GalleryState) {
     val c = state.controls
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp).testTag("gallery.controls"),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp).stapelTestTag("gallery.controls"),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         @Composable
@@ -101,7 +101,7 @@ internal fun StoryPage(
         if (route.controls.isNotEmpty()) state.controls = GalleryControls.fromQuery(route.controls)
     }
     if (catalog == null || story == null) {
-        EmptyState("No story “${route.catalog}/${route.story}”", Modifier.testTag("gallery.page.missing"), description = "Search the catalogue on the left.")
+        EmptyState("No story “${route.catalog}/${route.story}”", Modifier.stapelTestTag("gallery.page.missing"), description = "Search the catalogue on the left.")
         return
     }
     val qid = catalog.qualifiedId(story)
@@ -113,7 +113,7 @@ internal fun StoryPage(
         }
     }
     val tab = tabs.firstOrNull { it.id == route.tab } ?: StoryTab.Playground
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag("gallery.page.story.$qid"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).stapelTestTag("gallery.page.story.$qid"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(story.title, caption = "$qid · ${story.group} · ${story.kind}", description = story.description)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StapelButton("Copy story id", { copyText(qid); state.log("copied $qid") }, variant = ButtonVariant.Secondary, size = ControlSize.Small, testTag = "gallery.copy-id", event = DemoEvent)
@@ -127,21 +127,21 @@ internal fun StoryPage(
         when (tab) {
             StoryTab.Playground -> Playground(state, catalog, story)
             StoryTab.States -> story.states.forEach { s ->
-                SectionHeader(s.title, Modifier.testTag("gallery.state.${s.id}"), size = SectionHeaderSize.XSmall, caption = s.id)
+                SectionHeader(s.title, Modifier.stapelTestTag("gallery.state.${s.id}"), size = SectionHeaderSize.XSmall, caption = s.id)
                 Frames(state, catalog, story, s, remember(story) { KnobValues(story.knobs) }, tag = "gallery.state.${s.id}.frame")
             }
             StoryTab.Matrix -> {
                 val cells = story.matrix()
                 if (cells == null) StapelText("More than 48 combinations: narrow the knobs in the playground.")
                 else cells.forEachIndexed { i, cell ->
-                    StapelText(cell.label, Modifier.testTag("gallery.cell.$i"), style = StapelTheme.type.caption)
+                    StapelText(cell.label, Modifier.stapelTestTag("gallery.cell.$i"), style = StapelTheme.type.caption)
                     Frames(state, catalog, story, values = state.values(catalog, story), overrides = cell.values, tag = "gallery.cell.$i.frame")
                 }
             }
             StoryTab.Anatomy -> {
                 Frames(state, catalog, story, showAnatomy = true)
                 story.anatomy.forEachIndexed { i, part ->
-                    StapelText("${i + 1}. ${part.label}" + (part.description?.let { " — $it" } ?: ""), Modifier.testTag("gallery.anatomy.${part.id}"))
+                    StapelText("${i + 1}. ${part.label}" + (part.description?.let { " — $it" } ?: ""), Modifier.stapelTestTag("gallery.anatomy.${part.id}"))
                 }
             }
             StoryTab.Usage -> Usage(catalog, story)
@@ -151,7 +151,7 @@ internal fun StoryPage(
 
 @Composable
 private fun Usage(catalog: StoryCatalog, story: Story) {
-    Column(Modifier.testTag("gallery.usage"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.stapelTestTag("gallery.usage"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         StapelText("Id: ${catalog.qualifiedId(story)}")
         if (story.covers.isNotEmpty()) StapelText("Covers: ${story.covers.joinToString { it.key }}")
         StapelText("States: ${story.states.joinToString { "${it.id} (${it.title})" }}")
@@ -172,7 +172,7 @@ private fun Playground(state: GalleryState, catalog: StoryCatalog, story: Story)
         story.knobs.forEach { KnobControl(it, values) }
     }
     SectionHeader("Events", size = SectionHeaderSize.Small)
-    Column(Modifier.testTag("gallery.events")) {
+    Column(Modifier.stapelTestTag("gallery.events")) {
         state.events.takeLast(8).forEach { StapelText(it, style = StapelTheme.type.caption) }
     }
 }
@@ -191,7 +191,7 @@ private fun KnobControl(knob: Knob<*>, values: KnobValues) {
                 is Knob.Number -> {
                     val v = values[knob]
                     StapelButton("−", { values[knob] = (v - knob.step).coerceAtLeast(knob.range.first) }, variant = ButtonVariant.Secondary, size = ControlSize.Small, enabled = v > knob.range.first, testTag = "$tag.dec", event = DemoEvent)
-                    StapelText("$v", Modifier.testTag("$tag.value"))
+                    StapelText("$v", Modifier.stapelTestTag("$tag.value"))
                     StapelButton("+", { values[knob] = (v + knob.step).coerceAtMost(knob.range.last) }, variant = ButtonVariant.Secondary, size = ControlSize.Small, enabled = v < knob.range.last, testTag = "$tag.inc", event = DemoEvent)
                 }
                 is Knob.Color -> StapelSelect(knob.label, knob.roles, values[knob], { values[knob] = it }, { it.key }, testTag = tag, event = DemoEvent)
@@ -222,7 +222,7 @@ private fun TextControl(knob: Knob.Text, values: KnobValues, tag: String) {
     if (knob.optional) {
         StapelToggle(ToggleKind.Checkbox, current != null, { on -> values[knob] = if (on) field.text.toString() else null }, "Shown", testTag = "$tag.on", event = DemoEvent)
     }
-    if (current != null) StapelTextField(field, knob.label, Modifier.width(260.dp), testTag = tag)
+    if (current != null) @Suppress("DEPRECATION") StapelTextField(field, knob.label, Modifier.width(260.dp), testTag = tag)
 }
 
-private val DemoEvent: Tracking = Untracked("demo")
+private val DemoEvent: Tracking = @Suppress("DEPRECATION") Untracked("demo")

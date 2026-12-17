@@ -519,6 +519,12 @@
       "released": false,
       "wasmJs": true
     },
+    "stapel-ui-testing": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false,
+      "wasmJs": true
+    },
     "stapel-web-gradle-plugin": {
       "version": "0.0.1",
       "family": "gradle-plugin",

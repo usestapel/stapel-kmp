@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +60,7 @@ import stapel.ui.stapelString
 import stapel.ui.tracked
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
+import stapel.ui.stapelTestTag
 
 /** The voice bubble's geometry (the reference chat's numbers). */
 internal object VoiceMetrics {
@@ -158,13 +158,13 @@ private fun VoiceRow(spec: VoiceSpec, ink: Color, metaInk: Color, disc: Dp, modi
     val failure = (state as? PlaybackState.Failed)?.failure
     val label = stapelString(ChatUiStrings.VoiceMessage)
     Row(
-        modifier.semantics { contentDescription = label }.testTag(ChatTestTags.voice(spec.id)),
+        modifier.semantics { contentDescription = label }.stapelTestTag(ChatTestTags.VOICE, ChatTestTags.voiceKey(spec.id)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlayDisc(spec, state, failure, track, disc)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
-            Waveform(spec, fraction, ink, track, Modifier.fillMaxWidth().height(VoiceMetrics.WaveHeight).testTag(ChatTestTags.voiceWave(spec.id)))
+            Waveform(spec, fraction, ink, track, Modifier.fillMaxWidth().height(VoiceMetrics.WaveHeight).stapelTestTag(ChatTestTags.VOICE_WAVE, ChatTestTags.voiceKey(spec.id)))
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val meta2 = metaInk
@@ -179,7 +179,7 @@ private fun VoiceRow(spec: VoiceSpec, ink: Color, metaInk: Color, disc: Dp, modi
                         } else {
                             totalMs
                         }
-                        StapelText(voiceClock(shown), Modifier.testTag(ChatTestTags.voiceTime(spec.id)), style = metaTextStyle(), color = meta2, maxLines = 1)
+                        StapelText(voiceClock(shown), Modifier.stapelTestTag(ChatTestTags.VOICE_TIME, ChatTestTags.voiceKey(spec.id)), style = metaTextStyle(), color = meta2, maxLines = 1)
                         if (playback?.speedSupported == true && track != null && state !is PlaybackState.Idle) SpeedChip(spec.id, track.speed, ink) { track.nextSpeed() }
                         Spacer(Modifier.weight(1f))
                     }
@@ -211,7 +211,7 @@ private fun PlayDisc(spec: VoiceSpec, state: PlaybackState, failure: AudioFailur
         Modifier.size(disc).clip(CircleShape).background(if (enabled) palette.accent else palette.accent.copy(alpha = 0.5f))
             .clickable(role = Role.Button, enabled = enabled, onClick = toggle)
             .semantics { contentDescription = label }
-            .testTag(ChatTestTags.voicePlay(spec.id)),
+            .stapelTestTag(ChatTestTags.VOICE_PLAY, ChatTestTags.voiceKey(spec.id)),
         contentAlignment = Alignment.Center,
     ) {
         when {
@@ -244,7 +244,7 @@ private fun SpeedChip(id: String, speed: PlaybackSpeed, ink: Color, onClick: () 
             .clickable(role = Role.Button, onClick = step)
             .semantics { contentDescription = label }
             .padding(horizontal = 5.dp, vertical = 1.dp)
-            .testTag(ChatTestTags.voiceSpeed(id)),
+            .stapelTestTag(ChatTestTags.VOICE_SPEED, ChatTestTags.voiceKey(id)),
         style = metaTextStyle(),
         color = ink,
         maxLines = 1,

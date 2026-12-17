@@ -1,3 +1,5 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +32,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
@@ -130,7 +131,47 @@ public fun StapelIconButton(
     StapelTheme.skin.IconButton(IconButtonSpec(icon, contentDescription, onClick, enabled, tone, testTag, event), modifier)
 }
 
-/** A text field through the skin ([TextFieldSpec] lists the duties). */
+/**
+ * A text field through the skin ([TextFieldSpec] lists the duties); [event] is what an edit records (once,
+ * when focus leaves the changed field; never the text) and the field's identity.
+ */
+@Composable
+public fun StapelTextField(
+    state: TextFieldState,
+    label: String,
+    modifier: Modifier = Modifier,
+    kind: TextFieldKind = TextFieldKind.Text,
+    placeholder: String? = null,
+    supportingText: String? = null,
+    error: String? = null,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    leadingIcon: StapelIcon? = null,
+    suffix: String? = null,
+    trailingAction: IconButtonSpec? = null,
+    imeAction: ImeAction = ImeAction.Default,
+    onImeAction: (() -> Unit)? = null,
+    autofill: ContentType? = null,
+    minLines: Int = 1,
+    maxLines: Int = 1,
+    testTag: String? = null,
+    loading: Boolean = false,
+    clearLabel: String? = if (kind == TextFieldKind.Search) stapelString(CoreUiStrings.Clear) else null,
+    inputTransformation: InputTransformation? = null,
+    outputTransformation: OutputTransformation? = null,
+    event: Tracking,
+) {
+    StapelTheme.skin.TextField(
+        TextFieldSpec(
+            state, label, kind, placeholder, supportingText, error, enabled, readOnly, leadingIcon, suffix, trailingAction,
+            imeAction, onImeAction, autofill, minLines, maxLines, testTag, loading, clearLabel, inputTransformation, outputTransformation, event,
+        ),
+        modifier,
+    )
+}
+
+/** A text field without an event: records nothing, tagged only by [testTag]. */
+@Deprecated("Name the field's event: StapelTextField(…, event = …)")
 @Composable
 public fun StapelTextField(
     state: TextFieldState,
@@ -160,6 +201,7 @@ public fun StapelTextField(
         TextFieldSpec(
             state, label, kind, placeholder, supportingText, error, enabled, readOnly, leadingIcon, suffix, trailingAction,
             imeAction, onImeAction, autofill, minLines, maxLines, testTag, loading, clearLabel, inputTransformation, outputTransformation,
+            stapel.ui.skin.NoInteraction,
         ),
         modifier,
     )
@@ -610,7 +652,7 @@ public fun StapelOverflowMenu(
 ) {
     var expanded by remember { mutableStateOf(false) }
     StapelMenu(expanded, { expanded = false }, items, label, modifier, testTag) {
-        StapelTheme.skin.IconButton(IconButtonSpec(StapelIconIds.More, label, { expanded = true }, enabled = enabled, testTag = buttonTestTag, event = Untracked("opens the menu; its items record")), Modifier)
+        StapelTheme.skin.IconButton(IconButtonSpec(StapelIconIds.More, label, { expanded = true }, enabled = enabled, testTag = buttonTestTag, event = Untracked.unmarked("opens the menu; its items record")), Modifier)
     }
 }
 
@@ -792,7 +834,7 @@ public fun StapelPage(
                     StapelScreenTitle(title, subtitle = subtitle, avatar = avatar)
                     if (actions.isNotEmpty()) {
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = gutter).testTag(STAPEL_PAGE_ACTIONS_TAG),
+                            Modifier.fillMaxWidth().padding(horizontal = gutter).stapelTag(STAPEL_PAGE_ACTIONS_TAG),
                             horizontalArrangement = Arrangement.End,
                         ) { actions.forEach { StapelTheme.skin.IconButton(it, Modifier) } }
                     }
@@ -820,7 +862,7 @@ public fun StapelPage(
                                     Modifier
                                 },
                             )
-                            .testTag(STAPEL_PAGE_CONTENT_TAG)
+                            .stapelTag(STAPEL_PAGE_CONTENT_TAG)
                             .padding(horizontal = gutter),
                         verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4),
                     ) {
@@ -861,7 +903,7 @@ public fun StapelPage(
                                 .then(barInsets),
                         ) { bar() }
                     } else if (floatingBar) {
-                        skinChrome.StatusBarScrim(statusBarHeight, Modifier.testTag(STAPEL_STATUS_BAR_SCRIM_TAG))
+                        skinChrome.StatusBarScrim(statusBarHeight, Modifier.stapelTag(STAPEL_STATUS_BAR_SCRIM_TAG))
                         Box(Modifier.fillMaxWidth().onSizeChanged { floatingBarHeight = with(density) { it.height.toDp() } }.then(barInsets)) { bar() }
                     }
                 }

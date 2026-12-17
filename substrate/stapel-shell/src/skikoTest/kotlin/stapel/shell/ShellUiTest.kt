@@ -49,6 +49,7 @@ import stapel.ui.stapelLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import stapel.ui.testing.setStapelContent
 
 @Serializable data object ARoute : Route
 @Serializable data object BRoute : Route
@@ -104,7 +105,7 @@ private class ShellHarness(val test: ComposeUiTest, auth: NavAuthState = NavAuth
     )
 
     fun start() {
-        test.setContent {
+        test.setStapelContent {
             val layout = stapelLayout(StapelDefaultTokens, width, StapelInput.Touch, 44.dp)
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, layout = layout) {
                 Box(Modifier.size(width, 800.dp)) {

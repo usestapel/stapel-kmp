@@ -47,6 +47,7 @@ import stapel.ui.stapelLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import stapel.ui.testing.setStapelContent
 
 @Serializable data object PhotosRoute : Route
 @Serializable data class PhotoRoute(val n: Int) : Route
@@ -88,7 +89,7 @@ private class ViewerHarness(val test: ComposeUiTest) {
     )
 
     fun start() {
-        test.setContent {
+        test.setStapelContent {
             val dispatcher = LocalNavigationEventDispatcherOwner.current!!.navigationEventDispatcher
             if (input == null) input = DirectNavigationEventInput().also { dispatcher.addInput(it) }
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, width, StapelInput.Touch, 44.dp)) {

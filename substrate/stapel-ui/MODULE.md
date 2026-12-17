@@ -16,17 +16,54 @@
   `stapelFocusRing`; a text input uses the internal always-on variant.
   The ring is two bands inside the edge (`focus-ring`, then `surface`), so it shows on a control filled with the ring's own
   colour (a brand button) in light and dark (`FocusRingModalityTest`).
-- **Analytics seam** (`Analytics.kt`, `skin/TrackingSkin.kt`): interactive specs carry `event:
-  Tracking?` (a catalogue's `StapelEvent`, `.with(props)`, `FlowStep`, `Untracked(reason)`). `StapelTheme`
-  wraps whatever skin it is given in `TrackingSkin`, which arms each spec (nested ones too: dialog and
-  banner actions, top-bar buttons, menu items, chip-group chips, the navigation action) so its handler
-  records through `LocalStapelAnalytics` first, then runs; the armed copy carries `event = null`, so a
-  wrapper that hands the spec on never records twice. Value props come from the interaction: `checked`,
-  `index` (tabs, pager), `value` (stepper), `destination` (navigation). Skins stay unaware: a skin never
-  records. `tracked(…)` wraps a raw handler, `rememberTrack()` records a whole-surface gesture.
-  `LocalStapelAnalytics` is `Analytics.Noop` until `stapel-app` provides the bound one. `StapelUiEvents`
-  is this module's catalogue (the media viewer's zoom, paging and dismissal). `TrackingSkinTest` fails
-  when a slot is added to the contract and not armed.
+- **Analytics seam** (`Analytics.kt`, `skin/TrackingSkin.kt`): interactive specs carry `event: Tracking`
+  (a catalogue's `StapelEvent`, `.with(props)`, `.at(key)`, a `Mark`, `FlowStep(flowId, mark)`,
+  `Untracked(mark, reason)`). `StapelTheme` wraps whatever skin it is given in `TrackingSkin`, which arms
+  each spec (nested ones too: dialog and banner actions, top-bar buttons and avatar, a field's trailing
+  action, menu items, chip-group chips, the navigation action, a row's avatar) so its handler records
+  through `LocalStapelAnalytics` first, then runs; the armed copy carries `SkinDrawn`, so a wrapper that
+  hands the spec on never records twice. Value props come from the interaction: `checked`, `index` (tabs,
+  pager), `value` (stepper), `destination` (navigation), and every record carries `kind`. A
+  `TextFieldSpec` records one `edit` when focus leaves the changed field (never the text). Skins stay
+  unaware: a skin never records. `tracked(…)` wraps a raw handler, `rememberTrack()` records a
+  whole-surface gesture. `LocalStapelAnalytics` is `Analytics.Noop` until `stapel-app` provides the bound
+  one. `StapelUiEvents` is this module's catalogue (the media viewer's zoom, paging and dismissal).
+  `TrackingSkinTest` fails when a slot is added to the contract and not armed.
+- **Test tags** (`TestTags.kt`): one identity per element; the tag is derived, never a second string.
+  `TrackingSkin` fills each spec's `testTag` with `event.id` when the caller gave none and tags are on (an
+  explicit `testTag` is an override kept for existing callers). Every tag this module, the skins, the bricks
+  and the showcase write goes through the internal `Modifier.stapelTag(id)`, whose public doors are
+  `Modifier.stapelTestTag(tag)` / `stapelTestTag(tag, key)` (a non-interaction element: a screen root, a
+  list; the keyed form writes `<tag>#<key>`, `stapelTagOf`, computed only while tags are on) and
+  `Modifier.optionalTestTag` (skins). All return the receiver unless `LocalStapelTestTags` (static, default
+  **false**) is on. A raw `testTag(` in any main source set fails `checkSourceRules` (G-U1). A key is 1–64
+  characters of `[A-Za-z0-9_-]`, never a person's data: an opaque, high-entropy personal id (a session token
+  id, a UUID) goes through `stapel.runtime.stableKey` (an unsalted 64-bit FNV-1a hash, 16 hex characters);
+  a phone number, an e-mail or a small or sequential id is never hashed into a tag (it can be brute-forced
+  back; `stableKey` reports it); a malformed key is reported
+  (`stapel.canon`) and replaced by its stable key. `stapel-app` turns tags on from `StapelEnvironment.testTags`
+  (off unless the environment sets it); tests through `stapel-ui-testing`. Android dialogs, popups and
+  sheets are windows of their own: `Modifier.testTagsWindowRoot()` (applied by the foundation and Material
+  skins' dialog and menu hosts and by `stapel-app`'s root) sets `testTagsAsResourceId` there while tags are
+  on (`WindowRootTest`, Android host). Measured cost with tags off (`TagCostTest`, JDK 21): `stapelTag`
+  504 B over 200 000 calls (0.003 B/call; on: 48 B/call, the tag element); `armed()` of a spec whose event
+  records nothing 0 B (passed through, no tag derived); a spec whose event records is copied with its
+  wrapped handler (80 B/call for a `ButtonSpec`). `TagCanonTest` proves zero tagged nodes over every slot
+  with the flag off, and every spec's id as its tag with it on.
+- **Raw interaction seam** (`interaction/`): `Modifier.interaction(event, enabled, role,
+  interactionSource, indication, onLongClick, onDoubleClick, onClick)` (tap and keyboard activation `click`,
+  long press `long_press`, double tap `click` — the web's table), `interactionToggle(event, value, …)`,
+  `interactionDrag(event, state, orientation, …, accessibilityActionLabel, onAccessibilityAction, onCancel,
+  onCommit)` (one record at the release; a cancelled drag records nothing and runs `onCancel`; a discrete
+  equivalent becomes a custom accessibility action that records `drag`), `interactionScroll(event, state)`
+  (observes only; records `depth` and `reached_end` when the position settled 150 ms and a deeper bucket —
+  25/50/75/100 % of a `ScrollState`, first visible item 10/25/50/100/250 of a lazy list or grid, or the end —
+  was reached since it appeared, only after the person scrolled: a drag past the touch slop or the state's
+  `DragInteraction.Start`, a wheel or trackpad `PointerEventType.Scroll`, a scrolling key; a programmatic
+  scroll or content changing under the offset moves the baseline instead; at most five per appearance; the
+  web's rules, `ScrollSamplerTest` runs the shared `sampling-vectors.json`), `interactionTag(tracking)` (tag
+  only). `event` has no default. These are the only callers of `clickable` / `combinedClickable` /
+  `toggleable` / `draggable` outside the skins (lint, not yet a gate).
 - **Floating chrome over the status bar:** a `SkinChrome` whose top bar floats draws
   `StatusBarScrim(statusBar)` under the bar (`StapelPage` and the shell call it with the top inset): the
   `surface` colour behind the status bar, fading out over `StatusBarFade` below it, so the status bar

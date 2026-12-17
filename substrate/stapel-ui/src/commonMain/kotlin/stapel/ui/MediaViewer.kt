@@ -43,7 +43,6 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
@@ -220,7 +219,7 @@ public fun StapelMediaViewer(
                 customActions = listOf(CustomAccessibilityAction(closeLabel) { dismiss(); true })
                 stateDescription = positionText
             }
-            .testTag(testTag),
+            .stapelTag(testTag),
     ) {
         HorizontalPager(
             state = pager,
@@ -257,7 +256,7 @@ public fun StapelMediaViewer(
                     .background(colors.surfaceRaised.copy(alpha = 0.8f))
                     .padding(horizontal = 12.dp, vertical = 6.dp)
                     .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-                    .testTag("$testTag.position"),
+                    .stapelTag("$testTag.position"),
             ) {
                 StapelText(positionText, style = StapelTheme.type.label, color = colors.text)
             }
@@ -321,7 +320,7 @@ private fun ViewerPage(
         Modifier
             .fillMaxSize()
             .onSizeChanged { size = it }
-            .testTag(testTag)
+            .stapelTag(testTag)
             .pointerInput(zoom) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)

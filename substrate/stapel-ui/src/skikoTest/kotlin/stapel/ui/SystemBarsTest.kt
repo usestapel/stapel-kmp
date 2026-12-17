@@ -41,7 +41,7 @@ class SystemBarsTest {
         var lightSubtree by mutableStateOf(false)
         var outer: SystemBarRequests? = null
         var inner: SystemBarRequests? = null
-        setContent {
+        setStapelContent {
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light) {
                 outer = LocalSystemBarRequests.current
                 // A nested theme (another mode for a subtree) shares the window's bars, it does not own them.

@@ -187,4 +187,4 @@ class OverrideAndAccessibilityTest {
     }
 }
 
-private val TestEvent: Tracking = Untracked("test")
+private val TestEvent: Tracking = @Suppress("DEPRECATION") Untracked("test")

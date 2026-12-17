@@ -41,6 +41,8 @@ import stapel.ui.material3.Material3Skin
 import stapel.ui.material3.StapelMaterialTheme
 import stapel.ui.skin.FoundationSkin
 import stapel.ui.stapelLayout
+import stapel.ui.testing.StapelUi
+import stapel.ui.testing.setStapelContent
 
 enum class TestSkin { Foundation, Material3 }
 
@@ -49,6 +51,7 @@ class Harness {
     var locale by mutableStateOf("en")
     var fontScale by mutableStateOf(1f)
     var content by mutableStateOf<@Composable () -> Unit>({})
+    lateinit var ui: StapelUi
 
     @Composable
     fun Render() {
@@ -75,7 +78,7 @@ class Harness {
 fun ComposeUiTest.harness(content: @Composable () -> Unit = {}): Harness {
     val h = Harness()
     h.content = content
-    setContent { h.Render() }
+    h.ui = setStapelContent { h.Render() }
     return h
 }
 

@@ -50,7 +50,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -81,6 +80,7 @@ import stapel.ui.skin.TextFieldKind
 import stapel.ui.stapelString
 import kotlin.math.abs
 import kotlin.math.hypot
+import stapel.ui.skin.optionalTestTag
 
 /** Test tags of the editor's parts. */
 public object ImageEditorTags {
@@ -347,7 +347,7 @@ private fun TextDialog(state: ImageEditorState) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StapelButton(
                     stapelString(CoreUiStrings.Cancel), { state.cancelText() }, variant = ButtonVariant.Text,
-                    event = Untracked("closes the text dialog without a mark: a dismissal"),
+                    event = @Suppress("DEPRECATION") Untracked("closes the text dialog without a mark: a dismissal"),
                 )
                 StapelButton(
                     editorString(ImageEditorStrings.TextAdd), { state.commitText(field.text.toString()) }, testTag = "stapel.image_editor.text.add",
@@ -356,7 +356,7 @@ private fun TextDialog(state: ImageEditorState) {
             }
         },
     ) {
-        StapelTextField(
+        @Suppress("DEPRECATION") StapelTextField(
             field, editorString(ImageEditorStrings.TextLabel), Modifier.fillMaxWidth(),
             kind = TextFieldKind.Multiline, minLines = 2, maxLines = 5, testTag = "stapel.image_editor.text.field",
         )
@@ -382,7 +382,7 @@ private fun EditorCanvas(picture: ImageBitmap, state: ImageEditorState, modifier
     val modeName = editorString(if (state.mode == EditorMode.Crop) ImageEditorStrings.CropMode else ImageEditorStrings.DrawMode)
     Canvas(
         modifier
-            .testTag(ImageEditorTags.CANVAS)
+            .optionalTestTag(ImageEditorTags.CANVAS)
             .semantics {
                 contentDescription = name
                 stateDescription = modeName

@@ -107,6 +107,25 @@ fun nativeBindingFindings(text: String): List<SourceFinding> {
     }.toList()
 }
 
+private val RAW_TEST_TAG = Regex("""\btestTag\s*\(""")
+
+/** The one file allowed to call `Modifier.testTag`: `stapel-ui`'s gated seam. */
+const val TEST_TAG_SEAM: String = "src/commonMain/kotlin/stapel/ui/TestTags.kt"
+
+/**
+ * G-U1 over one main source file: no raw `testTag(` call (`Modifier.testTag`, `.testTag(`) — a tag goes
+ * through `stapel-ui`'s gated `Modifier.stapelTestTag` (or an interaction's identity), which writes nothing
+ * while test tags are off, so a release build carries none. Comments and strings are ignored. Cannot see
+ * the `semantics { testTag = … }` property form (indistinguishable by text from a spec's `testTag =`
+ * argument, which the theme gates).
+ */
+fun rawTestTagFindings(text: String): List<SourceFinding> {
+    val code = blankCommentsAndStrings(text)
+    return RAW_TEST_TAG.findAll(code).map {
+        SourceFinding("G-U1", lineOf(code, it.range.first), "raw testTag( (use Modifier.stapelTestTag, off in release builds)")
+    }.toList()
+}
+
 /** G-R1 over one file's text. */
 fun ambientFindings(text: String): List<SourceFinding> {
     val code = blankCommentsAndStrings(text)
@@ -299,6 +318,10 @@ abstract class CheckSourceRules : StapelSourceGate() {
     @get:Input
     abstract val today: Property<String>
 
+    /** True everywhere but `stapel-ui`'s seam file: G-U1 no raw `testTag(` in main sources. */
+    @get:Input
+    abstract val testTagRule: Property<Boolean>
+
     /** Module directory, for messages. */
     @get:Internal
     abstract val moduleDir: DirectoryProperty
@@ -307,12 +330,20 @@ abstract class CheckSourceRules : StapelSourceGate() {
     fun run() {
         val dir = moduleDir.get().asFile
         val findings = mutableMapOf<String, List<SourceFinding>>()
+        if (testTagRule.get()) {
+            sources.files.filter { it.extension == "kt" }.forEach { f ->
+                val rel = f.relativeTo(dir).invariantSeparatorsPath
+                if (projectName.get() == "stapel-ui" && rel == TEST_TAG_SEAM) return@forEach
+                val hits = rawTestTagFindings(f.readText())
+                if (hits.isNotEmpty()) findings[rel] = hits
+            }
+        }
         if (libraryRules.get()) {
             sources.files.filter { it.extension == "kt" }.forEach { f ->
                 val text = f.readText()
                 val hits = (if (ambientRule.get()) ambientFindings(text) else emptyList()) + cancellationFindings(text) +
                     (if (vendorRule.get()) vendorFindings(text) else emptyList())
-                if (hits.isNotEmpty()) findings[f.relativeTo(dir).invariantSeparatorsPath] = hits
+                if (hits.isNotEmpty()) findings[f.relativeTo(dir).invariantSeparatorsPath] = findings[f.relativeTo(dir).invariantSeparatorsPath].orEmpty() + hits
             }
         }
         if (libraryRules.get()) buildFile.files.filter { it.isFile }.forEach { f ->
@@ -330,7 +361,8 @@ abstract class CheckSourceRules : StapelSourceGate() {
                 "checkSourceRules (${projectPath.get()}): G-R1 time, dispatchers, randomness, locale and time zone " +
                     "come from stapel-runtime seams (injected); G-R2 cancellation is never swallowed; G-T1 tests " +
                     "with expression bodies declare `: Unit`; G-X2 no vendor name in a facade, brick or stapel-app " +
-                    "identifier and no native binding in a library build file (docs/gates.md):\n" + errors.joinToString("\n"),
+                    "identifier and no native binding in a library build file; G-U1 no raw testTag( in main sources (use " +
+                    "Modifier.stapelTestTag) (docs/gates.md):\n" + errors.joinToString("\n"),
             )
         }
         pass("ok")

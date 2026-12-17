@@ -56,7 +56,6 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -95,6 +94,7 @@ import stapel.ui.stapelString
 import stapel.i18n.StringKey
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextAlign
+import stapel.ui.stapelTestTag
 
 /** Room left above the oldest unread message when a thread opens on it. */
 private val UNREAD_LANDING_MARGIN = 24.dp
@@ -195,7 +195,7 @@ public fun ThreadScreen(
                         ErrorState(thread.error!!)
                     }
                     thread.access == ThreadAccess.Ended(ChatKickReason.AccessRevoked) -> Box(
-                        Modifier.fillMaxSize().background(palette.background).padding(top = topRoom).padding(16.dp).testTag(ChatTestTags.ENDED),
+                        Modifier.fillMaxSize().background(palette.background).padding(top = topRoom).padding(16.dp).stapelTestTag(ChatTestTags.ENDED),
                         contentAlignment = Alignment.Center,
                     ) {
                         EmptyState(stapelString(ChatStrings.TransportRevoked))
@@ -429,7 +429,7 @@ private fun ThreadContent(
                     } else {
                         track(
                             ChatUiEvents.MessageSent,
-                            mapOf("kind" to if (state.staged.isEmpty()) "text" else "pictures", "reply" to (state.replyTo != null).toString()),
+                            mapOf("content" to if (state.staged.isEmpty()) "text" else "pictures", "reply" to (state.replyTo != null).toString()),
                         )
                     }
                     onIntent(ThreadIntent.Send)
@@ -468,7 +468,7 @@ private fun ThreadContent(
                         }
                     }
                     LazyColumn(
-                        Modifier.fillMaxSize().then(landOnUnread).testTag(ChatTestTags.THREAD),
+                        Modifier.fillMaxSize().then(landOnUnread).stapelTestTag(ChatTestTags.THREAD),
                         state = listState,
                         reverseLayout = true,
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp + topRoom, bottom = composerHeight + 4.dp),
@@ -620,7 +620,7 @@ internal fun readOnlyKey(access: ThreadAccess): StringKey? = when (access) {
 private fun ReadOnlyBar(text: String, modifier: Modifier = Modifier) {
     val skin = chatSkin()
     Box(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
-        skin.Floating(RoundedCornerShape(ComposerMetrics.Corner), Modifier.fillMaxWidth().testTag(ChatTestTags.READ_ONLY)) {
+        skin.Floating(RoundedCornerShape(ComposerMetrics.Corner), Modifier.fillMaxWidth().stapelTestTag(ChatTestTags.READ_ONLY)) {
             StapelText(
                 text,
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -643,7 +643,7 @@ private fun LatestButton(unread: Int, onClick: () -> Unit) {
         skin.Floating(CircleShape, Modifier.size(46.dp)) {
             Box(
                 Modifier.size(46.dp).clip(CircleShape).clickable(role = Role.Button, onClick = tap)
-                    .semantics { contentDescription = label }.testTag(ChatTestTags.LATEST),
+                    .semantics { contentDescription = label }.stapelTestTag(ChatTestTags.LATEST),
                 contentAlignment = Alignment.Center,
             ) { ChatGlyph(ChatIconIds.ArrowDown, colors.textMuted) }
         }

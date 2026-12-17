@@ -105,7 +105,7 @@ public fun PermissionPromptDialog(
 
 private fun answered(scenario: PermissionScenario, step: PromptStep, choice: String) = PermissionsUiEvents.PromptAnswered.with(
     "scenario" to scenario.id,
-    "kind" to scenario.kind.id,
+    "permission" to scenario.kind.id,
     "step" to when (step) {
         PromptStep.Ask -> "ask"
         PromptStep.DeniedSoft -> "denied_soft"

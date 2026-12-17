@@ -31,6 +31,8 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {
+            // Tests turn test tags on and find elements by interaction identity.
+            implementation(projects.stapelUiTesting)
             implementation(projects.stapelTesting)
         }
         jvmTest.dependencies {

@@ -67,7 +67,11 @@ public const val ANALYTICS_LOG_TAG: String = "stapel.analytics"
  *   ([SinkReceipt.Partial]) are never re-sent; a sink that throws is retried with backoff and dropped
  *   after [BatchOptions.maxAttempts];
  * - a sink that is not [SinkAvailability.Ready] is skipped and reported, never an error;
- * - undelivered events survive a restart (the [AnalyticsStorage] `queue` value).
+ * - undelivered events survive a restart (the [AnalyticsStorage] `queue` value);
+ * - a prop value that is free text, not a fact ([isPropValueShaped]), is dropped from its event
+ *   (`stapel.analytics pii rejected <name> <prop>`, once per event and prop; off with [PiiGuard.Off]);
+ * - one name is admitted at most [RateLimit.events] times per [RateLimit.window]; the rest is counted and
+ *   logged as `stapel.analytics throttled <name> <n>` when the next window opens or on [flush].
  *
  * All work runs in one coroutine in [scope], in call order; emits never suspend.
  *
@@ -114,7 +118,11 @@ public class AnalyticsHub(
     private val userProps = LinkedHashMap<String, String?>()
     private val warnedPii = mutableSetOf<String>()
     private val warnedRegistry = mutableSetOf<String>()
+    private val warnedFreeText = mutableSetOf<String>()
     private val collection = mutableMapOf<String, Boolean>()
+    private val windows = LinkedHashMap<String, RateWindow>()
+
+    private class RateWindow(val start: Instant, var admitted: Int, var dropped: Int)
 
     init {
         require(sinkList.map { it.id }.toSet().size == sinkList.size) { "two analytics sinks share an id: ${sinkList.map { it.id }}" }
@@ -229,6 +237,7 @@ public class AnalyticsHub(
                 sinkList.filter { consentCovers(it) }.forEach { sink -> safely(sink, "user property") { sink.setUserProperty(command.name, command.value) } }
             }
             is Command.Flush -> {
+                windows.forEach { (name, window) -> reportThrottled(name, window) }
                 deliver()
                 command.done.complete(Unit)
             }
@@ -243,7 +252,10 @@ public class AnalyticsHub(
                     if (since != null && command.at - since >= options.sessionTimeout) sessionId = ids.uuid()
                 }
             }
-            Command.Tick -> if (queue.isNotEmpty() || inflight != null) deliver()
+            Command.Tick -> {
+                closeRateWindows(clock.now())
+                if (queue.isNotEmpty() || inflight != null) deliver()
+            }
         }
     }
 
@@ -265,9 +277,10 @@ public class AnalyticsHub(
                 if (outcome.hit && warnedPii.add(name)) {
                     logger.warn(ANALYTICS_LOG_TAG) { "stapel.analytics pii ${if (options.piiGuard == PiiGuard.Strip) "redacted" else "kept"} in $name" }
                 }
-                outcome.props
+                withoutFreeText(name, outcome.props)
             }
         }
+        if (!admitRate(name, at)) return
         seq++
         queue.addLast(AnalyticsEvent("${at.toEpochMilliseconds()}-$seq", kind, name, guarded, userHash, anon, sessionId, at))
         while (queue.size + (inflight?.events?.size ?: 0) > options.pendingBufferLimit && queue.isNotEmpty()) {
@@ -278,6 +291,46 @@ public class AnalyticsHub(
             }
         }
         if (queue.size >= options.batch.maxSize) deliver()
+    }
+
+    /** [props] without the free-text values; each dropped prop is named once per event. */
+    private fun withoutFreeText(name: String, props: Map<String, String>): Map<String, String> {
+        if (options.piiGuard == PiiGuard.Off) return props
+        val rejected = freeTextProps(props)
+        if (rejected.isEmpty()) return props
+        rejected.forEach { prop ->
+            val marker = "stapel.analytics pii rejected $name $prop"
+            if (warnedFreeText.add(marker)) logger.warn(ANALYTICS_LOG_TAG) { marker }
+        }
+        return props - rejected.toSet()
+    }
+
+    /** True when [name] is still within its rate window; a drop is counted for the window's report. */
+    private fun admitRate(name: String, at: Instant): Boolean {
+        val limit = options.rateLimit ?: return true
+        val window = windows[name]?.takeIf { at - it.start < limit.window } ?: run {
+            windows.remove(name)?.let { reportThrottled(name, it) }
+            RateWindow(at, 0, 0).also { windows[name] = it }
+        }
+        if (window.admitted < limit.events) {
+            window.admitted++
+            return true
+        }
+        window.dropped++
+        return false
+    }
+
+    /** Reports and forgets every window that is over. */
+    private fun closeRateWindows(now: Instant) {
+        val limit = options.rateLimit ?: return
+        // Names first, then removal: entries of a map are not read after the map changed.
+        val over = windows.keys.filter { now - windows.getValue(it).start >= limit.window }
+        over.forEach { name -> windows.remove(name)?.let { reportThrottled(name, it) } }
+    }
+
+    private fun reportThrottled(name: String, window: RateWindow) {
+        if (window.dropped > 0) logger.warn(ANALYTICS_LOG_TAG) { "stapel.analytics throttled $name ${window.dropped}" }
+        window.dropped = 0
     }
 
     private suspend fun applyConsent(next: Consent) {

@@ -1,3 +1,5 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.ui
 
 import androidx.compose.foundation.layout.Column
@@ -20,6 +22,7 @@ import stapel.runtime.Tracking
 import stapel.runtime.Untracked
 import stapel.ui.skin.ListItemAccessory
 import stapel.ui.skin.ListItemSpec
+import stapel.ui.skin.NoInteraction
 import stapel.ui.skin.TextFieldKind
 import stapel.ui.skin.TextFieldSpec
 import stapel.ui.skin.ToggleKind
@@ -122,7 +125,7 @@ public fun <T> PickerSheet(
         Column {
             if (searchLabel != null) {
                 StapelTheme.skin.TextField(
-                    TextFieldSpec(query, searchLabel, TextFieldKind.Search, clearLabel = clearLabel, testTag = testTag?.plus(PICKER_SEARCH_TAG)),
+                    TextFieldSpec(query, searchLabel, TextFieldKind.Search, clearLabel = clearLabel, testTag = testTag?.plus(PICKER_SEARCH_TAG), event = NoInteraction),
                     Modifier.fillMaxWidth(),
                 )
             }
@@ -150,7 +153,7 @@ public fun <T> PickerSheet(
                                     }
                                 },
                                 testTag = testTag?.let { "$it$PICKER_OPTION_TAG${item.index}" },
-                                event = if (multiple) Untracked("a draft toggle; Done records the pick") else event,
+                                event = if (multiple) Untracked.unmarked("a draft toggle; Done records the pick") else event,
                             ),
                             Modifier,
                         )
@@ -189,7 +192,7 @@ public fun <T> StapelSelect(
     var open by remember { mutableStateOf(false) }
     StapelSelectField(
         label, selected?.let(optionLabel), { open = true }, modifier, placeholder, supportingText, error, enabled, leadingIcon, testTag,
-        Untracked("opens the sheet; the pick records"),
+        Untracked.unmarked("opens the sheet; the pick records"),
     )
     if (open) {
         PickerSheet(
@@ -230,7 +233,7 @@ public fun <T> StapelMultiSelect(
     var open by remember { mutableStateOf(false) }
     StapelSelectField(
         label, summary(selected), { open = true }, modifier, placeholder, supportingText, error, enabled, null, testTag,
-        Untracked("opens the sheet; Done records the pick"),
+        Untracked.unmarked("opens the sheet; Done records the pick"),
     )
     if (open) {
         PickerSheet(

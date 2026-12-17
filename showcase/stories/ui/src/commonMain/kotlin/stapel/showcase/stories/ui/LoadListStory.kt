@@ -77,4 +77,4 @@ internal val loadList = Story(
     }
 }
 
-private val StoryEvent: Tracking = Untracked("story")
+private val StoryEvent: Tracking = @Suppress("DEPRECATION") Untracked("story")

@@ -71,6 +71,7 @@ import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.then
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -124,16 +125,23 @@ import stapel.ui.StapelText
 import stapel.ui.StapelTheme
 import stapel.ui.StapelTone
 import stapel.ui.stapelFocusRing
+import stapel.ui.stapelTag
 import stapel.ui.stapelTextInputFocusRing
 import stapel.ui.stapelString
 import stapel.ui.toColor
+import stapel.ui.testTagsWindowRoot
 import androidx.compose.ui.graphics.shadow.Shadow as ComposeShadow
 
 /** Test tag suffix of the visible reason a gated control shows. */
 public const val GATED_REASON_TAG_SUFFIX: String = ".reason"
 
-/** Applies [tag] as a test tag when non-null. */
-public fun Modifier.optionalTestTag(tag: String?): Modifier = if (tag == null) this else testTag(tag)
+/**
+ * Applies [tag] as a test tag when it is non-null and test tags are on (`LocalStapelTestTags`); otherwise
+ * returns the receiver. Every tag a skin writes goes through it.
+ */
+@Composable
+@ReadOnlyComposable
+public fun Modifier.optionalTestTag(tag: String?): Modifier = stapelTag(tag)
 
 /** Draws a token elevation [shadow] (null = none) with Compose's drop shadow, outside [shape]. */
 @Composable
@@ -432,7 +440,7 @@ public object FoundationSkin : StapelSkin {
                 usePlatformDefaultWidth = !sheet,
             ),
         ) {
-            Box(Modifier.then(if (sheet) Modifier.fillMaxSize() else Modifier), contentAlignment = if (sheet) Alignment.BottomCenter else Alignment.Center) {
+            Box(Modifier.testTagsWindowRoot().then(if (sheet) Modifier.fillMaxSize() else Modifier), contentAlignment = if (sheet) Alignment.BottomCenter else Alignment.Center) {
                 Column(
                     modifier = Modifier
                         .then(if (sheet) Modifier.fillMaxWidth() else Modifier.widthIn(min = 280.dp, max = 560.dp))
@@ -765,6 +773,7 @@ public object FoundationSkin : StapelSkin {
                 ) {
                     Column(
                         Modifier
+                            .testTagsWindowRoot()
                             .widthIn(min = 160.dp, max = 320.dp)
                             .stapelShadow(StapelTheme.elevation.high, shape)
                             .background(colors.surfaceOverlay, shape)

@@ -70,6 +70,11 @@ public class ServiceEndpoint(baseUrl: String) {
  *   = any locale. Declared, it binds: the app's strings resolve every locale into this set (a locale
  *   outside it shows the default), and the profiles brick neither switches the app to a language
  *   outside it nor, with one locale, offers a language choice at all.
+ * @property testTags whether the UI emits test tags (`stapel-app` provides it as `LocalStapelTestTags`;
+ *   every seam modifier returns its receiver while it is false). Default false under every posture: tags
+ *   are on only when an environment sets `"testTags": true` in `stapel.environments.json` (a stand, a UI
+ *   test build) or a test builds its environment with `stapel-testing`'s `testEnvironment`. A build without
+ *   an explicit environment never ships tags.
  */
 public class StapelEnvironment(
     public val name: String,
@@ -78,6 +83,7 @@ public class StapelEnvironment(
     public val defaultEndpoint: ServiceEndpoint? = null,
     public val client: ClientInfo,
     public val supportedLocales: List<String> = emptyList(),
+    public val testTags: Boolean = false,
 ) {
     private val endpoints: Map<String, ServiceEndpoint> = endpoints.toMap()
 
@@ -134,15 +140,18 @@ public class StapelEnvironment(
     }
 
     /** Debug form without any secret (there are none here). */
-    override fun toString(): String = "StapelEnvironment($name, $posture, modules=${endpoints.keys}, default=$defaultEndpoint)"
+    override fun toString(): String = "StapelEnvironment($name, $posture, modules=${endpoints.keys}, default=$defaultEndpoint, testTags=$testTags)"
 
     /** Holder of [single]. */
     public companion object {
         private val CANONICAL_MOUNT = Regex("""^/[^/]+/api/v\d+/""")
 
-        /** One backend answering every module at [baseUrl]'s origin (a monolith or a gateway). */
-        public fun single(name: String, baseUrl: String, posture: Posture, client: ClientInfo): StapelEnvironment =
-            StapelEnvironment(name, posture, defaultEndpoint = ServiceEndpoint(baseUrl), client = client)
+        /**
+         * One backend answering every module at [baseUrl]'s origin (a monolith or a gateway); [testTags] as
+         * the environment declares it (default false).
+         */
+        public fun single(name: String, baseUrl: String, posture: Posture, client: ClientInfo, testTags: Boolean = false): StapelEnvironment =
+            StapelEnvironment(name, posture, defaultEndpoint = ServiceEndpoint(baseUrl), client = client, testTags = testTags)
     }
 }
 

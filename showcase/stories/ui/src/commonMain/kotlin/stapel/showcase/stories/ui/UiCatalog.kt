@@ -191,4 +191,4 @@ val storyCatalog: StoryCatalog = StoryCatalog(
     environment = StoryEnvironment(locales = listOf("en", "ru", "es")),
 )
 
-private val StoryEvent: Tracking = Untracked("story")
+private val StoryEvent: Tracking = @Suppress("DEPRECATION") Untracked("story")
