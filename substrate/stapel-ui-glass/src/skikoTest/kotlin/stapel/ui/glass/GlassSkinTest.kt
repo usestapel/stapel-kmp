@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
-
 package stapel.ui.glass
 
 import androidx.compose.foundation.background
@@ -362,4 +360,4 @@ class GlassSkinTest {
     private fun near(a: Color, b: Color) = abs(a.red - b.red) < 0.02f && abs(a.green - b.green) < 0.02f && abs(a.blue - b.blue) < 0.02f
 }
 
-private val TestEvent: Tracking = Untracked("test")
+private val TestEvent: Tracking = @Suppress("DEPRECATION") Untracked("test")

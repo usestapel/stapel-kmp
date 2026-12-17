@@ -1,5 +1,8 @@
 package stapel.ui
 
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -45,3 +48,7 @@ private tailrec fun android.content.Context.activity(): android.app.Activity? = 
     is android.content.ContextWrapper -> baseContext.activity()
     else -> null
 }
+
+// Test tags as view resource ids in this window (UI Automator, Appium).
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+internal actual fun Modifier.platformTagsWindowRoot(): Modifier = semantics { testTagsAsResourceId = true }

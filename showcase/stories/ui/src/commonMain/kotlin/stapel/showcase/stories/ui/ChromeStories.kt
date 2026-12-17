@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
-
 package stapel.showcase.stories.ui
 
 import androidx.compose.foundation.background
@@ -74,4 +72,4 @@ internal val statusBarScrimStory = Story(
     }
 }
 
-private val StoryEvent: Tracking = Untracked("story")
+private val StoryEvent: Tracking = @Suppress("DEPRECATION") Untracked("story")

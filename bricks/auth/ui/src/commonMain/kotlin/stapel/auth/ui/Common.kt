@@ -24,7 +24,9 @@ import stapel.ui.skin.ElevationStep
 import stapel.ui.skin.SurfaceTone
 import stapel.auth.api.error.AuthErrorCatalog
 import stapel.ui.stapelPlural
+import stapel.runtime.stableKey
 import stapel.ui.stapelString
+import stapel.ui.stapelTagOf
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -138,8 +140,14 @@ public object AuthTestTags {
     /** The sessions screen's refresh action. */
     public const val SESSIONS_REFRESH: String = "auth.sessions.refresh"
 
-    /** A session row: suffix `.<id>`. */
+    /** Base of a session row's tag: `<base>#<stable key of the session id>` ([sessionRow]). */
     public const val SESSION_ROW: String = "auth.sessions.row"
+
+    /**
+     * The tag of the row of session [sessionId]. A session id identifies a person's sign-in, so the tag
+     * carries its [stableKey] (a hash), never the id itself.
+     */
+    public fun sessionRow(sessionId: String): String = stapelTagOf(SESSION_ROW, stableKey(sessionId))
 
     /** "Sign out everyone else". */
     public const val SIGN_OUT_OTHERS: String = "auth.sessions.sign_out_others"

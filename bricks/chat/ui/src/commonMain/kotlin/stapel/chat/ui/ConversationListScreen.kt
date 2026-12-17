@@ -17,7 +17,6 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import stapel.chat.api.model.ConversationResponse
 import stapel.chat.api.model.LastMessageResponsePreviewReason
 import stapel.chat.presentation.ConversationListIntent
@@ -40,6 +39,7 @@ import stapel.ui.skin.PullToRefreshSpec
 import stapel.ui.stapelCollapsingBar
 import stapel.ui.stapelPageBarInset
 import stapel.ui.stapelString
+import stapel.ui.stapelTestTag
 
 /**
  * The conversation list: a row per conversation (avatar, title, last line, time, unread badge), newest
@@ -64,7 +64,7 @@ public fun ConversationListScreen(
             .collect { near -> if (near && more) onIntent(ConversationListIntent.LoadMore) }
     }
     StapelPage(
-        modifier = modifier.testTag(ChatTestTags.LIST),
+        modifier = modifier.stapelTestTag(ChatTestTags.LIST),
         title = stapelString(ChatStrings.ListTitle),
         scrollable = false,
         edgeToEdge = true,
@@ -91,7 +91,7 @@ public fun ConversationListScreen(
                 Modifier
                     .fillMaxSize()
                     .stapelCollapsingBar({ listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }) { listState.scrollBy(it) }
-                    .testTag(ChatTestTags.LIST_ROWS),
+                    .stapelTestTag(ChatTestTags.LIST_ROWS),
                 state = listState,
                 contentPadding = PaddingValues(top = topRoom, bottom = LocalStapelBottomChromeInset.current),
             ) {

@@ -79,7 +79,8 @@ public final class stapel/config/StapelEnvironment {
 }
 
 public final class stapel/config/StapelEnvironment$Companion {
-	public final fun single (Ljava/lang/String;Ljava/lang/String;Lstapel/config/Posture;Lstapel/config/ClientInfo;)Lstapel/config/StapelEnvironment;
+	public final fun single (Ljava/lang/String;Ljava/lang/String;Lstapel/config/Posture;Lstapel/config/ClientInfo;Z)Lstapel/config/StapelEnvironment;
+	public static synthetic fun single$default (Lstapel/config/StapelEnvironment$Companion;Ljava/lang/String;Ljava/lang/String;Lstapel/config/Posture;Lstapel/config/ClientInfo;ZILjava/lang/Object;)Lstapel/config/StapelEnvironment;
 }
 
 public final class stapel/config/StapelEnvironmentKt {

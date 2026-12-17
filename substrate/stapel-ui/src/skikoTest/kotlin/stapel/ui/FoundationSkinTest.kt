@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
-
 package stapel.ui
 
 import androidx.compose.ui.graphics.graphicsLayer
@@ -232,7 +230,7 @@ private object ClearlessSearchSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun TextField(spec: TextFieldSpec, modifier: Modifier) {
         FoundationSkin.TextField(
-            TextFieldSpec(
+            @Suppress("DEPRECATION") TextFieldSpec(
                 spec.state, spec.label, spec.kind, spec.placeholder, spec.supportingText, spec.error, spec.enabled, spec.readOnly, spec.leadingIcon,
                 spec.suffix, spec.trailingAction, spec.imeAction, spec.onImeAction, spec.autofill, spec.minLines, spec.maxLines, spec.testTag, spec.loading, null,
                 spec.inputTransformation, spec.outputTransformation,
@@ -247,7 +245,7 @@ private object FormattingSkin : StapelSkin by FoundationSkin {
     @Composable
     override fun TextField(spec: TextFieldSpec, modifier: Modifier) {
         FoundationSkin.TextField(
-            TextFieldSpec(
+            @Suppress("DEPRECATION") TextFieldSpec(
                 spec.state, spec.label, spec.kind, spec.placeholder, spec.supportingText, spec.error, spec.enabled, spec.readOnly, spec.leadingIcon,
                 spec.suffix, spec.trailingAction, spec.imeAction, spec.onImeAction, spec.autofill, spec.minLines, spec.maxLines, spec.testTag,
                 spec.loading, spec.clearLabel, null, null,
@@ -493,9 +491,9 @@ class FoundationSkinTest {
             override fun androidx.compose.foundation.text.input.TextFieldBuffer.transformInput() = Unit
         }
         val state = androidx.compose.foundation.text.input.TextFieldState()
-        assertEquals(androidx.compose.ui.text.input.KeyboardType.NumberPassword, TextFieldSpec(state, "x", inputTransformation = numeric).keyboardOptions().keyboardType)
-        assertEquals(androidx.compose.ui.text.input.KeyboardType.Email, TextFieldSpec(state, "x", TextFieldKind.Email).keyboardOptions().keyboardType)
-        assertEquals(androidx.compose.ui.text.input.ImeAction.Search, TextFieldSpec(state, "x", TextFieldKind.Search).keyboardOptions().imeAction)
+        assertEquals(androidx.compose.ui.text.input.KeyboardType.NumberPassword, @Suppress("DEPRECATION") TextFieldSpec(state, "x", inputTransformation = numeric).keyboardOptions().keyboardType)
+        assertEquals(androidx.compose.ui.text.input.KeyboardType.Email, @Suppress("DEPRECATION") TextFieldSpec(state, "x", TextFieldKind.Email).keyboardOptions().keyboardType)
+        assertEquals(androidx.compose.ui.text.input.ImeAction.Search, @Suppress("DEPRECATION") TextFieldSpec(state, "x", TextFieldKind.Search).keyboardOptions().imeAction)
     }
 
     @Test
@@ -738,4 +736,4 @@ class IconMirrorTest {
     }
 }
 
-private val TestEvent: Tracking = Untracked("test")
+private val TestEvent: Tracking = @Suppress("DEPRECATION") Untracked("test")

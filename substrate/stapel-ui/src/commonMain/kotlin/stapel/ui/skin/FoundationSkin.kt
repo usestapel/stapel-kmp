@@ -129,6 +129,7 @@ import stapel.ui.stapelTag
 import stapel.ui.stapelTextInputFocusRing
 import stapel.ui.stapelString
 import stapel.ui.toColor
+import stapel.ui.testTagsWindowRoot
 import androidx.compose.ui.graphics.shadow.Shadow as ComposeShadow
 
 /** Test tag suffix of the visible reason a gated control shows. */
@@ -439,7 +440,7 @@ public object FoundationSkin : StapelSkin {
                 usePlatformDefaultWidth = !sheet,
             ),
         ) {
-            Box(Modifier.then(if (sheet) Modifier.fillMaxSize() else Modifier), contentAlignment = if (sheet) Alignment.BottomCenter else Alignment.Center) {
+            Box(Modifier.testTagsWindowRoot().then(if (sheet) Modifier.fillMaxSize() else Modifier), contentAlignment = if (sheet) Alignment.BottomCenter else Alignment.Center) {
                 Column(
                     modifier = Modifier
                         .then(if (sheet) Modifier.fillMaxWidth() else Modifier.widthIn(min = 280.dp, max = 560.dp))
@@ -772,6 +773,7 @@ public object FoundationSkin : StapelSkin {
                 ) {
                     Column(
                         Modifier
+                            .testTagsWindowRoot()
                             .widthIn(min = 160.dp, max = 320.dp)
                             .stapelShadow(StapelTheme.elevation.high, shape)
                             .background(colors.surfaceOverlay, shape)

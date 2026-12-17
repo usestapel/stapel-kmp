@@ -1,6 +1,7 @@
 package stapel.profiles.ui
 
 import stapel.runtime.EventCatalog
+import stapel.runtime.Prop
 import stapel.runtime.StapelEvent
 
 /** What the profiles screens record when a person acts. Names, addresses and codes are never props. */
@@ -12,66 +13,66 @@ public object ProfilesUiEvents : EventCatalog("profiles") {
     public val ConnectionsFiltered: StapelEvent = event(
         "profiles.connections.filtered",
         "The connections list switched what it shows",
-        "list" to "followers, following or blocked",
+        "list" to Prop.oneOf("followers, following or blocked", "followers", "following", "blocked"),
     )
 
     /** A relationship was changed from a person's row. */
     public val RelationshipChanged: StapelEvent = event(
         "profiles.relationship.changed",
         "A relationship was changed from a person's row",
-        "action" to "follow, unfollow, block or unblock",
+        "action" to Prop.oneOf("follow, unfollow, block or unblock", "follow", "unfollow", "block", "unblock"),
     )
 
     /** The app theme preference changed. */
     public val ThemeChanged: StapelEvent = event(
         "profiles.theme.changed",
         "The theme preference was picked",
-        "theme" to "light, dark or system",
+        "theme" to Prop.oneOf("light, dark or system", "light", "dark", "system"),
     )
 
     /** A settings section was opened. */
     public val SectionOpened: StapelEvent = event(
         "profiles.section.opened",
         "A settings section was opened",
-        "section" to "The section's destination id",
+        "section" to Prop.qualifiedId("The section's destination id"),
     )
 
     /** The app language was picked. */
     public val LanguageChanged: StapelEvent = event(
         "profiles.language.changed",
         "The app language was picked",
-        "language" to "device, or the picked language's code",
-        "checked" to "Always true (a radio only reports turning on)",
+        "language" to Prop.qualifiedId("device, or the picked language's code"),
+        "checked" to Prop.boolean("Always true (a radio only reports turning on)"),
     )
 
     /** Content translation was switched. */
     public val AutoTranslateToggled: StapelEvent = event(
         "profiles.auto_translate.toggled",
         "Automatic translation of content was switched",
-        "checked" to "The new state",
+        "checked" to Prop.boolean("The new state"),
     )
 
     /** A notification channel of a category was switched. */
     public val NotificationToggled: StapelEvent = event(
         "profiles.notification.toggled",
         "A notification channel of a category was switched",
-        "category" to "The notification category",
-        "channel" to "The delivery channel",
-        "checked" to "The new state",
+        "category" to Prop.qualifiedId("The notification category"),
+        "channel" to Prop.qualifiedId("The delivery channel"),
+        "checked" to Prop.boolean("The new state"),
     )
 
     /** Who may reach the person through a contact changed. */
     public val ContactPolicyChanged: StapelEvent = event(
         "profiles.contact_policy.changed",
         "The visibility policy of a contact was picked",
-        "policy" to "The picked policy",
+        "policy" to Prop.qualifiedId("The picked policy"),
     )
 
     /** Loading a screen's data was tried again after it failed. */
     public val LoadRetried: StapelEvent = event(
         "profiles.load.retried",
         "Loading a profile screen was retried after it failed",
-        "screen" to "profile, connections, settings, language or notifications",
+        "screen" to Prop.oneOf("profile, connections, settings, language or notifications", "profile", "connections", "settings", "language", "notifications"),
     )
 
     /** The picture picker for the avatar was opened. */
@@ -84,7 +85,7 @@ public object ProfilesUiEvents : EventCatalog("profiles") {
     public val NumberToggled: StapelEvent = event(
         "profiles.contact.number_toggled",
         "A contact's number was shown or hidden on screen",
-        "shown" to "The new state",
+        "shown" to Prop.boolean("The new state"),
     )
 
     /** A confirmation code was requested for a contact. */
@@ -106,6 +107,6 @@ public object ProfilesUiEvents : EventCatalog("profiles") {
     public val ContactToggled: StapelEvent = event(
         "profiles.contact.toggled",
         "A contact was switched on or off",
-        "checked" to "The new state",
+        "checked" to Prop.boolean("The new state"),
     )
 }

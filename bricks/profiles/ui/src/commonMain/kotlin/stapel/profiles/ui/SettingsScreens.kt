@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
-
 package stapel.profiles.ui
 
 import stapel.ui.HandlerRecords
@@ -13,7 +11,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import stapel.i18n.StringKey
 import stapel.navigation.DestinationId
 import stapel.profiles.model.NotificationCategory
@@ -43,6 +40,7 @@ import stapel.ui.skin.ListItemAccessory
 import stapel.ui.skin.TabsVariant
 import stapel.ui.skin.ToggleKind
 import stapel.ui.stapelString
+import stapel.ui.stapelTestTag
 
 /**
  * The settings container (`profiles.settings`, web `ProfileSettings`): the avatar with "Change avatar"
@@ -59,7 +57,7 @@ public fun ProfileSettingsScreen(
     onPickAvatar: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    StapelPage(modifier.testTag(ProfilesTestTags.SETTINGS), measure = PaneMeasure.Reading) {
+    StapelPage(modifier.stapelTestTag(ProfilesTestTags.SETTINGS), measure = PaneMeasure.Reading) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4)) {
             StapelScreenTitle(stapelString(ProfilesStrings.SettingsTitle))
             StapelText(stapelString(ProfilesStrings.SettingsSubtitle), color = StapelTheme.colors.textMuted)
@@ -92,7 +90,7 @@ public fun ProfileSettingsScreen(
                     }
                     state.avatarError?.let { ErrorState(it, testTag = ProfilesTestTags.ERROR) }
                     val name = rememberTextFieldState(profile.displayName)
-                    StapelTextField(
+                    @Suppress("DEPRECATION") StapelTextField(
                         name,
                         stapelString(ProfilesStrings.SettingsFieldDisplayName),
                         Modifier.fillMaxWidth(),
@@ -156,7 +154,7 @@ public fun LanguageScreen(
     onIntent: (ProfileSettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    StapelPage(modifier.testTag(ProfilesTestTags.LANGUAGE), measure = PaneMeasure.Reading) {
+    StapelPage(modifier.stapelTestTag(ProfilesTestTags.LANGUAGE), measure = PaneMeasure.Reading) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
             StapelScreenTitle(stapelString(ProfilesStrings.LanguageTitle))
             StapelText(stapelString(ProfilesStrings.LanguageSubtitle), color = StapelTheme.colors.textMuted)
@@ -219,7 +217,7 @@ public fun LanguageScreen(
  */
 @Composable
 public fun NotificationsScreen(state: ProfileSettingsState, onIntent: (ProfileSettingsIntent) -> Unit, modifier: Modifier = Modifier) {
-    StapelPage(modifier.testTag(ProfilesTestTags.NOTIFICATIONS), measure = PaneMeasure.Reading) {
+    StapelPage(modifier.stapelTestTag(ProfilesTestTags.NOTIFICATIONS), measure = PaneMeasure.Reading) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
             StapelScreenTitle(stapelString(ProfilesStrings.NotifPrefsTitle))
             StapelText(stapelString(ProfilesStrings.NotifPrefsSubtitle), color = StapelTheme.colors.textMuted)

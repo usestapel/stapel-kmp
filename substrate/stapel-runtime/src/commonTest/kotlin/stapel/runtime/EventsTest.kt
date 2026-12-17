@@ -1,13 +1,26 @@
 package stapel.runtime
 
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class EventsTest {
+    @BeforeTest
+    fun strict() {
+        CanonViolations.strict = true
+    }
+
+    @AfterTest
+    fun lenient() {
+        CanonViolations.strict = false
+        CanonViolations.clear()
+    }
+
     private object Demo : EventCatalog("demo") {
-        val Opened = event("demo.item.opened", "An item was opened", "id" to "The item id")
+        val Opened = event("demo.item.opened", "An item was opened", "id" to Prop.id("The item id"), "checked" to Prop.boolean("The new state"))
         val Closed = event("demo.item.closed", "An item was closed")
         val Status = mark("demo.item.status", "The status chip of an item")
         val Reply = mark("demo.reply.field", "The reply draft field")
@@ -26,7 +39,8 @@ class EventsTest {
     fun aCatalogueListsItsEventsAndRegistryInDeclarationOrder() {
         assertEquals(listOf("demo.item.opened", "demo.item.closed"), Demo.events.map { it.name })
         assertEquals(setOf("demo.item.opened", "demo.item.closed"), Demo.registry)
-        assertEquals(mapOf("id" to "The item id"), Demo.Opened.props)
+        assertEquals(mapOf("id" to "The item id", "checked" to "The new state"), Demo.Opened.props)
+        assertEquals(PropType.Boolean, Demo.Opened.propSpecs.getValue("checked").type)
     }
 
     @Test
@@ -97,7 +111,7 @@ class EventsTest {
             val a = event("demo.item.opened", "x")
             val b = event("demo.item.opened", "y")
         }
-        class BlankProp : EventCatalog("demo") { val e = event("demo.item.opened", "x", "id" to "") }
+        class BlankProp : EventCatalog("demo") { val e = event("demo.item.opened", "x", "id" to Prop.id("")) }
         class SevenSegments : EventCatalog("demo") { val e = event("demo.a.b.c.d.e.opened", "x") }
         class MarkTwice : EventCatalog("demo") {
             val a = event("demo.item.opened", "x")
@@ -105,10 +119,14 @@ class EventsTest {
         }
         class BadMark : EventCatalog("demo") { val m = mark("demo.status", "x") }
         class MarkNoDescription : EventCatalog("demo") { val m = mark("demo.item.status", "") }
-        class ReservedProp : EventCatalog("demo") { val e = event("demo.item.opened", "x", "kind" to "direct or group") }
+        class ReservedProp : EventCatalog("demo") { val e = event("demo.item.opened", "x", "kind" to Prop.oneOf("direct or group", "direct", "group")) }
+        class BadOption : EventCatalog("demo") { val e = event("demo.item.opened", "x", "via" to Prop.oneOf("how", "a b")) }
+        class NoOption : EventCatalog("demo") { val e = event("demo.item.opened", "x", "via" to Prop.oneOf("how")) }
+        @Suppress("DEPRECATION") // the refused free-text form, on purpose
+        class FreeText : EventCatalog("demo") { val e = event("demo.item.opened", "x", "query" to "What was typed") }
         class SixSegments : EventCatalog("demo") { val e = event("demo.a.b.c.d.opened", "x") }
         SixSegments()
-        for (make in listOf(::TwoSegments, ::OtherArea, ::Upper, ::NoDescription, ::Twice, ::BlankProp, ::SevenSegments, ::MarkTwice, ::BadMark, ::MarkNoDescription, ::ReservedProp)) {
+        for (make in listOf(::TwoSegments, ::OtherArea, ::Upper, ::NoDescription, ::Twice, ::BlankProp, ::SevenSegments, ::MarkTwice, ::BadMark, ::MarkNoDescription, ::ReservedProp, ::BadOption, ::NoOption, ::FreeText)) {
             assertFailsWith<IllegalArgumentException> { make() }
         }
     }
@@ -118,5 +136,64 @@ class EventsTest {
     fun aFlowStepAndAnOptOutNeedTheirReason() {
         assertFailsWith<IllegalArgumentException> { FlowStep(" ") }
         assertFailsWith<IllegalArgumentException> { Untracked("") }
+    }
+
+    @Test
+    fun outsideATestKitABadDeclarationIsReportedAndTheEventKept() {
+        CanonViolations.strict = false
+        val logger = Lines()
+        val previous = CanonViolations.logger
+        CanonViolations.logger = logger
+        try {
+            class Reserved : EventCatalog("demo") {
+                val e = event("demo.item.opened", "x", "kind" to Prop.oneOf("k", "direct"), "via" to Prop.oneOf("how", "menu"))
+            }
+            val catalog = Reserved()
+            assertEquals(setOf("via"), catalog.e.props.keys, "the reserved prop is dropped, the rest kept")
+            assertEquals(1, logger.lines.size, "${logger.lines}")
+            assertTrue(logger.lines.single().startsWith("ERROR stapel.canon stapel.canon demo.item.opened: the prop \"kind\" is reserved"), logger.lines.single())
+            Reserved()
+            assertEquals(1, logger.lines.size, "a repeat is not logged again")
+            val r = Recorder()
+            r.track(catalog.e.with("via" to "menu", "kind" to "x", "extra" to "1"), kind = InteractionKind.Click)
+            r.track(catalog.e.with("via" to "free text here"))
+            assertEquals(listOf("demo.item.opened" to mapOf("via" to "menu", "kind" to "click"), "demo.item.opened" to emptyMap()), r.calls)
+            assertTrue(logger.lines.none { "free text here" in it }, "a report never carries a value: ${logger.lines}")
+            val keyed = catalog.e.at("session id 42")
+            assertEquals("demo.item.opened#${stableKey("session id 42")}", keyed.id)
+            assertTrue(logger.lines.none { "session id 42" in it }, "a report never carries a key: ${logger.lines}")
+        } finally {
+            CanonViolations.logger = previous
+        }
+    }
+
+    @Test
+    fun underATestKitAValueOutsideItsSetThrows() {
+        assertFailsWith<IllegalArgumentException> { Recorder().track(Demo.Opened.with("checked" to "maybe")) }
+        assertFailsWith<IllegalArgumentException> { Recorder().track(Demo.Opened.with("name" to "x")) }
+        assertFailsWith<IllegalArgumentException> { Recorder().track(Demo.Opened.with("id" to "a b")) }
+    }
+
+    @Test
+    fun propTypesAcceptOnlyTheirSet() {
+        assertTrue(Prop.number("n").accepts("1.5") && Prop.number("n").accepts("-3") && !Prop.number("n").accepts("1e9") && !Prop.number("n").accepts("NaN"))
+        assertTrue(Prop.qualifiedId("d").accepts("chat.list") && !Prop.qualifiedId("d").accepts("chat list"))
+        assertTrue(Prop.id("i").accepts("ord_42-B") && !Prop.id("i").accepts("a.b"))
+        assertTrue(Prop.oneOf("o", "1", "1.5").accepts("1.5") && !Prop.oneOf("o", "1").accepts("2"))
+    }
+
+    @Test
+    fun aStableKeyIsKeyShapedAndTheSameOnEveryPlatform() {
+        assertEquals("cbf29ce484222325", stableKey(""))
+        assertEquals("af63dc4c8601ec8c", stableKey("a"))
+        assertTrue(isInstanceKey(stableKey("m:42#1")))
+    }
+
+    private class Lines : StapelLogger {
+        val lines = mutableListOf<String>()
+        override fun isEnabled(level: LogLevel, tag: String): Boolean = true
+        override fun log(level: LogLevel, tag: String, message: String, error: Throwable?, fields: Map<String, String>) {
+            lines += "${level.name.uppercase()} $tag $message"
+        }
     }
 }

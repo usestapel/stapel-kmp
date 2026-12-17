@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
-
 package stapel.auth.ui
 
 import stapel.ui.HandlerRecords
@@ -22,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.testTag
 import kotlin.time.Duration.Companion.minutes
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -44,6 +41,7 @@ import stapel.ui.skin.TextFieldKind
 import stapel.ui.stapelPlural
 import stapel.ui.stapelString
 import kotlin.math.ceil
+import stapel.ui.stapelTestTag
 
 /**
  * The one-time code step (web `OtpCodeStep`): where the code went (with "Change" back to the
@@ -64,10 +62,10 @@ public fun OtpCodeScreen(state: OtpCodeState, onEvent: (SignInEvent) -> Unit, mo
         // The field is attached in the composition this effect follows; an unattached requester is a no-op.
         focus.requestFocus()
     }
-    Column(modifier.fillMaxWidth().testTag(AuthTestTags.CODE_STEP), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
+    Column(modifier.fillMaxWidth().stapelTestTag(AuthTestTags.CODE_STEP), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2), verticalAlignment = Alignment.CenterVertically) {
             StapelText(stapelString(AuthUiStrings.OtpSentTo, "target" to state.maskedTarget), Modifier.weight(1f), color = StapelTheme.colors.textMuted)
-            StapelLink(stapelString(AuthUiStrings.EditIdentifier), { onEvent(SignInEvent.EditIdentifier) }, Modifier.testTag(AuthTestTags.EDIT_IDENTIFIER))
+            StapelLink(stapelString(AuthUiStrings.EditIdentifier), { onEvent(SignInEvent.EditIdentifier) }, Modifier.stapelTestTag(AuthTestTags.EDIT_IDENTIFIER))
         }
         if (state.isMock) {
             StapelBanner(StapelTone.Warning, stapelString(AuthUiStrings.OtpMockDelivery), testTag = AuthTestTags.MOCK_HINT)
@@ -90,7 +88,7 @@ public fun OtpCodeScreen(state: OtpCodeState, onEvent: (SignInEvent) -> Unit, mo
             testTag = AuthTestTags.CODE_FIELD,
         )
         // The skin draws the error under the field; this node announces it once, politely.
-        state.error?.let { PoliteAnnouncement(authErrorText(it), Modifier.testTag(AuthTestTags.CODE_ERROR)) }
+        state.error?.let { PoliteAnnouncement(authErrorText(it), Modifier.stapelTestTag(AuthTestTags.CODE_ERROR)) }
         if (state.verifying) StapelProgress(label = stapelString(AuthUiStrings.OtpEnterCode))
         val wait = ceil(state.resendIn.inWholeMilliseconds / 1000.0).toLong()
         StapelButton(
@@ -115,9 +113,9 @@ public fun TotpChallengeScreen(state: TotpChallengeState, onEvent: (SignInEvent)
     val submit = tracked(AuthUiEvents.TotpSubmitted.with("backup" to backup.toString())) {
         if (value.text.isNotBlank()) onEvent(SignInEvent.SubmitTotp(value.text.toString().trim(), backup))
     }
-    Column(modifier.fillMaxWidth().testTag(AuthTestTags.TOTP_STEP), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
+    Column(modifier.fillMaxWidth().stapelTestTag(AuthTestTags.TOTP_STEP), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
         AuthHeading(stapelString(AuthUiStrings.TotpTitle))
-        StapelTextField(
+        @Suppress("DEPRECATION") StapelTextField(
             value,
             label = stapelString(if (backup) AuthUiStrings.TotpUseBackup else AuthUiStrings.TotpEnterCode),
             kind = if (backup) TextFieldKind.Text else TextFieldKind.Number,
@@ -166,7 +164,7 @@ public fun ForcedPasswordChangeScreen(state: ForcedPasswordChangeState, onEvent:
         mismatch = password.text.toString() != confirm.text.toString()
         if (ready && !mismatch) onEvent(SignInEvent.SubmitNewPassword(password.text.toString()))
     }
-    Column(modifier.fillMaxWidth().testTag(AuthTestTags.FORCED_CHANGE), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
+    Column(modifier.fillMaxWidth().stapelTestTag(AuthTestTags.FORCED_CHANGE), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
         AuthHeading(stapelString(AuthUiStrings.ForcedChangeTitle))
         AuthHint(stapelString(AuthUiStrings.ForcedChangeHint))
         PasswordPair(
@@ -199,7 +197,7 @@ public fun ForcedPasswordChangeScreen(state: ForcedPasswordChangeState, onEvent:
  */
 @Composable
 public fun LockedScreen(state: LockedState, onEvent: (SignInEvent) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().testTag(AuthTestTags.LOCKED), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
+    Column(modifier.fillMaxWidth().stapelTestTag(AuthTestTags.LOCKED), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
         AuthHeading(stapelString(AuthUiStrings.LockedTitle))
         val retryIn = state.retryIn
         StapelBanner(tone = StapelTone.Error, message = authErrorText(state.error), testTag = AuthTestTags.FORM_ERROR)
@@ -209,7 +207,7 @@ public fun LockedScreen(state: LockedState, onEvent: (SignInEvent) -> Unit, modi
                 retryIn < 1.minutes -> stapelPlural(AuthUiStrings.LockedSeconds, ceil(retryIn.inWholeMilliseconds / 1000.0).toLong().coerceAtLeast(1))
                 else -> stapelPlural(AuthUiStrings.LockedMinutes, ceil(retryIn.inWholeSeconds / 60.0).toLong().coerceAtLeast(1))
             },
-            modifier = Modifier.testTag(AuthTestTags.LOCKED_WAIT),
+            modifier = Modifier.stapelTestTag(AuthTestTags.LOCKED_WAIT),
         )
         BackToForm(onEvent)
     }

@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -53,6 +52,7 @@ import stapel.ui.rememberTrack
 import stapel.ui.skin.MenuItemSpec
 import stapel.ui.stapelString
 import stapel.ui.tracked
+import stapel.ui.stapelTestTag
 
 /** Opens the thread's viewer at a picture id ([messagePictureId] / [pendingPictureId]); null = not tappable. */
 internal val LocalOpenPicture: androidx.compose.runtime.ProvidableCompositionLocal<((String) -> Unit)?> =
@@ -159,10 +159,10 @@ internal fun MessageBubble(
                                 }
                         },
                     )
-                    .testTag(ChatTestTags.bubble(message.id)),
+                    .stapelTestTag(ChatTestTags.BUBBLE, message.id),
             ) {
                 if (senderName != null) {
-                    AuthorLine(senderName, senderSubtitle, palette.accent, palette.meta(mine), Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp).testTag(ChatTestTags.author(message.id)))
+                    AuthorLine(senderName, senderSubtitle, palette.accent, palette.meta(mine), Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp).stapelTestTag(ChatTestTags.AUTHOR, message.id))
                 }
                 if (quote != null) {
                     QuoteRow(
@@ -180,7 +180,7 @@ internal fun MessageBubble(
                                 },
                             )
                             .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 2.dp)
-                            .testTag(ChatTestTags.quote(message.id)),
+                            .stapelTestTag(ChatTestTags.QUOTE, message.id),
                     )
                 }
                 val mediaOnly = pictures.isNotEmpty() && message.body.isBlank() && others.isEmpty()
@@ -276,7 +276,7 @@ private fun Picture(
             Box(
                 Modifier.fillMaxWidth().aspectRatio(aspect).clip(shape).background(StapelTheme.colors.surfaceSunken)
                     .semantics { contentDescription = alt }
-                    .testTag(testTag),
+                    .stapelTestTag(testTag),
                 contentAlignment = Alignment.Center,
             ) { stapel.ui.StapelProgress(modifier = Modifier.size(24.dp)) }
         } else {
@@ -336,7 +336,7 @@ internal fun PendingBubble(
                     if (failed) {
                         ChatGlyph(
                             ChatIconIds.Alert, palette.failed,
-                            Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = openFailedMenu).testTag(ChatTestTags.pendingFailed(entry.clientMsgId)),
+                            Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = openFailedMenu).stapelTestTag(ChatTestTags.PENDING_FAILED, entry.clientMsgId),
                             size = 22.dp,
                             contentDescription = stapelString(ChatUiStrings.StatusFailed),
                         )
@@ -350,7 +350,7 @@ internal fun PendingBubble(
                             .background(palette.mineBubble, shape)
                             .clip(shape)
                             .then(if (failed) Modifier.clickable(role = Role.Button, onClick = openFailedMenu) else Modifier)
-                            .testTag(ChatTestTags.pending(entry.clientMsgId)),
+                            .stapelTestTag(ChatTestTags.PENDING, entry.clientMsgId),
                     ) {
                         if (quote != null) {
                             QuoteRow(
@@ -393,7 +393,7 @@ internal fun PendingBubble(
         if (reason != null) {
             StapelText(
                 stapelString(reason),
-                Modifier.padding(top = 2.dp, end = 4.dp).widthIn(max = maxWidth).testTag(ChatTestTags.pendingReason(entry.clientMsgId)),
+                Modifier.padding(top = 2.dp, end = 4.dp).widthIn(max = maxWidth).stapelTestTag(ChatTestTags.PENDING_REASON, entry.clientMsgId),
                 style = metaTextStyle(),
                 color = palette.failed,
             )

@@ -7,7 +7,7 @@ plugins {
 
 stapel {
     description = "Stapel UI substrate: theme, layout, the StapelSkin slot seam, foundation skin, base components."
-    platformSubject("input kind (touch vs pointer) and the platform touch-target floor differ per platform")
+    platformSubject("input kind (touch vs pointer), the platform touch-target floor and test tags as Android view resource ids (testTagsAsResourceId) differ per platform")
 }
 
 kotlin {

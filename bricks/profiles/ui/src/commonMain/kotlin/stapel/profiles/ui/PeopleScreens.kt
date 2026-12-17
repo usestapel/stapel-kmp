@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
-
 package stapel.profiles.ui
 
 import stapel.runtime.Untracked
@@ -17,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import stapel.i18n.StringKey
 import stapel.profiles.error.ProfilesErrorReason
 import stapel.profiles.model.ConnectionKind
@@ -46,6 +43,7 @@ import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.TabsVariant
 import stapel.ui.stapelPlural
 import stapel.ui.stapelString
+import stapel.ui.stapelTestTag
 
 /**
  * A person's public profile (`profiles.public`, `/u/:userId`, web `PublicProfilePage`): avatar, name,
@@ -60,7 +58,7 @@ public fun PublicProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     var confirmBlock by rememberSaveable { mutableStateOf(false) }
-    StapelPage(modifier.testTag(ProfilesTestTags.PUBLIC), measure = PaneMeasure.Reading) {
+    StapelPage(modifier.stapelTestTag(ProfilesTestTags.PUBLIC), measure = PaneMeasure.Reading) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
             val profile = state.profile
             when {
@@ -100,7 +98,7 @@ public fun PublicProfileScreen(
                                     enabled = !state.acting,
                                     testTag = "${ProfilesTestTags.PUBLIC_ACTION}.${action.name.lowercase()}",
                                     event = if (action == RelationshipAction.Block) {
-                                        Untracked("asks for the confirmation; confirming records")
+                                        @Suppress("DEPRECATION") Untracked("asks for the confirmation; confirming records")
                                     } else {
                                         ProfilesUiEvents.RelationshipChanged.with("action" to action.name.lowercase())
                                     },
@@ -150,7 +148,7 @@ public fun ConnectionsScreen(
     onOpenPerson: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    StapelPage(modifier.testTag(ProfilesTestTags.CONNECTIONS), measure = PaneMeasure.Reading) {
+    StapelPage(modifier.stapelTestTag(ProfilesTestTags.CONNECTIONS), measure = PaneMeasure.Reading) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
             StapelScreenTitle(stapelString(ProfilesStrings.ConnectionsTitle))
             StapelText(stapelString(ProfilesStrings.ConnectionsSubtitle), color = StapelTheme.colors.textMuted)

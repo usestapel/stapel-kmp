@@ -15,7 +15,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -118,6 +117,7 @@ import stapel.ui.stapelLayout
 import kotlin.test.assertEquals
 import kotlin.math.abs
 import androidx.compose.foundation.background
+import stapel.ui.stapelTestTag
 
 /** Counters the contract's callbacks increment. */
 private class Hits {
@@ -164,7 +164,7 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
         val s = StapelTheme.skin
         if (phase == Phase.Gestures) {
             s.PullToRefresh(PullToRefreshSpec(false, { hits.hit("ptr.swipe") }, "Refresh by pull", testTag = "c.ptr.swipe", event = FixtureEvent), Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().height(320.dp).verticalScroll(rememberScrollState()).testTag("c.ptr.swipe.content")) {
+                Column(Modifier.fillMaxWidth().height(320.dp).verticalScroll(rememberScrollState()).stapelTestTag("c.ptr.swipe.content")) {
                     StapelText("Pull me")
                 }
             }
@@ -264,7 +264,7 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
                 TopBarSpec("Bar title", navigation = IconButtonSpec(StapelIconIds.ArrowBack, "Go back", { hits.hit("topbar.back") }, event = FixtureEvent), testTag = "c.topbar"),
                 Modifier,
             )
-            s.Divider(Modifier.testTag("c.divider"))
+            s.Divider(Modifier.stapelTestTag("c.divider"))
             s.Snackbar(
                 SnackbarSpec("Snack message", actionLabel = "Undo", onAction = { hits.hit("snack.action") }, testTag = "c.snackbar", event = FixtureEvent),
                 Modifier,
@@ -282,8 +282,8 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
                 selectedId = "one",
                 onSelect = { hits.values["nav"] = it }, event = FixtureEvent,
             )
-            s.NavigationBar(nav, Modifier.testTag("c.navbar"))
-            s.NavigationRail(nav, Modifier.testTag("c.navrail").size(width = 88.dp, height = 200.dp))
+            s.NavigationBar(nav, Modifier.stapelTestTag("c.navbar"))
+            s.NavigationRail(nav, Modifier.stapelTestTag("c.navrail").size(width = 88.dp, height = 200.dp))
             s.PullToRefresh(PullToRefreshSpec(false, { hits.hit("ptr") }, "Refresh", testTag = "c.ptr", event = FixtureEvent), Modifier) { StapelText("Refreshable body") }
             s.PullToRefresh(PullToRefreshSpec(true, { hits.hit("ptr.busy") }, "Refreshing list", testTag = "c.ptr.busy", event = FixtureEvent), Modifier) { StapelText("Busy body") }
             // Depth of the later slots.
@@ -386,7 +386,7 @@ private fun ContractScreen(skin: StapelSkin, tokens: StapelTokens, mode: ThemeMo
                 )
             }
             hits.values["liststatus.min"] = StapelTheme.layout.controlHeight
-            androidx.compose.foundation.layout.Box(Modifier.width(300.dp).testTag("c.liststatus.box")) {
+            androidx.compose.foundation.layout.Box(Modifier.width(300.dp).stapelTestTag("c.liststatus.box")) {
                 Column {
                     s.ListStatus(ListStatusSpec(ListStatusKind.Appending, "Loading more rows", "Ignored", { hits.hit("ls.appending") }, testTag = "c.ls.appending", event = FixtureEvent), Modifier)
                     s.ListStatus(ListStatusSpec(ListStatusKind.AppendFailed, "Rows failed to load", "Retry rows", { hits.hit("ls.retry") }, testTag = "c.ls.failed", event = FixtureEvent), Modifier)
@@ -923,7 +923,7 @@ public fun ComposeUiTest.assertSlotsSurviveLargeText(
                             listOf(NavigationItemSpec("a", "Home", StapelIconIds.Home), NavigationItemSpec("b", Large.NAV, StapelIconIds.User)),
                             selectedId = "a", onSelect = {}, event = FixtureEvent,
                         ),
-                        Modifier.testTag("l.nav"),
+                        Modifier.stapelTestTag("l.nav"),
                     )
                     s.Stepper(StepperSpec(12, {}, "Quantity", "Remove one", "Add one", valueText = Large.STEPPER, testTag = "l.stepper", event = FixtureEvent), Modifier)
                     s.ChipGroup(
@@ -1324,11 +1324,11 @@ public fun ComposeUiTest.assertSlotsMirrorInRtl(
                     s.Tabs(TabsSpec(listOf("First", "Second"), 0, {}, testTag = "r.tabs", event = FixtureEvent), Modifier.fillMaxWidth())
                     s.NavigationBar(
                         NavigationSpec(listOf(NavigationItemSpec("a", "Alpha", StapelIconIds.Home), NavigationItemSpec("b", "Beta", StapelIconIds.User)), "a", {}, event = FixtureEvent),
-                        Modifier.testTag("r.nav"),
+                        Modifier.stapelTestTag("r.nav"),
                     )
                     s.Stepper(StepperSpec(2, {}, "Quantity", "Remove one", "Add one", testTag = "r.stepper", event = FixtureEvent), Modifier)
                     s.PagerIndicator(PagerIndicatorSpec(3, 0, "Page 1 of 3", onSelect = {}, dotLabel = { "Dot ${it + 1}" }, testTag = "r.pager", event = FixtureEvent), Modifier)
-                    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().testTag("r.fieldbox")) {
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().stapelTestTag("r.fieldbox")) {
                         s.TextField(TextFieldSpec(label, "Search products", TextFieldKind.Search, clearLabel = "Clear the search", testTag = "r.field", event = FixtureEvent), Modifier.fillMaxWidth())
                     }
                     s.CodeField(CodeFieldSpec(code, 4, "Code", testTag = "r.code"), Modifier)

@@ -8,7 +8,7 @@ plugins {
 
 stapel {
     description = "One composition entry for Stapel apps: stapelApp { } wires the substrate, the bricks' StapelBrick descriptors, theme and shell."
-    platformSubject("jvmMain holds the build-time entry of the nav-manifest export (exportNavManifest), run by the brick UI convention; androidMain exposes test tags as resource ids (testTagsAsResourceId, Android only)")
+    platformSubject("jvmMain holds the build-time entry of the nav-manifest export (exportNavManifest), run by the brick UI convention")
 }
 
 kotlin {

@@ -728,6 +728,11 @@ public final class stapel/ui/SystemFonts : stapel/ui/StapelFontResolver {
 
 public final class stapel/ui/TestTagsKt {
 	public static final fun getLocalStapelTestTags ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun stapelTagOf (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun stapelTestTag (Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun stapelTestTag (Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun testTagsWindowRoot (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun testTagsWindowRoot (Landroidx/compose/ui/Modifier;Z)Landroidx/compose/ui/Modifier;
 }
 
 public final class stapel/ui/ThemePreference : java/lang/Enum {
@@ -769,8 +774,8 @@ public final class stapel/ui/TrackedAction {
 }
 
 public final class stapel/ui/interaction/InteractionKt {
-	public static final fun interaction-kvy4y6M (Landroidx/compose/ui/Modifier;Lstapel/runtime/Tracking;ZLandroidx/compose/ui/semantics/Role;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/foundation/Indication;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
-	public static final fun interactionDrag (Landroidx/compose/ui/Modifier;Lstapel/runtime/Tracking;Landroidx/compose/foundation/gestures/DraggableState;Landroidx/compose/foundation/gestures/Orientation;ZLandroidx/compose/foundation/interaction/MutableInteractionSource;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+	public static final fun interaction-2LTV9f0 (Landroidx/compose/ui/Modifier;Lstapel/runtime/Tracking;ZLandroidx/compose/ui/semantics/Role;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/foundation/Indication;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+	public static final fun interactionDrag (Landroidx/compose/ui/Modifier;Lstapel/runtime/Tracking;Landroidx/compose/foundation/gestures/DraggableState;Landroidx/compose/foundation/gestures/Orientation;ZLandroidx/compose/foundation/interaction/MutableInteractionSource;ZLjava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)Landroidx/compose/ui/Modifier;
 	public static final fun interactionTag (Landroidx/compose/ui/Modifier;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
 	public static final fun interactionToggle-RlTB8q0 (Landroidx/compose/ui/Modifier;Lstapel/runtime/Tracking;ZZLandroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
 }

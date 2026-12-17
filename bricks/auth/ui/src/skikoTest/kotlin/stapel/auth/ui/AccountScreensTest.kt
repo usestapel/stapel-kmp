@@ -33,7 +33,7 @@ fun readySessions(rows: List<SessionRowState> = sessionRows()): Resource<List<Se
 
 @OptIn(ExperimentalTestApi::class)
 class AccountScreensTest {
-    private fun inRow(id: String, text: String) = hasText(text) and hasAnyAncestor(hasTestTag("${AuthTestTags.SESSION_ROW}.$id"))
+    private fun inRow(id: String, text: String) = hasText(text) and hasAnyAncestor(hasTestTag(AuthTestTags.sessionRow(id)))
 
     @Test
     fun guestWallOffersSignInRegisterAndNotNow() = runComposeUiTest {
@@ -59,11 +59,11 @@ class AccountScreensTest {
         val h = harness { SessionsScreen(SessionsState(readySessions(), Now), events.sink) }
         eachSkin(h) {
             events.clear()
-            onNode(hasText("This device", substring = true) and hasAnyAncestor(hasTestTag("${AuthTestTags.SESSION_ROW}.s1")), useUnmergedTree = true).assertExists()
+            onNode(hasText("This device", substring = true) and hasAnyAncestor(hasTestTag(AuthTestTags.sessionRow("s1"))), useUnmergedTree = true).assertExists()
             onNode(inRow("s1", "Sign out"), useUnmergedTree = true).assertDoesNotExist()
-            onNode(hasText("Unrecognized sign-in", substring = true) and hasAnyAncestor(hasTestTag("${AuthTestTags.SESSION_ROW}.s2")), useUnmergedTree = true).assertExists()
-            onNode(hasText("3 hours ago", substring = true) and hasAnyAncestor(hasTestTag("${AuthTestTags.SESSION_ROW}.s2")), useUnmergedTree = true).assertExists()
-            onNode(hasText("2 days ago", substring = true) and hasAnyAncestor(hasTestTag("${AuthTestTags.SESSION_ROW}.s3")), useUnmergedTree = true).assertExists()
+            onNode(hasText("Unrecognized sign-in", substring = true) and hasAnyAncestor(hasTestTag(AuthTestTags.sessionRow("s2"))), useUnmergedTree = true).assertExists()
+            onNode(hasText("3 hours ago", substring = true) and hasAnyAncestor(hasTestTag(AuthTestTags.sessionRow("s2"))), useUnmergedTree = true).assertExists()
+            onNode(hasText("2 days ago", substring = true) and hasAnyAncestor(hasTestTag(AuthTestTags.sessionRow("s3"))), useUnmergedTree = true).assertExists()
             onNode(inRow("s2", "This was me"), useUnmergedTree = true).performClick()
             onNode(inRow("s3", "Sign out"), useUnmergedTree = true).performClick()
             onNode(inRow("s3", "This was me"), useUnmergedTree = true).assertDoesNotExist()

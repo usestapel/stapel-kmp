@@ -21,6 +21,34 @@ plugins {
 val IOS_FLOOR = "15.0"
 
 // --- the app's environment: stapel.environments.json -> generated AppEnvironment.kt (-Pstapel.env=<name>) ---
+// `posture` is required ("prototype" | "live"): a missing or unknown value fails the build instead of
+// defaulting. `testTags` is false unless the environment sets it to true (a stand, a UI-test build).
+fun environmentPosture(name: String, env: Map<String, Any?>): String = when (val p = env["posture"]) {
+    "live" -> "Live"
+    "prototype" -> "Prototype"
+    null -> throw GradleException("stapel.environments.json: environment '$name' has no \"posture\" (\"prototype\" or \"live\")")
+    else -> throw GradleException("stapel.environments.json: environment '$name' has an unknown posture '$p' (\"prototype\" or \"live\")")
+}
+
+fun environmentTestTags(name: String, env: Map<String, Any?>): Boolean = when (val t = env["testTags"]) {
+    null -> false
+    is Boolean -> t
+    else -> throw GradleException("stapel.environments.json: environment '$name' has a non-boolean \"testTags\" '$t'")
+}
+
+// The generator's own rules, run before it: a missing posture and an unknown one fail, a missing testTags is off.
+val checkEnvironmentGenerator = tasks.register("checkEnvironmentGenerator") {
+    doLast {
+        fun fails(env: Map<String, Any?>): Boolean = runCatching { environmentPosture("probe", env) }.isFailure
+        check(fails(emptyMap())) { "a missing posture must fail the generator" }
+        check(fails(mapOf("posture" to "staging"))) { "an unknown posture must fail the generator" }
+        check(environmentPosture("probe", mapOf("posture" to "live")) == "Live")
+        check(!environmentTestTags("probe", mapOf("posture" to "live"))) { "a missing testTags must be off" }
+        check(environmentTestTags("probe", mapOf("testTags" to true)))
+        check(runCatching { environmentTestTags("probe", mapOf("testTags" to "yes")) }.isFailure)
+    }
+}
+
 // The skin (the scaffold's choice): -Pstapel.skin=glass (default: stapel-ui-glass, the floating navigation
 // island) | material (stapel-ui-material3, the docked bar); gradle.properties holds the default.
 val generateAppEnvironment = tasks.register("generateAppEnvironment") {
@@ -32,6 +60,7 @@ val generateAppEnvironment = tasks.register("generateAppEnvironment") {
     inputs.property("env", envName.orElse(""))
     inputs.property("skin", skin)
     outputs.dir(out)
+    dependsOn(checkEnvironmentGenerator)
     doLast {
         @Suppress("UNCHECKED_CAST")
         val doc = JsonSlurper().parse(environmentsFile.asFile) as Map<String, Any?>
@@ -42,7 +71,8 @@ val generateAppEnvironment = tasks.register("generateAppEnvironment") {
             is String -> mapOf("android" to b, "ios" to b, "desktop" to b, "web" to b)
             else -> @Suppress("UNCHECKED_CAST") (b as Map<String, String>)
         }
-        val posture = if (env["posture"] == "live") "Live" else "Prototype"
+        val posture = environmentPosture(name, env)
+        val testTags = environmentTestTags(name, env)
         val skinName = skin.get()
         require(skinName == "glass" || skinName == "material") { "stapel.skin must be glass or material, got '$skinName'" }
         val f = out.get().asFile.resolve("shop/generated/AppEnvironment.kt")
@@ -52,6 +82,7 @@ val generateAppEnvironment = tasks.register("generateAppEnvironment") {
                 "internal const val APP_ENVIRONMENT: String = \"$name\"\n" +
                 "internal val APP_POSTURE: stapel.config.Posture = stapel.config.Posture.$posture\n" +
                 "internal const val APP_SKIN: String = \"$skinName\"\n" +
+                "internal const val APP_TEST_TAGS: Boolean = $testTags\n" +
                 "internal val APP_BASE_URLS: Map<String, String> = mapOf(" +
                 urls.entries.sortedBy { it.key }.joinToString(", ") { "\"${it.key}\" to \"${it.value}\"" } + ")\n",
         )

@@ -1,6 +1,7 @@
 package stapel.auth.ui
 
 import stapel.runtime.EventCatalog
+import stapel.runtime.Prop
 import stapel.runtime.StapelEvent
 
 /**
@@ -12,15 +13,15 @@ public object AuthUiEvents : EventCatalog("auth") {
     public val MethodSelected: StapelEvent = event(
         "auth.method.selected",
         "A sign-in method was picked",
-        "method" to "email, phone or password",
-        "via" to "tabs (the main methods), list (the alternatives under the form) or more (the full list)",
+        "method" to Prop.oneOf("email, phone or password", "email", "phone", "password"),
+        "via" to Prop.oneOf("tabs (the main methods), list (the alternatives under the form) or more (the full list)", "tabs", "list", "more"),
     )
 
     /** A one-time code was requested for an e-mail or phone sign-in. */
     public val CodeRequested: StapelEvent = event(
         "auth.code.requested",
         "A one-time sign-in code was requested",
-        "method" to "email or phone",
+        "method" to Prop.oneOf("email or phone", "email", "phone"),
     )
 
     /** A complete one-time code was entered. */
@@ -42,21 +43,21 @@ public object AuthUiEvents : EventCatalog("auth") {
     public val VariantSwitched: StapelEvent = event(
         "auth.variant.switched",
         "The sign-in form switched between signing in and registering",
-        "to" to "login or register",
+        "to" to Prop.oneOf("login or register", "login", "register"),
     )
 
     /** An authenticator or backup code was submitted. */
     public val TotpSubmitted: StapelEvent = event(
         "auth.totp.submitted",
         "A two-factor code was submitted",
-        "backup" to "true for a backup code, false for an authenticator code",
+        "backup" to Prop.boolean("true for a backup code, false for an authenticator code"),
     )
 
     /** The two-factor step switched between an authenticator and a backup code. */
     public val TotpModeSwitched: StapelEvent = event(
         "auth.totp.mode_switched",
         "The two-factor step switched between an authenticator code and a backup code",
-        "to" to "backup or app",
+        "to" to Prop.oneOf("backup or app", "backup", "app"),
     )
 
     /** A forced password change was submitted. */
@@ -69,7 +70,7 @@ public object AuthUiEvents : EventCatalog("auth") {
     public val SessionsRefreshed: StapelEvent = event(
         "auth.sessions.refreshed",
         "The list of sessions and devices was refreshed",
-        "via" to "pull (the gesture), button (the refresh action) or retry (the failed-load action)",
+        "via" to Prop.oneOf("pull (the gesture), button (the refresh action) or retry (the failed-load action)", "pull", "button", "retry"),
     )
 
     /** The sign-in methods were asked for again after they failed to load. */
@@ -79,7 +80,7 @@ public object AuthUiEvents : EventCatalog("auth") {
     public val SessionRevoked: StapelEvent = event(
         "auth.session.revoked",
         "Signing out a session, or every other session, was confirmed",
-        "scope" to "one or others",
+        "scope" to Prop.oneOf("one or others", "one", "others"),
     )
 
     /** A suspicious session was confirmed as the person's own. */
@@ -92,6 +93,6 @@ public object AuthUiEvents : EventCatalog("auth") {
     public val GuestWallAnswered: StapelEvent = event(
         "auth.guest_wall.answered",
         "A guest who reached something that needs an account chose what to do",
-        "choice" to "sign_in, register or not_now",
+        "choice" to Prop.oneOf("sign_in, register or not_now", "sign_in", "register", "not_now"),
     )
 }

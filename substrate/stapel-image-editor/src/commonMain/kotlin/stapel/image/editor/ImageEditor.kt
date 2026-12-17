@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
-
 package stapel.image.editor
 
 import kotlin.math.pow
@@ -349,7 +347,7 @@ private fun TextDialog(state: ImageEditorState) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StapelButton(
                     stapelString(CoreUiStrings.Cancel), { state.cancelText() }, variant = ButtonVariant.Text,
-                    event = Untracked("closes the text dialog without a mark: a dismissal"),
+                    event = @Suppress("DEPRECATION") Untracked("closes the text dialog without a mark: a dismissal"),
                 )
                 StapelButton(
                     editorString(ImageEditorStrings.TextAdd), { state.commitText(field.text.toString()) }, testTag = "stapel.image_editor.text.add",
@@ -358,7 +356,7 @@ private fun TextDialog(state: ImageEditorState) {
             }
         },
     ) {
-        StapelTextField(
+        @Suppress("DEPRECATION") StapelTextField(
             field, editorString(ImageEditorStrings.TextLabel), Modifier.fillMaxWidth(),
             kind = TextFieldKind.Multiline, minLines = 2, maxLines = 5, testTag = "stapel.image_editor.text.field",
         )

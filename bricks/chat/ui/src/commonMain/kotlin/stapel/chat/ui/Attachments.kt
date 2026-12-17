@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +45,7 @@ import stapel.ui.StapelProgress
 import stapel.ui.StapelTheme
 import stapel.ui.stapelString
 import stapel.ui.tracked
+import stapel.ui.stapelTestTag
 
 /** The most pictures one pick stages. */
 internal const val MAX_PICK: Int = 10
@@ -126,7 +126,7 @@ internal fun AttachButton(onClick: () -> Unit) {
             Modifier.size(ComposerMetrics.Height).clip(CircleShape)
                 .clickable(role = Role.Button, onClick = tracked(ChatUiEvents.AttachOpened) { onClick() })
                 .semantics { contentDescription = label }
-                .testTag(ChatTestTags.ATTACH),
+                .stapelTestTag(ChatTestTags.ATTACH),
             contentAlignment = Alignment.Center,
         ) { ChatGlyph(ChatIconIds.Attach, colors.textMuted, size = 22.dp) }
     }
@@ -145,7 +145,7 @@ internal fun StagedStrip(
     onOpen: ((StagedPicture) -> Unit)? = null,
 ) {
     Row(
-        modifier.horizontalScroll(rememberScrollState()).testTag(ChatTestTags.STAGED),
+        modifier.horizontalScroll(rememberScrollState()).stapelTestTag(ChatTestTags.STAGED),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         staged.forEach { picture ->
@@ -180,13 +180,13 @@ private fun StagedThumb(picture: StagedPicture, onRetry: () -> Unit, onRemove: (
                 stateDescription = status
                 if (failed) liveRegion = LiveRegionMode.Polite
             }
-            .testTag(ChatTestTags.staged(picture.id)),
+            .stapelTestTag(ChatTestTags.STAGED_PICTURE, "${picture.id}"),
     ) {
         val edit = stapelString(ChatUiStrings.AttachEdit)
         Box(
             Modifier.fillMaxSize().clip(shape).background(colors.surfaceSunken)
                 .then(if (failed) Modifier.border(2.dp, palette.failed, shape) else Modifier)
-                .then(if (open != null) Modifier.clickable(role = Role.Button, onClickLabel = edit, onClick = open).testTag(ChatTestTags.stagedOpen(picture.id)) else Modifier),
+                .then(if (open != null) Modifier.clickable(role = Role.Button, onClickLabel = edit, onClick = open).stapelTestTag(ChatTestTags.STAGED_OPEN, "${picture.id}") else Modifier),
         ) {
             if (picture.picture.preview != null) {
                 StapelAsyncImage(picture.picture.toStapelImage(), null, Modifier.fillMaxSize(), aspectRatio = 1f)
@@ -208,7 +208,7 @@ private fun StagedThumb(picture: StagedPicture, onRetry: () -> Unit, onRemove: (
                     Box(
                         Modifier.fillMaxSize().background(palette.mediaScrim)
                             .then(if (phase.retryable) Modifier.clickable(role = Role.Button, onClick = retryTapped).semantics { contentDescription = retry } else Modifier)
-                            .testTag(ChatTestTags.stagedRetry(picture.id)),
+                            .stapelTestTag(ChatTestTags.STAGED_RETRY, "${picture.id}"),
                         contentAlignment = Alignment.Center,
                     ) {
                         ChatGlyph(if (phase.retryable) StapelIconIds.Refresh else ChatIconIds.Alert, palette.onMediaScrim, size = 24.dp)
@@ -222,7 +222,7 @@ private fun StagedThumb(picture: StagedPicture, onRetry: () -> Unit, onRemove: (
             Modifier.align(Alignment.TopEnd).padding(3.dp).size(22.dp).clip(CircleShape).background(palette.mediaScrim)
                 .clickable(role = Role.Button, onClick = removeTapped)
                 .semantics { contentDescription = remove }
-                .testTag(ChatTestTags.stagedRemove(picture.id)),
+                .stapelTestTag(ChatTestTags.STAGED_REMOVE, "${picture.id}"),
             contentAlignment = Alignment.Center,
         ) { ChatGlyph(ChatIconIds.Close, palette.onMediaScrim, size = 14.dp) }
     }

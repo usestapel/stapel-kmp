@@ -5,7 +5,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -33,6 +32,7 @@ import stapel.runtime.info
 import stapel.ui.StapelButton
 import stapel.ui.StapelText
 import stapel.ui.stapelString
+import stapel.ui.stapelTestTag
 
 // Compiled into androidMain, iosMain and jvmMain (shared/build.gradle.kts): the device builds' half of ShopDevice.kt.
 
@@ -75,7 +75,7 @@ internal actual fun PushControls(context: BrickContext) {
     val state by push.state.collectAsState()
     StapelText(
         stapelString(ShopText.PushState, "permission" to state.permission, "registration" to state.registration),
-        Modifier.testTag("shop.home.push.state"),
+        Modifier.stapelTestTag("shop.home.push.state"),
     )
     // The button's own scenario (essential): the layer's ask step, the system's prompt, or its refusal step.
     if (!state.enabled) {

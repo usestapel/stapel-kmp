@@ -1,6 +1,17 @@
 package stapel.ui
 
 import androidx.compose.foundation.combinedClickable
+import stapel.ui.skin.armed
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventType
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
@@ -37,6 +48,8 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import stapel.runtime.Analytics
+import stapel.runtime.CanonViolations
+import stapel.runtime.Prop
 import stapel.runtime.EventCatalog
 import stapel.runtime.Mark
 import stapel.runtime.StapelEvent
@@ -83,6 +96,8 @@ import stapel.ui.skin.ToggleKind
 import stapel.ui.skin.ToggleSpec
 import stapel.ui.skin.TopBarSpec
 import stapel.ui.skin.optionalTestTag
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -103,24 +118,27 @@ private object TagEvents : EventCatalog("tag") {
     val BarAction: StapelEvent = event("tag.slot.bar.searched", "Top bar action")
     val BarAvatar: StapelEvent = event("tag.slot.bar_avatar.opened", "Top bar avatar")
     val Snackbar: StapelEvent = event("tag.slot.snackbar.undone", "Snackbar action")
-    val Toggle: StapelEvent = event("tag.slot.toggle.switched", "Toggle")
-    val Tabs: StapelEvent = event("tag.slot.tabs.picked", "Tabs")
+    val Toggle: StapelEvent = event("tag.slot.toggle.switched", "Toggle", "checked" to Prop.boolean("The new state"))
+    val Tabs: StapelEvent = event("tag.slot.tabs.picked", "Tabs", "index" to Prop.number("The picked tab"))
     val Chip: StapelEvent = event("tag.slot.chip.picked", "Chip")
     val GroupChip: StapelEvent = event("tag.slot.group_chip.picked", "A chip of a group")
     val Avatar: StapelEvent = event("tag.slot.avatar.opened", "Avatar")
-    val Navigation: StapelEvent = event("tag.slot.nav.selected", "Navigation bar")
+    val Navigation: StapelEvent = event("tag.slot.nav.selected", "Navigation bar", "destination" to Prop.qualifiedId("The destination"))
     val NavAction: StapelEvent = event("tag.slot.nav.composed", "Navigation action")
-    val Rail: StapelEvent = event("tag.slot.rail.selected", "Navigation rail")
+    val Rail: StapelEvent = event("tag.slot.rail.selected", "Navigation rail", "destination" to Prop.qualifiedId("The destination"))
     val Refresh: StapelEvent = event("tag.slot.feed.refreshed", "Pull to refresh")
     val Select: StapelEvent = event("tag.slot.select.opened", "Select")
-    val Pager: StapelEvent = event("tag.slot.pager.paged", "Pager indicator")
+    val Pager: StapelEvent = event("tag.slot.pager.paged", "Pager indicator", "index" to Prop.number("The picked page"))
     val MenuItem: StapelEvent = event("tag.slot.menu.replied", "Menu item")
-    val Stepper: StapelEvent = event("tag.slot.stepper.changed", "Stepper")
+    val Stepper: StapelEvent = event("tag.slot.stepper.changed", "Stepper", "value" to Prop.number("The new value"))
     val Status: StapelEvent = event("tag.slot.list.retried", "List status action")
     val Tapped: StapelEvent = event("tag.raw.box.tapped", "A raw clickable")
-    val Toggled: StapelEvent = event("tag.raw.switch.toggled", "A raw toggle")
+    val Toggled: StapelEvent = event("tag.raw.switch.toggled", "A raw toggle", "checked" to Prop.boolean("The new state"))
     val Dragged: StapelEvent = event("tag.raw.handle.dragged", "A raw drag")
-    val Scrolled: StapelEvent = event("tag.raw.list.scrolled", "A scrolled container")
+    val Scrolled: StapelEvent = event(
+        "tag.raw.list.scrolled", "A scrolled container",
+        "depth" to Prop.number("The bucket reached"), "reached_end" to Prop.boolean("Nothing more to scroll"),
+    )
     val Edited: StapelEvent = event("tag.form.name.edited", "The name field was changed")
     val Total: Mark = mark("tag.cart.total", "The cart total")
     val Draft: Mark = mark("tag.form.draft.field", "A draft field")
@@ -133,6 +151,17 @@ private object TagEvents : EventCatalog("tag") {
  */
 @OptIn(ExperimentalTestApi::class)
 class TagCanonTest {
+    @BeforeTest
+    fun strict() {
+        CanonViolations.strict = true
+    }
+
+    @AfterTest
+    fun lenient() {
+        CanonViolations.strict = false
+        CanonViolations.clear()
+    }
+
     private class Recorder : Analytics {
         val tracked = mutableListOf<Pair<String, Map<String, String>>>()
         override fun track(event: String, props: Map<String, String>) {
@@ -394,5 +423,153 @@ class TagCanonTest {
         blur()
         assertEquals(listOf("tag.form.name.edited" to mapOf("kind" to "edit")), r.tracked)
         assertTrue(r.tracked.none { (_, props) -> props.values.any { "Lovelace" in it || "Ada" in it } })
+    }
+
+    @Test
+    fun aProgrammaticScrollIsNotRecorded() = runComposeUiTest {
+        val r = Recorder()
+        var scope: CoroutineScope? = null
+        val state = ScrollState(0)
+        render(tags = true, recorder = r) {
+            scope = rememberCoroutineScope()
+            Column(Modifier.height(200.dp).verticalScroll(state).interactionScroll(TagEvents.Scrolled, state)) {
+                for (i in 1..60) StapelText("Line $i", Modifier.height(40.dp))
+            }
+        }
+        mainClock.advanceTimeBy(500)
+        runOnIdle { scope!!.launch { state.animateScrollTo(state.maxValue) } }
+        mainClock.advanceTimeBy(2_000)
+        waitForIdle()
+        assertEquals(state.maxValue, state.value, "the animation ran")
+        assertEquals(emptyList(), r.tracked, "the app's animateScrollTo is not the person's scroll")
+        runOnIdle { scope!!.launch { state.scrollTo(0) } }
+        mainClock.advanceTimeBy(500)
+        repeat(12) { onNodeWithTag("tag.raw.list.scrolled").performTouchInput { swipeUp() } }
+        mainClock.advanceTimeBy(500)
+        assertEquals(emptyList(), r.tracked, "depths the app already scrolled to are the baseline, not a record")
+    }
+
+    @Test
+    fun aLazyScrollToItemIsNotRecordedButADragIs() = runComposeUiTest {
+        val r = Recorder()
+        var scope: CoroutineScope? = null
+        val state = LazyListState()
+        render(tags = true, recorder = r) {
+            scope = rememberCoroutineScope()
+            LazyColumn(Modifier.height(200.dp).interactionScroll(TagEvents.Scrolled, state), state) {
+                items(300) { StapelText("Item $it", Modifier.height(40.dp)) }
+            }
+        }
+        mainClock.advanceTimeBy(500)
+        runOnIdle { scope!!.launch { state.scrollToItem(30) } }
+        mainClock.advanceTimeBy(500)
+        waitForIdle()
+        assertEquals(30, state.firstVisibleItemIndex)
+        assertEquals(emptyList(), r.tracked, "a chat jumping to its newest message is not a scroll")
+        repeat(30) { onNodeWithTag("tag.raw.list.scrolled").performTouchInput { swipeUp() } }
+        mainClock.advanceTimeBy(500)
+        assertTrue(r.tracked.isNotEmpty(), "the person's drag past the baseline records")
+        assertTrue(r.tracked.all { it.second.getValue("depth").toInt() >= 50 }, "${r.tracked}")
+    }
+
+    @Test
+    fun contentShrinkingUnderAFixedOffsetIsNotRecorded() = runComposeUiTest {
+        val r = Recorder()
+        var scope: CoroutineScope? = null
+        var lines by mutableStateOf(60)
+        val state = ScrollState(0)
+        render(tags = true, recorder = r) {
+            scope = rememberCoroutineScope()
+            Column(Modifier.height(200.dp).verticalScroll(state).interactionScroll(TagEvents.Scrolled, state)) {
+                for (i in 1..lines) StapelText("Line $i", Modifier.height(40.dp))
+            }
+        }
+        mainClock.advanceTimeBy(500)
+        runOnIdle { scope!!.launch { state.scrollTo(400) } }
+        mainClock.advanceTimeBy(500)
+        lines = 16
+        mainClock.advanceTimeBy(500)
+        waitForIdle()
+        assertTrue(state.value > 0 && state.value * 100 >= 75 * state.maxValue, "the offset is now deep in a shorter range: ${state.value}/${state.maxValue}")
+        assertEquals(emptyList(), r.tracked, "the range shrank under the offset; nobody scrolled")
+    }
+
+    @Test
+    fun aCancelledDragRecordsNothingAndACommittedOneRecordsOnce() = runComposeUiTest {
+        val r = Recorder()
+        var commits = 0
+        var cancels = 0
+        var stealing by mutableStateOf(true)
+        render(tags = true, recorder = r) {
+            Box(
+                Modifier.size(200.dp).interactionDrag(TagEvents.Dragged, rememberDraggableState {}, Orientation.Horizontal, onCancel = { cancels++ }) { commits++ },
+            ) {
+                // A child that takes the gesture over mid-drag: the parent's drag is cancelled.
+                Box(
+                    Modifier.size(200.dp).pointerInput(stealing) {
+                        awaitPointerEventScope {
+                            var moves = 0
+                            while (true) {
+                                val e = awaitPointerEvent()
+                                if (stealing && e.type == PointerEventType.Move && ++moves > 3) e.changes.forEach { it.consume() }
+                            }
+                        }
+                    },
+                )
+            }
+        }
+        onNodeWithTag("tag.raw.handle.dragged").performTouchInput { swipeRight(startX = 10f, endX = 190f, durationMillis = 400) }
+        waitForIdle()
+        assertEquals(1, cancels, "the drag was taken over")
+        assertEquals(0, commits)
+        assertEquals(emptyList(), r.tracked, "a cancelled drag is not a commit")
+        stealing = false
+        waitForIdle()
+        onNodeWithTag("tag.raw.handle.dragged").performTouchInput { swipeRight(startX = 10f, endX = 190f, durationMillis = 400) }
+        waitForIdle()
+        assertEquals(1, commits)
+        assertEquals(listOf("tag.raw.handle.dragged" to mapOf("kind" to "drag")), r.tracked)
+    }
+
+    @Test
+    fun aDragsDiscreteEquivalentIsAnAccessibilityActionThatRecords() = runComposeUiTest {
+        val r = Recorder()
+        var stepped = 0
+        render(tags = true, recorder = r) {
+            Box(
+                Modifier.size(48.dp).interactionDrag(
+                    TagEvents.Dragged, rememberDraggableState {}, Orientation.Horizontal,
+                    accessibilityActionLabel = "Move right", onAccessibilityAction = { stepped++ },
+                ) {},
+            )
+        }
+        onNodeWithTag("tag.raw.handle.dragged").performCustomAccessibilityActionWithLabel("Move right")
+        assertEquals(1, stepped)
+        assertEquals(listOf("tag.raw.handle.dragged" to mapOf("kind" to "drag")), r.tracked)
+    }
+
+    @Test
+    fun aDoubleTapRecordsOneClickAndRunsItsHandler() = runComposeUiTest {
+        val r = Recorder()
+        var taps = 0
+        var doubles = 0
+        render(tags = true, recorder = r) {
+            Box(Modifier.size(48.dp).interaction(TagEvents.Tapped, onDoubleClick = { doubles++ }) { taps++ })
+        }
+        onNodeWithTag("tag.raw.box.tapped").performTouchInput { doubleClick() }
+        waitForIdle()
+        assertEquals(1, doubles)
+        assertEquals(0, taps)
+        assertEquals(listOf("tag.raw.box.tapped" to mapOf("kind" to "click")), r.tracked)
+    }
+
+    @Test
+    fun withTagsOffASpecWhoseEventRecordsNothingIsPassedThroughUncopied() {
+        val spec = ButtonSpec("Total", {}, event = TagEvents.Total)
+        assertSame(spec, spec.armed(Recorder(), tags = false), "no derived tag, no copy")
+        assertEquals("tag.cart.total", spec.armed(Recorder(), tags = true).testTag)
+        val recording = ButtonSpec("Go", {}, event = TagEvents.Button)
+        assertTrue(recording.armed(Recorder(), tags = false) !== recording, "a recording spec carries its wrapped handler")
+        assertEquals(null, recording.armed(Recorder(), tags = false).testTag, "with tags off nothing is derived")
     }
 }

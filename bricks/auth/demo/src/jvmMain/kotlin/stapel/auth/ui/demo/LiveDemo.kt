@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
-
 package stapel.auth.ui.demo
 
 import androidx.compose.foundation.layout.Column
@@ -17,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import stapel.auth.StapelAuth
@@ -46,6 +43,7 @@ import stapel.ui.StapelProgress
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
 import stapel.ui.skin.ButtonVariant
+import stapel.ui.stapelTestTag
 
 /** The protected placeholder the demo opens after sign-in. */
 @Serializable
@@ -125,12 +123,12 @@ fun HomeScreen(auth: StapelAuth, onSecurity: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var reloads by remember { mutableStateOf(0) }
     val signOut = rememberSignOut(auth)
-    StapelPage(Modifier.testTag(DemoTags.HOME)) {
+    StapelPage(Modifier.stapelTestTag(DemoTags.HOME)) {
         Row { AuthAccountMenu(auth) }
         val user = (state as? AuthState.SignedIn)?.user ?: (state as? AuthState.Guest)?.user
-        StapelText(user?.let { it.email ?: it.phone ?: it.username } ?: "…", Modifier.testTag(DemoTags.USER), style = StapelTheme.type.heading)
+        StapelText(user?.let { it.email ?: it.phone ?: it.username } ?: "…", Modifier.stapelTestTag(DemoTags.USER), style = StapelTheme.type.heading)
         StapelText("reloads: $reloads")
-        error?.let { StapelText(it, Modifier.testTag(DemoTags.PROFILE_ERROR), color = StapelTheme.colors.error) }
+        error?.let { StapelText(it, Modifier.stapelTestTag(DemoTags.PROFILE_ERROR), color = StapelTheme.colors.error) }
         Column {
             StapelButton("Reload profile", {
                 scope.launch {
@@ -146,4 +144,4 @@ fun HomeScreen(auth: StapelAuth, onSecurity: () -> Unit) {
     }
 }
 
-private val DemoEvent: Tracking = Untracked("demo")
+private val DemoEvent: Tracking = @Suppress("DEPRECATION") Untracked("demo")

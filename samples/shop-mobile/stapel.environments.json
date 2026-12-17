@@ -3,6 +3,7 @@
   "environments": {
     "dev": {
       "posture": "prototype",
+      "testTags": true,
       "baseUrl": {
         "android": "http://10.0.2.2:18791/",
         "ios": "http://127.0.0.1:18791/",

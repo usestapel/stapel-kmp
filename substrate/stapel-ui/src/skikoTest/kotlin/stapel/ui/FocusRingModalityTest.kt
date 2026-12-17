@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
-
 package stapel.ui
 
 import androidx.compose.foundation.layout.Column
@@ -68,13 +66,13 @@ class FocusRingModalityTest {
     }
 
     private fun ComposeUiTest.chip() = window {
-        FoundationSkin.Chip(ChipSpec("Fresh", ChipKind.Choice, false, {}, testTag = "subject", event = Untracked("test")), Modifier)
-        FoundationSkin.Button(ButtonSpec("Other", {}, ButtonVariant.Secondary, testTag = "other", event = Untracked("test")), Modifier)
+        FoundationSkin.Chip(ChipSpec("Fresh", ChipKind.Choice, false, {}, testTag = "subject", event = @Suppress("DEPRECATION") Untracked("test")), Modifier)
+        FoundationSkin.Button(ButtonSpec("Other", {}, ButtonVariant.Secondary, testTag = "other", event = @Suppress("DEPRECATION") Untracked("test")), Modifier)
     }
 
     private fun ComposeUiTest.button() = window {
-        FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Secondary, testTag = "subject", event = Untracked("test")), Modifier)
-        FoundationSkin.Button(ButtonSpec("Other", {}, ButtonVariant.Secondary, testTag = "other", event = Untracked("test")), Modifier)
+        FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Secondary, testTag = "subject", event = @Suppress("DEPRECATION") Untracked("test")), Modifier)
+        FoundationSkin.Button(ButtonSpec("Other", {}, ButtonVariant.Secondary, testTag = "other", event = @Suppress("DEPRECATION") Untracked("test")), Modifier)
     }
 
     private fun ComposeUiTest.keyboardThenPointer(name: String) {
@@ -122,7 +120,7 @@ class FocusRingModalityTest {
 
     private fun ComposeUiTest.focusedButton(tokens: StapelTokens) {
         window(tokens) {
-            FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Secondary, testTag = "subject", event = Untracked("test")), Modifier)
+            FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Secondary, testTag = "subject", event = @Suppress("DEPRECATION") Untracked("test")), Modifier)
         }
         tab()
     }
@@ -169,7 +167,7 @@ class FocusRingModalityTest {
     }
 
     private fun ComposeUiTest.primaryButton(mode: ThemeMode) = window(mode = mode) {
-        FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Primary, testTag = "subject", event = Untracked("test")), Modifier)
+        FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Primary, testTag = "subject", event = @Suppress("DEPRECATION") Untracked("test")), Modifier)
     }
 
     @Test

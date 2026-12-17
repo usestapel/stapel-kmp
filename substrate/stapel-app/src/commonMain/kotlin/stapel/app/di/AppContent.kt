@@ -24,12 +24,16 @@ import stapel.ui.LocalStapelErrorText
 import stapel.ui.LocalStapelStrings
 import stapel.ui.LocalStapelTestTags
 import stapel.ui.stapelString
+import stapel.ui.testTagsWindowRoot
 
 /** Log tag of the marker `stapel.analytics NOT ARMED`: the app runs without an analytics hub bound. */
 public const val ANALYTICS_NOT_ARMED_TAG: String = "stapel.analytics"
 
-/** On Android with test tags on, the root exposes test tags as resource ids; elsewhere the receiver. */
-internal expect fun Modifier.testTagRoot(on: Boolean): Modifier
+/**
+ * Log tag of the marker `stapel.ui TEST TAGS ON`, written once at start (WARN) when the environment turns
+ * test tags on: a release smoke asserts its absence.
+ */
+public const val TEST_TAGS_ON_TAG: String = "stapel.ui"
 
 /** Log tag of the app's lifecycle markers (`stapel.app.ready`, `stapel.nav <destination id>`). */
 public const val APP_LOG_TAG: String = "stapel.app"
@@ -44,8 +48,9 @@ public const val APP_LOG_TAG: String = "stapel.app"
  * [Analytics] is the UI's `LocalStapelAnalytics`: every interaction a screen names (a spec's `event`,
  * `tracked`, `rememberTrack`) is recorded through it; without one the app logs
  * `stapel.analytics NOT ARMED` once (interactions are then recorded nowhere). Test tags are on when
- * [StapelApp.testTags] is (`StapelEnvironment.testTags`); on Android the root then also exposes them as
- * resource ids (`testTagsAsResourceId`) for UI Automator and Appium.
+ * [StapelApp.testTags] is (`StapelEnvironment.testTags`, off unless the environment sets it); the app then
+ * logs `stapel.ui TEST TAGS ON` once, and on Android the root also exposes them as resource ids
+ * (`testTagsAsResourceId`) for UI Automator and Appium.
  *
  * @param onNavigator receives the navigator once created (tests, platform glue).
  */
@@ -76,6 +81,7 @@ public fun StapelAppContent(app: StapelApp, modifier: Modifier = Modifier, onNav
             LaunchedEffect(app) {
                 logger.info(APP_LOG_TAG) { "stapel.app.ready" }
                 if (analytics == null) logger.warn(ANALYTICS_NOT_ARMED_TAG) { "stapel.analytics NOT ARMED" }
+                if (app.testTags) logger.warn(TEST_TAGS_ON_TAG) { "stapel.ui TEST TAGS ON" }
                 app.session?.restore()
             }
             LaunchedEffect(navigator) {
@@ -103,7 +109,7 @@ public fun StapelAppContent(app: StapelApp, modifier: Modifier = Modifier, onNav
                     label = { key -> stapelString(StringKey(key)) },
                 )
             }
-            StapelShell(navigator, config, modifier.testTagRoot(app.testTags))
+            StapelShell(navigator, config, modifier.testTagsWindowRoot(app.testTags))
         }
     }
 }

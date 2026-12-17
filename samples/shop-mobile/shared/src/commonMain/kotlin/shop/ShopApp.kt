@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import coil3.ImageLoader
@@ -17,6 +16,7 @@ import org.koin.dsl.module
 import shop.generated.APP_BASE_URLS
 import shop.generated.APP_ENVIRONMENT
 import shop.generated.APP_POSTURE
+import shop.generated.APP_TEST_TAGS
 import shop.orders.api.OrdersApi
 import shop.orders.api.OrdersApiClient
 import stapel.app.di.BrickContext
@@ -61,6 +61,7 @@ import stapel.permissions.Permissions
 import stapel.ui.LocalStapelImagePicker
 import stapel.ui.StapelImagePicker
 import stapel.wire.ApiTransport
+import stapel.ui.stapelTestTag
 
 /** The shop's own home (a member screen). */
 @Serializable
@@ -152,6 +153,7 @@ fun createShopApp(
         baseUrl = baseUrl ?: APP_BASE_URLS.getValue(target),
         posture = APP_POSTURE,
         client = platformClientInfo(appId = "io.github.usestapel.sample.shop", appVersion = "0.1.0", build = "1"),
+        testTags = APP_TEST_TAGS,
     )
     var graph: StapelApp? = null
     val permissions by lazy { graph?.koin?.getOrNull<Permissions>() }
@@ -215,14 +217,14 @@ fun shopScreens(context: BrickContext): NavContribution = navContribution("app:s
         id = "shop.order", path = "orders/:orderId", labelKey = "shop.nav.order", icon = NavIcons.Cart,
         codec = PathCodec(parse = { params, _ -> OrderRoute(params.getValue("orderId")) }, format = { r -> RouteAddress(path = mapOf("orderId" to r.orderId)) }),
         requiresAuth = true, menuVisibleDefault = false, order = 1,
-    ) { route -> StapelPage(Modifier.testTag("shop.order")) { StapelScreenTitle("Order ${route.orderId}") } }
+    ) { route -> StapelPage(Modifier.stapelTestTag("shop.order")) { StapelScreenTitle("Order ${route.orderId}") } }
     // A child of the container's account section: with it the section exists, and the top bar's account
     // control offers "Account" (without the section it offers sign-out only).
     destination<MyOrdersRoute>(
         id = "shop.my_orders", path = "orders", labelKey = "shop.nav.my_orders", icon = NavIcons.Cart,
         codec = PathCodec.constant(MyOrdersRoute), placement = Placement.Submenu(DestinationId("account.root")),
         requiresAuth = true, order = 2,
-    ) { StapelPage(Modifier.testTag("shop.my_orders")) { StapelScreenTitle("My orders") } }
+    ) { StapelPage(Modifier.stapelTestTag("shop.my_orders")) { StapelScreenTitle("My orders") } }
 }
 
 /** What the home screen shows after loading the orders. */
@@ -236,7 +238,7 @@ private fun HomeScreen(context: BrickContext) {
     val scope = rememberCoroutineScope()
     var orders by remember { mutableStateOf<OrdersLine?>(null) }
     // Every screen titles itself once: in the shell the top bar shows it, hosted bare it is the heading.
-    StapelPage(Modifier.testTag("shop.home")) {
+    StapelPage(Modifier.stapelTestTag("shop.home")) {
         StapelScreenTitle(SHOP_HOME_TITLE)
         AnalyticsConsentSheet(context.koin)
         orders?.let { result ->
@@ -244,7 +246,7 @@ private fun HomeScreen(context: BrickContext) {
                 is OrdersLine.Count -> stapelString(ShopText.OrdersCount, "count" to result.count)
                 is OrdersLine.Unavailable -> stapelString(ShopText.OrdersUnavailable, "code" to result.code)
             }
-            StapelText(text, Modifier.testTag("shop.home.orders"))
+            StapelText(text, Modifier.stapelTestTag("shop.home.orders"))
         }
         StapelButton(stapelString(ShopText.LoadOrders), {
             scope.launch {
@@ -271,7 +273,7 @@ private fun WebAppControls() {
             stapelString(ShopText.Install), { scope.launch { pwa.requestInstall() } }, testTag = "shop.home.install",
             event = ShopEvents.InstallRequested,
         )
-        PwaInstall.IosManual -> StapelText(stapelString(ShopText.InstallOnIos), Modifier.testTag("shop.home.install_ios"))
+        PwaInstall.IosManual -> StapelText(stapelString(ShopText.InstallOnIos), Modifier.stapelTestTag("shop.home.install_ios"))
         PwaInstall.Installed, PwaInstall.Unsupported -> Unit
     }
     if (update == PwaUpdate.Waiting) {

@@ -27,9 +27,11 @@ class StapelEnvironmentTest {
     }
 
     @Test
-    fun testTagsFollowThePostureUnlessTheEnvironmentSaysOtherwise() {
+    fun testTagsAreOffUnlessTheEnvironmentSetsThem() {
         assertFalse(env.testTags, "a live build emits no test tags")
-        assertTrue(StapelEnvironment.single("dev", "http://127.0.0.1:8000/", Posture.Prototype, client).testTags)
+        assertFalse(StapelEnvironment.single("dev", "http://127.0.0.1:8000/", Posture.Prototype, client).testTags, "a missing flag is off, under any posture")
+        assertFalse(StapelEnvironment("dev", Posture.Prototype, client = client).testTags)
+        assertTrue(StapelEnvironment.single("dev", "http://127.0.0.1:8000/", Posture.Prototype, client, testTags = true).testTags)
         assertTrue(StapelEnvironment("stand", Posture.Live, defaultEndpoint = ServiceEndpoint("https://stand.example.com/"), client = client, testTags = true).testTags)
         assertFalse(StapelEnvironment("dev", Posture.Prototype, client = client, testTags = false).testTags)
     }

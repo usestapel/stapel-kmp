@@ -25,9 +25,20 @@ Rank 1 substrate: `stapel-result`, `stapel-di`, coroutines.
 - `EventCatalog.event(…)` and `EventCatalog.mark(name, description)` share the grammar
   `[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,5}`, the `<area>.` prefix and one namespace; an event never declares
   the prop `kind` (`KIND_PROP`, the seam's). `registry` lists events only (marks record nothing).
-- `.at(key)`: `[A-Za-z0-9_-]{1,64}` or `IllegalArgumentException`. The key is never sent: an event that needs
-  it on the wire declares a prop.
-- `Analytics.track(tracking, props, kind)` adds `kind` (an `InteractionKind` wire name) to the props.
+- Props are typed (`Prop.oneOf`, `id`, `qualifiedId`, `number`, `boolean`; `StapelEvent.propSpecs`): a seam
+  prop is a fact from a closed set, never free text. The deprecated `"name" to "description"` form declares
+  free text and is refused.
+- `.at(key)`: `[A-Za-z0-9_-]{1,64}`. The key is never sent: an event that needs it on the wire declares a
+  prop. `stableKey(raw)` turns a personal or non-key-shaped id into one (16 hex characters, FNV-1a 64).
+- `Analytics.track(tracking, props, kind)` adds `kind` (an `InteractionKind` wire name) to the props, drops a
+  prop the event does not declare or whose value is outside its set, and tells an `InteractionObserver`
+  (a test kit) the element's identity before the record.
+- **Canon violations** (`Canon.kt`, `CanonViolations`): a malformed or duplicate name, a reserved (`kind`) or
+  free-text prop, a bad option, a value outside its set, a malformed key. An app is never crashed: one
+  `stapel.canon <subject>: <what>` ERROR line per distinct break (never a value or a key), the offending
+  prop dropped or the key replaced by its `stableKey`, the event still declared and recorded. Under a test
+  kit (`CanonViolations.strict`, set by `stapel-testing`'s `testEnvironment` and `stapel-ui-testing`'s
+  `StapelTestContent`) the same break throws `IllegalArgumentException`.
 
 ## Platform actuals
 

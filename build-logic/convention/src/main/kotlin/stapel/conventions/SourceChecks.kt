@@ -260,7 +260,8 @@ internal fun Project.registerSourceChecks(family: StapelFamily, names: StapelNam
         tasks.register("checkSourceRules", CheckSourceRules::class.java) {
             group = STAPEL_GATES
             description = "G-R1 no ambient time/dispatcher/random/locale outside stapel-runtime; G-R2 no swallowed " +
-                "cancellation (libraries); G-T1 expression-bodied JUnit 5 tests declare Unit (tools, e2e)."
+                "cancellation (libraries); G-T1 expression-bodied JUnit 5 tests declare Unit (tools, e2e); G-U1 no raw " +
+                "testTag( in main sources (every module)."
             projectPath.set(path)
             projectName.set(moduleName)
             sources.from(fileTree("src") { include("*Main/**/*.kt", "main/**/*.kt") })
@@ -270,6 +271,7 @@ internal fun Project.registerSourceChecks(family: StapelFamily, names: StapelNam
             libraryRules.set(family in LIBRARY_FAMILIES)
             junit5Rules.set(family == StapelFamily.TOOL || family == StapelFamily.E2E)
             vendorRule.set(family in VENDOR_FREE_FAMILIES)
+            testTagRule.set(true)
             buildFile.from(layout.projectDirectory.file("build.gradle.kts"))
             today.set(java.time.LocalDate.now().toString())
             moduleDir.set(layout.projectDirectory)

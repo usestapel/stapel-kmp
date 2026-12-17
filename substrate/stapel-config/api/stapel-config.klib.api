@@ -113,7 +113,7 @@ final class stapel.config/StapelEnvironment { // stapel.config/StapelEnvironment
     final fun websocketOrigin(kotlin/String): kotlin/String // stapel.config/StapelEnvironment.websocketOrigin|websocketOrigin(kotlin.String){}[0]
 
     final object Companion { // stapel.config/StapelEnvironment.Companion|null[0]
-        final fun single(kotlin/String, kotlin/String, stapel.config/Posture, stapel.config/ClientInfo): stapel.config/StapelEnvironment // stapel.config/StapelEnvironment.Companion.single|single(kotlin.String;kotlin.String;stapel.config.Posture;stapel.config.ClientInfo){}[0]
+        final fun single(kotlin/String, kotlin/String, stapel.config/Posture, stapel.config/ClientInfo, kotlin/Boolean = ...): stapel.config/StapelEnvironment // stapel.config/StapelEnvironment.Companion.single|single(kotlin.String;kotlin.String;stapel.config.Posture;stapel.config.ClientInfo;kotlin.Boolean){}[0]
     }
 }
 

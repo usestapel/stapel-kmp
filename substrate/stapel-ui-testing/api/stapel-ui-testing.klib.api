@@ -6,15 +6,46 @@
 // - Show declarations: true
 
 // Library unique name: <io.github.usestapel:stapel-ui-testing>
-final val stapel.ui.testing/recordedAnalytics // stapel.ui.testing/recordedAnalytics|@androidx.compose.ui.test.ComposeUiTest{}recordedAnalytics[0]
-    final fun (androidx.compose.ui.test/ComposeUiTest).<get-recordedAnalytics>(): stapel.analytics.testing/RecordingAnalytics // stapel.ui.testing/recordedAnalytics.<get-recordedAnalytics>|<get-recordedAnalytics>@androidx.compose.ui.test.ComposeUiTest(){}[0]
-final val stapel.ui.testing/scenarioLines // stapel.ui.testing/scenarioLines|{}scenarioLines[0]
-    final fun <get-scenarioLines>(): kotlin.collections/List<kotlin/String> // stapel.ui.testing/scenarioLines.<get-scenarioLines>|<get-scenarioLines>(){}[0]
+final class stapel.ui.testing/StapelUi { // stapel.ui.testing/StapelUi|null[0]
+    constructor <init>(androidx.compose.ui.test/ComposeUiTest, stapel.analytics.testing/RecordingAnalytics = ..., kotlin.time/Duration = ...) // stapel.ui.testing/StapelUi.<init>|<init>(androidx.compose.ui.test.ComposeUiTest;stapel.analytics.testing.RecordingAnalytics;kotlin.time.Duration){}[0]
 
-final fun (androidx.compose.ui.test/ComposeUiTest).stapel.ui.testing/act(stapel.runtime/Tracking, kotlin/String? = ..., kotlin/Function1<androidx.compose.ui.test/SemanticsNodeInteraction, kotlin/Unit> = ...): androidx.compose.ui.test/SemanticsNodeInteraction // stapel.ui.testing/act|act@androidx.compose.ui.test.ComposeUiTest(stapel.runtime.Tracking;kotlin.String?;kotlin.Function1<androidx.compose.ui.test.SemanticsNodeInteraction,kotlin.Unit>){}[0]
-final fun (androidx.compose.ui.test/ComposeUiTest).stapel.ui.testing/see(stapel.runtime/Tracking, kotlin/String? = ...): androidx.compose.ui.test/SemanticsNodeInteraction // stapel.ui.testing/see|see@androidx.compose.ui.test.ComposeUiTest(stapel.runtime.Tracking;kotlin.String?){}[0]
-final fun (androidx.compose.ui.test/ComposeUiTest).stapel.ui.testing/setStapelContent(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // stapel.ui.testing/setStapelContent|setStapelContent@androidx.compose.ui.test.ComposeUiTest(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
-final fun <#A: kotlin/Any?> stapel.ui.testing/runScenario(kotlin/String, kotlin/String? = ..., kotlin/Function0<#A>): #A // stapel.ui.testing/runScenario|runScenario(kotlin.String;kotlin.String?;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
-final fun stapel.ui.testing/StapelTestContent(stapel.analytics.testing/RecordingAnalytics?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui.testing/StapelTestContent|StapelTestContent(stapel.analytics.testing.RecordingAnalytics?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+    final val analytics // stapel.ui.testing/StapelUi.analytics|{}analytics[0]
+        final fun <get-analytics>(): stapel.analytics.testing/RecordingAnalytics // stapel.ui.testing/StapelUi.analytics.<get-analytics>|<get-analytics>(){}[0]
+    final val records // stapel.ui.testing/StapelUi.records|{}records[0]
+        final fun <get-records>(): kotlin.collections/List<stapel.ui.testing/StapelUi.Record> // stapel.ui.testing/StapelUi.records.<get-records>|<get-records>(){}[0]
+    final val scenarioLines // stapel.ui.testing/StapelUi.scenarioLines|{}scenarioLines[0]
+        final fun <get-scenarioLines>(): kotlin.collections/List<kotlin/String> // stapel.ui.testing/StapelUi.scenarioLines.<get-scenarioLines>|<get-scenarioLines>(){}[0]
+    final val settle // stapel.ui.testing/StapelUi.settle|{}settle[0]
+        final fun <get-settle>(): kotlin.time/Duration // stapel.ui.testing/StapelUi.settle.<get-settle>|<get-settle>(){}[0]
+    final val test // stapel.ui.testing/StapelUi.test|{}test[0]
+        final fun <get-test>(): androidx.compose.ui.test/ComposeUiTest // stapel.ui.testing/StapelUi.test.<get-test>|<get-test>(){}[0]
+
+    final fun <#A1: kotlin/Any?> scenario(kotlin/String, kotlin/String? = ..., kotlin/Function1<stapel.ui.testing/StapelUi, #A1>): #A1 // stapel.ui.testing/StapelUi.scenario|scenario(kotlin.String;kotlin.String?;kotlin.Function1<stapel.ui.testing.StapelUi,0:0>){0§<kotlin.Any?>}[0]
+    final fun act(stapel.runtime/Tracking, kotlin/String? = ..., kotlin/Function1<androidx.compose.ui.test/SemanticsNodeInteraction, kotlin/Unit> = ...): androidx.compose.ui.test/SemanticsNodeInteraction // stapel.ui.testing/StapelUi.act|act(stapel.runtime.Tracking;kotlin.String?;kotlin.Function1<androidx.compose.ui.test.SemanticsNodeInteraction,kotlin.Unit>){}[0]
+    final fun see(stapel.runtime/Tracking, kotlin/String? = ...): androidx.compose.ui.test/SemanticsNodeInteraction // stapel.ui.testing/StapelUi.see|see(stapel.runtime.Tracking;kotlin.String?){}[0]
+
+    final class Record { // stapel.ui.testing/StapelUi.Record|null[0]
+        constructor <init>(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/String?) // stapel.ui.testing/StapelUi.Record.<init>|<init>(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String?){}[0]
+
+        final val id // stapel.ui.testing/StapelUi.Record.id|{}id[0]
+            final fun <get-id>(): kotlin/String? // stapel.ui.testing/StapelUi.Record.id.<get-id>|<get-id>(){}[0]
+        final val name // stapel.ui.testing/StapelUi.Record.name|{}name[0]
+            final fun <get-name>(): kotlin/String // stapel.ui.testing/StapelUi.Record.name.<get-name>|<get-name>(){}[0]
+        final val props // stapel.ui.testing/StapelUi.Record.props|{}props[0]
+            final fun <get-props>(): kotlin.collections/Map<kotlin/String, kotlin/String> // stapel.ui.testing/StapelUi.Record.props.<get-props>|<get-props>(){}[0]
+
+        final fun toString(): kotlin/String // stapel.ui.testing/StapelUi.Record.toString|toString(){}[0]
+    }
+}
+
+final val stapel.ui.testing/DEFAULT_SETTLE // stapel.ui.testing/DEFAULT_SETTLE|{}DEFAULT_SETTLE[0]
+    final fun <get-DEFAULT_SETTLE>(): kotlin.time/Duration // stapel.ui.testing/DEFAULT_SETTLE.<get-DEFAULT_SETTLE>|<get-DEFAULT_SETTLE>(){}[0]
+final val stapel.ui.testing/stapel_ui_testing_StapelUi$stableprop // stapel.ui.testing/stapel_ui_testing_StapelUi$stableprop|#static{}stapel_ui_testing_StapelUi$stableprop[0]
+final val stapel.ui.testing/stapel_ui_testing_StapelUi_Record$stableprop // stapel.ui.testing/stapel_ui_testing_StapelUi_Record$stableprop|#static{}stapel_ui_testing_StapelUi_Record$stableprop[0]
+
+final fun (androidx.compose.ui.test/ComposeUiTest).stapel.ui.testing/setStapelContent(stapel.analytics.testing/RecordingAnalytics = ..., kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): stapel.ui.testing/StapelUi // stapel.ui.testing/setStapelContent|setStapelContent@androidx.compose.ui.test.ComposeUiTest(stapel.analytics.testing.RecordingAnalytics;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+final fun stapel.ui.testing/StapelTestContent(stapel.ui.testing/StapelUi, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.ui.testing/StapelTestContent|StapelTestContent(stapel.ui.testing.StapelUi;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.ui.testing/hasInteraction(stapel.runtime/Tracking, kotlin/String? = ...): androidx.compose.ui.test/SemanticsMatcher // stapel.ui.testing/hasInteraction|hasInteraction(stapel.runtime.Tracking;kotlin.String?){}[0]
+final fun stapel.ui.testing/stapel_ui_testing_StapelUi$stableprop_getter(): kotlin/Int // stapel.ui.testing/stapel_ui_testing_StapelUi$stableprop_getter|stapel_ui_testing_StapelUi$stableprop_getter(){}[0]
+final fun stapel.ui.testing/stapel_ui_testing_StapelUi_Record$stableprop_getter(): kotlin/Int // stapel.ui.testing/stapel_ui_testing_StapelUi_Record$stableprop_getter|stapel_ui_testing_StapelUi_Record$stableprop_getter(){}[0]
 final fun stapel.ui.testing/tagOf(stapel.runtime/Tracking, kotlin/String? = ...): kotlin/String // stapel.ui.testing/tagOf|tagOf(stapel.runtime.Tracking;kotlin.String?){}[0]

@@ -2,16 +2,29 @@ package stapel.ui.interaction
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import stapel.runtime.InteractionKind
@@ -44,6 +57,15 @@ internal const val SCROLL_RECORDS_PER_APPEARANCE: Int = 5
  * container's own scroll modifier stays the caller's (`verticalScroll`, a lazy list); this only observes
  * and tags.
  *
+ * Only the person's scrolling counts: a settle is recorded only when, since the previous settle, the
+ * person dragged the container (a pointer moved past the touch slop with a button or finger down, or the
+ * state's `DragInteraction.Start`), turned a mouse wheel or trackpad over it (`PointerEventType.Scroll`), or
+ * pressed a scrolling key inside it (page up / down, arrows, home / end, space) — the same signals on
+ * Android, iOS, desktop and the browser. A move without one (the app's `animateScrollTo` or
+ * `scrollToItem`, a chat jumping to its newest message, content shrinking under a fixed offset, a
+ * screen reader's scroll action) moves the baseline instead: the depth it reaches is never recorded.
+ * Put the modifier on the container itself (or an ancestor that receives its pointer and key events).
+ *
  * @param event what a deeper scroll records and who the container is.
  * @param state the container's state ([ScrollState], [LazyListState], [LazyGridState],
  *   [LazyStaggeredGridState]; any other state reports only `reached_end`).
@@ -52,7 +74,11 @@ internal const val SCROLL_RECORDS_PER_APPEARANCE: Int = 5
 public fun Modifier.interactionScroll(event: Tracking, state: ScrollableState): Modifier {
     val analytics = LocalStapelAnalytics.current
     val what by rememberUpdatedState(event)
+    val input = remember(state) { UserScrollInput() }
     LaunchedEffect(state, analytics) {
+        interactionSourceOf(state)?.let { source ->
+            launch { source.interactions.collect { if (it is DragInteraction.Start) input.moved = true } }
+        }
         val sampler = ScrollSampler()
         var appeared = false
         snapshotFlow { scrollDepthOf(state) }.collectLatest { depth ->
@@ -61,14 +87,66 @@ public fun Modifier.interactionScroll(event: Tracking, state: ScrollableState): 
                 sampler.appear(depth)
                 return@collectLatest
             }
+            if (!input.moved) {
+                sampler.rebase(depth)
+                return@collectLatest
+            }
             sampler.observe(depth)
             snapshotFlow { state.isScrollInProgress }.first { !it }
             delay(SCROLL_SETTLE)
+            input.moved = false
             sampler.settle()?.let { props -> analytics.track(what, props, InteractionKind.Scroll) }
         }
     }
-    return stapelTag(event.id)
+    return observeUserScroll(input).stapelTag(event.id)
 }
+
+/** Whether the person moved the container since its last recorded settle. */
+internal class UserScrollInput {
+    var moved: Boolean = false
+}
+
+/** The interaction source a scroll state's own `scrollable` reports drags to, where it has one. */
+private fun interactionSourceOf(state: ScrollableState): InteractionSource? = when (state) {
+    is ScrollState -> state.interactionSource
+    is LazyListState -> state.interactionSource
+    is LazyGridState -> state.interactionSource
+    is LazyStaggeredGridState -> state.interactionSource
+    else -> null
+}
+
+/** Keys that scroll a focused container (desktop and browser keyboards; a hardware keyboard on a phone). */
+private val SCROLL_KEYS: Set<Key> = setOf(
+    Key.PageUp, Key.PageDown, Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight,
+    Key.MoveHome, Key.MoveEnd, Key.Spacebar,
+)
+
+/**
+ * Marks [input] when the person scrolls inside this element: a drag past the touch slop, a wheel or
+ * trackpad scroll, a scrolling key. Observes only (never consumes), in the initial pass.
+ */
+private fun Modifier.observeUserScroll(input: UserScrollInput): Modifier =
+    pointerInput(input) {
+        awaitPointerEventScope {
+            var down: Offset? = null
+            while (true) {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                val change = e.changes.firstOrNull() ?: continue
+                when (e.type) {
+                    PointerEventType.Scroll -> input.moved = true
+                    PointerEventType.Press -> down = change.position
+                    PointerEventType.Release -> down = null
+                    PointerEventType.Move -> {
+                        val from = down
+                        if (change.pressed && from != null && (change.position - from).getDistance() > viewConfiguration.touchSlop) input.moved = true
+                    }
+                }
+            }
+        }
+    }.onPreviewKeyEvent { key ->
+        if (key.type == KeyEventType.KeyDown && key.key in SCROLL_KEYS) input.moved = true
+        false
+    }
 
 /** Where a container stands: the deepest bucket its position reaches, and whether it is at the end. */
 internal data class ScrollDepth(
@@ -114,6 +192,17 @@ internal class ScrollSampler(private val limit: Int = SCROLL_RECORDS_PER_APPEARA
         pending = depth.bucket
         reachedEnd = depth.reachedEnd
         pendingEnd = depth.reachedEnd
+    }
+
+    /**
+     * A position the person did not scroll to (a programmatic scroll, content changing under a fixed
+     * offset): it becomes the baseline, never a record.
+     */
+    fun rebase(depth: ScrollDepth) {
+        reached = maxOf(reached, depth.bucket)
+        reachedEnd = reachedEnd || depth.reachedEnd
+        pending = maxOf(pending, reached)
+        pendingEnd = pendingEnd || reachedEnd
     }
 
     /** A position while (or after) moving. */

@@ -1,6 +1,12 @@
 package stapel.chat.ui
 
-/** Test tags of the chat screens (stable: UI tests and the app's own tests address them). */
+import stapel.ui.stapelTagOf
+
+/**
+ * Test tags of the chat screens (stable: UI tests and the app's own tests address them). A repeated element
+ * is keyed: `<base>#<key>` ([stapelTagOf]) with the message, conversation or client message id as the key
+ * (opaque server or client ids, not a person's data).
+ */
 public object ChatTestTags {
     /** The conversation list screen (in every state: loading, empty, failed, rows). */
     public const val LIST: String = "chat.list"
@@ -60,10 +66,10 @@ public object ChatTestTags {
     public const val MENU_DELETE: String = "chat.menu.delete"
 
     /** The box of [messageId]'s bubble that is pulled to reply; carries the "Reply" semantics custom action. */
-    public fun swipeReply(messageId: String): String = "chat.swipe.reply.$messageId"
+    public fun swipeReply(messageId: String): String = stapelTagOf(SWIPE_REPLY, messageId)
 
     /** Menu item of an app-added message action ([ChatMessageAction.id]). */
-    public fun menuAction(id: String): String = "chat.menu.action.$id"
+    public fun menuAction(id: String): String = stapelTagOf(MENU_ACTION, id)
 
     /** The menu of a refused send. */
     public const val PENDING_MENU: String = "chat.pending.menu"
@@ -120,62 +126,130 @@ public object ChatTestTags {
     public const val VOICE_DRAFT_DISCARD: String = "chat.composer.voice.draft.discard"
 
     /** A staged picture. */
-    public fun staged(id: Long): String = "chat.composer.staged.$id"
+    public fun staged(id: Long): String = stapelTagOf(STAGED_PICTURE, "$id")
 
     /** A failed staged picture's retry. */
-    public fun stagedRetry(id: Long): String = "chat.composer.staged.$id.retry"
+    public fun stagedRetry(id: Long): String = stapelTagOf(STAGED_RETRY, "$id")
 
     /** A staged picture's picture (tappable when it can be re-edited). */
-    public fun stagedOpen(id: Long): String = "chat.composer.staged.$id.open"
+    public fun stagedOpen(id: Long): String = stapelTagOf(STAGED_OPEN, "$id")
 
     /** A staged picture's remove button. */
-    public fun stagedRemove(id: Long): String = "chat.composer.staged.$id.remove"
+    public fun stagedRemove(id: Long): String = stapelTagOf(STAGED_REMOVE, "$id")
 
     /** Picture [index] of a pending send's bubble. */
-    public fun pendingPicture(clientMsgId: String, index: Int): String = "chat.pending.$clientMsgId.picture.$index"
+    public fun pendingPicture(clientMsgId: String, index: Int): String = stapelTagOf(PENDING_PICTURE, "$clientMsgId-$index")
 
     /** A conversation row. */
-    public fun row(conversationId: String): String = "chat.list.row.$conversationId"
+    public fun row(conversationId: String): String = stapelTagOf(ROW, conversationId)
 
     /** A committed message's bubble. */
-    public fun bubble(messageId: String): String = "chat.bubble.$messageId"
+    public fun bubble(messageId: String): String = stapelTagOf(BUBBLE, messageId)
 
     /** A system line of the thread (every one; a tappable one is also a button). */
-    public fun systemLine(messageId: String): String = "chat.system.$messageId"
+    public fun systemLine(messageId: String): String = stapelTagOf(SYSTEM_LINE, messageId)
 
     /** The author line above a group bubble (the name, then the person's subtitle when there is one). */
-    public fun author(messageId: String): String = "chat.bubble.$messageId.author"
+    public fun author(messageId: String): String = stapelTagOf(AUTHOR, messageId)
 
     /** A bubble's quote. */
-    public fun quote(messageId: String): String = "chat.quote.$messageId"
+    public fun quote(messageId: String): String = stapelTagOf(QUOTE, messageId)
 
     /** A bubble's picture. */
-    public fun picture(messageId: String): String = "chat.picture.$messageId"
+    public fun picture(messageId: String): String = stapelTagOf(PICTURE, messageId)
 
     /** Picture [index] of a message's bubble (the first one is [picture]). */
-    public fun picture(messageId: String, index: Int): String = if (index == 0) picture(messageId) else "chat.picture.$messageId.$index"
+    public fun picture(messageId: String, index: Int): String = if (index == 0) picture(messageId) else stapelTagOf(PICTURE, "$messageId-$index")
 
     /** A pending send's bubble. */
-    public fun pending(clientMsgId: String): String = "chat.pending.$clientMsgId"
+    public fun pending(clientMsgId: String): String = stapelTagOf(PENDING, clientMsgId)
 
     /** A refused send's error marker. */
-    public fun pendingFailed(clientMsgId: String): String = "chat.pending.$clientMsgId.failed"
+    public fun pendingFailed(clientMsgId: String): String = stapelTagOf(PENDING_FAILED, clientMsgId)
 
     /** The reason line under a refused send whose refusal has its own words (a closed room, no right to post). */
-    public fun pendingReason(clientMsgId: String): String = "chat.pending.$clientMsgId.reason"
+    public fun pendingReason(clientMsgId: String): String = stapelTagOf(PENDING_REASON, clientMsgId)
 
-    /** A voice message's player (`m:<message id>#<index>`, `p:<client_msg_id>` pending, `draft`). */
-    public fun voice(id: String): String = "chat.voice.$id"
+    /** A voice message's player (`m:<message id>#<index>`, `p:<client_msg_id>` pending, `draft`; see [voiceKey]). */
+    public fun voice(id: String): String = stapelTagOf(VOICE, voiceKey(id))
 
     /** A voice message's play / pause disc. */
-    public fun voicePlay(id: String): String = "chat.voice.$id.play"
+    public fun voicePlay(id: String): String = stapelTagOf(VOICE_PLAY, voiceKey(id))
 
     /** A voice message's waveform (tap or drag to seek). */
-    public fun voiceWave(id: String): String = "chat.voice.$id.wave"
+    public fun voiceWave(id: String): String = stapelTagOf(VOICE_WAVE, voiceKey(id))
 
     /** A voice message's duration (elapsed while playing). */
-    public fun voiceTime(id: String): String = "chat.voice.$id.time"
+    public fun voiceTime(id: String): String = stapelTagOf(VOICE_TIME, voiceKey(id))
 
     /** A voice message's speed button. */
-    public fun voiceSpeed(id: String): String = "chat.voice.$id.speed"
+    public fun voiceSpeed(id: String): String = stapelTagOf(VOICE_SPEED, voiceKey(id))
+
+    /** The instance key of a voice player id: `m:42#1` → `m_42-1`, `p:<id>` → `p_<id>`. */
+    public fun voiceKey(id: String): String = id.replace(':', '_').replace('#', '-')
+
+    // The bases of the keyed tags above: an instance is `<base>#<key>` (stapelTagOf).
+
+    /** Base of [swipeReply]. */
+    public const val SWIPE_REPLY: String = "chat.swipe.reply"
+
+    /** Base of [menuAction]. */
+    public const val MENU_ACTION: String = "chat.menu.action"
+
+    /** Base of [staged]. */
+    public const val STAGED_PICTURE: String = "chat.composer.staged.picture"
+
+    /** Base of [stagedRetry]. */
+    public const val STAGED_RETRY: String = "chat.composer.staged.retry"
+
+    /** Base of [stagedOpen]. */
+    public const val STAGED_OPEN: String = "chat.composer.staged.open"
+
+    /** Base of [stagedRemove]. */
+    public const val STAGED_REMOVE: String = "chat.composer.staged.remove"
+
+    /** Base of [pendingPicture]. */
+    public const val PENDING_PICTURE: String = "chat.pending.picture"
+
+    /** Base of [row]. */
+    public const val ROW: String = "chat.list.row"
+
+    /** Base of [bubble]. */
+    public const val BUBBLE: String = "chat.bubble"
+
+    /** Base of [systemLine]. */
+    public const val SYSTEM_LINE: String = "chat.system"
+
+    /** Base of [author]. */
+    public const val AUTHOR: String = "chat.bubble.author"
+
+    /** Base of [quote]. */
+    public const val QUOTE: String = "chat.quote"
+
+    /** Base of [picture]. */
+    public const val PICTURE: String = "chat.picture"
+
+    /** Base of [pending]. */
+    public const val PENDING: String = "chat.pending"
+
+    /** Base of [pendingFailed]. */
+    public const val PENDING_FAILED: String = "chat.pending.failed"
+
+    /** Base of [pendingReason]. */
+    public const val PENDING_REASON: String = "chat.pending.reason"
+
+    /** Base of [voice]. */
+    public const val VOICE: String = "chat.voice"
+
+    /** Base of [voicePlay]. */
+    public const val VOICE_PLAY: String = "chat.voice.play"
+
+    /** Base of [voiceWave]. */
+    public const val VOICE_WAVE: String = "chat.voice.wave"
+
+    /** Base of [voiceTime]. */
+    public const val VOICE_TIME: String = "chat.voice.time"
+
+    /** Base of [voiceSpeed]. */
+    public const val VOICE_SPEED: String = "chat.voice.speed"
 }

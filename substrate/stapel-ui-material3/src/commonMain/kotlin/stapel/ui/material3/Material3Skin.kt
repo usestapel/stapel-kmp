@@ -176,6 +176,7 @@ import stapel.ui.skin.toneIcon
 import stapel.ui.skin.TOP_BAR_TITLE_MAX_LINES
 import stapel.ui.skin.TOP_BAR_TITLE_MIN_SIZE
 import stapel.ui.stapelString
+import stapel.ui.testTagsWindowRoot
 import androidx.compose.material3.Button as M3Button
 import androidx.compose.material3.IconButton as M3IconButton
 import androidx.compose.material3.ListItem as M3ListItem
@@ -378,7 +379,7 @@ public object Material3Skin : StapelSkin {
             onDismissRequest = { if (spec.dismissible) spec.onDismiss() },
             properties = DialogProperties(dismissOnBackPress = spec.dismissible, dismissOnClickOutside = spec.dismissible, usePlatformDefaultWidth = !sheet),
         ) {
-            Box(if (sheet) Modifier.fillMaxSize() else Modifier, contentAlignment = if (sheet) Alignment.BottomCenter else Alignment.Center) {
+            Box(Modifier.testTagsWindowRoot().then(if (sheet) Modifier.fillMaxSize() else Modifier), contentAlignment = if (sheet) Alignment.BottomCenter else Alignment.Center) {
                 M3Surface(
                     modifier = Modifier
                         .then(if (sheet) Modifier.fillMaxWidth() else Modifier.widthIn(min = 280.dp, max = 560.dp))
@@ -870,7 +871,7 @@ public object Material3Skin : StapelSkin {
             DropdownMenu(
                 expanded = spec.expanded,
                 onDismissRequest = spec.onDismiss,
-                modifier = Modifier.semantics {
+                modifier = Modifier.testTagsWindowRoot().semantics {
                     paneTitle = spec.label
                     dismiss { spec.onDismiss(); true }
                 }.optionalTestTag(spec.testTag),

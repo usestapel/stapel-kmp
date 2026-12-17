@@ -66,7 +66,7 @@ public val LocalChatClock: ProvidableCompositionLocal<ChatClock> = staticComposi
  * items, in the same menu in every skin, also in a read-only (closed) room where reply, edit and delete
  * are not offered, so a person can still act on what they read.
  *
- * @property id a stable name for analytics and the test tag (`chat.menu.action.<id>`); never message
+ * @property id a stable name for analytics and the test tag (`chat.menu.action#<id>`); never message
  *   text or a person's id.
  * @property label the visible label and accessible name; resolved by the app, in composition, in the
  *   person's language.

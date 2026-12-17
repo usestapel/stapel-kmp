@@ -11,6 +11,7 @@ import kotlinx.serialization.Serializable
 import stapel.app.di.ANALYTICS_NOT_ARMED_TAG
 import stapel.app.di.BrickContext
 import stapel.app.di.StapelAppContent
+import stapel.app.di.TEST_TAGS_ON_TAG
 import stapel.app.di.stapelApp
 import stapel.config.Posture
 import stapel.config.StapelEnvironment
@@ -40,17 +41,25 @@ private object ProofEvents : EventCatalog("proof") {
 }
 
 /**
- * The release proof: the assembled app under a live environment renders no node with a test tag; under a
- * prototype (stand) environment the same screen is tagged. Also: with no analytics bound, the app says so once.
+ * The release proof: an environment that does not ask for test tags (any posture, the flag missing) renders
+ * no node with a test tag and never logs `stapel.ui TEST TAGS ON`; one that sets `testTags = true` tags the
+ * same screen and logs the marker once. Also: with no analytics bound, the app says so once.
  */
 @OptIn(ExperimentalTestApi::class)
 class TestTagsReleaseTest {
     private val tagged = SemanticsMatcher.keyIsDefined(SemanticsProperties.TestTag)
 
-    private fun proofApp(posture: Posture, logger: RecordingLogger) = stapelApp(PlatformContext()) {
-        // The environment as a build gets it: testTags follows the posture.
-        val env = testEnvironment(baseUrl = if (posture == Posture.Live) "https://api.test/" else "http://127.0.0.1:8000/", posture = posture)
-        environment(StapelEnvironment(env.name, env.posture, defaultEndpoint = env.defaultEndpoint, client = env.client))
+    private fun proofApp(posture: Posture, logger: RecordingLogger, testTags: Boolean? = null) = stapelApp(PlatformContext()) {
+        val base = if (posture == Posture.Live) "https://api.test/" else "http://127.0.0.1:8000/"
+        val env = testEnvironment(baseUrl = base, posture = posture)
+        // The environment as a build gets it: the flag only when the environment sets it.
+        environment(
+            if (testTags == null) {
+                StapelEnvironment(env.name, env.posture, defaultEndpoint = env.defaultEndpoint, client = env.client)
+            } else {
+                StapelEnvironment.single(env.name, base, posture, env.client, testTags = testTags)
+            },
+        )
         logger(logger)
         screens({ _: BrickContext ->
             navContribution("app:proof", "0") {
@@ -69,27 +78,36 @@ class TestTagsReleaseTest {
         global(false)
     }
 
-    @Test
-    fun aLiveAppRendersNoTaggedNode() = runComposeUiTest {
+    private suspend fun androidx.compose.ui.test.ComposeUiTest.assertUntagged(posture: Posture) {
         val logger = RecordingLogger()
-        proofApp(Posture.Live, logger).use { app ->
-            assertEquals(false, app.testTags)
+        proofApp(posture, logger).use { app ->
+            assertEquals(false, app.testTags, "a missing flag is off under $posture")
             setContent { StapelAppContent(app) }
             awaitUntil(10_000) { onAllNodes(hasText("Save")).fetchSemanticsNodes().isNotEmpty() }
-            assertEquals(0, onAllNodes(tagged, useUnmergedTree = true).fetchSemanticsNodes().size, "a live build carries no test tag")
+            assertEquals(0, onAllNodes(tagged, useUnmergedTree = true).fetchSemanticsNodes().size, "a build without the flag carries no test tag")
             awaitUntil(5_000) { logger.contains("stapel.analytics NOT ARMED") }
             assertEquals(1, logger.records.count { it.tag == ANALYTICS_NOT_ARMED_TAG && it.message == "stapel.analytics NOT ARMED" })
+            assertEquals(0, logger.records.count { it.message == "stapel.ui TEST TAGS ON" }, "a release smoke asserts this line is absent")
         }
     }
 
     @Test
-    fun aPrototypeAppTagsTheSameScreen() = runComposeUiTest {
-        proofApp(Posture.Prototype, RecordingLogger()).use { app ->
+    fun aLiveAppWithoutTheFlagRendersNoTaggedNode() = runComposeUiTest { assertUntagged(Posture.Live) }
+
+    @Test
+    fun aPrototypeAppWithoutTheFlagRendersNoTaggedNodeEither() = runComposeUiTest { assertUntagged(Posture.Prototype) }
+
+    @Test
+    fun anEnvironmentThatSetsTheFlagTagsTheSameScreenAndSaysSo() = runComposeUiTest {
+        val logger = RecordingLogger()
+        proofApp(Posture.Live, logger, testTags = true).use { app ->
             assertEquals(true, app.testTags)
             setContent { StapelAppContent(app) }
             awaitUntil(10_000) { onAllNodes(hasText("Save")).fetchSemanticsNodes().isNotEmpty() }
             val tags = onAllNodes(tagged, useUnmergedTree = true).fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }
             assertTrue("proof.order.saved" in tags && "proof.order.total" in tags, "$tags")
+            awaitUntil(5_000) { logger.contains("stapel.ui TEST TAGS ON") }
+            assertEquals(1, logger.records.count { it.tag == TEST_TAGS_ON_TAG && it.message == "stapel.ui TEST TAGS ON" })
         }
     }
 }

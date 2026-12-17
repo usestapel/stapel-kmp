@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
-
 package stapel.ui
 
 import androidx.compose.foundation.layout.Box
@@ -60,7 +58,7 @@ class CoreStringDefaultsTest {
     @Test
     fun searchFieldAndChipAndConfirmDialogDefaults() = runComposeUiTest {
         themed("en") {
-            StapelTextField(TextFieldState("shoes"), "Search", kind = TextFieldKind.Search)
+            @Suppress("DEPRECATION") StapelTextField(TextFieldState("shoes"), "Search", kind = TextFieldKind.Search)
             StapelChip("Ada", onRemove = {})
             ConfirmDialog("Sign out?", onConfirm = {}, onDismiss = {}, event = TestEvent)
         }
@@ -82,4 +80,4 @@ class CoreStringDefaultsTest {
     }
 }
 
-private val TestEvent: Tracking = Untracked("test")
+private val TestEvent: Tracking = @Suppress("DEPRECATION") Untracked("test")

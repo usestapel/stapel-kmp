@@ -1,6 +1,7 @@
 package stapel.chat.ui
 
 import stapel.runtime.EventCatalog
+import stapel.runtime.Prop
 import stapel.runtime.StapelEvent
 
 /**
@@ -12,21 +13,21 @@ public object ChatUiEvents : EventCatalog("chat") {
     public val ConversationOpened: StapelEvent = event(
         "chat.conversation.opened",
         "A conversation was opened from the list",
-        "conversation" to "direct or group",
+        "conversation" to Prop.oneOf("direct or group", "direct", "group"),
     )
 
     /** The conversation list was refreshed. */
     public val ConversationsRefreshed: StapelEvent = event(
         "chat.conversations.refreshed",
         "The conversation list was refreshed by the person",
-        "via" to "pull (the gesture) or retry (the failed-load action)",
+        "via" to Prop.oneOf("pull (the gesture) or retry (the failed-load action)", "pull", "retry"),
     )
 
     /** Reconnecting live updates was asked for. */
     public val Reconnected: StapelEvent = event(
         "chat.connection.reconnect_requested",
         "Reconnecting live updates was requested from the degradation line",
-        "screen" to "thread or list",
+        "screen" to Prop.oneOf("thread or list", "thread", "list"),
     )
 
     /** The thread was left with its back button. */
@@ -36,8 +37,8 @@ public object ChatUiEvents : EventCatalog("chat") {
     public val MessageSent: StapelEvent = event(
         "chat.message.sent",
         "A message was sent from the composer",
-        "content" to "text or pictures (staged pictures go with it)",
-        "reply" to "true when it answers a message",
+        "content" to Prop.oneOf("text or pictures (staged pictures go with it)", "text", "pictures"),
+        "reply" to Prop.boolean("true when it answers a message"),
     )
 
     /** An edited message was saved. */
@@ -53,7 +54,7 @@ public object ChatUiEvents : EventCatalog("chat") {
     public val ReplyStarted: StapelEvent = event(
         "chat.message.reply_started",
         "Answering a message was started",
-        "via" to "menu, double_tap, swipe or accessibility",
+        "via" to Prop.oneOf("menu, double_tap, swipe or accessibility", "menu", "double_tap", "swipe", "accessibility"),
     )
 
     /** Answering was cancelled from the strip above the composer. */
@@ -69,15 +70,15 @@ public object ChatUiEvents : EventCatalog("chat") {
     public val MessageActionChosen: StapelEvent = event(
         "chat.message.action_chosen",
         "An action the app added to a message's menu was chosen",
-        "action" to "the action's id as the app named it",
+        "action" to Prop.qualifiedId("the action's id as the app named it"),
     )
 
     /** The menu of a message or of a failed send was opened. */
     public val MenuOpened: StapelEvent = event(
         "chat.message.menu_opened",
         "The menu of a message, or of a send that failed, was opened",
-        "target" to "message or failed_send",
-        "via" to "long_press, secondary_click, accessibility or tap",
+        "target" to Prop.oneOf("message or failed_send", "message", "failed_send"),
+        "via" to Prop.oneOf("long_press, secondary_click, accessibility or tap", "long_press", "secondary_click", "accessibility", "tap"),
     )
 
     /** A failed send was tried again. */
@@ -93,14 +94,14 @@ public object ChatUiEvents : EventCatalog("chat") {
     public val LatestTapped: StapelEvent = event(
         "chat.thread.latest_tapped",
         "The scroll-to-latest button was tapped",
-        "unread" to "How many unread messages the button showed",
+        "unread" to Prop.number("How many unread messages the button showed"),
     )
 
     /** A picture was opened in the viewer. */
     public val PhotoOpened: StapelEvent = event(
         "chat.photo.opened",
         "A picture of the thread was opened in the viewer",
-        "pending" to "true for a picture of a send not yet confirmed",
+        "pending" to Prop.boolean("true for a picture of a send not yet confirmed"),
     )
 
     /** The picture picker was opened from the composer. */
@@ -110,8 +111,8 @@ public object ChatUiEvents : EventCatalog("chat") {
     public val PicturesArrived: StapelEvent = event(
         "chat.attachment.arrived",
         "Pictures were dropped on the window or pasted while a thread was open",
-        "via" to "dropped or pasted",
-        "count" to "How many pictures were taken (at most the picker's limit)",
+        "via" to Prop.oneOf("dropped or pasted", "dropped", "pasted"),
+        "count" to Prop.number("How many pictures were taken (at most the picker's limit)"),
     )
 
     /** A staged picture was opened to crop or draw. */
@@ -127,7 +128,7 @@ public object ChatUiEvents : EventCatalog("chat") {
     public val VoiceRecordStarted: StapelEvent = event(
         "chat.voice.record_started",
         "A voice recording started",
-        "mode" to "hold (the finger is down) or locked (hands-free)",
+        "mode" to Prop.oneOf("hold (the finger is down) or locked (hands-free)", "hold", "locked"),
     )
 
     /** A held recording was locked. */
@@ -137,14 +138,14 @@ public object ChatUiEvents : EventCatalog("chat") {
     public val VoiceRecordCancelled: StapelEvent = event(
         "chat.voice.record_cancelled",
         "A voice recording was cancelled and thrown away",
-        "via" to "slide (a slide toward the start) or button (Cancel of a locked recording)",
+        "via" to Prop.oneOf("slide (a slide toward the start) or button (Cancel of a locked recording)", "slide", "button"),
     )
 
     /** A voice message was sent. */
     public val VoiceSent: StapelEvent = event(
         "chat.voice.sent",
         "A voice message was sent",
-        "via" to "hold (released), locked (the send button) or draft (a kept recording)",
+        "via" to Prop.oneOf("hold (released), locked (the send button) or draft (a kept recording)", "hold", "locked", "draft"),
     )
 
     /** A voice draft was thrown away. */
@@ -157,7 +158,7 @@ public object ChatUiEvents : EventCatalog("chat") {
     public val VoicePlayed: StapelEvent = event(
         "chat.voice.played",
         "A voice message was played, resumed or retried",
-        "retry" to "true when it tried again after a failure",
+        "retry" to Prop.boolean("true when it tried again after a failure"),
     )
 
     /** A voice message was paused. */
@@ -167,13 +168,13 @@ public object ChatUiEvents : EventCatalog("chat") {
     public val VoiceSought: StapelEvent = event(
         "chat.voice.sought",
         "The position of a voice message was moved",
-        "via" to "gesture or accessibility",
+        "via" to Prop.oneOf("gesture or accessibility", "gesture", "accessibility"),
     )
 
     /** The playback speed was changed. */
     public val VoiceSpeedChanged: StapelEvent = event(
         "chat.voice.speed_changed",
         "The playback speed of voice messages was stepped",
-        "speed" to "1, 1.5 or 2",
+        "speed" to Prop.oneOf("1, 1.5 or 2", "1", "1.5", "2"),
     )
 }

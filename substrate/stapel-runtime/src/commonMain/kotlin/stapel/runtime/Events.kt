@@ -29,27 +29,41 @@ public sealed interface Tracking {
 /** The shape of an instance key: a stable business key (entity id, enum value, slug), 1–64 characters of `[A-Za-z0-9_-]`. */
 private val KEY: Regex = Regex("""[A-Za-z0-9_-]{1,64}""")
 
+/** True when [key] is a valid instance key: 1–64 characters of `[A-Za-z0-9_-]`. */
+public fun isInstanceKey(key: String): Boolean = KEY.matches(key)
+
+/**
+ * [key] when it is key-shaped; otherwise a [CanonViolations] report about [subject] (the key itself is not
+ * logged) and its [stableKey], so a malformed key never crashes an app (a test kit throws).
+ */
+public fun instanceKey(subject: String, key: String): String = requireKey(subject, key)
+
 private fun requireKey(name: String, key: String): String {
-    require(KEY.matches(key)) { "$name: the key \"$key\" is not 1-64 characters of [A-Za-z0-9_-] (use a stable business key)" }
-    return key
+    if (KEY.matches(key)) return key
+    CanonViolations.report(name, "an instance key is 1-64 characters of [A-Za-z0-9_-] (got ${key.length} characters); use a stable business key or stableKey(raw)")
+    return stableKey(key)
 }
 
 private fun keyed(name: String, key: String?): String = if (key == null) name else "$name#$key"
 
 /**
  * A declared analytics event (the web's `defineEvent`): a namespaced [name] `<area>.<object>.<action>`
- * (lower case, digits and `_` inside a segment), a [description], and the [props] it may carry (name to
- * description). Declared once in a module's [EventCatalog]; code refers to the catalogue's property,
- * so a misspelt event does not compile and a malformed name fails the catalogue's first use.
+ * (lower case, digits and `_` inside a segment), a [description], and the props it may carry, each with a
+ * closed value set ([propSpecs]: [Prop.oneOf], [Prop.id], [Prop.qualifiedId], [Prop.number], [Prop.boolean]).
+ * Declared once in a module's [EventCatalog]; code refers to the catalogue's property, so a misspelt event
+ * does not compile and a malformed declaration is reported on the catalogue's first use ([CanonViolations]).
  */
 public class StapelEvent internal constructor(
     /** The wire name. */
     public val name: String,
     /** What the event means (for the registry and the report). */
     public val description: String,
-    /** Declared props: name to description. */
-    public val props: Map<String, String>,
+    /** Declared props: name to what the prop may carry. */
+    public val propSpecs: Map<String, PropSpec>,
 ) : Tracking {
+    /** Declared props: name to description. */
+    public val props: Map<String, String> = propSpecs.mapValues { it.value.description }
+
     /** The name: an unkeyed event tags its element with it. */
     override val id: String get() = name
 
@@ -61,7 +75,8 @@ public class StapelEvent internal constructor(
 
     /**
      * This event for one instance of a repeated element: the tag becomes `<name>#<key>`. [key] is a stable
-     * business key matching `[A-Za-z0-9_-]{1,64}` (throws otherwise). The key is not sent: an event that
+     * business key matching `[A-Za-z0-9_-]{1,64}` (a malformed one is reported through [CanonViolations] and
+     * replaced by its [stableKey]; a test kit throws). The key is not sent: an event that
      * needs it on the wire declares a prop and binds it with [with].
      */
     public fun at(key: String): TrackedEvent = TrackedEvent(this, emptyMap(), key)
@@ -85,15 +100,16 @@ public class TrackedEvent(
     public val event: StapelEvent,
     /** The bound props. */
     public val props: Map<String, String>,
-    /** The instance key (see [StapelEvent.at]), or null. */
-    public val key: String?,
+    key: String?,
 ) : Tracking {
     /** An unkeyed event with bound [props]. */
     public constructor(event: StapelEvent, props: Map<String, String>) : this(event, props, null)
 
-    init {
-        if (key != null) requireKey(event.name, key)
-    }
+    /**
+     * The instance key (see [StapelEvent.at]), or null. A malformed key is reported ([CanonViolations]) and
+     * replaced by its [stableKey].
+     */
+    public val key: String? = key?.let { requireKey(event.name, it) }
 
     /** `<name>` or `<name>#<key>`. */
     override val id: String get() = keyed(event.name, key)
@@ -121,7 +137,7 @@ public class Mark internal constructor(
     /** `<name>` or `<name>#<key>`. */
     override val id: String get() = keyed(name, key)
 
-    /** This mark for one instance of a repeated element (see [StapelEvent.at]); throws on a malformed key. */
+    /** This mark for one instance of a repeated element (see [StapelEvent.at]); a malformed key is reported. */
     public fun at(key: String): Mark = Mark(name, description, requireKey(name, key))
 
     /** The identity. */
@@ -264,26 +280,138 @@ public enum class InteractionKind(
 /**
  * Records what [tracking] says for one interaction: the event with its bound props plus [props] (facts
  * known only when it fires: a toggle's new state, a picked index) plus [KIND_PROP] when [kind] is given;
- * nothing for a mark, a flow step or an opt-out.
+ * nothing for a mark, a flow step or an opt-out. A prop the event does not declare, or whose value is
+ * outside its declared set ([PropSpec.accepts]), is dropped and reported through [CanonViolations] (a test
+ * kit throws); the event itself is still recorded.
  */
 public fun Analytics.track(tracking: Tracking, props: Map<String, String> = emptyMap(), kind: InteractionKind? = null) {
     val seam = if (kind == null) emptyMap() else mapOf(KIND_PROP to kind.wire)
     when (tracking) {
-        is StapelEvent -> track(tracking.name, props + seam)
-        is TrackedEvent -> track(tracking.event.name, tracking.props + props + seam)
+        is StapelEvent -> {
+            (this as? InteractionObserver)?.interacted(tracking.id)
+            track(tracking.name, tracking.checked(props) + seam)
+        }
+        is TrackedEvent -> {
+            (this as? InteractionObserver)?.interacted(tracking.id)
+            track(tracking.event.name, tracking.event.checked(if (props.isEmpty()) tracking.props else tracking.props + props) + seam)
+        }
         is Mark, is FlowStep, is Untracked -> Unit
     }
 }
 
 /**
+ * An [Analytics] that is also told the identity (`<name>` or `<name>#<key>`) of the element each seam record
+ * comes from, right before the record: a test kit checks that an act on row `b2` recorded `b2`'s event (the
+ * key never travels on the wire). Production analytics do not implement it.
+ */
+public interface InteractionObserver {
+    /** The next `track` call is the interaction of the element [id]. */
+    public fun interacted(id: String)
+}
+
+/** [props] without what this event does not declare or whose value is outside its declared set; each drop is reported. */
+private fun StapelEvent.checked(props: Map<String, String>): Map<String, String> {
+    var dropped: MutableSet<String>? = null
+    for ((prop, value) in props) {
+        val spec = propSpecs[prop]
+        val why = when {
+            prop == KIND_PROP -> "the prop \"$KIND_PROP\" is the seam's (pass kind =)"
+            spec == null -> "the prop \"$prop\" is not declared (dropped)"
+            !spec.accepts(value) -> "a value of \"$prop\" is outside its declared ${spec.type.wire} set (dropped)"
+            else -> null
+        } ?: continue
+        CanonViolations.report(name, why)
+        (dropped ?: mutableSetOf<String>().also { dropped = it }) += prop
+    }
+    return dropped?.let { props - it } ?: props
+}
+
+/** What a declared prop may carry. Free text is not a type: a prop the seam sends is a fact from a closed set. */
+public enum class PropType(
+    /** The name in the registry export (the web's `events.json`). */
+    public val wire: String,
+) {
+    /** One of the declared options ([PropSpec.options]). */
+    OneOf("oneOf"),
+
+    /** An identifier of 1–64 characters of `[A-Za-z0-9_-]` (the instance key's shape). */
+    Id("id"),
+
+    /** A dotted identifier of 1–64 characters of `[A-Za-z0-9_.:-]` (a destination id, a string key). */
+    QualifiedId("qualifiedId"),
+
+    /** A finite decimal number (`3`, `-1`, `1.5`). */
+    Number("number"),
+
+    /** `true` or `false`. */
+    Boolean("boolean"),
+
+    /** Free text: only the deprecated string declaration makes one, and the catalogue refuses it. */
+    FreeText("string"),
+}
+
+/**
+ * One declared prop: its [description] and the closed set its values come from ([type], [options] for
+ * [PropType.OneOf]). Made by [Prop].
+ */
+public class PropSpec internal constructor(
+    /** What the prop means. */
+    public val description: String,
+    /** The value set. */
+    public val type: PropType,
+    /** The allowed values of a [PropType.OneOf] prop (empty for the other types). */
+    public val options: List<String> = emptyList(),
+) {
+    /** True when [value] belongs to the declared set. */
+    public fun accepts(value: String): Boolean = when (type) {
+        PropType.OneOf -> value in options
+        PropType.Id -> KEY.matches(value)
+        PropType.QualifiedId -> QUALIFIED_ID.matches(value)
+        PropType.Number -> NUMBER.matches(value)
+        PropType.Boolean -> value == "true" || value == "false"
+        PropType.FreeText -> false
+    }
+
+    /** `<type>: <description>`. */
+    override fun toString(): String = "${type.wire}${if (options.isEmpty()) "" else options.toString()}: $description"
+}
+
+private val QUALIFIED_ID: Regex = Regex("""[A-Za-z0-9_.:-]{1,64}""")
+private val NUMBER: Regex = Regex("""-?(0|[1-9][0-9]{0,14})(\.[0-9]{1,6})?""")
+private val OPTION: Regex = Regex("""[A-Za-z0-9_.:-]{1,64}""")
+
+/**
+ * The prop types a catalogue declares with (the web's `prop.oneOf` / `prop.id` / `prop.number` /
+ * `prop.boolean`): `event("shop.cart.opened", "…", "via" to Prop.oneOf("How it was opened", "icon", "link"))`.
+ */
+public object Prop {
+    /** One of [values] (each 1–64 characters of `[A-Za-z0-9_.:-]`, at least one). */
+    public fun oneOf(description: String, vararg values: String): PropSpec = PropSpec(description, PropType.OneOf, values.toList())
+
+    /** An identifier: 1–64 characters of `[A-Za-z0-9_-]` (an entity id, an enum value, a slug). Never a person's data. */
+    public fun id(description: String): PropSpec = PropSpec(description, PropType.Id)
+
+    /** A dotted identifier: 1–64 characters of `[A-Za-z0-9_.:-]` (a destination id, a string key). */
+    public fun qualifiedId(description: String): PropSpec = PropSpec(description, PropType.QualifiedId)
+
+    /** A finite decimal number (an index, a count, a speed). */
+    public fun number(description: String): PropSpec = PropSpec(description, PropType.Number)
+
+    /** `true` or `false`. */
+    public fun boolean(description: String): PropSpec = PropSpec(description, PropType.Boolean)
+}
+
+/**
  * A module's declared events and marks (the web's per-package `events.json`): an `object` whose properties
  * are created with [event] or [mark], in the module's [area] (every name starts with `<area>.`). A malformed
- * or duplicate name (a mark and an event share one namespace) throws when the catalogue is first used, so
- * the module's tests fail.
+ * or duplicate name (a mark and an event share one namespace), a prop named [KIND_PROP], a free-text prop or
+ * a malformed option is reported through [CanonViolations] when the catalogue is first used: an app logs one
+ * `stapel.canon` ERROR line and keeps the event (without the offending prop); under a test kit it throws,
+ * so the module's tests fail.
  *
  * ```kotlin
  * public object ShellEvents : EventCatalog("shell") {
- *     public val TabSelected: StapelEvent = event("shell.tab.selected", "A destination of the primary navigation was picked", "destination" to "Destination id")
+ *     public val TabSelected: StapelEvent = event("shell.tab.selected", "A destination of the primary navigation was picked", "destination" to Prop.qualifiedId("Destination id"))
  * }
  * ```
  */
@@ -303,13 +431,31 @@ public abstract class EventCatalog(
     /** Event names, for `AnalyticsOptions.registry` (marks record nothing, so they are not listed). */
     public val registry: Set<String> get() = declared.mapTo(LinkedHashSet()) { it.name }
 
-    /** Declares an event of this catalogue. */
-    protected fun event(name: String, description: String, vararg props: Pair<String, String>): StapelEvent {
+    /** Declares an event of this catalogue with typed [props] (each from [Prop]). */
+    protected fun event(name: String, description: String, vararg props: Pair<String, PropSpec>): StapelEvent {
         checkName("event", name, description)
-        require(props.all { (k, v) -> k.isNotBlank() && v.isNotBlank() }) { "$name: every prop needs a name and a description" }
-        require(props.none { it.first == KIND_PROP }) { "$name: the prop \"$KIND_PROP\" is reserved for the interaction kind the seam sends" }
-        return StapelEvent(name, description, props.toMap()).also { declared += it }
+        val kept = LinkedHashMap<String, PropSpec>()
+        for ((prop, spec) in props) {
+            val why = when {
+                prop.isBlank() || spec.description.isBlank() -> "every prop needs a name and a description"
+                prop == KIND_PROP -> "the prop \"$KIND_PROP\" is reserved for the interaction kind the seam sends (dropped)"
+                spec.type == PropType.FreeText -> "the prop \"$prop\" is free text; declare a closed set (Prop.oneOf, id, qualifiedId, number, boolean) (dropped)"
+                spec.type == PropType.OneOf && (spec.options.isEmpty() || spec.options.any { !OPTION.matches(it) }) ->
+                    "the options of \"$prop\" are 1-64 characters of [A-Za-z0-9_.:-], at least one (dropped)"
+                prop in kept -> "the prop \"$prop\" is declared twice"
+                else -> null
+            }
+            if (why == null) kept[prop] = spec else CanonViolations.report(name, why)
+        }
+        return StapelEvent(name, description, kept).also { declared += it }
     }
+
+    /** Declares an event whose props are free text: refused (each prop is reported and dropped). */
+    @Deprecated(
+        "A prop carries a closed value set: \"name\" to Prop.oneOf(description, …) / Prop.id / Prop.qualifiedId / Prop.number / Prop.boolean",
+    )
+    protected fun event(name: String, description: String, prop: Pair<String, String>, vararg more: Pair<String, String>): StapelEvent =
+        event(name, description, *(listOf(prop) + more).map { (k, d) -> k to PropSpec(d, PropType.FreeText) }.toTypedArray())
 
     /** Declares a mark of this catalogue: an identity that tags without recording. */
     protected fun mark(name: String, description: String): Mark {
@@ -318,9 +464,13 @@ public abstract class EventCatalog(
     }
 
     private fun checkName(what: String, name: String, description: String) {
-        require(StapelEvent.NAME.matches(name)) { "$name: a $what name is <area>.<object>[.<part>…].<action>, 3 to 6 lower-case segments" }
-        require(name.startsWith("$area.")) { "$name: a $what of the $area catalogue starts with \"$area.\"" }
-        require(description.isNotBlank()) { "$name: a $what needs a description" }
-        require(declared.none { it.name == name } && declaredMarks.none { it.name == name }) { "$name: declared twice (events and marks share one namespace)" }
+        val why = when {
+            !StapelEvent.NAME.matches(name) -> "a $what name is <area>.<object>[.<part>…].<action>, 3 to 6 lower-case segments"
+            !name.startsWith("$area.") -> "a $what of the $area catalogue starts with \"$area.\""
+            description.isBlank() -> "a $what needs a description"
+            declared.any { it.name == name } || declaredMarks.any { it.name == name } -> "declared twice (events and marks share one namespace)"
+            else -> null
+        }
+        if (why != null) CanonViolations.report(name, why)
     }
 }

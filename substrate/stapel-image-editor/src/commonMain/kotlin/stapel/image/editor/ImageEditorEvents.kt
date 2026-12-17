@@ -1,21 +1,22 @@
 package stapel.image.editor
 
 import stapel.runtime.EventCatalog
+import stapel.runtime.Prop
 import stapel.runtime.StapelEvent
 
 /** What the picture editor records as a person edits. Nothing about the picture's content is a prop. */
 public object ImageEditorEvents : EventCatalog("image_editor") {
     /** A drawing tool was picked. */
-    public val ToolSelected: StapelEvent = event("image_editor.tool.selected", "A drawing tool was picked", "tool" to "pencil, arrow, line, rect or text")
+    public val ToolSelected: StapelEvent = event("image_editor.tool.selected", "A drawing tool was picked", "tool" to Prop.oneOf("pencil, arrow, line, rect or text", "pencil", "arrow", "line", "rect", "text"))
 
     /** The editor switched between cropping and drawing. */
-    public val ModeSwitched: StapelEvent = event("image_editor.mode.switched", "The editor switched mode", "mode" to "crop or draw")
+    public val ModeSwitched: StapelEvent = event("image_editor.mode.switched", "The editor switched mode", "mode" to Prop.oneOf("crop or draw", "crop", "draw"))
 
     /** A drawing colour was picked. */
-    public val ColorPicked: StapelEvent = event("image_editor.color.picked", "A drawing colour was picked", "index" to "The colour's place in the palette, 0-based")
+    public val ColorPicked: StapelEvent = event("image_editor.color.picked", "A drawing colour was picked", "index" to Prop.number("The colour's place in the palette, 0-based"))
 
     /** A stroke thickness was picked. */
-    public val ThicknessPicked: StapelEvent = event("image_editor.thickness.picked", "A stroke thickness was picked", "thickness" to "thin, medium or bold")
+    public val ThicknessPicked: StapelEvent = event("image_editor.thickness.picked", "A stroke thickness was picked", "thickness" to Prop.oneOf("thin, medium or bold", "thin", "medium", "bold"))
 
     /** The last change was undone. */
     public val Undone: StapelEvent = event("image_editor.edit.undone", "The last change was undone")
@@ -27,10 +28,10 @@ public object ImageEditorEvents : EventCatalog("image_editor") {
     public val Reset: StapelEvent = event("image_editor.edit.reset", "The picture was reset to how it opened")
 
     /** The picture was turned a quarter. */
-    public val Rotated: StapelEvent = event("image_editor.image.rotated", "The picture was turned a quarter", "direction" to "left or right")
+    public val Rotated: StapelEvent = event("image_editor.image.rotated", "The picture was turned a quarter", "direction" to Prop.oneOf("left or right", "left", "right"))
 
     /** The picture was mirrored. */
-    public val Flipped: StapelEvent = event("image_editor.image.flipped", "The picture was mirrored", "axis" to "horizontal or vertical")
+    public val Flipped: StapelEvent = event("image_editor.image.flipped", "The picture was mirrored", "axis" to Prop.oneOf("horizontal or vertical", "horizontal", "vertical"))
 
     /** A text mark was added. */
     public val TextAdded: StapelEvent = event("image_editor.text.added", "A text mark was added to the picture")
@@ -48,14 +49,14 @@ public object ImageEditorEvents : EventCatalog("image_editor") {
     public val PreviewCancelled: StapelEvent = event(
         "image_editor.preview.cancelled",
         "The picture preview was left without confirming",
-        "via" to "back (the top bar) or cancel (the bottom action)",
+        "via" to Prop.oneOf("back (the top bar) or cancel (the bottom action)", "back", "cancel"),
     )
 
     /** The preview's editor was opened. */
     public val PreviewEditorOpened: StapelEvent = event(
         "image_editor.preview.editor_opened",
         "The crop or draw editor was opened from the picture preview",
-        "mode" to "crop or draw",
+        "mode" to Prop.oneOf("crop or draw", "crop", "draw"),
     )
 
     /** The preview was confirmed. */

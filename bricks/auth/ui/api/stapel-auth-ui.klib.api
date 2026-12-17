@@ -833,6 +833,8 @@ final object stapel.auth.ui/AuthTestTags { // stapel.auth.ui/AuthTestTags|null[0
         final fun <get-TOTP_TOGGLE>(): kotlin/String // stapel.auth.ui/AuthTestTags.TOTP_TOGGLE.<get-TOTP_TOGGLE>|<get-TOTP_TOGGLE>(){}[0]
     final const val VARIANT_SWITCH // stapel.auth.ui/AuthTestTags.VARIANT_SWITCH|{}VARIANT_SWITCH[0]
         final fun <get-VARIANT_SWITCH>(): kotlin/String // stapel.auth.ui/AuthTestTags.VARIANT_SWITCH.<get-VARIANT_SWITCH>|<get-VARIANT_SWITCH>(){}[0]
+
+    final fun sessionRow(kotlin/String): kotlin/String // stapel.auth.ui/AuthTestTags.sessionRow|sessionRow(kotlin.String){}[0]
 }
 
 final object stapel.auth.ui/AuthUiEvents : stapel.runtime/EventCatalog { // stapel.auth.ui/AuthUiEvents|null[0]

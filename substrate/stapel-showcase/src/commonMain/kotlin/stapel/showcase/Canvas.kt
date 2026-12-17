@@ -22,12 +22,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import stapel.ui.stapelTestTag
 
 /** What a story's content can read and report while it is drawn. */
 public interface StoryScope {
@@ -71,7 +71,7 @@ public fun StoryCanvas(
     val root = remember(story) { CoordinatesHolder() }
     val scope = StoryScopeImpl(state, values, overrides, onEvent, bounds, root)
     val options = story.canvas
-    var outer = modifier.testTag(STORY_CANVAS_TAG)
+    var outer = modifier.stapelTestTag(STORY_CANVAS_TAG)
     options.height?.let { outer = outer.height(it) }
     if (options.checkerboard) outer = outer.checkerboard()
     outer = outer.onGloballyPositioned { root.coordinates = it }
@@ -94,7 +94,7 @@ private fun AnatomyOverlay(story: Story, bounds: Map<String, Rect>) {
                     .offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
                     .size(r.width.toDp(), r.height.toDp())
                     .border(1.dp, ANATOMY)
-                    .testTag("stapel.showcase.anatomy.${part.id}"),
+                    .stapelTestTag("stapel.showcase.anatomy.${part.id}"),
             ) {
                 BasicText(
                     "${index + 1}",

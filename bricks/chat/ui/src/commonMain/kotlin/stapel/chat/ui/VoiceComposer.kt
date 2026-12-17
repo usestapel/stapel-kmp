@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
-
 package stapel.chat.ui
 
 import androidx.compose.animation.core.LinearEasing
@@ -37,7 +35,6 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -62,6 +59,7 @@ import stapel.ui.stapelString
 import stapel.ui.tracked
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
+import stapel.ui.stapelTestTag
 
 /** The voice part of the composer: the recording state, the draft and its two actions. */
 internal class ComposerVoice(
@@ -80,7 +78,7 @@ internal val MicArea = ComposerMetrics.Height + 4.dp
 internal fun LockBadge(modifier: Modifier = Modifier) {
     val skin = chatSkin()
     val label = stapelString(ChatUiStrings.VoiceLock)
-    skin.Floating(RoundedCornerShape(16.dp), modifier.size(32.dp).semantics { contentDescription = label }.testTag(ChatTestTags.LOCK_BADGE)) {
+    skin.Floating(RoundedCornerShape(16.dp), modifier.size(32.dp).semantics { contentDescription = label }.stapelTestTag(ChatTestTags.LOCK_BADGE)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             ChatGlyph(StapelIconIds.Lock, StapelTheme.colors.textMuted, size = 18.dp)
         }
@@ -127,7 +125,7 @@ internal fun MicButton(voice: ComposerVoice) {
             .pointerInput(state, rtl, cancelPx, lockPx) { holdToRecord(state, rtl, cancelPx, lockPx, still) }
     }
     Box(
-        Modifier.size(ComposerMetrics.Height).then(gesture).semantics { contentDescription = label }.testTag(ChatTestTags.MIC),
+        Modifier.size(ComposerMetrics.Height).then(gesture).semantics { contentDescription = label }.stapelTestTag(ChatTestTags.MIC),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -152,7 +150,7 @@ internal fun MicButton(voice: ComposerVoice) {
 }
 
 /** The voice state records started, locked, cancelled and sent itself once the outcome is known. */
-private val VOICE_STATE_RECORDS: Untracked = Untracked("the voice state records the outcome: started, locked, cancelled, sent")
+private val VOICE_STATE_RECORDS: Untracked = @Suppress("DEPRECATION") Untracked("the voice state records the outcome: started, locked, cancelled, sent")
 
 /** The press-and-hold gesture: one pointer from down to up, never a hold delay. */
 private suspend fun PointerInputScope.holdToRecord(state: ChatVoiceState, rtl: Boolean, cancelPx: Float, lockPx: Float, still: Boolean) {
@@ -200,7 +198,7 @@ internal fun RecordingPill(state: ChatVoiceState, modifier: Modifier = Modifier)
     val time = recordingClock(state.elapsed)
     val cancelTap = tracked(VOICE_STATE_RECORDS) { state.cancelLocked() }
     val spoken = stapelString(ChatUiStrings.VoiceRecording, "time" to time)
-    skin.Floating(RoundedCornerShape(ComposerMetrics.Corner), modifier.semantics { stateDescription = spoken }.testTag(ChatTestTags.RECORDING)) {
+    skin.Floating(RoundedCornerShape(ComposerMetrics.Corner), modifier.semantics { stateDescription = spoken }.stapelTestTag(ChatTestTags.RECORDING)) {
         Box(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
             Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
                 val dot = if (still) {
@@ -211,7 +209,7 @@ internal fun RecordingPill(state: ChatVoiceState, modifier: Modifier = Modifier)
                 }
                 Box(Modifier.size(8.dp).graphicsLayer { alpha = dot }.clip(CircleShape).background(colors.error))
                 Spacer(Modifier.width(10.dp))
-                StapelText(time, Modifier.testTag(ChatTestTags.RECORDING_TIMER), style = metaTextStyle(), color = colors.text, maxLines = 1)
+                StapelText(time, Modifier.stapelTestTag(ChatTestTags.RECORDING_TIMER), style = metaTextStyle(), color = colors.text, maxLines = 1)
             }
             // Centred on the row, not the pill: the pill stops short of the voice button.
             val shift = with(density) { (MicArea / 2).toPx() }
@@ -220,7 +218,7 @@ internal fun RecordingPill(state: ChatVoiceState, modifier: Modifier = Modifier)
                     stapelString(ChatUiStrings.VoiceCancel),
                     Modifier.align(Alignment.Center).offset { IntOffset(shift.roundToInt(), 0) }
                         .clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = cancelTap)
-                        .padding(horizontal = 16.dp, vertical = 6.dp).testTag(ChatTestTags.RECORDING_CANCEL),
+                        .padding(horizontal = 16.dp, vertical = 6.dp).stapelTestTag(ChatTestTags.RECORDING_CANCEL),
                     style = StapelTheme.type.bodySmall,
                     color = palette.accent,
                     maxLines = 1,
@@ -233,7 +231,7 @@ internal fun RecordingPill(state: ChatVoiceState, modifier: Modifier = Modifier)
                     Modifier.align(Alignment.Center)
                         .offset { IntOffset((shift - slide / 2f).roundToInt(), 0) }
                         .alpha(1f - progress)
-                        .testTag(ChatTestTags.RECORDING_HINT),
+                        .stapelTestTag(ChatTestTags.RECORDING_HINT),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ChatGlyph(StapelIconIds.ChevronRight, colors.text, Modifier.graphicsLayer { scaleX = -1f }, size = 14.dp)
@@ -250,13 +248,13 @@ internal fun RecordingPill(state: ChatVoiceState, modifier: Modifier = Modifier)
 internal fun DraftPill(draft: RecordedAudio, onDiscard: () -> Unit, modifier: Modifier = Modifier) {
     val skin = chatSkin()
     val colors = StapelTheme.colors
-    skin.Floating(RoundedCornerShape(ComposerMetrics.Corner), modifier.testTag(ChatTestTags.VOICE_DRAFT)) {
+    skin.Floating(RoundedCornerShape(ComposerMetrics.Corner), modifier.stapelTestTag(ChatTestTags.VOICE_DRAFT)) {
         Row(Modifier.fillMaxSize().padding(start = 3.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             val label = stapelString(ChatUiStrings.VoiceDiscardDraft)
             Box(
                 Modifier.size(ComposerMetrics.Disc).clip(CircleShape)
                     .clickable(role = Role.Button, onClick = tracked(ChatUiEvents.VoiceDraftDiscarded) { onDiscard() })
-                    .semantics { contentDescription = label }.testTag(ChatTestTags.VOICE_DRAFT_DISCARD),
+                    .semantics { contentDescription = label }.stapelTestTag(ChatTestTags.VOICE_DRAFT_DISCARD),
                 contentAlignment = Alignment.Center,
             ) { ChatGlyph(ChatIconIds.Trash, colors.error, size = 20.dp) }
             Spacer(Modifier.width(4.dp))
@@ -304,14 +302,14 @@ internal fun VoiceHintStrip(voice: ComposerVoice) {
             VoiceHint.Unavailable -> ChatUiStrings.VoiceUnavailable
         },
     )
-    skin.Floating(RoundedCornerShape(20.dp), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.testTag(ChatTestTags.VOICE_HINT)) {
+    skin.Floating(RoundedCornerShape(20.dp), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.stapelTestTag(ChatTestTags.VOICE_HINT)) {
         Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             StapelText(text, Modifier.weight(1f).padding(vertical = 4.dp), style = StapelTheme.type.bodySmall, color = colors.text)
             val open = voice.onOpenSettings
             if (hint == VoiceHint.NeedsSettings && open != null) {
                 StapelText(
                     stapelString(ChatUiStrings.VoiceOpenSettings),
-                    Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = openSettings).padding(horizontal = 10.dp, vertical = 6.dp).testTag(ChatTestTags.VOICE_SETTINGS),
+                    Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = openSettings).padding(horizontal = 10.dp, vertical = 6.dp).stapelTestTag(ChatTestTags.VOICE_SETTINGS),
                     style = StapelTheme.type.label,
                     color = chatSkin().palette().accent,
                     maxLines = 1,

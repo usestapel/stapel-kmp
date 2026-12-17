@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION") // unmarked Untracked/FlowStep and event-less text fields stay until this code declares marks (UI canon adoption)
-
 package stapel.showcase.stories.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -156,7 +154,7 @@ private val textField = Story(
 ) {
     val text = value(fieldValue) ?: ""
     val state = remember(text) { TextFieldState(text) }
-    StapelTextField(
+    @Suppress("DEPRECATION") StapelTextField(
         state, value(fieldKind).name, Modifier.fillMaxWidth().anatomy("field"), kind = value(fieldKind),
         supportingText = value(supporting), error = value(error), enabled = value(enabled), loading = value(loading),
     )
@@ -630,4 +628,4 @@ internal val slotStories: List<Story> = listOf(
     listStatus,
 )
 
-private val StoryEvent: Tracking = Untracked("story")
+private val StoryEvent: Tracking = @Suppress("DEPRECATION") Untracked("story")

@@ -87,6 +87,8 @@ final const val stapel.app.di/ANALYTICS_NOT_ARMED_TAG // stapel.app.di/ANALYTICS
     final fun <get-ANALYTICS_NOT_ARMED_TAG>(): kotlin/String // stapel.app.di/ANALYTICS_NOT_ARMED_TAG.<get-ANALYTICS_NOT_ARMED_TAG>|<get-ANALYTICS_NOT_ARMED_TAG>(){}[0]
 final const val stapel.app.di/APP_LOG_TAG // stapel.app.di/APP_LOG_TAG|{}APP_LOG_TAG[0]
     final fun <get-APP_LOG_TAG>(): kotlin/String // stapel.app.di/APP_LOG_TAG.<get-APP_LOG_TAG>|<get-APP_LOG_TAG>(){}[0]
+final const val stapel.app.di/TEST_TAGS_ON_TAG // stapel.app.di/TEST_TAGS_ON_TAG|{}TEST_TAGS_ON_TAG[0]
+    final fun <get-TEST_TAGS_ON_TAG>(): kotlin/String // stapel.app.di/TEST_TAGS_ON_TAG.<get-TEST_TAGS_ON_TAG>|<get-TEST_TAGS_ON_TAG>(){}[0]
 
 final val stapel.app.di/stapel_app_di_BrickContext$stableprop // stapel.app.di/stapel_app_di_BrickContext$stableprop|#static{}stapel_app_di_BrickContext$stableprop[0]
 final val stapel.app.di/stapel_app_di_StapelApp$stableprop // stapel.app.di/stapel_app_di_StapelApp$stableprop|#static{}stapel_app_di_StapelApp$stableprop[0]
