@@ -69,6 +69,12 @@ internal const val SCROLL_RECORDS_PER_APPEARANCE: Int = 5
  * Only input along the container's axis counts: a sideways drag over a vertical list (a carousel row in
  * it, a swipe-to-reply), a sideways wheel or a left / right arrow is not a scroll of it, so the next depth
  * change it did not cause is a baseline, not the person's.
+ * Keys are seen in the preview pass, before any element inside handles them: a roving-focus list whose
+ * focused item takes the arrow and scrolls by code still counts. The cost: an arrow a text field inside the
+ * container takes (moving its cursor) also marks the container, so its next depth change counts as the
+ * person's — the field bringing its cursor into view, or a later move the app makes before any other
+ * settle. The cursor move alone records nothing. (Seeing keys after the handlers instead would lose the
+ * roving-focus case: measured, its test fails.)
  * Put the modifier on the container itself (or an ancestor that receives its pointer and key events).
  *
  * @param event what a deeper scroll records and who the container is.

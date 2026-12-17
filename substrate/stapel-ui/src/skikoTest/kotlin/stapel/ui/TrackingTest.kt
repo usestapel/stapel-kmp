@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -94,6 +95,35 @@ class TrackingTest {
             listOf("test.option.switched" to mapOf("checked" to "true", "kind" to "toggle"), "test.tab.picked" to mapOf("index" to "1", "kind" to "select")),
             r.tracked,
         )
+    }
+
+    /** A release build: tags off. The records do not depend on them (an element found by its text records). */
+    @Test
+    fun withTagsOffAnElementFoundByItsTextStillRecords() = runComposeUiTest {
+        val r = Recorder()
+        themed(r) {
+            CompositionLocalProvider(LocalStapelTestTags provides false) {
+                var on by remember { mutableStateOf(false) }
+                var tab by remember { mutableStateOf(0) }
+                Column {
+                    StapelButton("Save", {}, event = TestEvents.Saved.with("where" to "form"))
+                    StapelToggle(ToggleKind.Switch, on, { on = it }, "Option", event = TestEvents.Switched)
+                    StapelTabs(listOf("One", "Two"), tab, { tab = it }, event = TestEvents.Picked)
+                }
+            }
+        }
+        onNodeWithText("Save").performClick()
+        onNodeWithText("Option").performClick()
+        onNodeWithText("Two").performClick()
+        assertEquals(
+            listOf(
+                "test.item.saved" to mapOf("where" to "form", "kind" to "click"),
+                "test.option.switched" to mapOf("checked" to "true", "kind" to "toggle"),
+                "test.tab.picked" to mapOf("index" to "1", "kind" to "select"),
+            ),
+            r.tracked,
+        )
+        assertEquals(0, onAllNodes(hasTestTag(TestEvents.Saved.name)).fetchSemanticsNodes().size, "no tag was written")
     }
 
     @Test

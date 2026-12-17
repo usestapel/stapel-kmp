@@ -36,6 +36,7 @@ import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.PullToRefreshSpec
 import stapel.ui.stapelString
 import stapel.runtime.stableKey
+import stapel.ui.LocalStapelTestTags
 import stapel.ui.stapelTestTag
 
 /** The guest wall: a guest reached something that needs an account. Sign in, create one, or not now. */
@@ -122,7 +123,9 @@ public fun SessionsScreen(state: SessionsState, onEvent: (SessionsEvent) -> Unit
                         onRevoke = if (row.isCurrent) null else ({ onEvent(SessionsEvent.AskRevoke(row.id)) }),
                         onConfirmMine = if (row.isSuspicious) ({ onEvent(SessionsEvent.ConfirmMine(row.id)) }) else null,
                     )
-                    authSkin.SessionRow(row, actions, Modifier.fillMaxWidth().stapelTestTag(AuthTestTags.SESSION_ROW, stableKey(row.id)))
+                    // The session id is hashed only while tags are on: a release build never computes it.
+                    val tag = if (LocalStapelTestTags.current) Modifier.stapelTestTag(AuthTestTags.SESSION_ROW, stableKey(row.id)) else Modifier
+                    authSkin.SessionRow(row, actions, Modifier.fillMaxWidth().then(tag))
                 }
                 val others = state.sessions.dataOrNull().orEmpty().count { !it.isCurrent }
                 if (others > 0) {
