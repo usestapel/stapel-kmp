@@ -259,6 +259,7 @@ public final class stapel/runtime/Prop {
 	public static final field INSTANCE Lstapel/runtime/Prop;
 	public final fun boolean (Ljava/lang/String;)Lstapel/runtime/PropSpec;
 	public final fun id (Ljava/lang/String;)Lstapel/runtime/PropSpec;
+	public final fun languageTag (Ljava/lang/String;)Lstapel/runtime/PropSpec;
 	public final fun number (Ljava/lang/String;)Lstapel/runtime/PropSpec;
 	public final fun oneOf (Ljava/lang/String;[Ljava/lang/String;)Lstapel/runtime/PropSpec;
 	public final fun qualifiedId (Ljava/lang/String;)Lstapel/runtime/PropSpec;
@@ -276,6 +277,7 @@ public final class stapel/runtime/PropType : java/lang/Enum {
 	public static final field Boolean Lstapel/runtime/PropType;
 	public static final field FreeText Lstapel/runtime/PropType;
 	public static final field Id Lstapel/runtime/PropType;
+	public static final field LanguageTag Lstapel/runtime/PropType;
 	public static final field Number Lstapel/runtime/PropType;
 	public static final field OneOf Lstapel/runtime/PropType;
 	public static final field QualifiedId Lstapel/runtime/PropType;

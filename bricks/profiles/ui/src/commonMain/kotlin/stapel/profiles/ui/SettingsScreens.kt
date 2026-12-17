@@ -179,7 +179,7 @@ public fun LanguageScreen(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !state.saving,
                         testTag = "${ProfilesTestTags.LANGUAGE_CHOICE}.device",
-                        event = ProfilesUiEvents.LanguageChanged.with("language" to "device"),
+                        event = ProfilesUiEvents.LanguageChanged.with("choice" to "device"),
                     )
                     if (catalogue.languages.isEmpty() && catalogue.error == null) {
                         EmptyState(stapelString(ProfilesStrings.LanguageCatalogueEmpty))
@@ -193,7 +193,7 @@ public fun LanguageScreen(
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !state.saving,
                             testTag = "${ProfilesTestTags.LANGUAGE_CHOICE}.${language.code}",
-                            event = ProfilesUiEvents.LanguageChanged.with("language" to language.code),
+                            event = ProfilesUiEvents.LanguageChanged.with("choice" to "language", "language" to language.code),
                         )
                     }
                     StapelToggle(

@@ -41,7 +41,8 @@ public object ProfilesUiEvents : EventCatalog("profiles") {
     public val LanguageChanged: StapelEvent = event(
         "profiles.language.changed",
         "The app language was picked",
-        "language" to Prop.id("device, or the picked language's code (BCP 47, `pt-BR`)"),
+        "choice" to Prop.oneOf("What was picked: the device's language, or a language of the list", "device", "language"),
+        "language" to Prop.languageTag("The picked language's code (BCP 47, `pt-BR`); absent for the device's language"),
         "checked" to Prop.boolean("Always true (a radio only reports turning on)"),
     )
 

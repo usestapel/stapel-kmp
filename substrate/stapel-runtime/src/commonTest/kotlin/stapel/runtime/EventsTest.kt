@@ -168,6 +168,30 @@ class EventsTest {
     }
 
     @Test
+    fun pastTheCapReportsAreCountedAndOneSuppressionLineIsLogged() {
+        CanonViolations.strict = false
+        CanonViolations.clear()
+        val logger = Lines()
+        val previous = CanonViolations.logger
+        CanonViolations.logger = logger
+        try {
+            repeat(200) { CanonViolations.report("demo.item.opened", "violation $it") }
+            assertEquals(200, logger.lines.size)
+            assertEquals(200, CanonViolations.reported.size)
+            repeat(1_000) { CanonViolations.report("demo.item.opened", "late violation $it") }
+            CanonViolations.report("demo.item.opened", "violation 7")
+            assertEquals(201, logger.lines.size, "one line for everything past the cap: ${logger.lines.drop(200)}")
+            assertTrue(logger.lines.last().contains("further violations suppressed"), logger.lines.last())
+            assertEquals(1_000, CanonViolations.suppressed, "counted silently (a repeat of a kept line is not)")
+            assertEquals(200, CanonViolations.reported.size)
+            CanonViolations.clear()
+            assertEquals(0, CanonViolations.suppressed)
+        } finally {
+            CanonViolations.logger = previous
+        }
+    }
+
+    @Test
     fun underATestKitAValueOutsideItsSetThrows() {
         assertFailsWith<IllegalArgumentException> { Recorder().track(Demo.Opened.with("checked" to "maybe")) }
         assertFailsWith<IllegalArgumentException> { Recorder().track(Demo.Opened.with("name" to "x")) }
@@ -184,6 +208,13 @@ class EventsTest {
             ".chat", "chat.", "chat..list", "", "x".repeat(65),
         )) assertTrue(!dotted.accepts(refused), refused)
         assertTrue(Prop.id("i").accepts("ord_42-B") && !Prop.id("i").accepts("a.b"))
+        assertTrue(Prop.id("i").accepts("79991234567"), "an id's shape does not tell a phone number (documented)")
+        val language = Prop.languageTag("l")
+        for (ok in listOf("en", "pt-BR", "zh-Hant-TW", "sr-Latn-RS", "fil")) assertTrue(language.accepts(ok), ok)
+        for (refused in listOf(
+            "device", "79991234567", "en_US", "e", "en-", "-en", "en--US", "ada@example.com", "pt BR",
+            "en-" + "a".repeat(9), "en-abcdefgh-abcdefgh-abcdefgh-abcdef",
+        )) assertTrue(!language.accepts(refused), refused)
         assertTrue(Prop.oneOf("o", "1", "1.5").accepts("1.5") && !Prop.oneOf("o", "1").accepts("2"))
     }
 

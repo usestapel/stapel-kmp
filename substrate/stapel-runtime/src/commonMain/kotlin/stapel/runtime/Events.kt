@@ -344,6 +344,12 @@ public enum class PropType(
      */
     QualifiedId("qualifiedId"),
 
+    /**
+     * A BCP 47 language tag: `[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*`, at most 35 characters (`en`, `pt-BR`,
+     * `zh-Hant-TW`).
+     */
+    LanguageTag("languageTag"),
+
     /** A finite decimal number (`3`, `-1`, `1.5`). */
     Number("number"),
 
@@ -371,6 +377,7 @@ public class PropSpec internal constructor(
         PropType.OneOf -> value in options
         PropType.Id -> KEY.matches(value)
         PropType.QualifiedId -> value.length <= 64 && QUALIFIED_ID.matches(value)
+        PropType.LanguageTag -> value.length <= 35 && LANGUAGE_TAG.matches(value)
         PropType.Number -> NUMBER.matches(value)
         PropType.Boolean -> value == "true" || value == "false"
         PropType.FreeText -> false
@@ -381,6 +388,7 @@ public class PropSpec internal constructor(
 }
 
 private val QUALIFIED_ID: Regex = Regex("""[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)*""")
+private val LANGUAGE_TAG: Regex = Regex("""[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*""")
 private val NUMBER: Regex = Regex("""-?(0|[1-9][0-9]{0,14})(\.[0-9]{1,6})?""")
 private val OPTION: Regex = Regex("""[A-Za-z0-9_.:-]{1,64}""")
 
@@ -401,6 +409,9 @@ public object Prop {
      * form, or an [id] for a single segment.
      */
     public fun qualifiedId(description: String): PropSpec = PropSpec(description, PropType.QualifiedId)
+
+    /** A BCP 47 language tag (`en`, `pt-BR`, `zh-Hant-TW`): `[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*`, at most 35 characters. */
+    public fun languageTag(description: String): PropSpec = PropSpec(description, PropType.LanguageTag)
 
     /** A finite decimal number (an index, a count, a speed). */
     public fun number(description: String): PropSpec = PropSpec(description, PropType.Number)
@@ -447,7 +458,7 @@ public abstract class EventCatalog(
             val why = when {
                 prop.isBlank() || spec.description.isBlank() -> "every prop needs a name and a description"
                 prop == KIND_PROP -> "the prop \"$KIND_PROP\" is reserved for the interaction kind the seam sends (dropped)"
-                spec.type == PropType.FreeText -> "the prop \"$prop\" is free text; declare a closed set (Prop.oneOf, id, qualifiedId, number, boolean) (dropped)"
+                spec.type == PropType.FreeText -> "the prop \"$prop\" is free text; declare a closed set (Prop.oneOf, id, qualifiedId, languageTag, number, boolean) (dropped)"
                 spec.type == PropType.OneOf && (spec.options.isEmpty() || spec.options.any { !OPTION.matches(it) }) ->
                     "the options of \"$prop\" are 1-64 characters of [A-Za-z0-9_.:-], at least one (dropped)"
                 prop in kept -> "the prop \"$prop\" is declared twice"
@@ -463,13 +474,11 @@ public abstract class EventCatalog(
      * error to call. Kept for binary compatibility with catalogues compiled against an earlier version.
      */
     @Deprecated(
-        "A prop carries a closed value set: \"name\" to Prop.oneOf(description, …) / Prop.id / Prop.qualifiedId / " +
-            "Prop.number / Prop.boolean. The free-text form compiles into a prop that is dropped at runtime.",
-        ReplaceWith(
-            "event(name, description, prop.first to Prop.id(prop.second), *more.map { it.first to Prop.id(it.second) }.toTypedArray())",
-            "stapel.runtime.Prop",
-        ),
-        DeprecationLevel.ERROR,
+        "A prop carries a closed value set: choose each prop's type deliberately from what its values are " +
+            "(Prop.oneOf / Prop.id / Prop.qualifiedId / Prop.languageTag / Prop.number / Prop.boolean; the table of types is " +
+            "in stapel-runtime's MODULE.md, \"Typed props\"). No automatic replacement: a value outside the chosen type " +
+            "is dropped at run time, so a blanket Prop.id would silently drop dotted or spaced values.",
+        level = DeprecationLevel.ERROR,
     )
     protected fun event(name: String, description: String, prop: Pair<String, String>, vararg more: Pair<String, String>): StapelEvent =
         event(name, description, *(listOf(prop) + more).map { (k, d) -> k to PropSpec(d, PropType.FreeText) }.toTypedArray())

@@ -1,6 +1,7 @@
 package stapel.runtime
 
 import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
@@ -26,6 +27,7 @@ public object CanonViolations {
     private val strictFlag = AtomicBoolean(false)
     private val sink = AtomicReference<StapelLogger>(platformLogger(LogLevel.Error))
     private val seen = AtomicReference<List<String>>(emptyList())
+    private val over = AtomicInt(0)
 
     /** True under a test kit: a violation throws instead of being reported. Default false. */
     public var strict: Boolean
@@ -40,14 +42,20 @@ public object CanonViolations {
     /** Every distinct report since the process started (or [clear]), oldest first, at most 200. */
     public val reported: List<String> get() = seen.load()
 
+    /** Distinct reports past the cap: counted, not kept and not logged. */
+    internal val suppressed: Int get() = over.load()
+
     /** Forgets [reported] (a test kit, between tests). */
     public fun clear() {
         seen.store(emptyList())
+        over.store(0)
     }
 
     /**
      * Reports one violation about [subject] (an event, mark or catalogue name): throws under [strict], else
-     * logs `stapel.canon <subject>: <what>` once (a repeat of the same line is not logged again).
+     * logs `stapel.canon <subject>: <what>` once (a repeat of the same line is not logged again). Past 200
+     * distinct lines nothing more is kept or logged: the first one over the cap logs a single
+     * `stapel.canon further violations suppressed` line, the rest are only counted.
      *
      * @throws IllegalArgumentException under [strict].
      */
@@ -57,8 +65,13 @@ public object CanonViolations {
         while (true) {
             val current = seen.load()
             if (line in current) return
-            val next = if (current.size >= REPORTED_CAP) current else current + line
-            if (seen.compareAndSet(current, next)) break
+            if (current.size >= REPORTED_CAP) {
+                if (over.fetchAndAdd(1) == 0) {
+                    logger.error(CANON_LOG_TAG) { "$CANON_LOG_TAG further violations suppressed (the first $REPORTED_CAP distinct ones were logged)" }
+                }
+                return
+            }
+            if (seen.compareAndSet(current, current + line)) break
         }
         logger.error(CANON_LOG_TAG) { line }
     }
