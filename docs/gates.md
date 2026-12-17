@@ -9,6 +9,7 @@ rule and must fail) in `build-logic/convention/src/functionalTest`.
 | Command | Runs | Where |
 |---|---|---|
 | `./gradlew stapelCheckFast` | jvm tests, Android host tests, `wasmJsBrowserTest` (headless Chrome, `CHROME_BIN`), every `check*` gate, `checkKotlinAbi`, `stapelGenerateCheck` | any OS (CI: Linux) |
+| `./gradlew stapelCheckWeb` | the browser part of `stapelCheckFast`: `wasmJsBrowserTest` and a web app's `checkWebSize` / `webSmoke`. CI runs `stapelCheckFast -x stapelCheckWeb` and `stapelCheckWeb` as two parallel jobs (`fast`, `fast-web`); their union is `stapelCheckFast` | any OS (CI: Linux) |
 | `./gradlew stapelCheck` | `stapelCheckFast` + `iosSimulatorArm64Test` + Dokka gate + staging publish | macOS |
 | `./gradlew -p build-logic check` | TestKit inversion tests of the gates | any OS |
 | `./gradlew publishAllPublicationsToStagingRepository && scripts/verify-artifacts.sh && ./gradlew -p consumer-smoke check` | staging repo, artifact layout, a separate build consuming by coordinates | macOS (all targets) |
@@ -87,7 +88,11 @@ the gallery, the screenshot baselines and the docs export.
 - `verifyScreenshots` compares pixel for pixel. Baselines are recorded and
   verified on macOS only: measured, a macOS CI runner and a local Mac render
   identical pixels, Linux differs in ~4.6 % of pixels (text rasterisation).
-  The task is skipped on other systems with that reason.
+  The task is skipped on other systems with that reason. A Mac on a newer
+  macOS / Xcode than the runner's does not match it (measured: macOS 27.2 with
+  Xcode 27.3 against the `macos-26` runner moved ~400 baselines of three
+  catalogues); the runner's render is the baseline, and a failed `docs` job
+  uploads it as `actual.png` in the `screenshot-report-<sha>` artifact.
 - `./gradlew :showcase:gallery:exportCatalog` writes
   `showcase/gallery/build/showcase/catalog/` — `catalog.json` (catalogues,
   stories, states with image paths, knobs, coverage, anatomy, snippets) and

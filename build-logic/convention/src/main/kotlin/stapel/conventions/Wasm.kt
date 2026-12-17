@@ -88,7 +88,7 @@ internal fun Project.applyStapelWasm(kmp: KotlinMultiplatformExtension) {
     }
     configureWebToolchains()
     requireChromeForBrowserTests()
-    tasks.named("stapelCheckFast").configure { dependsOn(tasks.matching { it.name == "wasmJsBrowserTest" }) }
+    tasks.named(STAPEL_CHECK_WEB).configure { dependsOn(tasks.matching { it.name == "wasmJsBrowserTest" }) }
 }
 
 /** Fails a browser test task up front, with the fix, when [CHROME_BIN] does not name an executable. */
