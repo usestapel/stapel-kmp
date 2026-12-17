@@ -37,8 +37,10 @@
   list; the keyed form writes `<tag>#<key>`, `stapelTagOf`, computed only while tags are on) and
   `Modifier.optionalTestTag` (skins). All return the receiver unless `LocalStapelTestTags` (static, default
   **false**) is on. A raw `testTag(` in any main source set fails `checkSourceRules` (G-U1). A key is 1–64
-  characters of `[A-Za-z0-9_-]`, never a person's data: a session or user id goes through
-  `stapel.runtime.stableKey` (a 64-bit FNV-1a hash, 16 hex characters); a malformed key is reported
+  characters of `[A-Za-z0-9_-]`, never a person's data: an opaque, high-entropy personal id (a session token
+  id, a UUID) goes through `stapel.runtime.stableKey` (an unsalted 64-bit FNV-1a hash, 16 hex characters);
+  a phone number, an e-mail or a small or sequential id is never hashed into a tag (it can be brute-forced
+  back; `stableKey` reports it); a malformed key is reported
   (`stapel.canon`) and replaced by its stable key. `stapel-app` turns tags on from `StapelEnvironment.testTags`
   (off unless the environment sets it); tests through `stapel-ui-testing`. Android dialogs, popups and
   sheets are windows of their own: `Modifier.testTagsWindowRoot()` (applied by the foundation and Material

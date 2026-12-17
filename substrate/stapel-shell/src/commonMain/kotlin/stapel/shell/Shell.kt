@@ -383,7 +383,7 @@ private fun navigationSpec(
         )
     } + listOfNotNull(if (more) NavigationItemSpec(MORE_ID, label("shell.nav.more"), StapelIconIds.More, testTag = ShellTags.navItem(MORE_ID)) else null)
     val actionSpec = action?.let {
-        IconButtonSpec(it.icon, label(it.labelKey), it.onClick, testTag = ShellTags.Action, event = ShellEvents.ActionTapped.with("action" to it.labelKey))
+        IconButtonSpec(it.icon, label(it.labelKey), it.onClick, testTag = ShellTags.Action, event = ShellEvents.ActionTapped.with("action" to it.labelKey.lowercase()))
     }
     return NavigationSpec(items, selectedId, onSelect, action = actionSpec, event = ShellEvents.TabSelected.with("via" to via))
 }

@@ -44,7 +44,8 @@ public fun Modifier.stapelTestTag(tag: String): Modifier = stapelTag(tag)
  * computed only then; the receiver while they are off.
  *
  * @param key a stable business key, 1–64 characters of `[A-Za-z0-9_-]`; never a person's data (pass
- *   `stapel.runtime.stableKey(raw)` for a session or user id). A malformed key is reported
+ *   `stapel.runtime.stableKey(raw)` for an opaque, high-entropy personal id such as a session id; never
+ *   hash a phone number, an e-mail or a sequential id into a tag). A malformed key is reported
  *   (`stapel.canon`, a test kit throws) and replaced by its stable key.
  */
 @Composable

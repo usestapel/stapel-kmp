@@ -122,7 +122,7 @@ class EventsTest {
         class ReservedProp : EventCatalog("demo") { val e = event("demo.item.opened", "x", "kind" to Prop.oneOf("direct or group", "direct", "group")) }
         class BadOption : EventCatalog("demo") { val e = event("demo.item.opened", "x", "via" to Prop.oneOf("how", "a b")) }
         class NoOption : EventCatalog("demo") { val e = event("demo.item.opened", "x", "via" to Prop.oneOf("how")) }
-        @Suppress("DEPRECATION") // the refused free-text form, on purpose
+        @Suppress("DEPRECATION_ERROR") // the refused free-text form, on purpose (an error to call)
         class FreeText : EventCatalog("demo") { val e = event("demo.item.opened", "x", "query" to "What was typed") }
         class SixSegments : EventCatalog("demo") { val e = event("demo.a.b.c.d.opened", "x") }
         SixSegments()
@@ -177,7 +177,12 @@ class EventsTest {
     @Test
     fun propTypesAcceptOnlyTheirSet() {
         assertTrue(Prop.number("n").accepts("1.5") && Prop.number("n").accepts("-3") && !Prop.number("n").accepts("1e9") && !Prop.number("n").accepts("NaN"))
-        assertTrue(Prop.qualifiedId("d").accepts("chat.list") && !Prop.qualifiedId("d").accepts("chat list"))
+        val dotted = Prop.qualifiedId("d")
+        for (ok in listOf("chat.list", "profiles.settings", "more", "a_b-c.d2", "x".repeat(64))) assertTrue(dotted.accepts(ok), ok)
+        for (refused in listOf(
+            "chat list", "Chat.List", "https:example.com:8080", "john@example.com", "10.0.0.1", "12:30", "1st.place",
+            ".chat", "chat.", "chat..list", "", "x".repeat(65),
+        )) assertTrue(!dotted.accepts(refused), refused)
         assertTrue(Prop.id("i").accepts("ord_42-B") && !Prop.id("i").accepts("a.b"))
         assertTrue(Prop.oneOf("o", "1", "1.5").accepts("1.5") && !Prop.oneOf("o", "1").accepts("2"))
     }
@@ -187,6 +192,31 @@ class EventsTest {
         assertEquals("cbf29ce484222325", stableKey(""))
         assertEquals("af63dc4c8601ec8c", stableKey("a"))
         assertTrue(isInstanceKey(stableKey("m:42#1")))
+    }
+
+    @Test
+    fun aLowEntropyInputToAStableKeyIsAContractBreak() {
+        val lowEntropy = listOf("42", "0001234", "+7 (999) 123-45-67", "8-800-555-35-35", "ada@example.com")
+        CanonViolations.strict = true
+        try {
+            for (raw in lowEntropy) assertFailsWith<IllegalArgumentException>(raw) { stableKey(raw) }
+            for (ok in listOf("", "a", "sess_9f3c2a7e-41b0-4c55-9d0e-7a1f6b2c8e10", "m:42#1", "2026-12-17T10:00")) stableKey(ok)
+        } finally {
+            CanonViolations.strict = false
+        }
+        val logger = Lines()
+        val previous = CanonViolations.logger
+        CanonViolations.logger = logger
+        CanonViolations.clear()
+        try {
+            assertEquals(stableKey("x"), fnv1a64("x"))
+            val key = stableKey("+7 (999) 123-45-67")
+            assertTrue(isInstanceKey(key), "an app still gets a key")
+            assertEquals(1, logger.lines.size, "${logger.lines}")
+            assertTrue("a phone number" in logger.lines.single() && "999" !in logger.lines.single(), logger.lines.single())
+        } finally {
+            CanonViolations.logger = previous
+        }
     }
 
     private class Lines : StapelLogger {

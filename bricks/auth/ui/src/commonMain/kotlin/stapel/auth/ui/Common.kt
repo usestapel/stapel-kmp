@@ -144,8 +144,10 @@ public object AuthTestTags {
     public const val SESSION_ROW: String = "auth.sessions.row"
 
     /**
-     * The tag of the row of session [sessionId]. A session id identifies a person's sign-in, so the tag
-     * carries its [stableKey] (a hash), never the id itself.
+     * The tag of the row of session [sessionId]: `<base>#<stableKey(sessionId)>`, never the id itself. The
+     * hash is unsalted: it hides only a high-entropy id, which a server-issued session id is (an opaque
+     * token id or UUID). It is no protection for a low-entropy id (a small integer, a sequential number,
+     * a phone number or an e-mail), which [stableKey] reports.
      */
     public fun sessionRow(sessionId: String): String = stapelTagOf(SESSION_ROW, stableKey(sessionId))
 

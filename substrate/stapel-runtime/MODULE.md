@@ -29,7 +29,10 @@ Rank 1 substrate: `stapel-result`, `stapel-di`, coroutines.
   prop is a fact from a closed set, never free text. The deprecated `"name" to "description"` form declares
   free text and is refused.
 - `.at(key)`: `[A-Za-z0-9_-]{1,64}`. The key is never sent: an event that needs it on the wire declares a
-  prop. `stableKey(raw)` turns a personal or non-key-shaped id into one (16 hex characters, FNV-1a 64).
+  prop. `stableKey(raw)` turns an opaque, high-entropy id that is personal or not key-shaped (a session token id, a
+  UUID) into one (16 hex characters, FNV-1a 64, unsalted). High-entropy ids only: a phone number, an e-mail or a
+  small or sequential id is brute-forced back from its hash in seconds, so it never goes into a tag;
+  `stableKey` reports such an input (all digits, phone-shaped, contains `@`; a test kit throws).
 - `Analytics.track(tracking, props, kind)` adds `kind` (an `InteractionKind` wire name) to the props, drops a
   prop the event does not declare or whose value is outside its set, and tells an `InteractionObserver`
   (a test kit) the element's identity before the record.

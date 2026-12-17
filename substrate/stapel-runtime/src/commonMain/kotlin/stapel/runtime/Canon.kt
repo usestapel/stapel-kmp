@@ -65,11 +65,38 @@ public object CanonViolations {
 }
 
 /**
- * A stable, non-identifying key for [raw] (a session id, a user's record id, a composite id that is not
- * key-shaped): 16 lower-case hex characters of its 64-bit FNV-1a hash. The same input gives the same key
- * on every platform, so a test computes the tag the UI writes; the input cannot be read back from it.
+ * A stable key for [raw] (an opaque session id, a server-issued record id, a composite id that is not
+ * key-shaped): 16 lower-case hex characters of its 64-bit FNV-1a hash. The same input gives the same key on
+ * every platform, so a test computes the tag the UI writes.
+ *
+ * **High-entropy ids only.** The hash is unsalted and fast: it hides an id that is long and random (a
+ * session token id, a UUID), but anyone can hash every candidate of a small space and match the key, so a
+ * phone number, an e-mail address, a small integer or a sequential id is read back from it in seconds.
+ * Never hash a phone number, an e-mail or a sequential id into a tag; key such an element by something
+ * that is not personal (its position, an opaque server id) or leave it unkeyed.
+ *
+ * Contract check: an input that is all digits (a sequential id, a bare phone number), phone-shaped
+ * (`+7 (999) 123-45-67`: 7+ digits with only `+ ()-.` and spaces) or contains `@` (an e-mail) is reported
+ * through [CanonViolations] (a test kit throws; an app logs one `stapel.canon stableKey` line, never the
+ * input) and still hashed, so an app is never crashed by it.
  */
 public fun stableKey(raw: String): String {
+    lowEntropyShape(raw)?.let { CanonViolations.report("stableKey", "the input looks like $it; hash only high-entropy ids (an unsalted hash of it can be brute-forced)") }
+    return fnv1a64(raw)
+}
+
+/** What kind of low-entropy value [raw] looks like (`"a sequential id"`, …), or null. */
+internal fun lowEntropyShape(raw: String): String? = when {
+    raw.isNotEmpty() && raw.all { it in '0'..'9' } -> "a number or a sequential id"
+    '@' in raw -> "an e-mail address"
+    raw.count { it in '0'..'9' } >= 7 && raw.all { it in '0'..'9' || it in PHONE_PUNCTUATION } -> "a phone number"
+    else -> null
+}
+
+private const val PHONE_PUNCTUATION = "+ ()-."
+
+/** 64-bit FNV-1a of [raw]'s UTF-8 bytes as 16 lower-case hex characters (no contract check). */
+internal fun fnv1a64(raw: String): String {
     var hash = FNV_OFFSET
     for (byte in raw.encodeToByteArray()) {
         hash = hash xor (byte.toLong() and 0xFF)

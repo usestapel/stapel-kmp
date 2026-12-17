@@ -33,6 +33,6 @@ public object ShellEvents : EventCatalog("shell") {
     public val ActionTapped: StapelEvent = event(
         "shell.action.tapped",
         "The app's action beside the primary navigation was tapped",
-        "action" to Prop.qualifiedId("The action's label key"),
+        "action" to Prop.qualifiedId("The action's label key, lower-cased"),
     )
 }

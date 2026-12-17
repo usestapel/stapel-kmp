@@ -41,7 +41,7 @@ public fun instanceKey(subject: String, key: String): String = requireKey(subjec
 private fun requireKey(name: String, key: String): String {
     if (KEY.matches(key)) return key
     CanonViolations.report(name, "an instance key is 1-64 characters of [A-Za-z0-9_-] (got ${key.length} characters); use a stable business key or stableKey(raw)")
-    return stableKey(key)
+    return fnv1a64(key)
 }
 
 private fun keyed(name: String, key: String?): String = if (key == null) name else "$name#$key"
@@ -337,7 +337,11 @@ public enum class PropType(
     /** An identifier of 1–64 characters of `[A-Za-z0-9_-]` (the instance key's shape). */
     Id("id"),
 
-    /** A dotted identifier of 1–64 characters of `[A-Za-z0-9_.:-]` (a destination id, a string key). */
+    /**
+     * A dotted lower-case identifier of 1–64 characters, `[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)*` (a destination
+     * id, a string key): no upper case, no `:`, no `@`, and a first segment that starts with a letter, so an
+     * address, an IP or a clock time is refused.
+     */
     QualifiedId("qualifiedId"),
 
     /** A finite decimal number (`3`, `-1`, `1.5`). */
@@ -366,7 +370,7 @@ public class PropSpec internal constructor(
     public fun accepts(value: String): Boolean = when (type) {
         PropType.OneOf -> value in options
         PropType.Id -> KEY.matches(value)
-        PropType.QualifiedId -> QUALIFIED_ID.matches(value)
+        PropType.QualifiedId -> value.length <= 64 && QUALIFIED_ID.matches(value)
         PropType.Number -> NUMBER.matches(value)
         PropType.Boolean -> value == "true" || value == "false"
         PropType.FreeText -> false
@@ -376,7 +380,7 @@ public class PropSpec internal constructor(
     override fun toString(): String = "${type.wire}${if (options.isEmpty()) "" else options.toString()}: $description"
 }
 
-private val QUALIFIED_ID: Regex = Regex("""[A-Za-z0-9_.:-]{1,64}""")
+private val QUALIFIED_ID: Regex = Regex("""[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)*""")
 private val NUMBER: Regex = Regex("""-?(0|[1-9][0-9]{0,14})(\.[0-9]{1,6})?""")
 private val OPTION: Regex = Regex("""[A-Za-z0-9_.:-]{1,64}""")
 
@@ -391,7 +395,11 @@ public object Prop {
     /** An identifier: 1–64 characters of `[A-Za-z0-9_-]` (an entity id, an enum value, a slug). Never a person's data. */
     public fun id(description: String): PropSpec = PropSpec(description, PropType.Id)
 
-    /** A dotted identifier: 1–64 characters of `[A-Za-z0-9_.:-]` (a destination id, a string key). */
+    /**
+     * A dotted lower-case identifier: 1–64 characters, `[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)*` (a destination id
+     * `chat.conversations`, a string key). Mixed-case or `:`-separated values are refused: send a lower-case
+     * form, or an [id] for a single segment.
+     */
     public fun qualifiedId(description: String): PropSpec = PropSpec(description, PropType.QualifiedId)
 
     /** A finite decimal number (an index, a count, a speed). */
@@ -450,9 +458,18 @@ public abstract class EventCatalog(
         return StapelEvent(name, description, kept).also { declared += it }
     }
 
-    /** Declares an event whose props are free text: refused (each prop is reported and dropped). */
+    /**
+     * Declares an event whose props are free text: refused (each prop is reported and dropped), so it is an
+     * error to call. Kept for binary compatibility with catalogues compiled against an earlier version.
+     */
     @Deprecated(
-        "A prop carries a closed value set: \"name\" to Prop.oneOf(description, …) / Prop.id / Prop.qualifiedId / Prop.number / Prop.boolean",
+        "A prop carries a closed value set: \"name\" to Prop.oneOf(description, …) / Prop.id / Prop.qualifiedId / " +
+            "Prop.number / Prop.boolean. The free-text form compiles into a prop that is dropped at runtime.",
+        ReplaceWith(
+            "event(name, description, prop.first to Prop.id(prop.second), *more.map { it.first to Prop.id(it.second) }.toTypedArray())",
+            "stapel.runtime.Prop",
+        ),
+        DeprecationLevel.ERROR,
     )
     protected fun event(name: String, description: String, prop: Pair<String, String>, vararg more: Pair<String, String>): StapelEvent =
         event(name, description, *(listOf(prop) + more).map { (k, d) -> k to PropSpec(d, PropType.FreeText) }.toTypedArray())
