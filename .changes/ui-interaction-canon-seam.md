@@ -25,14 +25,47 @@ in production builds, every interaction recorded from the same seam.
   declared and recorded; under a test kit it throws. The same rule covers every declaration break
   (malformed or duplicate name, free-text prop) and every value outside its declared set.
 - Props are typed: `EventCatalog.event(name, description, "via" to Prop.oneOf("…", "menu", "swipe"))` with
-  `Prop.oneOf` / `id` / `qualifiedId` / `number` / `boolean`. The `"name" to "description"` form is
-  deprecated and declares free text, which the catalogue refuses (reported and dropped; a test kit throws).
+  `Prop.oneOf` / `id` / `qualifiedId` / `number` / `boolean`. The `"name" to "description"` form no longer
+  compiles (`@Deprecated(level = ERROR)`, with a replacement to `Prop.id` to refine): it declared free text,
+  which the catalogue refuses, so a catalogue that merely compiled lost the prop at run time. The overload
+  stays in the binary for catalogues compiled against an earlier version (reported and dropped; a test kit
+  throws). `Prop.qualifiedId` is a dotted lower-case id, `[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)*`, 1-64
+  characters: no upper case, `:` or `@` (a destination id, a lower-cased string key). `profiles.language.changed`
+  `language` is now `Prop.id` (`pt-BR`); `shell.action.tapped` `action` is the lower-cased label key.
+- Events armed through a skin must declare the props the seam sends with them: `checked` (toggles, filter
+  chips), `index` (tabs, pager), `destination` (navigation bar and rail), `value` (stepper), `depth` and
+  `reached_end` (`interactionScroll`). A prop the event does not declare is dropped with one
+  `stapel.canon <event>: the prop "<name>" is not declared (dropped)` ERROR line (a test kit throws), so an event declared without them
+  records without its value.
+- Event and mark names are 3 to 6 segments (`<area>.<object>[.<part>…].<action>`); a seventh segment is
+  reported like any malformed name.
+- `StapelEnvironment`'s constructor gained the trailing `testTags: Boolean = false` (and
+  `StapelEnvironment.single` the same parameter): source-compatible, binary-incompatible for code compiled
+  against the previous constructor (recompile).
+- `stableKey(raw)` hashes high-entropy ids only (an unsalted 64-bit FNV-1a can be brute-forced for a small
+  input space): an input that is all digits, phone-shaped or contains `@` is reported
+  (`stapel.canon stableKey`, a test kit throws). Never hash a phone number, an e-mail or a sequential id into a
+  tag.
 - Tags of repeated elements are keyed `<base>#<key>`: `ChatTestTags.bubble(id)` and the other id helpers
   (`ChatTestTags.ROW`, `BUBBLE`, … are the bases), `AuthTestTags.sessionRow(sessionId)` (the session id is
   hashed with `stableKey`, never in the tag). A UI test that built these strings by hand uses the helpers.
 - `Modifier.optionalTestTag` is `@Composable`; `stapel-ui-testing`'s state is per test: `setStapelContent { }`
   returns a `StapelUi` (`ui.act`, `ui.see`, `ui.scenario`, `ui.records`); `recordedAnalytics`,
   `runScenario` and the global `scenarioLines` are gone.
+
+New in the lint (`stapel.lint`, `stapel-lint-rules`): `StapelRawTestTag` reports a raw `testTag(…)` and
+`semantics { testTag = … }` in an app's main sources (G-U1, until now this repository's build only); an app's
+existing sites are held by its `lint-baseline.txt` (`stapelLintBaseline`), new ones fail.
+
+`interactionScroll(event, state, orientation = null)`: only input along the container's axis is the person's
+scroll (a lazy state's own axis, else vertical; `Orientation.Horizontal` for a `horizontalScroll`).
+
+Fixed: a browser back right after two in-app pushes (before the page had drawn the new stack) was
+swallowed on wasm: the back channel reached no enabled handler and the history went forward again. The
+navigation back channel now pops the navigator itself when no handler would receive the back.
+
+Build: `wasmJs` test-executable links run one at a time (a shared build service): each holds most of the
+Kotlin daemon's heap.
 
 New: `Tracking.id`, `Mark` (`EventCatalog.mark`, `marks`), `UntrackedReason`, `Untracked(mark, reason)`,
 `FlowStep(flowId, mark)` (the string forms are deprecated), `InteractionKind`, names of 3 to 6 segments,
@@ -58,6 +91,30 @@ Migration for an app:
 5. Callers of `Untracked("…")`, `FlowStep(id)`, event-less `TextFieldSpec` / `StapelTextField` get a
    deprecation warning (an error under `allWarningsAsErrors`): declare a mark and pass
    `Untracked(mark, UntrackedReason.X)` / `FlowStep(id, mark)` / `event = …`.
+
+This repository still carries 76 call-site `@Suppress("DEPRECATION")` (61 added by this change), 49 of them in
+main sources (34 added): callers of `Untracked("…")`, `FlowStep(id)` and event-less text fields in the bricks,
+the image editor, the showcase and tests. Moving them to marks is the follow-up; the count is the ratchet.
+
+Consumer migration checklist (any app on the previous version):
+
+- [ ] Every catalogue prop is typed (`"x" to Prop.oneOf(…)` / `id` / `qualifiedId` / `number` / `boolean`); the
+      `"x" to "description"` form no longer compiles. `qualifiedId` values are lower-case dotted ids.
+- [ ] No event declares a prop named `kind`; dashboards read the renamed brick props above.
+- [ ] Events passed to skin components declare the props the seam sends (`checked`, `index`, `destination`,
+      `value`, `depth` / `reached_end`).
+- [ ] Event and mark names have 3 to 6 segments.
+- [ ] UI tests render through `setStapelContent { }` (or `StapelTestContent`) and act through `ui.act` /
+      `ui.see`; tags built by hand use the brick helpers (`ChatTestTags.bubble(id)`, `AuthTestTags.sessionRow`).
+- [ ] Environments that UI tests, stands or release smokes run against set `"testTags": true` explicitly;
+      production environments do not (a release smoke asserts the absence of `stapel.ui TEST TAGS ON`).
+- [ ] The environment generator fails on a missing or unknown `posture`.
+- [ ] Raw `Modifier.testTag` becomes `Modifier.stapelTestTag`; apply `stapel.lint` and commit the baseline
+      it writes so new raw tags fail.
+- [ ] Repeated elements keyed by personal data use a non-personal key; `stableKey` only for high-entropy ids.
+- [ ] Code compiled against the old `StapelEnvironment` constructor is recompiled.
+- [ ] The release is consumed from a new local Maven directory labelled with the release commit, with
+      `stapel.version` and the repository path moved in the same change (below).
 
 Release step (maintainers): this note is a minor change while `VERSION_NAME` is still `0.0.1`. Do not
 overwrite the coordinate an app already pins: bump `VERSION_NAME` (0.1.0), publish into a new local Maven
