@@ -52,7 +52,7 @@ class ImageSourceChooserTest {
         @Composable
         override fun rememberLauncher(request: PhotoCaptureRequest, fallback: CameraFallback?, onResult: (PickedImage?) -> Unit): () -> Unit = {
             log += "$name:${request.facing}:fallback=${fallback != null}"
-            if (fails) fallback?.open(CameraFallbackReason.Denied) else onResult(answer)
+            if (fails) fallback?.onClick(CameraFallbackReason.Denied)?.invoke() else onResult(answer)
         }
     }
 
@@ -81,7 +81,11 @@ class ImageSourceChooserTest {
         onNodeWithText("Choose from gallery").assertExists()
         onNodeWithTag(ImageSourceTags.CAMERA).performClick()
         waitForIdle()
-        assertEquals(listOf("ui.image_source.chosen" to mapOf("source" to "camera")), recorder.tracked)
+        assertEquals(
+            listOf("ui.image_source.chosen" to mapOf("source" to "camera"), "ui.camera.kept" to mapOf("reason" to "no_transcoder")),
+            recorder.tracked,
+            "a capture sent as taken (no codec installed) is counted",
+        )
         assertEquals(listOf("system:Front:fallback=false"), log)
         assertEquals(listOf("c.jpg"), picked.single().map { it.source.fileName })
         onAllNodesWithTag(ImageSourceTags.MENU).assertCountEquals(0)
@@ -126,7 +130,10 @@ class ImageSourceChooserTest {
         runOnIdle { launch!!.invoke() }
         waitForIdle()
         assertEquals(listOf("screen:Back:fallback=true", "system:Back:fallback=false"), log)
-        assertEquals(listOf("ui.camera.fell_back" to mapOf("reason" to "denied")), recorder.tracked)
+        assertEquals(
+            listOf("ui.camera.fell_back" to mapOf("reason" to "denied"), "ui.camera.kept" to mapOf("reason" to "no_transcoder")),
+            recorder.tracked,
+        )
         assertEquals("s.jpg", taken?.source?.fileName)
     }
 

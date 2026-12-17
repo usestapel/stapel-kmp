@@ -7,6 +7,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
 import stapel.image.ImageTranscoder
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -20,6 +22,12 @@ import kotlin.test.assertTrue
  * `change` / `cancel` event is dispatched, which is what the camera app does when it returns.
  */
 class BrowserCameraTest {
+    @BeforeTest
+    fun insideAGesture() = inAGesture()
+
+    @AfterTest
+    fun restore() = restoreFileDialogs()
+
     private val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 1, 2, 3)
 
     @Test

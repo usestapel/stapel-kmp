@@ -51,8 +51,9 @@ public class BrowserCamera(
  *
  * The launcher must run synchronously in the click handler: iOS opens a file input only during the gesture's
  * transient activation, so nothing may be awaited between the tap and the click (no permission check, no
- * coroutine hop). A desktop browser ignores `capture` and shows a file dialog, so the route is [available] only
- * where `capture` works.
+ * coroutine hop). Launched outside a gesture it answers null at once and reports a canon violation instead of
+ * leaving an input that never answers ([openFileDialog]). A desktop browser ignores `capture` and shows a file
+ * dialog, so the route is [available] only where `capture` works.
  *
  * @param available whether `capture` opens a camera here; by default from the browser ([browserCaptureWorks]).
  */
