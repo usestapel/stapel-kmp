@@ -7,8 +7,11 @@
 - `CameraPort` / `CameraStream` — the platform half (`platformCameraPort()`): `BrowserCameraPort` (wasmJs),
   `UnsupportedCameraPort` (Android, iOS, JVM). `FakeCameraPort` — scripted, for tests and stories.
 - UI: `PhotoCaptureScreen(onResult, request, port, memory)` (makes and owns the session),
-  `CameraCaptureScreen(session)` (draws a session), `rememberPhotoCapture(request) { result -> }` (a launcher),
+  `CameraCaptureScreen(session)` (draws a session), `rememberCaptureScreen(request) { result -> }` (a launcher),
   `PhotoCapture.capturePhoto(request)` + `PhotoCaptureHost(capture)` (suspend form).
+- `CaptureScreenRoute(port, memory, request)` — the screen as a `stapel-ui` `CameraRoute`: the preferred route
+  of the seam's `BrowserCamera(transcoder, screen = CaptureScreenRoute())`, ahead of the system camera input;
+  `CapturedPhoto.toPickedImage()` (a `blob:` preview in the browser).
 - `PhotoRequest` (facing, max edge 1920, JPEG 0.92, ideal stream 1920 × 1080, scenario, explain, prompt timeout
   60 s, start timeout 10 s), `CapturedPhoto` (bytes, size, facing; `toImageSource()`), `PhotoCaptureResult`
   (`Captured` / `Cancelled` / `Fallback(CaptureFailure)`), `CaptureFailure`, `CameraMemory` (`InPage`),
@@ -39,7 +42,7 @@ Every transition and every failure reason is a test in `CaptureSessionTest` (fak
 
 ## Fallback contract (for the camera seam)
 - Known before anything is shown (`port.unavailable()`: no `getUserMedia`, an insecure page, a non-browser
-  target): `rememberPhotoCapture`'s launcher answers `Fallback(reason)` **synchronously inside the click**,
+  target): `rememberCaptureScreen`'s launcher answers `Fallback(reason)` **synchronously inside the click**,
   and `PhotoCaptureScreen` answers it at once without drawing. The caller opens its system camera input in
   that same gesture.
 - Found while running (refused, no camera, busy, timeout, interrupted, error): the screen shows ONE failure
@@ -49,6 +52,15 @@ Every transition and every failure reason is a test in `CaptureSessionTest` (fak
   `input.click()` without one; an automatic fallback after an asynchronous failure would be blocked).
   The caller shows no error of its own for any `Fallback`.
 - `Cancelled` is the person closing; it never means "use the system camera".
+
+## Camera seam (`stapel-ui`'s `StapelCamera` / `RoutedCamera`)
+- `available` = `port.unavailable() == null` (synchronous: `getUserMedia` on a secure page); otherwise the
+  seam skips the route without a gesture and opens the system camera input directly.
+- `Captured` → the picture (`toPickedImage()`; the seam normalises it to the request's policy); `Cancelled` →
+  null; `Fallback(reason)` → `fallback.open(reason)` from the panel's tap (reasons: Denied → denied, Timeout →
+  timeout, NoCamera / Unsupported / InsecureContext → no_camera, the rest → error); no next route → null.
+- The seam's facing (`stapel.ui.CameraFacing`, Back / Front) becomes this module's; this module adds
+  `Unknown` for cameras that do not report a direction.
 
 ## Browser (wasmJs, `BrowserCamera.kt`)
 - `getUserMedia({video: {facingMode: {ideal}} | {deviceId: {exact}}, width/height: {ideal}}, audio: false})`;

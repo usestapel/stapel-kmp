@@ -214,6 +214,19 @@ public final class stapel/camera/CaptureScreenKt {
 	public static final fun PhotoCaptureScreen (Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lstapel/camera/PhotoRequest;Lstapel/camera/CameraPort;Lstapel/camera/CameraMemory;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class stapel/camera/CaptureScreenRoute : stapel/ui/CameraRoute {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lstapel/camera/CameraPort;Lstapel/camera/CameraMemory;Lstapel/camera/PhotoRequest;)V
+	public synthetic fun <init> (Lstapel/camera/CameraPort;Lstapel/camera/CameraMemory;Lstapel/camera/PhotoRequest;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAvailable ()Z
+	public fun rememberLauncher (Lstapel/ui/PhotoCaptureRequest;Lstapel/ui/CameraFallback;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
+}
+
+public final class stapel/camera/CaptureScreenRouteKt {
+	public static final fun toPickedImage (Lstapel/camera/CapturedPhoto;)Lstapel/ui/PickedImage;
+}
+
 public final class stapel/camera/CaptureSession {
 	public static final field $stable I
 	public fun <init> (Lstapel/camera/CameraPort;Lstapel/camera/PhotoRequest;Lkotlinx/coroutines/CoroutineScope;Lstapel/camera/CameraMemory;Lstapel/runtime/Analytics;Lkotlin/jvm/functions/Function1;)V
@@ -468,7 +481,7 @@ public final class stapel/camera/PhotoCapture {
 
 public final class stapel/camera/PhotoCaptureKt {
 	public static final fun PhotoCaptureHost (Lstapel/camera/PhotoCapture;Landroidx/compose/runtime/Composer;I)V
-	public static final fun rememberPhotoCapture (Lstapel/camera/PhotoRequest;Lstapel/camera/CameraPort;Lstapel/camera/CameraMemory;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lkotlin/jvm/functions/Function0;
+	public static final fun rememberCaptureScreen (Lstapel/camera/PhotoRequest;Lstapel/camera/CameraPort;Lstapel/camera/CameraMemory;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lkotlin/jvm/functions/Function0;
 }
 
 public abstract interface class stapel/camera/PhotoCaptureResult {

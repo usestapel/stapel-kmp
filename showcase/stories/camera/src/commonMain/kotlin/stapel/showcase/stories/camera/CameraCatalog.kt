@@ -107,7 +107,7 @@ private val capture = Story(
     ),
     knobs = listOf(shownKnob),
     canvas = CanvasOptions(padding = 0.dp, height = 640.dp),
-    snippet = "val takePhoto = rememberPhotoCapture { result ->\n" +
+    snippet = "val takePhoto = rememberCaptureScreen { result ->\n" +
         "    when (result) {\n" +
         "        is PhotoCaptureResult.Captured -> upload(result.photo.toImageSource())\n" +
         "        is PhotoCaptureResult.Fallback -> systemCamera.open()\n" +

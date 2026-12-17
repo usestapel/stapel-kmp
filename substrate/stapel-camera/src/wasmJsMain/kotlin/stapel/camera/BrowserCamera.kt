@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import org.khronos.webgl.Int8Array
 import org.khronos.webgl.toByteArray
+import org.khronos.webgl.toInt8Array
 import org.w3c.dom.HTMLElement
 import kotlin.js.Promise
 
@@ -399,3 +400,9 @@ private fun jsonObjects(json: String): List<Map<String, String>> {
 
 /** Applies the preview's mirroring to [video] (tests). */
 internal fun mirror(video: HTMLElement, mirrored: Boolean) = jsShow(video, mirrored, hidden = false)
+
+@JsFun("(bytes, type) => URL.createObjectURL(new Blob([bytes], { type: type }))")
+private external fun objectUrl(bytes: Int8Array, type: String): String
+
+// The picker's own previews are blob: URLs too; the image loader reads them (stapel-image-compose).
+internal actual fun previewUrlOf(photo: CapturedPhoto): String? = objectUrl(photo.bytes.toInt8Array(), photo.mimeType)

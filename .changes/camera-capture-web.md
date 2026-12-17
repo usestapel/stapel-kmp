@@ -11,6 +11,7 @@ close, back, page hide and timeout (a stream arriving late is stopped on arrival
 `CameraCaptureScreen` draw it (dark scheme, the permissions layer's rationale before the prompt, a picker when
 there are several cameras, the white shutter with a slot for the later red video button, review with use /
 retake, a failure panel offering the system camera), with copy in en and ru (`CameraUiBundle`), declared
-events (`CameraEvents`) and test tags (`CameraCaptureTags`). `rememberPhotoCapture` and
+events (`CameraEvents`) and test tags (`CameraCaptureTags`). `CaptureScreenRoute` registers the screen as the preferred route of `stapel-ui`'s camera seam
+(`BrowserCamera(transcoder, screen = CaptureScreenRoute())`). `rememberCaptureScreen` and
 `PhotoCapture.capturePhoto` report `PhotoCaptureResult.Captured | Cancelled | Fallback(CaptureFailure)`.
 Android, iOS and the desktop report the camera as unavailable. Stories: `showcase/stories/camera`.

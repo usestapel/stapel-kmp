@@ -87,7 +87,7 @@ public fun PhotoCaptureHost(capture: PhotoCapture) {
  * file input only from one).
  */
 @Composable
-public fun rememberPhotoCapture(
+public fun rememberCaptureScreen(
     request: PhotoRequest = PhotoRequest(),
     port: CameraPort = remember { platformCameraPort() },
     memory: CameraMemory = CameraMemory.InPage,

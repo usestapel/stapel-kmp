@@ -13,7 +13,7 @@ desktop report the camera as unavailable for now (`UnsupportedCameraPort`).
 Coordinates: `io.github.usestapel:stapel-camera` (all targets).
 
 ```kotlin
-val takePhoto = rememberPhotoCapture(PhotoRequest(facing = CameraFacing.Back)) { result ->
+val takePhoto = rememberCaptureScreen(PhotoRequest(facing = CameraFacing.Back)) { result ->
     when (result) {
         is PhotoCaptureResult.Captured -> queue.add(result.photo.toImageSource())
         is PhotoCaptureResult.Fallback -> systemCameraInput()   // called inside the tap that ended it
@@ -23,6 +23,8 @@ val takePhoto = rememberPhotoCapture(PhotoRequest(facing = CameraFacing.Back)) {
 StapelIconButton(StapelIcon("camera"), label, onClick = takePhoto, event = MyEvents.CameraOpened)
 ```
 
-Outside composition: `PhotoCapture().capturePhoto(request)` with one `PhotoCaptureHost(capture)` near the
+Through the camera seam (the chooser, chat attach, avatar): `LocalStapelCamera provides
+BrowserCamera(transcoder, screen = CaptureScreenRoute())` — the screen first, the system camera input as its
+fallback. Outside composition: `PhotoCapture().capturePhoto(request)` with one `PhotoCaptureHost(capture)` near the
 app root. Register the copy (en, ru): `register(CameraUiBundle)`. Tests and stories drive the screen with
 `FakeCameraPort`.

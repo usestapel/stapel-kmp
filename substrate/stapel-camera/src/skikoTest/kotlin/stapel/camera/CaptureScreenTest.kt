@@ -207,7 +207,7 @@ class CaptureScreenTest {
         var launch: () -> Unit = {}
         setContent {
             StapelTheme(skin = FoundationSkin) {
-                launch = rememberPhotoCapture(port = port) { results += it }
+                launch = rememberCaptureScreen(port = port) { results += it }
             }
         }
         waitForIdle()

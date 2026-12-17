@@ -269,6 +269,18 @@ class BrowserCameraTest {
     }
 
     @Test
+    fun theScreenIsThePreferredRouteOfTheBrowserCamera() = runTest(timeout = 60.seconds) {
+        val camera = stapel.ui.BrowserCamera(stapel.image.ImageTranscoder.Passthrough, screen = CaptureScreenRoute())
+        assertTrue(camera.isCameraAvailable, "a desktop browser with getUserMedia has a camera through the screen")
+        val stream = assertIs<OpenResult.Opened>(port.open(CameraSelector.ByFacing(CameraFacing.Back), constraints)).stream
+        assertTrue(stream.awaitFirstFrame())
+        val picked = assertNotNull(stream.grab()).toPickedImage()
+        stream.stop()
+        assertTrue(picked.preview.orEmpty().startsWith("blob:"), "preview: ${picked.preview}")
+        assertEquals(CapturedPhoto.JPEG, picked.source.contentType)
+    }
+
+    @Test
     fun deviceJsonIsParsedTolerantly() {
         assertEquals(
             listOf(CameraDevice("a", "Back Camera", CameraFacing.Back), CameraDevice("b", "", CameraFacing.Unknown)),
