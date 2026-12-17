@@ -170,16 +170,12 @@ private fun rememberBackChannel(navigator: StapelNavigator): () -> Unit {
         dispatcher?.addInput(input)
         onDispose { dispatcher?.removeInput(input) }
     }
-    return remember(dispatcher, input, navigator) {
-        {
-            if (dispatcher != null && input.handled) input.back() else navigator.back()
-        }
-    }
+    return remember(dispatcher, input, navigator) { { input.requestBack { navigator.back() } } }
 }
 
 /** A back input that knows whether any handler would receive it. */
-private class BackChannelInput : NavigationEventInput() {
-    /** True while the dispatcher it was added to has an enabled handler. */
+internal class BackChannelInput : NavigationEventInput() {
+    /** True while the dispatcher it was added to has an enabled handler (false before it is added). */
     var handled: Boolean = false
         private set
 
@@ -191,7 +187,9 @@ private class BackChannelInput : NavigationEventInput() {
         handled = false
     }
 
-    fun back() {
+    /** A completed back through the dispatcher while a handler is enabled, else [unhandled]. */
+    fun requestBack(unhandled: () -> Unit) {
+        if (!handled) return unhandled()
         dispatchOnBackStarted(NavigationEvent())
         dispatchOnBackCompleted()
     }
