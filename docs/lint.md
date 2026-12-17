@@ -99,6 +99,7 @@ loader's own `HttpClient`: `stapelImageLoader` takes the client as a parameter).
 | `StapelRawSocket` | `no-adhoc-socket` | 0 |
 | `StapelSuppressionReason` | `require-disable-description` | 0 |
 | `StapelDirectSkinSlot` | — (stapel-ui MODULE.md) | 2 / 5 → 0 |
+| `StapelRawTestTag` | — (the web twin is the L2 slice's) | 0 (G-U1 had already moved this repository's 98 raw sites to the seam) |
 
 ### `StapelRawColor`
 
@@ -156,7 +157,7 @@ description)` only tags (a landmark a test reads, a flow-step control, an opted-
 `<area>.<object>[.<part>…].<action>`, three to six lower-case segments, events and marks share one
 namespace, and no event declares the prop `kind` (the seam's). The tag is `Tracking.id`: `<name>`, or
 `<name>#<key>` for one instance of a repeated element (`Event.at(key)`, `Mark.at(key)`; a key is
-`[A-Za-z0-9_-]{1,64}`, anything else throws). Every interaction has one of three outcomes, the web's: an
+`[A-Za-z0-9_-]{1,64}`; anything else is reported and replaced by its `stableKey`, a test kit throws). Every interaction has one of three outcomes, the web's: an
 event; a step of a declared flow (`FlowStep(flowId, mark)`); or an opt-out from the closed list
 (`Untracked(mark, UntrackedReason.Typing | Stream | Passthrough | Overflow)`). The free-text forms
 `Untracked("…")` and `FlowStep(flowId)` are deprecated (no identity, so no tag). A shared component takes
@@ -171,8 +172,8 @@ field records one `edit` when focus leaves it changed, never the text. Raw surfa
 settled for 150 ms and deeper than before, at most five per appearance) and `interactionTag(tracking)`
 (tag only) —, the only callers of the foundation interaction APIs outside the skins. `tracked(event[, props])
 { }` and `rememberTrack()` stay for handlers that record themselves. Test tags are emitted only while
-`LocalStapelTestTags` is on: off by default, on from `StapelEnvironment.testTags` (default: prototype
-posture; `"testTags"` in `stapel.environments.json`) and in tests through `stapel-ui-testing`
+`LocalStapelTestTags` is on: off by default, on from `StapelEnvironment.testTags` (off under every
+posture unless `"testTags": true` in `stapel.environments.json`) and in tests through `stapel-ui-testing`
 (`setStapelContent { }`); off, every seam modifier returns its receiver (measured: 0.002 B per call,
 `TagCostTest`). `LocalStapelAnalytics` is a no-op until `stapel-app` provides the bound `Analytics`
 (without one the app logs `stapel.analytics NOT ARMED` once). An app lists every catalogue's `registry` in
@@ -248,6 +249,19 @@ wrapper carries the defaults every skin relies on. **Reports** `StapelTheme.skin
 `skin.<Slot>(…)`; slots with no wrapper (`slotsWithoutWrapper`: `Floating`, `Backdrop`) pass. **Exempt.**
 Tests; `stapel-ui`, the skin artifacts, the skin contract and stories (overlay). **Cannot see** a skin
 held in another variable name.
+
+### `StapelRawTestTag`
+
+**Why.** The UI interaction canon (G-U1 of `checkSourceRules`, here for apps too): a test tag is written
+only through the seam, so it follows `LocalStapelTestTags` (off in release builds) and is the element's one
+identity (its event or mark). **Reports** a `testTag(…)` call (`Modifier.testTag(…)`, any receiver) and
+`testTag = …` inside a `semantics { }` / `clearAndSetSemantics { }` block (the property form G-U1's text
+match cannot tell from a spec's argument). A spec's or wrapper's named argument `testTag = …` passes.
+**Fix.** `Modifier.stapelTestTag(tag)` (`stapelTestTag(tag, key)` for a repeated element) or the element's
+`event` / mark. **Exempt.** Tests; this repository's overlay exempts `stapel-ui`'s `TestTags.kt` (the seam).
+An app adopting it holds its existing sites in `lint-baseline.txt` (`stapelLintBaseline`) and fails on any
+new one. **Cannot see** an app helper that wraps `testTag` under another name (only its definition is
+reported).
 
 ### Candidates not implemented
 

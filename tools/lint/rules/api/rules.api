@@ -163,6 +163,12 @@ public final class stapel/tools/lint/rules/StapelRawStorage : stapel/tools/lint/
 	public fun <init> (Ldev/detekt/api/Config;)V
 }
 
+public final class stapel/tools/lint/rules/StapelRawTestTag : stapel/tools/lint/StapelRule {
+	public fun <init> (Ldev/detekt/api/Config;)V
+	public fun visitBinaryExpression (Lorg/jetbrains/kotlin/psi/KtBinaryExpression;)V
+	public fun visitCallExpression (Lorg/jetbrains/kotlin/psi/KtCallExpression;)V
+}
+
 public final class stapel/tools/lint/rules/StapelSessionFallback : stapel/tools/lint/StapelRule {
 	public fun <init> (Ldev/detekt/api/Config;)V
 	public fun visitBinaryExpression (Lorg/jetbrains/kotlin/psi/KtBinaryExpression;)V

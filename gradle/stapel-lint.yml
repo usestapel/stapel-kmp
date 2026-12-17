@@ -61,3 +61,7 @@ stapel:
       - '**/showcase/**'
       - '**/substrate/stapel-ui-*/**'
       - '**/substrate/stapel-glass/**'
+  StapelRawTestTag:
+    extraExemptPaths:
+      # The seam itself: the one writer of Modifier.testTag (G-U1's exemption in checkSourceRules too).
+      - '**/substrate/stapel-ui/src/commonMain/kotlin/stapel/ui/TestTags.kt'
