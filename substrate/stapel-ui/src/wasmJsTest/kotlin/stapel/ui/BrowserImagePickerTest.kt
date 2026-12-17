@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import kotlinx.io.readByteArray
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -20,6 +22,12 @@ import kotlin.test.assertTrue
  * pastes are real `DragEvent` / `ClipboardEvent`s carrying files.
  */
 class BrowserImagePickerTest {
+    @BeforeTest
+    fun insideAGesture() = inAGesture()
+
+    @AfterTest
+    fun restore() = restoreFileDialogs()
+
     private val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 1, 2, 3)
 
     @Test

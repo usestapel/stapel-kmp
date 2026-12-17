@@ -100,6 +100,37 @@ class CodecContractTest : CodecTestBase() {
     }
 
     @Test
+    fun aCameraCaptureComesOutUprightWithNoMetadataAtItsOwnSize() = runTest {
+        // What stapel-ui's camera seam runs on a system camera's file: a turned photo with location and a description.
+        val input = ExifFixtures.withExif(TestImages.jpeg(800, 600, RED, BLUE), orientation = 6, gps = true)
+        val prepared = prepareWith(codec, source(input, "capture.jpg"), DownscalePolicy.Capture)
+        val output = readAll(ImageSource(prepared.fileName, prepared.contentType, prepared.size, prepared.open))
+        assertEquals(PrepareOutcome.Reencoded(PixelSize(600, 800), PixelSize(600, 800), OutputFormat.Jpeg), prepared.outcome)
+        assertEquals("image/jpeg", prepared.contentType)
+        val up = TestImages.decode(output)
+        assertEquals(PixelSize(600, 800), PixelSize(up.width, up.height), "never downscaled under the 4096 box")
+        assertTrue(close(up.argb(300, 40), RED), "pixels upright: the stored left half is on top")
+        assertEquals(ExifOrientation.Normal, readImageHeader(output).orientation, "the orientation tag is reset")
+        assertFalse(ExifFixtures.contains(output, ExifFixtures.GPS_SENTINEL), "no location")
+        assertFalse(ExifFixtures.contains(output, ExifFixtures.DESC_SENTINEL), "no other metadata")
+    }
+
+    @Test
+    fun alwaysReencodeSendsNoMetadataEvenForAnUprightLocationFreePicture() = runTest {
+        // Upright, small, no location, but a description: the shared rule may send it as it is; a capture may not.
+        val input = ExifFixtures.withExif(TestImages.jpeg(800, 600, RED, BLUE), orientation = 1, gps = false)
+        assertTrue(ExifFixtures.contains(input, ExifFixtures.DESC_SENTINEL))
+        val prepared = prepareWith(codec, source(input, "capture.jpg"), DownscalePolicy.Capture.copy(alwaysReencode = true))
+        val output = readAll(ImageSource(prepared.fileName, prepared.contentType, prepared.size, prepared.open))
+        assertEquals(PrepareOutcome.Reencoded(PixelSize(800, 600), PixelSize(800, 600), OutputFormat.Jpeg), prepared.outcome)
+        assertFalse(ExifFixtures.contains(output, ExifFixtures.DESC_SENTINEL), "no metadata at all")
+
+        val small = TestImages.jpeg(800, 600, RED, BLUE)
+        val kept = prepareWith(codec, source(small), DownscalePolicy.FullHd.copy(alwaysReencode = true))
+        assertIs<PrepareOutcome.Reencoded>(kept.outcome, "even a compliant file under the byte ceiling")
+    }
+
+    @Test
     fun aCompliantPictureWithALocationIsReencodedNotSent() = runTest {
         val input = ExifFixtures.withExif(TestImages.jpeg(800, 600, RED, BLUE), orientation = 1, gps = true)
         val (prepared, output) = prepare(input)

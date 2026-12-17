@@ -23,8 +23,9 @@ import kotlin.js.Promise
  *
  * - The launcher opens the browser's file dialog (`<input type="file">` with [accept], `multiple` when more
  *   than one picture is asked for). No permission is involved; a cancelled dialog answers an empty list (the
- *   input's `cancel` event; a browser without it answers nothing). `capture` is not set: the seam has no
- *   camera entry, and on a phone `capture` would replace the photo library by the camera.
+ *   input's `cancel` event, or the window's focus coming back with no pick where there is no such event; see
+ *   [openFileDialog]). `capture` is not set: on a phone it would
+ *   replace the photo library by the camera; the camera is `BrowserCamera` behind [StapelCamera].
  * - [arrivals]: while collected, files dropped on the page and pasted into it that match [accept] arrive as
  *   [ArrivedImages] (the drop and the paste are taken from the page only when they carry such files; text
  *   pastes and other drops keep their behaviour).
@@ -46,7 +47,7 @@ public class BrowserImagePicker(private val accept: String = "image/*") : Stapel
 
     /** Opens the file dialog for at most [max] pictures; [onPicked] runs in [scope] once they are read. */
     internal fun open(max: Int, scope: CoroutineScope, onPicked: (List<PickedImage>) -> Unit) {
-        openFileDialog(accept, max > 1) { files -> scope.launch { onPicked(readPicked(files).take(max)) } }
+        openFileDialog(accept, max > 1, "") { files -> scope.launch { onPicked(readPicked(files).take(max)) } }
     }
 
     override val arrivals: Flow<ArrivedImages> = callbackFlow {
@@ -77,23 +78,89 @@ private const val ACCEPTS = """(accept, f) => accept.split(',').map((a) => a.tri
         : a.endsWith('/*') ? (f.type || '').toLowerCase().startsWith(a.slice(0, -1))
         : (f.type || '').toLowerCase() === a)"""
 
+/**
+ * Opens the browser's file dialog — or, with `capture` (`environment` / `user`) on a phone, its camera — through a
+ * hidden `<input type="file">` clicked at once: called synchronously from a tap, the click is inside the person's
+ * gesture, which iOS Safari requires. `onFiles` gets the chosen files, or an empty array when the dialog ended
+ * without a pick. It is called exactly once, and the input leaves the page with it:
+ *
+ * - outside a user gesture (`navigator.userActivation.isActive` false where the browser has it) the browser
+ *   would ignore the click and no event would ever come: it ends at once, and the misuse is reported
+ *   ([UiCanon]: a test fails, an app logs one `stapel.canon` line);
+ * - opening another dialog ends the pending one (one input at a time in the page);
+ * - a browser without the input's `cancel` event (iOS before 16.4, some in-app webviews) is covered by the
+ *   window getting its focus back: when no `change` arrived [FILE_DIALOG_SETTLE_MS] after it, the dialog ended.
+ */
+internal fun openFileDialog(accept: String, multiple: Boolean, capture: String, onFiles: (JsAny) -> Unit) {
+    if (userActivationProbe() == ACTIVATION_INACTIVE) {
+        finishPendingFileDialog()
+        onFiles(noFiles())
+        UiCanon.report(
+            "file input",
+            "opened outside a user gesture: the browser ignores the click (call the launcher synchronously from a click)",
+        )
+        return
+    }
+    openFileInput(accept, multiple, capture, fileDialogSettleMs, onFiles)
+}
+
+/** How long after the window regains focus a dialog with no `change` counts as cancelled. */
+internal const val FILE_DIALOG_SETTLE_MS: Int = 1000
+
+/** [FILE_DIALOG_SETTLE_MS]; a test shortens it. */
+internal var fileDialogSettleMs: Int = FILE_DIALOG_SETTLE_MS
+
+/** `navigator.userActivation.isActive`: [ACTIVATION_ACTIVE], [ACTIVATION_INACTIVE] or -1 where the browser has no such API. */
+internal var userActivationProbe: () -> Int = ::browserUserActivation
+
+internal const val ACTIVATION_ACTIVE: Int = 1
+internal const val ACTIVATION_INACTIVE: Int = 0
+
+@JsFun("() => { const a = navigator.userActivation; return a && typeof a.isActive === 'boolean' ? (a.isActive ? 1 : 0) : -1; }")
+internal external fun browserUserActivation(): Int
+
+@JsFun("() => []")
+private external fun noFiles(): JsAny
+
+@JsFun("() => { const p = globalThis.__stapelFileDialog; if (p) p([]); }")
+internal external fun finishPendingFileDialog()
+
 @JsFun(
-    """(accept, multiple, onFiles) => {
+    """(accept, multiple, capture, settleMs, onFiles) => {
+        const previous = globalThis.__stapelFileDialog;
+        if (previous) previous([]);
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = accept;
         input.multiple = multiple;
+        if (capture) input.setAttribute('capture', capture);
         input.setAttribute('data-stapel-image-picker', '');
         input.style.display = 'none';
         document.body.appendChild(input);
         let done = false;
-        const finish = (files) => { if (done) return; done = true; input.remove(); onFiles(files); };
+        let settle;
+        const onFocus = () => {
+            clearTimeout(settle);
+            settle = setTimeout(() => finish(Array.from(input.files || [])), settleMs);
+        };
+        const finish = (files) => {
+            if (done) return;
+            done = true;
+            clearTimeout(settle);
+            window.removeEventListener('focus', onFocus);
+            if (globalThis.__stapelFileDialog === finish) globalThis.__stapelFileDialog = undefined;
+            input.value = '';
+            input.remove();
+            onFiles(files);
+        };
+        globalThis.__stapelFileDialog = finish;
         input.addEventListener('change', () => finish(Array.from(input.files || [])));
         input.addEventListener('cancel', () => finish([]));
+        window.addEventListener('focus', onFocus);
         input.click();
     }""",
 )
-private external fun openFileDialog(accept: String, multiple: Boolean, onFiles: (JsAny) -> Unit)
+private external fun openFileInput(accept: String, multiple: Boolean, capture: String, settleMs: Int, onFiles: (JsAny) -> Unit)
 
 @JsFun(
     """(accept, onFiles) => {
