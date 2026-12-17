@@ -17,6 +17,8 @@ public final class stapel/image/DownscaleKt {
 
 public final class stapel/image/DownscalePolicy {
 	public static final field AVATAR_EDGE I
+	public static final field CAPTURE_EDGE I
+	public static final field CAPTURE_JPEG_QUALITY F
 	public static final field Companion Lstapel/image/DownscalePolicy$Companion;
 	public static final field DEFAULT_JPEG_QUALITY F
 	public static final field DEFAULT_KEEP_UNDER_BYTES J
@@ -43,6 +45,7 @@ public final class stapel/image/DownscalePolicy {
 
 public final class stapel/image/DownscalePolicy$Companion {
 	public final fun getAvatar ()Lstapel/image/DownscalePolicy;
+	public final fun getCapture ()Lstapel/image/DownscalePolicy;
 	public final fun getFullHd ()Lstapel/image/DownscalePolicy;
 }
 

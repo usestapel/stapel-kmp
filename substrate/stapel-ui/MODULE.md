@@ -102,12 +102,32 @@
   the app provides the picker (Android Photo Picker, `PHPickerViewController`, a desktop file dialog);
   in the browser `BrowserImagePicker` (wasmJs) is the implementation: the launcher is a hidden
   `<input type="file" accept multiple>` (no permission, `cancel` answers an empty list, no `capture`:
-  the seam has no camera entry), `arrivals` listens to the page's `paste` and file `drop` while collected
+  the camera is the camera seam below), `arrivals` listens to the page's `paste` and file `drop` while collected
   and takes only events that carry accepted files, bytes are read at pick time and the preview is a
   `blob:` URL (stapel-image-compose reads it). `BrowserImagePickerTest` drives it with synthetic
   `File`s: the native dialog cannot be opened headless, so the test hands the input its files and
   dispatches `change` / `cancel` as the dialog would. For upload the app adds the codec
   (`stapel-image-codec`) and the uploader.
+- **Camera seam** (`Camera.kt`: `StapelCamera`, `LocalStapelCamera`, `rememberPhotoCapture`): next to the picker
+  and answering the picker's own `PickedImage`, so upload code does not care where a picture came from.
+  `isCameraAvailable` is honest (a file dialog is not a camera); the default `StapelCamera.None` offers nothing.
+  A launcher runs synchronously inside the tap (a browser opens a camera or file input only during the gesture's
+  transient activation: nothing is awaited before the input's `click()`). Extension point: `RoutedCamera(routes,
+  transcoder)` tries `CameraRoute`s in order (the first `available` launches); each route gets the next available
+  one as its `CameraFallback`, which the route opens only from a click of its own UI (`StapelUiEvents.CameraFellBack`
+  records the `CameraFallbackReason`). Every picture goes through `normalizeCapture` (the app's `ImageTranscoder`,
+  `stapel-image-codec`'s in practice, under `PhotoCaptureRequest.policy`, `DownscalePolicy.Capture` by default:
+  4096 box, JPEG 0.92, orientation baked into the pixels, no metadata; the codec's own exception: an upright,
+  fitting, location-free picture whose re-encode is not smaller is sent as it is). In the browser `BrowserCamera(
+  transcoder, screen = null)` (wasmJs) routes `screen` (the in-app capture screen of `stapel-camera`, when given)
+  then `BrowserCaptureInput` (a hidden `<input type="file" capture="environment|user">`, available only where
+  `capture` opens a camera: `browserCaptureWorks()`, a phone or tablet browser). Android, iOS and desktop: no
+  camera from this module yet; an app plugs its system camera in as a `CameraRoute` of a `RoutedCamera`.
+  `StapelImageSourceChooser` (stateful, over both locals) and `StapelImageSourceMenu` (presentational) are the
+  «Take a photo» / «Choose from gallery» chooser through the `Menu` slot, items tracked by
+  `StapelUiEvents.ImageSourceChosen` (`source`), tags `ImageSourceTags`; one source launches directly, none
+  hands the anchor `null`. Proven by `CameraTest` (common), `ImageSourceChooserTest` (skiko),
+  `BrowserCameraTest` (headless Chrome, a synthetic file handed to the capture input); story `image-source-chooser`.
 - **Wrappers carry defaults**, skin methods take none. Every slot has a wrapper (`StapelToggle`,
   `StapelChip`, `StapelAvatar`, `StapelBadge`, `StapelPullToRefresh`, `StapelNavigationBar`,
   `StapelNavigationRail`, …). Bricks call `StapelButton(…)`, never `StapelTheme.skin.Button(…)`.

@@ -23,8 +23,8 @@ import kotlin.js.Promise
  *
  * - The launcher opens the browser's file dialog (`<input type="file">` with [accept], `multiple` when more
  *   than one picture is asked for). No permission is involved; a cancelled dialog answers an empty list (the
- *   input's `cancel` event; a browser without it answers nothing). `capture` is not set: the seam has no
- *   camera entry, and on a phone `capture` would replace the photo library by the camera.
+ *   input's `cancel` event; a browser without it answers nothing). `capture` is not set: on a phone it would
+ *   replace the photo library by the camera; the camera is `BrowserCamera` behind [StapelCamera].
  * - [arrivals]: while collected, files dropped on the page and pasted into it that match [accept] arrive as
  *   [ArrivedImages] (the drop and the paste are taken from the page only when they carry such files; text
  *   pastes and other drops keep their behaviour).
@@ -46,7 +46,7 @@ public class BrowserImagePicker(private val accept: String = "image/*") : Stapel
 
     /** Opens the file dialog for at most [max] pictures; [onPicked] runs in [scope] once they are read. */
     internal fun open(max: Int, scope: CoroutineScope, onPicked: (List<PickedImage>) -> Unit) {
-        openFileDialog(accept, max > 1) { files -> scope.launch { onPicked(readPicked(files).take(max)) } }
+        openFileDialog(accept, max > 1, "") { files -> scope.launch { onPicked(readPicked(files).take(max)) } }
     }
 
     override val arrivals: Flow<ArrivedImages> = callbackFlow {
@@ -78,11 +78,12 @@ private const val ACCEPTS = """(accept, f) => accept.split(',').map((a) => a.tri
         : (f.type || '').toLowerCase() === a)"""
 
 @JsFun(
-    """(accept, multiple, onFiles) => {
+    """(accept, multiple, capture, onFiles) => {
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = accept;
         input.multiple = multiple;
+        if (capture) input.setAttribute('capture', capture);
         input.setAttribute('data-stapel-image-picker', '');
         input.style.display = 'none';
         document.body.appendChild(input);
@@ -93,7 +94,12 @@ private const val ACCEPTS = """(accept, f) => accept.split(',').map((a) => a.tri
         input.click();
     }""",
 )
-private external fun openFileDialog(accept: String, multiple: Boolean, onFiles: (JsAny) -> Unit)
+/**
+ * Opens the browser's file dialog — or, with `capture` (`environment` / `user`) on a phone, its camera — through a
+ * hidden `<input type="file">` clicked at once: called synchronously from a tap, the click is inside the person's
+ * gesture, which iOS Safari requires. `onFiles` gets the chosen files (an empty array on cancel).
+ */
+internal external fun openFileDialog(accept: String, multiple: Boolean, capture: String, onFiles: (JsAny) -> Unit)
 
 @JsFun(
     """(accept, onFiles) => {

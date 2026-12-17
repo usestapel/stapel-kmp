@@ -107,6 +107,21 @@ public data class DownscalePolicy(
          * as it is only under 256 KiB.
          */
         public val Avatar: DownscalePolicy = DownscalePolicy(AVATAR_EDGE, AVATAR_EDGE, 0.85f, 262_144L)
+
+        /** The longest side of a camera capture: a 12 MP phone photo (4032 × 3024) keeps its pixels. */
+        public const val CAPTURE_EDGE: Int = 4096
+
+        /** JPEG quality of a camera capture: high, the upload's own policy downsizes it later. */
+        public const val CAPTURE_JPEG_QUALITY: Float = 0.92f
+
+        /**
+         * A camera capture on its way out of the camera seam (stapel-ui's `StapelCamera`): at most
+         * 4096 × 4096, JPEG 0.92, and never kept under a byte ceiling (0), so the picture is always decoded,
+         * turned upright and re-encoded with no metadata, unless that re-encode would not be smaller while
+         * the source is already upright, fits and carries no location ([keepSourceInstead]). Generous on
+         * purpose: the app's upload policy ([FullHd], [Avatar]) still applies afterwards.
+         */
+        public val Capture: DownscalePolicy = DownscalePolicy(CAPTURE_EDGE, CAPTURE_EDGE, CAPTURE_JPEG_QUALITY, 0L)
     }
 }
 

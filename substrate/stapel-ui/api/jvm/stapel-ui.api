@@ -23,6 +23,41 @@ public final class stapel/ui/AsyncImageKt {
 	public static final fun StapelAvatar (Ljava/lang/String;Lstapel/image/StapelImage;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/ui/skin/AvatarSize;Lstapel/ui/StapelIcon;Lstapel/ui/skin/BadgeSpec;Lstapel/ui/skin/BadgePlacement;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;III)V
 }
 
+public final class stapel/ui/CameraFacing : java/lang/Enum {
+	public static final field Back Lstapel/ui/CameraFacing;
+	public static final field Front Lstapel/ui/CameraFacing;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/ui/CameraFacing;
+	public static fun values ()[Lstapel/ui/CameraFacing;
+}
+
+public abstract interface class stapel/ui/CameraFallback {
+	public abstract fun open (Lstapel/ui/CameraFallbackReason;)V
+}
+
+public final class stapel/ui/CameraFallbackReason : java/lang/Enum {
+	public static final field Chosen Lstapel/ui/CameraFallbackReason;
+	public static final field Denied Lstapel/ui/CameraFallbackReason;
+	public static final field Failed Lstapel/ui/CameraFallbackReason;
+	public static final field NoCamera Lstapel/ui/CameraFallbackReason;
+	public static final field TimedOut Lstapel/ui/CameraFallbackReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/ui/CameraFallbackReason;
+	public static fun values ()[Lstapel/ui/CameraFallbackReason;
+}
+
+public final class stapel/ui/CameraKt {
+	public static final fun getLocalStapelCamera ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun normalizeCapture (Lstapel/ui/PickedImage;Lstapel/image/ImageTranscoder;Lstapel/image/DownscalePolicy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun rememberPhotoCapture (Lstapel/ui/CameraFacing;Lstapel/image/DownscalePolicy;Lstapel/ui/StapelCamera;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lkotlin/jvm/functions/Function0;
+}
+
+public abstract interface class stapel/ui/CameraRoute {
+	public abstract fun getAvailable ()Z
+	public abstract fun rememberLauncher (Lstapel/ui/PhotoCaptureRequest;Lstapel/ui/CameraFallback;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
+}
+
 public final class stapel/ui/ChromeTitleSpec {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/ui/skin/AvatarSpec;)V
@@ -163,6 +198,19 @@ public final class stapel/ui/ImagePickerKt {
 	public static final fun getLocalStapelImagePicker ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
+public final class stapel/ui/ImageSourceChooserKt {
+	public static final fun StapelImageSourceChooser (Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ILstapel/ui/CameraFacing;Lstapel/image/DownscalePolicy;Lstapel/ui/StapelImagePicker;Lstapel/ui/StapelCamera;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun StapelImageSourceMenu (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class stapel/ui/ImageSourceTags {
+	public static final field $stable I
+	public static final field CAMERA Ljava/lang/String;
+	public static final field GALLERY Ljava/lang/String;
+	public static final field INSTANCE Lstapel/ui/ImageSourceTags;
+	public static final field MENU Ljava/lang/String;
+}
+
 public final class stapel/ui/ImagesKt {
 	public static final fun avatarInitials (Ljava/lang/String;)Ljava/lang/String;
 	public static final fun getLocalStapelImages ()Landroidx/compose/runtime/ProvidableCompositionLocal;
@@ -225,6 +273,16 @@ public final class stapel/ui/PaneMeasure : java/lang/Enum {
 	public static fun values ()[Lstapel/ui/PaneMeasure;
 }
 
+public final class stapel/ui/PhotoCaptureRequest {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lstapel/ui/CameraFacing;Lstapel/image/DownscalePolicy;)V
+	public synthetic fun <init> (Lstapel/ui/CameraFacing;Lstapel/image/DownscalePolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFacing ()Lstapel/ui/CameraFacing;
+	public final fun getPolicy ()Lstapel/image/DownscalePolicy;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/ui/PickedImage {
 	public static final field $stable I
 	public fun <init> (Lstapel/image/ImageSource;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)V
@@ -274,6 +332,13 @@ public final class stapel/ui/PullRefreshState {
 	public final fun getSpinning ()Z
 	public final fun getThresholdPx ()F
 	public final fun start ()V
+}
+
+public final class stapel/ui/RoutedCamera : stapel/ui/StapelCamera {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;Lstapel/image/ImageTranscoder;)V
+	public fun isCameraAvailable ()Z
+	public fun rememberPhotoCapture (Lstapel/ui/PhotoCaptureRequest;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
 }
 
 public final class stapel/ui/ScreenTitleKt {
@@ -330,6 +395,18 @@ public final class stapel/ui/SectionHeaderSize : java/lang/Enum {
 public final class stapel/ui/SectionsKt {
 	public static final fun SectionHeader (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/SectionHeaderSize;Ljava/lang/String;Ljava/lang/String;Lstapel/ui/SectionHeaderAction;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StatusPage (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/ui/StapelIcon;Lstapel/ui/StapelTone;Lstapel/ui/skin/ButtonSpec;Lstapel/ui/skin/ButtonSpec;Ljava/lang/String;Lstapel/ui/StatusSize;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+}
+
+public abstract interface class stapel/ui/StapelCamera {
+	public abstract fun isCameraAvailable ()Z
+	public abstract fun rememberPhotoCapture (Lstapel/ui/PhotoCaptureRequest;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
+}
+
+public final class stapel/ui/StapelCamera$None : stapel/ui/StapelCamera {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/ui/StapelCamera$None;
+	public fun isCameraAvailable ()Z
+	public fun rememberPhotoCapture (Lstapel/ui/PhotoCaptureRequest;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
 }
 
 public final class stapel/ui/StapelChromeTitle {
@@ -700,6 +777,8 @@ public final class stapel/ui/StapelTypography {
 public final class stapel/ui/StapelUiEvents : stapel/runtime/EventCatalog {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/ui/StapelUiEvents;
+	public final fun getCameraFellBack ()Lstapel/runtime/StapelEvent;
+	public final fun getImageSourceChosen ()Lstapel/runtime/StapelEvent;
 	public final fun getMediaDismissed ()Lstapel/runtime/StapelEvent;
 	public final fun getMediaPaged ()Lstapel/runtime/StapelEvent;
 	public final fun getMediaZoomed ()Lstapel/runtime/StapelEvent;

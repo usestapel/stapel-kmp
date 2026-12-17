@@ -30,4 +30,18 @@ public object StapelUiEvents : EventCatalog("ui") {
         "The media viewer was closed",
         "via" to "swipe (a vertical drag past the threshold), button (the back button) or back (the platform back)",
     )
+
+    /** The image source chooser ran one of its actions. */
+    public val ImageSourceChosen: StapelEvent = event(
+        "ui.image_source.chosen",
+        "The person chose where a photo comes from in the camera / gallery chooser",
+        "source" to "camera or gallery",
+    )
+
+    /** A camera route handed the capture over to the next one (the in-app camera to the system camera). */
+    public val CameraFellBack: StapelEvent = event(
+        "ui.camera.fell_back",
+        "The camera opened its next way of taking a photo",
+        "reason" to "no_camera, denied, timeout, error or chosen (CameraFallbackReason.wire)",
+    )
 }

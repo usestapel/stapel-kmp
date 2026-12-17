@@ -23,5 +23,8 @@ StapelTheme(skin = FoundationSkin, tokens = AppTokens) {
 
 Pictures: `if (open != null) StapelMediaViewer(photos, initialIndex = open, onDismiss = { open = null })`;
 `LocalStapelImagePicker provides MyPicker` makes attach controls appear (the default offers nothing).
+A camera: `LocalStapelCamera provides BrowserCamera(PlatformImageTranscoder(io))` on the web (the native camera
+on phones, nothing on a desktop until `stapel-camera`'s screen is passed as `screen`); places that offer both use
+`StapelImageSourceChooser(onPicked = …) { open -> if (open != null) AttachButton(open) }`.
 
 Replace one component project-wide: `object AppSkin : StapelSkin by Material3Skin { @Composable override fun Button(…) }`.

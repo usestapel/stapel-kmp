@@ -1,8 +1,10 @@
 public final class stapel/i18n/CoreUiStrings {
 	public static final field INSTANCE Lstapel/i18n/CoreUiStrings;
+	public final fun getAddPhoto-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getBack-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getCancel-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getCharactersLeft-J4f0JxU ()Ljava/lang/String;
+	public final fun getChooseFromGallery-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getClear-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getClose-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getConfirm-GpgQ0-4 ()Ljava/lang/String;
@@ -22,6 +24,7 @@ public final class stapel/i18n/CoreUiStrings {
 	public final fun getSearch-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getShowPassword-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getShowingSavedData-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTakePhoto-GpgQ0-4 ()Ljava/lang/String;
 }
 
 public final class stapel/i18n/CoreUiStringsKt {
