@@ -39,7 +39,7 @@ abstract class StapelWebAppExtension {
  * `stapel.web-app`: a `wasmJs` application module. Adds `checkWebSize` (the production distribution
  * against the module's budget) and `webSmoke` (the module's Node script driving headless Chrome over the
  * production distribution; skipped with a notice when `CHROME_BIN` is unset); `check` and
- * `stapelCheckFast` run both. `stapelPwa { }` is the published web plugin's (an installable web app).
+ * `stapelCheckWeb` (part of `stapelCheckFast`) run both. `stapelPwa { }` is the published web plugin's (an installable web app).
  */
 class WebAppPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -70,7 +70,7 @@ class WebAppPlugin : Plugin<Project> {
             onlyIf("$CHROME_BIN points at a Chrome") { chromeBin.get().isNotBlank() }
         }
         tasks.named("check") { dependsOn(size, smoke) }
-        tasks.named("stapelCheckFast") { dependsOn(size, smoke) }
+        tasks.named(STAPEL_CHECK_WEB) { dependsOn(size, smoke) }
         Unit
     }
 }
