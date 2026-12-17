@@ -331,4 +331,17 @@ class AnalyticsHubTest {
         hub.setConsent(granted)
         assertTrue("a property plan=pro" in sink.calls)
     }
+
+    @Test
+    fun consentAfterSignOutCannotReplayThePreviousUsersProperties() = runTest {
+        val sink = JournalSink("a")
+        val hub = hub(sink)
+        hub.identify(sha256Hex("first"))
+        hub.setUserProperty("plan", "pro")
+        hub.identify(null)
+        hub.identify(sha256Hex("second"))
+        hub.setConsent(granted)
+        assertTrue("a reset" in sink.calls)
+        assertTrue(sink.calls.none { it.contains("property plan=pro") })
+    }
 }

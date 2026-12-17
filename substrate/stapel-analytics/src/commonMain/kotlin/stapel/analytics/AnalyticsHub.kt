@@ -214,6 +214,7 @@ public class AnalyticsHub(
             is Command.Identify -> {
                 if (command.userHash == null) {
                     userHash = null
+                    userProps.clear()
                     sinkList.forEach { sink -> safely(sink, "reset") { sink.reset() } }
                 } else {
                     userHash = command.userHash
