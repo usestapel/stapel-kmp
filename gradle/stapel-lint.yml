@@ -65,3 +65,5 @@ stapel:
     extraExemptPaths:
       # The seam itself: the one writer of Modifier.testTag (G-U1's exemption in checkSourceRules too).
       - '**/substrate/stapel-ui/src/commonMain/kotlin/stapel/ui/TestTags.kt'
+      # The UI test kit reads tags (SemanticsProperties.TestTag in a failure message); it writes none.
+      - '**/substrate/stapel-ui-testing/src/commonMain/kotlin/stapel/ui/testing/StapelUiTesting.kt'

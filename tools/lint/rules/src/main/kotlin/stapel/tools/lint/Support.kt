@@ -51,8 +51,12 @@ public abstract class StapelRule(config: Config, description: String) : Rule(con
 
     /** Shared helpers, public for tests and tools. */
     public companion object {
-        /** Test source sets of any target (`src/commonTest`, `src/iosSimulatorArm64Test`, `src/test`, …). */
-        public val TEST_PATHS: List<String> = listOf("**/src/*Test/**", "**/src/test/**", "**/src/*TestFixtures/**")
+        /**
+         * Test source sets of any target (`src/commonTest`, `src/iosSimulatorArm64Test`, `src/test`, …) and
+         * test fixtures (`src/testFixtures`, `src/jvmTestFixtures`).
+         */
+        public val TEST_PATHS: List<String> =
+            listOf("**/src/*Test/**", "**/src/test/**", "**/src/testFixtures/**", "**/src/*TestFixtures/**")
     }
 }
 

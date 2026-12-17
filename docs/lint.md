@@ -254,14 +254,21 @@ held in another variable name.
 
 **Why.** The UI interaction canon (G-U1 of `checkSourceRules`, here for apps too): a test tag is written
 only through the seam, so it follows `LocalStapelTestTags` (off in release builds) and is the element's one
-identity (its event or mark). **Reports** a `testTag(…)` call (`Modifier.testTag(…)`, any receiver) and
-`testTag = …` inside a `semantics { }` / `clearAndSetSemantics { }` block (the property form G-U1's text
-match cannot tell from a spec's argument). A spec's or wrapper's named argument `testTag = …` passes.
+identity (its event or mark). **Reports** a `testTag(…)` call (`Modifier.testTag(…)`, any receiver, also
+under an import alias of `androidx.compose.ui.platform.testTag` / `androidx.compose.ui.semantics.testTag`);
+`testTag = …` (bare, `this.` / `this@x.` or any receiver, or an alias of the semantics one) inside a
+`semantics { }` / `clearAndSetSemantics { }` block, a lambda declared as `SemanticsPropertyReceiver.() -> Unit`
+(a variable holding it is reported at the assignment) or a function with a `SemanticsPropertyReceiver`
+receiver; and any reference to `SemanticsProperties.TestTag` (`set(SemanticsProperties.TestTag, x)`) or an
+import of it (a read too: a UI test kit's main sources that read tags are exempted by path, as this
+repository's overlay does for `stapel-ui-testing`). A spec's or wrapper's named argument `testTag = …` passes.
 **Fix.** `Modifier.stapelTestTag(tag)` (`stapelTestTag(tag, key)` for a repeated element) or the element's
-`event` / mark. **Exempt.** Tests; this repository's overlay exempts `stapel-ui`'s `TestTags.kt` (the seam).
-An app adopting it holds its existing sites in `lint-baseline.txt` (`stapelLintBaseline`) and fails on any
-new one. **Cannot see** an app helper that wraps `testTag` under another name (only its definition is
-reported).
+`event` / mark. **Exempt.** Tests and test fixtures; this repository's overlay exempts `stapel-ui`'s
+`TestTags.kt` (the seam) and `stapel-ui-testing`'s `StapelUiTesting.kt` (reads tags). An app adopting it holds its existing sites in `lint-baseline.txt`
+(`stapelLintBaseline`) and fails on any new one: the baseline is a ratchet, not a release guarantee (a held
+raw tag still ships in release builds). **Cannot see** (no type resolution) an app helper that wraps
+`testTag` under another name (only its definition is reported), or a `SemanticsPropertyReceiver.() -> Unit`
+lambda passed straight to a parameter (only one held in a declared variable).
 
 ### Candidates not implemented
 
