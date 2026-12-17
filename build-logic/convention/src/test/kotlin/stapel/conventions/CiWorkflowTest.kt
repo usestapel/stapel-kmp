@@ -28,10 +28,43 @@ class CiWorkflowTest {
     private val pr2 = pr1 + ("github.sha" to "ddd")
 
     @Test
-    fun `the fast job names a Chrome before stapelCheckFast, whose wasmJs tests fail without one`() {
-        val fast = ci.substringAfter("\n  fast:\n").substringBefore("\n  ios:\n")
-        val chrome = fast.indexOf("CHROME_BIN=")
-        assertTrue(chrome >= 0 && chrome < fast.indexOf("stapelCheckFast"), fast)
+    fun `the fast-web job names a Chrome before stapelCheckWeb, whose wasmJs tests fail without one`() {
+        val web = job(ci, "fast-web")
+        val chrome = web.indexOf("CHROME_BIN=")
+        assertTrue(chrome >= 0 && chrome < web.indexOf("stapelCheckWeb"), web)
+    }
+
+    @Test
+    fun `the fast shards together run all of stapelCheckFast and ci-ok needs both`() {
+        assertEquals(emptyList(), fastShardViolations(ci))
+    }
+
+    @Test
+    fun `a shard that drops a task, a missing web shard or one ci-ok does not wait for is caught`() {
+        val dropsMore = ci.replace("stapelCheckFast -x stapelCheckWeb", "stapelCheckFast -x stapelCheckWeb -x checkKotlinAbi")
+        assertTrue(fastShardViolations(dropsMore).any { "fast" in it }, "an extra exclusion")
+        val webGone = ci.replace("stapelCheckWeb --continue", "wasmJsBrowserTest --continue")
+        assertTrue(fastShardViolations(webGone).any { "fast-web" in it }, "the web shard runs something else")
+        val notNeeded = ci.replace("needs: [build-logic, fast, fast-web,", "needs: [build-logic, fast,")
+        assertTrue(fastShardViolations(notNeeded).any { "ci-ok" in it }, "ci-ok does not wait for fast-web")
+    }
+
+    /** The body of job [id]. */
+    private fun job(text: String, id: String): String =
+        text.substringAfter("\n  $id:\n", "").let { body -> Regex("""(?m)^  [a-z0-9-]+:\n""").find(body)?.let { body.substring(0, it.range.first) } ?: body }
+
+    /** `fast` runs exactly `stapelCheckFast -x stapelCheckWeb`, `fast-web` runs `stapelCheckWeb`, ci-ok needs both. */
+    private fun fastShardViolations(text: String): List<String> {
+        val out = mutableListOf<String>()
+        fun gradleRuns(body: String) = Regex("""(?m)^\s+- run: .*\./gradlew (.*)$""").findAll(body).map { it.groupValues[1] }.toList()
+        fun tasks(cmd: String) = cmd.split(' ').filter { it.isNotBlank() && !it.startsWith("\"$") && !it.startsWith("--") }
+        val fast = gradleRuns(job(text, "fast")).map(::tasks)
+        if (fast != listOf(listOf("stapelCheckFast", "-x", "stapelCheckWeb"))) out += "fast does not run exactly stapelCheckFast -x stapelCheckWeb: $fast"
+        val web = gradleRuns(job(text, "fast-web")).map(::tasks)
+        if (web != listOf(listOf("stapelCheckWeb"))) out += "fast-web does not run exactly stapelCheckWeb: $web"
+        val needs = Regex("""needs: \[(.*)]""").find(job(text, "ci-ok"))?.groupValues?.get(1)?.split(',')?.map { it.trim() }.orEmpty()
+        if (!needs.containsAll(listOf("fast", "fast-web"))) out += "ci-ok does not need both fast shards: $needs"
+        return out
     }
 
     @Test

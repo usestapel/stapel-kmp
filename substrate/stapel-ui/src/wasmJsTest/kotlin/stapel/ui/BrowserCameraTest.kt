@@ -1,6 +1,8 @@
 package stapel.ui
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.await
+import org.khronos.webgl.toByteArray
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
@@ -45,6 +47,16 @@ class BrowserCameraTest {
     }
 
     @Test
+    fun aReencodedCapturesPreviewIsABlobOfThePreparedBytesAndTheTakenOneIsReleased() = runTest {
+        val taken = cameraObjectUrl(cameraNewFile(cameraBytes(jpeg), "big.jpg", "image/jpeg"))
+        val small = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 7, 7)
+        val url = BlobPreview.of(stapel.image.ImageSource("image.jpg", "image/jpeg", 4) { Buffer().apply { write(small) } }, taken)!!
+        assertTrue(url.startsWith("blob:") && url != taken)
+        assertContentEquals(small, cameraFetchBytes(url).await<org.khronos.webgl.Int8Array>().toByteArray())
+        assertFalse(cameraFetchOk(taken).await<JsBoolean>().toBoolean(), "the full-size original is revoked")
+    }
+
+    @Test
     fun captureWorksOnPhonesAndTabletsOnly() {
         val desktopChrome = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         val windows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -68,11 +80,22 @@ class BrowserCameraTest {
     }
 }
 
-private fun cameraFile(bytes: ByteArray, name: String, type: String): JsAny {
+private fun cameraBytes(bytes: ByteArray): JsAny {
     val array = cameraInt8Array(bytes.size)
     bytes.forEachIndexed { i, b -> cameraSetByte(array, i, b) }
-    return cameraNewFile(array, name, type)
+    return array
 }
+
+private fun cameraFile(bytes: ByteArray, name: String, type: String): JsAny = cameraNewFile(cameraBytes(bytes), name, type)
+
+@JsFun("(f) => URL.createObjectURL(f)")
+private external fun cameraObjectUrl(file: JsAny): String
+
+@JsFun("(u) => fetch(u).then((r) => r.arrayBuffer()).then((b) => new Int8Array(b))")
+private external fun cameraFetchBytes(url: String): kotlin.js.Promise<org.khronos.webgl.Int8Array>
+
+@JsFun("(u) => fetch(u).then(() => true, () => false)")
+private external fun cameraFetchOk(url: String): kotlin.js.Promise<JsBoolean>
 
 private fun cameraFiles(vararg f: JsAny): JsAny {
     val list = cameraNewArray()

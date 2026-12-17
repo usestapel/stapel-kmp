@@ -93,7 +93,7 @@ internal suspend fun prepareWith(codec: Codec, source: ImageSource, policy: Down
         output = outputFormatFor(probe.format, it.realAlpha)
         bytes = it.encode(output, policy.jpegQuality)
     }
-    if (keepSourceInstead(probe, plan, bytes.size.toLong())) {
+    if (!policy.alwaysReencode && keepSourceInstead(probe, plan, bytes.size.toLong())) {
         return PreparedImage.kept(source, KeepReason.SmallerAsIs, probe.format)
     }
     return PreparedImage(

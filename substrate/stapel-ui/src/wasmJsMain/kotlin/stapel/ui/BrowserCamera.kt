@@ -7,6 +7,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.io.Buffer
+import kotlinx.io.readByteArray
+import org.khronos.webgl.Int8Array
+import org.khronos.webgl.toInt8Array
+import stapel.image.ImageSource
 import stapel.image.ImageTranscoder
 
 /**
@@ -18,7 +23,8 @@ import stapel.image.ImageTranscoder
  * screen's `getUserMedia` is missing, refused or too slow.
  *
  * @param transcoder the app's codec (`PlatformImageTranscoder` of `stapel-image-codec`): every capture is
- *   normalised by it ([normalizeCapture]).
+ *   normalised by it ([normalizeCapture]); a re-encoded capture's preview is a `blob:` URL of the prepared bytes
+ *   and the taken picture's URL is revoked, so the page does not hold the full-size original.
  * @param screen the preferred route, or null.
  * @param input the system camera route (a test or an app may force its availability).
  */
@@ -27,7 +33,7 @@ public class BrowserCamera(
     screen: CameraRoute? = null,
     input: BrowserCaptureInput = BrowserCaptureInput(),
 ) : StapelCamera {
-    private val routed = RoutedCamera(listOfNotNull(screen, input), transcoder)
+    private val routed = RoutedCamera(listOfNotNull(screen, input), transcoder, BlobPreview)
 
     override val isCameraAvailable: Boolean get() = routed.isCameraAvailable
 
@@ -67,6 +73,23 @@ public class BrowserCaptureInput(override val available: Boolean = browserCaptur
 }
 
 private const val ACCEPT = "image/*"
+
+/** A `blob:` URL of the prepared bytes; revokes the taken picture's `blob:` URL. */
+internal object BlobPreview : CapturePreview {
+    override suspend fun of(prepared: ImageSource, taken: String?): String? {
+        val buffer = Buffer()
+        prepared.open().use { raw -> while (raw.readAtMostTo(buffer, 64L * 1024) >= 0) continue }
+        val url = blobUrl(buffer.readByteArray().toInt8Array(), prepared.contentType ?: "image/jpeg")
+        if (taken != null && taken.startsWith("blob:")) revokeUrl(taken)
+        return url
+    }
+}
+
+@JsFun("(bytes, type) => URL.createObjectURL(new Blob([bytes], { type: type }))")
+private external fun blobUrl(bytes: Int8Array, type: String): String
+
+@JsFun("(url) => URL.revokeObjectURL(url)")
+private external fun revokeUrl(url: String)
 
 /** The `capture` attribute for [facing]. */
 internal fun captureAttribute(facing: CameraFacing): String = when (facing) {

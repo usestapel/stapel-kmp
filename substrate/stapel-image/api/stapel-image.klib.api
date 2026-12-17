@@ -753,8 +753,10 @@ final class stapel.image.edit/WorkingCopy { // stapel.image.edit/WorkingCopy|nul
 }
 
 final class stapel.image/DownscalePolicy { // stapel.image/DownscalePolicy|null[0]
-    constructor <init>(kotlin/Int = ..., kotlin/Int = ..., kotlin/Float = ..., kotlin/Long = ...) // stapel.image/DownscalePolicy.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Float;kotlin.Long){}[0]
+    constructor <init>(kotlin/Int = ..., kotlin/Int = ..., kotlin/Float = ..., kotlin/Long = ..., kotlin/Boolean = ...) // stapel.image/DownscalePolicy.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Float;kotlin.Long;kotlin.Boolean){}[0]
 
+    final val alwaysReencode // stapel.image/DownscalePolicy.alwaysReencode|{}alwaysReencode[0]
+        final fun <get-alwaysReencode>(): kotlin/Boolean // stapel.image/DownscalePolicy.alwaysReencode.<get-alwaysReencode>|<get-alwaysReencode>(){}[0]
     final val jpegQuality // stapel.image/DownscalePolicy.jpegQuality|{}jpegQuality[0]
         final fun <get-jpegQuality>(): kotlin/Float // stapel.image/DownscalePolicy.jpegQuality.<get-jpegQuality>|<get-jpegQuality>(){}[0]
     final val keepUnderBytes // stapel.image/DownscalePolicy.keepUnderBytes|{}keepUnderBytes[0]
@@ -768,7 +770,8 @@ final class stapel.image/DownscalePolicy { // stapel.image/DownscalePolicy|null[
     final fun component2(): kotlin/Int // stapel.image/DownscalePolicy.component2|component2(){}[0]
     final fun component3(): kotlin/Float // stapel.image/DownscalePolicy.component3|component3(){}[0]
     final fun component4(): kotlin/Long // stapel.image/DownscalePolicy.component4|component4(){}[0]
-    final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/Float = ..., kotlin/Long = ...): stapel.image/DownscalePolicy // stapel.image/DownscalePolicy.copy|copy(kotlin.Int;kotlin.Int;kotlin.Float;kotlin.Long){}[0]
+    final fun component5(): kotlin/Boolean // stapel.image/DownscalePolicy.component5|component5(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/Float = ..., kotlin/Long = ..., kotlin/Boolean = ...): stapel.image/DownscalePolicy // stapel.image/DownscalePolicy.copy|copy(kotlin.Int;kotlin.Int;kotlin.Float;kotlin.Long;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.image/DownscalePolicy.equals|equals(kotlin.Any?){}[0]
     final fun fit(stapel.image/PixelSize): stapel.image/PixelSize // stapel.image/DownscalePolicy.fit|fit(stapel.image.PixelSize){}[0]
     final fun hashCode(): kotlin/Int // stapel.image/DownscalePolicy.hashCode|hashCode(){}[0]
