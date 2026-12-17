@@ -76,25 +76,31 @@ class FixtureBuild(private val name: String) {
             "include(\"$gradlePath\")\nproject(\"$gradlePath\").projectDir = file(\"$path\")"
         }
         File(dir, "settings.gradle.kts").writeText(
-            """
-            dependencyResolutionManagement {
-                repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
-                repositories {
-                    google {
-                        content {
-                            includeGroupByRegex("androidx\\..*")
-                            includeGroupByRegex("com\\.android(\\..*)?")
-                            includeGroupByRegex("com\\.google\\..*")
-                        }
-                    }
-                    mavenCentral()
-                }
-            }
-            enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
-            rootProject.name = "fixture-$name"
-            $includes
-            """.trimIndent() + "\n",
+            dependencyResolution + "\n" +
+                """
+                enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+                rootProject.name = "fixture-$name"
+                $includes
+                """.trimIndent() + "\n",
         )
+    }
+
+    // The repository's own `dependencyResolutionManagement` block, verbatim: the fixture resolves from exactly
+    // the repositories the build does (the wasmJs toolchain's Node.js / Yarn / binaryen Ivy repositories too).
+    private val dependencyResolution: String by lazy {
+        val settings = File(repoRoot, "settings.gradle.kts").readText()
+        val start = settings.indexOf("\ndependencyResolutionManagement {")
+        check(start >= 0) { "settings.gradle.kts has no top-level dependencyResolutionManagement block" }
+        var depth = 0
+        var end = -1
+        for (i in settings.indexOf('{', start) until settings.length) {
+            when (settings[i]) {
+                '{' -> depth++
+                '}' -> if (--depth == 0) { end = i + 1; break }
+            }
+        }
+        check(end > 0) { "settings.gradle.kts: unbalanced dependencyResolutionManagement block" }
+        settings.substring(start + 1, end)
     }
 
     private fun runner(vararg args: String): GradleRunner {

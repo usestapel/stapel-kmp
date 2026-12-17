@@ -91,6 +91,11 @@ val functionalTestTask = tasks.register<Test>("functionalTest") {
         .orElse(providers.systemProperty("user.home").map { "$it/.gradle/stapel-testkit" })
     systemProperty("stapel.testkitHome", testKitHome.get())
     systemProperty("stapel.repoRoot", rootDir.parentFile.absolutePath)
+    // What FixtureBuild copies from the repository: its settings' repositories and the gate data files.
+    inputs.file(rootDir.parentFile.resolve("settings.gradle.kts"))
+        .withPropertyName("repoSettings").withPathSensitivity(PathSensitivity.NONE)
+    inputs.files(fileTree(rootDir.parentFile.resolve("gradle")) { include("*.toml", "*.properties", "*.txt") })
+        .withPropertyName("repoGateData").withPathSensitivity(PathSensitivity.RELATIVE)
     maxParallelForks = 1
     testLogging {
         events("passed", "failed", "skipped")
