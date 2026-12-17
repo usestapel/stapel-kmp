@@ -26,6 +26,8 @@ import stapel.profiles.model.ThemePreference as ProfileTheme
  */
 public class ProfileThemePreferenceStore(private val me: MyProfileRepository, scope: CoroutineScope) : ThemePreferenceStore {
     private val state = MutableStateFlow(ThemePreference.System)
+
+    /** The profile's theme as last read or set; System until the first read. */
     override val preference: StateFlow<ThemePreference> = state.asStateFlow()
 
     init {
@@ -34,6 +36,7 @@ public class ProfileThemePreferenceStore(private val me: MyProfileRepository, sc
         }
     }
 
+    /** Applies [preference] at once and stores it in the profile with `PATCH /me`. */
     override suspend fun set(preference: ThemePreference) {
         state.value = preference
         me.update(ProfileUpdate(theme = preference.toProfile()))
