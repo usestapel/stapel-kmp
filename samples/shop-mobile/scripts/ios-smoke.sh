@@ -182,6 +182,13 @@ if [[ $UITEST == 1 ]]; then
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
     xcrun simctl uninstall "$UDID" "$BUNDLE_ID"
     rm -rf "$OUT/uitest.xcresult"
+    # Safari's first launch on a fresh simulator runs its one-time setup, which on a loaded CI runner outlasts
+    # XCUITest's launch timeout ("Failed to launch com.apple.mobilesafari: Timed out"). Launched and quit once
+    # here (simctl waits for it), the suite's own launch of Safari is an ordinary one.
+    t0=$SECONDS
+    xcrun simctl launch "$UDID" com.apple.mobilesafari >/dev/null
+    xcrun simctl terminate "$UDID" com.apple.mobilesafari 2>/dev/null || true
+    echo "[ios-smoke] Safari first launch (setup before the suite): $((SECONDS - t0)) s"
     TEST_RUNNER_STAPEL_STAND_URL="$STAND_URL" xcodebuild -project "$HERE/iosApp/iosApp.xcodeproj" -scheme iosApp \
         -configuration Debug -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath "$DERIVED" \
         -resultBundlePath "$OUT/uitest.xcresult" "${SIGN[@]}" test >"$OUT/uitest.log" 2>&1 \
