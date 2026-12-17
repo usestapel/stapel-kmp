@@ -167,6 +167,12 @@
       "released": false,
       "wasmJs": true
     },
+    "stapel-camera": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false,
+      "wasmJs": true
+    },
     "stapel-captcha": {
       "version": "0.0.1",
       "family": "capability",

@@ -1,0 +1,4 @@
+package stapel.camera
+
+// iOS: no in-app camera yet; a caller uses the system camera (the result is a fallback with Unsupported).
+public actual fun platformCameraPort(): CameraPort = UnsupportedCameraPort

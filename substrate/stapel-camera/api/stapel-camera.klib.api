@@ -1,0 +1,754 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-camera>
+final enum class stapel.camera/CameraFacing : kotlin/Enum<stapel.camera/CameraFacing> { // stapel.camera/CameraFacing|null[0]
+    enum entry Back // stapel.camera/CameraFacing.Back|null[0]
+    enum entry Front // stapel.camera/CameraFacing.Front|null[0]
+    enum entry Unknown // stapel.camera/CameraFacing.Unknown|null[0]
+
+    final val entries // stapel.camera/CameraFacing.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.camera/CameraFacing> // stapel.camera/CameraFacing.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val wire // stapel.camera/CameraFacing.wire|{}wire[0]
+        final fun <get-wire>(): kotlin/String // stapel.camera/CameraFacing.wire.<get-wire>|<get-wire>(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.camera/CameraFacing // stapel.camera/CameraFacing.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.camera/CameraFacing> // stapel.camera/CameraFacing.values|values#static(){}[0]
+}
+
+final enum class stapel.camera/CameraPermission : kotlin/Enum<stapel.camera/CameraPermission> { // stapel.camera/CameraPermission|null[0]
+    enum entry Denied // stapel.camera/CameraPermission.Denied|null[0]
+    enum entry Granted // stapel.camera/CameraPermission.Granted|null[0]
+    enum entry Prompt // stapel.camera/CameraPermission.Prompt|null[0]
+    enum entry Unknown // stapel.camera/CameraPermission.Unknown|null[0]
+
+    final val entries // stapel.camera/CameraPermission.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.camera/CameraPermission> // stapel.camera/CameraPermission.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.camera/CameraPermission // stapel.camera/CameraPermission.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.camera/CameraPermission> // stapel.camera/CameraPermission.values|values#static(){}[0]
+}
+
+final enum class stapel.camera/CaptureFailure : kotlin/Enum<stapel.camera/CaptureFailure> { // stapel.camera/CaptureFailure|null[0]
+    enum entry Denied // stapel.camera/CaptureFailure.Denied|null[0]
+    enum entry Error // stapel.camera/CaptureFailure.Error|null[0]
+    enum entry InUse // stapel.camera/CaptureFailure.InUse|null[0]
+    enum entry InsecureContext // stapel.camera/CaptureFailure.InsecureContext|null[0]
+    enum entry Interrupted // stapel.camera/CaptureFailure.Interrupted|null[0]
+    enum entry NoCamera // stapel.camera/CaptureFailure.NoCamera|null[0]
+    enum entry Timeout // stapel.camera/CaptureFailure.Timeout|null[0]
+    enum entry Unsupported // stapel.camera/CaptureFailure.Unsupported|null[0]
+
+    final val entries // stapel.camera/CaptureFailure.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.camera/CaptureFailure> // stapel.camera/CaptureFailure.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val wire // stapel.camera/CaptureFailure.wire|{}wire[0]
+        final fun <get-wire>(): kotlin/String // stapel.camera/CaptureFailure.wire.<get-wire>|<get-wire>(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.camera/CaptureFailure // stapel.camera/CaptureFailure.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.camera/CaptureFailure> // stapel.camera/CaptureFailure.values|values#static(){}[0]
+}
+
+final enum class stapel.camera/CaptureMode : kotlin/Enum<stapel.camera/CaptureMode> { // stapel.camera/CaptureMode|null[0]
+    enum entry Photo // stapel.camera/CaptureMode.Photo|null[0]
+
+    final val entries // stapel.camera/CaptureMode.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.camera/CaptureMode> // stapel.camera/CaptureMode.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.camera/CaptureMode // stapel.camera/CaptureMode.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.camera/CaptureMode> // stapel.camera/CaptureMode.values|values#static(){}[0]
+}
+
+abstract interface stapel.camera/CameraMemory { // stapel.camera/CameraMemory|null[0]
+    abstract fun recall(): stapel.camera/RememberedCamera? // stapel.camera/CameraMemory.recall|recall(){}[0]
+    abstract fun remember(stapel.camera/RememberedCamera) // stapel.camera/CameraMemory.remember|remember(stapel.camera.RememberedCamera){}[0]
+
+    final object InPage : stapel.camera/CameraMemory { // stapel.camera/CameraMemory.InPage|null[0]
+        final fun clear() // stapel.camera/CameraMemory.InPage.clear|clear(){}[0]
+        final fun recall(): stapel.camera/RememberedCamera? // stapel.camera/CameraMemory.InPage.recall|recall(){}[0]
+        final fun remember(stapel.camera/RememberedCamera) // stapel.camera/CameraMemory.InPage.remember|remember(stapel.camera.RememberedCamera){}[0]
+    }
+}
+
+abstract interface stapel.camera/CameraPort { // stapel.camera/CameraPort|null[0]
+    abstract val visible // stapel.camera/CameraPort.visible|{}visible[0]
+        abstract fun <get-visible>(): kotlinx.coroutines.flow/Flow<kotlin/Boolean> // stapel.camera/CameraPort.visible.<get-visible>|<get-visible>(){}[0]
+
+    abstract fun unavailable(): stapel.camera/CaptureFailure? // stapel.camera/CameraPort.unavailable|unavailable(){}[0]
+    abstract suspend fun devices(): kotlin.collections/List<stapel.camera/CameraDevice> // stapel.camera/CameraPort.devices|devices(){}[0]
+    abstract suspend fun open(stapel.camera/CameraSelector, stapel.camera/CaptureConstraints): stapel.camera/OpenResult // stapel.camera/CameraPort.open|open(stapel.camera.CameraSelector;stapel.camera.CaptureConstraints){}[0]
+    abstract suspend fun permission(): stapel.camera/CameraPermission // stapel.camera/CameraPort.permission|permission(){}[0]
+}
+
+abstract interface stapel.camera/CameraStream { // stapel.camera/CameraStream|null[0]
+    abstract val device // stapel.camera/CameraStream.device|{}device[0]
+        abstract fun <get-device>(): stapel.camera/CameraDevice? // stapel.camera/CameraStream.device.<get-device>|<get-device>(){}[0]
+    abstract val ended // stapel.camera/CameraStream.ended|{}ended[0]
+        abstract fun <get-ended>(): kotlinx.coroutines.flow/Flow<kotlin/Unit> // stapel.camera/CameraStream.ended.<get-ended>|<get-ended>(){}[0]
+    abstract val live // stapel.camera/CameraStream.live|{}live[0]
+        abstract fun <get-live>(): kotlin/Boolean // stapel.camera/CameraStream.live.<get-live>|<get-live>(){}[0]
+
+    abstract fun Preview(kotlin/Boolean, kotlin/Boolean, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.camera/CameraStream.Preview|Preview(kotlin.Boolean;kotlin.Boolean;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun stop() // stapel.camera/CameraStream.stop|stop(){}[0]
+    abstract suspend fun awaitFirstFrame(): kotlin/Boolean // stapel.camera/CameraStream.awaitFirstFrame|awaitFirstFrame(){}[0]
+    abstract suspend fun grab(): stapel.camera/CapturedPhoto? // stapel.camera/CameraStream.grab|grab(){}[0]
+}
+
+sealed interface stapel.camera/CameraSelector { // stapel.camera/CameraSelector|null[0]
+    final class ByFacing : stapel.camera/CameraSelector { // stapel.camera/CameraSelector.ByFacing|null[0]
+        constructor <init>(stapel.camera/CameraFacing) // stapel.camera/CameraSelector.ByFacing.<init>|<init>(stapel.camera.CameraFacing){}[0]
+
+        final val facing // stapel.camera/CameraSelector.ByFacing.facing|{}facing[0]
+            final fun <get-facing>(): stapel.camera/CameraFacing // stapel.camera/CameraSelector.ByFacing.facing.<get-facing>|<get-facing>(){}[0]
+
+        final fun component1(): stapel.camera/CameraFacing // stapel.camera/CameraSelector.ByFacing.component1|component1(){}[0]
+        final fun copy(stapel.camera/CameraFacing = ...): stapel.camera/CameraSelector.ByFacing // stapel.camera/CameraSelector.ByFacing.copy|copy(stapel.camera.CameraFacing){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CameraSelector.ByFacing.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/CameraSelector.ByFacing.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/CameraSelector.ByFacing.toString|toString(){}[0]
+    }
+
+    final class ById : stapel.camera/CameraSelector { // stapel.camera/CameraSelector.ById|null[0]
+        constructor <init>(stapel.camera/CameraDevice) // stapel.camera/CameraSelector.ById.<init>|<init>(stapel.camera.CameraDevice){}[0]
+
+        final val device // stapel.camera/CameraSelector.ById.device|{}device[0]
+            final fun <get-device>(): stapel.camera/CameraDevice // stapel.camera/CameraSelector.ById.device.<get-device>|<get-device>(){}[0]
+
+        final fun component1(): stapel.camera/CameraDevice // stapel.camera/CameraSelector.ById.component1|component1(){}[0]
+        final fun copy(stapel.camera/CameraDevice = ...): stapel.camera/CameraSelector.ById // stapel.camera/CameraSelector.ById.copy|copy(stapel.camera.CameraDevice){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CameraSelector.ById.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/CameraSelector.ById.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/CameraSelector.ById.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.camera/CaptureState { // stapel.camera/CaptureState|null[0]
+    final class Capturing : stapel.camera/CaptureState { // stapel.camera/CaptureState.Capturing|null[0]
+        constructor <init>(stapel.camera/CaptureState.Live) // stapel.camera/CaptureState.Capturing.<init>|<init>(stapel.camera.CaptureState.Live){}[0]
+
+        final val live // stapel.camera/CaptureState.Capturing.live|{}live[0]
+            final fun <get-live>(): stapel.camera/CaptureState.Live // stapel.camera/CaptureState.Capturing.live.<get-live>|<get-live>(){}[0]
+
+        final fun component1(): stapel.camera/CaptureState.Live // stapel.camera/CaptureState.Capturing.component1|component1(){}[0]
+        final fun copy(stapel.camera/CaptureState.Live = ...): stapel.camera/CaptureState.Capturing // stapel.camera/CaptureState.Capturing.copy|copy(stapel.camera.CaptureState.Live){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CaptureState.Capturing.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/CaptureState.Capturing.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/CaptureState.Capturing.toString|toString(){}[0]
+    }
+
+    final class Done : stapel.camera/CaptureState { // stapel.camera/CaptureState.Done|null[0]
+        constructor <init>(stapel.camera/CapturedPhoto) // stapel.camera/CaptureState.Done.<init>|<init>(stapel.camera.CapturedPhoto){}[0]
+
+        final val photo // stapel.camera/CaptureState.Done.photo|{}photo[0]
+            final fun <get-photo>(): stapel.camera/CapturedPhoto // stapel.camera/CaptureState.Done.photo.<get-photo>|<get-photo>(){}[0]
+
+        final fun component1(): stapel.camera/CapturedPhoto // stapel.camera/CaptureState.Done.component1|component1(){}[0]
+        final fun copy(stapel.camera/CapturedPhoto = ...): stapel.camera/CaptureState.Done // stapel.camera/CaptureState.Done.copy|copy(stapel.camera.CapturedPhoto){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CaptureState.Done.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/CaptureState.Done.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/CaptureState.Done.toString|toString(){}[0]
+    }
+
+    final class Failed : stapel.camera/CaptureState { // stapel.camera/CaptureState.Failed|null[0]
+        constructor <init>(stapel.camera/CaptureFailure) // stapel.camera/CaptureState.Failed.<init>|<init>(stapel.camera.CaptureFailure){}[0]
+
+        final val reason // stapel.camera/CaptureState.Failed.reason|{}reason[0]
+            final fun <get-reason>(): stapel.camera/CaptureFailure // stapel.camera/CaptureState.Failed.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): stapel.camera/CaptureFailure // stapel.camera/CaptureState.Failed.component1|component1(){}[0]
+        final fun copy(stapel.camera/CaptureFailure = ...): stapel.camera/CaptureState.Failed // stapel.camera/CaptureState.Failed.copy|copy(stapel.camera.CaptureFailure){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CaptureState.Failed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/CaptureState.Failed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/CaptureState.Failed.toString|toString(){}[0]
+    }
+
+    final class Live : stapel.camera/CaptureState { // stapel.camera/CaptureState.Live|null[0]
+        constructor <init>(kotlin.collections/List<stapel.camera/CameraDevice>, stapel.camera/CameraDevice?, stapel.camera/CameraFacing, stapel.camera/CameraStream) // stapel.camera/CaptureState.Live.<init>|<init>(kotlin.collections.List<stapel.camera.CameraDevice>;stapel.camera.CameraDevice?;stapel.camera.CameraFacing;stapel.camera.CameraStream){}[0]
+
+        final val canSwitch // stapel.camera/CaptureState.Live.canSwitch|{}canSwitch[0]
+            final fun <get-canSwitch>(): kotlin/Boolean // stapel.camera/CaptureState.Live.canSwitch.<get-canSwitch>|<get-canSwitch>(){}[0]
+        final val devices // stapel.camera/CaptureState.Live.devices|{}devices[0]
+            final fun <get-devices>(): kotlin.collections/List<stapel.camera/CameraDevice> // stapel.camera/CaptureState.Live.devices.<get-devices>|<get-devices>(){}[0]
+        final val facing // stapel.camera/CaptureState.Live.facing|{}facing[0]
+            final fun <get-facing>(): stapel.camera/CameraFacing // stapel.camera/CaptureState.Live.facing.<get-facing>|<get-facing>(){}[0]
+        final val mirrored // stapel.camera/CaptureState.Live.mirrored|{}mirrored[0]
+            final fun <get-mirrored>(): kotlin/Boolean // stapel.camera/CaptureState.Live.mirrored.<get-mirrored>|<get-mirrored>(){}[0]
+        final val selected // stapel.camera/CaptureState.Live.selected|{}selected[0]
+            final fun <get-selected>(): stapel.camera/CameraDevice? // stapel.camera/CaptureState.Live.selected.<get-selected>|<get-selected>(){}[0]
+        final val stream // stapel.camera/CaptureState.Live.stream|{}stream[0]
+            final fun <get-stream>(): stapel.camera/CameraStream // stapel.camera/CaptureState.Live.stream.<get-stream>|<get-stream>(){}[0]
+
+        final fun component1(): kotlin.collections/List<stapel.camera/CameraDevice> // stapel.camera/CaptureState.Live.component1|component1(){}[0]
+        final fun component2(): stapel.camera/CameraDevice? // stapel.camera/CaptureState.Live.component2|component2(){}[0]
+        final fun component3(): stapel.camera/CameraFacing // stapel.camera/CaptureState.Live.component3|component3(){}[0]
+        final fun component4(): stapel.camera/CameraStream // stapel.camera/CaptureState.Live.component4|component4(){}[0]
+        final fun copy(kotlin.collections/List<stapel.camera/CameraDevice> = ..., stapel.camera/CameraDevice? = ..., stapel.camera/CameraFacing = ..., stapel.camera/CameraStream = ...): stapel.camera/CaptureState.Live // stapel.camera/CaptureState.Live.copy|copy(kotlin.collections.List<stapel.camera.CameraDevice>;stapel.camera.CameraDevice?;stapel.camera.CameraFacing;stapel.camera.CameraStream){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CaptureState.Live.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/CaptureState.Live.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/CaptureState.Live.toString|toString(){}[0]
+    }
+
+    final class Preview : stapel.camera/CaptureState { // stapel.camera/CaptureState.Preview|null[0]
+        constructor <init>(stapel.camera/CapturedPhoto, stapel.camera/CaptureState.Live) // stapel.camera/CaptureState.Preview.<init>|<init>(stapel.camera.CapturedPhoto;stapel.camera.CaptureState.Live){}[0]
+
+        final val live // stapel.camera/CaptureState.Preview.live|{}live[0]
+            final fun <get-live>(): stapel.camera/CaptureState.Live // stapel.camera/CaptureState.Preview.live.<get-live>|<get-live>(){}[0]
+        final val photo // stapel.camera/CaptureState.Preview.photo|{}photo[0]
+            final fun <get-photo>(): stapel.camera/CapturedPhoto // stapel.camera/CaptureState.Preview.photo.<get-photo>|<get-photo>(){}[0]
+
+        final fun component1(): stapel.camera/CapturedPhoto // stapel.camera/CaptureState.Preview.component1|component1(){}[0]
+        final fun component2(): stapel.camera/CaptureState.Live // stapel.camera/CaptureState.Preview.component2|component2(){}[0]
+        final fun copy(stapel.camera/CapturedPhoto = ..., stapel.camera/CaptureState.Live = ...): stapel.camera/CaptureState.Preview // stapel.camera/CaptureState.Preview.copy|copy(stapel.camera.CapturedPhoto;stapel.camera.CaptureState.Live){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CaptureState.Preview.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/CaptureState.Preview.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/CaptureState.Preview.toString|toString(){}[0]
+    }
+
+    final class Starting : stapel.camera/CaptureState { // stapel.camera/CaptureState.Starting|null[0]
+        constructor <init>(stapel.camera/CameraStream?) // stapel.camera/CaptureState.Starting.<init>|<init>(stapel.camera.CameraStream?){}[0]
+
+        final val stream // stapel.camera/CaptureState.Starting.stream|{}stream[0]
+            final fun <get-stream>(): stapel.camera/CameraStream? // stapel.camera/CaptureState.Starting.stream.<get-stream>|<get-stream>(){}[0]
+
+        final fun component1(): stapel.camera/CameraStream? // stapel.camera/CaptureState.Starting.component1|component1(){}[0]
+        final fun copy(stapel.camera/CameraStream? = ...): stapel.camera/CaptureState.Starting // stapel.camera/CaptureState.Starting.copy|copy(stapel.camera.CameraStream?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CaptureState.Starting.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/CaptureState.Starting.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/CaptureState.Starting.toString|toString(){}[0]
+    }
+
+    final object Cancelled : stapel.camera/CaptureState { // stapel.camera/CaptureState.Cancelled|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CaptureState.Cancelled.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/CaptureState.Cancelled.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/CaptureState.Cancelled.toString|toString(){}[0]
+    }
+
+    final object Explaining : stapel.camera/CaptureState { // stapel.camera/CaptureState.Explaining|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CaptureState.Explaining.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/CaptureState.Explaining.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/CaptureState.Explaining.toString|toString(){}[0]
+    }
+
+    final object Idle : stapel.camera/CaptureState { // stapel.camera/CaptureState.Idle|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CaptureState.Idle.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/CaptureState.Idle.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/CaptureState.Idle.toString|toString(){}[0]
+    }
+
+    final object Paused : stapel.camera/CaptureState { // stapel.camera/CaptureState.Paused|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CaptureState.Paused.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/CaptureState.Paused.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/CaptureState.Paused.toString|toString(){}[0]
+    }
+
+    final object Requesting : stapel.camera/CaptureState { // stapel.camera/CaptureState.Requesting|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CaptureState.Requesting.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/CaptureState.Requesting.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/CaptureState.Requesting.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.camera/OpenResult { // stapel.camera/OpenResult|null[0]
+    final class Failed : stapel.camera/OpenResult { // stapel.camera/OpenResult.Failed|null[0]
+        constructor <init>(stapel.camera/CaptureFailure, kotlin/Boolean = ...) // stapel.camera/OpenResult.Failed.<init>|<init>(stapel.camera.CaptureFailure;kotlin.Boolean){}[0]
+
+        final val failure // stapel.camera/OpenResult.Failed.failure|{}failure[0]
+            final fun <get-failure>(): stapel.camera/CaptureFailure // stapel.camera/OpenResult.Failed.failure.<get-failure>|<get-failure>(){}[0]
+        final val overconstrained // stapel.camera/OpenResult.Failed.overconstrained|{}overconstrained[0]
+            final fun <get-overconstrained>(): kotlin/Boolean // stapel.camera/OpenResult.Failed.overconstrained.<get-overconstrained>|<get-overconstrained>(){}[0]
+
+        final fun component1(): stapel.camera/CaptureFailure // stapel.camera/OpenResult.Failed.component1|component1(){}[0]
+        final fun component2(): kotlin/Boolean // stapel.camera/OpenResult.Failed.component2|component2(){}[0]
+        final fun copy(stapel.camera/CaptureFailure = ..., kotlin/Boolean = ...): stapel.camera/OpenResult.Failed // stapel.camera/OpenResult.Failed.copy|copy(stapel.camera.CaptureFailure;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/OpenResult.Failed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/OpenResult.Failed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/OpenResult.Failed.toString|toString(){}[0]
+    }
+
+    final class Opened : stapel.camera/OpenResult { // stapel.camera/OpenResult.Opened|null[0]
+        constructor <init>(stapel.camera/CameraStream) // stapel.camera/OpenResult.Opened.<init>|<init>(stapel.camera.CameraStream){}[0]
+
+        final val stream // stapel.camera/OpenResult.Opened.stream|{}stream[0]
+            final fun <get-stream>(): stapel.camera/CameraStream // stapel.camera/OpenResult.Opened.stream.<get-stream>|<get-stream>(){}[0]
+    }
+}
+
+sealed interface stapel.camera/PhotoCaptureResult { // stapel.camera/PhotoCaptureResult|null[0]
+    final class Captured : stapel.camera/PhotoCaptureResult { // stapel.camera/PhotoCaptureResult.Captured|null[0]
+        constructor <init>(stapel.camera/CapturedPhoto) // stapel.camera/PhotoCaptureResult.Captured.<init>|<init>(stapel.camera.CapturedPhoto){}[0]
+
+        final val photo // stapel.camera/PhotoCaptureResult.Captured.photo|{}photo[0]
+            final fun <get-photo>(): stapel.camera/CapturedPhoto // stapel.camera/PhotoCaptureResult.Captured.photo.<get-photo>|<get-photo>(){}[0]
+
+        final fun component1(): stapel.camera/CapturedPhoto // stapel.camera/PhotoCaptureResult.Captured.component1|component1(){}[0]
+        final fun copy(stapel.camera/CapturedPhoto = ...): stapel.camera/PhotoCaptureResult.Captured // stapel.camera/PhotoCaptureResult.Captured.copy|copy(stapel.camera.CapturedPhoto){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/PhotoCaptureResult.Captured.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/PhotoCaptureResult.Captured.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/PhotoCaptureResult.Captured.toString|toString(){}[0]
+    }
+
+    final class Fallback : stapel.camera/PhotoCaptureResult { // stapel.camera/PhotoCaptureResult.Fallback|null[0]
+        constructor <init>(stapel.camera/CaptureFailure) // stapel.camera/PhotoCaptureResult.Fallback.<init>|<init>(stapel.camera.CaptureFailure){}[0]
+
+        final val reason // stapel.camera/PhotoCaptureResult.Fallback.reason|{}reason[0]
+            final fun <get-reason>(): stapel.camera/CaptureFailure // stapel.camera/PhotoCaptureResult.Fallback.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): stapel.camera/CaptureFailure // stapel.camera/PhotoCaptureResult.Fallback.component1|component1(){}[0]
+        final fun copy(stapel.camera/CaptureFailure = ...): stapel.camera/PhotoCaptureResult.Fallback // stapel.camera/PhotoCaptureResult.Fallback.copy|copy(stapel.camera.CaptureFailure){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/PhotoCaptureResult.Fallback.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/PhotoCaptureResult.Fallback.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/PhotoCaptureResult.Fallback.toString|toString(){}[0]
+    }
+
+    final object Cancelled : stapel.camera/PhotoCaptureResult { // stapel.camera/PhotoCaptureResult.Cancelled|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/PhotoCaptureResult.Cancelled.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.camera/PhotoCaptureResult.Cancelled.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.camera/PhotoCaptureResult.Cancelled.toString|toString(){}[0]
+    }
+}
+
+final class stapel.camera/CameraCaptureColors { // stapel.camera/CameraCaptureColors|null[0]
+    constructor <init>(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics/Color) // stapel.camera/CameraCaptureColors.<init>|<init>(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.Color){}[0]
+
+    final val backdrop // stapel.camera/CameraCaptureColors.backdrop|{}backdrop[0]
+        final fun <get-backdrop>(): androidx.compose.ui.graphics/Color // stapel.camera/CameraCaptureColors.backdrop.<get-backdrop>|<get-backdrop>(){}[0]
+    final val onBackdrop // stapel.camera/CameraCaptureColors.onBackdrop|{}onBackdrop[0]
+        final fun <get-onBackdrop>(): androidx.compose.ui.graphics/Color // stapel.camera/CameraCaptureColors.onBackdrop.<get-onBackdrop>|<get-onBackdrop>(){}[0]
+    final val record // stapel.camera/CameraCaptureColors.record|{}record[0]
+        final fun <get-record>(): androidx.compose.ui.graphics/Color // stapel.camera/CameraCaptureColors.record.<get-record>|<get-record>(){}[0]
+    final val shutter // stapel.camera/CameraCaptureColors.shutter|{}shutter[0]
+        final fun <get-shutter>(): androidx.compose.ui.graphics/Color // stapel.camera/CameraCaptureColors.shutter.<get-shutter>|<get-shutter>(){}[0]
+    final val shutterRing // stapel.camera/CameraCaptureColors.shutterRing|{}shutterRing[0]
+        final fun <get-shutterRing>(): androidx.compose.ui.graphics/Color // stapel.camera/CameraCaptureColors.shutterRing.<get-shutterRing>|<get-shutterRing>(){}[0]
+
+    final object Companion { // stapel.camera/CameraCaptureColors.Companion|null[0]
+        final fun fromTheme(androidx.compose.runtime/Composer?, kotlin/Int): stapel.camera/CameraCaptureColors // stapel.camera/CameraCaptureColors.Companion.fromTheme|fromTheme(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    }
+}
+
+final class stapel.camera/CameraDevice { // stapel.camera/CameraDevice|null[0]
+    constructor <init>(kotlin/String, kotlin/String, stapel.camera/CameraFacing) // stapel.camera/CameraDevice.<init>|<init>(kotlin.String;kotlin.String;stapel.camera.CameraFacing){}[0]
+
+    final val facing // stapel.camera/CameraDevice.facing|{}facing[0]
+        final fun <get-facing>(): stapel.camera/CameraFacing // stapel.camera/CameraDevice.facing.<get-facing>|<get-facing>(){}[0]
+    final val id // stapel.camera/CameraDevice.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.camera/CameraDevice.id.<get-id>|<get-id>(){}[0]
+    final val label // stapel.camera/CameraDevice.label|{}label[0]
+        final fun <get-label>(): kotlin/String // stapel.camera/CameraDevice.label.<get-label>|<get-label>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.camera/CameraDevice.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.camera/CameraDevice.component2|component2(){}[0]
+    final fun component3(): stapel.camera/CameraFacing // stapel.camera/CameraDevice.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., stapel.camera/CameraFacing = ...): stapel.camera/CameraDevice // stapel.camera/CameraDevice.copy|copy(kotlin.String;kotlin.String;stapel.camera.CameraFacing){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CameraDevice.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.camera/CameraDevice.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.camera/CameraDevice.toString|toString(){}[0]
+}
+
+final class stapel.camera/CaptureConstraints { // stapel.camera/CaptureConstraints|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Double) // stapel.camera/CaptureConstraints.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Double){}[0]
+
+    final val idealHeight // stapel.camera/CaptureConstraints.idealHeight|{}idealHeight[0]
+        final fun <get-idealHeight>(): kotlin/Int // stapel.camera/CaptureConstraints.idealHeight.<get-idealHeight>|<get-idealHeight>(){}[0]
+    final val idealWidth // stapel.camera/CaptureConstraints.idealWidth|{}idealWidth[0]
+        final fun <get-idealWidth>(): kotlin/Int // stapel.camera/CaptureConstraints.idealWidth.<get-idealWidth>|<get-idealWidth>(){}[0]
+    final val jpegQuality // stapel.camera/CaptureConstraints.jpegQuality|{}jpegQuality[0]
+        final fun <get-jpegQuality>(): kotlin/Double // stapel.camera/CaptureConstraints.jpegQuality.<get-jpegQuality>|<get-jpegQuality>(){}[0]
+    final val maxEdge // stapel.camera/CaptureConstraints.maxEdge|{}maxEdge[0]
+        final fun <get-maxEdge>(): kotlin/Int // stapel.camera/CaptureConstraints.maxEdge.<get-maxEdge>|<get-maxEdge>(){}[0]
+
+    final fun component1(): kotlin/Int // stapel.camera/CaptureConstraints.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // stapel.camera/CaptureConstraints.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // stapel.camera/CaptureConstraints.component3|component3(){}[0]
+    final fun component4(): kotlin/Double // stapel.camera/CaptureConstraints.component4|component4(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Double = ...): stapel.camera/CaptureConstraints // stapel.camera/CaptureConstraints.copy|copy(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/CaptureConstraints.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.camera/CaptureConstraints.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.camera/CaptureConstraints.toString|toString(){}[0]
+}
+
+final class stapel.camera/CaptureSession { // stapel.camera/CaptureSession|null[0]
+    constructor <init>(stapel.camera/CameraPort, stapel.camera/PhotoRequest, kotlinx.coroutines/CoroutineScope, stapel.camera/CameraMemory = ..., stapel.runtime/Analytics = ..., kotlin/Function1<stapel.camera/PhotoCaptureResult, kotlin/Unit> = ...) // stapel.camera/CaptureSession.<init>|<init>(stapel.camera.CameraPort;stapel.camera.PhotoRequest;kotlinx.coroutines.CoroutineScope;stapel.camera.CameraMemory;stapel.runtime.Analytics;kotlin.Function1<stapel.camera.PhotoCaptureResult,kotlin.Unit>){}[0]
+
+    final val finished // stapel.camera/CaptureSession.finished|{}finished[0]
+        final fun <get-finished>(): kotlin/Boolean // stapel.camera/CaptureSession.finished.<get-finished>|<get-finished>(){}[0]
+    final val request // stapel.camera/CaptureSession.request|{}request[0]
+        final fun <get-request>(): stapel.camera/PhotoRequest // stapel.camera/CaptureSession.request.<get-request>|<get-request>(){}[0]
+    final val result // stapel.camera/CaptureSession.result|{}result[0]
+        final fun <get-result>(): kotlinx.coroutines.flow/StateFlow<stapel.camera/PhotoCaptureResult?> // stapel.camera/CaptureSession.result.<get-result>|<get-result>(){}[0]
+    final val state // stapel.camera/CaptureSession.state|{}state[0]
+        final fun <get-state>(): kotlinx.coroutines.flow/StateFlow<stapel.camera/CaptureState> // stapel.camera/CaptureSession.state.<get-state>|<get-state>(){}[0]
+
+    final fun cancel() // stapel.camera/CaptureSession.cancel|cancel(){}[0]
+    final fun close() // stapel.camera/CaptureSession.close|close(){}[0]
+    final fun onVisibility(kotlin/Boolean) // stapel.camera/CaptureSession.onVisibility|onVisibility(kotlin.Boolean){}[0]
+    final fun proceed() // stapel.camera/CaptureSession.proceed|proceed(){}[0]
+    final fun retake() // stapel.camera/CaptureSession.retake|retake(){}[0]
+    final fun shoot() // stapel.camera/CaptureSession.shoot|shoot(){}[0]
+    final fun start() // stapel.camera/CaptureSession.start|start(){}[0]
+    final fun switchTo(stapel.camera/CameraDevice) // stapel.camera/CaptureSession.switchTo|switchTo(stapel.camera.CameraDevice){}[0]
+    final fun use() // stapel.camera/CaptureSession.use|use(){}[0]
+    final fun useSystemCamera() // stapel.camera/CaptureSession.useSystemCamera|useSystemCamera(){}[0]
+}
+
+final class stapel.camera/CapturedPhoto { // stapel.camera/CapturedPhoto|null[0]
+    constructor <init>(kotlin/ByteArray, kotlin/Int, kotlin/Int, stapel.camera/CameraFacing, kotlin/String = ...) // stapel.camera/CapturedPhoto.<init>|<init>(kotlin.ByteArray;kotlin.Int;kotlin.Int;stapel.camera.CameraFacing;kotlin.String){}[0]
+
+    final val bytes // stapel.camera/CapturedPhoto.bytes|{}bytes[0]
+        final fun <get-bytes>(): kotlin/ByteArray // stapel.camera/CapturedPhoto.bytes.<get-bytes>|<get-bytes>(){}[0]
+    final val facing // stapel.camera/CapturedPhoto.facing|{}facing[0]
+        final fun <get-facing>(): stapel.camera/CameraFacing // stapel.camera/CapturedPhoto.facing.<get-facing>|<get-facing>(){}[0]
+    final val height // stapel.camera/CapturedPhoto.height|{}height[0]
+        final fun <get-height>(): kotlin/Int // stapel.camera/CapturedPhoto.height.<get-height>|<get-height>(){}[0]
+    final val mimeType // stapel.camera/CapturedPhoto.mimeType|{}mimeType[0]
+        final fun <get-mimeType>(): kotlin/String // stapel.camera/CapturedPhoto.mimeType.<get-mimeType>|<get-mimeType>(){}[0]
+    final val width // stapel.camera/CapturedPhoto.width|{}width[0]
+        final fun <get-width>(): kotlin/Int // stapel.camera/CapturedPhoto.width.<get-width>|<get-width>(){}[0]
+
+    final fun toImageSource(): stapel.image/ImageSource // stapel.camera/CapturedPhoto.toImageSource|toImageSource(){}[0]
+    final fun toString(): kotlin/String // stapel.camera/CapturedPhoto.toString|toString(){}[0]
+
+    final object Companion { // stapel.camera/CapturedPhoto.Companion|null[0]
+        final const val JPEG // stapel.camera/CapturedPhoto.Companion.JPEG|{}JPEG[0]
+            final fun <get-JPEG>(): kotlin/String // stapel.camera/CapturedPhoto.Companion.JPEG.<get-JPEG>|<get-JPEG>(){}[0]
+    }
+}
+
+final class stapel.camera/FakeCameraPort : stapel.camera/CameraPort { // stapel.camera/FakeCameraPort|null[0]
+    constructor <init>(kotlin.collections/List<stapel.camera/CameraDevice> = ..., stapel.camera/CameraPermission = ...) // stapel.camera/FakeCameraPort.<init>|<init>(kotlin.collections.List<stapel.camera.CameraDevice>;stapel.camera.CameraPermission){}[0]
+
+    final val liveStreams // stapel.camera/FakeCameraPort.liveStreams|{}liveStreams[0]
+        final fun <get-liveStreams>(): kotlin.collections/List<stapel.camera/FakeCameraStream> // stapel.camera/FakeCameraPort.liveStreams.<get-liveStreams>|<get-liveStreams>(){}[0]
+    final val log // stapel.camera/FakeCameraPort.log|{}log[0]
+        final fun <get-log>(): kotlin.collections/MutableList<kotlin/String> // stapel.camera/FakeCameraPort.log.<get-log>|<get-log>(){}[0]
+    final val opens // stapel.camera/FakeCameraPort.opens|{}opens[0]
+        final fun <get-opens>(): kotlin.collections/MutableList<stapel.camera/CameraSelector> // stapel.camera/FakeCameraPort.opens.<get-opens>|<get-opens>(){}[0]
+    final val streams // stapel.camera/FakeCameraPort.streams|{}streams[0]
+        final fun <get-streams>(): kotlin.collections/MutableList<stapel.camera/FakeCameraStream> // stapel.camera/FakeCameraPort.streams.<get-streams>|<get-streams>(){}[0]
+    final val visible // stapel.camera/FakeCameraPort.visible|{}visible[0]
+        final fun <get-visible>(): kotlinx.coroutines.flow/Flow<kotlin/Boolean> // stapel.camera/FakeCameraPort.visible.<get-visible>|<get-visible>(){}[0]
+
+    final var cameras // stapel.camera/FakeCameraPort.cameras|{}cameras[0]
+        final fun <get-cameras>(): kotlin.collections/List<stapel.camera/CameraDevice> // stapel.camera/FakeCameraPort.cameras.<get-cameras>|<get-cameras>(){}[0]
+        final fun <set-cameras>(kotlin.collections/List<stapel.camera/CameraDevice>) // stapel.camera/FakeCameraPort.cameras.<set-cameras>|<set-cameras>(kotlin.collections.List<stapel.camera.CameraDevice>){}[0]
+    final var firstFrame // stapel.camera/FakeCameraPort.firstFrame|{}firstFrame[0]
+        final fun <get-firstFrame>(): kotlin/Boolean? // stapel.camera/FakeCameraPort.firstFrame.<get-firstFrame>|<get-firstFrame>(){}[0]
+        final fun <set-firstFrame>(kotlin/Boolean?) // stapel.camera/FakeCameraPort.firstFrame.<set-firstFrame>|<set-firstFrame>(kotlin.Boolean?){}[0]
+    final var gate // stapel.camera/FakeCameraPort.gate|{}gate[0]
+        final fun <get-gate>(): kotlinx.coroutines/CompletableDeferred<kotlin/Unit>? // stapel.camera/FakeCameraPort.gate.<get-gate>|<get-gate>(){}[0]
+        final fun <set-gate>(kotlinx.coroutines/CompletableDeferred<kotlin/Unit>?) // stapel.camera/FakeCameraPort.gate.<set-gate>|<set-gate>(kotlinx.coroutines.CompletableDeferred<kotlin.Unit>?){}[0]
+    final var grabs // stapel.camera/FakeCameraPort.grabs|{}grabs[0]
+        final fun <get-grabs>(): kotlin/Boolean // stapel.camera/FakeCameraPort.grabs.<get-grabs>|<get-grabs>(){}[0]
+        final fun <set-grabs>(kotlin/Boolean) // stapel.camera/FakeCameraPort.grabs.<set-grabs>|<set-grabs>(kotlin.Boolean){}[0]
+    final var idGone // stapel.camera/FakeCameraPort.idGone|{}idGone[0]
+        final fun <get-idGone>(): kotlin/Boolean // stapel.camera/FakeCameraPort.idGone.<get-idGone>|<get-idGone>(){}[0]
+        final fun <set-idGone>(kotlin/Boolean) // stapel.camera/FakeCameraPort.idGone.<set-idGone>|<set-idGone>(kotlin.Boolean){}[0]
+    final var openFailure // stapel.camera/FakeCameraPort.openFailure|{}openFailure[0]
+        final fun <get-openFailure>(): stapel.camera/CaptureFailure? // stapel.camera/FakeCameraPort.openFailure.<get-openFailure>|<get-openFailure>(){}[0]
+        final fun <set-openFailure>(stapel.camera/CaptureFailure?) // stapel.camera/FakeCameraPort.openFailure.<set-openFailure>|<set-openFailure>(stapel.camera.CaptureFailure?){}[0]
+    final var permission // stapel.camera/FakeCameraPort.permission|{}permission[0]
+        final fun <get-permission>(): stapel.camera/CameraPermission // stapel.camera/FakeCameraPort.permission.<get-permission>|<get-permission>(){}[0]
+        final fun <set-permission>(stapel.camera/CameraPermission) // stapel.camera/FakeCameraPort.permission.<set-permission>|<set-permission>(stapel.camera.CameraPermission){}[0]
+    final var unavailableReason // stapel.camera/FakeCameraPort.unavailableReason|{}unavailableReason[0]
+        final fun <get-unavailableReason>(): stapel.camera/CaptureFailure? // stapel.camera/FakeCameraPort.unavailableReason.<get-unavailableReason>|<get-unavailableReason>(){}[0]
+        final fun <set-unavailableReason>(stapel.camera/CaptureFailure?) // stapel.camera/FakeCameraPort.unavailableReason.<set-unavailableReason>|<set-unavailableReason>(stapel.camera.CaptureFailure?){}[0]
+
+    final fun setVisible(kotlin/Boolean) // stapel.camera/FakeCameraPort.setVisible|setVisible(kotlin.Boolean){}[0]
+    final fun unavailable(): stapel.camera/CaptureFailure? // stapel.camera/FakeCameraPort.unavailable|unavailable(){}[0]
+    final suspend fun devices(): kotlin.collections/List<stapel.camera/CameraDevice> // stapel.camera/FakeCameraPort.devices|devices(){}[0]
+    final suspend fun open(stapel.camera/CameraSelector, stapel.camera/CaptureConstraints): stapel.camera/OpenResult // stapel.camera/FakeCameraPort.open|open(stapel.camera.CameraSelector;stapel.camera.CaptureConstraints){}[0]
+    final suspend fun permission(): stapel.camera/CameraPermission // stapel.camera/FakeCameraPort.permission|permission(){}[0]
+
+    final object Companion { // stapel.camera/FakeCameraPort.Companion|null[0]
+        final val BACK // stapel.camera/FakeCameraPort.Companion.BACK|{}BACK[0]
+            final fun <get-BACK>(): stapel.camera/CameraDevice // stapel.camera/FakeCameraPort.Companion.BACK.<get-BACK>|<get-BACK>(){}[0]
+        final val FRONT // stapel.camera/FakeCameraPort.Companion.FRONT|{}FRONT[0]
+            final fun <get-FRONT>(): stapel.camera/CameraDevice // stapel.camera/FakeCameraPort.Companion.FRONT.<get-FRONT>|<get-FRONT>(){}[0]
+        final val TEST_CARD_JPEG // stapel.camera/FakeCameraPort.Companion.TEST_CARD_JPEG|{}TEST_CARD_JPEG[0]
+            final fun <get-TEST_CARD_JPEG>(): kotlin/ByteArray // stapel.camera/FakeCameraPort.Companion.TEST_CARD_JPEG.<get-TEST_CARD_JPEG>|<get-TEST_CARD_JPEG>(){}[0]
+        final val ULTRA_WIDE // stapel.camera/FakeCameraPort.Companion.ULTRA_WIDE|{}ULTRA_WIDE[0]
+            final fun <get-ULTRA_WIDE>(): stapel.camera/CameraDevice // stapel.camera/FakeCameraPort.Companion.ULTRA_WIDE.<get-ULTRA_WIDE>|<get-ULTRA_WIDE>(){}[0]
+    }
+}
+
+final class stapel.camera/FakeCameraStream : stapel.camera/CameraStream { // stapel.camera/FakeCameraStream|null[0]
+    final val constraints // stapel.camera/FakeCameraStream.constraints|{}constraints[0]
+        final fun <get-constraints>(): stapel.camera/CaptureConstraints // stapel.camera/FakeCameraStream.constraints.<get-constraints>|<get-constraints>(){}[0]
+    final val device // stapel.camera/FakeCameraStream.device|{}device[0]
+        final fun <get-device>(): stapel.camera/CameraDevice? // stapel.camera/FakeCameraStream.device.<get-device>|<get-device>(){}[0]
+    final val ended // stapel.camera/FakeCameraStream.ended|{}ended[0]
+        final fun <get-ended>(): kotlinx.coroutines.flow/Flow<kotlin/Unit> // stapel.camera/FakeCameraStream.ended.<get-ended>|<get-ended>(){}[0]
+    final val live // stapel.camera/FakeCameraStream.live|{}live[0]
+        final fun <get-live>(): kotlin/Boolean // stapel.camera/FakeCameraStream.live.<get-live>|<get-live>(){}[0]
+
+    final var stops // stapel.camera/FakeCameraStream.stops|{}stops[0]
+        final fun <get-stops>(): kotlin/Int // stapel.camera/FakeCameraStream.stops.<get-stops>|<get-stops>(){}[0]
+
+    final fun Preview(kotlin/Boolean, kotlin/Boolean, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.camera/FakeCameraStream.Preview|Preview(kotlin.Boolean;kotlin.Boolean;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun end() // stapel.camera/FakeCameraStream.end|end(){}[0]
+    final fun stop() // stapel.camera/FakeCameraStream.stop|stop(){}[0]
+    final suspend fun awaitFirstFrame(): kotlin/Boolean // stapel.camera/FakeCameraStream.awaitFirstFrame|awaitFirstFrame(){}[0]
+    final suspend fun grab(): stapel.camera/CapturedPhoto? // stapel.camera/FakeCameraStream.grab|grab(){}[0]
+}
+
+final class stapel.camera/PhotoCapture { // stapel.camera/PhotoCapture|null[0]
+    constructor <init>(stapel.camera/CameraPort = ..., stapel.camera/CameraMemory = ...) // stapel.camera/PhotoCapture.<init>|<init>(stapel.camera.CameraPort;stapel.camera.CameraMemory){}[0]
+
+    final fun unavailable(): stapel.camera/CaptureFailure? // stapel.camera/PhotoCapture.unavailable|unavailable(){}[0]
+    final suspend fun capturePhoto(stapel.camera/PhotoRequest = ...): stapel.camera/PhotoCaptureResult // stapel.camera/PhotoCapture.capturePhoto|capturePhoto(stapel.camera.PhotoRequest){}[0]
+}
+
+final class stapel.camera/PhotoRequest { // stapel.camera/PhotoRequest|null[0]
+    constructor <init>(stapel.camera/CameraFacing? = ..., kotlin/Int = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Int = ..., stapel.permissions/PermissionScenario = ..., kotlin/Boolean = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ...) // stapel.camera/PhotoRequest.<init>|<init>(stapel.camera.CameraFacing?;kotlin.Int;kotlin.Double;kotlin.Int;kotlin.Int;stapel.permissions.PermissionScenario;kotlin.Boolean;kotlin.time.Duration;kotlin.time.Duration){}[0]
+
+    final val explain // stapel.camera/PhotoRequest.explain|{}explain[0]
+        final fun <get-explain>(): kotlin/Boolean // stapel.camera/PhotoRequest.explain.<get-explain>|<get-explain>(){}[0]
+    final val facing // stapel.camera/PhotoRequest.facing|{}facing[0]
+        final fun <get-facing>(): stapel.camera/CameraFacing? // stapel.camera/PhotoRequest.facing.<get-facing>|<get-facing>(){}[0]
+    final val idealHeight // stapel.camera/PhotoRequest.idealHeight|{}idealHeight[0]
+        final fun <get-idealHeight>(): kotlin/Int // stapel.camera/PhotoRequest.idealHeight.<get-idealHeight>|<get-idealHeight>(){}[0]
+    final val idealWidth // stapel.camera/PhotoRequest.idealWidth|{}idealWidth[0]
+        final fun <get-idealWidth>(): kotlin/Int // stapel.camera/PhotoRequest.idealWidth.<get-idealWidth>|<get-idealWidth>(){}[0]
+    final val jpegQuality // stapel.camera/PhotoRequest.jpegQuality|{}jpegQuality[0]
+        final fun <get-jpegQuality>(): kotlin/Double // stapel.camera/PhotoRequest.jpegQuality.<get-jpegQuality>|<get-jpegQuality>(){}[0]
+    final val maxEdge // stapel.camera/PhotoRequest.maxEdge|{}maxEdge[0]
+        final fun <get-maxEdge>(): kotlin/Int // stapel.camera/PhotoRequest.maxEdge.<get-maxEdge>|<get-maxEdge>(){}[0]
+    final val promptTimeout // stapel.camera/PhotoRequest.promptTimeout|{}promptTimeout[0]
+        final fun <get-promptTimeout>(): kotlin.time/Duration // stapel.camera/PhotoRequest.promptTimeout.<get-promptTimeout>|<get-promptTimeout>(){}[0]
+    final val scenario // stapel.camera/PhotoRequest.scenario|{}scenario[0]
+        final fun <get-scenario>(): stapel.permissions/PermissionScenario // stapel.camera/PhotoRequest.scenario.<get-scenario>|<get-scenario>(){}[0]
+    final val startTimeout // stapel.camera/PhotoRequest.startTimeout|{}startTimeout[0]
+        final fun <get-startTimeout>(): kotlin.time/Duration // stapel.camera/PhotoRequest.startTimeout.<get-startTimeout>|<get-startTimeout>(){}[0]
+
+    final fun component1(): stapel.camera/CameraFacing? // stapel.camera/PhotoRequest.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // stapel.camera/PhotoRequest.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // stapel.camera/PhotoRequest.component3|component3(){}[0]
+    final fun component4(): kotlin/Int // stapel.camera/PhotoRequest.component4|component4(){}[0]
+    final fun component5(): kotlin/Int // stapel.camera/PhotoRequest.component5|component5(){}[0]
+    final fun component6(): stapel.permissions/PermissionScenario // stapel.camera/PhotoRequest.component6|component6(){}[0]
+    final fun component7(): kotlin/Boolean // stapel.camera/PhotoRequest.component7|component7(){}[0]
+    final fun component8(): kotlin.time/Duration // stapel.camera/PhotoRequest.component8|component8(){}[0]
+    final fun component9(): kotlin.time/Duration // stapel.camera/PhotoRequest.component9|component9(){}[0]
+    final fun copy(stapel.camera/CameraFacing? = ..., kotlin/Int = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Int = ..., stapel.permissions/PermissionScenario = ..., kotlin/Boolean = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ...): stapel.camera/PhotoRequest // stapel.camera/PhotoRequest.copy|copy(stapel.camera.CameraFacing?;kotlin.Int;kotlin.Double;kotlin.Int;kotlin.Int;stapel.permissions.PermissionScenario;kotlin.Boolean;kotlin.time.Duration;kotlin.time.Duration){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/PhotoRequest.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.camera/PhotoRequest.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.camera/PhotoRequest.toString|toString(){}[0]
+}
+
+final class stapel.camera/RememberedCamera { // stapel.camera/RememberedCamera|null[0]
+    constructor <init>(stapel.camera/CameraFacing, kotlin/String) // stapel.camera/RememberedCamera.<init>|<init>(stapel.camera.CameraFacing;kotlin.String){}[0]
+
+    final val facing // stapel.camera/RememberedCamera.facing|{}facing[0]
+        final fun <get-facing>(): stapel.camera/CameraFacing // stapel.camera/RememberedCamera.facing.<get-facing>|<get-facing>(){}[0]
+    final val label // stapel.camera/RememberedCamera.label|{}label[0]
+        final fun <get-label>(): kotlin/String // stapel.camera/RememberedCamera.label.<get-label>|<get-label>(){}[0]
+
+    final fun component1(): stapel.camera/CameraFacing // stapel.camera/RememberedCamera.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.camera/RememberedCamera.component2|component2(){}[0]
+    final fun copy(stapel.camera/CameraFacing = ..., kotlin/String = ...): stapel.camera/RememberedCamera // stapel.camera/RememberedCamera.copy|copy(stapel.camera.CameraFacing;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.camera/RememberedCamera.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.camera/RememberedCamera.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.camera/RememberedCamera.toString|toString(){}[0]
+}
+
+final object stapel.camera/CameraCaptureTags { // stapel.camera/CameraCaptureTags|null[0]
+    final const val CLOSE // stapel.camera/CameraCaptureTags.CLOSE|{}CLOSE[0]
+        final fun <get-CLOSE>(): kotlin/String // stapel.camera/CameraCaptureTags.CLOSE.<get-CLOSE>|<get-CLOSE>(){}[0]
+    final const val DEVICE_PREFIX // stapel.camera/CameraCaptureTags.DEVICE_PREFIX|{}DEVICE_PREFIX[0]
+        final fun <get-DEVICE_PREFIX>(): kotlin/String // stapel.camera/CameraCaptureTags.DEVICE_PREFIX.<get-DEVICE_PREFIX>|<get-DEVICE_PREFIX>(){}[0]
+    final const val FAILURE // stapel.camera/CameraCaptureTags.FAILURE|{}FAILURE[0]
+        final fun <get-FAILURE>(): kotlin/String // stapel.camera/CameraCaptureTags.FAILURE.<get-FAILURE>|<get-FAILURE>(){}[0]
+    final const val FALLBACK // stapel.camera/CameraCaptureTags.FALLBACK|{}FALLBACK[0]
+        final fun <get-FALLBACK>(): kotlin/String // stapel.camera/CameraCaptureTags.FALLBACK.<get-FALLBACK>|<get-FALLBACK>(){}[0]
+    final const val MODE_SLOT // stapel.camera/CameraCaptureTags.MODE_SLOT|{}MODE_SLOT[0]
+        final fun <get-MODE_SLOT>(): kotlin/String // stapel.camera/CameraCaptureTags.MODE_SLOT.<get-MODE_SLOT>|<get-MODE_SLOT>(){}[0]
+    final const val PHOTO // stapel.camera/CameraCaptureTags.PHOTO|{}PHOTO[0]
+        final fun <get-PHOTO>(): kotlin/String // stapel.camera/CameraCaptureTags.PHOTO.<get-PHOTO>|<get-PHOTO>(){}[0]
+    final const val PICKER // stapel.camera/CameraCaptureTags.PICKER|{}PICKER[0]
+        final fun <get-PICKER>(): kotlin/String // stapel.camera/CameraCaptureTags.PICKER.<get-PICKER>|<get-PICKER>(){}[0]
+    final const val RETAKE // stapel.camera/CameraCaptureTags.RETAKE|{}RETAKE[0]
+        final fun <get-RETAKE>(): kotlin/String // stapel.camera/CameraCaptureTags.RETAKE.<get-RETAKE>|<get-RETAKE>(){}[0]
+    final const val SCREEN // stapel.camera/CameraCaptureTags.SCREEN|{}SCREEN[0]
+        final fun <get-SCREEN>(): kotlin/String // stapel.camera/CameraCaptureTags.SCREEN.<get-SCREEN>|<get-SCREEN>(){}[0]
+    final const val SHUTTER // stapel.camera/CameraCaptureTags.SHUTTER|{}SHUTTER[0]
+        final fun <get-SHUTTER>(): kotlin/String // stapel.camera/CameraCaptureTags.SHUTTER.<get-SHUTTER>|<get-SHUTTER>(){}[0]
+    final const val STATUS // stapel.camera/CameraCaptureTags.STATUS|{}STATUS[0]
+        final fun <get-STATUS>(): kotlin/String // stapel.camera/CameraCaptureTags.STATUS.<get-STATUS>|<get-STATUS>(){}[0]
+    final const val SWITCH // stapel.camera/CameraCaptureTags.SWITCH|{}SWITCH[0]
+        final fun <get-SWITCH>(): kotlin/String // stapel.camera/CameraCaptureTags.SWITCH.<get-SWITCH>|<get-SWITCH>(){}[0]
+    final const val USE // stapel.camera/CameraCaptureTags.USE|{}USE[0]
+        final fun <get-USE>(): kotlin/String // stapel.camera/CameraCaptureTags.USE.<get-USE>|<get-USE>(){}[0]
+    final const val VIEWFINDER // stapel.camera/CameraCaptureTags.VIEWFINDER|{}VIEWFINDER[0]
+        final fun <get-VIEWFINDER>(): kotlin/String // stapel.camera/CameraCaptureTags.VIEWFINDER.<get-VIEWFINDER>|<get-VIEWFINDER>(){}[0]
+}
+
+final object stapel.camera/CameraEvents : stapel.runtime/EventCatalog { // stapel.camera/CameraEvents|null[0]
+    final val Cancelled // stapel.camera/CameraEvents.Cancelled|{}Cancelled[0]
+        final fun <get-Cancelled>(): stapel.runtime/StapelEvent // stapel.camera/CameraEvents.Cancelled.<get-Cancelled>|<get-Cancelled>(){}[0]
+    final val Failed // stapel.camera/CameraEvents.Failed|{}Failed[0]
+        final fun <get-Failed>(): stapel.runtime/StapelEvent // stapel.camera/CameraEvents.Failed.<get-Failed>|<get-Failed>(){}[0]
+    final val FallbackChosen // stapel.camera/CameraEvents.FallbackChosen|{}FallbackChosen[0]
+        final fun <get-FallbackChosen>(): stapel.runtime/StapelEvent // stapel.camera/CameraEvents.FallbackChosen.<get-FallbackChosen>|<get-FallbackChosen>(){}[0]
+    final val Opened // stapel.camera/CameraEvents.Opened|{}Opened[0]
+        final fun <get-Opened>(): stapel.runtime/StapelEvent // stapel.camera/CameraEvents.Opened.<get-Opened>|<get-Opened>(){}[0]
+    final val PermissionAnswered // stapel.camera/CameraEvents.PermissionAnswered|{}PermissionAnswered[0]
+        final fun <get-PermissionAnswered>(): stapel.runtime/StapelEvent // stapel.camera/CameraEvents.PermissionAnswered.<get-PermissionAnswered>|<get-PermissionAnswered>(){}[0]
+    final val PickerOpened // stapel.camera/CameraEvents.PickerOpened|{}PickerOpened[0]
+        final fun <get-PickerOpened>(): stapel.runtime/StapelEvent // stapel.camera/CameraEvents.PickerOpened.<get-PickerOpened>|<get-PickerOpened>(){}[0]
+    final val Retaken // stapel.camera/CameraEvents.Retaken|{}Retaken[0]
+        final fun <get-Retaken>(): stapel.runtime/StapelEvent // stapel.camera/CameraEvents.Retaken.<get-Retaken>|<get-Retaken>(){}[0]
+    final val ShotTaken // stapel.camera/CameraEvents.ShotTaken|{}ShotTaken[0]
+        final fun <get-ShotTaken>(): stapel.runtime/StapelEvent // stapel.camera/CameraEvents.ShotTaken.<get-ShotTaken>|<get-ShotTaken>(){}[0]
+    final val Switched // stapel.camera/CameraEvents.Switched|{}Switched[0]
+        final fun <get-Switched>(): stapel.runtime/StapelEvent // stapel.camera/CameraEvents.Switched.<get-Switched>|<get-Switched>(){}[0]
+    final val Used // stapel.camera/CameraEvents.Used|{}Used[0]
+        final fun <get-Used>(): stapel.runtime/StapelEvent // stapel.camera/CameraEvents.Used.<get-Used>|<get-Used>(){}[0]
+}
+
+final object stapel.camera/CameraScenarios { // stapel.camera/CameraScenarios|null[0]
+    final val Photo // stapel.camera/CameraScenarios.Photo|{}Photo[0]
+        final fun <get-Photo>(): stapel.permissions/PermissionScenario // stapel.camera/CameraScenarios.Photo.<get-Photo>|<get-Photo>(){}[0]
+}
+
+final object stapel.camera/CameraStrings { // stapel.camera/CameraStrings|null[0]
+    final val BackCamera // stapel.camera/CameraStrings.BackCamera|{}BackCamera[0]
+        final fun <get-BackCamera>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.BackCamera.<get-BackCamera>|<get-BackCamera>(){}[0]
+    final val Close // stapel.camera/CameraStrings.Close|{}Close[0]
+        final fun <get-Close>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.Close.<get-Close>|<get-Close>(){}[0]
+    final val FrontCamera // stapel.camera/CameraStrings.FrontCamera|{}FrontCamera[0]
+        final fun <get-FrontCamera>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.FrontCamera.<get-FrontCamera>|<get-FrontCamera>(){}[0]
+    final val OtherCamera // stapel.camera/CameraStrings.OtherCamera|{}OtherCamera[0]
+        final fun <get-OtherCamera>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.OtherCamera.<get-OtherCamera>|<get-OtherCamera>(){}[0]
+    final val PhotoTaken // stapel.camera/CameraStrings.PhotoTaken|{}PhotoTaken[0]
+        final fun <get-PhotoTaken>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.PhotoTaken.<get-PhotoTaken>|<get-PhotoTaken>(){}[0]
+    final val PickerTitle // stapel.camera/CameraStrings.PickerTitle|{}PickerTitle[0]
+        final fun <get-PickerTitle>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.PickerTitle.<get-PickerTitle>|<get-PickerTitle>(){}[0]
+    final val Requesting // stapel.camera/CameraStrings.Requesting|{}Requesting[0]
+        final fun <get-Requesting>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.Requesting.<get-Requesting>|<get-Requesting>(){}[0]
+    final val Retake // stapel.camera/CameraStrings.Retake|{}Retake[0]
+        final fun <get-Retake>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.Retake.<get-Retake>|<get-Retake>(){}[0]
+    final val Screen // stapel.camera/CameraStrings.Screen|{}Screen[0]
+        final fun <get-Screen>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.Screen.<get-Screen>|<get-Screen>(){}[0]
+    final val Shutter // stapel.camera/CameraStrings.Shutter|{}Shutter[0]
+        final fun <get-Shutter>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.Shutter.<get-Shutter>|<get-Shutter>(){}[0]
+    final val Starting // stapel.camera/CameraStrings.Starting|{}Starting[0]
+        final fun <get-Starting>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.Starting.<get-Starting>|<get-Starting>(){}[0]
+    final val SwitchCamera // stapel.camera/CameraStrings.SwitchCamera|{}SwitchCamera[0]
+        final fun <get-SwitchCamera>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.SwitchCamera.<get-SwitchCamera>|<get-SwitchCamera>(){}[0]
+    final val UsePhoto // stapel.camera/CameraStrings.UsePhoto|{}UsePhoto[0]
+        final fun <get-UsePhoto>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.UsePhoto.<get-UsePhoto>|<get-UsePhoto>(){}[0]
+    final val UseSystemCamera // stapel.camera/CameraStrings.UseSystemCamera|{}UseSystemCamera[0]
+        final fun <get-UseSystemCamera>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.UseSystemCamera.<get-UseSystemCamera>|<get-UseSystemCamera>(){}[0]
+    final val Viewfinder // stapel.camera/CameraStrings.Viewfinder|{}Viewfinder[0]
+        final fun <get-Viewfinder>(): stapel.i18n/StringKey // stapel.camera/CameraStrings.Viewfinder.<get-Viewfinder>|<get-Viewfinder>(){}[0]
+
+    final fun failureText(stapel.camera/CaptureFailure): stapel.i18n/StringKey // stapel.camera/CameraStrings.failureText|failureText(stapel.camera.CaptureFailure){}[0]
+    final fun failureTitle(stapel.camera/CaptureFailure): stapel.i18n/StringKey // stapel.camera/CameraStrings.failureTitle|failureTitle(stapel.camera.CaptureFailure){}[0]
+}
+
+final object stapel.camera/UnsupportedCameraPort : stapel.camera/CameraPort { // stapel.camera/UnsupportedCameraPort|null[0]
+    final val visible // stapel.camera/UnsupportedCameraPort.visible|{}visible[0]
+        final fun <get-visible>(): kotlinx.coroutines.flow/Flow<kotlin/Boolean> // stapel.camera/UnsupportedCameraPort.visible.<get-visible>|<get-visible>(){}[0]
+
+    final fun unavailable(): stapel.camera/CaptureFailure // stapel.camera/UnsupportedCameraPort.unavailable|unavailable(){}[0]
+    final suspend fun devices(): kotlin.collections/List<stapel.camera/CameraDevice> // stapel.camera/UnsupportedCameraPort.devices|devices(){}[0]
+    final suspend fun open(stapel.camera/CameraSelector, stapel.camera/CaptureConstraints): stapel.camera/OpenResult // stapel.camera/UnsupportedCameraPort.open|open(stapel.camera.CameraSelector;stapel.camera.CaptureConstraints){}[0]
+    final suspend fun permission(): stapel.camera/CameraPermission // stapel.camera/UnsupportedCameraPort.permission|permission(){}[0]
+}
+
+final val stapel.camera/CameraUiBundle // stapel.camera/CameraUiBundle|{}CameraUiBundle[0]
+    final fun <get-CameraUiBundle>(): stapel.i18n/I18nBundle // stapel.camera/CameraUiBundle.<get-CameraUiBundle>|<get-CameraUiBundle>(){}[0]
+final val stapel.camera/stapel_camera_CameraCaptureColors$stableprop // stapel.camera/stapel_camera_CameraCaptureColors$stableprop|#static{}stapel_camera_CameraCaptureColors$stableprop[0]
+final val stapel.camera/stapel_camera_CameraCaptureTags$stableprop // stapel.camera/stapel_camera_CameraCaptureTags$stableprop|#static{}stapel_camera_CameraCaptureTags$stableprop[0]
+final val stapel.camera/stapel_camera_CameraDevice$stableprop // stapel.camera/stapel_camera_CameraDevice$stableprop|#static{}stapel_camera_CameraDevice$stableprop[0]
+final val stapel.camera/stapel_camera_CameraEvents$stableprop // stapel.camera/stapel_camera_CameraEvents$stableprop|#static{}stapel_camera_CameraEvents$stableprop[0]
+final val stapel.camera/stapel_camera_CameraMemory_InPage$stableprop // stapel.camera/stapel_camera_CameraMemory_InPage$stableprop|#static{}stapel_camera_CameraMemory_InPage$stableprop[0]
+final val stapel.camera/stapel_camera_CameraScenarios$stableprop // stapel.camera/stapel_camera_CameraScenarios$stableprop|#static{}stapel_camera_CameraScenarios$stableprop[0]
+final val stapel.camera/stapel_camera_CameraSelector_ByFacing$stableprop // stapel.camera/stapel_camera_CameraSelector_ByFacing$stableprop|#static{}stapel_camera_CameraSelector_ByFacing$stableprop[0]
+final val stapel.camera/stapel_camera_CameraSelector_ById$stableprop // stapel.camera/stapel_camera_CameraSelector_ById$stableprop|#static{}stapel_camera_CameraSelector_ById$stableprop[0]
+final val stapel.camera/stapel_camera_CameraStrings$stableprop // stapel.camera/stapel_camera_CameraStrings$stableprop|#static{}stapel_camera_CameraStrings$stableprop[0]
+final val stapel.camera/stapel_camera_CaptureConstraints$stableprop // stapel.camera/stapel_camera_CaptureConstraints$stableprop|#static{}stapel_camera_CaptureConstraints$stableprop[0]
+final val stapel.camera/stapel_camera_CaptureSession$stableprop // stapel.camera/stapel_camera_CaptureSession$stableprop|#static{}stapel_camera_CaptureSession$stableprop[0]
+final val stapel.camera/stapel_camera_CaptureState_Cancelled$stableprop // stapel.camera/stapel_camera_CaptureState_Cancelled$stableprop|#static{}stapel_camera_CaptureState_Cancelled$stableprop[0]
+final val stapel.camera/stapel_camera_CaptureState_Capturing$stableprop // stapel.camera/stapel_camera_CaptureState_Capturing$stableprop|#static{}stapel_camera_CaptureState_Capturing$stableprop[0]
+final val stapel.camera/stapel_camera_CaptureState_Done$stableprop // stapel.camera/stapel_camera_CaptureState_Done$stableprop|#static{}stapel_camera_CaptureState_Done$stableprop[0]
+final val stapel.camera/stapel_camera_CaptureState_Explaining$stableprop // stapel.camera/stapel_camera_CaptureState_Explaining$stableprop|#static{}stapel_camera_CaptureState_Explaining$stableprop[0]
+final val stapel.camera/stapel_camera_CaptureState_Failed$stableprop // stapel.camera/stapel_camera_CaptureState_Failed$stableprop|#static{}stapel_camera_CaptureState_Failed$stableprop[0]
+final val stapel.camera/stapel_camera_CaptureState_Idle$stableprop // stapel.camera/stapel_camera_CaptureState_Idle$stableprop|#static{}stapel_camera_CaptureState_Idle$stableprop[0]
+final val stapel.camera/stapel_camera_CaptureState_Live$stableprop // stapel.camera/stapel_camera_CaptureState_Live$stableprop|#static{}stapel_camera_CaptureState_Live$stableprop[0]
+final val stapel.camera/stapel_camera_CaptureState_Paused$stableprop // stapel.camera/stapel_camera_CaptureState_Paused$stableprop|#static{}stapel_camera_CaptureState_Paused$stableprop[0]
+final val stapel.camera/stapel_camera_CaptureState_Preview$stableprop // stapel.camera/stapel_camera_CaptureState_Preview$stableprop|#static{}stapel_camera_CaptureState_Preview$stableprop[0]
+final val stapel.camera/stapel_camera_CaptureState_Requesting$stableprop // stapel.camera/stapel_camera_CaptureState_Requesting$stableprop|#static{}stapel_camera_CaptureState_Requesting$stableprop[0]
+final val stapel.camera/stapel_camera_CaptureState_Starting$stableprop // stapel.camera/stapel_camera_CaptureState_Starting$stableprop|#static{}stapel_camera_CaptureState_Starting$stableprop[0]
+final val stapel.camera/stapel_camera_CapturedPhoto$stableprop // stapel.camera/stapel_camera_CapturedPhoto$stableprop|#static{}stapel_camera_CapturedPhoto$stableprop[0]
+final val stapel.camera/stapel_camera_FakeCameraPort$stableprop // stapel.camera/stapel_camera_FakeCameraPort$stableprop|#static{}stapel_camera_FakeCameraPort$stableprop[0]
+final val stapel.camera/stapel_camera_FakeCameraStream$stableprop // stapel.camera/stapel_camera_FakeCameraStream$stableprop|#static{}stapel_camera_FakeCameraStream$stableprop[0]
+final val stapel.camera/stapel_camera_OpenResult_Failed$stableprop // stapel.camera/stapel_camera_OpenResult_Failed$stableprop|#static{}stapel_camera_OpenResult_Failed$stableprop[0]
+final val stapel.camera/stapel_camera_OpenResult_Opened$stableprop // stapel.camera/stapel_camera_OpenResult_Opened$stableprop|#static{}stapel_camera_OpenResult_Opened$stableprop[0]
+final val stapel.camera/stapel_camera_PhotoCapture$stableprop // stapel.camera/stapel_camera_PhotoCapture$stableprop|#static{}stapel_camera_PhotoCapture$stableprop[0]
+final val stapel.camera/stapel_camera_PhotoCaptureResult_Cancelled$stableprop // stapel.camera/stapel_camera_PhotoCaptureResult_Cancelled$stableprop|#static{}stapel_camera_PhotoCaptureResult_Cancelled$stableprop[0]
+final val stapel.camera/stapel_camera_PhotoCaptureResult_Captured$stableprop // stapel.camera/stapel_camera_PhotoCaptureResult_Captured$stableprop|#static{}stapel_camera_PhotoCaptureResult_Captured$stableprop[0]
+final val stapel.camera/stapel_camera_PhotoCaptureResult_Fallback$stableprop // stapel.camera/stapel_camera_PhotoCaptureResult_Fallback$stableprop|#static{}stapel_camera_PhotoCaptureResult_Fallback$stableprop[0]
+final val stapel.camera/stapel_camera_PhotoRequest$stableprop // stapel.camera/stapel_camera_PhotoRequest$stableprop|#static{}stapel_camera_PhotoRequest$stableprop[0]
+final val stapel.camera/stapel_camera_RememberedCamera$stableprop // stapel.camera/stapel_camera_RememberedCamera$stableprop|#static{}stapel_camera_RememberedCamera$stableprop[0]
+final val stapel.camera/stapel_camera_UnsupportedCameraPort$stableprop // stapel.camera/stapel_camera_UnsupportedCameraPort$stableprop|#static{}stapel_camera_UnsupportedCameraPort$stableprop[0]
+
+final fun stapel.camera/CameraCaptureScreen(stapel.camera/CaptureSession, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.camera/CameraCaptureScreen|CameraCaptureScreen(stapel.camera.CaptureSession;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.camera/PhotoCaptureHost(stapel.camera/PhotoCapture, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.camera/PhotoCaptureHost|PhotoCaptureHost(stapel.camera.PhotoCapture;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.camera/PhotoCaptureScreen(kotlin/Function1<stapel.camera/PhotoCaptureResult, kotlin/Unit>, androidx.compose.ui/Modifier?, stapel.camera/PhotoRequest?, stapel.camera/CameraPort?, stapel.camera/CameraMemory?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.camera/PhotoCaptureScreen|PhotoCaptureScreen(kotlin.Function1<stapel.camera.PhotoCaptureResult,kotlin.Unit>;androidx.compose.ui.Modifier?;stapel.camera.PhotoRequest?;stapel.camera.CameraPort?;stapel.camera.CameraMemory?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.camera/platformCameraPort(): stapel.camera/CameraPort // stapel.camera/platformCameraPort|platformCameraPort(){}[0]
+final fun stapel.camera/rememberPhotoCapture(stapel.camera/PhotoRequest?, stapel.camera/CameraPort?, stapel.camera/CameraMemory?, kotlin/Function1<stapel.camera/PhotoCaptureResult, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): kotlin/Function0<kotlin/Unit> // stapel.camera/rememberPhotoCapture|rememberPhotoCapture(stapel.camera.PhotoRequest?;stapel.camera.CameraPort?;stapel.camera.CameraMemory?;kotlin.Function1<stapel.camera.PhotoCaptureResult,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.camera/stapel_camera_CameraCaptureColors$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CameraCaptureColors$stableprop_getter|stapel_camera_CameraCaptureColors$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CameraCaptureTags$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CameraCaptureTags$stableprop_getter|stapel_camera_CameraCaptureTags$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CameraDevice$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CameraDevice$stableprop_getter|stapel_camera_CameraDevice$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CameraEvents$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CameraEvents$stableprop_getter|stapel_camera_CameraEvents$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CameraMemory_InPage$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CameraMemory_InPage$stableprop_getter|stapel_camera_CameraMemory_InPage$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CameraScenarios$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CameraScenarios$stableprop_getter|stapel_camera_CameraScenarios$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CameraSelector_ByFacing$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CameraSelector_ByFacing$stableprop_getter|stapel_camera_CameraSelector_ByFacing$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CameraSelector_ById$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CameraSelector_ById$stableprop_getter|stapel_camera_CameraSelector_ById$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CameraStrings$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CameraStrings$stableprop_getter|stapel_camera_CameraStrings$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CaptureConstraints$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CaptureConstraints$stableprop_getter|stapel_camera_CaptureConstraints$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CaptureSession$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CaptureSession$stableprop_getter|stapel_camera_CaptureSession$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CaptureState_Cancelled$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CaptureState_Cancelled$stableprop_getter|stapel_camera_CaptureState_Cancelled$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CaptureState_Capturing$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CaptureState_Capturing$stableprop_getter|stapel_camera_CaptureState_Capturing$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CaptureState_Done$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CaptureState_Done$stableprop_getter|stapel_camera_CaptureState_Done$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CaptureState_Explaining$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CaptureState_Explaining$stableprop_getter|stapel_camera_CaptureState_Explaining$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CaptureState_Failed$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CaptureState_Failed$stableprop_getter|stapel_camera_CaptureState_Failed$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CaptureState_Idle$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CaptureState_Idle$stableprop_getter|stapel_camera_CaptureState_Idle$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CaptureState_Live$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CaptureState_Live$stableprop_getter|stapel_camera_CaptureState_Live$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CaptureState_Paused$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CaptureState_Paused$stableprop_getter|stapel_camera_CaptureState_Paused$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CaptureState_Preview$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CaptureState_Preview$stableprop_getter|stapel_camera_CaptureState_Preview$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CaptureState_Requesting$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CaptureState_Requesting$stableprop_getter|stapel_camera_CaptureState_Requesting$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CaptureState_Starting$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CaptureState_Starting$stableprop_getter|stapel_camera_CaptureState_Starting$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_CapturedPhoto$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_CapturedPhoto$stableprop_getter|stapel_camera_CapturedPhoto$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_FakeCameraPort$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_FakeCameraPort$stableprop_getter|stapel_camera_FakeCameraPort$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_FakeCameraStream$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_FakeCameraStream$stableprop_getter|stapel_camera_FakeCameraStream$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_OpenResult_Failed$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_OpenResult_Failed$stableprop_getter|stapel_camera_OpenResult_Failed$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_OpenResult_Opened$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_OpenResult_Opened$stableprop_getter|stapel_camera_OpenResult_Opened$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_PhotoCapture$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_PhotoCapture$stableprop_getter|stapel_camera_PhotoCapture$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_PhotoCaptureResult_Cancelled$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_PhotoCaptureResult_Cancelled$stableprop_getter|stapel_camera_PhotoCaptureResult_Cancelled$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_PhotoCaptureResult_Captured$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_PhotoCaptureResult_Captured$stableprop_getter|stapel_camera_PhotoCaptureResult_Captured$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_PhotoCaptureResult_Fallback$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_PhotoCaptureResult_Fallback$stableprop_getter|stapel_camera_PhotoCaptureResult_Fallback$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_PhotoRequest$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_PhotoRequest$stableprop_getter|stapel_camera_PhotoRequest$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_RememberedCamera$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_RememberedCamera$stableprop_getter|stapel_camera_RememberedCamera$stableprop_getter(){}[0]
+final fun stapel.camera/stapel_camera_UnsupportedCameraPort$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_UnsupportedCameraPort$stableprop_getter|stapel_camera_UnsupportedCameraPort$stableprop_getter(){}[0]
+
+// Targets: [wasmJs]
+final object stapel.camera/BrowserCameraPort : stapel.camera/CameraPort { // stapel.camera/BrowserCameraPort|null[0]
+    final val visible // stapel.camera/BrowserCameraPort.visible|{}visible[0]
+        final fun <get-visible>(): kotlinx.coroutines.flow/Flow<kotlin/Boolean> // stapel.camera/BrowserCameraPort.visible.<get-visible>|<get-visible>(){}[0]
+
+    final fun unavailable(): stapel.camera/CaptureFailure? // stapel.camera/BrowserCameraPort.unavailable|unavailable(){}[0]
+    final suspend fun devices(): kotlin.collections/List<stapel.camera/CameraDevice> // stapel.camera/BrowserCameraPort.devices|devices(){}[0]
+    final suspend fun open(stapel.camera/CameraSelector, stapel.camera/CaptureConstraints): stapel.camera/OpenResult // stapel.camera/BrowserCameraPort.open|open(stapel.camera.CameraSelector;stapel.camera.CaptureConstraints){}[0]
+    final suspend fun permission(): stapel.camera/CameraPermission // stapel.camera/BrowserCameraPort.permission|permission(){}[0]
+}
+
+// Targets: [wasmJs]
+final val stapel.camera/stapel_camera_BrowserCameraPort$stableprop // stapel.camera/stapel_camera_BrowserCameraPort$stableprop|#static{}stapel_camera_BrowserCameraPort$stableprop[0]
+
+// Targets: [wasmJs]
+final fun stapel.camera/stapel_camera_BrowserCameraPort$stableprop_getter(): kotlin/Int // stapel.camera/stapel_camera_BrowserCameraPort$stableprop_getter|stapel_camera_BrowserCameraPort$stableprop_getter(){}[0]
