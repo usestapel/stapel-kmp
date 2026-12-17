@@ -32,8 +32,14 @@ public class CaptureScreenRoute(
     private val memory: CameraMemory = CameraMemory.InPage,
     private val request: PhotoRequest = PhotoRequest(),
 ) : CameraRoute {
+    /** True when the platform can try a camera here ([CameraPort.unavailable] is null), known without asking. */
     override val available: Boolean get() = port.unavailable() == null
 
+    /**
+     * The launcher of the capture screen for [request] (its facing first): a photo goes to [onResult] as a
+     * [PickedImage], a close as null, and the failure panel's tap opens [fallback] (null without one: [onResult]
+     * gets null).
+     */
     @Composable
     override fun rememberLauncher(request: PhotoCaptureRequest, fallback: CameraFallback?, onResult: (PickedImage?) -> Unit): () -> Unit {
         val latestFallback by rememberUpdatedState(fallback)
