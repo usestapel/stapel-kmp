@@ -11,6 +11,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
@@ -35,12 +36,14 @@ import stapel.ui.skin.ChipSpec
 import stapel.ui.skin.FoundationSkin
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 // The focus ring follows the web `:focus-visible` rule: shown for keyboard-driven focus, never after a pointer.
 @OptIn(ExperimentalTestApi::class)
 class FocusRingModalityTest {
     private var ring = Color.Unspecified
+    private var modality: StapelInputModalityState? = null
 
     private fun ComposeUiTest.window(
         tokens: StapelTokens = StapelDefaultTokens,
@@ -49,6 +52,7 @@ class FocusRingModalityTest {
     ) = setContent {
         StapelTheme(skin = FoundationSkin, tokens = tokens, mode = mode) {
             ring = StapelTheme.colors.focusRing
+            modality = LocalStapelInputModality.current
             Column(Modifier.padding(16.dp)) { content() }
         }
     }
@@ -92,12 +96,18 @@ class FocusRingModalityTest {
         assertTrue(!subject.ringShown(), "$name: the element focus left has no ring")
     }
 
+    // A press focuses the element only where Compose requests focus on click (desktop, web); on iOS it never
+    // does, so there the press leaves the element unfocused and the ring hidden, and the ring of an element
+    // focused BEFORE a press is covered by keyboardThenPointer.
     private fun ComposeUiTest.pointerOnly(name: String, touch: Boolean) {
         val subject = onNodeWithTag("subject")
+        val press = if (touch) "a touch" else "a mouse click"
+        assertEquals(StapelInputModality.Keyboard, modality?.current, "$name: the window starts in keyboard modality")
         if (touch) subject.performTouchInput { click() } else subject.performClick()
         waitForIdle()
-        subject.assertIsFocused()
-        assertTrue(!subject.ringShown(), "$name: ${if (touch) "a touch" else "a mouse click"} leaves no ring on the focused element")
+        assertEquals(StapelInputModality.Pointer, modality?.current, "$name: $press switches the window to pointer modality")
+        if (aPointerPressFocuses) subject.assertIsFocused() else subject.assertIsNotFocused()
+        assertTrue(!subject.ringShown(), "$name: $press leaves no ring on the element")
     }
 
     @Test

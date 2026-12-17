@@ -49,11 +49,21 @@ internal fun Project.applyStapelBase(family: StapelFamily): StapelExtension {
 internal const val FAMILY_PROPERTY = "stapel.family"
 internal const val BRICK_PROPERTY = "stapel.brick"
 
-/** `stapelCheckFast` / `stapelCheck` in every project; `./gradlew stapelCheckFast` runs them all by name. */
+/**
+ * `stapelCheckFast` / `stapelCheckWeb` / `stapelCheck` in every project; `./gradlew stapelCheckFast` runs them
+ * all by name. `stapelCheckWeb` is the browser part of `stapelCheckFast` (wasmJs browser tests, a web app's size
+ * budget and smoke), so CI can run `stapelCheckFast -x stapelCheckWeb` and `stapelCheckWeb` as two parallel
+ * shards whose union is exactly `stapelCheckFast`.
+ */
 internal fun Project.registerLifecycleTasks() {
+    val web = tasks.register(STAPEL_CHECK_WEB) {
+        group = "verification"
+        description = "The browser part of stapelCheckFast: wasmJs browser tests in headless Chrome, web size and smoke."
+    }
     val fast = tasks.register("stapelCheckFast") {
         group = "verification"
         description = "Everything that runs on Linux: jvm + android host tests, all stapel gates, ABI, generator drift."
+        dependsOn(web)
     }
     tasks.register("stapelCheck") {
         group = "verification"
@@ -67,6 +77,7 @@ internal fun Project.registerLifecycleTasks() {
 }
 
 internal const val STAPEL_GATES = "stapel gates"
+internal const val STAPEL_CHECK_WEB = "stapelCheckWeb"
 
 /** `stapel.kmp`: the D2 targets (android, jvm, iOS, wasmJs unless opted out), explicit API, warnings as errors, test wiring. */
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
