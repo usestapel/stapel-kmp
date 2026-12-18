@@ -1,5 +1,13 @@
+@file:OptIn(ExperimentalTestApi::class)
+
 package stapel.navigation.compose
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.await
@@ -36,6 +44,27 @@ private external fun moveAndWait(move: String): Promise<JsAny?>
 /** Resolves after the next `popstate` (one the app's own `history.go` causes). */
 @JsFun("() => new Promise((ok) => window.addEventListener('popstate', () => setTimeout(ok, 0), { once: true }))")
 private external fun nextPop(): Promise<JsAny?>
+
+/**
+ * Types [first] into the address, a task later [second], a task later presses back; resolves a task after
+ * the back's `popstate`.
+ */
+@JsFun(
+    """(first, second) => new Promise((ok) => {
+        const task = () => new Promise((t) => setTimeout(t, 0));
+        (async () => {
+            location.hash = first; await task();
+            location.hash = second; await task();
+            window.addEventListener('popstate', () => setTimeout(ok, 0), { once: true });
+            history.back();
+        })();
+    })""",
+)
+private external fun typeTwoAddressesThenBack(first: String, second: String): Promise<JsAny?>
+
+/** Resolves after 300 ms of real time: any `history.go` the app answered the back with has landed. */
+@JsFun("() => new Promise((ok) => setTimeout(ok, 300))")
+private external fun settle(): Promise<JsAny?>
 
 /**
  * [HistorySync] over the page's real `window.history` and address (Karma's test page; never moved before
@@ -118,6 +147,44 @@ class BrowserHistoryTest {
         moveAndWait("back").await<JsAny?>()
         assertEquals("/stapel-app/app/home", address())
         assertEquals(HHome, navigator.state.value.top?.route)
+    }
+
+    /**
+     * The race the web smoke found: two addresses typed a task apart, then back, all before the display
+     * recomposed. The navigator is two screens ahead of the composed display, so no back handler is
+     * enabled yet; the back must still pop the navigator (not be dropped and undone by a forward).
+     */
+    @Test
+    fun aBackBeforeTheDisplayDrewTheNewerStackReturnsToTheFirstTypedAddress() = runComposeUiTest {
+        replaceAddress(original.substringBefore('#'))
+        val navigator = StapelNavigator(nav, historyPolicy, { MutableStateFlow(NavAuthState.Member) }, CoroutineScope(Dispatchers.Unconfined))
+        val stores = object : ViewModelStoreOwner {
+            override val viewModelStore = ViewModelStore()
+        }
+        setContent {
+            CompositionLocalProvider(LocalViewModelStoreOwner provides stores) {
+                StapelNavHost(
+                    navigator = navigator,
+                    contributions = listOf(historyContribution),
+                    unavailable = { _, _ -> },
+                    waiting = {},
+                    webHistory = WebHistory(),
+                )
+            }
+        }
+        waitForIdle()
+        assertEquals("#/app/home", hash())
+
+        // From here no frame runs until the browser has done all three moves.
+        mainClock.autoAdvance = false
+        typeTwoAddressesThenBack("#/app/home/i/1", "#/app/home/i/2").await<JsAny?>()
+        mainClock.autoAdvance = true
+        waitForIdle()
+        settle().await<JsAny?>()
+        waitForIdle()
+
+        assertEquals(HItem("1"), navigator.state.value.top?.route, "the back popped the second typed address")
+        assertEquals("#/app/home/i/1", hash(), "the browser stays on the first typed address")
     }
 
     /** What the host's collector does on every navigator change; driven by hand here. */

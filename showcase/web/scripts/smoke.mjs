@@ -6,7 +6,8 @@
 // 2. the gallery: every discovered story is announced, the first frame is drawn, cold load is timed;
 // 3. the glass story (a Skia runtime shader) draws without console errors; screenshots of both;
 // 4. the address and the browser's buttons: an address typed into the page opens its page, back and forward walk
-//    the pages, a reload on a deep address reopens it, back at the first page leaves the app;
+//    the pages, a reload on a deep address reopens it, back at the first page leaves the app; a back right after
+//    two addresses typed before the app drew them returns to the first;
 // 5. the installable web app: the manifest linked and installable, the worker active with one versioned
 //    precache (an unsupported browser, in 1., gets no worker and fetches nothing).
 // Writes results.json and PNGs into the report dir; exits 1 on any failed expectation.
@@ -179,6 +180,29 @@ expect(glass.screenshotBytes > 10_000, `the glass story screenshot is not blank 
   expect(page.url() === 'about:blank', `back at the first page leaves the app (${page.url()})`);
   expect(unexpected(errors).length === 0, `no page errors while walking the history (${errors.join(' | ')})`);
   results.history.errors = errors;
+  await context.close();
+}
+
+// --- 4b. a back before the app has drawn: two addresses typed a task apart right after the first draw, then
+// back. The navigation is ahead of the composed display; the back still reaches the previous page.
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  await page.goto(`${origin}/index.html`);
+  await page.waitForFunction(`globalThis.stapelShowcase && ${CANVAS}`, null, { timeout: 60_000 });
+  await page.evaluate(async ([c, g]) => {
+    const task = () => new Promise((ok) => setTimeout(ok, 0));
+    location.hash = c; await task();
+    location.hash = g; await task();
+    history.back();
+  }, ['#/c/ui', `#${GLASS_STORY}`]);
+  const ok = await page.waitForFunction(
+    () => location.hash === '#/c/ui' && history.state && history.state.stapelIndex === 1, null, { timeout: 20_000 },
+  ).then(() => true, () => false);
+  const at = await page.evaluate(() => ({ hash: location.hash, index: history.state && history.state.stapelIndex }));
+  await page.waitForTimeout(1_000);
+  const still = await page.evaluate(() => location.hash);
+  expect(ok && still === '#/c/ui', `a back right after two typed addresses returns to the first of them (${JSON.stringify(at)}, then ${still})`);
   await context.close();
 }
 

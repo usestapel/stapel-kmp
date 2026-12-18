@@ -34,8 +34,8 @@ import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
-import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.NavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import stapel.navigation.CapabilityKey
 import stapel.navigation.EmbedSpec
@@ -157,25 +157,41 @@ internal fun NavEngine(
 /**
  * The platform back channel (navigationevent): a back requested here reaches the same handlers as
  * Android back, the iOS edge swipe and desktop Esc — a screen's [NavBackInterceptor], a sheet, then
- * the display's pop. Without a dispatcher (a bare test host) it pops the navigator directly.
+ * the display's pop. Without a dispatcher (a bare test host), or while no handler is enabled, it pops
+ * the navigator directly: handlers follow the last applied composition, and a back requested before the
+ * display has drawn the navigator's newer stack (a browser back right after two pushes in one frame)
+ * would otherwise reach no one and be lost.
  */
 @Composable
 private fun rememberBackChannel(navigator: StapelNavigator): () -> Unit {
     val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
-    val input = remember(dispatcher) { DirectNavigationEventInput() }
+    val input = remember(dispatcher) { BackChannelInput() }
     DisposableEffect(dispatcher, input) {
         dispatcher?.addInput(input)
         onDispose { dispatcher?.removeInput(input) }
     }
-    return remember(dispatcher, input, navigator) {
-        {
-            if (dispatcher != null) {
-                input.backStarted(NavigationEvent())
-                input.backCompleted()
-            } else {
-                navigator.back()
-            }
-        }
+    return remember(dispatcher, input, navigator) { { input.requestBack { navigator.back() } } }
+}
+
+/** A back input that knows whether any handler would receive it. */
+internal class BackChannelInput : NavigationEventInput() {
+    /** True while the dispatcher it was added to has an enabled handler (false before it is added). */
+    var handled: Boolean = false
+        private set
+
+    override fun onHasEnabledHandlersChanged(hasEnabledHandlers: Boolean) {
+        handled = hasEnabledHandlers
+    }
+
+    override fun onRemoved() {
+        handled = false
+    }
+
+    /** A completed back through the dispatcher while a handler is enabled, else [unhandled]. */
+    fun requestBack(unhandled: () -> Unit) {
+        if (!handled) return unhandled()
+        dispatchOnBackStarted(NavigationEvent())
+        dispatchOnBackCompleted()
     }
 }
 
