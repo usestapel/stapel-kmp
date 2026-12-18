@@ -341,7 +341,10 @@ class AnalyticsHubTest {
         hub.identify(null)
         hub.identify(sha256Hex("second"))
         hub.setConsent(granted)
-        assertTrue("a reset" in sink.calls)
-        assertTrue(sink.calls.none { it.contains("property plan=pro") })
+        assertTrue("a reset" in sink.calls, "Sign-out did not reset the sink: ${sink.calls}")
+        assertTrue(
+            sink.calls.none { it.contains("property plan=pro") },
+            "Consent replayed the previous user's plan: ${sink.calls}",
+        )
     }
 }
