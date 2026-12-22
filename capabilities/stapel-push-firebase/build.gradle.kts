@@ -18,10 +18,11 @@ kotlin {
             implementation(projects.stapelDi)
             implementation(libs.kotlinx.coroutines.core)
         }
-        // The Firebase web SDK at one exact version, bundled into the app by its web build (a chunk loaded on
-        // the first token request) and served from the app's origin: FirebaseWebSdk.Bundled.
+        // The Firebase web SDK's app and messaging packages at exact versions, bundled into the app by its web
+        // build (a chunk loaded on the first token request) and served from the app's origin: FirebaseWebSdk.Bundled.
         wasmJsMain.dependencies {
-            implementation(npm("firebase", libs.versions.firebase.web.get()))
+            implementation(npm("@firebase/app", libs.versions.firebase.web.app.get()))
+            implementation(npm("@firebase/messaging", libs.versions.firebase.web.messaging.get()))
         }
         androidMain.dependencies {
             implementation(libs.firebase.messaging)

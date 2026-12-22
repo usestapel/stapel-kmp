@@ -83,9 +83,11 @@ appmetrica-analytics = "8.6.0"
 # Push vendor SDK: Android only, inside stapel-push-firebase. firebase-messaging 26.0.2 is what Firebase
 # Android BoM 35.2.0 maps; minSdk 24.
 firebase-messaging = "26.0.2"
-# npm: the Firebase web SDK stapel-push-firebase bundles into a web app (FCM web tokens; only firebase/app and
-# firebase/messaging are imported). Exact version; the same line stapel-react's @stapel/pwa is tested against.
-firebase-web = "13.5.1"
+# npm: the two Firebase web SDK packages stapel-push-firebase bundles into a web app (FCM web tokens): exactly
+# what firebase 13.5.1 pins, the line stapel-react's @stapel/pwa is tested against; not the umbrella package,
+# which would install every Firebase product into each consumer's lockfile.
+firebase-web-app = "0.16.8"
+firebase-web-messaging = "0.13.4"
 
 # --- build tooling -----------------------------------------------------------
 dokka = "2.3.0"

@@ -53,8 +53,8 @@ public class FirebaseWebConfig(
  */
 public sealed interface FirebaseWebSdk {
     /**
-     * The default: the `firebase` npm package this artifact depends on at one exact version (see the
-     * module's MODULE.md), bundled into the app by its web build and served from the app's own origin. It
+     * The default: the `@firebase/app` and `@firebase/messaging` npm packages this artifact depends on at
+     * exact versions (see the module's MODULE.md; Apache-2.0), bundled into the app by its web build and served from the app's own origin. It
      * is a separate chunk loaded by a dynamic `import()` at the first token request, so pages that never ask
      * for a token never load it, and nothing is fetched from another host.
      */
@@ -120,6 +120,7 @@ internal class WebFirebasePushBridge(
 ) : FirebasePushBridge {
     private val scope = MainScope()
     private var unrouted: JsAny? = null
+    private var unlistened: JsAny? = null
     private val mode: String = when (sdk) {
         FirebaseWebSdk.Bundled -> "bundled"
         FirebaseWebSdk.Page -> "page"
@@ -154,8 +155,10 @@ internal class WebFirebasePushBridge(
     override fun setListener(listener: FirebasePushListener?) {
         unrouted?.let { stopRouting(it) }
         unrouted = null
+        unlistened?.let { stopRouting(it) }
+        unlistened = null
         if (listener == null) return
-        listenToWorker { kind, id, title, body, flat -> listener.onMessage(id, title, body, unflatten(flat), foreground = kind == "foreground") }
+        unlistened = listenToWorker { kind, id, title, body, flat -> listener.onMessage(id, title, body, unflatten(flat), foreground = kind == "foreground") }
         unrouted = routeTaps { title, body, flat ->
             // The page script's router: the tap is the app's now; the controller opens its link through the
             // app's PushLinkOpener and tells the open listeners (the feed row is marked read).
@@ -228,10 +231,10 @@ private external fun requestNotificationPermission(): Promise<JsString>
             }
             const appModule = mode === 'url'
                 ? await import(/* webpackIgnore: true */ sdkUrl + '/firebase-app.js')
-                : await import('firebase/app');
+                : await import('@firebase/app');
             const messagingModule = mode === 'url'
                 ? await import(/* webpackIgnore: true */ sdkUrl + '/firebase-messaging.js')
-                : await import('firebase/messaging');
+                : await import('@firebase/messaging');
             const name = 'stapel-push';
             const app = appModule.getApps().find((a) => a.name === name) || appModule.initializeApp(JSON.parse(configJson), name);
             const instance = messagingModule.getMessaging(app);
@@ -288,14 +291,14 @@ private external fun fcmDeleteToken(): Promise<JsString?>
 
 /**
  * The worker's `stapel.push` messages to this page (a push arrived): [listener] gets `foreground` when the
- * page is visible, else `background`.
+ * page is visible, else `background`. Returns the function that stops listening, or null without a worker.
  */
 @JsFun(
     """(listener) => {
-        if (!('serviceWorker' in navigator)) return;
+        if (!('serviceWorker' in navigator)) return null;
         const flat = (data) => Object.keys(data || {}).filter((k) => typeof data[k] === 'string')
             .map((k) => k + '\u0000' + data[k]).join('\u0000');
-        navigator.serviceWorker.addEventListener('message', (event) => {
+        const on = (event) => {
             const m = event.data;
             if (!m || m.type !== 'stapel.push' || !m.push || typeof m.push !== 'object') return;
             const p = m.push;
@@ -304,10 +307,12 @@ private external fun fcmDeleteToken(): Promise<JsString?>
             try {
                 listener(document.visibilityState === 'visible' ? 'foreground' : 'background', p.id || null, p.title || null, p.body || null, flat(data));
             } catch (e) { /* the listener's own fault */ }
-        });
+        };
+        navigator.serviceWorker.addEventListener('message', on);
+        return () => navigator.serviceWorker.removeEventListener('message', on);
     }""",
 )
-private external fun listenToWorker(listener: (String, String?, String?, String?, String) -> Unit)
+private external fun listenToWorker(listener: (String, String?, String?, String?, String) -> Unit): JsAny?
 
 /**
  * Makes [router] the page script's tap router (`__stapelPwa.onPushOpen`): it gets the tap's title, body and

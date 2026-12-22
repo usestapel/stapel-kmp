@@ -89,6 +89,10 @@ private external fun hidePageScript()
 @JsFun("() => { globalThis.__stapelPwa = globalThis.__hiddenPwa; delete globalThis.__hiddenPwa; }")
 private external fun restorePageScript()
 
+/** The browser's notification permission as the page sees it now. */
+@JsFun("(p) => { globalThis.Notification.permission = p; }")
+private external fun notificationPermissionIs(permission: String)
+
 /** The browser answers on its own clock: the provider's 30 s token budget must not run on the test's virtual one. */
 private suspend fun <T> real(block: suspend () -> T): T = withContext(Dispatchers.Default) { block() }
 
@@ -184,6 +188,37 @@ class WebFirebasePushTest {
         val second = CompletableDeferred<String?>()
         bridge.token { token, error -> second.complete(token ?: "error: $error") }
         assertEquals("web-token-1", real { second.await() }, "the first call's error was cached")
+    }
+
+    @Test
+    fun noTokenIsAskedForBeforeThePermissionIsGranted() = runTest {
+        page("")
+        notificationPermissionIs("default")
+        val bridge = WebFirebasePushBridge(config, VAPID, FirebaseWebSdk.Page)
+        val answer = CompletableDeferred<String?>()
+        bridge.token { token, error -> answer.complete(token ?: "error: $error") }
+        assertTrue(real { answer.await() }.orEmpty().startsWith("error"))
+        // Firebase's getToken asks for the permission itself: called now, the browser would prompt bare.
+        assertEquals("", journal(), "getToken ran before the permission was granted")
+    }
+
+    @Test
+    fun aBridgeThatStopsListeningGetsNoMorePushes() = runTest {
+        page("")
+        val bridge = WebFirebasePushBridge(config, VAPID, FirebaseWebSdk.Page)
+        val got = mutableListOf<String?>()
+        bridge.setListener(object : FirebasePushListener {
+            override fun onToken(token: String) = Unit
+            override fun onMessage(id: String?, title: String?, body: String?, data: Map<String, String>, foreground: Boolean) {
+                got += id
+            }
+            override fun onOpened(id: String?, title: String?, body: String?, data: Map<String, String>, actionId: String?) = Unit
+        })
+        pushFromWorker("visible", "/app/news/1")
+        bridge.setListener(null)
+        pushFromWorker("visible", "/app/news/2")
+        assertEquals(listOf<String?>("m-1"), got, "the worker listener outlived its bridge")
+        assertEquals("no router", tapFromPage("https://app.test/app/news/2"))
     }
 
     @Test

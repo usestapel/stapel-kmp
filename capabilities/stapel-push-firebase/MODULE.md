@@ -13,7 +13,7 @@
 - iOS: `di.firebasePushModule(bridge)`. jvm: `desktopFirebasePushProvider(…)`, `di.firebasePushModule()`.
 - Browser (wasmJs): `webFirebasePushProvider(config, vapidKey, sdk = Bundled, dispatchers, logger)`,
   `di.firebasePushModule(config, vapidKey, sdk = Bundled)`, `FirebaseWebConfig`, `FirebaseWebSdk`. Only
-  `getToken` / `deleteToken` of `firebase/messaging` are called, behind that seam (the SDK's "deprecated"
+  `getToken` / `deleteToken` of `@firebase/messaging` are called, behind that seam (the SDK's "deprecated"
   note on `getToken` stays there). Tokens are minted on the page's `stapelPwa` worker registration (no
   `firebase-messaging-sw.js`, no `importScripts`: the generated worker reads FCM's web push payload
   itself), single flight (a finished request, answer or error, is never handed out again); a subscription
@@ -23,12 +23,18 @@
   visible). While ready, the provider is the page script's tap router (`__stapelPwa.onPushOpen`): a tap
   becomes `Opened` whose `data.url` is the URL the worker and the page checked (never the raw payload
   link), and the controller opens it through the app's `PushLinkOpener` (its refusal: `PushRouting`'s
-  `fallbackUri`, as on native) and tells the open listeners. Without a ready provider the page script
-  navigates to the URL itself (see `stapel-pwa`).
+  `fallbackUri`, as on native) and tells the open listeners. The router claims every tap it gets (the
+  controller queues it until the app attaches an opener), so the page navigates by itself only without a
+  ready provider (see `stapel-pwa`); `@stapel/pwa`'s router may decline and leave it to the page. A window
+  already on the URL is routed too (`here` in the open message; the controller opens the link all the same,
+  so the app's `PushLinkOpener` must be idempotent for the screen it is on).
 - **Where the Firebase web SDK comes from** (`FirebaseWebSdk`):
-  - `Bundled` (the default): the `firebase` npm package at the exact version in `gradle/libs.versions.toml`
-    (`firebase-web`, 13.5.1, locked in `kotlin-js-store/wasm/yarn.lock`), a dependency of this artifact's
-    browser target. The app's web build bundles it as a chunk of its own, served from the app's origin
+  - `Bundled` (the default): the `@firebase/app` and `@firebase/messaging` npm packages at the exact
+    versions in `gradle/libs.versions.toml` (`firebase-web-app` 0.16.8, `firebase-web-messaging` 0.13.4:
+    what `firebase` 13.5.1 pins; locked in `kotlin-js-store/wasm/yarn.lock`), dependencies of this
+    artifact's browser target; not the umbrella `firebase` package, which would install every Firebase
+    product. Third-party code: the Firebase JavaScript SDK is Apache-2.0 (copyright Google LLC); an app
+    that ships its web build redistributes it, with its licence. The app's web build bundles it as a chunk of its own, served from the app's origin
     and loaded by a dynamic `import()` at the first token request: a page that never asks for a token
     never loads it, and no other host is involved (no CSP change).
   - `Url(baseUrl)`, opt-in: the SDK imported at run time from another host. Third-party code then runs in
