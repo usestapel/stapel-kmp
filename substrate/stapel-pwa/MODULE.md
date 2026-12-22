@@ -34,7 +34,9 @@
   1. The target is `data.url`, else FCM's link, else `click_action`, else the start page, and only when it
      is same-origin and inside the worker's scope.
   2. A window already on it, else a window the worker controls (the focused one first), is focused; the
-     route `{tap, client, url, at, data}` is kept, then posted (`stapel.push.open`).
+     route `{tap, client, url, at, id, here}` is kept (one per window, the newest tap's), then posted
+     (`stapel.push.open` with `here` = the window is already on the URL, and the tap's data, title and
+     body). At rest a route holds no notification content, only its URL and the notification id.
   3. With no such window, a window is opened on the URL and the route is kept for it.
   4. Never `openWindow` or `navigate` after a focus.
   The page script, installed whenever the app is built with `stapelPwa`, checks origin and scope again,
@@ -45,7 +47,8 @@
   `stapel.push.ready` on start and on `controllerchange`: the worker replies with the route kept for that
   window (or the newest one when the window it was meant for is gone) — a window opened by the tap, or one
   that was mid-navigation, gets its route and the app emits `Opened` (the feed row is marked read). Routes
-  live 30 s, at most 8, in Cache Storage (`stapel-push`), in memory without it. Tests: `ServiceWorkerTest`
+  live 30 s, at most 8, in Cache Storage (`stapel-push`; expired ones are dropped on activate), in memory
+  without it; `stapel.push.ready` is answered only to a window inside the worker's scope. Tests: `ServiceWorkerTest`
   (the single allowance modelled: a second focus, open or navigate is refused) and `PageScriptTest`.
 - **Tests:** `BrowserPwaTest` (Chrome, a stand-in page script: states, the install answer, applying only a
   waiting build, push without a worker, the subscription JSON). The generated files and the real worker are

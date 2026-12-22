@@ -2,6 +2,7 @@ package stapel.tools.web.gradle.pwa
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The page script's half of a notification tap, run in Node against a stand-in page (the worker's
@@ -40,10 +41,10 @@ class PageScriptTest {
         const fire = (type, event) => (listeners[type] || []).forEach((h) => h(event));
         for (const step of scenario.steps) {
           if (step.do === 'open') {
-            fire('message', { data: { type: 'stapel.push.open', url: step.url, tap: step.tap, data: step.data, title: 'T', body: 'B' }, source: worker });
+            fire('message', { data: { type: 'stapel.push.open', url: step.url, tap: step.tap, data: step.data, title: 'T', body: 'B', here: step.here }, source: worker });
           } else if (step.do === 'router') {
-            sandbox.__stapelPwa.onPushOpen((url, tap, data) => {
-              log.push('route ' + url + (data.notification_id ? ' id=' + data.notification_id : '') + ' data.url=' + data.url);
+            sandbox.__stapelPwa.onPushOpen((url, tap, data, title, body, here) => {
+              log.push('route ' + url + (data.notification_id ? ' id=' + data.notification_id : '') + ' data.url=' + data.url + (here ? ' here' : ''));
               if (step.answer === 'throw') throw new Error('router failed');
               return step.answer;
             });
@@ -68,6 +69,12 @@ class PageScriptTest {
             run("""{"steps":[{"do":"controllerchange"}]}"""),
         )
         assertEquals(emptyList(), run("""{"uncontrolled":true,"steps":[]}"""), "an uncontrolled page has no worker to ask")
+    }
+
+    @Test
+    fun theRouterIsToldWhenTheWindowIsAlreadyOnTheUrl() {
+        val log = run("""{"steps":[{"do":"router","answer":true},{"do":"open","url":"/app/news/7","tap":"t1","here":true}]}""")
+        assertTrue(log.any { it.startsWith("route ") && it.endsWith(" here") }, "the router was not told: $log")
     }
 
     @Test

@@ -309,15 +309,18 @@ internal fun offlinePage(spec: PwaSpec): String = """<!DOCTYPE html>
  * A tap spends the click's ONE window interaction (Chromium's `focus()` and `openWindow()` share it, Firefox
  * allows it only about a second after the click) exactly once, and nothing waits on a timer: a window
  * already on the URL, else a window this worker controls (the focused one first), is focused, the route
- * `{tap, client, url, at, data, title, body}` is kept, then posted to it as
- * `{type: 'stapel.push.open', url, tap, data, title, body}`; with no such window a new one is opened on the
- * URL and the route is kept for it. Never `openWindow` or `navigate` after a focus: the page navigates
- * when the app does not route ([PWA_SCRIPT]). Routes are answered `{type: 'stapel.push.opened', tap}`
- * (forgotten) and asked for with `{type: 'stapel.push.ready'}` (a window gets the route kept for its id
- * once, else the newest one when the window it was meant for is gone); they live 30 s, at most 8, in Cache
- * Storage (`stapel-push`, kept across worker restarts and builds), in memory without it. The message types
- * are those of `@stapel/pwa`'s worker (one contract for both stacks; `data`, `title` and `body` are extra
- * fields a page may ignore).
+ * `{tap, client, url, at, id, here}` is kept (one per window: a newer tap replaces it), then posted to it as
+ * `{type: 'stapel.push.open', url, tap, here, data, title, body}` (`here`: the window is already on the URL,
+ * so the app marks the notification read without opening the screen again); with no such window a new one
+ * is opened on the URL and the route is kept for it. Never `openWindow` or `navigate` after a focus: the
+ * page navigates when the app does not route ([PWA_SCRIPT]). Routes are answered
+ * `{type: 'stapel.push.opened', tap}` (forgotten) and asked for with `{type: 'stapel.push.ready'}` from a
+ * window inside the scope (it gets the route kept for its id once, else the newest one when the window it
+ * was meant for is gone; `data` then holds only `notification_id`); they live 30 s, at most 8, in Cache
+ * Storage (`stapel-push`, kept across worker restarts and builds, expired ones dropped on activate), in
+ * memory without it. At rest a route holds no notification content: only its URL and the notification
+ * id. The message types are those of `@stapel/pwa`'s worker (one contract for both stacks; `here`, `data`,
+ * `title` and `body` are extra fields a page may ignore).
  */
 internal fun serviceWorker(hash: String, files: List<String>): String {
     val list = files.joinToString(",\n  ") { json(it) }
@@ -341,6 +344,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys()
     .then((keys) => Promise.all(keys.filter((k) => k.startsWith('stapel-pwa-') && k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => pending((routes) => [routes, undefined]))
     .then(() => self.clients.claim()));
 });
 
@@ -395,7 +399,12 @@ const pending = (change) => {
   return step;
 };
 
-const openMessage = (route) => ({ type: 'stapel.push.open', url: route.url, tap: route.tap, data: route.data, title: route.title, body: route.body });
+// The kept route carries no content; [content] is the tap's own, when posted right away.
+const openMessage = (route, content) => ({
+  type: 'stapel.push.open', url: route.url, tap: route.tap, here: route.here === true,
+  data: content ? content.data : (route.id ? { notification_id: route.id } : {}),
+  title: content ? content.title : '', body: content ? content.body : '',
+});
 
 self.addEventListener('message', (event) => {
   const data = event.data;
@@ -405,7 +414,7 @@ self.addEventListener('message', (event) => {
   let done;
   if (data.type === 'stapel.push.opened') {
     done = pending((routes) => [routes.filter((r) => r.tap !== data.tap), undefined]);
-  } else if (data.type === 'stapel.push.ready' && source && typeof source.postMessage === 'function') {
+  } else if (data.type === 'stapel.push.ready' && source && typeof source.postMessage === 'function' && inScope(source.url) !== null) {
     const id = source.id || '';
     done = pending(async (routes) => {
       let route = routes.find((r) => r.client === id);
@@ -455,10 +464,8 @@ self.addEventListener('notificationclick', (event) => {
   const target = inScope(data.url) || SCOPE;
   data.url = target;
   const tap = String(Date.now()) + '-' + Math.random().toString(36).slice(2);
-  const route = (client) => ({
-    tap: tap, client: client, url: target, at: Date.now(), data: data,
-    title: event.notification.title || '', body: event.notification.body || '',
-  });
+  const content = { data: data, title: event.notification.title || '', body: event.notification.body || '' };
+  const route = (client, here) => ({ tap: tap, client: client, url: target, at: Date.now(), id: data.notification_id || null, here: here });
   // One window interaction per tap: each branch spends it at most once.
   event.waitUntil(Promise.all([
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }),
@@ -468,13 +475,13 @@ self.addEventListener('notificationclick', (event) => {
     const client = exact || controlled.find((w) => w.focused) || controlled[0];
     if (!client) {
       // The window opened for the tap asks for its route when its page starts.
-      const kept = pending((routes) => [routes.concat([route('')]), undefined]);
+      const kept = pending((routes) => [routes.concat([route('', false)]), undefined]);
       return Promise.all([self.clients.openWindow(target), kept]);
     }
     const focused = typeof client.focus === 'function' ? client.focus().catch(() => undefined) : undefined;
-    const r = route(client.id || '');
+    const r = route(client.id || '', client === exact);
     const kept = pending((routes) => [routes.filter((x) => x.client !== r.client).concat([r]), undefined]);
-    return Promise.all([focused, kept]).then(() => { client.postMessage(openMessage(r)); });
+    return Promise.all([focused, kept]).then(() => { client.postMessage(openMessage(r, content)); });
   }).catch(() => undefined));
 });
 """
@@ -494,7 +501,8 @@ internal const val PUSH_ROUTE_HOLD_MS: Int = 10_000
  *
  * It is also the page's half of a notification tap, installed whenever the app is built with `stapelPwa`:
  * a `stapel.push.open` whose URL is same-origin and inside the worker's scope (any other is ignored) goes
- * to the app's router (`onPushOpen((url, tap, data, title, body) => boolean)`, set by the push provider);
+ * to the app's router (`onPushOpen((url, tap, data, title, body, here) => boolean)`, set by the push provider;
+ * `here`: the window was already on the URL, so the app need not open it again);
  * a tap id already taken is not routed again. Without a router yet (the app still starting) the route is
  * held for [PUSH_ROUTE_HOLD_MS]; a router set meanwhile gets it. When the router answers false or throws, or
  * none came, the page navigates to the URL (`location.assign`; not when it is already there). Every tap is
@@ -543,7 +551,7 @@ internal val PWA_SCRIPT: String = """// Generated by stapelPwa.
   var land = function (route) {
     var handled = false;
     if (router) {
-      try { handled = router(route.url, route.tap, route.data, route.title, route.body) === true; } catch (e) { handled = false; }
+      try { handled = router(route.url, route.tap, route.data, route.title, route.body, route.here) === true; } catch (e) { handled = false; }
     }
     if (route.tap !== null) taps[route.tap] = 'landed';
     tell(route.worker, { type: 'stapel.push.opened', tap: route.tap });
@@ -576,7 +584,7 @@ internal val PWA_SCRIPT: String = """// Generated by stapelPwa.
       Object.keys(m.data).forEach(function (k) { if (typeof m.data[k] === 'string') data[k] = m.data[k]; });
     }
     data.url = url.href;
-    var route = { url: url.href, tap: tap, data: data, title: typeof m.title === 'string' ? m.title : '', body: typeof m.body === 'string' ? m.body : '', worker: worker };
+    var route = { url: url.href, tap: tap, data: data, title: typeof m.title === 'string' ? m.title : '', body: typeof m.body === 'string' ? m.body : '', here: m.here === true, worker: worker };
     if (router) land(route); else hold(route);
   };
   var ready = function () { if (container) tell(container.controller, { type: 'stapel.push.ready' }); };

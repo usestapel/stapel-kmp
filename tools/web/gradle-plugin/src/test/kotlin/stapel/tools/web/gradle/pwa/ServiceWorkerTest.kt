@@ -73,7 +73,7 @@ class ServiceWorkerTest {
           },
           postMessage: (m) => {
             if (m.type === 'stapel.push.open') {
-              log.push('post ' + w.id + ' open ' + m.url + (m.data && m.data.notification_id ? ' id=' + m.data.notification_id : ''));
+              log.push('post ' + w.id + ' open ' + m.url + (m.data && m.data.notification_id ? ' id=' + m.data.notification_id : '') + (m.here ? ' here' : ''));
               lastTap = m.tap;
             } else if (m.type === 'stapel.push') {
               log.push('post ' + w.id + ' push ' + m.push.url + ' displayed=' + m.push.displayed);
@@ -122,6 +122,8 @@ class ServiceWorkerTest {
               start();
             } else if (step.do === 'window') {
               windows.push(Object.assign({ controlled: true }, step.window));
+            } else if (step.do === 'dump') {
+              log.push('stored ' + [...stored.values()].join(' '));
             } else if (step.do === 'close') {
               windows.splice(windows.findIndex((x) => x.id === step.id), 1);
             }
@@ -154,7 +156,37 @@ class ServiceWorkerTest {
             """{"windows":[{"id":"w1","url":"https://app.test/app/home","focused":true},{"id":"w2","url":"https://app.test/app/news/7"}],
                "steps":[{"do":"click","data":{"url":"/app/news/7"}}]}""",
         )
-        assertEquals(listOf("focus https://app.test/app/news/7", "post w2 open https://app.test/app/news/7"), log)
+        assertEquals(listOf("focus https://app.test/app/news/7", "post w2 open https://app.test/app/news/7 here"), log, "the window on the link is told it is there")
+    }
+
+    @Test
+    fun aSecondTapOnTheSameWindowReplacesItsRoute() {
+        val log = run(
+            """{"windows":[{"id":"w1","url":"https://app.test/app/home","focused":true}],
+               "steps":[{"do":"click","data":{"url":"/app/a"}},{"do":"click","data":{"url":"/app/b"}},
+                        {"do":"ready","from":"w1"},{"do":"ready","from":"w1"}]}""",
+        )
+        assertEquals(
+            listOf(
+                "focus https://app.test/app/home", "post w1 open https://app.test/app/a",
+                "focus https://app.test/app/home", "post w1 open https://app.test/app/b",
+                "post w1 open https://app.test/app/b",
+            ),
+            log,
+            "the newest tap's route, once",
+        )
+    }
+
+    @Test
+    fun aRouteAtRestHoldsNoNotificationContentAndAWindowOutsideTheScopeGetsNone() {
+        val log = run(
+            """{"windows":[{"id":"w1","url":"https://app.test/app/home","focused":true},{"id":"o1","url":"https://app.test/other/"}],
+               "steps":[{"do":"click","data":{"url":"/app/a","notification_id":"n-1","secret":"s3cr3t"}},{"do":"dump"},
+                        {"do":"ready","from":"o1"}]}""",
+        )
+        val stored = log.single { it.startsWith("stored ") }
+        assertTrue("n-1" in stored && "s3cr3t" !in stored && "\"T\"" !in stored && "\"B\"" !in stored, "content at rest: $stored")
+        assertTrue(log.none { it.startsWith("post o1") }, "a window outside the scope got a route: $log")
     }
 
     @Test
@@ -241,7 +273,7 @@ class ServiceWorkerTest {
         val clicks = (1..9).joinToString(",") { """{"do":"click","data":{"url":"/app/$it"}}""" }
         val log = run("""{"windows":[$windows],"steps":[$clicks,{"do":"ready","from":"w1"},{"do":"ready","from":"w2"}]}""")
         assertEquals(19, log.size, "the oldest of nine routes (w1's) was kept: $log")
-        assertEquals("post w2 open https://app.test/app/2", log.last())
+        assertEquals("post w2 open https://app.test/app/2 here", log.last())
     }
 
     @Test
