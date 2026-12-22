@@ -300,8 +300,11 @@ internal fun offlinePage(spec: PwaSpec): String = """<!DOCTYPE html>
  * Same-origin GETs of precached files come from the cache; navigations go to the network and fall back
  * to `offline.html`; everything else passes through. Push shows the notification (stapel-notifications'
  * `{title, body, data}` and FCM's `{notification, data}`; `data.group` is the tag) and posts it to the
- * open windows as `{type: 'stapel-push', title, body, data, displayed}`; a click focuses a
- * window already on `data.url` or opens it, same-origin only, else the app's start page.
+ * open windows as `{type: 'stapel-push', id, title, body, data, displayed}` (FCM's `fcmOptions.link`
+ * stands in for a missing `data.url`). A click targets `data.url` when it is same-origin, else the app's
+ * start page: an app window is focused and asked to route it (`{type: 'stapel-push-open', …}`, answered
+ * `{handled}` on the message's port within [OPEN_ANSWER_MS]); one that does not answer is navigated; with
+ * no app window a new one opens.
  */
 internal fun serviceWorker(hash: String, files: List<String>): String {
     val list = files.joinToString(",\n  ") { json(it) }
@@ -345,35 +348,63 @@ self.addEventListener('push', (event) => {
     try { payload = event.data.json(); } catch (e) { payload = { body: event.data.text() }; }
   }
   const shown = payload.notification || payload;
-  const data = payload.data || {};
+  const data = Object.assign({}, payload.data || {});
+  // FCM web: the server sets fcm_options.link only for a same-origin link; data.url is the canonical one.
+  const fcm = payload.fcmOptions || payload.fcm_options || {};
+  if (typeof data.url !== 'string' && typeof fcm.link === 'string') data.url = fcm.link;
+  const id = payload.fcmMessageId || payload.messageId || data.notification_id || null;
   const title = shown.title || '';
   const body = shown.body || '';
-  event.waitUntil(self.registration.showNotification(title, { body: body, data: data, tag: data.group || undefined, icon: 'icons/icon-192.png' })
+  // Always shown, the app open too: a browser (iOS above all) may end a subscription whose pushes are not.
+  const options = { body: body, data: data, tag: data.group || undefined, icon: shown.icon || 'icons/icon-192.png' };
+  if (shown.badge) options.badge = shown.badge;
+  event.waitUntil(self.registration.showNotification(title, options)
     .then(() => true, () => false)
     .then((displayed) => self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
-      for (const w of windows) w.postMessage({ type: 'stapel-push', title: title, body: body, data: data, displayed: displayed });
+      for (const w of windows) w.postMessage({ type: 'stapel-push', id: id, title: title, body: body, data: data, displayed: displayed });
     })));
+});
+
+// Asks an app window to route the tap itself; true when it answered that it did.
+const routedInApp = (client, message) => new Promise((resolve) => {
+  const channel = new MessageChannel();
+  const timer = setTimeout(() => resolve(false), $OPEN_ANSWER_MS);
+  channel.port1.onmessage = (answer) => { clearTimeout(timer); resolve(!!(answer.data && answer.data.handled)); };
+  try { client.postMessage(message, [channel.port2]); } catch (e) { clearTimeout(timer); resolve(false); }
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data || {};
-  let target = new URL('./', self.registration.scope).href;
+  const scope = self.registration.scope;
+  let target = new URL('./', scope).href;
   if (typeof data.url === 'string') {
     try {
-      const url = new URL(data.url, self.registration.scope);
+      const url = new URL(data.url, scope);
       if (url.origin === self.location.origin) target = url.href;
     } catch (e) { /* not a URL: the start page */ }
   }
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
-    for (const w of windows) if (w.url === target && 'focus' in w) return w.focus();
-    return self.clients.openWindow(target);
+  const message = { type: 'stapel-push-open', title: event.notification.title, body: event.notification.body, data: data, url: target };
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windows) => {
+    // An app window: bring it forward and let the app route without a reload; else navigate it; else a new window.
+    const ours = windows.filter((w) => w.url.startsWith(scope));
+    const window = ours.find((w) => w.focused) || ours.find((w) => w.visibilityState === 'visible') || ours[0];
+    if (window) {
+      let focused = window;
+      try { if ('focus' in window) focused = (await window.focus()) || window; } catch (e) { /* focus needs the click's activation */ }
+      if (await routedInApp(focused, message)) return;
+      try { if ('navigate' in focused && await focused.navigate(target)) return; } catch (e) { /* not controlled: a new window */ }
+    }
+    await self.clients.openWindow(target);
   }));
 });
 """
 }
 
 internal const val PWA_SCRIPT_FILE = "pwa.js"
+
+/** How long the worker waits for an app window to answer that it routed a tap. */
+internal const val OPEN_ANSWER_MS: Int = 1500
 
 /**
  * The page script, loaded before the app: registers the worker, keeps Chromium's `beforeinstallprompt`

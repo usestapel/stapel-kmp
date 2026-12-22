@@ -1,5 +1,5 @@
 // Klib ABI Dump
-// Targets: [iosArm64, iosSimulatorArm64]
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
 // Rendering settings:
 // - Signature version: 2
 // - Show manifest properties: true
@@ -65,6 +65,30 @@ final enum class stapel.push/Importance : kotlin/Enum<stapel.push/Importance> { 
 
     final fun valueOf(kotlin/String): stapel.push/Importance // stapel.push/Importance.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<stapel.push/Importance> // stapel.push/Importance.values|values#static(){}[0]
+}
+
+final enum class stapel.push/OfferChoice : kotlin/Enum<stapel.push/OfferChoice> { // stapel.push/OfferChoice|null[0]
+    enum entry Accept // stapel.push/OfferChoice.Accept|null[0]
+    enum entry Later // stapel.push/OfferChoice.Later|null[0]
+    enum entry Never // stapel.push/OfferChoice.Never|null[0]
+
+    final val entries // stapel.push/OfferChoice.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.push/OfferChoice> // stapel.push/OfferChoice.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.push/OfferChoice // stapel.push/OfferChoice.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.push/OfferChoice> // stapel.push/OfferChoice.values|values#static(){}[0]
+}
+
+final enum class stapel.push/PushOffer : kotlin/Enum<stapel.push/PushOffer> { // stapel.push/PushOffer|null[0]
+    enum entry Install // stapel.push/PushOffer.Install|null[0]
+    enum entry InstallManual // stapel.push/PushOffer.InstallManual|null[0]
+    enum entry Push // stapel.push/PushOffer.Push|null[0]
+
+    final val entries // stapel.push/PushOffer.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.push/PushOffer> // stapel.push/PushOffer.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.push/PushOffer // stapel.push/PushOffer.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.push/PushOffer> // stapel.push/PushOffer.values|values#static(){}[0]
 }
 
 final enum class stapel.push/PushPermission : kotlin/Enum<stapel.push/PushPermission> { // stapel.push/PushPermission|null[0]
@@ -135,6 +159,11 @@ abstract interface stapel.push/PushDeviceRegistry { // stapel.push/PushDeviceReg
     abstract suspend fun register(stapel.push/PushDevice): stapel.result/StapelResult<kotlin/Unit, stapel.push/RegistryError> // stapel.push/PushDeviceRegistry.register|register(stapel.push.PushDevice){}[0]
     abstract suspend fun status(stapel.push/PushToken): stapel.result/StapelResult<stapel.push/DeviceStatus, stapel.push/RegistryError> // stapel.push/PushDeviceRegistry.status|status(stapel.push.PushToken){}[0]
     abstract suspend fun unregister(kotlin/String): stapel.result/StapelResult<kotlin/Unit, stapel.push/RegistryError> // stapel.push/PushDeviceRegistry.unregister|unregister(kotlin.String){}[0]
+}
+
+abstract interface stapel.push/PushOfferStore { // stapel.push/PushOfferStore|null[0]
+    abstract suspend fun load(): kotlin.collections/Map<kotlin/String, kotlin/Long> // stapel.push/PushOfferStore.load|load(){}[0]
+    abstract suspend fun save(kotlin.collections/Map<kotlin/String, kotlin/Long>) // stapel.push/PushOfferStore.save|save(kotlin.collections.Map<kotlin.String,kotlin.Long>){}[0]
 }
 
 abstract interface stapel.push/PushProvider { // stapel.push/PushProvider|null[0]
@@ -386,6 +415,16 @@ sealed interface stapel.push/RegistryError : stapel.result/StapelError { // stap
     }
 }
 
+final class stapel.push/InMemoryPushOfferStore : stapel.push/PushOfferStore { // stapel.push/InMemoryPushOfferStore|null[0]
+    constructor <init>() // stapel.push/InMemoryPushOfferStore.<init>|<init>(){}[0]
+
+    final var answers // stapel.push/InMemoryPushOfferStore.answers|{}answers[0]
+        final fun <get-answers>(): kotlin.collections/Map<kotlin/String, kotlin/Long> // stapel.push/InMemoryPushOfferStore.answers.<get-answers>|<get-answers>(){}[0]
+
+    final suspend fun load(): kotlin.collections/Map<kotlin/String, kotlin/Long> // stapel.push/InMemoryPushOfferStore.load|load(){}[0]
+    final suspend fun save(kotlin.collections/Map<kotlin/String, kotlin/Long>) // stapel.push/InMemoryPushOfferStore.save|save(kotlin.collections.Map<kotlin.String,kotlin.Long>){}[0]
+}
+
 final class stapel.push/InMemoryPushStore : stapel.push/PushStore { // stapel.push/InMemoryPushStore|null[0]
     constructor <init>(stapel.push/PushRecord = ...) // stapel.push/InMemoryPushStore.<init>|<init>(stapel.push.PushRecord){}[0]
 
@@ -507,6 +546,16 @@ final class stapel.push/PushMessage { // stapel.push/PushMessage|null[0]
     final fun toString(): kotlin/String // stapel.push/PushMessage.toString|toString(){}[0]
 }
 
+final class stapel.push/PushOffers { // stapel.push/PushOffers|null[0]
+    constructor <init>(stapel.push/PushController, stapel.pwa/StapelPwa, stapel.session/SessionManager, stapel.push/PushOfferStore, kotlin.time/Clock, kotlinx.coroutines/CoroutineScope, kotlin/Boolean, kotlin/Boolean, kotlin.time/Duration = ...) // stapel.push/PushOffers.<init>|<init>(stapel.push.PushController;stapel.pwa.StapelPwa;stapel.session.SessionManager;stapel.push.PushOfferStore;kotlin.time.Clock;kotlinx.coroutines.CoroutineScope;kotlin.Boolean;kotlin.Boolean;kotlin.time.Duration){}[0]
+
+    final val due // stapel.push/PushOffers.due|{}due[0]
+        final fun <get-due>(): kotlinx.coroutines.flow/StateFlow<stapel.push/PushOffer?> // stapel.push/PushOffers.due.<get-due>|<get-due>(){}[0]
+
+    final fun meaningfulAction() // stapel.push/PushOffers.meaningfulAction|meaningfulAction(){}[0]
+    final suspend fun answer(stapel.push/PushOffer, stapel.push/OfferChoice) // stapel.push/PushOffers.answer|answer(stapel.push.PushOffer;stapel.push.OfferChoice){}[0]
+}
+
 final class stapel.push/PushOptions { // stapel.push/PushOptions|null[0]
     constructor <init>(stapel.push/AskPolicy = ..., stapel.push/ForegroundPresentation = ..., stapel.push/PushRouting = ..., kotlin/String? = ..., kotlin.collections/List<kotlin.time/Duration> = ..., kotlin.time/Duration = ...) // stapel.push/PushOptions.<init>|<init>(stapel.push.AskPolicy;stapel.push.ForegroundPresentation;stapel.push.PushRouting;kotlin.String?;kotlin.collections.List<kotlin.time.Duration>;kotlin.time.Duration){}[0]
 
@@ -618,4 +667,5 @@ final fun (stapel.push/PushProvider).stapel.push/withPermissions(stapel.permissi
 final fun stapel.push.di/pushModule(stapel.push/PushOptions = ...): org.koin.core.module/Module // stapel.push.di/pushModule|pushModule(stapel.push.PushOptions){}[0]
 final fun stapel.push/PushController(stapel.push/PushDependencies, stapel.push/PushOptions = ...): stapel.push/PushController // stapel.push/PushController|PushController(stapel.push.PushDependencies;stapel.push.PushOptions){}[0]
 final fun stapel.push/permissionsPushRationale(stapel.permissions/Permissions, stapel.permissions/PermissionScenario): stapel.push/PushRationale // stapel.push/permissionsPushRationale|permissionsPushRationale(stapel.permissions.Permissions;stapel.permissions.PermissionScenario){}[0]
+final fun stapel.push/platformPushOfferStore(stapel.runtime/PlatformContext, stapel.runtime/StapelDispatchers): stapel.push/PushOfferStore // stapel.push/platformPushOfferStore|platformPushOfferStore(stapel.runtime.PlatformContext;stapel.runtime.StapelDispatchers){}[0]
 final fun stapel.push/platformPushStore(stapel.runtime/PlatformContext, stapel.runtime/StapelDispatchers): stapel.push/PushStore // stapel.push/platformPushStore|platformPushStore(stapel.runtime.PlatformContext;stapel.runtime.StapelDispatchers){}[0]

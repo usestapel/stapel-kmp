@@ -32,3 +32,16 @@ public actual fun platformPushStore(platform: PlatformContext, dispatchers: Stap
         }
     }
 }
+
+public actual fun platformPushOfferStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushOfferStore {
+    val prefs = platform.application.getSharedPreferences("stapel.push", Context.MODE_PRIVATE)
+    return object : PushOfferStore {
+        override suspend fun load(): Map<String, Long> = withContext(dispatchers.io) { decodeOffers(prefs.getString(KEY_OFFERS, null)) }
+
+        override suspend fun save(answers: Map<String, Long>) {
+            withContext(dispatchers.io) { prefs.edit().putString(KEY_OFFERS, encodeOffers(answers)).commit() }
+        }
+    }
+}
+
+internal actual val runsInBrowser: Boolean = false

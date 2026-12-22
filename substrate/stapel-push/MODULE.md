@@ -10,7 +10,16 @@
 - Model: `PushToken` (redacted `toString`, `fingerprint` = SHA-256 hex, the backend's
   `token_fingerprint`), `PushMessage`, `PushEvent`, `PushPermission`, `ProviderAvailability`,
   `PushError`, `ForegroundPresentation`, `PushChannelSpec`.
-- `di.pushModule(options)`: `PushController` (created at start) and `PushStore`; when a
+- `PushOffers` (+ `PushOffer`, `OfferChoice`, `PushOfferStore`, `platformPushOfferStore`,
+  `InMemoryPushOfferStore`): the install-then-push flow (design §3). Web installed from the home screen →
+  push at once; installable tab → install after the first meaningful action, then push; iOS Safari tab →
+  only the "Add to Home Screen" steps; other browsers and native → push after the first meaningful
+  action. Push is offered only with a bound `PushRationale` (it is the sheet), while the provider is ready
+  and push is not on, never after an OS refusal. Each offer fires once per process; "not now" (7 days) and
+  "don't ask again" are kept per account. Drawn by `stapel-push-ui`'s `StapelPushOfferHost`. Tests:
+  `PushOffersTest`.
+- Targets: Android, iOS, desktop JVM and the browser (wasmJs: `localStorage` stores).
+- `di.pushModule(options)`: `PushController` (created at start), `PushStore`, `PushOffers`; when a
   `SystemPermissions` is bound (`permissionsModule()`), the provider is wrapped with `withPermissions`.
 - Permissions layer adapters: `PushProvider.withPermissions(SystemPermissions)` (the provider's
   notification permission read and asked through `stapel-permissions`, kinds `Notifications` /

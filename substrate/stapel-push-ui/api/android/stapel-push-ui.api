@@ -1,0 +1,20 @@
+public final class stapel/push/ui/PushOfferHostKt {
+	public static final fun InstallOfferDialog (ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public static final fun StapelPushOfferHost (Lstapel/push/PushOffers;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/push/ui/PushOfferTags {
+	public static final field $stable I
+	public static final field INSTALL Ljava/lang/String;
+	public static final field INSTANCE Lstapel/push/ui/PushOfferTags;
+	public static final field LATER Ljava/lang/String;
+	public static final field NEVER Ljava/lang/String;
+	public static final field PRIMARY Ljava/lang/String;
+}
+
+public final class stapel/push/ui/PushUiEvents : stapel/runtime/EventCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/push/ui/PushUiEvents;
+	public final fun getOfferAnswered ()Lstapel/runtime/StapelEvent;
+}
+

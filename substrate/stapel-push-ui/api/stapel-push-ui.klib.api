@@ -1,0 +1,31 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-push-ui>
+final object stapel.push.ui/PushOfferTags { // stapel.push.ui/PushOfferTags|null[0]
+    final const val INSTALL // stapel.push.ui/PushOfferTags.INSTALL|{}INSTALL[0]
+        final fun <get-INSTALL>(): kotlin/String // stapel.push.ui/PushOfferTags.INSTALL.<get-INSTALL>|<get-INSTALL>(){}[0]
+    final const val LATER // stapel.push.ui/PushOfferTags.LATER|{}LATER[0]
+        final fun <get-LATER>(): kotlin/String // stapel.push.ui/PushOfferTags.LATER.<get-LATER>|<get-LATER>(){}[0]
+    final const val NEVER // stapel.push.ui/PushOfferTags.NEVER|{}NEVER[0]
+        final fun <get-NEVER>(): kotlin/String // stapel.push.ui/PushOfferTags.NEVER.<get-NEVER>|<get-NEVER>(){}[0]
+    final const val PRIMARY // stapel.push.ui/PushOfferTags.PRIMARY|{}PRIMARY[0]
+        final fun <get-PRIMARY>(): kotlin/String // stapel.push.ui/PushOfferTags.PRIMARY.<get-PRIMARY>|<get-PRIMARY>(){}[0]
+}
+
+final object stapel.push.ui/PushUiEvents : stapel.runtime/EventCatalog { // stapel.push.ui/PushUiEvents|null[0]
+    final val OfferAnswered // stapel.push.ui/PushUiEvents.OfferAnswered|{}OfferAnswered[0]
+        final fun <get-OfferAnswered>(): stapel.runtime/StapelEvent // stapel.push.ui/PushUiEvents.OfferAnswered.<get-OfferAnswered>|<get-OfferAnswered>(){}[0]
+}
+
+final val stapel.push.ui/stapel_push_ui_PushOfferTags$stableprop // stapel.push.ui/stapel_push_ui_PushOfferTags$stableprop|#static{}stapel_push_ui_PushOfferTags$stableprop[0]
+final val stapel.push.ui/stapel_push_ui_PushUiEvents$stableprop // stapel.push.ui/stapel_push_ui_PushUiEvents$stableprop|#static{}stapel_push_ui_PushUiEvents$stableprop[0]
+
+final fun stapel.push.ui/InstallOfferDialog(kotlin/Boolean, kotlin/Function1<stapel.push/OfferChoice, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.push.ui/InstallOfferDialog|InstallOfferDialog(kotlin.Boolean;kotlin.Function1<stapel.push.OfferChoice,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.push.ui/StapelPushOfferHost(stapel.push/PushOffers, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.push.ui/StapelPushOfferHost|StapelPushOfferHost(stapel.push.PushOffers;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.push.ui/stapel_push_ui_PushOfferTags$stableprop_getter(): kotlin/Int // stapel.push.ui/stapel_push_ui_PushOfferTags$stableprop_getter|stapel_push_ui_PushOfferTags$stableprop_getter(){}[0]
+final fun stapel.push.ui/stapel_push_ui_PushUiEvents$stableprop_getter(): kotlin/Int // stapel.push.ui/stapel_push_ui_PushUiEvents$stableprop_getter|stapel_push_ui_PushUiEvents$stableprop_getter(){}[0]

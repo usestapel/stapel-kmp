@@ -11,8 +11,26 @@
   artifact's own prompt activity and its "asked" preference were removed — one mechanism, not two; the
   bridge's `requestPermission` never prompts.
 - iOS: `di.firebasePushModule(bridge)`. jvm: `desktopFirebasePushProvider(…)`, `di.firebasePushModule()`.
+- Browser (wasmJs): `webFirebasePushProvider(config, vapidKey, sdk, dispatchers, logger)`,
+  `di.firebasePushModule(config, vapidKey, sdk)`, `FirebaseWebConfig`, `FirebaseWebSdk` (`Url(baseUrl)`:
+  the modular SDK imported from `<baseUrl>/firebase-app.js` and `/firebase-messaging.js` at the first token
+  request, the app pins the version; `Page`: the app sets `globalThis.__stapelFirebaseMessaging` with
+  `getToken(options)` / `deleteToken()`). Only `getToken` / `deleteToken` of `firebase/messaging` are called,
+  behind that seam (the SDK's "deprecated" note on `getToken` stays there). Tokens are minted on the page's
+  `stapelPwa` worker registration (no `firebase-messaging-sw.js`, no `importScripts`: the generated worker
+  reads FCM's web push payload itself), single flight; a subscription made with another application server
+  key is dropped and re-made for the configured VAPID key. The permission is the browser's
+  `Notification.permission` (through the permissions layer when `SystemPermissions` is bound). Worker
+  messages `stapel-push` become `Received` (foreground = the page is visible) and `stapel-push-open`
+  becomes `Opened`, answered `{handled: true}` so the worker does not navigate.
+  What the app supplies: the Firebase web config of its web app, the project's public VAPID key (Cloud
+  Messaging → Web push certificates), the SDK source, and `stapelPwa { enabled = true }` in the web build.
+  Unsupported without Web Push (an iOS Safari tab); unconfigured without config, key or worker.
 
-## Invariants (tests: `FirebasePushProviderTest` on every target, `DesktopFirebasePushTest`)
+## Invariants (tests: `FirebasePushProviderTest` on every target, `DesktopFirebasePushTest`, `WebFirebasePushTest` in Chrome)
+- Browser: overlapping token requests mint once; a subscription with another key is deleted and
+  unsubscribed before `getToken`, one with the configured key is kept; the worker's messages become events
+  and a tap is acknowledged; no config, key or worker reads unconfigured.
 - Passes `PushProviderContract` over a recording bridge on jvm, Android host and iOS simulator.
 - Unconfigured (no config file) and desktop: `verifyUnavailable` — every call answers, nothing
   throws, an unconfigured bridge is never called beyond `configured()`.
@@ -35,6 +53,9 @@
   bridge alone never prompts.
 
 ## What is not proven here (device only)
+- Browser: the real Firebase web SDK and a real FCM web token, delivery to a real browser, the browser's
+  permission prompt from a real tap (iOS requires it inside the home-screen app), iOS dropping a
+  subscription over days.
 - Real FCM: token minting and rotation, delivery by Google Play services, the system's own tray
   rendering of a background notification and its launch intent, the prompt's UI, notification
   settings changed by the person; `FirebaseApp` configured from a real `google-services.json`. No

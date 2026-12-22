@@ -22,10 +22,9 @@
   through the permissions layer first: `NotPermitted` otherwise); an existing subscription is returned as
   is. The worker's `push` handler shows stapel-notifications' `{title, body, data}` (and FCM's
   `{notification, data}`); a click opens `data.url` when it is same-origin, else the start page.
-  **Contract gap:** stapel-notifications' `POST /notifications/api/v1/devices/` takes `{token, platform,
-  device_id, session_id}` where `token` is an FCM token; a Web Push subscription is an endpoint plus
-  `p256dh` and `auth` keys, there is no VAPID public key endpoint and the backend delivers through FCM only.
-  A subscription therefore has nowhere to go yet; this library does not register it.
+  The backend delivers through FCM: the token it registers is an FCM web token minted on this page's worker
+  (`stapel-push-firebase`'s `webFirebasePushProvider`), not this raw subscription, which this library
+  does not register.
 - **Tests:** `BrowserPwaTest` (Chrome, a stand-in page script: states, the install answer, applying only a
   waiting build, push without a worker, the subscription JSON). The generated files and the real worker are
   checked by the web apps' Playwright smokes. Firefox and Safari, a real install and iOS are not run.

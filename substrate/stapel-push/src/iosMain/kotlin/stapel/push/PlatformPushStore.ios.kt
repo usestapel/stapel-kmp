@@ -31,3 +31,13 @@ private fun setOrRemove(defaults: NSUserDefaults, key: String, value: String?) {
 
 private fun NSUserDefaults.stringSet(key: String): Set<String> =
     stringArrayForKey(key)?.mapNotNull { it as? String }?.toSet().orEmpty()
+
+public actual fun platformPushOfferStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushOfferStore = object : PushOfferStore {
+    override suspend fun load(): Map<String, Long> = decodeOffers(NSUserDefaults.standardUserDefaults.stringForKey(KEY_OFFERS))
+
+    override suspend fun save(answers: Map<String, Long>) {
+        NSUserDefaults.standardUserDefaults.setObject(encodeOffers(answers), KEY_OFFERS)
+    }
+}
+
+internal actual val runsInBrowser: Boolean = false
