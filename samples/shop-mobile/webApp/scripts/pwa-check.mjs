@@ -41,7 +41,7 @@ export async function checkPwa(browser, server, expect, results) {
       results.notificationPermission = await page.evaluate(() => Notification.permission);
       await page.evaluate(() => {
         globalThis.__pushes = [];
-        navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'stapel-push') globalThis.__pushes.push(e.data); });
+        navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'stapel.push' && e.data.push) globalThis.__pushes.push(e.data.push); });
       });
       await cdp.send('ServiceWorker.deliverPushMessage', {
         origin: server.origin,
