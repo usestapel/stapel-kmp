@@ -8,7 +8,8 @@
 // Library unique name: <io.github.usestapel:stapel-notifications>
 abstract interface stapel.notifications.api/NotificationsApi { // stapel.notifications.api/NotificationsApi|null[0]
     abstract suspend fun getNotificationCapabilities(): stapel.result/StapelResult<stapel.notifications.api.model/NotificationCapabilities, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/NotificationsApi.getNotificationCapabilities|getNotificationCapabilities(){}[0]
-    abstract suspend fun getNotificationFeed(kotlin/String? = ..., stapel.notifications.api.model/GetNotificationFeedDirection? = ..., kotlin/Int? = ...): stapel.result/StapelResult<stapel.notifications.api.model/PaginatedFeedItemResponseList, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/NotificationsApi.getNotificationFeed|getNotificationFeed(kotlin.String?;stapel.notifications.api.model.GetNotificationFeedDirection?;kotlin.Int?){}[0]
+    abstract suspend fun getNotificationFeed(kotlin/String? = ..., stapel.notifications.api.model/PageDirection? = ..., kotlin/Int? = ...): stapel.result/StapelResult<stapel.notifications.api.model/PaginatedFeedItemResponseList, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/NotificationsApi.getNotificationFeed|getNotificationFeed(kotlin.String?;stapel.notifications.api.model.PageDirection?;kotlin.Int?){}[0]
+    abstract suspend fun getNotificationInbox(kotlin/String? = ..., kotlin/String? = ..., stapel.notifications.api.model/PageDirection? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): stapel.result/StapelResult<stapel.notifications.api.model/PaginatedInboxItemResponseList, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/NotificationsApi.getNotificationInbox|getNotificationInbox(kotlin.String?;kotlin.String?;stapel.notifications.api.model.PageDirection?;kotlin.Int?;kotlin.String?;kotlin.Boolean?){}[0]
     abstract suspend fun getNotificationInboxUnreadCount(kotlin/String? = ...): stapel.result/StapelResult<stapel.notifications.api.model/InboxUnreadCountResponse, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/NotificationsApi.getNotificationInboxUnreadCount|getNotificationInboxUnreadCount(kotlin.String?){}[0]
     abstract suspend fun getNotificationKeys(): stapel.result/StapelResult<kotlinx.serialization.json/JsonObject, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/NotificationsApi.getNotificationKeys|getNotificationKeys(){}[0]
     abstract suspend fun getNotificationPreferences(kotlin/String? = ...): stapel.result/StapelResult<stapel.notifications.api.model/PreferencesResponse, stapel.notifications.api.error/GetNotificationPreferencesError> // stapel.notifications.api/NotificationsApi.getNotificationPreferences|getNotificationPreferences(kotlin.String?){}[0]
@@ -966,54 +967,54 @@ sealed interface stapel.notifications.api.error/UnregisterPushDeviceError : stap
 
 sealed interface stapel.notifications.api.error/UpdateNotificationPreferencesError : stapel.notifications.api.error/NotificationsApiError // stapel.notifications.api.error/UpdateNotificationPreferencesError|null[0]
 
-sealed interface stapel.notifications.api.model/GetNotificationFeedDirection : stapel.wire/WireEnum { // stapel.notifications.api.model/GetNotificationFeedDirection|null[0]
-    final class Unknown : stapel.notifications.api.model/GetNotificationFeedDirection { // stapel.notifications.api.model/GetNotificationFeedDirection.Unknown|null[0]
-        constructor <init>(kotlin/String) // stapel.notifications.api.model/GetNotificationFeedDirection.Unknown.<init>|<init>(kotlin.String){}[0]
+sealed interface stapel.notifications.api.model/PageDirection : stapel.wire/WireEnum { // stapel.notifications.api.model/PageDirection|null[0]
+    final class Unknown : stapel.notifications.api.model/PageDirection { // stapel.notifications.api.model/PageDirection.Unknown|null[0]
+        constructor <init>(kotlin/String) // stapel.notifications.api.model/PageDirection.Unknown.<init>|<init>(kotlin.String){}[0]
 
-        final val wire // stapel.notifications.api.model/GetNotificationFeedDirection.Unknown.wire|{}wire[0]
-            final fun <get-wire>(): kotlin/String // stapel.notifications.api.model/GetNotificationFeedDirection.Unknown.wire.<get-wire>|<get-wire>(){}[0]
+        final val wire // stapel.notifications.api.model/PageDirection.Unknown.wire|{}wire[0]
+            final fun <get-wire>(): kotlin/String // stapel.notifications.api.model/PageDirection.Unknown.wire.<get-wire>|<get-wire>(){}[0]
 
-        final fun component1(): kotlin/String // stapel.notifications.api.model/GetNotificationFeedDirection.Unknown.component1|component1(){}[0]
-        final fun copy(kotlin/String = ...): stapel.notifications.api.model/GetNotificationFeedDirection.Unknown // stapel.notifications.api.model/GetNotificationFeedDirection.Unknown.copy|copy(kotlin.String){}[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.api.model/GetNotificationFeedDirection.Unknown.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // stapel.notifications.api.model/GetNotificationFeedDirection.Unknown.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // stapel.notifications.api.model/GetNotificationFeedDirection.Unknown.toString|toString(){}[0]
+        final fun component1(): kotlin/String // stapel.notifications.api.model/PageDirection.Unknown.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): stapel.notifications.api.model/PageDirection.Unknown // stapel.notifications.api.model/PageDirection.Unknown.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.api.model/PageDirection.Unknown.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.notifications.api.model/PageDirection.Unknown.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.notifications.api.model/PageDirection.Unknown.toString|toString(){}[0]
     }
 
-    final object Center : stapel.notifications.api.model/GetNotificationFeedDirection { // stapel.notifications.api.model/GetNotificationFeedDirection.Center|null[0]
-        final val wire // stapel.notifications.api.model/GetNotificationFeedDirection.Center.wire|{}wire[0]
-            final fun <get-wire>(): kotlin/String // stapel.notifications.api.model/GetNotificationFeedDirection.Center.wire.<get-wire>|<get-wire>(){}[0]
+    final object Center : stapel.notifications.api.model/PageDirection { // stapel.notifications.api.model/PageDirection.Center|null[0]
+        final val wire // stapel.notifications.api.model/PageDirection.Center.wire|{}wire[0]
+            final fun <get-wire>(): kotlin/String // stapel.notifications.api.model/PageDirection.Center.wire.<get-wire>|<get-wire>(){}[0]
 
-        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.api.model/GetNotificationFeedDirection.Center.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // stapel.notifications.api.model/GetNotificationFeedDirection.Center.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // stapel.notifications.api.model/GetNotificationFeedDirection.Center.toString|toString(){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.api.model/PageDirection.Center.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.notifications.api.model/PageDirection.Center.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.notifications.api.model/PageDirection.Center.toString|toString(){}[0]
     }
 
-    final object Companion : kotlinx.serialization.internal/SerializerFactory { // stapel.notifications.api.model/GetNotificationFeedDirection.Companion|null[0]
-        final val known // stapel.notifications.api.model/GetNotificationFeedDirection.Companion.known|{}known[0]
-            final fun <get-known>(): kotlin.collections/List<stapel.notifications.api.model/GetNotificationFeedDirection> // stapel.notifications.api.model/GetNotificationFeedDirection.Companion.known.<get-known>|<get-known>(){}[0]
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // stapel.notifications.api.model/PageDirection.Companion|null[0]
+        final val known // stapel.notifications.api.model/PageDirection.Companion.known|{}known[0]
+            final fun <get-known>(): kotlin.collections/List<stapel.notifications.api.model/PageDirection> // stapel.notifications.api.model/PageDirection.Companion.known.<get-known>|<get-known>(){}[0]
 
-        final fun of(kotlin/String): stapel.notifications.api.model/GetNotificationFeedDirection // stapel.notifications.api.model/GetNotificationFeedDirection.Companion.of|of(kotlin.String){}[0]
-        final fun serializer(): kotlinx.serialization/KSerializer<stapel.notifications.api.model/GetNotificationFeedDirection> // stapel.notifications.api.model/GetNotificationFeedDirection.Companion.serializer|serializer(){}[0]
-        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // stapel.notifications.api.model/GetNotificationFeedDirection.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+        final fun of(kotlin/String): stapel.notifications.api.model/PageDirection // stapel.notifications.api.model/PageDirection.Companion.of|of(kotlin.String){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.notifications.api.model/PageDirection> // stapel.notifications.api.model/PageDirection.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // stapel.notifications.api.model/PageDirection.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
     }
 
-    final object Next : stapel.notifications.api.model/GetNotificationFeedDirection { // stapel.notifications.api.model/GetNotificationFeedDirection.Next|null[0]
-        final val wire // stapel.notifications.api.model/GetNotificationFeedDirection.Next.wire|{}wire[0]
-            final fun <get-wire>(): kotlin/String // stapel.notifications.api.model/GetNotificationFeedDirection.Next.wire.<get-wire>|<get-wire>(){}[0]
+    final object Next : stapel.notifications.api.model/PageDirection { // stapel.notifications.api.model/PageDirection.Next|null[0]
+        final val wire // stapel.notifications.api.model/PageDirection.Next.wire|{}wire[0]
+            final fun <get-wire>(): kotlin/String // stapel.notifications.api.model/PageDirection.Next.wire.<get-wire>|<get-wire>(){}[0]
 
-        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.api.model/GetNotificationFeedDirection.Next.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // stapel.notifications.api.model/GetNotificationFeedDirection.Next.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // stapel.notifications.api.model/GetNotificationFeedDirection.Next.toString|toString(){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.api.model/PageDirection.Next.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.notifications.api.model/PageDirection.Next.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.notifications.api.model/PageDirection.Next.toString|toString(){}[0]
     }
 
-    final object Prev : stapel.notifications.api.model/GetNotificationFeedDirection { // stapel.notifications.api.model/GetNotificationFeedDirection.Prev|null[0]
-        final val wire // stapel.notifications.api.model/GetNotificationFeedDirection.Prev.wire|{}wire[0]
-            final fun <get-wire>(): kotlin/String // stapel.notifications.api.model/GetNotificationFeedDirection.Prev.wire.<get-wire>|<get-wire>(){}[0]
+    final object Prev : stapel.notifications.api.model/PageDirection { // stapel.notifications.api.model/PageDirection.Prev|null[0]
+        final val wire // stapel.notifications.api.model/PageDirection.Prev.wire|{}wire[0]
+            final fun <get-wire>(): kotlin/String // stapel.notifications.api.model/PageDirection.Prev.wire.<get-wire>|<get-wire>(){}[0]
 
-        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.api.model/GetNotificationFeedDirection.Prev.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // stapel.notifications.api.model/GetNotificationFeedDirection.Prev.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // stapel.notifications.api.model/GetNotificationFeedDirection.Prev.toString|toString(){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.api.model/PageDirection.Prev.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.notifications.api.model/PageDirection.Prev.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.notifications.api.model/PageDirection.Prev.toString|toString(){}[0]
     }
 }
 
@@ -1423,6 +1424,68 @@ final class stapel.notifications.api.model/FeedReadResponse { // stapel.notifica
     }
 }
 
+final class stapel.notifications.api.model/InboxItemResponse { // stapel.notifications.api.model/InboxItemResponse|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlinx.serialization.json/JsonObject? = ..., kotlin/String? = ...) // stapel.notifications.api.model/InboxItemResponse.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlinx.serialization.json.JsonObject?;kotlin.String?){}[0]
+
+    final val body // stapel.notifications.api.model/InboxItemResponse.body|{}body[0]
+        final fun <get-body>(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.body.<get-body>|<get-body>(){}[0]
+    final val category // stapel.notifications.api.model/InboxItemResponse.category|{}category[0]
+        final fun <get-category>(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.category.<get-category>|<get-category>(){}[0]
+    final val createdAt // stapel.notifications.api.model/InboxItemResponse.createdAt|{}createdAt[0]
+        final fun <get-createdAt>(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.createdAt.<get-createdAt>|<get-createdAt>(){}[0]
+    final val data // stapel.notifications.api.model/InboxItemResponse.data|{}data[0]
+        final fun <get-data>(): kotlinx.serialization.json/JsonObject? // stapel.notifications.api.model/InboxItemResponse.data.<get-data>|<get-data>(){}[0]
+    final val id // stapel.notifications.api.model/InboxItemResponse.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.id.<get-id>|<get-id>(){}[0]
+    final val notificationType // stapel.notifications.api.model/InboxItemResponse.notificationType|{}notificationType[0]
+        final fun <get-notificationType>(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.notificationType.<get-notificationType>|<get-notificationType>(){}[0]
+    final val objectId // stapel.notifications.api.model/InboxItemResponse.objectId|{}objectId[0]
+        final fun <get-objectId>(): kotlin/String? // stapel.notifications.api.model/InboxItemResponse.objectId.<get-objectId>|<get-objectId>(){}[0]
+    final val objectType // stapel.notifications.api.model/InboxItemResponse.objectType|{}objectType[0]
+        final fun <get-objectType>(): kotlin/String? // stapel.notifications.api.model/InboxItemResponse.objectType.<get-objectType>|<get-objectType>(){}[0]
+    final val priority // stapel.notifications.api.model/InboxItemResponse.priority|{}priority[0]
+        final fun <get-priority>(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.priority.<get-priority>|<get-priority>(){}[0]
+    final val readAt // stapel.notifications.api.model/InboxItemResponse.readAt|{}readAt[0]
+        final fun <get-readAt>(): kotlin/String? // stapel.notifications.api.model/InboxItemResponse.readAt.<get-readAt>|<get-readAt>(){}[0]
+    final val scopeKey // stapel.notifications.api.model/InboxItemResponse.scopeKey|{}scopeKey[0]
+        final fun <get-scopeKey>(): kotlin/String? // stapel.notifications.api.model/InboxItemResponse.scopeKey.<get-scopeKey>|<get-scopeKey>(){}[0]
+    final val title // stapel.notifications.api.model/InboxItemResponse.title|{}title[0]
+        final fun <get-title>(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.title.<get-title>|<get-title>(){}[0]
+    final val url // stapel.notifications.api.model/InboxItemResponse.url|{}url[0]
+        final fun <get-url>(): kotlin/String? // stapel.notifications.api.model/InboxItemResponse.url.<get-url>|<get-url>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.component1|component1(){}[0]
+    final fun component10(): kotlin/String? // stapel.notifications.api.model/InboxItemResponse.component10|component10(){}[0]
+    final fun component11(): kotlin/String? // stapel.notifications.api.model/InboxItemResponse.component11|component11(){}[0]
+    final fun component12(): kotlinx.serialization.json/JsonObject? // stapel.notifications.api.model/InboxItemResponse.component12|component12(){}[0]
+    final fun component13(): kotlin/String? // stapel.notifications.api.model/InboxItemResponse.component13|component13(){}[0]
+    final fun component2(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.component2|component2(){}[0]
+    final fun component3(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.component3|component3(){}[0]
+    final fun component4(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.component4|component4(){}[0]
+    final fun component5(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.component5|component5(){}[0]
+    final fun component6(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.component6|component6(){}[0]
+    final fun component7(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.component7|component7(){}[0]
+    final fun component8(): kotlin/String? // stapel.notifications.api.model/InboxItemResponse.component8|component8(){}[0]
+    final fun component9(): kotlin/String? // stapel.notifications.api.model/InboxItemResponse.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlinx.serialization.json/JsonObject? = ..., kotlin/String? = ...): stapel.notifications.api.model/InboxItemResponse // stapel.notifications.api.model/InboxItemResponse.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlinx.serialization.json.JsonObject?;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.api.model/InboxItemResponse.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.notifications.api.model/InboxItemResponse.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.notifications.api.model/InboxItemResponse.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.notifications.api.model/InboxItemResponse> { // stapel.notifications.api.model/InboxItemResponse.$serializer|null[0]
+        final val descriptor // stapel.notifications.api.model/InboxItemResponse.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.notifications.api.model/InboxItemResponse.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.notifications.api.model/InboxItemResponse.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.notifications.api.model/InboxItemResponse // stapel.notifications.api.model/InboxItemResponse.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.notifications.api.model/InboxItemResponse) // stapel.notifications.api.model/InboxItemResponse.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.notifications.api.model.InboxItemResponse){}[0]
+    }
+
+    final object Companion { // stapel.notifications.api.model/InboxItemResponse.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.notifications.api.model/InboxItemResponse> // stapel.notifications.api.model/InboxItemResponse.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class stapel.notifications.api.model/InboxReadRequest { // stapel.notifications.api.model/InboxReadRequest|null[0]
     constructor <init>(kotlin.collections/List<kotlin/String>? = ..., kotlin/Boolean? = ..., kotlin/String? = ..., kotlin/String? = ...) // stapel.notifications.api.model/InboxReadRequest.<init>|<init>(kotlin.collections.List<kotlin.String>?;kotlin.Boolean?;kotlin.String?;kotlin.String?){}[0]
 
@@ -1576,6 +1639,58 @@ final class stapel.notifications.api.model/PaginatedFeedItemResponseList : stape
     }
 }
 
+final class stapel.notifications.api.model/PaginatedInboxItemResponseList : stapel.wire/Page<stapel.notifications.api.model/InboxItemResponse> { // stapel.notifications.api.model/PaginatedInboxItemResponseList|null[0]
+    constructor <init>(kotlin.collections/List<stapel.notifications.api.model/InboxItemResponse>, kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean, kotlin/Boolean, kotlin/Int, kotlin/Int) // stapel.notifications.api.model/PaginatedInboxItemResponseList.<init>|<init>(kotlin.collections.List<stapel.notifications.api.model.InboxItemResponse>;kotlin.String?;kotlin.String?;kotlin.Boolean;kotlin.Boolean;kotlin.Int;kotlin.Int){}[0]
+
+    final val count // stapel.notifications.api.model/PaginatedInboxItemResponseList.count|{}count[0]
+        final fun <get-count>(): kotlin/Int // stapel.notifications.api.model/PaginatedInboxItemResponseList.count.<get-count>|<get-count>(){}[0]
+    final val hasNext // stapel.notifications.api.model/PaginatedInboxItemResponseList.hasNext|{}hasNext[0]
+        final fun <get-hasNext>(): kotlin/Boolean // stapel.notifications.api.model/PaginatedInboxItemResponseList.hasNext.<get-hasNext>|<get-hasNext>(){}[0]
+    final val hasPrev // stapel.notifications.api.model/PaginatedInboxItemResponseList.hasPrev|{}hasPrev[0]
+        final fun <get-hasPrev>(): kotlin/Boolean // stapel.notifications.api.model/PaginatedInboxItemResponseList.hasPrev.<get-hasPrev>|<get-hasPrev>(){}[0]
+    final val items // stapel.notifications.api.model/PaginatedInboxItemResponseList.items|{}items[0]
+        final fun <get-items>(): kotlin.collections/List<stapel.notifications.api.model/InboxItemResponse> // stapel.notifications.api.model/PaginatedInboxItemResponseList.items.<get-items>|<get-items>(){}[0]
+    final val nextAnchor // stapel.notifications.api.model/PaginatedInboxItemResponseList.nextAnchor|{}nextAnchor[0]
+        final fun <get-nextAnchor>(): kotlin/String? // stapel.notifications.api.model/PaginatedInboxItemResponseList.nextAnchor.<get-nextAnchor>|<get-nextAnchor>(){}[0]
+    final val nextCursor // stapel.notifications.api.model/PaginatedInboxItemResponseList.nextCursor|{}nextCursor[0]
+        final fun <get-nextCursor>(): stapel.wire/PageCursor? // stapel.notifications.api.model/PaginatedInboxItemResponseList.nextCursor.<get-nextCursor>|<get-nextCursor>(){}[0]
+    final val prevAnchor // stapel.notifications.api.model/PaginatedInboxItemResponseList.prevAnchor|{}prevAnchor[0]
+        final fun <get-prevAnchor>(): kotlin/String? // stapel.notifications.api.model/PaginatedInboxItemResponseList.prevAnchor.<get-prevAnchor>|<get-prevAnchor>(){}[0]
+    final val prevCursor // stapel.notifications.api.model/PaginatedInboxItemResponseList.prevCursor|{}prevCursor[0]
+        final fun <get-prevCursor>(): stapel.wire/PageCursor? // stapel.notifications.api.model/PaginatedInboxItemResponseList.prevCursor.<get-prevCursor>|<get-prevCursor>(){}[0]
+    final val total // stapel.notifications.api.model/PaginatedInboxItemResponseList.total|{}total[0]
+        final fun <get-total>(): kotlin/Int? // stapel.notifications.api.model/PaginatedInboxItemResponseList.total.<get-total>|<get-total>(){}[0]
+    final val unreadCount // stapel.notifications.api.model/PaginatedInboxItemResponseList.unreadCount|{}unreadCount[0]
+        final fun <get-unreadCount>(): kotlin/Int // stapel.notifications.api.model/PaginatedInboxItemResponseList.unreadCount.<get-unreadCount>|<get-unreadCount>(){}[0]
+
+    final fun component1(): kotlin.collections/List<stapel.notifications.api.model/InboxItemResponse> // stapel.notifications.api.model/PaginatedInboxItemResponseList.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // stapel.notifications.api.model/PaginatedInboxItemResponseList.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // stapel.notifications.api.model/PaginatedInboxItemResponseList.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // stapel.notifications.api.model/PaginatedInboxItemResponseList.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // stapel.notifications.api.model/PaginatedInboxItemResponseList.component5|component5(){}[0]
+    final fun component6(): kotlin/Int // stapel.notifications.api.model/PaginatedInboxItemResponseList.component6|component6(){}[0]
+    final fun component7(): kotlin/Int // stapel.notifications.api.model/PaginatedInboxItemResponseList.component7|component7(){}[0]
+    final fun copy(kotlin.collections/List<stapel.notifications.api.model/InboxItemResponse> = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Int = ..., kotlin/Int = ...): stapel.notifications.api.model/PaginatedInboxItemResponseList // stapel.notifications.api.model/PaginatedInboxItemResponseList.copy|copy(kotlin.collections.List<stapel.notifications.api.model.InboxItemResponse>;kotlin.String?;kotlin.String?;kotlin.Boolean;kotlin.Boolean;kotlin.Int;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.api.model/PaginatedInboxItemResponseList.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.notifications.api.model/PaginatedInboxItemResponseList.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.notifications.api.model/PaginatedInboxItemResponseList.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.notifications.api.model/PaginatedInboxItemResponseList> { // stapel.notifications.api.model/PaginatedInboxItemResponseList.$serializer|null[0]
+        final val descriptor // stapel.notifications.api.model/PaginatedInboxItemResponseList.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.notifications.api.model/PaginatedInboxItemResponseList.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.notifications.api.model/PaginatedInboxItemResponseList.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.notifications.api.model/PaginatedInboxItemResponseList // stapel.notifications.api.model/PaginatedInboxItemResponseList.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.notifications.api.model/PaginatedInboxItemResponseList) // stapel.notifications.api.model/PaginatedInboxItemResponseList.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.notifications.api.model.PaginatedInboxItemResponseList){}[0]
+    }
+
+    final object Companion { // stapel.notifications.api.model/PaginatedInboxItemResponseList.Companion|null[0]
+        final val $childSerializers // stapel.notifications.api.model/PaginatedInboxItemResponseList.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.notifications.api.model/PaginatedInboxItemResponseList> // stapel.notifications.api.model/PaginatedInboxItemResponseList.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class stapel.notifications.api.model/PatchedPreferencesUpdateRequest { // stapel.notifications.api.model/PatchedPreferencesUpdateRequest|null[0]
     constructor <init>(stapel.wire/Maybe<kotlin.collections/List<stapel.notifications.api.model/PreferenceSwitchRequest>> = ..., stapel.wire/Maybe<stapel.notifications.api.model/QuietHoursSetting?> = ..., stapel.wire/Maybe<kotlin/String?> = ...) // stapel.notifications.api.model/PatchedPreferencesUpdateRequest.<init>|<init>(stapel.wire.Maybe<kotlin.collections.List<stapel.notifications.api.model.PreferenceSwitchRequest>>;stapel.wire.Maybe<stapel.notifications.api.model.QuietHoursSetting?>;stapel.wire.Maybe<kotlin.String?>){}[0]
 
@@ -1715,7 +1830,8 @@ final class stapel.notifications.api/NotificationsApiClient : stapel.notificatio
     constructor <init>(stapel.wire/ApiTransport) // stapel.notifications.api/NotificationsApiClient.<init>|<init>(stapel.wire.ApiTransport){}[0]
 
     final suspend fun getNotificationCapabilities(): stapel.result/StapelResult<stapel.notifications.api.model/NotificationCapabilities, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/NotificationsApiClient.getNotificationCapabilities|getNotificationCapabilities(){}[0]
-    final suspend fun getNotificationFeed(kotlin/String?, stapel.notifications.api.model/GetNotificationFeedDirection?, kotlin/Int?): stapel.result/StapelResult<stapel.notifications.api.model/PaginatedFeedItemResponseList, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/NotificationsApiClient.getNotificationFeed|getNotificationFeed(kotlin.String?;stapel.notifications.api.model.GetNotificationFeedDirection?;kotlin.Int?){}[0]
+    final suspend fun getNotificationFeed(kotlin/String?, stapel.notifications.api.model/PageDirection?, kotlin/Int?): stapel.result/StapelResult<stapel.notifications.api.model/PaginatedFeedItemResponseList, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/NotificationsApiClient.getNotificationFeed|getNotificationFeed(kotlin.String?;stapel.notifications.api.model.PageDirection?;kotlin.Int?){}[0]
+    final suspend fun getNotificationInbox(kotlin/String?, kotlin/String?, stapel.notifications.api.model/PageDirection?, kotlin/Int?, kotlin/String?, kotlin/Boolean?): stapel.result/StapelResult<stapel.notifications.api.model/PaginatedInboxItemResponseList, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/NotificationsApiClient.getNotificationInbox|getNotificationInbox(kotlin.String?;kotlin.String?;stapel.notifications.api.model.PageDirection?;kotlin.Int?;kotlin.String?;kotlin.Boolean?){}[0]
     final suspend fun getNotificationInboxUnreadCount(kotlin/String?): stapel.result/StapelResult<stapel.notifications.api.model/InboxUnreadCountResponse, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/NotificationsApiClient.getNotificationInboxUnreadCount|getNotificationInboxUnreadCount(kotlin.String?){}[0]
     final suspend fun getNotificationKeys(): stapel.result/StapelResult<kotlinx.serialization.json/JsonObject, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/NotificationsApiClient.getNotificationKeys|getNotificationKeys(){}[0]
     final suspend fun getNotificationPreferences(kotlin/String?): stapel.result/StapelResult<stapel.notifications.api.model/PreferencesResponse, stapel.notifications.api.error/GetNotificationPreferencesError> // stapel.notifications.api/NotificationsApiClient.getNotificationPreferences|getNotificationPreferences(kotlin.String?){}[0]
@@ -1766,7 +1882,8 @@ final object stapel.notifications.api/NotificationsKeys { // stapel.notification
         final fun <get-hints>(): kotlin.collections/Map<kotlin/String, stapel.wire/CacheHint> // stapel.notifications.api/NotificationsKeys.hints.<get-hints>|<get-hints>(){}[0]
 
     final fun getNotificationCapabilities(): stapel.wire/CacheKey // stapel.notifications.api/NotificationsKeys.getNotificationCapabilities|getNotificationCapabilities(){}[0]
-    final fun getNotificationFeed(kotlin/String? = ..., stapel.notifications.api.model/GetNotificationFeedDirection? = ..., kotlin/Int? = ...): stapel.wire/CacheKey // stapel.notifications.api/NotificationsKeys.getNotificationFeed|getNotificationFeed(kotlin.String?;stapel.notifications.api.model.GetNotificationFeedDirection?;kotlin.Int?){}[0]
+    final fun getNotificationFeed(kotlin/String? = ..., stapel.notifications.api.model/PageDirection? = ..., kotlin/Int? = ...): stapel.wire/CacheKey // stapel.notifications.api/NotificationsKeys.getNotificationFeed|getNotificationFeed(kotlin.String?;stapel.notifications.api.model.PageDirection?;kotlin.Int?){}[0]
+    final fun getNotificationInbox(kotlin/String? = ..., kotlin/String? = ..., stapel.notifications.api.model/PageDirection? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): stapel.wire/CacheKey // stapel.notifications.api/NotificationsKeys.getNotificationInbox|getNotificationInbox(kotlin.String?;kotlin.String?;stapel.notifications.api.model.PageDirection?;kotlin.Int?;kotlin.String?;kotlin.Boolean?){}[0]
     final fun getNotificationInboxUnreadCount(kotlin/String? = ...): stapel.wire/CacheKey // stapel.notifications.api/NotificationsKeys.getNotificationInboxUnreadCount|getNotificationInboxUnreadCount(kotlin.String?){}[0]
     final fun getNotificationKeys(): stapel.wire/CacheKey // stapel.notifications.api/NotificationsKeys.getNotificationKeys|getNotificationKeys(){}[0]
     final fun getNotificationPreferences(kotlin/String? = ...): stapel.wire/CacheKey // stapel.notifications.api/NotificationsKeys.getNotificationPreferences|getNotificationPreferences(kotlin.String?){}[0]
@@ -1774,4 +1891,5 @@ final object stapel.notifications.api/NotificationsKeys { // stapel.notification
 }
 
 final fun (stapel.notifications.api/NotificationsApi).stapel.notifications.api/getNotificationFeedPager(kotlin/Int? = ...): stapel.wire/Pager<stapel.notifications.api.model/FeedItemResponse, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/getNotificationFeedPager|getNotificationFeedPager@stapel.notifications.api.NotificationsApi(kotlin.Int?){}[0]
+final fun (stapel.notifications.api/NotificationsApi).stapel.notifications.api/getNotificationInboxPager(kotlin/String? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): stapel.wire/Pager<stapel.notifications.api.model/InboxItemResponse, stapel.notifications.api.error/NotificationsApiError> // stapel.notifications.api/getNotificationInboxPager|getNotificationInboxPager@stapel.notifications.api.NotificationsApi(kotlin.String?;kotlin.Int?;kotlin.String?;kotlin.Boolean?){}[0]
 final fun stapel.notifications.di/notificationsModule(): org.koin.core.module/Module // stapel.notifications.di/notificationsModule|notificationsModule(){}[0]

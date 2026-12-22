@@ -789,18 +789,17 @@ class PushControllerTest {
     // --- review: settlement, retries, refused fields, the earlier store format -----------------------
 
     @Test
-    fun anUpgradedInstallationThatHadTurnedPushOffStaysOff() = runTest {
-        // The earlier store format kept one boolean opt-out for the installation.
+    fun anUpgradedInstallationThatHadTurnedPushOffStaysOffForTheAccountItWasRegisteredFor() = runTest {
+        // The earlier store format kept one boolean opt-out for the installation and the account last registered.
         val h = Harness(
             this,
-            record = PushRecord(enabled = false, installationOptedOut = true),
+            record = PushRecord(enabled = false, installationOptedOut = true, registeredAccount = "alice"),
             osPermission = PushPermission.Granted,
             options = PushOptions(ask = AskPolicy.AfterSignIn),
         ).start()
         assertTrue(h.registry.rows.isEmpty(), "push turned back on for a person who had turned it off: ${h.registry.rows}")
         assertFalse(h.controller.state.value.enabled)
         assertEquals(0, h.rationaleShown)
-        // The account signed in at the first read takes the opt-out over; the installation flag goes.
         assertEquals(setOf("alice"), h.store.record.optedOut)
         assertTrue("alice" in h.store.record.offered)
         assertFalse(h.store.record.installationOptedOut)
@@ -810,14 +809,29 @@ class PushControllerTest {
     }
 
     @Test
-    fun anOptOutOfTheEarlierFormatWaitsForTheFirstAccountWhileSignedOut() = runTest {
-        val h = Harness(this, signedInAs = null, record = PushRecord(enabled = true, installationOptedOut = true), osPermission = PushPermission.Granted).start()
-        assertFalse(h.controller.state.value.enabled)
-        assertTrue(h.store.record.installationOptedOut)
-        h.signIn("bob")
+    fun anOptOutOfTheEarlierFormatThatNamesNoAccountStaysOnTheInstallation() = runTest {
+        // Whose it was cannot be told: bob signs in first after the update, then alice, who had turned it off.
+        val options = PushOptions(ask = AskPolicy.AfterSignIn)
+        val h = Harness(this, signedInAs = "bob", record = PushRecord(enabled = false, installationOptedOut = true), osPermission = PushPermission.Granted, options = options).start()
         assertTrue(h.registry.rows.isEmpty(), "${h.journal}")
-        assertEquals(setOf("bob"), h.store.record.optedOut)
+        assertTrue(h.store.record.optedOut.isEmpty(), "bob, who never turned push off, was opted out")
+        h.sessions.logout()
+        h.signIn("alice")
+        runCurrent()
+        assertTrue(h.rowsOf("alice").isEmpty(), "alice, who turned push off, gets pushes again: ${h.registry.rows}")
+        assertEquals(0, h.rationaleShown, "an account was offered push on an installation that had it off")
+        assertTrue(h.store.record.installationOptedOut)
+    }
+
+    @Test
+    fun enablingWhileSignedOutClearsTheInstallationOptOutForTheNextAccount() = runTest {
+        val h = Harness(this, signedInAs = null, record = PushRecord(enabled = false, installationOptedOut = true), osPermission = PushPermission.Granted).start()
+        assertFalse(h.controller.state.value.enabled)
+        h.controller.enable()
+        assertTrue(h.controller.state.value.enabled)
         assertFalse(h.store.record.installationOptedOut)
+        h.signIn("bob")
+        assertEquals(1, h.rowsOf("bob").size, "the installation's old opt-out silenced the next account after enable(): ${h.journal}")
     }
 
     @Test
@@ -870,6 +884,128 @@ class PushControllerTest {
         h.registry.failure = null
         h.returnToForeground(after = 1.seconds)
         assertEquals(Registration.Registered, h.controller.state.value.registration)
+    }
+
+    @Test
+    fun aRateLimitIsTransientAndWalksTheBackoff() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted)
+        h.registry.failure = h.registry.clientFailure(429, "error.429.throttled")
+        h.start()
+        advanceTimeBy(5.minutes)
+        assertEquals(4, h.registrations.size, "a 429 did not walk the whole backoff: ${h.registrations}")
+    }
+
+    @Test
+    fun aResumedReportIsSentEvenWhenItWasSettledBeforeTheFarewell() = runTest {
+        // A denied installation on an older registry: the tokenless report is settled, and stays the same report.
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Denied)
+        h.registry.legacy = true
+        h.start()
+        assertEquals(1, h.registrations.size)
+        h.sessions.farewell()
+        runCurrent()
+        h.controller.resume()
+        assertEquals(2, h.registrations.size, "resume() skipped a report settled before the farewell: ${h.registrations}")
+    }
+
+    @Test
+    fun aRefusedValueStampedInTheFutureIsNotTrusted() = runTest {
+        val clock = TestClock()
+        val future = RefusedValue("Europe/Berlin", clock.now() + 1.days, "1.0")
+        val h = Harness(this, record = PushRecord(enabled = true, refusedTimeZone = future), osPermission = PushPermission.Granted, clock = clock, options = PushOptions(appVersion = "1.0")).start()
+        assertEquals("Europe/Berlin", h.registry.reports.single().timeZone, "a refusal from a clock that went back kept the zone out")
+    }
+
+    @Test
+    fun aFarewellCutOffBehindAReportStillDrainsTheController() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        h.registry.gate = { release.await() }
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        // The farewell waits for the report in flight past the session's farewell budget (3 s) and is cut off.
+        backgroundScope.launch { h.sessions.farewell() }
+        advanceTimeBy(4.seconds)
+        runCurrent()
+        h.registry.gate = null
+        release.complete(Unit)
+        runCurrent()
+        val before = h.registrations.size
+        // The sign-out did not go on; nothing registers again until the app resumes.
+        h.zone.value = "America/New_York"
+        runCurrent()
+        assertEquals(before, h.registrations.size, "a trigger after a cut-off farewell registered: ${h.journal}")
+        h.controller.resume()
+        assertEquals(before + 1, h.registrations.size)
+    }
+
+    @Test
+    fun aRetrySupersededWhileItWaitsForTheLockDoesNotRun() = runTest {
+        val h = Harness(this, osPermission = PushPermission.Granted)
+        h.registry.nextRegisterFailures += h.registry.transportFailure()
+        h.start()
+        h.controller.enable()
+        assertEquals(1, h.registrations.size)
+        // The retry is due at 10 s; at 5 s enable() holds the lock with a report in flight until 15 s.
+        advanceTimeBy(5.seconds)
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        h.registry.gate = { release.await() }
+        h.registry.nextRegisterFailures += h.registry.transportFailure()
+        backgroundScope.launch { h.controller.enable() }
+        advanceTimeBy(10.seconds)
+        h.registry.gate = null
+        release.complete(Unit)
+        runCurrent()
+        // That report failed and scheduled its own retry: the one waiting for the lock is superseded.
+        assertEquals(2, h.registrations.size, "the superseded retry ran: ${h.registrations}")
+        advanceTimeBy(10.seconds + 1.seconds)
+        assertEquals(3, h.registrations.size)
+    }
+
+    @Test
+    fun aSessionEndedByTheReportsOwnRequestFinishesWithinTheHookBudget() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        // The report's request finds the session dead (its refresh is refused): stapel-session tears down inline,
+        // inside that request, and waits for the logout hooks.
+        h.registry.gate = {
+            h.registry.gate = null
+            h.sessions.sessionLost(SessionEnd.Revoked)
+        }
+        val started = testScheduler.currentTime
+        var ended = -1L
+        backgroundScope.launch {
+            h.sessions.state.first { it is SessionState.Unauthenticated }
+            ended = testScheduler.currentTime
+        }
+        h.zone.value = "Asia/Tokyo"
+        advanceTimeBy(10.seconds)
+        runCurrent()
+        assertTrue(ended >= 0 && ended - started < 3_000, "the session end waited out its hook budget: ${ended - started} ms")
+        assertEquals(null, h.provider.currentToken, "the token outlived the session")
+        assertEquals(null, h.store.record.registeredFingerprint)
+        val reports = h.registrations.size
+        advanceTimeBy(10.minutes)
+        assertEquals(reports, h.registrations.size, "a report ran for the ended session: ${h.journal}")
+    }
+
+    @Test
+    fun aSessionEndCancelsAReportHangingOnTheNetwork() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val never = kotlinx.coroutines.CompletableDeferred<Unit>()
+        h.registry.gate = { never.await() }
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        // Another trigger queues behind the hung report; it must not run for the session that is ending.
+        h.returnToForeground(after = 10.minutes)
+        val reports = h.registrations.size
+        backgroundScope.launch { h.sessions.sessionLost(SessionEnd.Expired) }
+        advanceTimeBy(1.seconds)
+        runCurrent()
+        assertTrue(h.sessions.state.value is SessionState.Unauthenticated, "the session end waited for the hung report")
+        assertEquals(null, h.provider.currentToken)
+        assertEquals(null, h.store.record.registeredFingerprint, "the bookkeeping waited for the hung report")
+        assertEquals(Registration.Off, h.controller.state.value.registration)
+        assertEquals(reports, h.registrations.size, "a queued report ran for the ending session: ${h.journal}")
     }
 
     @Test

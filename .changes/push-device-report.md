@@ -32,10 +32,12 @@ Breaking (source and binary; nothing here was released):
   `RegistryError.Rejected`, `RegistryError.InvalidField`.
 - Store format: the platform store's keys changed (`stapel.push.opted_out_accounts`, `offered_accounts`,
   `refused_time_zone`, `refused_locale`). The earlier boolean `stapel.push.opted_out` is migrated: an
-  installation that had push off stays off, and the account signed in at the first read (or the first to
-  sign in) takes the opt-out over; the old key is removed then.
+  installation that had push off stays off. When the earlier record names the account it was registered
+  for, that account takes the opt-out over and the old key is removed; otherwise the opt-out stays on the
+  installation (nothing reported or offered, for any account) until `enable()`.
 
-The notifications contract is pinned to stapel-notifications 0.35.0 (preferences, capabilities, the
-device report; the inbox list excluded by overlay); `NotificationsPushRegistry` sends the new fields,
+The notifications contract is pinned to stapel-notifications 0.35.2 (preferences, capabilities, the
+device report, the inbox list; both lists page with `PageDirection`, which replaces
+`GetNotificationFeedDirection` in stapel-notifications: a breaking rename); `NotificationsPushRegistry` sends the new fields,
 names a refused time zone or locale (`InvalidField`), and settles a 0.34 server's refusal of a tokenless
 report and a server without the device registry.

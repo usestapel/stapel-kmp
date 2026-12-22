@@ -14,12 +14,12 @@ import stapel.wire.WireJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Proves the generated notifications client against its pinned contract (stapel-notifications 0.35.0, profile 2). */
+/** Proves the generated notifications client against its pinned contract (stapel-notifications 0.35.2, profile 2). */
 class GeneratedContractTest {
     @Test
     fun generatedCodeTargetsThisRuntimeAndThePin() {
         assertEquals(CODEGEN_RUNTIME_ABI, NotificationsContract.RUNTIME_ABI)
-        assertEquals("0.35.0", NotificationsContract.VERSION)
+        assertEquals("0.35.2", NotificationsContract.VERSION)
         assertEquals(2, NotificationsContract.PROFILE)
     }
 
@@ -41,7 +41,7 @@ class GeneratedContractTest {
                 "${ex.label}: ${e.message?.lineSequence()?.first()}"
             }
         }
-        assertEquals(9, NotificationsContractExamples.all.size)
+        assertEquals(10, NotificationsContractExamples.all.size)
         assertEquals(emptyList(), failures)
     }
 

@@ -40,7 +40,7 @@ the server refuses is dropped there; a malformed locale (`und`) is left out too.
   (`Failed` with a 4xx, a second 409) is retried once at the first step, then waits for the next trigger.
   `Rejected` (a refused token, a tokenless report to a 0.34 server, no device registry: 404/405/410) and
   `NotAllowed` (403) are settled: not retried, and not sent again in this process while the report is
-  unchanged (only `enable()` or `resume()` sends it). A new trigger starts the backoff at its first step.
+  unchanged (only `enable()` sends it; a drain forgets it, so `resume()` sends too). A new trigger starts the backoff at its first step.
 - `InvalidField` (a time zone or locale the server refuses): the field is dropped and the report sent again
   at once (at most three requests); the value is kept in `PushRecord.refusedTimeZone` / `refusedLocale` and
   left out for seven days or until the app version changes.
@@ -69,12 +69,23 @@ the server refuses is dropped there; a malformed locale (`und`) is left out too.
   locally and the server drops the session-bound row on the revoke. `AuthSession.logout()` always goes
   on to the local sign-out and never needs `resume()`.
 - Every mutable field of the controller is read and written only under its one operations mutex (the
-  retry job is cancelled and replaced under it too); `concurrentTriggersAndASignOutLeaveNothingRegistered`
-  drives it from several threads.
+  retry job is cancelled and replaced under it too), except two thread-safe handles the session end uses
+  without it: the generation that ended (no report runs for it) and the report in flight (cancelled).
+  `concurrentTriggersAndASignOutLeaveNothingRegistered` drives it from several threads.
+- The session end never waits out its hook budget behind a report: it cancels the report in flight and takes
+  the lock (waiting at most 500 ms). When the lock holder cannot yield (a report whose own request ended the
+  session: `stapel-session` tears down inline inside that request and waits for the hooks), it deletes the
+  token at once without the lock and leaves the bookkeeping to run after the report; no report runs for
+  the ended session meanwhile. The token deletion is bounded at 2 s, inside the 3 s default hook budget.
 - Store format: `PushRecord.optedOut` / `offered` are account sets. The installation-wide boolean opt-out of
-  the earlier format (`stapel.push.opted_out`) is read as `installationOptedOut`: nothing is reported or
-  offered until the account signed in at the first read (or the first that signs in) takes it over as its
-  own opt-out, then the key is removed; `enable()` clears it. Push that was off is never turned on silently.
+  the earlier format (`stapel.push.opted_out`) is read as `installationOptedOut`. When the earlier record
+  names the account it was registered for (`registeredAccount`), that account takes it over at load as its
+  own opt-out and the key is removed. Otherwise nobody can tell whose it was: it stays on the installation,
+  and nothing is reported or offered for any account, until `enable()`. `enable()` is the person turning
+  push on for this installation: it clears `installationOptedOut` whether signed in or out, so the next
+  account is not silenced by an old choice. Push that was off is never turned on silently.
+  `RefusedValue` is stored as printable text (`<epoch ms>|<app version>|<value>`, `%` and `|` escaped): the
+  Android store is an XML file.
 - A 409 for the token: one new token, one retry, then `Failed` (no loop). A token the registry
   reports inactive is replaced. A registration recorded for another account is never reused.
 - Permission revoked in the system settings (seen on return to the foreground): reported denied,

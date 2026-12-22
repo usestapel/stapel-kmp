@@ -2,6 +2,7 @@
     "operations": {
         "get_notification_capabilities": "getNotificationCapabilities",
         "get_notification_feed": "getNotificationFeed",
+        "get_notification_inbox": "getNotificationInbox",
         "get_notification_inbox_unread_count": "getNotificationInboxUnreadCount",
         "get_notification_keys": "getNotificationKeys",
         "get_notification_preferences": "getNotificationPreferences",
@@ -15,7 +16,6 @@
         "update_notification_preferences": "updateNotificationPreferences"
     },
     "types": {
-        "#/paths/~1notifications~1api~1v1~1feed~1/get/parameters/direction": "GetNotificationFeedDirection",
         "CategoryPreferenceItem": "CategoryPreferenceItem",
         "ChannelSwitch": "ChannelSwitch",
         "DeviceListItemResponse": "DeviceListItemResponse",
@@ -25,10 +25,13 @@
         "FeedItemResponse": "FeedItemResponse",
         "FeedReadRequest": "FeedReadRequest",
         "FeedReadResponse": "FeedReadResponse",
+        "InboxItemResponse": "InboxItemResponse",
         "InboxReadRequest": "InboxReadRequest",
         "InboxUnreadCountResponse": "InboxUnreadCountResponse",
         "NotificationCapabilities": "NotificationCapabilities",
+        "PageDirectionEnum": "PageDirection",
         "PaginatedFeedItemResponseList": "PaginatedFeedItemResponseList",
+        "PaginatedInboxItemResponseList": "PaginatedInboxItemResponseList",
         "PatchedPreferencesUpdateRequest": "PatchedPreferencesUpdateRequest",
         "PermissionEnum": "Permission",
         "PreferenceSwitchRequest": "PreferenceSwitchRequest",

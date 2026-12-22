@@ -25,12 +25,44 @@ internal const val KEY_REFUSED_LOCALE = "stapel.push.refused_locale"
  */
 internal const val KEY_INSTALLATION_OPTED_OUT = "stapel.push.opted_out"
 
-/** [RefusedValue] as one stored string: `<epoch ms> NUL <app version> NUL <value>`. */
-internal fun RefusedValue.encode(): String = "${at.toEpochMilliseconds()}\u0000${appVersion.orEmpty()}\u0000$value"
+/**
+ * [RefusedValue] as one printable stored string: `<epoch ms>|<app version>|<value>`, with `%` and `|` inside the
+ * two texts written as `%25` and `%7C` (SharedPreferences keeps strings in an XML file, where control
+ * characters are not well-formed).
+ */
+internal fun RefusedValue.encode(): String = "${at.toEpochMilliseconds()}|${escape(appVersion.orEmpty())}|${escape(value)}"
 
-/** The [RefusedValue] [raw] holds, or null when there is none or it is not one. */
+/** The [RefusedValue] [raw] holds, or null when there is none or it is not one; the NUL-separated form an earlier build wrote reads too. */
 internal fun decodeRefusedValue(raw: String?): RefusedValue? {
-    val parts = raw?.split('\u0000', limit = 3)?.takeIf { it.size == 3 } ?: return null
+    raw ?: return null
+    val nul = '\u0000' in raw
+    val parts = raw.split(if (nul) '\u0000' else '|', limit = 3).takeIf { it.size == 3 } ?: return null
     val at = parts[0].toLongOrNull() ?: return null
-    return RefusedValue(value = parts[2], at = Instant.fromEpochMilliseconds(at), appVersion = parts[1].ifEmpty { null })
+    val app = if (nul) parts[1] else unescape(parts[1]) ?: return null
+    val value = if (nul) parts[2] else unescape(parts[2]) ?: return null
+    if (value.isEmpty()) return null
+    return RefusedValue(value = value, at = Instant.fromEpochMilliseconds(at), appVersion = app.ifEmpty { null })
+}
+
+private fun escape(text: String): String = text.replace("%", "%25").replace("|", "%7C")
+
+private fun unescape(text: String): String? {
+    if ('|' in text) return null
+    val out = StringBuilder()
+    var i = 0
+    while (i < text.length) {
+        val c = text[i]
+        if (c != '%') {
+            out.append(c)
+            i++
+            continue
+        }
+        when (text.substring(i, minOf(i + 3, text.length))) {
+            "%25" -> out.append('%')
+            "%7C" -> out.append('|')
+            else -> return null
+        }
+        i += 3
+    }
+    return out.toString()
 }
