@@ -16,6 +16,7 @@ public actual fun platformPushStore(platform: PlatformContext, dispatchers: Stap
                 offered = prefs.getStringSet(KEY_OFFERED, null).orEmpty().toSet(),
                 registeredFingerprint = prefs.getString(KEY_FINGERPRINT, null),
                 registeredAccount = prefs.getString(KEY_ACCOUNT, null),
+                sessionAccount = prefs.getString(KEY_SESSION_ACCOUNT, null),
                 installationOptedOut = prefs.getBoolean(KEY_INSTALLATION_OPTED_OUT, false),
                 refusedTimeZone = decodeRefusedValue(prefs.getString(KEY_REFUSED_TIME_ZONE, null)),
                 refusedLocale = decodeRefusedValue(prefs.getString(KEY_REFUSED_LOCALE, null)),
@@ -30,6 +31,7 @@ public actual fun platformPushStore(platform: PlatformContext, dispatchers: Stap
                     .putStringSet(KEY_OFFERED, record.offered)
                     .putString(KEY_FINGERPRINT, record.registeredFingerprint)
                     .putString(KEY_ACCOUNT, record.registeredAccount)
+                    .putString(KEY_SESSION_ACCOUNT, record.sessionAccount)
                     .putString(KEY_REFUSED_TIME_ZONE, record.refusedTimeZone?.encode())
                     .putString(KEY_REFUSED_LOCALE, record.refusedLocale?.encode())
                     .apply { if (record.installationOptedOut) putBoolean(KEY_INSTALLATION_OPTED_OUT, true) else remove(KEY_INSTALLATION_OPTED_OUT) }

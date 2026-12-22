@@ -1,6 +1,6 @@
 ---
 level: minor
-modules: [stapel-push, stapel-push-testing, stapel-push-firebase, stapel-notifications-push, stapel-push-ui, stapel-pwa, stapel-web-gradle-plugin]
+modules: [stapel-push, stapel-push-testing, stapel-push-firebase, stapel-notifications-push, stapel-push-ui, stapel-pwa, stapel-web-gradle-plugin, stapel-navigation]
 ---
 Push on the web: `stapel-push`, `stapel-push-testing`, `stapel-push-firebase` and `stapel-notifications-push`
 gain the wasmJs target. `webFirebasePushProvider` mints FCM web tokens on the `stapelPwa` worker with the
@@ -17,17 +17,20 @@ checked URL) and navigates only when nothing took it. The message types are `@st
 controller reads it again before every decision and writes it read-merge-write through `PushStore.update`
 (new, load-then-save by default; the browser store holds the Web Lock `stapel.push.record` around it),
 `PushStore.changes` (new, empty by default; the browser store emits on the `storage` event) brings another
-tab's write in at once, and a tab whose session ended in another tab stops reporting until its own session
-moves on or the person turns push on or off in it (an opt-out, a refusal or a new token in another tab never
-stops it). `PushController.currentPermission()` (new, defaulting to the state's) reads the live permission.
-`PushEvent.Opened.here` (new, false by default): the page script decides whether the window already shows
-the tap's URL (the window the tap opened included), and the controller then opens nothing and still tells
-the open listeners. A route at rest keeps no notification content.
+tab's write in at once. `PushRecord.sessionAccount` (new) is the session evidence: a sign-in writes its
+account, its sign-out clears it; a tab whose account the record no longer names (signed out or switched in
+another tab) stops and sends nothing, `enable()` and `disable()` included, until its own session moves on or
+`resume()`; an opt-out, a refusal, a new token or a same-account sign-in in another tab never stops it, and a
+registration in flight across another tab's sign-out is taken back instead of written. `StapelNavigator.open`
+changes nothing when the link's screen is already on top. `PushController.currentPermission()` (new,
+defaulting to the state's) reads the live permission. `PushEvent.Opened.here` (new, false by default): the
+page's address matched the tap's URL; information only, the link is always opened. A route at rest keeps no
+notification content.
 
 Breaking against the previous snapshot of this train: `PushOffers`, `PushOffer` and `OfferChoice` moved from
 `stapel-push` (`stapel.push`) to `stapel-push-ui` (`stapel.push.ui`); `PushOffers` takes the `PushStore` and
 `installFirst` and no longer `web`; `pushModule()` no longer binds `PushOffers` (`pushOffersModule()` does);
 `stapel-push` no longer depends on `stapel-pwa`; `PushOffer.TurnOn` is new. The browser's push record moved
 to one `localStorage` key, `stapel.push.record` (no browser build was released with the old keys).
-`PushEvent.Opened` and `FakePushProvider.open` take a third parameter, `here` (defaulted: source-compatible,
-not binary-compatible for code compiled against the snapshot).
+`PushEvent.Opened` and `FakePushProvider.open` take a third parameter, `here`, and `PushRecord` a ninth,
+`sessionAccount` (defaulted: source-compatible, not binary-compatible for code compiled against the snapshot).

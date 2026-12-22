@@ -107,8 +107,9 @@ public sealed interface PushEvent {
      * The person tapped it — also the notification that launched the process, delivered once.
      *
      * @property actionId the notification action, null for the default tap.
-     * @property here the app already shows the tap's link (a browser window on that URL, the one the tap
-     *   opened too): the controller does not open it again, its open listeners still hear the tap.
+     * @property here the browser window's address matched the tap's link when it arrived. Information only:
+     *   the address need not follow the app's screen (without `WebHistory` it stays where the page loaded),
+     *   so the link is opened all the same.
      */
     public data class Opened(
         override val message: PushMessage,

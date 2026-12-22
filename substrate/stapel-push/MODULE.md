@@ -24,13 +24,17 @@
   store holds the Web Lock `stapel.push.record` around it, so two tabs writing at once take turns (without
   Web Locks, or a lock not granted in 2 s, it runs unlocked, and two writes within the milliseconds
   `localStorage` takes to reach the other tab can lose one). `PushStore.changes` (the browser's `storage`
-  event; empty elsewhere) makes another tab's write reach this one at once. Another tab's sign-out reaches
-  this one through its session manager (the tabs share the session cookies: its next request and refresh
-  are refused, the session ends here). Before that request one case is read from the record: the
-  registration of the signed-in account is gone or names another account, and no opt-out of that account
-  explains it (an opt-out, a take-back, a refusal and a new token of the same account never count). That
-  drains this tab until its session state moves on, `resume()`, or its own `enable()` / `disable()`; a
-  drain of this tab's own farewell or session end is lifted only by the first two. Android runs the
+  event; empty elsewhere) makes another tab's write reach this one at once. The session is explicit
+  evidence in the record, `PushRecord.sessionAccount`: a sign-in writes its account, its sign-out clears
+  it (never over another account's). A tab whose account the record no longer names (another tab signed
+  out, or in as another account; the tabs share the session cookies) is stale and stops: no report, and
+  its `enable()`, `disable()`, farewell and session end send nothing and leave the shared token and record
+  alone (`enable()` / `disable()` return the state unchanged). The stop is lifted only by this tab's own
+  session state moving on, or `resume()`. An opt-out, a take-back, a refusal, a new token and a sign-in of
+  the same account never touch the evidence; a record of an earlier build has none and stops nobody. A
+  registration whose request was in flight while the evidence changed is not written back: after another
+  tab's sign-out its row is unregistered and the token deleted; after another account's sign-in both are
+  that account's and stay. Android runs the
   controller in the app's main process (`SharedPreferences` is not multi-process); an iOS extension has its
   own `NSUserDefaults` (`platformPushStore` uses the app's standard suite), so neither shares a record.
   Tests: `PushControllerTest` (the browser-tab cases).
@@ -116,11 +120,11 @@ the server refuses is dropped there; a malformed locale (`und`) is left out too.
 - Permission revoked in the system settings (seen on return to the foreground): reported denied,
   `Blocked`, the choice kept; a re-grant reports the token again.
 - Taps: link keys in order, a refused or absent link opens `fallbackUri`; a tap before `attach`
-  (the launch notification) is kept and opened exactly once. A tap with `Opened.here` (the app already
-  shows the link: a browser window on it) opens nothing and waits for no opener; the open listeners
-  still hear it.
+  (the launch notification) is kept and opened exactly once. Every tap reaches the opener, also one whose
+  `Opened.here` says the address matched (information only: a browser's address need not follow the app's
+  screen); opening the screen already on top is a no-op in the navigator.
 - Markers through the app logger (tag `stapel.push`): `stapel.push received <type> fg=<bool>`,
-  `stapel.push opened <type> link=<opened|refused|none|here>`, `stapel.push state <registration>`,
+  `stapel.push opened <type> link=<opened|refused|none>`, `stapel.push state <registration>`,
   `stapel.push unavailable <unconfigured|unsupported> (<reason>)`.
 
 ## What not to do

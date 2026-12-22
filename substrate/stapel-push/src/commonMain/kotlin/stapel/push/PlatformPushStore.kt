@@ -16,6 +16,7 @@ internal const val KEY_OPTED_OUT = "stapel.push.opted_out_accounts"
 internal const val KEY_OFFERED = "stapel.push.offered_accounts"
 internal const val KEY_FINGERPRINT = "stapel.push.registered_fingerprint"
 internal const val KEY_ACCOUNT = "stapel.push.registered_account"
+internal const val KEY_SESSION_ACCOUNT = "stapel.push.session_account"
 internal const val KEY_REFUSED_TIME_ZONE = "stapel.push.refused_time_zone"
 internal const val KEY_REFUSED_LOCALE = "stapel.push.refused_locale"
 

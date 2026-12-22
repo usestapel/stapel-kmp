@@ -1,6 +1,7 @@
 package stapel.push
 
 import kotlinx.coroutines.async
+import kotlinx.coroutines.await
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.yield
 import kotlinx.coroutines.test.runTest
@@ -59,6 +60,32 @@ private external fun anotherTabWrote(key: String)
 )
 private external fun standInLocks(): JsAny
 
+/**
+ * A lock manager that never grants (a holder that never releases), in a page without `AbortSignal.timeout`:
+ * `globalThis.__lateGrant()` grants the waiting request afterwards and tells whether it was released at once.
+ */
+@JsFun(
+    """() => {
+        globalThis.__savedTimeout = AbortSignal.timeout;
+        AbortSignal.timeout = undefined;
+        let waiting = null;
+        globalThis.__lateGrant = () => new Promise((done) => {
+            if (!waiting) { done('no request'); return; }
+            let released = false;
+            Promise.resolve(waiting()).then(() => { released = true; });
+            setTimeout(() => done(released ? 'released' : 'held'), 50);
+        });
+        return { request: (name, options, callback) => new Promise((resolve) => { waiting = () => Promise.resolve(callback()).then(resolve); }) };
+    }""",
+)
+private external fun stuckLocksWithoutAbortTimeout(): JsAny
+
+@JsFun("() => { AbortSignal.timeout = globalThis.__savedTimeout; }")
+private external fun restoreAbortTimeout()
+
+@JsFun("() => globalThis.__lateGrant()")
+private external fun lateGrant(): kotlin.js.Promise<JsString>
+
 /** A lock manager whose every request fails, as one that is not granted in time. */
 @JsFun("() => ({ request: () => Promise.reject(new DOMException('aborted', 'AbortError')) })")
 private external fun failingLocks(): JsAny
@@ -83,10 +110,17 @@ class BrowserPushStoreTest {
             installationOptedOut = true,
             refusedTimeZone = RefusedValue("Mars/Olympus", Instant.fromEpochMilliseconds(1_800_000_000_000), "1.2 (3)"),
             refusedLocale = RefusedValue("xx", Instant.fromEpochMilliseconds(1_800_000_000_001), null),
+            sessionAccount = "alice",
         )
         store().save(record)
         assertEquals(record, store().load())
         assertEquals(PushRecord(), PushRecord().also { clearStorage() }.let { store().load() })
+    }
+
+    @Test
+    fun aRecordOfAnEarlierBuildReadsAsNoSessionEvidence() {
+        val earlier = decodeRecord("""{"enabled":true,"optedOut":[],"offered":[],"fingerprint":"fp","account":"alice"}""")
+        assertEquals(PushRecord(enabled = true, registeredFingerprint = "fp", registeredAccount = "alice"), earlier)
     }
 
     @Test
@@ -148,6 +182,20 @@ class BrowserPushStoreTest {
         // The browser's own Web Locks (Chrome has them).
         assertEquals(setOf("alice", "bob", "carol"), store().update { it.copy(optedOut = it.optedOut + "carol") }.optedOut)
         assertEquals(setOf("alice", "bob", "carol"), store().load().optedOut)
+    }
+
+    @Test
+    fun withoutAbortSignalTimeoutALockNeverGrantedIsGivenUpOnAfterTheWait() = kotlinx.coroutines.test.runTest(timeout = kotlin.time.Duration.parse("20s")) {
+        val locks = stuckLocksWithoutAbortTimeout()
+        try {
+            val updated = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                kotlinx.coroutines.withTimeout(LOCK_WAIT_MS + 3_000L) { BrowserPushStore { locks }.update { it.copy(optedOut = setOf("alice")) } }
+            }
+            assertEquals(setOf("alice"), updated.optedOut, "the update waited for the lock without end")
+            assertEquals("released", lateGrant().await<JsString>().toString(), "a lock granted after the wait was kept")
+        } finally {
+            restoreAbortTimeout()
+        }
     }
 
     @Test

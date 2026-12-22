@@ -514,20 +514,18 @@ class PushControllerTest {
     }
 
     @Test
-    fun aTapOnTheScreenAlreadyShownOpensNothingAndStillMarksTheRowRead() = runTest {
-        val h = Harness(this, options = PushOptions(routing = PushRouting(fallbackUri = "app://notifications"))).start()
-        // No opener attached yet: a tap already on its link does not wait for one.
+    fun aTapWhoseAddressMatchedStillReachesTheOpener() = runTest {
+        val h = Harness(this).start()
+        // A cold start on the link without WebHistory: the address matched, the app shows its start screen.
         h.provider.open(pushMessage(mapOf("url" to "https://app.test/app/news/7")), here = true)
         runCurrent()
-        assertEquals(1, h.opened.size, "the open listeners did not hear the tap")
         val links = mutableListOf<String>()
         h.controller.attach { links += it; true }
         runCurrent()
-        assertEquals(emptyList(), links, "the screen already shown was opened again")
-        assertTrue(h.logger.contains("link=here"))
-        h.provider.open(pushMessage(mapOf("url" to "https://app.test/app/news/8")))
+        // A second tap on the same link while the address went stale.
+        h.provider.open(pushMessage(mapOf("url" to "https://app.test/app/news/7")), here = true)
         runCurrent()
-        assertEquals(listOf("https://app.test/app/news/8"), links)
+        assertEquals(listOf("https://app.test/app/news/7", "https://app.test/app/news/7"), links, "a tap with a matching address was not opened")
         assertEquals(2, h.opened.size)
     }
 
@@ -1412,7 +1410,6 @@ class PushControllerTest {
         h.provider.osPermission = PushPermission.Denied
         h.returnToForeground(tab2, after = 10.minutes)
         assertTrue(h.rowsOf("alice").isEmpty(), "${h.journal}")
-        assertEquals("alice", h.store.record.registeredAccount, "the refusal cleared the account too")
         // Granted again: tab 1 reports its token on its next foreground.
         h.provider.osPermission = PushPermission.Granted
         h.returnToForeground(after = 10.minutes)
@@ -1435,18 +1432,186 @@ class PushControllerTest {
     }
 
     @Test
-    fun aDrainInferredFromAnotherTabsSignOutIsLiftedByThisTabsOwnEnable() = runTest {
+    fun afterAnotherTabsSignOutThisTabsOwnEnableAndDisableSendNothing() = runTest {
         val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
         val tab2 = h.otherTab()
         tab2.sessions.logout()
         runCurrent()
         assertTrue(h.registry.rows.isEmpty())
+        assertEquals(null, h.store.record.sessionAccount, "the sign-out left no evidence")
+        val beforeForeground = h.journal.size
         h.returnToForeground(after = 10.minutes)
         assertEquals(Registration.Off, h.controller.state.value.registration, "the other tab's sign-out was not seen: ${h.journal}")
-        assertTrue(h.registry.rows.isEmpty())
+        assertFalse(h.journal.drop(beforeForeground).any { it == "token" || it.startsWith("register:") }, "a stale tab reported: ${h.journal}")
+        val before = h.journal.size
+        val stored = h.store.record
+        // Not asked yet in this browser: a stale enable() would show the rationale and the prompt.
+        h.provider.osPermission = PushPermission.NotDetermined
         h.controller.enable()
         runCurrent()
-        assertEquals(1, h.rowsOf("alice").size, "this tab's own enable stayed drained: ${h.journal}")
+        h.controller.disable()
+        runCurrent()
+        assertEquals(emptyList(), h.journal.drop(before).filter { it != "permission" }, "a stale tab acted: ${h.journal}")
+        assertEquals(stored, h.store.record, "a stale tab wrote the shared record")
+        assertEquals(0, h.rationaleShown, "a stale tab asked for the permission")
+        assertTrue(h.registry.rows.isEmpty())
+        // Its own session moving on lifts the stop.
+        h.provider.osPermission = PushPermission.Granted
+        h.signIn("alice")
+        assertEquals(1, h.rowsOf("alice").size, "a new sign-in stayed stopped: ${h.journal}")
+    }
+
+    @Test
+    fun aStaleTabsEnableNeverRegistersUnderTheNextAccountsCookies() = runTest {
+        val shared = SharedStore(PushRecord(enabled = true))
+        val h = Harness(this, signedInAs = null, osPermission = PushPermission.Granted).start()
+        var cookies: String? = "alice"
+        h.registry.account = { cookies }
+        val tab1 = h.otherTab(shared.view())
+        val tab2 = h.otherTab(shared.view())
+        assertEquals(1, h.rowsOf("alice").size, "${h.journal}")
+        tab2.sessions.logout()
+        runCurrent()
+        cookies = null
+        tab2.sessions.adopt(tokensOf("bob"), SessionKind.Authenticated)
+        cookies = "bob"
+        runCurrent()
+        assertEquals(1, h.rowsOf("bob").size, "${h.journal}")
+        tab2.controller.disable()
+        runCurrent()
+        assertTrue(h.rowsOf("bob").isEmpty())
+        assertTrue("bob" in shared.record.optedOut)
+        tab1.controller.enable()
+        runCurrent()
+        assertTrue(h.rowsOf("bob").isEmpty(), "a stale tab registered the device for bob, who turned push off: ${h.journal}")
+    }
+
+    @Test
+    fun aStaleTabsDisableNeverRemovesTheNextAccountsRow() = runTest {
+        val shared = SharedStore(PushRecord(enabled = true))
+        val h = Harness(this, signedInAs = null, osPermission = PushPermission.Granted).start()
+        var cookies: String? = "alice"
+        h.registry.account = { cookies }
+        val tab1 = h.otherTab(shared.view())
+        val tab2 = h.otherTab(shared.view())
+        tab2.sessions.logout()
+        runCurrent()
+        cookies = null
+        tab2.sessions.adopt(tokensOf("bob"), SessionKind.Authenticated)
+        cookies = "bob"
+        runCurrent()
+        assertEquals(1, h.rowsOf("bob").size, "${h.journal}")
+        assertEquals("bob", shared.record.sessionAccount)
+        tab1.controller.disable()
+        runCurrent()
+        assertEquals(1, h.rowsOf("bob").size, "a stale tab removed bob's registration: ${h.journal}")
+        assertTrue(h.provider.currentToken != null, "a stale tab deleted the shared token")
+        assertFalse("alice" in shared.record.optedOut, "a stale tab wrote the shared record")
+        // The stale tab signs out at last: bob's row, token and session evidence stay.
+        tab1.sessions.logout()
+        runCurrent()
+        assertEquals(1, h.rowsOf("bob").size, "a stale tab's sign-out removed bob's registration: ${h.journal}")
+        assertTrue(h.provider.currentToken != null, "a stale tab's sign-out deleted the shared token")
+        assertEquals("bob", shared.record.sessionAccount, "a stale tab's sign-out cleared bob's evidence")
+        assertEquals("bob", shared.record.registeredAccount)
+    }
+
+    @Test
+    fun offAndOnAgainInAnotherTabNeverStopsThisOne() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val tab2 = h.otherTab()
+        tab2.controller.disable()
+        runCurrent()
+        val release = CompletableDeferred<Unit>()
+        h.registry.gate = { release.await() }
+        backgroundScope.launch { tab2.controller.enable() }
+        runCurrent()
+        h.registry.gate = null
+        h.returnToForeground(after = 10.minutes)
+        release.complete(Unit)
+        runCurrent()
+        assertEquals(1, h.rowsOf("alice").size, "${h.journal}")
+        val before = h.registrations.size
+        h.returnToForeground(after = 10.minutes)
+        assertTrue(h.registrations.size > before, "tab 1 stopped on a plain off-and-on in another tab: ${h.journal}")
+    }
+
+    @Test
+    fun aSignInOfTheSameAccountInAnotherTabNeverStopsThisOne() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val tab2 = h.otherTab()
+        tab2.sessions.adopt(tokensOf("alice"), SessionKind.Authenticated)
+        runCurrent()
+        assertEquals("alice", h.store.record.sessionAccount)
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        assertEquals("Asia/Tokyo", h.registry.reports.last().timeZone, "tab 1 stopped: ${h.journal}")
+    }
+
+    @Test
+    fun aRecordOfAnEarlierBuildHasNoEvidenceAndStopsNobody() = runTest {
+        // Written before the session evidence existed: alice registered, no session account.
+        val h = Harness(
+            this,
+            record = PushRecord(enabled = true, registeredFingerprint = "old", registeredAccount = "alice"),
+            osPermission = PushPermission.Granted,
+        ).start()
+        assertEquals("alice", h.store.record.sessionAccount, "the sign-in did not write its evidence")
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        assertEquals("Asia/Tokyo", h.registry.reports.last().timeZone, "${h.journal}")
+        assertEquals(1, h.rowsOf("alice").size)
+    }
+
+    @Test
+    fun aRegistrationInFlightWhileAnotherTabSignsOutIsTakenBackNotWritten() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val release = CompletableDeferred<Unit>()
+        var calls = 0
+        h.registry.gate = { if (calls++ == 0) release.await() }
+        // A new token: tab 1's registration in flight would change the stored one.
+        h.provider.rotate()
+        runCurrent()
+        assertTrue(h.journal.last().startsWith("register:"), "${h.journal}")
+        val tab2 = h.otherTab()
+        // The other tab signs out while tab 1's request runs; its farewell went first, so the row would stay.
+        backgroundScope.launch { tab2.sessions.logout() }
+        runCurrent()
+        val before = h.journal.size
+        release.complete(Unit)
+        runCurrent()
+        val after = h.journal.drop(before)
+        assertEquals(null, h.store.record.registeredAccount, "the late registration was written over the sign-out: ${h.store.record}")
+        assertEquals(null, h.store.record.sessionAccount)
+        assertTrue(after.any { it.startsWith("unregister:") } && "delete" in after, "the late row and token stayed: $after")
+        assertEquals(Registration.Off, h.controller.state.value.registration, "${h.journal}")
+    }
+
+    @Test
+    fun aRegistrationInFlightWhileAnotherAccountSignsInLeavesThatAccountsRowAndToken() = runTest {
+        val shared = SharedStore(PushRecord(enabled = true))
+        val h = Harness(this, signedInAs = null, osPermission = PushPermission.Granted).start()
+        var cookies: String? = "alice"
+        h.registry.account = { cookies }
+        val tab1 = h.otherTab(shared.view())
+        val tab2 = h.otherTab(shared.view())
+        val release = CompletableDeferred<Unit>()
+        h.registry.gate = { release.await() }
+        h.returnToForeground(tab1, after = 10.minutes)
+        h.registry.gate = null
+        tab2.sessions.logout()
+        runCurrent()
+        cookies = "bob"
+        tab2.sessions.adopt(tokensOf("bob"), SessionKind.Authenticated)
+        runCurrent()
+        assertEquals("bob", shared.record.sessionAccount)
+        val before = h.journal.size
+        release.complete(Unit)
+        runCurrent()
+        val after = h.journal.drop(before)
+        assertFalse(after.any { it.startsWith("unregister:") || it == "delete" }, "tab 1 removed bob's row or token: $after")
+        assertEquals("bob", shared.record.registeredAccount, "tab 1 wrote its registration over bob's: ${shared.record}")
+        assertEquals(Registration.Off, tab1.controller.state.value.registration)
     }
 
     @Test

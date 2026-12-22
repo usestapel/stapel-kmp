@@ -53,8 +53,8 @@ public data class PushState(
 )
 
 /**
- * Opens a deep link; the app passes `stapelApp::openUrl`. Returns false when the link was refused. Not called
- * for a tap whose [PushEvent.Opened.here] says the app already shows the link (a browser window on it).
+ * Opens a deep link; the app passes `stapelApp::openUrl`. Returns false when the link was refused. Called for
+ * every tap; `StapelNavigator.open` changes nothing when the link's screen is already on top.
  */
 public fun interface PushLinkOpener {
     /** Opens [uri]. */
@@ -201,6 +201,10 @@ public interface PushController {
  * @property refusedTimeZone the time zone the registry last refused as malformed; left out of reports while
  *   it is fresh (seven days, the same app version).
  * @property refusedLocale the locale the registry last refused as malformed; the same rule.
+ * @property sessionAccount the session evidence every process sharing the record writes: the account signed in
+ *   on this installation now (a sign-in writes it, its sign-out clears it), null when signed out or unknown (a
+ *   record of an earlier build). A process whose account it no longer names stops: the session ended or
+ *   changed in another process (a browser tab).
  */
 public data class PushRecord(
     val enabled: Boolean = false,
@@ -211,6 +215,7 @@ public data class PushRecord(
     val installationOptedOut: Boolean = false,
     val refusedTimeZone: RefusedValue? = null,
     val refusedLocale: RefusedValue? = null,
+    val sessionAccount: String? = null,
 )
 
 /**
