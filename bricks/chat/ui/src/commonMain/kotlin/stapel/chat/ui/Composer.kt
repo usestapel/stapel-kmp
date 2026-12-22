@@ -44,7 +44,6 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
-import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -60,6 +59,7 @@ import stapel.ui.LocalStapelReduceMotion
 import stapel.ui.StapelInput
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
+import stapel.ui.composerKeys
 import stapel.ui.stapelString
 
 /**
@@ -107,8 +107,10 @@ internal class ComposerPictures(
  * button (or the app's leading slot), the pill with the multi-line field, and the round send button, which
  * appears when there is text or a staged picture (the idle slot inside the pill, or the voice island, is
  * there otherwise) and is enabled only when
- * [canSend] (every staged picture stored). Under a pointer Enter sends and Shift+Enter breaks the line;
- * on touch Enter is the keyboard's new line. With [voice] the voice button sits outside the pill at the
+ * [canSend] (every staged picture stored). Keys follow the composer keymap of stapel-ui
+ * ([stapel.ui.ComposerKeyAction]): a hardware Enter or NumPadEnter sends (when [canSend]), Shift, Ctrl or
+ * Cmd+Enter breaks the line at the caret, an on-screen keyboard's Enter is a new line, and nothing is sent
+ * during an IME composition. With [voice] the voice button sits outside the pill at the
  * end while the composer is empty, and a recording or a voice draft covers the attach island and the pill
  * (which stay laid out, so the row keeps its height).
  */
@@ -194,15 +196,11 @@ internal fun Composer(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .focusRequester(focus)
+                                        .composerKeys({ field.current }, { field.edit(it, onText) }, canSend, onSend)
                                         .onPreviewKeyEvent { e ->
-                                            if (pointer && e.type == KeyEventType.KeyDown && e.key == Key.Enter && !e.isShiftPressed) {
-                                                if (canSend) onSend()
-                                                true
-                                            } else {
-                                                // A paste also asks for clipboard pictures; the text paste still happens.
-                                                if (pointer && e.type == KeyEventType.KeyDown && e.key == Key.V && (e.isCtrlPressed || e.isMetaPressed)) pictures.onPaste?.invoke()
-                                                false
-                                            }
+                                            // A paste also asks for clipboard pictures; the text paste still happens.
+                                            if (pointer && e.type == KeyEventType.KeyDown && e.key == Key.V && (e.isCtrlPressed || e.isMetaPressed)) pictures.onPaste?.invoke()
+                                            false
                                         }
                                         .testTag(ChatTestTags.COMPOSER),
                                     textStyle = style.copy(color = colors.text),
@@ -256,6 +254,30 @@ internal fun Composer(
 }
 
 /**
+ * The thread's composer for a screen of the app's own (a discussion drawn inline in another page): the
+ * same islands, geometry, skin and keyboard canon as the composer of [ThreadScreen], without the reply
+ * strip, pictures and voice. The thread slots apply as they do in the thread
+ * ([ChatThreadSlots.composerLeading], [ChatThreadSlots.composerIdle] through [LocalChatThreadSlots]).
+ * The caller records its own analytics in [onSend].
+ *
+ * @param text the draft (the caller's state).
+ * @param onTextChange a changed draft.
+ * @param onSend sends the draft: the send button, or a hardware Enter while [canSend].
+ * @param modifier applied to the composer's column.
+ * @param canSend whether the draft can be sent; an empty or whitespace-only draft never is.
+ */
+@Composable
+public fun ChatComposer(
+    text: String,
+    onTextChange: (String) -> Unit,
+    onSend: () -> Unit,
+    modifier: Modifier = Modifier,
+    canSend: Boolean = text.isNotBlank(),
+) {
+    Composer(text, null, onTextChange, onSend, {}, modifier, canSend = canSend && text.isNotBlank())
+}
+
+/**
  * The composer field's own value. The text is presenter state, which answers a keystroke a frame or more
  * later; handing that stale text back to the field while keys are still arriving would move the cursor
  * and reorder or drop what is typed. So the field keeps what it shows (text, cursor, composition) and
@@ -264,6 +286,9 @@ internal fun Composer(
  */
 internal class ComposerField {
     private var shown by mutableStateOf(TextFieldValue())
+
+    /** What the field shows now, with its cursor and composition. */
+    val current: TextFieldValue get() = shown
     private var seen: String? = null
     private val sent = ArrayDeque<String>()
 

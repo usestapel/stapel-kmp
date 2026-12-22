@@ -227,6 +227,18 @@ final enum class stapel.ui.skin/ToggleKind : kotlin/Enum<stapel.ui.skin/ToggleKi
     final fun values(): kotlin/Array<stapel.ui.skin/ToggleKind> // stapel.ui.skin/ToggleKind.values|values#static(){}[0]
 }
 
+final enum class stapel.ui/ComposerKeyAction : kotlin/Enum<stapel.ui/ComposerKeyAction> { // stapel.ui/ComposerKeyAction|null[0]
+    enum entry Native // stapel.ui/ComposerKeyAction.Native|null[0]
+    enum entry NewLine // stapel.ui/ComposerKeyAction.NewLine|null[0]
+    enum entry Send // stapel.ui/ComposerKeyAction.Send|null[0]
+
+    final val entries // stapel.ui/ComposerKeyAction.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.ui/ComposerKeyAction> // stapel.ui/ComposerKeyAction.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.ui/ComposerKeyAction // stapel.ui/ComposerKeyAction.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.ui/ComposerKeyAction> // stapel.ui/ComposerKeyAction.values|values#static(){}[0]
+}
+
 final enum class stapel.ui/DialogSurface : kotlin/Enum<stapel.ui/DialogSurface> { // stapel.ui/DialogSurface|null[0]
     enum entry Modal // stapel.ui/DialogSurface.Modal|null[0]
     enum entry Sheet // stapel.ui/DialogSurface.Sheet|null[0]
@@ -374,6 +386,15 @@ abstract fun interface stapel.ui/StapelIconSet { // stapel.ui/StapelIconSet|null
 abstract fun interface stapel.ui/StapelImages { // stapel.ui/StapelImages|null[0]
     abstract fun painter(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui.graphics.painter/Painter? // stapel.ui/StapelImages.painter|painter(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     open fun load(stapel.image/ImageRequest, androidx.compose.runtime/Composer?, kotlin/Int): stapel.ui/StapelImageState // stapel.ui/StapelImages.load|load(stapel.image.ImageRequest;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+abstract fun interface stapel.ui/StapelKeySource { // stapel.ui/StapelKeySource|null[0]
+    abstract fun isHardware(androidx.compose.ui.input.key/KeyEvent): kotlin/Boolean? // stapel.ui/StapelKeySource.isHardware|isHardware(androidx.compose.ui.input.key.KeyEvent){}[0]
+
+    final object Companion { // stapel.ui/StapelKeySource.Companion|null[0]
+        final val Platform // stapel.ui/StapelKeySource.Companion.Platform|{}Platform[0]
+            final fun <get-Platform>(): stapel.ui/StapelKeySource // stapel.ui/StapelKeySource.Companion.Platform.<get-Platform>|<get-Platform>(){}[0]
+    }
 }
 
 abstract fun interface stapel.ui/Track { // stapel.ui/Track|null[0]
@@ -1902,6 +1923,8 @@ final val stapel.ui/LocalStapelImages // stapel.ui/LocalStapelImages|{}LocalStap
     final fun <get-LocalStapelImages>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/StapelImages> // stapel.ui/LocalStapelImages.<get-LocalStapelImages>|<get-LocalStapelImages>(){}[0]
 final val stapel.ui/LocalStapelInputModality // stapel.ui/LocalStapelInputModality|{}LocalStapelInputModality[0]
     final fun <get-LocalStapelInputModality>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/StapelInputModalityState> // stapel.ui/LocalStapelInputModality.<get-LocalStapelInputModality>|<get-LocalStapelInputModality>(){}[0]
+final val stapel.ui/LocalStapelKeySource // stapel.ui/LocalStapelKeySource|{}LocalStapelKeySource[0]
+    final fun <get-LocalStapelKeySource>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/StapelKeySource> // stapel.ui/LocalStapelKeySource.<get-LocalStapelKeySource>|<get-LocalStapelKeySource>(){}[0]
 final val stapel.ui/LocalStapelOverlayHost // stapel.ui/LocalStapelOverlayHost|{}LocalStapelOverlayHost[0]
     final fun <get-LocalStapelOverlayHost>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/StapelOverlayHostState?> // stapel.ui/LocalStapelOverlayHost.<get-LocalStapelOverlayHost>|<get-LocalStapelOverlayHost>(){}[0]
 final val stapel.ui/LocalStapelReduceMotion // stapel.ui/LocalStapelReduceMotion|{}LocalStapelReduceMotion[0]
@@ -1954,12 +1977,15 @@ final val stapel.ui/stapel_ui_StapelUiEvents$stableprop // stapel.ui/stapel_ui_S
 final val stapel.ui/stapel_ui_SystemFonts$stableprop // stapel.ui/stapel_ui_SystemFonts$stableprop|#static{}stapel_ui_SystemFonts$stableprop[0]
 final val stapel.ui/stapel_ui_TrackedAction$stableprop // stapel.ui/stapel_ui_TrackedAction$stableprop|#static{}stapel_ui_TrackedAction$stableprop[0]
 
+final fun (androidx.compose.ui.input.key/KeyEvent).stapel.ui/isFromHardwareKeyboard(): kotlin/Boolean? // stapel.ui/isFromHardwareKeyboard|isFromHardwareKeyboard@androidx.compose.ui.input.key.KeyEvent(){}[0]
+final fun (androidx.compose.ui.text.input/TextFieldValue).stapel.ui/withLineBreak(): androidx.compose.ui.text.input/TextFieldValue // stapel.ui/withLineBreak|withLineBreak@androidx.compose.ui.text.input.TextFieldValue(){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui.skin/maxWidthFraction(kotlin/Float): androidx.compose.ui/Modifier // stapel.ui.skin/maxWidthFraction|maxWidthFraction@androidx.compose.ui.Modifier(kotlin.Float){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui.skin/optionalTestTag(kotlin/String?): androidx.compose.ui/Modifier // stapel.ui.skin/optionalTestTag|optionalTestTag@androidx.compose.ui.Modifier(kotlin.String?){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui.skin/refreshAction(stapel.ui.skin/PullToRefreshSpec): androidx.compose.ui/Modifier // stapel.ui.skin/refreshAction|refreshAction@androidx.compose.ui.Modifier(stapel.ui.skin.PullToRefreshSpec){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui.skin/stapelShadow(stapel.tokens/Shadow?, androidx.compose.ui.graphics/Shape, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // stapel.ui.skin/stapelShadow|stapelShadow@androidx.compose.ui.Modifier(stapel.tokens.Shadow?;androidx.compose.ui.graphics.Shape;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui.skin/stapelToggle(stapel.ui.skin/ToggleKind, kotlin/Boolean, kotlin/Boolean, kotlin/Boolean, androidx.compose.foundation.interaction/MutableInteractionSource?, kotlin/Function1<kotlin/Boolean, kotlin/Unit>): androidx.compose.ui/Modifier // stapel.ui.skin/stapelToggle|stapelToggle@androidx.compose.ui.Modifier(stapel.ui.skin.ToggleKind;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;androidx.compose.foundation.interaction.MutableInteractionSource?;kotlin.Function1<kotlin.Boolean,kotlin.Unit>){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui.skin/stapelTouchTarget(androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // stapel.ui.skin/stapelTouchTarget|stapelTouchTarget@androidx.compose.ui.Modifier(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun (androidx.compose.ui/Modifier).stapel.ui/composerKeys(kotlin/Function0<androidx.compose.ui.text.input/TextFieldValue>, kotlin/Function1<androidx.compose.ui.text.input/TextFieldValue, kotlin/Unit>, kotlin/Boolean, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // stapel.ui/composerKeys|composerKeys@androidx.compose.ui.Modifier(kotlin.Function0<androidx.compose.ui.text.input.TextFieldValue>;kotlin.Function1<androidx.compose.ui.text.input.TextFieldValue,kotlin.Unit>;kotlin.Boolean;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui/stapelCollapsingBar(kotlin/Function0<kotlin/Boolean>, kotlin.coroutines/SuspendFunction1<kotlin/Float, kotlin/Float>, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // stapel.ui/stapelCollapsingBar|stapelCollapsingBar@androidx.compose.ui.Modifier(kotlin.Function0<kotlin.Boolean>;kotlin.coroutines.SuspendFunction1<kotlin.Float,kotlin.Float>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui/stapelFocusRing(androidx.compose.foundation.interaction/MutableInteractionSource, androidx.compose.ui.graphics/Shape?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.ui/Modifier // stapel.ui/stapelFocusRing|stapelFocusRing@androidx.compose.ui.Modifier(androidx.compose.foundation.interaction.MutableInteractionSource;androidx.compose.ui.graphics.Shape?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun (stapel.tokens/Argb).stapel.ui/toColor(): androidx.compose.ui.graphics/Color // stapel.ui/toColor|toColor@stapel.tokens.Argb(){}[0]
@@ -2079,6 +2105,7 @@ final fun stapel.ui/StapelTopBar(kotlin/String, androidx.compose.ui/Modifier?, s
 final fun stapel.ui/StatusPage(kotlin/String, androidx.compose.ui/Modifier?, kotlin/String?, stapel.ui/StapelIcon?, stapel.ui/StapelTone?, stapel.ui.skin/ButtonSpec?, stapel.ui.skin/ButtonSpec?, kotlin/String?, stapel.ui/StatusSize?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.ui/StatusPage|StatusPage(kotlin.String;androidx.compose.ui.Modifier?;kotlin.String?;stapel.ui.StapelIcon?;stapel.ui.StapelTone?;stapel.ui.skin.ButtonSpec?;stapel.ui.skin.ButtonSpec?;kotlin.String?;stapel.ui.StatusSize?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.ui/adaptiveColumns(androidx.compose.ui.unit/Dp, androidx.compose.ui.unit/Dp, androidx.compose.ui.unit/Dp): kotlin/Int // stapel.ui/adaptiveColumns|adaptiveColumns(androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp;androidx.compose.ui.unit.Dp){}[0]
 final fun stapel.ui/avatarInitials(kotlin/String): kotlin/String // stapel.ui/avatarInitials|avatarInitials(kotlin.String){}[0]
+final fun stapel.ui/composerKeyAction(androidx.compose.ui.input.key/Key, kotlin/Boolean, kotlin/Boolean, kotlin/Boolean, kotlin/Boolean, kotlin/Boolean, kotlin/Boolean?, kotlin/Boolean): stapel.ui/ComposerKeyAction // stapel.ui/composerKeyAction|composerKeyAction(androidx.compose.ui.input.key.Key;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean?;kotlin.Boolean){}[0]
 final fun stapel.ui/currentWindowWidth(androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui.unit/Dp // stapel.ui/currentWindowWidth|currentWindowWidth(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.ui/layoutDirectionOf(kotlin/String): androidx.compose.ui.unit/LayoutDirection // stapel.ui/layoutDirectionOf|layoutDirectionOf(kotlin.String){}[0]
 final fun stapel.ui/pickerMatches(kotlin/String, kotlin/String): kotlin/Boolean // stapel.ui/pickerMatches|pickerMatches(kotlin.String;kotlin.String){}[0]

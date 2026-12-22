@@ -459,6 +459,10 @@ public final class stapel/chat/ui/ChatVoiceState$Companion {
 	public static synthetic fun preview-T4eitT0$default (Lstapel/chat/ui/ChatVoiceState$Companion;Lstapel/chat/ui/VoicePhase;JFZLstapel/chat/ui/VoiceHint;ILjava/lang/Object;)Lstapel/chat/ui/ChatVoiceState;
 }
 
+public final class stapel/chat/ui/ComposerKt {
+	public static final fun ChatComposer (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
+}
+
 public final class stapel/chat/ui/ConversationListScreenKt {
 	public static final fun ConversationListScreen (Lstapel/chat/presentation/ConversationListState;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
