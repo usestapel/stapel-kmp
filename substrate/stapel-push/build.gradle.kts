@@ -20,8 +20,6 @@ kotlin {
             implementation(projects.stapelDi)
             // The app version of the device report: the bound StapelEnvironment's client info.
             implementation(projects.stapelConfig)
-            // The install step of the push offer (PushOffers).
-            api(projects.stapelPwa)
             implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {

@@ -8,5 +8,3 @@ public actual fun platformPushStore(platform: PlatformContext, dispatchers: Stap
 
 /** Desktop: the answers live in memory for the process. */
 public actual fun platformPushOfferStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushOfferStore = InMemoryPushOfferStore()
-
-internal actual val runsInBrowser: Boolean = false

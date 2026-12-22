@@ -4,37 +4,69 @@ import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 
 /**
- * `localStorage` under the `stapel.push.*` keys (per origin). Where web storage is disabled the record
- * lasts for the page only: a failed write keeps it in memory.
+ * `localStorage` (per origin), the whole record as one JSON value under `stapel.push.record`: a write
+ * either replaces it or leaves the previous one, never half of each. Where web storage is disabled or
+ * full the record lasts for the page only: a failed write keeps it in memory.
  */
 public actual fun platformPushStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushStore = object : PushStore {
     private var unsaved: PushRecord? = null
 
-    override suspend fun load(): PushRecord = unsaved ?: PushRecord(
-        enabled = read(KEY_ENABLED) == "true",
-        optedOut = set(read(KEY_OPTED_OUT)),
-        offered = set(read(KEY_OFFERED)),
-        registeredFingerprint = read(KEY_FINGERPRINT),
-        registeredAccount = read(KEY_ACCOUNT),
-    )
+    override suspend fun load(): PushRecord = unsaved ?: decodeRecord(storageRead(KEY_RECORD))
 
     override suspend fun save(record: PushRecord) {
-        val written = write(KEY_ENABLED, record.enabled.toString()) &&
-            write(KEY_OPTED_OUT, record.optedOut.sorted().joinToString(SEPARATOR)) &&
-            write(KEY_OFFERED, record.offered.sorted().joinToString(SEPARATOR)) &&
-            write(KEY_FINGERPRINT, record.registeredFingerprint) &&
-            write(KEY_ACCOUNT, record.registeredAccount)
-        unsaved = if (written) null else record
+        unsaved = if (storageWrite(KEY_RECORD, encodeRecord(record))) null else record
     }
 }
 
-private const val SEPARATOR = "\n"
+internal const val KEY_RECORD = "stapel.push.record"
 
-private fun set(text: String?): Set<String> = text?.split(SEPARATOR)?.filter { it.isNotEmpty() }?.toSet().orEmpty()
+internal fun encodeRecord(record: PushRecord): String = buildString {
+    append("{\"enabled\":").append(record.enabled)
+    append(",\"optedOut\":").append(record.optedOut.sorted().joinToString(",", "[", "]") { jsonString(it) })
+    append(",\"offered\":").append(record.offered.sorted().joinToString(",", "[", "]") { jsonString(it) })
+    append(",\"fingerprint\":").append(record.registeredFingerprint?.let(::jsonString) ?: "null")
+    append(",\"account\":").append(record.registeredAccount?.let(::jsonString) ?: "null")
+    append('}')
+}
 
-private fun write(key: String, value: String?): Boolean = if (value == null) storageRemove(key) else storageWrite(key, value)
+/** The stored record; a missing or unreadable value is the default record. */
+internal fun decodeRecord(text: String?): PushRecord {
+    if (text == null || !jsonValid(text)) return PushRecord()
+    return PushRecord(
+        enabled = jsonBoolean(text, "enabled"),
+        optedOut = jsonStrings(text, "optedOut").split(SEPARATOR).filter { it.isNotEmpty() }.toSet(),
+        offered = jsonStrings(text, "offered").split(SEPARATOR).filter { it.isNotEmpty() }.toSet(),
+        registeredFingerprint = jsonString(text, "fingerprint"),
+        registeredAccount = jsonString(text, "account"),
+    )
+}
 
-private fun read(key: String): String? = storageRead(key)
+private const val SEPARATOR = "\u0000"
+
+private fun jsonString(value: String): String = buildString {
+    append('"')
+    for (c in value) {
+        when {
+            c == '"' -> append("\\\"")
+            c == '\\' -> append("\\\\")
+            c < ' ' -> append("\\u").append(c.code.toString(16).padStart(4, '0'))
+            else -> append(c)
+        }
+    }
+    append('"')
+}
+
+@JsFun("(text) => { try { const v = JSON.parse(text); return typeof v === 'object' && v !== null && !Array.isArray(v); } catch (e) { return false; } }")
+private external fun jsonValid(text: String): Boolean
+
+@JsFun("(text, key) => JSON.parse(text)[key] === true")
+private external fun jsonBoolean(text: String, key: String): Boolean
+
+@JsFun("(text, key) => { const v = JSON.parse(text)[key]; return typeof v === 'string' ? v : null; }")
+private external fun jsonString(text: String, key: String): String?
+
+@JsFun("(text, key) => { const v = JSON.parse(text)[key]; return Array.isArray(v) ? v.filter((s) => typeof s === 'string').join('\\u0000') : ''; }")
+private external fun jsonStrings(text: String, key: String): String
 
 @JsFun("(key) => { try { return globalThis.localStorage ? globalThis.localStorage.getItem(key) : null; } catch (e) { return null; } }")
 private external fun storageRead(key: String): String?
@@ -42,18 +74,13 @@ private external fun storageRead(key: String): String?
 @JsFun("(key, value) => { try { globalThis.localStorage.setItem(key, value); return true; } catch (e) { return false; } }")
 private external fun storageWrite(key: String, value: String): Boolean
 
-@JsFun("(key) => { try { globalThis.localStorage.removeItem(key); return true; } catch (e) { return false; } }")
-private external fun storageRemove(key: String): Boolean
-
 /** `localStorage` `stapel.push.offers`; where web storage is disabled the answers last for the page. */
 public actual fun platformPushOfferStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushOfferStore = object : PushOfferStore {
     private var unsaved: Map<String, Long>? = null
 
-    override suspend fun load(): Map<String, Long> = unsaved ?: decodeOffers(read(KEY_OFFERS))
+    override suspend fun load(): Map<String, Long> = unsaved ?: decodeOffers(storageRead(KEY_OFFERS))
 
     override suspend fun save(answers: Map<String, Long>) {
-        unsaved = if (write(KEY_OFFERS, encodeOffers(answers))) null else answers
+        unsaved = if (storageWrite(KEY_OFFERS, encodeOffers(answers))) null else answers
     }
 }
-
-internal actual val runsInBrowser: Boolean = true

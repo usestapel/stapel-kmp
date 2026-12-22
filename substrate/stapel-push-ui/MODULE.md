@@ -1,26 +1,54 @@
 # stapel-push-ui — module map
 
 ## Provides
-- `StapelPushOfferHost(offers)` — the one host an app mounts for the install-then-push flow of
-  `stapel-push`'s `PushOffers` (bound by `pushModule()`); `InstallOfferDialog(manual, onChoice)` — the
-  stateless install sheet; `PushOfferTags`.
+- `PushOffers` (+ `PushOffer`, `OfferChoice`): the install-then-push flow (design §3), the same state
+  table as `@stapel/pwa`'s; `di.pushOffersModule(installFirst)` binds it next to `stapel-push`'s
+  `pushModule()` (its `PushController`, `PushStore`, `PushOfferStore`; the page's `StapelPwa`, else
+  `platformPwa()`).
+- `StapelPushOfferHost(offers)` — the one host an app mounts; `InstallOfferDialog(manual, onChoice)` and
+  `TurnOnOfferDialog(onChoice)` — the stateless sheets; `PushOfferTags`; `PushUiEvents.OfferAnswered`
+  (`offer` = `install` | `install_manual` | `push`, `choice` = `accept` | `got_it` | `later` | `never`).
+
+## The state table (`PushOffersTest`)
+| Where | What is offered |
+|---|---|
+| Installed web app (launched from the home screen) | the push offer at once |
+| Tab with the browser's install dialog, `installFirst` (default: an Android browser) | after the first meaningful action: install; declined or unavailable → the push offer (web push works in an Android tab) |
+| Same, `installFirst = false` (desktop browsers; an app that offers its native build, so nobody gets every push twice) | after the first meaningful action: the push offer |
+| iOS Safari tab | after the first meaningful action: only the Share → "Add to Home Screen" steps |
+| Any other browser, native apps | after the first meaningful action: the push offer |
+
+The push offer is `Push` while the permission is not yet asked — `PushController.enable()`, whose first
+step is the bound `PushRationale` sheet (`permissionsPushRationale`); without one no push offer is made —
+and `TurnOn` when the OS already allows notifications: this module's own sheet, and only its tap calls
+`enable()`. It is made only while it helps: the provider is ready, push is not already on and allowed, no OS
+refusal, and the account did not turn push off (`PushRecord.optedOut`, set by `PushController.disable()`):
+after that only the person's own switch in the settings turns it back on (`enable()` from a tap).
 
 ## What an app supplies and mounts
-- `StapelPushOfferHost(koinInject<PushOffers>())` and `StapelPermissionsHost(permissions)` near the root,
-  inside the theme; a `PushRationale` bound to the graph (`permissionsPushRationale(permissions,
-  scenario)`): it is the push sheet (without one no push offer is made: the OS prompt would show bare).
+- `pushOffersModule()` with `pushModule()`; `StapelPushOfferHost(koinInject<PushOffers>())` and
+  `StapelPermissionsHost(permissions)` near the root, inside the theme; a `PushRationale` bound to the
+  graph.
 - `offers.meaningfulAction()` after the first meaningful act (not at launch).
-- Copy overrides under `stapel.push.offer.install.<title|body|manual_body|install|got_it|later|never>`.
+- Copy overrides under `stapel.push.offer.install.<title|body|manual_body|install|got_it|later|never>` and
+  `stapel.push.offer.turn_on.<title|body|turn_on|later|never>`.
 
 ## Rules
 - The surface is the skin's Dialog slot (sheet on a phone, modal otherwise); no surface of its own.
-- Install: the main button opens the browser's install dialog (Chromium), or on iOS Safari closes the
-  Share → "Add to Home Screen" steps. "Not now" and back/outside: 7 days quiet; "Don't ask again": for
-  good; both per account.
-- Push: `PushController.enable()` from the offer — the permissions layer's sheet, then the OS/browser
-  prompt from its tap, then the token reported at once.
+- An offer stays due while its step runs (the rationale open, the install dialog up) and is settled for the
+  process only when the step returns; the step runs in the host's scope, so recomposition never cancels it.
+  Cancelled midway, it is due again.
+- "Not now" (also back, an outside tap, "not now" inside the rationale, iOS's "got it"): 7 days quiet;
+  "Don't ask again": for good; both per account and shared by `Push` and `TurnOn`.
+
+## Tests
+- `PushOffersTest` (every target): the state table, the latch, answers per account across processes, the
+  opt-out, the turn-on sheet, a step kept due while it runs.
+- `PushOfferHostTest` (skiko: desktop, iOS simulator, browser): the push step is not cancelled while the
+  rationale is open, the three buttons and their events, dismissal, iOS's "got it", nothing turned on
+  before the turn-on tap, Russian at 200 % text.
+- Stories: `showcase/stories/push` (the install sheet, the iOS steps, the turn-on sheet; phone, wide, ru).
 
 ## Not covered here
-- Composable UI tests (rendering the sheet in the foundation skin) — the flow's state table is
-  `stapel-push`'s `PushOffersTest`. A real install, the iOS home-screen path and the browser prompt from a
-  real tap are device checks.
+- A real install prompt, the iOS home-screen path and the browser's permission prompt from a real tap are
+  device checks.

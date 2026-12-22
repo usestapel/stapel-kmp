@@ -10,7 +10,6 @@ import stapel.push.PushController
 import stapel.push.PushDependencies
 import stapel.push.PushDeviceRegistry
 import stapel.push.PushOfferStore
-import stapel.push.PushOffers
 import stapel.push.PushOpenListener
 import stapel.push.PushOptions
 import stapel.push.PushProvider
@@ -18,9 +17,6 @@ import stapel.push.PushRationale
 import stapel.push.PushStore
 import stapel.push.platformPushOfferStore
 import stapel.push.platformPushStore
-import stapel.push.runsInBrowser
-import stapel.pwa.StapelPwa
-import stapel.pwa.platformPwa
 import stapel.push.withPermissions
 import stapel.runtime.AppLifecycle
 import stapel.runtime.IdGenerator
@@ -36,8 +32,8 @@ import kotlin.time.Clock
 
 /**
  * Binds [PushController] (created at start, so registration follows the session from the first
- * frame), the platform [PushStore], and [PushOffers] (the install-then-push flow `StapelPushOfferHost`
- * draws; the page's `StapelPwa` when one is bound, else `platformPwa()`).
+ * frame), the platform [PushStore] and the platform [PushOfferStore] (the answers of `stapel-push-ui`'s
+ * offers).
  *
  * Reads from the graph: the [PushProvider]s (a provider artifact's module binds one; none = push
  * reports unsupported), [PushDeviceRegistry] (the notifications brick's adapter), [PushRationale],
@@ -52,18 +48,6 @@ import kotlin.time.Clock
 public fun pushModule(options: PushOptions = PushOptions()): Module = module {
     single<PushStore> { platformPushStore(get<PlatformContext>(), get<StapelDispatchers>()) }
     single<PushOfferStore> { platformPushOfferStore(get<PlatformContext>(), get<StapelDispatchers>()) }
-    single<PushOffers> {
-        PushOffers(
-            controller = get<PushController>(),
-            pwa = getOrNull<StapelPwa>() ?: platformPwa(),
-            sessions = get<SessionManager>(),
-            store = get<PushOfferStore>(),
-            clock = get<Clock>(),
-            scope = get<CoroutineScope>(StapelQualifiers.AppScope),
-            web = runsInBrowser,
-            rationaleBound = getOrNull<PushRationale>() != null,
-        )
-    }
     single<PushController>(createdAtStart = true) {
         val providers = getAll<PushProvider>()
         val transactional = providers.filter { it.transactional }

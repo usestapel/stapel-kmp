@@ -43,5 +43,3 @@ public actual fun platformPushOfferStore(platform: PlatformContext, dispatchers:
         }
     }
 }
-
-internal actual val runsInBrowser: Boolean = false

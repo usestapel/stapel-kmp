@@ -17,7 +17,7 @@ internal const val KEY_FINGERPRINT = "stapel.push.registered_fingerprint"
 internal const val KEY_ACCOUNT = "stapel.push.registered_account"
 
 /**
- * The platform's [PushOfferStore], next to [platformPushStore]'s record: Android `SharedPreferences`
+ * The platform's [PushOfferStore], for `stapel-push-ui`'s `PushOffers`, next to [platformPushStore]'s record: Android `SharedPreferences`
  * (`stapel.push`), iOS `NSUserDefaults`, the browser's `localStorage`, desktop memory.
  */
 public expect fun platformPushOfferStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushOfferStore
@@ -33,6 +33,3 @@ internal fun decodeOffers(text: String?): Map<String, Long> =
         val v = line.substringAfter('\t', "").toLongOrNull()
         if (k.isEmpty() || v == null) null else k to v
     }.toMap()
-
-/** True in a browser: the install steps of [PushOffers] apply. */
-internal expect val runsInBrowser: Boolean

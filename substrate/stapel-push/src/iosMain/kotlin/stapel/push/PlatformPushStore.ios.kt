@@ -39,5 +39,3 @@ public actual fun platformPushOfferStore(platform: PlatformContext, dispatchers:
         NSUserDefaults.standardUserDefaults.setObject(encodeOffers(answers), KEY_OFFERS)
     }
 }
-
-internal actual val runsInBrowser: Boolean = false
