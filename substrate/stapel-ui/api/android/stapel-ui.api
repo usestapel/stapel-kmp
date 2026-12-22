@@ -103,6 +103,26 @@ public final class stapel/ui/ComponentsKt {
 	public static final fun getLARGE_TITLE_COLLAPSE_DISTANCE ()F
 }
 
+public final class stapel/ui/ComposerKeyAction : java/lang/Enum {
+	public static final field Native Lstapel/ui/ComposerKeyAction;
+	public static final field NewLine Lstapel/ui/ComposerKeyAction;
+	public static final field Send Lstapel/ui/ComposerKeyAction;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/ui/ComposerKeyAction;
+	public static fun values ()[Lstapel/ui/ComposerKeyAction;
+}
+
+public final class stapel/ui/ComposerKeysKt {
+	public static final fun composerKeyAction-mw1QC48 (JZZZZZLjava/lang/Boolean;Z)Lstapel/ui/ComposerKeyAction;
+	public static final fun composerKeys (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	public static final fun getLocalStapelKeySource ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun withLineBreak (Landroidx/compose/ui/text/input/TextFieldValue;)Landroidx/compose/ui/text/input/TextFieldValue;
+}
+
+public final class stapel/ui/ComposerKeys_androidKt {
+	public static final fun isFromHardwareKeyboard-ZmokQxo (Landroid/view/KeyEvent;)Ljava/lang/Boolean;
+}
+
 public final class stapel/ui/CompositesKt {
 	public static final fun ConfirmDialog (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZLjava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;II)V
 	public static final fun EmptyState (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/ui/StapelIcon;Lstapel/ui/skin/ButtonSpec;Ljava/lang/String;Lstapel/ui/skin/ButtonSpec;Lstapel/ui/StatusSize;Landroidx/compose/runtime/Composer;II)V
@@ -561,6 +581,15 @@ public final class stapel/ui/StapelInputModality : java/lang/Enum {
 public final class stapel/ui/StapelInputModalityState {
 	public static final field $stable I
 	public final fun getCurrent ()Lstapel/ui/StapelInputModality;
+}
+
+public abstract interface class stapel/ui/StapelKeySource {
+	public static final field Companion Lstapel/ui/StapelKeySource$Companion;
+	public abstract fun isHardware-ZmokQxo (Landroid/view/KeyEvent;)Ljava/lang/Boolean;
+}
+
+public final class stapel/ui/StapelKeySource$Companion {
+	public final fun getPlatform ()Lstapel/ui/StapelKeySource;
 }
 
 public final class stapel/ui/StapelLayout {

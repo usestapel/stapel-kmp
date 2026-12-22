@@ -133,8 +133,23 @@
   `type.<step>`, `type.<step>.line` and `space.<n>` when the tokens carry them and picks the size class's
   value; absent roles keep the single scale. The token source (shared with the web) does not emit them
   yet — no Kotlin-only token is ever added here.
-- **Input:** `Touch` on Android and iOS, `Pointer` on desktop (platform source sets exist only for
-  this and the touch floor: 48 dp Android, 44 pt iOS).
+- **Input:** `Touch` on Android and iOS, `Pointer` on desktop (platform source sets exist for this,
+  the touch floor — 48 dp Android, 44 pt iOS — and the keyboard kind below).
+- **Composer keyboard canon** (`ComposerKeys.kt`; every text composer that sends, in any brick or app):
+  with a **hardware** keyboard Enter and NumPadEnter send (only while the caller's `canSend`, never an
+  empty or whitespace-only draft); Shift+Enter, Ctrl+Enter and Cmd+Enter replace the selection with a line
+  break and put the caret after it; Alt+Enter is the field's. An **on-screen** keyboard's Enter is the
+  field's own new line (sending is the button's). Nothing is sent or broken during an IME composition
+  (`TextFieldValue.composition`). The decision is the pure `composerKeyAction(...)`; `Modifier.composerKeys`
+  applies it to a value-based field; `withLineBreak()` is the caret-aware edit. Hardware vs on-screen is
+  `KeyEvent.isFromHardwareKeyboard()` through `LocalStapelKeySource`: Android reads the device and
+  `FLAG_SOFT_KEYBOARD`; iOS and desktop answer true (Compose makes key events from `UIPress` only; the iOS
+  on-screen keyboard reaches the field as text); the web answers null (the DOM event is not exposed), so a
+  fine pointer means hardware and a coarse one does not; Compose web drops composing key-downs itself. On
+  iOS the text input service takes a hardware Enter's key-down and inserts the line break as text: the
+  key-up then takes back exactly that break and sends (a held key or a press begun elsewhere never sends).
+  `ComposerKeysTest` (decision, edit, handler incl. the iOS order), `ComposerKeysUiTest` (composition on a
+  real field).
 - **Colours** only from `StapelTheme.colors`; no colour literal in a brick.
 - **Strings:** `stapelString` / `stapelPlural` recompose on a locale switch; error text goes through
   `LocalStapelErrorText` (stapel-result's `ErrorTextResolver`).

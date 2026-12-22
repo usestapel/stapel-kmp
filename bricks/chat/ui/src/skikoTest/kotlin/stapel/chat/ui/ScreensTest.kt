@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -20,12 +19,9 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.dp
 import stapel.chat.model.OutboxEntry
 import stapel.chat.presentation.ConversationListIntent
@@ -33,7 +29,6 @@ import stapel.chat.presentation.ConversationListState
 import stapel.chat.presentation.ThreadIntent
 import stapel.realtime.RealtimeDegradation
 import stapel.realtime.RealtimeState
-import stapel.ui.StapelInput
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -90,29 +85,6 @@ class ScreensTest {
         onNode(hasTestTag(ChatTestTags.SEND)).performClick()
         waitForIdle()
         assertEquals(ThreadIntent.Send, intents.all.last())
-    }
-
-    @Test
-    fun enterSendsUnderAPointerAndShiftEnterDoesNot() = runComposeUiTest {
-        val intents = Events<ThreadIntent>()
-        val h = harness { ThreadScreen(thread().copy(composer = "hi"), intents.sink, {}) }
-        h.input = StapelInput.Pointer
-        waitForIdle()
-        val field = onNode(hasTestTag(ChatTestTags.COMPOSER))
-        field.performClick()
-        field.performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Enter) } }
-        waitForIdle()
-        assertFalse(ThreadIntent.Send in intents.all, "Shift+Enter breaks the line")
-        field.performKeyInput { pressKey(Key.Enter) }
-        waitForIdle()
-        assertEquals(1, intents.all.count { it == ThreadIntent.Send })
-        intents.all.clear()
-        h.input = StapelInput.Touch
-        waitForIdle()
-        onNode(hasTestTag(ChatTestTags.COMPOSER)).performClick()
-        onNode(hasTestTag(ChatTestTags.COMPOSER)).performKeyInput { pressKey(Key.Enter) }
-        waitForIdle()
-        assertFalse(ThreadIntent.Send in intents.all, "on touch Enter is the keyboard's new line")
     }
 
     @Test

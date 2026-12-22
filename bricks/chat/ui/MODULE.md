@@ -59,6 +59,14 @@
   clears it, an edit fills it); answers to earlier keystrokes are skipped, so keys typed faster than the
   presenter answers keep their order (`ComposerInputTest`). The round send / voice buttons clip their
   ripple to the circle.
+- **Composer keys (contract):** the stapel-ui composer keyboard canon on every target: a hardware Enter
+  or NumPadEnter sends when `canSend` (on touch layouts too: a tablet with a keyboard); Shift, Ctrl and
+  Cmd+Enter break the line at the caret (replacing the selection); an on-screen keyboard's Enter is a new
+  line and sending is the button's; nothing is sent during an IME composition or for a blank draft; Alt+Enter
+  is the field's. Cmd/Ctrl+V under a pointer also asks for clipboard pictures. `ComposerKeysTest`.
+- **Embedding:** `ChatComposer(text, onTextChange, onSend, modifier, canSend)` is the thread's composer
+  (same islands, geometry, skin, keys and `ChatThreadSlots` composer slots) for a discussion drawn inside
+  an app's own screen; no reply strip, pictures or voice. An embeddable message list is not offered yet.
 - **To latest:** the count on the to-latest button is the others' bubbles above the newest seen `seq`,
   where seen is matched to visible rows by key, not by index. New rows are followed from the bottom: the
   decision waits for the layout that holds them and anchors on the row last seen at the bottom (by key), so
