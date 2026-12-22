@@ -411,6 +411,24 @@ class GatesFunctionalTest {
     }
 
     @Test
+    fun `dokka generates one module at a time in a worker with an explicit heap`() {
+        val probe = """
+
+            val dokkaSlot = gradle.sharedServices.registrations.getByName("stapelDokkaGeneratorSlot")
+            val dokkaIsolation = extensions.getByType<org.jetbrains.dokka.gradle.DokkaExtension>().dokkaGeneratorIsolation.get()
+            tasks.register("dokkaBounds") {
+                val slots = dokkaSlot.maxParallelUsages.get()
+                val heap = (dokkaIsolation as org.jetbrains.dokka.gradle.workers.WorkerIsolation.Process).maxHeapSize.get()
+                doLast { println("dokka-slots=${'$'}slots dokka-heap=${'$'}heap") }
+            }
+        """.trimIndent()
+        val r = FixtureBuild("dokka-bounds")
+            .module("substrate/stapel-result", substrate() + probe)
+            .succeeds(":stapel-result:dokkaBounds")
+        assertContains(r.output, "dokka-slots=1 dokka-heap=2g")
+    }
+
+    @Test
     fun `a compose module resolves one lifecycle line and an iosMain compiles`() {
         val fx = FixtureBuild("library-lines")
             .module("substrate/stapel-ui", substrate(plugin = "stapel.substrate-ui"))

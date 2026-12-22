@@ -7,18 +7,33 @@ import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import com.vanniktech.maven.publish.SourcesJar
 import org.gradle.api.Project
 import org.gradle.api.publish.PublishingExtension
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
 import org.jetbrains.dokka.gradle.DokkaExtension
 import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
+import org.jetbrains.dokka.gradle.tasks.DokkaGenerateTask
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 internal const val PUBLIC_REPO_URL = "https://github.com/usestapel/stapel-kmp"
 
-/** `stapel.dokka`: zero undocumented public symbols (D12/R11); `dokkaGeneratePublicationHtml` is the gate. */
+/**
+ * `stapel.dokka`: zero undocumented public symbols (D12/R11); `dokkaGeneratePublicationHtml` is the gate.
+ *
+ * Dokka generates in a worker JVM with a 2 GB heap. Left to the worker count, a 3-CPU macOS runner runs
+ * three of them beside the Gradle and Kotlin daemons: 8.5 GB resident at the peak of a cold gate, on a
+ * 7 GB runner that then swaps until it stops answering. One generation at a time in the whole build
+ * keeps a single worker JVM, reused module after module: 4.4 GB at the peak.
+ */
 internal fun Project.applyStapelDokka(ext: StapelExtension) {
     pluginManager.apply("org.jetbrains.dokka")
     val names = stapelNames()
+    val slot = gradle.sharedServices.registerIfAbsent(DOKKA_GENERATOR_SLOT, DokkaGeneratorSlot::class.java) {
+        maxParallelUsages.set(1)
+    }
+    tasks.withType(DokkaGenerateTask::class.java).configureEach { usesService(slot) }
     extensions.configure(DokkaExtension::class.java) {
         moduleName.set(names.artifactId)
+        dokkaGeneratorIsolation.set(ProcessIsolation { maxHeapSize.set(DOKKA_GENERATOR_HEAP) })
         dokkaPublications.configureEach { failOnWarning.set(true) }
         dokkaSourceSets.configureEach {
             reportUndocumented.set(true)
@@ -33,6 +48,12 @@ internal fun Project.applyStapelDokka(ext: StapelExtension) {
     }
     tasks.named("stapelCheck").configure { dependsOn("dokkaGeneratePublicationHtml") }
 }
+
+/** The build service whose single slot [applyStapelDokka] hands to one Dokka generation at a time. */
+abstract class DokkaGeneratorSlot : BuildService<BuildServiceParameters.None>
+
+private const val DOKKA_GENERATOR_SLOT = "stapelDokkaGeneratorSlot"
+private const val DOKKA_GENERATOR_HEAP = "2g"
 
 /**
  * `stapel.publish`: coordinates, POM, a file "staging" repository under the root build dir, signing only
