@@ -1,5 +1,6 @@
 package stapel.push.firebase
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.await
@@ -33,7 +34,7 @@ import kotlin.test.assertTrue
         const subscription = usedKey ? { options: { applicationServerKey: decode(usedKey).buffer }, unsubscribe: async () => { journal.push('unsubscribe'); return true; } } : null;
         const registration = { pushManager: { getSubscription: async () => subscription } };
         globalThis.__journal = journal;
-        globalThis.__stapelPwa = { ready: Promise.resolve(registration) };
+        globalThis.__stapelPwa = { ready: Promise.resolve(registration), onPushOpen: (router) => { globalThis.__router = router; return () => { globalThis.__router = null; }; } };
         globalThis.__savedNotification = Object.getOwnPropertyDescriptor(globalThis, 'Notification');
         Object.defineProperty(globalThis, 'Notification', { configurable: true, writable: true, value: { permission: 'granted', requestPermission: () => Promise.resolve('granted') } });
         let minted = 0;
@@ -53,6 +54,7 @@ private external fun page(usedKey: String)
 @JsFun(
     """() => {
         delete globalThis.__stapelPwa; delete globalThis.__stapelFirebaseMessaging; delete globalThis.__stapelFcm; delete globalThis.__stapelFcmSdk;
+        delete globalThis.__router; delete document.visibilityState;
         const d = globalThis.__savedNotification; if (d) Object.defineProperty(globalThis, 'Notification', d);
     }""",
 )
@@ -61,19 +63,31 @@ private external fun cleanPage()
 @JsFun("() => globalThis.__journal.join(',')")
 private external fun journal(): String
 
-/** Posts a worker message to the page as the service worker does; answers what the page acknowledged on the port. */
+/** Posts a `stapel.push` message to the page as the service worker does, the page [visibility] as given. */
 @JsFun(
-    """(type, url) => new Promise((resolve) => {
-        const channel = new MessageChannel();
-        channel.port1.onmessage = (m) => resolve(m.data && m.data.handled ? 'handled' : 'not handled');
-        setTimeout(() => resolve('no answer'), 1000);
+    """(visibility, url) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
         navigator.serviceWorker.dispatchEvent(new MessageEvent('message', {
-            data: { type: type, id: 'm-1', title: 'T', body: 'B', data: { notification_type: 'new_message', url: url } },
-            ports: [channel.port2],
+            data: { type: 'stapel.push', push: { id: 'm-1', title: 'T', body: 'B', url: url, data: { notification_type: 'new_message', url: url } } },
         }));
-    })""",
+    }""",
 )
-private external fun postFromWorker(type: String, url: String): Promise<JsString>
+private external fun pushFromWorker(visibility: String, url: String)
+
+/** A tap as the page script hands it to its router: whether the router took it; "no router" when none is set. */
+@JsFun(
+    """(url) => globalThis.__router
+        ? (globalThis.__router(url, 'tap-1', { notification_id: '42', url: 'https://evil.example/' }, 'T', 'B') ? 'taken' : 'refused')
+        : 'no router'""",
+)
+private external fun tapFromPage(url: String): String
+
+/** Hides the page script ([hidePageScript]) and puts it back ([restorePageScript]); the token state stays. */
+@JsFun("() => { globalThis.__hiddenPwa = globalThis.__stapelPwa; delete globalThis.__stapelPwa; }")
+private external fun hidePageScript()
+
+@JsFun("() => { globalThis.__stapelPwa = globalThis.__hiddenPwa; delete globalThis.__hiddenPwa; }")
+private external fun restorePageScript()
 
 /** The browser answers on its own clock: the provider's 30 s token budget must not run on the test's virtual one. */
 private suspend fun <T> real(block: suspend () -> T): T = withContext(Dispatchers.Default) { block() }
@@ -125,17 +139,63 @@ class WebFirebasePushTest {
     }
 
     @Test
-    fun theWorkersMessagesBecomeEventsAndATapIsAcknowledged() = runTest {
+    fun aPushIsInTheForegroundExactlyWhenThePageIsVisible() = runTest {
         page("")
         val provider = provider()
-        val received = async { provider.events.first() }
-        assertEquals("handled", postFromWorker("stapel-push", "/app/news/1").await<JsString>().toString())
-        val message = assertIs<PushEvent.Received>(received.await()).message
-        assertEquals("/app/news/1", message.data["url"])
+        val visible = async { provider.events.first() }
+        pushFromWorker("visible", "/app/news/1")
+        val shown = assertIs<PushEvent.Received>(visible.await())
+        assertTrue(shown.foreground, "a push to a visible page was read as background")
+        assertEquals("/app/news/1", shown.message.data["url"])
+        assertTrue(shown.message.data.containsKey("notification_type"))
+        val hidden = async { provider.events.first() }
+        pushFromWorker("hidden", "/app/news/2")
+        assertEquals(false, assertIs<PushEvent.Received>(hidden.await()).foreground, "a push to a hidden page was read as foreground")
+    }
+
+    @Test
+    fun aReadyProviderIsThePageScriptsRouterAndATapOpensTheCheckedUrl() = runTest {
+        page("")
+        val provider = provider()
         val opened = async { provider.events.first() }
-        assertEquals("handled", postFromWorker("stapel-push-open", "/app/news/2").await<JsString>().toString(), "the tap was not taken in the app")
-        assertEquals("/app/news/2", assertIs<PushEvent.Opened>(opened.await()).message.data["url"])
-        assertTrue(message.data.containsKey("notification_type"))
+        assertEquals("taken", tapFromPage("https://app.test/app/news/2"))
+        val message = assertIs<PushEvent.Opened>(opened.await()).message
+        assertEquals("https://app.test/app/news/2", message.data["url"], "the raw payload link was routed, not the checked one")
+        assertEquals("42", message.data["notification_id"])
+        assertEquals("42", message.id)
+    }
+
+    @Test
+    fun anUnconfiguredProviderLeavesTapsToThePageScript() = runTest {
+        page("")
+        provider(vapidKey = null)
+        assertEquals("no router", tapFromPage("https://app.test/app/news/2"))
+    }
+
+    @Test
+    fun aFailedTokenRequestIsNotHandedOutAgain() = runTest {
+        page("")
+        hidePageScript()
+        val bridge = WebFirebasePushBridge(config, VAPID, FirebaseWebSdk.Page)
+        val first = CompletableDeferred<String?>()
+        bridge.token { token, error -> first.complete(token ?: "error: $error") }
+        assertTrue(real { first.await() }.orEmpty().startsWith("error"))
+        restorePageScript()
+        val second = CompletableDeferred<String?>()
+        bridge.token { token, error -> second.complete(token ?: "error: $error") }
+        assertEquals("web-token-1", real { second.await() }, "the first call's error was cached")
+    }
+
+    @Test
+    fun aRunTimeSdkUrlMustCarryAnExactVersion() = runTest {
+        page("")
+        val dispatchers = TestDispatchers(StandardTestDispatcher(testScheduler))
+        fun availability(url: String) = webFirebasePushProvider(config, VAPID, FirebaseWebSdk.Url(url), dispatchers).availability
+        assertIs<ProviderAvailability.Unconfigured>(availability("https://www.gstatic.com/firebasejs"))
+        assertIs<ProviderAvailability.Unconfigured>(availability("https://www.gstatic.com/firebasejs/latest"))
+        assertIs<ProviderAvailability.Unconfigured>(availability("http://cdn.example/firebasejs/13.5.1"))
+        assertEquals(ProviderAvailability.Ready, availability("https://www.gstatic.com/firebasejs/13.5.1/"))
+        assertEquals(ProviderAvailability.Ready, webFirebasePushProvider(config, VAPID, dispatchers = dispatchers).availability, "the bundled SDK is the default")
     }
 
     private companion object {

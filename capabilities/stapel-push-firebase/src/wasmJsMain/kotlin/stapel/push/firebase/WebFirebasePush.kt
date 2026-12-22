@@ -53,35 +53,54 @@ public class FirebaseWebConfig(
  */
 public sealed interface FirebaseWebSdk {
     /**
-     * The modular SDK imported from [baseUrl] at the first token request (`<baseUrl>/firebase-app.js`,
-     * `<baseUrl>/firebase-messaging.js`, e.g. `https://www.gstatic.com/firebasejs/<version>`): the app pins
-     * the version, and its content security policy allows the origin.
-     *
-     * @property baseUrl the directory of the SDK's ES modules.
+     * The default: the `firebase` npm package this artifact depends on at one exact version (see the
+     * module's MODULE.md), bundled into the app by its web build and served from the app's own origin. It
+     * is a separate chunk loaded by a dynamic `import()` at the first token request, so pages that never ask
+     * for a token never load it, and nothing is fetched from another host.
      */
-    public class Url(public val baseUrl: String) : FirebaseWebSdk
+    public data object Bundled : FirebaseWebSdk
+
+    /**
+     * Opt-in, with its risks: the modular SDK imported at run time from [baseUrl]
+     * (`<baseUrl>/firebase-app.js`, `<baseUrl>/firebase-messaging.js`, e.g.
+     * `https://www.gstatic.com/firebasejs/<version>`). That is third-party code running in the page with the
+     * session and the DOM; a dynamic `import()` cannot carry an integrity hash, so nothing checks what that
+     * host serves; and the app's content security policy must allow the host in `script-src` (a CDN host that
+     * also serves other scripts widens what the policy lets in). [baseUrl] must be `https://` and end in an
+     * exact version segment (`…/12.3.4`); otherwise the provider reads as unconfigured.
+     *
+     * @property baseUrl the directory of the SDK's ES modules, with its exact version.
+     */
+    public class Url(public val baseUrl: String) : FirebaseWebSdk {
+        internal val pinned: Boolean
+            get() = PINNED.matches(baseUrl.trimEnd('/'))
+    }
 
     /**
      * The app loads the SDK itself and sets `globalThis.__stapelFirebaseMessaging` to an object with
      * `getToken({vapidKey, serviceWorkerRegistration})` and `deleteToken()` (both returning promises) before
-     * the first token request — a bundled SDK, or a stand-in in tests.
+     * the first token request — its own bundle of the SDK, or a stand-in in tests.
      */
     public data object Page : FirebaseWebSdk
 }
 
+private val PINNED = Regex("https://[^/]+(/[^/]+)*/v?\\d+\\.\\d+\\.\\d+")
+
 /**
- * The Firebase push provider in a browser: FCM web tokens minted by the Firebase web SDK on the page's
- * `stapelPwa` service worker with the project's [vapidKey] (Cloud Messaging → Web push certificates, the
- * public key). The worker shows every push (also with the app open: an installed iOS web app loses a
- * subscription whose pushes are not shown) and posts it to the app's windows; a tap focuses an app window
- * and routes in the app (see `stapelPwa`). Unsupported where the browser has no Web Push (an iOS Safari
- * tab: only the app added to the home screen has it); unconfigured without [config], [vapidKey] or the
- * page's `stapelPwa` worker.
+ * The Firebase push provider in a browser: FCM web tokens minted by the Firebase web SDK ([sdk], bundled
+ * with the app by default) on the page's `stapelPwa` service worker with the project's [vapidKey] (Cloud
+ * Messaging → Web push certificates, the public key). The worker shows every push (also with the app open:
+ * an installed iOS web app loses a subscription whose pushes are not shown) and posts it to the app's
+ * windows; a tap is routed by the page script, and this provider is its router while ready: the tap becomes
+ * a [stapel.push.PushEvent.Opened] carrying the URL the worker checked (see `stapelPwa`). Unsupported where
+ * the browser has no Web Push (an iOS Safari tab: only the app added to the home screen has it);
+ * unconfigured without [config], [vapidKey] or the page's `stapelPwa` worker, or with an unpinned
+ * [FirebaseWebSdk.Url].
  */
 public fun webFirebasePushProvider(
     config: FirebaseWebConfig?,
     vapidKey: String?,
-    sdk: FirebaseWebSdk,
+    sdk: FirebaseWebSdk = FirebaseWebSdk.Bundled,
     dispatchers: StapelDispatchers,
     logger: StapelLogger = NoopLogger,
 ): PushProvider = BridgePushProvider(
@@ -93,18 +112,24 @@ public fun webFirebasePushProvider(
     logger = logger,
 )
 
-/** The bridge over the browser: the Notification and Push APIs, the page's worker, the Firebase web SDK. */
+/** The bridge over the browser: the Notification and Push APIs, the page's worker and script, the Firebase web SDK. */
 internal class WebFirebasePushBridge(
     private val config: FirebaseWebConfig?,
     private val vapidKey: String?,
     private val sdk: FirebaseWebSdk,
 ) : FirebasePushBridge {
     private val scope = MainScope()
+    private var unrouted: JsAny? = null
+    private val mode: String = when (sdk) {
+        FirebaseWebSdk.Bundled -> "bundled"
+        FirebaseWebSdk.Page -> "page"
+        is FirebaseWebSdk.Url -> "url"
+    }
     private val sdkUrl: String get() = (sdk as? FirebaseWebSdk.Url)?.baseUrl?.trimEnd('/').orEmpty()
 
     override fun configured(): Boolean =
         config?.complete == true && !vapidKey.isNullOrBlank() && hasPageWorker() &&
-            (sdk is FirebaseWebSdk.Page || sdkUrl.isNotEmpty())
+            (sdk !is FirebaseWebSdk.Url || sdk.pinned)
 
     override fun permission(completion: (status: String) -> Unit) = completion(notificationPermission())
 
@@ -116,24 +141,26 @@ internal class WebFirebasePushBridge(
         val cfg = config ?: return completion(null, "no Firebase web configuration")
         val key = vapidKey ?: return completion(null, "no VAPID key")
         scope.launch {
-            val answer = attempt("error|the browser threw") { fcmToken(cfg.toJson(), key, sdkUrl).await<JsString>().toString() }
+            val answer = attempt("error|the browser threw") { fcmToken(cfg.toJson(), key, mode, sdkUrl).await<JsString>().toString() }
             if (answer.startsWith("ok|")) completion(answer.removePrefix("ok|"), null) else completion(null, answer.substringAfter('|'))
         }
     }
 
     override fun deleteToken(completion: (error: String?) -> Unit) {
-        val cfg = config ?: return completion(null)
-        scope.launch { completion(attempt<String?>("the browser threw") { fcmDeleteToken(cfg.toJson(), sdkUrl).await<JsString?>()?.toString() }) }
+        if (config == null) return completion(null)
+        scope.launch { completion(attempt<String?>("the browser threw") { fcmDeleteToken().await<JsString?>()?.toString() }) }
     }
 
     override fun setListener(listener: FirebasePushListener?) {
-        listenToWorker { kind, id, title, body, flat ->
-            val target = listener ?: return@listenToWorker false
+        unrouted?.let { stopRouting(it) }
+        unrouted = null
+        if (listener == null) return
+        listenToWorker { kind, id, title, body, flat -> listener.onMessage(id, title, body, unflatten(flat), foreground = kind == "foreground") }
+        unrouted = routeTaps { title, body, flat ->
+            // The page script's router: the tap is the app's now; the controller opens its link through the
+            // app's PushLinkOpener and tells the open listeners (the feed row is marked read).
             val data = unflatten(flat)
-            when (kind) {
-                "open" -> target.onOpened(id, title, body, data, null)
-                else -> target.onMessage(id, title, body, data, foreground = kind == "foreground")
-            }
+            listener.onOpened(data["notification_id"], title, body, data, null)
             true
         }
     }
@@ -178,12 +205,14 @@ private external fun notificationPermission(): String
 private external fun requestNotificationPermission(): Promise<JsString>
 
 /**
- * `ok|<token>` or `error|<description>`. Single flight: a second call while one runs gets the same answer.
- * A subscription made with another application server key (the VAPID key changed) is dropped first, so
- * the token is minted for the configured key.
+ * `ok|<token>` or `error|<description>`. Single flight: a second call while one runs gets the same answer;
+ * a finished one (an answer or an error) is never handed out again. A subscription made with another
+ * application server key (the VAPID key changed) is dropped first, so the token is minted for the
+ * configured key. [mode]: `bundled` (the npm package, a lazily loaded chunk of the app), `page`
+ * (`globalThis.__stapelFirebaseMessaging`), `url` (imported from [sdkUrl]).
  */
 @JsFun(
-    """(configJson, vapidKey, sdkUrl) => {
+    """(configJson, vapidKey, mode, sdkUrl) => {
         const g = globalThis;
         const st = g.__stapelFcm || (g.__stapelFcm = {});
         if (st.inflight) return st.inflight;
@@ -192,25 +221,32 @@ private external fun requestNotificationPermission(): Promise<JsString>
             return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
         };
         const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
-        st.inflight = (async () => {
+        const load = async () => {
+            if (mode === 'page') {
+                if (!g.__stapelFirebaseMessaging) throw new Error('no Firebase web SDK on the page (set __stapelFirebaseMessaging)');
+                return g.__stapelFirebaseMessaging;
+            }
+            const appModule = mode === 'url'
+                ? await import(/* webpackIgnore: true */ sdkUrl + '/firebase-app.js')
+                : await import('firebase/app');
+            const messagingModule = mode === 'url'
+                ? await import(/* webpackIgnore: true */ sdkUrl + '/firebase-messaging.js')
+                : await import('firebase/messaging');
+            const name = 'stapel-push';
+            const app = appModule.getApps().find((a) => a.name === name) || appModule.initializeApp(JSON.parse(configJson), name);
+            const instance = messagingModule.getMessaging(app);
+            return {
+                getToken: (options) => messagingModule.getToken(instance, options),
+                deleteToken: () => messagingModule.deleteToken(instance),
+            };
+        };
+        const run = (async () => {
             try {
                 const pwa = g.__stapelPwa;
                 const registration = pwa ? await pwa.ready : null;
                 if (!registration || !registration.pushManager) return 'error|no service worker (build the web app with stapelPwa)';
                 if (Notification.permission !== 'granted') return 'error|notifications are not permitted';
-                const messaging = await (g.__stapelFcmSdk || (g.__stapelFcmSdk = (async () => {
-                    if (g.__stapelFirebaseMessaging) return g.__stapelFirebaseMessaging;
-                    if (!sdkUrl) throw new Error('no Firebase web SDK on the page');
-                    const appModule = await import(sdkUrl + '/firebase-app.js');
-                    const messagingModule = await import(sdkUrl + '/firebase-messaging.js');
-                    const name = 'stapel-push';
-                    const app = appModule.getApps().find((a) => a.name === name) || appModule.initializeApp(JSON.parse(configJson), name);
-                    const instance = messagingModule.getMessaging(app);
-                    return {
-                        getToken: (options) => messagingModule.getToken(instance, options),
-                        deleteToken: () => messagingModule.deleteToken(instance),
-                    };
-                })().catch((e) => { g.__stapelFcmSdk = null; throw e; })));
+                const messaging = await (g.__stapelFcmSdk || (g.__stapelFcmSdk = load().catch((e) => { g.__stapelFcmSdk = null; throw e; })));
                 const existing = await registration.pushManager.getSubscription();
                 const used = existing && existing.options && existing.options.applicationServerKey;
                 if (used && !same(new Uint8Array(used), decode(vapidKey))) {
@@ -221,18 +257,19 @@ private external fun requestNotificationPermission(): Promise<JsString>
                 return token ? 'ok|' + token : 'error|empty token';
             } catch (e) {
                 return 'error|' + ((e && e.name) || 'Error') + ': ' + ((e && e.message) || e);
-            } finally {
-                st.inflight = null;
             }
         })();
-        return st.inflight;
+        // Cleared once settled, also when it settled before this line ran (no await on its way out).
+        st.inflight = run;
+        run.then(() => { if (st.inflight === run) st.inflight = null; });
+        return run;
     }""",
 )
-private external fun fcmToken(configJson: String, vapidKey: String, sdkUrl: String): Promise<JsString>
+private external fun fcmToken(configJson: String, vapidKey: String, mode: String, sdkUrl: String): Promise<JsString>
 
 /** null when deleted (or nothing to delete), else a description. */
 @JsFun(
-    """(configJson, sdkUrl) => (async () => {
+    """() => (async () => {
         const g = globalThis;
         try {
             const messaging = g.__stapelFcmSdk ? await g.__stapelFcmSdk : g.__stapelFirebaseMessaging;
@@ -247,12 +284,11 @@ private external fun fcmToken(configJson: String, vapidKey: String, sdkUrl: Stri
         }
     })()""",
 )
-private external fun fcmDeleteToken(configJson: String, sdkUrl: String): Promise<JsString?>
+private external fun fcmDeleteToken(): Promise<JsString?>
 
 /**
- * The worker's messages to this page: `stapel-push` (a push arrived: `foreground` when the page is
- * visible, else `background`) and `stapel-push-open` (a tap: answered on the message's port with
- * `{handled}`, so the worker navigates or opens a window when the app did not take it).
+ * The worker's `stapel.push` messages to this page (a push arrived): [listener] gets `foreground` when the
+ * page is visible, else `background`.
  */
 @JsFun(
     """(listener) => {
@@ -261,14 +297,36 @@ private external fun fcmDeleteToken(configJson: String, sdkUrl: String): Promise
             .map((k) => k + '\u0000' + data[k]).join('\u0000');
         navigator.serviceWorker.addEventListener('message', (event) => {
             const m = event.data;
-            if (!m || (m.type !== 'stapel-push' && m.type !== 'stapel-push-open')) return;
-            let handled = false;
+            if (!m || m.type !== 'stapel.push' || !m.push || typeof m.push !== 'object') return;
+            const p = m.push;
+            const data = Object.assign({}, p.data || {});
+            if (typeof p.url === 'string' && typeof data.url !== 'string') data.url = p.url;
             try {
-                const kind = m.type === 'stapel-push-open' ? 'open' : (document.visibilityState === 'visible' ? 'foreground' : 'background');
-                handled = listener(kind, m.id || null, m.title || null, m.body || null, flat(m.data));
-            } catch (e) { handled = false; }
-            if (event.ports && event.ports[0]) event.ports[0].postMessage({ handled: !!handled });
+                listener(document.visibilityState === 'visible' ? 'foreground' : 'background', p.id || null, p.title || null, p.body || null, flat(data));
+            } catch (e) { /* the listener's own fault */ }
         });
     }""",
 )
-private external fun listenToWorker(listener: (String, String?, String?, String?, String) -> Boolean)
+private external fun listenToWorker(listener: (String, String?, String?, String?, String) -> Unit)
+
+/**
+ * Makes [router] the page script's tap router (`__stapelPwa.onPushOpen`): it gets the tap's title, body and
+ * data (`url` is the URL the worker and the page checked) and answers whether the app took it. Returns the
+ * function that unsets it, or null on a page without the script.
+ */
+@JsFun(
+    """(router) => {
+        const pwa = globalThis.__stapelPwa;
+        if (!pwa || typeof pwa.onPushOpen !== 'function') return null;
+        const flat = (data) => Object.keys(data || {}).filter((k) => typeof data[k] === 'string')
+            .map((k) => k + '\u0000' + data[k]).join('\u0000');
+        return pwa.onPushOpen((url, tap, data, title, body) => {
+            const all = Object.assign({}, data || {}, { url: url });
+            return router(title || null, body || null, flat(all)) === true;
+        });
+    }""",
+)
+private external fun routeTaps(router: (String?, String?, String) -> Boolean): JsAny?
+
+@JsFun("(stop) => { try { stop(); } catch (e) { /* already gone */ } }")
+private external fun stopRouting(stop: JsAny)
