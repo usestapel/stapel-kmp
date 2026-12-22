@@ -221,7 +221,11 @@ class PushControllerTest {
         private val backing = InMemoryPushStore(initial)
         private val saves = MutableSharedFlow<Any>(extraBufferCapacity = 16)
 
-        fun view(): PushStore = object : PushStore {
+        /**
+         * A tab's view. [beforeUpdate] sees what an [PushStore.update] would write and runs before its read: another
+         * tab's write landing between this tab's check and its save.
+         */
+        fun view(beforeUpdate: suspend (next: PushRecord) -> Unit = {}): PushStore = object : PushStore {
             override suspend fun load() = backing.load()
 
             override suspend fun save(record: PushRecord) {
@@ -229,8 +233,21 @@ class PushControllerTest {
                 saves.tryEmit(this)
             }
 
+            override suspend fun update(change: (PushRecord) -> PushRecord): PushRecord {
+                beforeUpdate(change(load()))
+                val next = change(load())
+                save(next)
+                return next
+            }
+
             override val changes: Flow<Unit> =
                 saves.filter { it !== this }.map { }
+        }
+
+        /** Another tab's write. */
+        suspend fun write(record: PushRecord) {
+            backing.save(record)
+            saves.tryEmit(this)
         }
 
         val record get() = backing.record
@@ -1514,6 +1531,96 @@ class PushControllerTest {
         assertTrue(h.provider.currentToken != null, "a stale tab's sign-out deleted the shared token")
         assertEquals("bob", shared.record.sessionAccount, "a stale tab's sign-out cleared bob's evidence")
         assertEquals("bob", shared.record.registeredAccount)
+    }
+
+    /**
+     * Alice signs out in tab 2 and back in there, then tab 2 is closed. Tab 1 stopped when the evidence went
+     * null; the evidence names alice again, so the stop is lifted and her sign-out in tab 1 cleans up.
+     */
+    @Test
+    fun aSignOutInATabThatWasStaleOnceStillCleansUp() = runTest {
+        val shared = SharedStore(PushRecord(enabled = true))
+        val h = Harness(this, signedInAs = null, osPermission = PushPermission.Granted).start()
+        var cookies: String? = "alice"
+        h.registry.account = { cookies }
+        val tab1 = h.otherTab(shared.view())
+        val tab2 = h.otherTab(shared.view())
+        tab2.sessions.logout()
+        runCurrent()
+        cookies = null
+        tab2.sessions.adopt(tokensOf("alice"), SessionKind.Authenticated)
+        cookies = "alice"
+        runCurrent()
+        assertEquals(1, h.rowsOf("alice").size, "${h.journal}")
+        assertEquals("alice", shared.record.sessionAccount)
+        // Tab 2 is closed now (it takes no further part). The person signs out in tab 1.
+        val mark = h.journal.size
+        tab1.sessions.logout()
+        runCurrent()
+        cookies = null
+        val after = h.journal.drop(mark)
+        assertTrue(
+            h.rowsOf("alice").isEmpty() || "delete" in after,
+            "alice signed out, her row and token are both still live: $after rows=${h.registry.rows}",
+        )
+    }
+
+    @Test
+    fun aStaleTabStaysStoppedWhileTheEvidenceNamesAnotherAccount() = runTest {
+        val shared = SharedStore(PushRecord(enabled = true))
+        val h = Harness(this, signedInAs = null, osPermission = PushPermission.Granted).start()
+        var cookies: String? = "alice"
+        h.registry.account = { cookies }
+        val tab1 = h.otherTab(shared.view())
+        val tab2 = h.otherTab(shared.view())
+        tab2.sessions.logout()
+        runCurrent()
+        cookies = null
+        tab2.sessions.adopt(tokensOf("bob"), SessionKind.Authenticated)
+        cookies = "bob"
+        runCurrent()
+        assertEquals("bob", shared.record.sessionAccount)
+        // Another change of the record reaches tab 1 while it still names bob.
+        tab2.controller.disable()
+        runCurrent()
+        tab2.controller.enable()
+        runCurrent()
+        assertEquals(1, h.rowsOf("bob").size, "${h.journal}")
+        val stored = shared.record
+        val mark = h.journal.size
+        tab1.controller.enable()
+        runCurrent()
+        tab1.controller.disable()
+        runCurrent()
+        assertEquals(emptyList(), h.journal.drop(mark).filter { it != "permission" }, "a stale tab acted: ${h.journal}")
+        assertEquals(1, h.rowsOf("bob").size, "a stale tab removed bob's registration: ${h.journal}")
+        assertEquals(stored, shared.record, "a stale tab wrote the shared record")
+    }
+
+    @Test
+    fun aSignOutWrittenBetweenTheEvidenceCheckAndTheSaveIsNotOverwritten() = runTest {
+        val shared = SharedStore(PushRecord(enabled = true, sessionAccount = "bob"))
+        val h = Harness(this, signedInAs = null, osPermission = PushPermission.Granted).start()
+        var cookies: String? = "alice"
+        h.registry.account = { cookies }
+        var injected = false
+        // Tab 1 signs in as alice over bob's evidence; bob's tab signs out between tab 1's check and its save.
+        val view = shared.view { next ->
+            if (!injected && next.sessionAccount == "alice") {
+                injected = true
+                shared.write(shared.record.copy(sessionAccount = null))
+                cookies = null
+            }
+        }
+        val tab1 = h.otherTab(view)
+        runCurrent()
+        assertTrue(injected)
+        assertEquals(null, shared.record.sessionAccount, "tab 1 wrote alice over the sign-out: ${shared.record}")
+        assertTrue(h.rowsOf("alice").isEmpty(), "${h.journal}")
+        val mark = h.journal.size
+        tab1.controller.enable()
+        runCurrent()
+        assertEquals(emptyList(), h.journal.drop(mark).filter { it != "permission" }, "a stale tab acted: ${h.journal}")
     }
 
     @Test

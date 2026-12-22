@@ -30,7 +30,8 @@
   out, or in as another account; the tabs share the session cookies) is stale and stops: no report, and
   its `enable()`, `disable()`, farewell and session end send nothing and leave the shared token and record
   alone (`enable()` / `disable()` return the state unchanged). The stop is lifted only by this tab's own
-  session state moving on, or `resume()`. An opt-out, a take-back, a refusal, a new token and a sign-in of
+  session state moving on, `resume()`, or the record naming this tab's account again (a sign-out and
+  sign-in of it in another tab); a stop from this tab's own sign-out is not lifted that way. An opt-out, a take-back, a refusal, a new token and a sign-in of
   the same account never touch the evidence; a record of an earlier build has none and stops nobody. A
   registration whose request was in flight while the evidence changed is not written back: after another
   tab's sign-out its row is unregistered and the token deleted; after another account's sign-in both are

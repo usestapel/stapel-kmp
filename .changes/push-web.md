@@ -19,8 +19,8 @@ controller reads it again before every decision and writes it read-merge-write t
 `PushStore.changes` (new, empty by default; the browser store emits on the `storage` event) brings another
 tab's write in at once. `PushRecord.sessionAccount` (new) is the session evidence: a sign-in writes its
 account, its sign-out clears it; a tab whose account the record no longer names (signed out or switched in
-another tab) stops and sends nothing, `enable()` and `disable()` included, until its own session moves on or
-`resume()`; an opt-out, a refusal, a new token or a same-account sign-in in another tab never stops it, and a
+another tab) stops and sends nothing, `enable()` and `disable()` included, until its own session moves on,
+`resume()`, or the record names its account again; an opt-out, a refusal, a new token or a same-account sign-in in another tab never stops it, and a
 registration in flight across another tab's sign-out is taken back instead of written. `StapelNavigator.open`
 changes nothing when the link's screen is already on top. `PushController.currentPermission()` (new,
 defaulting to the state's) reads the live permission. `PushEvent.Opened.here` (new, false by default): the

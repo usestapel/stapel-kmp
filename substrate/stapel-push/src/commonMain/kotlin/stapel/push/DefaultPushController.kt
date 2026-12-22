@@ -86,7 +86,8 @@ internal class DefaultPushController(
     /**
      * No report may start: a farewell or a session end ran here, or the record shows the session ended or
      * changed in another process ([DrainCause]). Lifted only when the session state shows the session over or
-     * a session of another generation, or by [resume].
+     * a session of another generation, by [resume], or (a stop for the session ending elsewhere only) when the
+     * record's session evidence names this process's account again.
      */
     private var drain: Drain? = null
     private val drained: Boolean get() = drain != null
@@ -377,8 +378,21 @@ internal class DefaultPushController(
         if (endedElsewhere) return
         joined = account
         if (account == null || record.sessionAccount == account) return
+        val seen = base.sessionAccount
+        var moved = false
         record = record.copy(sessionAccount = account)
-        save()
+        // The evidence check and the write are one step: what another process wrote since this one read the
+        // evidence (its sign-out, another account's sign-in) is not overwritten, and this process stops on it.
+        save { merged, theirs ->
+            moved = theirs.sessionAccount != seen && theirs.sessionAccount != account
+            if (moved) merged.copy(sessionAccount = theirs.sessionAccount) else merged
+        }
+        if (moved) {
+            log("session ended in another process")
+            drainLocked(currentGeneration(), DrainCause.EndedElsewhere)
+            if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
+            publishEnabled()
+        }
     }
 
     /**
@@ -925,9 +939,9 @@ internal class DefaultPushController(
      * [PushRecord.sessionAccount] when its session signs in ([joinLocked]) and clears it when that session
      * ends. A process whose account the record no longer names (another tab signed out, or signed in as
      * another account; a browser's tabs share the session cookies) is stale and stops, until its own session
-     * state moves on or [resume]: its next request could go out under the cookies of the account signed in
-     * now, which the session manager never sees. An opt-out, a take-back, a refusal, a new token and a
-     * sign-in of the same account leave the evidence as it is.
+     * state moves on, [resume], or the record names its account again: its next request could go out under the
+     * cookies of the account signed in now, which the session manager never sees. An opt-out, a take-back, a
+     * refusal, a new token and a sign-in of the same account leave the evidence as it is.
      */
     private suspend fun syncLocked() {
         val stored = try {
@@ -940,6 +954,12 @@ internal class DefaultPushController(
         }
         if (stored == base) return
         val account = joined
+        // The evidence names this process's account again (a sign-out and sign-in of it elsewhere): the shared
+        // cookies are that account's, so a stop for the session ending elsewhere is lifted. Its own sign-out is not.
+        if (endedElsewhere && account != null && stored.sessionAccount == account && account == currentAccount()) {
+            log("session evidence names this account again")
+            drain = null
+        }
         val ended = account != null && account == currentAccount() && stored.sessionAccount != account
         record = mergeRecord(base, record, stored)
         base = stored
