@@ -21,8 +21,10 @@ import stapel.push.PushDevice
 import stapel.push.PushDeviceRegistry
 import stapel.push.PushMessage
 import stapel.push.PushOpenListener
+import stapel.push.PushPermission
 import stapel.push.PushToken
 import stapel.push.RegistryError
+import stapel.push.ReportField
 import stapel.push.TokenKind
 import stapel.result.StapelResult
 import stapel.runtime.PlatformContext
@@ -106,6 +108,92 @@ class NotificationsPushTest {
         wire.enqueueEnvelope(400, "error.400.invalid_platform")
         val failed = assertIs<RegistryError.Failed>((registry.register(device) as StapelResult.Err).error)
         assertEquals("error.400.invalid_platform", failed.code.value)
+    }
+
+    private val report = device.copy(
+        permission = PushPermission.Provisional,
+        timeZone = "Europe/Berlin",
+        locale = "de-DE",
+        appVersion = "2.4.1 (812)",
+    )
+
+    @Test
+    fun theDeviceReportCarriesPermissionZoneLocaleAndVersion() = runTest {
+        val wire = FakeTransport()
+        val registry = graph(wire).get<PushDeviceRegistry>()
+        wire.enqueueJson(201, """{"token":"fcm-token-1","platform":"ios","device_id":"install-0123456789","session_bound":true}""")
+        assertEquals(StapelResult.Ok(Unit), registry.register(report))
+        val body = wire.body(0)
+        assertEquals(setOf("token", "platform", "device_id", "permission", "timezone", "locale", "app_version"), body.keys)
+        assertEquals("granted", body.getValue("permission").jsonPrimitive.content, "iOS provisional is granted on the wire")
+        assertEquals("Europe/Berlin", body.getValue("timezone").jsonPrimitive.content)
+        assertEquals("de-DE", body.getValue("locale").jsonPrimitive.content)
+        assertEquals("2.4.1 (812)", body.getValue("app_version").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aDeniedInstallationReportsWithoutAToken() = runTest {
+        val wire = FakeTransport()
+        val registry = graph(wire).get<PushDeviceRegistry>()
+        wire.enqueueJson(201, """{"token":"","platform":"ios","device_id":"install-0123456789","session_bound":true}""")
+        assertEquals(StapelResult.Ok(Unit), registry.register(PushDevice(null, DevicePlatform.Ios, "install-0123456789", PushPermission.Denied)))
+        val body = wire.body(0)
+        assertTrue("token" !in body.keys, "a tokenless report sent a token key: $body")
+        assertEquals("denied", body.getValue("permission").jsonPrimitive.content)
+    }
+
+    @Test
+    fun anOlderServerRefusingTheTokenlessReportIsSettled() = runTest {
+        val wire = FakeTransport()
+        val registry = graph(wire).get<PushDeviceRegistry>()
+        // Whatever the old server names: it refuses every report without a token, so retrying changes nothing.
+        wire.enqueueEnvelope(400, "error.400.validation_error")
+        val error = (registry.register(PushDevice(null, DevicePlatform.Android, "install-0123456789", PushPermission.Denied)) as StapelResult.Err).error
+        assertIs<RegistryError.Rejected>(error)
+        // A 400 naming the token is settled too; any other 4xx to a report with a token is retried.
+        wire.enqueueEnvelope(400, "error.400.field.max_length", params = mapOf("field" to "token"))
+        assertIs<RegistryError.Rejected>((registry.register(report) as StapelResult.Err).error)
+        wire.enqueueEnvelope(400, "error.400.invalid_device_id")
+        assertIs<RegistryError.Failed>((registry.register(report) as StapelResult.Err).error)
+    }
+
+    @Test
+    fun aRefusedZoneOrLocaleIsNamedSoTheControllerCanDropIt() = runTest {
+        val wire = FakeTransport()
+        val registry = graph(wire).get<PushDeviceRegistry>()
+        wire.enqueueEnvelope(400, "error.400.invalid_timezone", params = mapOf("timezone" to "Europe/Berlin"))
+        assertEquals(ReportField.TimeZone, assertIs<RegistryError.InvalidField>((registry.register(report) as StapelResult.Err).error).field)
+        wire.enqueueEnvelope(400, "error.400.invalid_locale", params = mapOf("locale" to "de-DE"))
+        assertEquals(ReportField.Locale, assertIs<RegistryError.InvalidField>((registry.register(report) as StapelResult.Err).error).field)
+        // A code naming a field the report did not carry is not something dropping can fix.
+        wire.enqueueEnvelope(400, "error.400.invalid_timezone")
+        assertIs<RegistryError.Failed>((registry.register(report.copy(timeZone = null)) as StapelResult.Err).error)
+        assertEquals(3, wire.requests.size, "the adapter resent on its own")
+    }
+
+    @Test
+    fun aServerWithoutTheDeviceRegistryIsSettled() = runTest {
+        val wire = FakeTransport()
+        val registry = graph(wire).get<PushDeviceRegistry>()
+        for (status in listOf(404, 405, 410)) {
+            wire.enqueueEnvelope(status, "error.$status.not_found")
+            assertIs<RegistryError.Rejected>((registry.register(report) as StapelResult.Err).error, "$status")
+        }
+        wire.enqueueEnvelope(400, "error.400.invalid_device_id")
+        assertIs<RegistryError.Failed>((registry.register(report) as StapelResult.Err).error)
+    }
+
+    @Test
+    fun anUndeterminedPermissionIsSentAsUnknownAndAnUnsupportedOneNotAtAll() = runTest {
+        val wire = FakeTransport()
+        val registry = graph(wire).get<PushDeviceRegistry>()
+        val accepted = """{"token":"fcm-token-1","platform":"ios","device_id":"install-0123456789","session_bound":true}"""
+        wire.enqueueJson(201, accepted)
+        registry.register(device.copy(permission = PushPermission.NotDetermined))
+        assertEquals("unknown", wire.body(0).getValue("permission").jsonPrimitive.content)
+        wire.enqueueJson(201, accepted)
+        registry.register(device.copy(permission = PushPermission.Unsupported))
+        assertTrue("permission" !in wire.body(1).keys)
     }
 
     @Test

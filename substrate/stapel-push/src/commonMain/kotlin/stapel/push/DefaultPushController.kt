@@ -1,7 +1,10 @@
 package stapel.push
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,19 +15,37 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.runtime.AppPhase
 import stapel.runtime.info
 import stapel.runtime.warn
 import stapel.session.SessionState
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** Bound of the provider-token deletion in the logout hook: a hung SDK call never holds a sign-out. */
-private val DELETE_BUDGET = 5.seconds
+private val DELETE_BUDGET = 2.seconds
+
+/** How long the session end waits for a cancelled report to give the lock back. */
+private val LOCK_WAIT = 500.milliseconds
+
+/** [DefaultPushController.endedGeneration] when the session that ended had no generation to name. */
+private const val ANY_GENERATION = Long.MIN_VALUE
+
+/** How long a time zone or locale the registry refused is left out of reports (unless the app version changes). */
+private val REFUSED_FIELD_MEMORY = 7.days
+
+/** What made the controller send a device report. Only [Foreground] honours the freshness window. */
+internal enum class Trigger { Start, SignIn, Foreground, Permission, Rotation, Context, Enable, Resume, Retry }
 
 internal class DefaultPushController(
     private val deps: PushDependencies,
@@ -48,13 +69,45 @@ internal class DefaultPushController(
     private val mutableEvents = MutableSharedFlow<PushEvent>(extraBufferCapacity = 64)
     override val events: Flow<PushEvent> = mutableEvents.asSharedFlow()
 
-    /** Serializes every registry/provider operation of the lifecycle. Never held across the rationale. */
+    /**
+     * Serializes every registry/provider operation of the lifecycle and guards every mutable field below:
+     * each is read and written only while it is held. Never held across the rationale or a backoff wait.
+     */
     private val ops = Mutex()
     private var record = PushRecord()
     private val loaded = MutableStateFlow(false)
 
-    /** The provider token was already deleted for the session end in progress (by the farewell). */
+    /** The provider token was deleted for the session end in progress and none was minted since. */
     private var deletedForEnd = false
+
+    /**
+     * A farewell or a session end ran: no report may start until the session state shows the session over or a
+     * session of another generation, or [resume] cancels the sign-out. [drainedGeneration] is the session it
+     * was for.
+     */
+    private var drained = false
+    private var drainedGeneration: Long? = null
+
+    /** The last report the registry acknowledged in this process: its key and when. Never persisted. */
+    private var acknowledged: Pair<String, Instant>? = null
+
+    /** The last report the registry settled (refused for good): not sent again in this process while unchanged. */
+    private var settled: String? = null
+
+    private var retryJob: Job? = null
+    private var retryAttempt = 0
+
+    /**
+     * The two handles a session end touches without [ops] (both thread-safe): the generation whose session ended
+     * (no report runs for it, even one already holding the lock) and the report running now, which the session
+     * end cancels. Without them the logout hook could wait out its budget behind a report whose own request is
+     * ending the session.
+     */
+    private val endedGeneration = MutableStateFlow<Long?>(null)
+    private val inFlight = MutableStateFlow<Job?>(null)
+
+    /** [AskPolicy.AfterSignIn] is offering right now: a second session emission does not offer again. */
+    private var offering = false
 
     private val opener = MutableStateFlow<PushLinkOpener?>(null)
     private val opens = Channel<PushEvent.Opened>(Channel.UNLIMITED)
@@ -65,7 +118,8 @@ internal class DefaultPushController(
         deps.scope.launch {
             ops.withLock {
                 record = deps.store.load()
-                mutableState.update { it.copy(enabled = record.enabled) }
+                migrateInstallationOptOutLocked()
+                publishEnabled()
             }
             loaded.value = true
             val p = provider
@@ -79,10 +133,18 @@ internal class DefaultPushController(
             launch { p.events.collect { onEvent(it) } }
             launch { p.tokens.collect { onRotated(it) } }
             launch { routeOpens() }
-            launch { deps.sessions.state.collect { onSession(it) } }
+            launch {
+                var first = true
+                deps.sessions.state.collect { session ->
+                    onSession(session, if (first) Trigger.Start else Trigger.SignIn)
+                    if (session !is SessionState.Initializing) first = false
+                }
+            }
             deps.lifecycle?.let { lifecycle ->
                 launch { lifecycle.phase.drop(1).collect { if (it == AppPhase.Foreground) onForeground() } }
             }
+            deps.timeZone?.let { zone -> launch { zone.timeZoneId.drop(1).collect { trigger(Trigger.Context) } } }
+            deps.locale?.let { locale -> launch { locale.locale.drop(1).collect { trigger(Trigger.Context) } } }
         }
     }
 
@@ -96,19 +158,21 @@ internal class DefaultPushController(
             return state.value
         }
         ops.withLock {
-            record = record.copy(enabled = true, optedOut = false)
+            val account = currentAccount()
+            record = record.copy(
+                enabled = true,
+                optedOut = if (account != null) record.optedOut - account else record.optedOut,
+                installationOptedOut = false,
+            )
             save()
-            mutableState.update { it.copy(enabled = true) }
+            publishEnabled()
         }
         // Rationale and OS prompt outside the lock: a person may take minutes.
         val permission = ask(p, provisional = false)
         ops.withLock {
             setPermission(permission)
-            if (!permission.allowsDelivery) {
-                setRegistration(Registration.Blocked)
-            } else {
-                syncLocked()
-            }
+            // Granted through the rationale: the new token is reported now, not at the next foreground.
+            reportLocked(Trigger.Enable)
         }
         return state.value
     }
@@ -116,15 +180,46 @@ internal class DefaultPushController(
     override suspend fun disable(): PushState {
         loaded.first { it }
         ops.withLock {
-            record = record.copy(enabled = false, optedOut = true)
-            mutableState.update { it.copy(enabled = false) }
-            if (ready) {
-                unregisterLocked()
+            cancelRetryLocked()
+            val account = currentAccount()
+            if (account == null) {
+                // Signed out: nothing is registered for anyone; the installation's choice is off.
+                record = record.copy(enabled = false)
+                save()
+                publishEnabled()
+                setRegistration(Registration.Off)
+                return@withLock
+            }
+            val registry = deps.registry
+            if (ready && registry != null) {
+                when (val r = registry.unregister(deps.identity.deviceId())) {
+                    is StapelResult.Ok -> log("unregistered")
+                    is StapelResult.Err -> {
+                        // The server may still send: the switch stays on, so the person can try again.
+                        log("unregister failed ${r.error.code.value}")
+                        setRegistration(Registration.Failed)
+                        return@withLock
+                    }
+                }
                 deleteTokenLocked()
             }
-            record = record.copy(registeredFingerprint = null, registeredAccount = null)
+            forgetReportsLocked()
+            record = record.copy(optedOut = record.optedOut + account, registeredFingerprint = null, registeredAccount = null)
             save()
+            publishEnabled()
             setRegistration(Registration.Off)
+        }
+        return state.value
+    }
+
+    override suspend fun resume(): PushState {
+        loaded.first { it }
+        ops.withLock {
+            if (!drained) return@withLock
+            drained = false
+            drainedGeneration = null
+            log("resumed")
+            reportLocked(Trigger.Resume)
         }
         return state.value
     }
@@ -147,145 +242,482 @@ internal class DefaultPushController(
         return if (proceed) p.requestPermission(provisional = false) else current
     }
 
-    // --- session --------------------------------------------------------------------------------
+    // --- triggers --------------------------------------------------------------------------------
 
-    private suspend fun onSession(session: SessionState) {
+    private suspend fun onSession(session: SessionState, trigger: Trigger) {
         when (session) {
             is SessionState.Authenticated -> {
-                if (options.ask == AskPolicy.AfterSignIn && !record.enabled && !record.optedOut) {
-                    val p = provider ?: return
-                    // iOS: provisional authorization shows no prompt; Android: rationale + prompt.
-                    val permission = ask(p, provisional = p.platform == DevicePlatform.Ios)
-                    ops.withLock {
-                        setPermission(permission)
-                        if (permission.allowsDelivery) {
-                            record = record.copy(enabled = true)
-                            save()
-                            mutableState.update { it.copy(enabled = true) }
-                        }
+                ops.withLock {
+                    // A drain belongs to the session that was signing out; a new one is not leaving.
+                    if (drained && drainedGeneration != session.generation) {
+                        drained = false
+                        drainedGeneration = null
                     }
                 }
-                ops.withLock { syncLocked() }
+                offerAfterSignIn(session.accountId)
+                trigger(trigger)
             }
             is SessionState.Anonymous, is SessionState.Unauthenticated, SessionState.Initializing ->
-                ops.withLock { if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off) }
+                ops.withLock {
+                    // The session that was leaving is gone: a drain does not outlive it.
+                    drained = false
+                    drainedGeneration = null
+                    endedGeneration.value = null
+                    publishEnabled()
+                    if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
+                }
         }
     }
 
-    /** Explicit sign-out, bearer still valid: unregister, then delete the token. */
+    /**
+     * [AskPolicy.AfterSignIn]: once per account (persisted before anything is shown), never while
+     * another offer runs, never to an account that turned push off. iOS asks for provisional
+     * authorization (no prompt); elsewhere the rationale comes first, and without one nothing is asked.
+     */
+    private suspend fun offerAfterSignIn(account: String?) {
+        if (options.ask != AskPolicy.AfterSignIn || account == null) return
+        val p = provider ?: return
+        val provisional = p.platform == DevicePlatform.Ios
+        val go = ops.withLock {
+            val due = !offering && !record.installationOptedOut && account !in record.offered &&
+                account !in record.optedOut && !wanted(account)
+            if (due) {
+                offering = true
+                record = record.copy(offered = record.offered + account)
+                save()
+            }
+            due
+        }
+        if (!go) return
+        try {
+            if (!provisional && deps.rationale == null && p.permission() == PushPermission.NotDetermined) {
+                log("after sign-in: no rationale bound, not asking")
+                return
+            }
+            val permission = ask(p, provisional)
+            ops.withLock {
+                setPermission(permission)
+                if (permission.allowsDelivery) {
+                    record = record.copy(enabled = true)
+                    save()
+                    publishEnabled()
+                }
+            }
+        } finally {
+            withContext(NonCancellable) { ops.withLock { offering = false } }
+        }
+    }
+
+    /**
+     * Explicit sign-out, bearer still valid: wait for a report in flight, unregister by installation id,
+     * delete the token, and stay drained until the session ends (or [resume]): a trigger queued behind the
+     * farewell never registers the row again.
+     */
     private suspend fun farewell() {
         if (!ready) return
-        ops.withLock {
-            unregisterLocked()
-            deletedForEnd = deleteTokenLocked()
+        val generation = currentGeneration()
+        try {
+            ops.withLock {
+                drainLocked(generation)
+                if (currentAccount() != null) unregisterLocked()
+                deletedForEnd = deleteTokenLocked()
+            }
+        } catch (e: CancellationException) {
+            // The farewell budget ran out while a report held the lock: drain right after it all the same.
+            deps.scope.launch { ops.withLock { if (currentGeneration() == generation) drainLocked(generation) } }
+            throw e
         }
     }
 
-    /** Every session end, after the tokens are gone: the next account must get a fresh token. */
+    private fun drainLocked(generation: Long?) {
+        drained = true
+        drainedGeneration = generation
+        forgetReportsLocked()
+    }
+
+    /**
+     * Every session end, after the tokens are gone: the next account must get a fresh token. The session
+     * state still says signed in until every logout hook returned, so the controller stays drained until it
+     * sees the state move on.
+     */
     private suspend fun onSessionEnd() {
         if (!ready) return
-        ops.withLock {
-            if (!deletedForEnd) withTimeoutOrNull(DELETE_BUDGET) { deleteTokenLocked() }
-            deletedForEnd = false
-            record = record.copy(registeredFingerprint = null, registeredAccount = null)
-            save()
-            if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
+        val generation = currentGeneration()
+        endedGeneration.value = generation ?: ANY_GENERATION
+        // A report in flight yields: its request is cancelled and the lock comes free.
+        inFlight.value?.cancel()
+        val locked = withTimeoutOrNull(LOCK_WAIT) { ops.lock() } != null
+        if (locked) {
+            try {
+                endLocked(generation)
+            } finally {
+                ops.unlock()
+            }
+            return
         }
+        // The lock holder cannot yield: a report whose own request ended the session runs this hook inside that
+        // request (stapel-session tears down inline). Delete the token now; the bookkeeping follows the report.
+        log("session end behind a report")
+        withTimeoutOrNull(DELETE_BUDGET) { provider?.deleteToken() }
+        deps.scope.launch {
+            ops.withLock {
+                val now = currentGeneration()
+                if (now == null || now == generation) endLocked(generation)
+            }
+        }
+    }
+
+    private suspend fun endLocked(generation: Long?) {
+        drainLocked(generation)
+        if (!deletedForEnd) withTimeoutOrNull(DELETE_BUDGET) { deleteTokenLocked() }
+        deletedForEnd = false
+        record = record.copy(registeredFingerprint = null, registeredAccount = null)
+        save()
+        if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
+    }
+
+    /** True when [session] is over for this controller: drained by a farewell, or ended. */
+    private fun stopped(session: SessionState.Authenticated): Boolean {
+        val ended = endedGeneration.value
+        return drained || ended == ANY_GENERATION || ended == session.generation
     }
 
     private suspend fun onRotated(token: PushToken) {
         ops.withLock {
-            if (token.fingerprint == record.registeredFingerprint) return
-            syncLocked()
+            if (token.fingerprint == record.registeredFingerprint) return@withLock
+            cancelRetryLocked()
+            reportLocked(Trigger.Rotation)
         }
     }
 
     private suspend fun onForeground() {
         val p = provider ?: return
-        val permission = p.permission()
         ops.withLock {
             val before = state.value.permission
-            setPermission(permission)
-            if (permission == before) return
-            if (!permission.allowsDelivery) {
-                // Revoked in the system settings: stop the server sending; keep the choice so a re-grant restores.
-                unregisterLocked()
-                record = record.copy(registeredFingerprint = null, registeredAccount = null)
-                save()
-                if (record.enabled) setRegistration(Registration.Blocked)
-            } else {
-                syncLocked()
-            }
+            val permission = p.permission()
+            cancelRetryLocked()
+            // Back from the system settings with another answer: a permission change, never deduplicated.
+            reportLocked(if (permission != before) Trigger.Permission else Trigger.Foreground)
         }
     }
 
     private suspend fun refreshPermission() {
         val p = provider ?: return
-        val permission = p.permission()
-        ops.withLock { setPermission(permission) }
+        ops.withLock { setPermission(p.permission()) }
     }
 
-    // --- registration (callers hold [ops]) ---------------------------------------------------------
+    private suspend fun trigger(trigger: Trigger) {
+        ops.withLock {
+            cancelRetryLocked()
+            reportLocked(trigger)
+        }
+    }
 
-    /** Registers the current token when everything allows it. */
-    private suspend fun syncLocked() {
+    /**
+     * An opt-out saved before the choice was kept per account belongs to the account that record names as
+     * registered, when it names one. Otherwise nobody can tell whose it was: it stays on the installation
+     * (nothing reported, nothing offered, for every account) until [enable].
+     */
+    private suspend fun migrateInstallationOptOutLocked() {
+        val account = record.registeredAccount
+        if (!record.installationOptedOut || account == null) return
+        record = record.copy(optedOut = record.optedOut + account, offered = record.offered + account, installationOptedOut = false)
+        save()
+        log("opt-out handed to the account it was registered for")
+    }
+
+    // --- the device report (callers hold [ops]) ------------------------------------------------------
+
+    /** True when push is wanted for [account]: turned on here and not turned off by that account. */
+    private fun wanted(account: String?): Boolean =
+        record.enabled && !record.installationOptedOut && (account == null || account !in record.optedOut)
+
+    /**
+     * Sends the device report when everything allows it; schedules a retry when it was not acknowledged. The
+     * report runs as a child job a session end may cancel ([onSessionEnd]); a cancelled report just stops.
+     */
+    private suspend fun reportLocked(trigger: Trigger) {
+        coroutineScope {
+            val job = launch { reportNowLocked(trigger) }
+            inFlight.value = job
+            job.join()
+            inFlight.compareAndSet(job, null)
+        }
+    }
+
+    private suspend fun reportNowLocked(trigger: Trigger) {
         val p = provider ?: return
-        if (!ready || !record.enabled) return
+        if (!ready) return
         val session = deps.sessions.state.value as? SessionState.Authenticated ?: return
+        if (stopped(session)) return
+        val account = session.accountId
+        publishEnabled()
         val registry = deps.registry ?: return
         val platform = p.platform ?: return
+        if (record.installationOptedOut || (account != null && account in record.optedOut)) return
         val permission = p.permission()
         setPermission(permission)
-        if (!permission.allowsDelivery) {
-            setRegistration(Registration.Blocked)
-            return
+        when {
+            permission.allowsDelivery && wanted(account) -> reportTokenLocked(p, registry, platform, session, permission, trigger)
+            permission == PushPermission.Denied -> reportDeniedLocked(registry, platform, session, trigger)
+            else -> setRegistration(if (wanted(account)) Registration.Blocked else Registration.Off)
         }
-        setRegistration(Registration.Registering)
+    }
+
+    private suspend fun reportTokenLocked(
+        p: PushProvider,
+        registry: PushDeviceRegistry,
+        platform: DevicePlatform,
+        session: SessionState.Authenticated,
+        permission: PushPermission,
+        trigger: Trigger,
+    ) {
         val account = session.accountId
         // A previous account's registration that was never cleared (process died mid-sign-out):
         // its token is not this account's to reuse.
-        if (record.registeredAccount != null && record.registeredAccount != account) deleteTokenLocked()
-
-        var token = when (val t = p.token()) {
-            is StapelResult.Ok -> t.value
-            is StapelResult.Err -> return failed("token ${t.error.code.value}")
+        if (record.registeredAccount != null && record.registeredAccount != account) {
+            deleteTokenLocked()
+            record = record.copy(registeredFingerprint = null, registeredAccount = null)
         }
-        if (token.fingerprint == record.registeredFingerprint) {
-            val status = registry.status(token)
-            if (status is StapelResult.Ok && status.value == DeviceStatus.Inactive) {
-                log("token inactive; minting a new one")
-                token = freshTokenLocked(p) ?: return failed("token after inactive")
-            }
+        var token = when (val t = tokenLocked(p)) {
+            is StapelResult.Ok -> t.value
+            is StapelResult.Err -> return notAcknowledged(trigger, "token ${t.error.code.value}")
         }
         val deviceId = deps.identity.deviceId()
-        var result = registry.register(PushDevice(token, platform, deviceId))
-        if (result is StapelResult.Err && result.error is RegistryError.HeldByAnotherAccount) {
-            // One new token and one retry; a second 409 is a failure, not a loop.
-            token = freshTokenLocked(p) ?: return failed("token after conflict")
-            result = registry.register(PushDevice(token, platform, deviceId))
+        var device = deviceOf(token, platform, deviceId, permission)
+        if (skipped(trigger, keyOf(session, device))) return
+        if (state.value.registration != Registration.Registered) setRegistration(Registration.Registering)
+        // The registry's view of a token it holds is read when a session comes up, not on every report.
+        if ((trigger == Trigger.Start || trigger == Trigger.SignIn) && token.fingerprint == record.registeredFingerprint) {
+            val status = registry.status(token)
+            if (stopped(session)) return
+            if (status is StapelResult.Ok && status.value == DeviceStatus.Inactive) {
+                log("token inactive; minting a new one")
+                token = freshTokenLocked(p) ?: return notAcknowledged(trigger, "token after inactive")
+                device = device.copy(token = token)
+            }
         }
+        var (sent, result) = sendLocked(registry, device)
+        if (stopped(session)) return
+        if (result is StapelResult.Err && result.error is RegistryError.HeldByAnotherAccount) {
+            // One new token and one retry; a second 409 is a refusal, never a loop.
+            token = freshTokenLocked(p) ?: return notAcknowledged(trigger, "token after conflict")
+            val second = sendLocked(registry, sent.copy(token = token))
+            sent = second.first
+            result = second.second
+            if (stopped(session)) return
+        }
+        val key = keyOf(session, sent)
         when (result) {
             is StapelResult.Ok -> {
+                acknowledgedNow(key)
                 record = record.copy(registeredFingerprint = token.fingerprint, registeredAccount = account)
                 save()
                 setRegistration(Registration.Registered)
             }
-            is StapelResult.Err -> when (result.error) {
-                is RegistryError.NotAllowed -> setRegistration(Registration.Off)
-                else -> failed("register ${result.error.code.value}")
+            is StapelResult.Err -> when (val error = result.error) {
+                is RegistryError.NotAllowed -> {
+                    settleLocked(key, "not allowed")
+                    setRegistration(Registration.Off)
+                }
+                // The registry refuses this token as it is, or has no device registry: sending it again changes nothing.
+                is RegistryError.Rejected -> {
+                    settleLocked(key, "rejected ${error.code.value}")
+                    setRegistration(Registration.Failed)
+                }
+                else -> refusedLocked(trigger, error, "register")
             }
         }
     }
 
-    private suspend fun freshTokenLocked(p: PushProvider): PushToken? {
-        deleteTokenLocked()
-        return (p.token() as? StapelResult.Ok)?.value
+    /** No token can be shown here: the installation reports itself denied, so the server stops sending to it. */
+    private suspend fun reportDeniedLocked(
+        registry: PushDeviceRegistry,
+        platform: DevicePlatform,
+        session: SessionState.Authenticated,
+        trigger: Trigger,
+    ) {
+        val device = deviceOf(null, platform, deps.identity.deviceId(), PushPermission.Denied)
+        val blocked = if (wanted(session.accountId)) Registration.Blocked else Registration.Off
+        if (skipped(trigger, keyOf(session, device))) return setRegistration(blocked)
+        val (sent, result) = sendLocked(registry, device)
+        if (stopped(session)) return
+        val key = keyOf(session, sent)
+        when (result) {
+            is StapelResult.Ok -> {
+                acknowledgedNow(key)
+                setRegistration(blocked)
+            }
+            is StapelResult.Err -> when (val error = result.error) {
+                is RegistryError.NotAllowed -> {
+                    settleLocked(key, "not allowed")
+                    setRegistration(Registration.Off)
+                }
+                is RegistryError.Rejected -> {
+                    // A registry without the device report refuses a report without a token: settled. The
+                    // row it still holds would keep being sent to, so it goes.
+                    settleLocked(key, "rejected ${error.code.value}")
+                    if (record.registeredFingerprint != null) {
+                        unregisterLocked()
+                        record = record.copy(registeredFingerprint = null, registeredAccount = null)
+                        save()
+                    }
+                    setRegistration(blocked)
+                }
+                else -> refusedLocked(trigger, error, "report")
+            }
+        }
     }
 
-    /** Removes this installation's row when one was registered. */
+    /**
+     * Sends [device]; a field the registry refuses as malformed is remembered, dropped and the report sent
+     * again at once (each field at most once). Returns what was last sent and the registry's answer.
+     */
+    private suspend fun sendLocked(registry: PushDeviceRegistry, device: PushDevice): Pair<PushDevice, StapelResult<Unit, RegistryError>> {
+        var report = device
+        while (true) {
+            val result = registry.register(report)
+            val refused = (result as? StapelResult.Err)?.error as? RegistryError.InvalidField ?: return report to result
+            val value = when (refused.field) {
+                ReportField.TimeZone -> report.timeZone
+                ReportField.Locale -> report.locale
+            } ?: return report to result
+            val entry = RefusedValue(value, deps.clock.now(), appVersion())
+            log("refused ${refused.field.name.lowercase()}")
+            report = when (refused.field) {
+                ReportField.TimeZone -> {
+                    record = record.copy(refusedTimeZone = entry)
+                    report.copy(timeZone = null)
+                }
+                ReportField.Locale -> {
+                    record = record.copy(refusedLocale = entry)
+                    report.copy(locale = null)
+                }
+            }
+            save()
+        }
+    }
+
+    /** The refused value of [entry] while it is remembered: younger than seven days and sent by this app version. */
+    private fun stillRefused(entry: RefusedValue?): String? {
+        entry ?: return null
+        val now = deps.clock.now()
+        val live = entry.appVersion == appVersion() && entry.at <= now && now - entry.at < REFUSED_FIELD_MEMORY
+        return entry.value.takeIf { live }
+    }
+
+    private fun deviceOf(token: PushToken?, platform: DevicePlatform, deviceId: String, permission: PushPermission) = PushDevice(
+        token = token,
+        platform = platform,
+        installationId = deviceId,
+        permission = permission.takeIf { it != PushPermission.Unsupported },
+        timeZone = deps.timeZone?.timeZoneId?.value?.let(::reportableTimeZone)?.takeIf { it != stillRefused(record.refusedTimeZone) },
+        locale = deps.locale?.locale?.value?.value?.let(::reportableLocale)?.takeIf { it != stillRefused(record.refusedLocale) },
+        appVersion = appVersion(),
+    )
+
+    private fun appVersion(): String? = options.appVersion?.trim()?.takeIf { it.isNotEmpty() }?.take(APP_VERSION_MAX)
+
+    /** The acknowledged-report key: account, installation and session, then everything the report says. */
+    private fun keyOf(session: SessionState.Authenticated, device: PushDevice): String = listOf(
+        session.accountId.orEmpty(),
+        device.installationId,
+        session.generation.toString(),
+        device.token?.fingerprint.orEmpty(),
+        device.platform.wire,
+        device.permission?.name.orEmpty(),
+        device.timeZone.orEmpty(),
+        device.locale.orEmpty(),
+        device.appVersion.orEmpty(),
+    ).joinToString("\u0000")
+
+    /**
+     * True when [key] need not be sent: a return to the foreground within the freshness window of its
+     * acknowledgement, or a report the registry settled in this process (only a deliberate act sends that again).
+     */
+    private fun skipped(trigger: Trigger, key: String): Boolean {
+        // A drain forgets the settled key, so a resumed report is always sent.
+        if (key == settled && trigger != Trigger.Enable) return true
+        if (trigger != Trigger.Foreground) return false
+        val (last, at) = acknowledged ?: return false
+        return last == key && deps.clock.now() - at < options.foregroundRefresh
+    }
+
+    private fun acknowledgedNow(key: String) {
+        acknowledged = key to deps.clock.now()
+        settled = null
+        retryAttempt = 0
+    }
+
+    /** Refused for good: not retried, and not sent again in this process while the report stays [key]. */
+    private fun settleLocked(key: String, what: String) {
+        log("settled $what")
+        settled = key
+        retryAttempt = 0
+    }
+
+    /**
+     * A refusal that is not settled: a transient one (transport, timeout, rate limit, the server's fault) walks
+     * the backoff; any other one is retried once, at the first backoff step, then waits for the next trigger.
+     */
+    private fun refusedLocked(trigger: Trigger, error: RegistryError, what: String) {
+        if (transient(error)) return notAcknowledged(trigger, "$what ${error.code.value}")
+        log("failed $what ${error.code.value}")
+        setRegistration(Registration.Failed)
+        if (trigger == Trigger.Retry) return
+        retryAttempt = 0
+        scheduleRetryLocked()
+    }
+
+    /** Not acknowledged: [Registration.Failed] and the next backoff step, if one is left. */
+    private fun notAcknowledged(trigger: Trigger, what: String) {
+        log("failed $what")
+        setRegistration(Registration.Failed)
+        if (trigger != Trigger.Retry) retryAttempt = 0
+        scheduleRetryLocked()
+    }
+
+    private fun scheduleRetryLocked() {
+        val wait = options.retryBackoff.getOrNull(retryAttempt) ?: return
+        retryAttempt++
+        retryJob?.cancel()
+        retryJob = deps.scope.launch {
+            delay(wait)
+            // A superseded retry is cancelled under the lock; a cancelled lock wait never resumes (prompt cancellation).
+            ops.withLock {
+                retryJob = null
+                reportLocked(Trigger.Retry)
+            }
+        }
+    }
+
+    private fun cancelRetryLocked() {
+        retryJob?.cancel()
+        retryJob = null
+    }
+
+    /** Forgets everything about the reports of the session that is over: acknowledgement, settlement, retry. */
+    private fun forgetReportsLocked() {
+        cancelRetryLocked()
+        acknowledged = null
+        settled = null
+        retryAttempt = 0
+    }
+
+    /** The provider token; anything held from now on is deleted at the session end. */
+    private suspend fun tokenLocked(p: PushProvider): StapelResult<PushToken, PushError> {
+        deletedForEnd = false
+        return p.token()
+    }
+
+    private suspend fun freshTokenLocked(p: PushProvider): PushToken? {
+        deleteTokenLocked()
+        return (tokenLocked(p) as? StapelResult.Ok)?.value
+    }
+
+    /** Removes this installation's rows of the caller by installation id: token rows and the tokenless one alike. */
     private suspend fun unregisterLocked() {
         val registry = deps.registry ?: return
-        if (record.registeredFingerprint == null) return
         when (val r = registry.unregister(deps.identity.deviceId())) {
             is StapelResult.Ok -> log("unregistered")
             is StapelResult.Err -> log("unregister failed ${r.error.code.value}")
@@ -302,11 +734,6 @@ internal class DefaultPushController(
                 false
             }
         }
-    }
-
-    private fun failed(what: String) {
-        log("failed $what")
-        setRegistration(Registration.Failed)
     }
 
     // --- events and taps -------------------------------------------------------------------------
@@ -364,6 +791,18 @@ internal class DefaultPushController(
 
     // --- helpers ------------------------------------------------------------------------------
 
+    private fun currentAccount(): String? = (deps.sessions.state.value as? SessionState.Authenticated)?.accountId
+
+    private fun currentGeneration(): Long? = when (val session = deps.sessions.state.value) {
+        is SessionState.Authenticated -> session.generation
+        is SessionState.Anonymous -> session.generation
+        else -> null
+    }
+
+    private fun publishEnabled() {
+        mutableState.update { it.copy(enabled = wanted(currentAccount())) }
+    }
+
     private suspend fun save() {
         try {
             deps.store.save(record)
@@ -387,6 +826,38 @@ internal class DefaultPushController(
     private fun log(text: String) {
         deps.logger.info(PUSH_LOG_TAG) { "stapel.push $text" }
     }
+}
+
+private const val APP_VERSION_MAX = 64
+private const val TIME_ZONE_MAX = 64
+private const val LOCALE_MAX = 35
+
+/** Zone names a platform answers when it cannot map the OS zone (the server refuses them too). */
+private val PLACEHOLDER_ZONES = setOf("Etc/Unknown", "Factory", "Unknown")
+
+/**
+ * [id] trimmed, or null for what a platform answers when it does not know (`Etc/Unknown`, `Factory`,
+ * `Unknown`, a blank) and for what cannot be a zone name (longer than 64, whitespace inside), so the
+ * server keeps the zone it had instead of storing a wrong one. Real zones pass, `UTC` and `Etc/GMT-3` too.
+ */
+internal fun reportableTimeZone(id: String): String? {
+    val zone = id.trim()
+    if (zone.isEmpty() || zone.length > TIME_ZONE_MAX || zone.any { it.isWhitespace() }) return null
+    return zone.takeUnless { it in PLACEHOLDER_ZONES }
+}
+
+/** Statuses worth walking the backoff for: no answer (0 or none), timeouts, rate limits, the server's own faults. */
+private fun transient(error: StapelError): Boolean {
+    val status = error.status ?: return true
+    return status == 0 || status == 408 || status == 425 || status == 429 || status >= 500
+}
+
+/** [tag] when it is a usable BCP 47 language tag; null for the undetermined `und` and blanks. */
+internal fun reportableLocale(tag: String): String? {
+    val locale = tag.trim().replace('_', '-')
+    if (locale.isEmpty() || locale.length > LOCALE_MAX || locale.equals("und", ignoreCase = true) || locale.startsWith("und-")) return null
+    if (!locale.all { it.isLetterOrDigit() || it == '-' }) return null
+    return locale
 }
 
 private fun ProviderAvailability.marker(): String = when (this) {

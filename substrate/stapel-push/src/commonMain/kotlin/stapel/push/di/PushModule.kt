@@ -3,6 +3,7 @@ package stapel.push.di
 import kotlinx.coroutines.CoroutineScope
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import stapel.config.StapelEnvironment
 import stapel.di.StapelQualifiers
 import stapel.permissions.SystemPermissions
 import stapel.push.PushController
@@ -17,12 +18,15 @@ import stapel.push.platformPushStore
 import stapel.push.withPermissions
 import stapel.runtime.AppLifecycle
 import stapel.runtime.IdGenerator
+import stapel.runtime.LocaleProvider
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 import stapel.runtime.StapelLogger
+import stapel.runtime.TimeZoneProvider
 import stapel.session.InstallationIdentity
 import stapel.session.SessionManager
 import stapel.session.platformInstallationIdentity
+import kotlin.time.Clock
 
 /**
  * Binds [PushController] (created at start, so registration follows the session from the first
@@ -33,7 +37,9 @@ import stapel.session.platformInstallationIdentity
  * every [PushOpenListener], [SessionManager], [InstallationIdentity] (the auth brick's, so the
  * registry sees the same `device_id` as sign-in; a push-only one when absent), and the runtime. When a
  * `SystemPermissions` is bound (`permissionsModule()`), the provider's notification permission is the
- * permissions layer's ([withPermissions]).
+ * permissions layer's ([withPermissions]). The device report reads [TimeZoneProvider] and [LocaleProvider]
+ * (`runtimeModule()`), and the app version from [PushOptions.appVersion] or, when that is null, the bound
+ * `StapelEnvironment`'s client info (`<appVersion> (<build>)`).
  * Two transactional providers are a wiring error, reported when the graph starts.
  */
 public fun pushModule(options: PushOptions = PushOptions()): Module = module {
@@ -60,8 +66,18 @@ public fun pushModule(options: PushOptions = PushOptions()): Module = module {
                 rationale = getOrNull<PushRationale>(),
                 openListeners = getAll<PushOpenListener>(),
                 logger = get<StapelLogger>(),
+                timeZone = getOrNull<TimeZoneProvider>(),
+                locale = getOrNull<LocaleProvider>(),
+                clock = get<Clock>(),
             ),
-            options,
+            options.withAppVersion(getOrNull<StapelEnvironment>()?.client?.let { "${it.appVersion} (${it.build})" }),
         )
     }
 }
+
+private fun PushOptions.withAppVersion(fallback: String?): PushOptions =
+    if (appVersion != null || fallback == null) {
+        this
+    } else {
+        PushOptions(ask, foreground, routing, fallback, retryBackoff, foregroundRefresh)
+    }

@@ -4,10 +4,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import stapel.runtime.AppLifecycle
+import stapel.runtime.LocaleProvider
 import stapel.runtime.NoopLogger
 import stapel.runtime.StapelLogger
+import stapel.runtime.TimeZoneProvider
+import stapel.runtime.systemClock
 import stapel.session.InstallationIdentity
 import stapel.session.SessionManager
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** Where this installation stands with the backend's device registry. */
 public enum class Registration {
@@ -20,10 +28,10 @@ public enum class Registration {
     /** The current token is registered to the signed-in account. */
     Registered,
 
-    /** Push is wanted but the OS permission does not allow it. */
+    /** Push is wanted but the OS permission does not allow it (the installation reports itself denied). */
     Blocked,
 
-    /** The last attempt failed; the next start or sign-in retries. */
+    /** The last report was not acknowledged; it is retried with backoff, then at the next trigger. */
     Failed,
 }
 
@@ -33,7 +41,8 @@ public enum class Registration {
  * @property availability whether the provider can work here.
  * @property permission the OS permission as last read.
  * @property registration the registry state.
- * @property enabled the person's choice, persisted per installation; survives sign-out.
+ * @property enabled the person's choice: per account while signed in ([PushController.disable] turns push
+ *   off for that account only), the installation's while signed out; survives sign-out.
  */
 public data class PushState(
     val availability: ProviderAvailability,
@@ -94,26 +103,41 @@ public enum class AskPolicy {
  * @property ask when the OS permission is asked.
  * @property foreground what the OS shows for a notification while the app is on screen.
  * @property routing link keys, fallback and channels.
+ * @property appVersion the app's version string sent in the device report (`app_version`, at most 64
+ *   characters); null = `pushModule` reads it from the bound `StapelEnvironment`'s client info, or none.
+ * @property retryBackoff the waits before retrying a report that was not acknowledged; after the last one
+ *   the next trigger (start, sign-in, foreground, permission change, rotation) tries again.
+ * @property foregroundRefresh a return to the foreground re-sends an unchanged report only when the last
+ *   acknowledged one is older than this; every other trigger (a process start included) always sends.
  */
 public class PushOptions(
     public val ask: AskPolicy = AskPolicy.OnDemand,
     public val foreground: ForegroundPresentation = ForegroundPresentation.System,
     public val routing: PushRouting = PushRouting(),
+    public val appVersion: String? = null,
+    public val retryBackoff: List<Duration> = listOf(10.seconds, 30.seconds, 2.minutes),
+    public val foregroundRefresh: Duration = 5.minutes,
 )
 
 /**
  * What apps and brick presenters use.
  *
  * Lifecycle it keeps (each row has a test in `PushControllerTest`):
- * - registers on sign-in and on every start while signed in (when enabled and allowed), and again
- *   when the provider rotates the token;
- * - on an explicit sign-out, while the bearer is valid, unregisters this installation
- *   (a `stapel-session` farewell hook), then deletes the token at the provider;
+ * - sends the device report ([PushDevice]: token, permission, time zone, locale, app version) on
+ *   sign-in, on every start while signed in, on every return to the foreground, on every permission,
+ *   time-zone or locale change and on every token rotation; a report that is not acknowledged is
+ *   retried with [PushOptions.retryBackoff], then at the next trigger;
+ * - an installation whose OS permission is denied reports itself denied without a token;
+ * - on an explicit sign-out, while the bearer is valid, waits for a report in flight, unregisters this
+ *   installation by its id (a `stapel-session` farewell hook), then deletes the token at the provider;
+ *   from then on nothing is reported until the session ends, a new session starts, or the app calls
+ *   [resume] because the sign-out did not go on;
  * - deletes the provider token on every session end (expired, revoked, storage lost too), so the
  *   next account on this installation gets a fresh token;
  * - a guest session never registers; a 409 for the token is answered by one new token and one retry;
  * - a token the registry reports inactive is replaced;
- * - the OS permission is never asked at launch; [enable] runs the rationale first.
+ * - the OS permission is never asked at launch; [enable] runs the rationale first, and
+ *   [AskPolicy.AfterSignIn] is offered once per account and never prompts without a rationale.
  */
 public interface PushController {
     /** Current state. */
@@ -125,8 +149,21 @@ public interface PushController {
      */
     public suspend fun enable(): PushState
 
-    /** Records the choice, unregisters this installation and deletes the token; the OS permission stays the OS's. */
+    /**
+     * Turns push off for the signed-in account (for the installation while signed out): unregisters this
+     * installation, and only when the registry confirmed records the choice and deletes the token. When
+     * the registry could not be reached nothing changes and the state says [Registration.Failed]. The OS
+     * permission stays the OS's; [enable] turns push on again.
+     */
     public suspend fun disable(): PushState
+
+    /**
+     * Cancels a sign-out that did not go on. The farewell (`SessionManager.farewell()`) unregisters this
+     * installation and stops every report until the session ends; an app that called it and then kept the
+     * session (the server revoke failed and the person stays signed in) calls this, and the controller
+     * reports again at once. Does nothing when no farewell is pending. Returns the resulting state.
+     */
+    public suspend fun resume(): PushState
 
     /** Every notification event of the transactional provider. */
     public val events: Flow<PushEvent>
@@ -141,16 +178,41 @@ public interface PushController {
 /**
  * The persisted half of the controller: the person's choice and what was last registered.
  *
- * @property enabled the person turned push on.
+ * @property enabled push was turned on on this installation.
+ * @property optedOut the accounts that turned push off ([PushController.disable]); nothing is reported for
+ *   them and [AskPolicy.AfterSignIn] does not ask them again.
+ * @property offered the accounts [AskPolicy.AfterSignIn] already offered push to (once per account).
  * @property registeredFingerprint fingerprint of the token last registered, null when none.
  * @property registeredAccount the account it was registered for.
- * @property optedOut the person turned push off ([PushController.disable]); [AskPolicy.AfterSignIn] does not ask again.
+ * @property installationOptedOut push was turned off on this installation before the choice was kept per
+ *   account (an earlier store format): nothing is reported and nothing is offered until the first account
+ *   that signs in takes it over as its own opt-out, or [PushController.enable] turns push on.
+ * @property refusedTimeZone the time zone the registry last refused as malformed; left out of reports while
+ *   it is fresh (seven days, the same app version).
+ * @property refusedLocale the locale the registry last refused as malformed; the same rule.
  */
 public data class PushRecord(
     val enabled: Boolean = false,
-    val optedOut: Boolean = false,
+    val optedOut: Set<String> = emptySet(),
+    val offered: Set<String> = emptySet(),
     val registeredFingerprint: String? = null,
     val registeredAccount: String? = null,
+    val installationOptedOut: Boolean = false,
+    val refusedTimeZone: RefusedValue? = null,
+    val refusedLocale: RefusedValue? = null,
+)
+
+/**
+ * A report field value the registry refused ([RegistryError.InvalidField]).
+ *
+ * @property value the refused value.
+ * @property at when it was refused.
+ * @property appVersion the app version that sent it; another version sends the value again.
+ */
+public data class RefusedValue(
+    val value: String,
+    val at: Instant,
+    val appVersion: String?,
 )
 
 /** Where [PushRecord] lives: one small record per installation, outside the token vault (it survives sign-out). */
@@ -184,10 +246,13 @@ public class InMemoryPushStore(initial: PushRecord = PushRecord()) : PushStore {
  * @property identity the installation id sent as `device_id`.
  * @property store where the person's choice lives.
  * @property scope application scope.
- * @property lifecycle when present, the permission is re-read on every return to the foreground.
- * @property rationale the step before the OS prompt; null = none.
+ * @property lifecycle when present, the report is re-sent on every return to the foreground.
+ * @property rationale the step before the OS prompt; null = none ([AskPolicy.AfterSignIn] then never prompts).
  * @property openListeners called after a tap was routed.
  * @property logger the app logger; receives the `stapel.push …` markers.
+ * @property timeZone the device time zone reported (`timezone`); a change sends the report again.
+ * @property locale the app's effective locale reported (`locale`); a change sends the report again.
+ * @property clock reads the age of the last acknowledged report.
  */
 public class PushDependencies(
     public val provider: PushProvider?,
@@ -200,6 +265,9 @@ public class PushDependencies(
     public val rationale: PushRationale? = null,
     public val openListeners: List<PushOpenListener> = emptyList(),
     public val logger: StapelLogger = NoopLogger,
+    public val timeZone: TimeZoneProvider? = null,
+    public val locale: LocaleProvider? = null,
+    public val clock: Clock = systemClock(),
 )
 
 /**

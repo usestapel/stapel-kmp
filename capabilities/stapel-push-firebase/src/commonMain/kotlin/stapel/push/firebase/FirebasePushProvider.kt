@@ -31,4 +31,5 @@ public fun firebasePushProvider(
 internal fun configFileOf(platform: DevicePlatform): String = when (platform) {
     DevicePlatform.Ios -> "GoogleService-Info.plist"
     DevicePlatform.Android -> "google-services.json"
+    DevicePlatform.Web -> "the Firebase web configuration"
 }

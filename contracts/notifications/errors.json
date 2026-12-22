@@ -170,11 +170,49 @@
     "owner": "stapel_notifications"
   },
   {
+    "code": "error.400.invalid_locale",
+    "status": 400,
+    "params": [
+      "locale"
+    ],
+    "remediation": "fix_input",
+    "en": "Not a BCP 47 language tag: {locale}.",
+    "owner": "stapel_notifications"
+  },
+  {
     "code": "error.400.invalid_platform",
     "status": 400,
     "params": [],
     "remediation": "fix_input",
     "en": "Platform must be one of: ios, android, web.",
+    "owner": "stapel_notifications"
+  },
+  {
+    "code": "error.400.invalid_quiet_hours",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "Quiet hours need a start and an end time in HH:MM format.",
+    "owner": "stapel_notifications"
+  },
+  {
+    "code": "error.400.invalid_timezone",
+    "status": 400,
+    "params": [
+      "timezone"
+    ],
+    "remediation": "fix_input",
+    "en": "Unknown time zone: {timezone}.",
+    "owner": "stapel_notifications"
+  },
+  {
+    "code": "error.400.notification_category_mandatory",
+    "status": 400,
+    "params": [
+      "category"
+    ],
+    "remediation": "fix_input",
+    "en": "Notifications of the category {category} cannot be switched off.",
     "owner": "stapel_notifications"
   },
   {
@@ -199,6 +237,27 @@
       "limit": "integer",
       "requested": "integer"
     }
+  },
+  {
+    "code": "error.400.unknown_category_channel",
+    "status": 400,
+    "params": [
+      "category",
+      "channel"
+    ],
+    "remediation": "fix_input",
+    "en": "The category {category} is not delivered on the channel {channel}.",
+    "owner": "stapel_notifications"
+  },
+  {
+    "code": "error.400.unknown_notification_category",
+    "status": 400,
+    "params": [
+      "category"
+    ],
+    "remediation": "fix_input",
+    "en": "Unknown notification category: {category}.",
+    "owner": "stapel_notifications"
   },
   {
     "code": "error.400.validation_error",
@@ -238,6 +297,14 @@
     "params": [],
     "remediation": "retry",
     "en": "Payment required",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.403.delegation_scope",
+    "status": 403,
+    "params": [],
+    "remediation": "bug",
+    "en": "This delegated access does not cover this request",
     "owner": "stapel_core"
   },
   {

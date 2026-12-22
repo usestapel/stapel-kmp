@@ -26,6 +26,25 @@ final enum class stapel.notifications.push/NotificationPushGroup : kotlin/Enum<s
     }
 }
 
+final enum class stapel.notifications.push/NotificationPushPriority : kotlin/Enum<stapel.notifications.push/NotificationPushPriority> { // stapel.notifications.push/NotificationPushPriority|null[0]
+    enum entry Critical // stapel.notifications.push/NotificationPushPriority.Critical|null[0]
+    enum entry Important // stapel.notifications.push/NotificationPushPriority.Important|null[0]
+    enum entry Normal // stapel.notifications.push/NotificationPushPriority.Normal|null[0]
+    enum entry Unknown // stapel.notifications.push/NotificationPushPriority.Unknown|null[0]
+
+    final val entries // stapel.notifications.push/NotificationPushPriority.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.notifications.push/NotificationPushPriority> // stapel.notifications.push/NotificationPushPriority.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val wire // stapel.notifications.push/NotificationPushPriority.wire|{}wire[0]
+        final fun <get-wire>(): kotlin/String // stapel.notifications.push/NotificationPushPriority.wire.<get-wire>|<get-wire>(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.notifications.push/NotificationPushPriority // stapel.notifications.push/NotificationPushPriority.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.notifications.push/NotificationPushPriority> // stapel.notifications.push/NotificationPushPriority.values|values#static(){}[0]
+
+    final object Companion { // stapel.notifications.push/NotificationPushPriority.Companion|null[0]
+        final fun of(kotlin/String): stapel.notifications.push/NotificationPushPriority // stapel.notifications.push/NotificationPushPriority.Companion.of|of(kotlin.String){}[0]
+    }
+}
+
 final class stapel.notifications.push/MarkReadOnOpen : stapel.push/PushOpenListener { // stapel.notifications.push/MarkReadOnOpen|null[0]
     constructor <init>(stapel.notifications.api/NotificationsApi, stapel.runtime/StapelLogger = ...) // stapel.notifications.push/MarkReadOnOpen.<init>|<init>(stapel.notifications.api.NotificationsApi;stapel.runtime.StapelLogger){}[0]
 
@@ -33,16 +52,20 @@ final class stapel.notifications.push/MarkReadOnOpen : stapel.push/PushOpenListe
 }
 
 final class stapel.notifications.push/NotificationPushData { // stapel.notifications.push/NotificationPushData|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin/String, stapel.notifications.push/NotificationPushGroup, kotlin/String? = ..., kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // stapel.notifications.push/NotificationPushData.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;stapel.notifications.push.NotificationPushGroup;kotlin.String?;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, stapel.notifications.push/NotificationPushGroup, kotlin/String? = ..., kotlin/String, kotlin/String? = ..., kotlin/String? = ..., stapel.notifications.push/NotificationPushPriority? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // stapel.notifications.push/NotificationPushData.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;stapel.notifications.push.NotificationPushGroup;kotlin.String?;kotlin.String;kotlin.String?;kotlin.String?;stapel.notifications.push.NotificationPushPriority?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
 
     final val badge // stapel.notifications.push/NotificationPushData.badge|{}badge[0]
         final fun <get-badge>(): kotlin/String // stapel.notifications.push/NotificationPushData.badge.<get-badge>|<get-badge>(){}[0]
+    final val category // stapel.notifications.push/NotificationPushData.category|{}category[0]
+        final fun <get-category>(): kotlin/String? // stapel.notifications.push/NotificationPushData.category.<get-category>|<get-category>(){}[0]
     final val chatUrl // stapel.notifications.push/NotificationPushData.chatUrl|{}chatUrl[0]
         final fun <get-chatUrl>(): kotlin/String? // stapel.notifications.push/NotificationPushData.chatUrl.<get-chatUrl>|<get-chatUrl>(){}[0]
     final val extras // stapel.notifications.push/NotificationPushData.extras|{}extras[0]
         final fun <get-extras>(): kotlin.collections/Map<kotlin/String, kotlin/String> // stapel.notifications.push/NotificationPushData.extras.<get-extras>|<get-extras>(){}[0]
     final val group // stapel.notifications.push/NotificationPushData.group|{}group[0]
         final fun <get-group>(): stapel.notifications.push/NotificationPushGroup // stapel.notifications.push/NotificationPushData.group.<get-group>|<get-group>(){}[0]
+    final val inboxId // stapel.notifications.push/NotificationPushData.inboxId|{}inboxId[0]
+        final fun <get-inboxId>(): kotlin/String? // stapel.notifications.push/NotificationPushData.inboxId.<get-inboxId>|<get-inboxId>(){}[0]
     final val listingUrl // stapel.notifications.push/NotificationPushData.listingUrl|{}listingUrl[0]
         final fun <get-listingUrl>(): kotlin/String? // stapel.notifications.push/NotificationPushData.listingUrl.<get-listingUrl>|<get-listingUrl>(){}[0]
     final val notificationId // stapel.notifications.push/NotificationPushData.notificationId|{}notificationId[0]
@@ -51,13 +74,18 @@ final class stapel.notifications.push/NotificationPushData { // stapel.notificat
         final fun <get-notificationType>(): kotlin/String // stapel.notifications.push/NotificationPushData.notificationType.<get-notificationType>|<get-notificationType>(){}[0]
     final val notificationsChatUrl // stapel.notifications.push/NotificationPushData.notificationsChatUrl|{}notificationsChatUrl[0]
         final fun <get-notificationsChatUrl>(): kotlin/String? // stapel.notifications.push/NotificationPushData.notificationsChatUrl.<get-notificationsChatUrl>|<get-notificationsChatUrl>(){}[0]
+    final val priority // stapel.notifications.push/NotificationPushData.priority|{}priority[0]
+        final fun <get-priority>(): stapel.notifications.push/NotificationPushPriority? // stapel.notifications.push/NotificationPushData.priority.<get-priority>|<get-priority>(){}[0]
     final val url // stapel.notifications.push/NotificationPushData.url|{}url[0]
         final fun <get-url>(): kotlin/String? // stapel.notifications.push/NotificationPushData.url.<get-url>|<get-url>(){}[0]
     final val v // stapel.notifications.push/NotificationPushData.v|{}v[0]
         final fun <get-v>(): kotlin/String // stapel.notifications.push/NotificationPushData.v.<get-v>|<get-v>(){}[0]
 
     final fun component1(): kotlin/String // stapel.notifications.push/NotificationPushData.component1|component1(){}[0]
-    final fun component10(): kotlin.collections/Map<kotlin/String, kotlin/String> // stapel.notifications.push/NotificationPushData.component10|component10(){}[0]
+    final fun component10(): kotlin/String? // stapel.notifications.push/NotificationPushData.component10|component10(){}[0]
+    final fun component11(): kotlin/String? // stapel.notifications.push/NotificationPushData.component11|component11(){}[0]
+    final fun component12(): kotlin/String? // stapel.notifications.push/NotificationPushData.component12|component12(){}[0]
+    final fun component13(): kotlin.collections/Map<kotlin/String, kotlin/String> // stapel.notifications.push/NotificationPushData.component13|component13(){}[0]
     final fun component2(): kotlin/String // stapel.notifications.push/NotificationPushData.component2|component2(){}[0]
     final fun component3(): kotlin/String // stapel.notifications.push/NotificationPushData.component3|component3(){}[0]
     final fun component4(): stapel.notifications.push/NotificationPushGroup // stapel.notifications.push/NotificationPushData.component4|component4(){}[0]
@@ -65,8 +93,8 @@ final class stapel.notifications.push/NotificationPushData { // stapel.notificat
     final fun component6(): kotlin/String // stapel.notifications.push/NotificationPushData.component6|component6(){}[0]
     final fun component7(): kotlin/String? // stapel.notifications.push/NotificationPushData.component7|component7(){}[0]
     final fun component8(): kotlin/String? // stapel.notifications.push/NotificationPushData.component8|component8(){}[0]
-    final fun component9(): kotlin/String? // stapel.notifications.push/NotificationPushData.component9|component9(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., stapel.notifications.push/NotificationPushGroup = ..., kotlin/String? = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): stapel.notifications.push/NotificationPushData // stapel.notifications.push/NotificationPushData.copy|copy(kotlin.String;kotlin.String;kotlin.String;stapel.notifications.push.NotificationPushGroup;kotlin.String?;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final fun component9(): stapel.notifications.push/NotificationPushPriority? // stapel.notifications.push/NotificationPushData.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., stapel.notifications.push/NotificationPushGroup = ..., kotlin/String? = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., stapel.notifications.push/NotificationPushPriority? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): stapel.notifications.push/NotificationPushData // stapel.notifications.push/NotificationPushData.copy|copy(kotlin.String;kotlin.String;kotlin.String;stapel.notifications.push.NotificationPushGroup;kotlin.String?;kotlin.String;kotlin.String?;kotlin.String?;stapel.notifications.push.NotificationPushPriority?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.push/NotificationPushData.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.notifications.push/NotificationPushData.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.notifications.push/NotificationPushData.toString|toString(){}[0]
@@ -80,7 +108,7 @@ final class stapel.notifications.push/NotificationPushData { // stapel.notificat
 }
 
 final class stapel.notifications.push/NotificationPushMessage { // stapel.notifications.push/NotificationPushMessage|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>, stapel.notifications.push/NotificationPushMessage.Android, stapel.notifications.push/NotificationPushMessage.Apns) // stapel.notifications.push/NotificationPushMessage.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;stapel.notifications.push.NotificationPushMessage.Android;stapel.notifications.push.NotificationPushMessage.Apns){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>, stapel.notifications.push/NotificationPushMessage.Android, stapel.notifications.push/NotificationPushMessage.Apns, stapel.notifications.push/NotificationPushMessage.Webpush? = ...) // stapel.notifications.push/NotificationPushMessage.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;stapel.notifications.push.NotificationPushMessage.Android;stapel.notifications.push.NotificationPushMessage.Apns;stapel.notifications.push.NotificationPushMessage.Webpush?){}[0]
 
     final val android // stapel.notifications.push/NotificationPushMessage.android|{}android[0]
         final fun <get-android>(): stapel.notifications.push/NotificationPushMessage.Android // stapel.notifications.push/NotificationPushMessage.android.<get-android>|<get-android>(){}[0]
@@ -94,25 +122,31 @@ final class stapel.notifications.push/NotificationPushMessage { // stapel.notifi
         final fun <get-payload>(): stapel.notifications.push/NotificationPushData? // stapel.notifications.push/NotificationPushMessage.payload.<get-payload>|<get-payload>(){}[0]
     final val title // stapel.notifications.push/NotificationPushMessage.title|{}title[0]
         final fun <get-title>(): kotlin/String // stapel.notifications.push/NotificationPushMessage.title.<get-title>|<get-title>(){}[0]
+    final val webpush // stapel.notifications.push/NotificationPushMessage.webpush|{}webpush[0]
+        final fun <get-webpush>(): stapel.notifications.push/NotificationPushMessage.Webpush? // stapel.notifications.push/NotificationPushMessage.webpush.<get-webpush>|<get-webpush>(){}[0]
 
     final fun component1(): kotlin/String // stapel.notifications.push/NotificationPushMessage.component1|component1(){}[0]
     final fun component2(): kotlin/String // stapel.notifications.push/NotificationPushMessage.component2|component2(){}[0]
     final fun component3(): kotlin.collections/Map<kotlin/String, kotlin/String> // stapel.notifications.push/NotificationPushMessage.component3|component3(){}[0]
     final fun component4(): stapel.notifications.push/NotificationPushMessage.Android // stapel.notifications.push/NotificationPushMessage.component4|component4(){}[0]
     final fun component5(): stapel.notifications.push/NotificationPushMessage.Apns // stapel.notifications.push/NotificationPushMessage.component5|component5(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., stapel.notifications.push/NotificationPushMessage.Android = ..., stapel.notifications.push/NotificationPushMessage.Apns = ...): stapel.notifications.push/NotificationPushMessage // stapel.notifications.push/NotificationPushMessage.copy|copy(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;stapel.notifications.push.NotificationPushMessage.Android;stapel.notifications.push.NotificationPushMessage.Apns){}[0]
+    final fun component6(): stapel.notifications.push/NotificationPushMessage.Webpush? // stapel.notifications.push/NotificationPushMessage.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., stapel.notifications.push/NotificationPushMessage.Android = ..., stapel.notifications.push/NotificationPushMessage.Apns = ..., stapel.notifications.push/NotificationPushMessage.Webpush? = ...): stapel.notifications.push/NotificationPushMessage // stapel.notifications.push/NotificationPushMessage.copy|copy(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;stapel.notifications.push.NotificationPushMessage.Android;stapel.notifications.push.NotificationPushMessage.Apns;stapel.notifications.push.NotificationPushMessage.Webpush?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.push/NotificationPushMessage.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.notifications.push/NotificationPushMessage.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.notifications.push/NotificationPushMessage.toString|toString(){}[0]
 
     final class Android { // stapel.notifications.push/NotificationPushMessage.Android|null[0]
-        constructor <init>(kotlin/String) // stapel.notifications.push/NotificationPushMessage.Android.<init>|<init>(kotlin.String){}[0]
+        constructor <init>(kotlin/String, kotlin/String? = ...) // stapel.notifications.push/NotificationPushMessage.Android.<init>|<init>(kotlin.String;kotlin.String?){}[0]
 
         final val channelId // stapel.notifications.push/NotificationPushMessage.Android.channelId|{}channelId[0]
             final fun <get-channelId>(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Android.channelId.<get-channelId>|<get-channelId>(){}[0]
+        final val priority // stapel.notifications.push/NotificationPushMessage.Android.priority|{}priority[0]
+            final fun <get-priority>(): kotlin/String? // stapel.notifications.push/NotificationPushMessage.Android.priority.<get-priority>|<get-priority>(){}[0]
 
         final fun component1(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Android.component1|component1(){}[0]
-        final fun copy(kotlin/String = ...): stapel.notifications.push/NotificationPushMessage.Android // stapel.notifications.push/NotificationPushMessage.Android.copy|copy(kotlin.String){}[0]
+        final fun component2(): kotlin/String? // stapel.notifications.push/NotificationPushMessage.Android.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String? = ...): stapel.notifications.push/NotificationPushMessage.Android // stapel.notifications.push/NotificationPushMessage.Android.copy|copy(kotlin.String;kotlin.String?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.push/NotificationPushMessage.Android.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.notifications.push/NotificationPushMessage.Android.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Android.toString|toString(){}[0]
@@ -132,10 +166,12 @@ final class stapel.notifications.push/NotificationPushMessage { // stapel.notifi
     }
 
     final class Apns { // stapel.notifications.push/NotificationPushMessage.Apns|null[0]
-        constructor <init>(kotlin/Long, kotlin/String, kotlin/String) // stapel.notifications.push/NotificationPushMessage.Apns.<init>|<init>(kotlin.Long;kotlin.String;kotlin.String){}[0]
+        constructor <init>(kotlin/Long, kotlin/String, kotlin/String, kotlin/String? = ...) // stapel.notifications.push/NotificationPushMessage.Apns.<init>|<init>(kotlin.Long;kotlin.String;kotlin.String;kotlin.String?){}[0]
 
         final val badge // stapel.notifications.push/NotificationPushMessage.Apns.badge|{}badge[0]
             final fun <get-badge>(): kotlin/Long // stapel.notifications.push/NotificationPushMessage.Apns.badge.<get-badge>|<get-badge>(){}[0]
+        final val interruptionLevel // stapel.notifications.push/NotificationPushMessage.Apns.interruptionLevel|{}interruptionLevel[0]
+            final fun <get-interruptionLevel>(): kotlin/String? // stapel.notifications.push/NotificationPushMessage.Apns.interruptionLevel.<get-interruptionLevel>|<get-interruptionLevel>(){}[0]
         final val sound // stapel.notifications.push/NotificationPushMessage.Apns.sound|{}sound[0]
             final fun <get-sound>(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Apns.sound.<get-sound>|<get-sound>(){}[0]
         final val threadId // stapel.notifications.push/NotificationPushMessage.Apns.threadId|{}threadId[0]
@@ -144,7 +180,8 @@ final class stapel.notifications.push/NotificationPushMessage { // stapel.notifi
         final fun component1(): kotlin/Long // stapel.notifications.push/NotificationPushMessage.Apns.component1|component1(){}[0]
         final fun component2(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Apns.component2|component2(){}[0]
         final fun component3(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Apns.component3|component3(){}[0]
-        final fun copy(kotlin/Long = ..., kotlin/String = ..., kotlin/String = ...): stapel.notifications.push/NotificationPushMessage.Apns // stapel.notifications.push/NotificationPushMessage.Apns.copy|copy(kotlin.Long;kotlin.String;kotlin.String){}[0]
+        final fun component4(): kotlin/String? // stapel.notifications.push/NotificationPushMessage.Apns.component4|component4(){}[0]
+        final fun copy(kotlin/Long = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ...): stapel.notifications.push/NotificationPushMessage.Apns // stapel.notifications.push/NotificationPushMessage.Apns.copy|copy(kotlin.Long;kotlin.String;kotlin.String;kotlin.String?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.push/NotificationPushMessage.Apns.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.notifications.push/NotificationPushMessage.Apns.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Apns.toString|toString(){}[0]
@@ -160,6 +197,122 @@ final class stapel.notifications.push/NotificationPushMessage { // stapel.notifi
 
         final object Companion { // stapel.notifications.push/NotificationPushMessage.Apns.Companion|null[0]
             final fun serializer(): kotlinx.serialization/KSerializer<stapel.notifications.push/NotificationPushMessage.Apns> // stapel.notifications.push/NotificationPushMessage.Apns.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Webpush { // stapel.notifications.push/NotificationPushMessage.Webpush|null[0]
+        constructor <init>(stapel.notifications.push/NotificationPushMessage.Webpush.Headers, stapel.notifications.push/NotificationPushMessage.Webpush.Notification? = ..., stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions? = ...) // stapel.notifications.push/NotificationPushMessage.Webpush.<init>|<init>(stapel.notifications.push.NotificationPushMessage.Webpush.Headers;stapel.notifications.push.NotificationPushMessage.Webpush.Notification?;stapel.notifications.push.NotificationPushMessage.Webpush.FcmOptions?){}[0]
+
+        final val fcmOptions // stapel.notifications.push/NotificationPushMessage.Webpush.fcmOptions|{}fcmOptions[0]
+            final fun <get-fcmOptions>(): stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions? // stapel.notifications.push/NotificationPushMessage.Webpush.fcmOptions.<get-fcmOptions>|<get-fcmOptions>(){}[0]
+        final val headers // stapel.notifications.push/NotificationPushMessage.Webpush.headers|{}headers[0]
+            final fun <get-headers>(): stapel.notifications.push/NotificationPushMessage.Webpush.Headers // stapel.notifications.push/NotificationPushMessage.Webpush.headers.<get-headers>|<get-headers>(){}[0]
+        final val notification // stapel.notifications.push/NotificationPushMessage.Webpush.notification|{}notification[0]
+            final fun <get-notification>(): stapel.notifications.push/NotificationPushMessage.Webpush.Notification? // stapel.notifications.push/NotificationPushMessage.Webpush.notification.<get-notification>|<get-notification>(){}[0]
+
+        final fun component1(): stapel.notifications.push/NotificationPushMessage.Webpush.Headers // stapel.notifications.push/NotificationPushMessage.Webpush.component1|component1(){}[0]
+        final fun component2(): stapel.notifications.push/NotificationPushMessage.Webpush.Notification? // stapel.notifications.push/NotificationPushMessage.Webpush.component2|component2(){}[0]
+        final fun component3(): stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions? // stapel.notifications.push/NotificationPushMessage.Webpush.component3|component3(){}[0]
+        final fun copy(stapel.notifications.push/NotificationPushMessage.Webpush.Headers = ..., stapel.notifications.push/NotificationPushMessage.Webpush.Notification? = ..., stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions? = ...): stapel.notifications.push/NotificationPushMessage.Webpush // stapel.notifications.push/NotificationPushMessage.Webpush.copy|copy(stapel.notifications.push.NotificationPushMessage.Webpush.Headers;stapel.notifications.push.NotificationPushMessage.Webpush.Notification?;stapel.notifications.push.NotificationPushMessage.Webpush.FcmOptions?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.push/NotificationPushMessage.Webpush.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.notifications.push/NotificationPushMessage.Webpush.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Webpush.toString|toString(){}[0]
+
+        final class FcmOptions { // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions|null[0]
+            constructor <init>(kotlin/String) // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.<init>|<init>(kotlin.String){}[0]
+
+            final val link // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.link|{}link[0]
+                final fun <get-link>(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.link.<get-link>|<get-link>(){}[0]
+
+            final fun component1(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.component1|component1(){}[0]
+            final fun copy(kotlin/String = ...): stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.copy|copy(kotlin.String){}[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.toString|toString(){}[0]
+
+            final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions> { // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.$serializer|null[0]
+                final val descriptor // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.$serializer.descriptor|{}descriptor[0]
+                    final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+                final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.$serializer.childSerializers|childSerializers(){}[0]
+                final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+                final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions) // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.notifications.push.NotificationPushMessage.Webpush.FcmOptions){}[0]
+            }
+
+            final object Companion { // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.Companion|null[0]
+                final fun serializer(): kotlinx.serialization/KSerializer<stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions> // stapel.notifications.push/NotificationPushMessage.Webpush.FcmOptions.Companion.serializer|serializer(){}[0]
+            }
+        }
+
+        final class Headers { // stapel.notifications.push/NotificationPushMessage.Webpush.Headers|null[0]
+            constructor <init>(kotlin/String, kotlin/String? = ...) // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.<init>|<init>(kotlin.String;kotlin.String?){}[0]
+
+            final val TTL // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.TTL|{}TTL[0]
+                final fun <get-TTL>(): kotlin/String? // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.TTL.<get-TTL>|<get-TTL>(){}[0]
+            final val Urgency // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.Urgency|{}Urgency[0]
+                final fun <get-Urgency>(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.Urgency.<get-Urgency>|<get-Urgency>(){}[0]
+
+            final fun component1(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.component1|component1(){}[0]
+            final fun component2(): kotlin/String? // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.component2|component2(){}[0]
+            final fun copy(kotlin/String = ..., kotlin/String? = ...): stapel.notifications.push/NotificationPushMessage.Webpush.Headers // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.copy|copy(kotlin.String;kotlin.String?){}[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.toString|toString(){}[0]
+
+            final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.notifications.push/NotificationPushMessage.Webpush.Headers> { // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.$serializer|null[0]
+                final val descriptor // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.$serializer.descriptor|{}descriptor[0]
+                    final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+                final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.$serializer.childSerializers|childSerializers(){}[0]
+                final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.notifications.push/NotificationPushMessage.Webpush.Headers // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+                final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.notifications.push/NotificationPushMessage.Webpush.Headers) // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.notifications.push.NotificationPushMessage.Webpush.Headers){}[0]
+            }
+
+            final object Companion { // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.Companion|null[0]
+                final fun serializer(): kotlinx.serialization/KSerializer<stapel.notifications.push/NotificationPushMessage.Webpush.Headers> // stapel.notifications.push/NotificationPushMessage.Webpush.Headers.Companion.serializer|serializer(){}[0]
+            }
+        }
+
+        final class Notification { // stapel.notifications.push/NotificationPushMessage.Webpush.Notification|null[0]
+            constructor <init>(kotlin/String? = ..., kotlin/String? = ...) // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.<init>|<init>(kotlin.String?;kotlin.String?){}[0]
+
+            final val badge // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.badge|{}badge[0]
+                final fun <get-badge>(): kotlin/String? // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.badge.<get-badge>|<get-badge>(){}[0]
+            final val icon // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.icon|{}icon[0]
+                final fun <get-icon>(): kotlin/String? // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.icon.<get-icon>|<get-icon>(){}[0]
+
+            final fun component1(): kotlin/String? // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.component1|component1(){}[0]
+            final fun component2(): kotlin/String? // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.component2|component2(){}[0]
+            final fun copy(kotlin/String? = ..., kotlin/String? = ...): stapel.notifications.push/NotificationPushMessage.Webpush.Notification // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.copy|copy(kotlin.String?;kotlin.String?){}[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.toString|toString(){}[0]
+
+            final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.notifications.push/NotificationPushMessage.Webpush.Notification> { // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.$serializer|null[0]
+                final val descriptor // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.$serializer.descriptor|{}descriptor[0]
+                    final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+                final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.$serializer.childSerializers|childSerializers(){}[0]
+                final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.notifications.push/NotificationPushMessage.Webpush.Notification // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+                final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.notifications.push/NotificationPushMessage.Webpush.Notification) // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.notifications.push.NotificationPushMessage.Webpush.Notification){}[0]
+            }
+
+            final object Companion { // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.Companion|null[0]
+                final fun serializer(): kotlinx.serialization/KSerializer<stapel.notifications.push/NotificationPushMessage.Webpush.Notification> // stapel.notifications.push/NotificationPushMessage.Webpush.Notification.Companion.serializer|serializer(){}[0]
+            }
+        }
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.notifications.push/NotificationPushMessage.Webpush> { // stapel.notifications.push/NotificationPushMessage.Webpush.$serializer|null[0]
+            final val descriptor // stapel.notifications.push/NotificationPushMessage.Webpush.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.notifications.push/NotificationPushMessage.Webpush.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.notifications.push/NotificationPushMessage.Webpush.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.notifications.push/NotificationPushMessage.Webpush // stapel.notifications.push/NotificationPushMessage.Webpush.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.notifications.push/NotificationPushMessage.Webpush) // stapel.notifications.push/NotificationPushMessage.Webpush.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.notifications.push.NotificationPushMessage.Webpush){}[0]
+        }
+
+        final object Companion { // stapel.notifications.push/NotificationPushMessage.Webpush.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<stapel.notifications.push/NotificationPushMessage.Webpush> // stapel.notifications.push/NotificationPushMessage.Webpush.Companion.serializer|serializer(){}[0]
         }
     }
 

@@ -1,6 +1,6 @@
 {
   "module": "stapel-notifications",
-  "version": "0.31.1",
+  "version": "0.35.2",
   "provides": "Multi-channel user notifications: routes typed notification requests to email, SMS, push and Telegram with per-user preferences and language, branded email templates, device push-token management (registered devices are listable, so a push toggle can render its own state) and an in-app notification feed, live over the realtime substrate where it is installed; delivery is logged per channel with idempotency.",
   "axes": [
     {
@@ -58,6 +58,93 @@
         "summary": "Which class writes the Telegram messages. There is no built-in one: a bot token is the deployment's own sending identity, so the client is always a host-project class named by dotted path ('mock' for log-only development). Defaults to 'unconfigured', which keeps the channel shut until the business decides to run a bot.",
         "business_label": "Telegram delivery bot"
       }
+    },
+    {
+      "key": "FLASH_CALL_PROVIDER",
+      "kind": "enum",
+      "default": "unconfigured",
+      "group": "notifications.providers",
+      "gates": {
+        "operations": [],
+        "co_gates": []
+      },
+      "curated": {
+        "summary": "Which service places the flash calls that carry a one-time code in the calling number. No built-in one: an adapter package or host-project class is named by dotted path ('mock' for log-only development). Defaults to 'unconfigured': the flash-call channel does not exist until a service is chosen, and the code facade answers 'unavailable' for it.",
+        "business_label": "Flash-call code service"
+      }
+    },
+    {
+      "key": "NOTIFICATIONS_PUSH_DEVICES",
+      "kind": "bool",
+      "default": true,
+      "group": "notifications.devices",
+      "gates": {
+        "operations": [
+          "list_device_tokens",
+          "register_device_token",
+          "unregister_device",
+          "unregister_device_token",
+          "unregister_push_device"
+        ],
+        "co_gates": []
+      },
+      "curated": {
+        "summary": "Whether the app can register, list and remove a person's push devices. On by default.",
+        "business_label": "Push device registry"
+      }
+    },
+    {
+      "key": "NOTIFICATIONS_FEED",
+      "kind": "bool",
+      "default": true,
+      "group": "notifications.feed",
+      "gates": {
+        "operations": [
+          "get_notification_feed",
+          "mark_notification_feed_read"
+        ],
+        "co_gates": []
+      },
+      "curated": {
+        "summary": "Whether people can read the pushes they were sent as a list and mark them read. On by default.",
+        "business_label": "Notification feed"
+      }
+    },
+    {
+      "key": "NOTIFICATIONS_INBOX",
+      "kind": "bool",
+      "default": false,
+      "group": "notifications.inbox",
+      "gates": {
+        "operations": [
+          "get_notification_inbox",
+          "get_notification_inbox_unread_count",
+          "mark_notification_inbox_read"
+        ],
+        "co_gates": [],
+        "behavior": "Off: no inbox row is written at intake, no push carries data.inbox_id, the badge counts the feed, no quiet-hours digest is formed."
+      },
+      "curated": {
+        "summary": "Whether people get an inbox that keeps every categorised notification to read later. Off by default; while off nothing is kept.",
+        "business_label": "Notification inbox"
+      }
+    },
+    {
+      "key": "NOTIFICATIONS_PREFERENCES",
+      "kind": "bool",
+      "default": false,
+      "group": "notifications.preferences",
+      "gates": {
+        "operations": [
+          "get_notification_preferences",
+          "update_notification_preferences"
+        ],
+        "co_gates": []
+      },
+      "curated": {
+        "summary": "Whether people get a screen for category switches and quiet hours. Off by default; saved settings keep applying.",
+        "business_label": "Notification settings screen"
+      }
     }
   ],
   "extension_points": [
@@ -79,7 +166,7 @@
     {
       "name": "channel_providers",
       "kind": "dotted_path",
-      "summary": "The EMAIL/SMS/PUSH/TELEGRAM provider settings accept any dotted path to a class with the matching send() signature — add SendGrid, Postmark, APNs, a Telegram bot client etc. as host-project classes, no fork."
+      "summary": "The EMAIL/SMS/PUSH/TELEGRAM provider settings accept any dotted path to a class with the matching send() signature — add SendGrid, Postmark, APNs, a Telegram bot client etc. as host-project classes, no fork. FLASH_CALL_PROVIDER accepts a code_delivery.CodeProvider (mode caller, provider_code or provider_verify), driven through the notifications.deliver_code / check_code functions."
     },
     {
       "name": "template_overrides",
@@ -231,6 +318,12 @@
       "kind": "template",
       "path": "templates/notifications/email/auth_change.html",
       "intent": "One template serving the whole authenticator-change sequence — notification_types `auth_change_requested`, `auth_change_reminder`, `auth_change_urgent` and `auth_change_completed` (auth group; email, SMS and push). Four stages of a single flow share it, so one EMAIL_TEMPLATES remap re-skins all of them."
+    },
+    {
+      "name": "notifications/email/billing_duplicate_subscription.html",
+      "kind": "template",
+      "path": "templates/notifications/email/billing_duplicate_subscription.html",
+      "intent": "\"An extra subscription on your account\" — `billing.duplicate_subscription`, billing group, email only: an extra paid subscription will not renew, each plan named when known."
     },
     {
       "name": "notifications/email/billing_payment_failed.html",
@@ -497,7 +590,7 @@
       "intent": "\"Your account is ready\" for a member an organization provisioned directly — notification_type `workspace.provisioned_account`, auth group: credentials mail is mandatory and carries no unsubscribe, like every other account-credential letter here."
     }
   ],
-  "operations_total": 8,
+  "operations_total": 14,
   "requires": [
     {
       "module": "stapel-core",

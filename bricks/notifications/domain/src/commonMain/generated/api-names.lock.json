@@ -1,16 +1,23 @@
 {
     "operations": {
+        "get_notification_capabilities": "getNotificationCapabilities",
         "get_notification_feed": "getNotificationFeed",
+        "get_notification_inbox": "getNotificationInbox",
+        "get_notification_inbox_unread_count": "getNotificationInboxUnreadCount",
         "get_notification_keys": "getNotificationKeys",
+        "get_notification_preferences": "getNotificationPreferences",
         "list_device_tokens": "listDeviceTokens",
         "mark_notification_feed_read": "markNotificationFeedRead",
+        "mark_notification_inbox_read": "markNotificationInboxRead",
         "register_device_token": "registerDeviceToken",
         "unregister_device": "unregisterDevice",
         "unregister_device_token": "unregisterDeviceToken",
-        "unregister_push_device": "unregisterPushDevice"
+        "unregister_push_device": "unregisterPushDevice",
+        "update_notification_preferences": "updateNotificationPreferences"
     },
     "types": {
-        "#/paths/~1notifications~1api~1v1~1feed~1/get/parameters/direction": "GetNotificationFeedDirection",
+        "CategoryPreferenceItem": "CategoryPreferenceItem",
+        "ChannelSwitch": "ChannelSwitch",
         "DeviceListItemResponse": "DeviceListItemResponse",
         "DeviceTokenRequest": "DeviceTokenRequest",
         "DeviceTokenResponse": "DeviceTokenResponse",
@@ -18,6 +25,17 @@
         "FeedItemResponse": "FeedItemResponse",
         "FeedReadRequest": "FeedReadRequest",
         "FeedReadResponse": "FeedReadResponse",
-        "PaginatedFeedItemResponseList": "PaginatedFeedItemResponseList"
+        "InboxItemResponse": "InboxItemResponse",
+        "InboxReadRequest": "InboxReadRequest",
+        "InboxUnreadCountResponse": "InboxUnreadCountResponse",
+        "NotificationCapabilities": "NotificationCapabilities",
+        "PageDirectionEnum": "PageDirection",
+        "PaginatedFeedItemResponseList": "PaginatedFeedItemResponseList",
+        "PaginatedInboxItemResponseList": "PaginatedInboxItemResponseList",
+        "PatchedPreferencesUpdateRequest": "PatchedPreferencesUpdateRequest",
+        "PermissionEnum": "Permission",
+        "PreferenceSwitchRequest": "PreferenceSwitchRequest",
+        "PreferencesResponse": "PreferencesResponse",
+        "QuietHoursSetting": "QuietHoursSetting"
     }
 }

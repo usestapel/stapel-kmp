@@ -12,9 +12,13 @@ public actual fun platformPushStore(platform: PlatformContext, dispatchers: Stap
         override suspend fun load(): PushRecord = withContext(dispatchers.io) {
             PushRecord(
                 enabled = prefs.getBoolean(KEY_ENABLED, false),
-                optedOut = prefs.getBoolean(KEY_OPTED_OUT, false),
+                optedOut = prefs.getStringSet(KEY_OPTED_OUT, null).orEmpty().toSet(),
+                offered = prefs.getStringSet(KEY_OFFERED, null).orEmpty().toSet(),
                 registeredFingerprint = prefs.getString(KEY_FINGERPRINT, null),
                 registeredAccount = prefs.getString(KEY_ACCOUNT, null),
+                installationOptedOut = prefs.getBoolean(KEY_INSTALLATION_OPTED_OUT, false),
+                refusedTimeZone = decodeRefusedValue(prefs.getString(KEY_REFUSED_TIME_ZONE, null)),
+                refusedLocale = decodeRefusedValue(prefs.getString(KEY_REFUSED_LOCALE, null)),
             )
         }
 
@@ -22,9 +26,13 @@ public actual fun platformPushStore(platform: PlatformContext, dispatchers: Stap
             withContext(dispatchers.io) {
                 prefs.edit()
                     .putBoolean(KEY_ENABLED, record.enabled)
-                    .putBoolean(KEY_OPTED_OUT, record.optedOut)
+                    .putStringSet(KEY_OPTED_OUT, record.optedOut)
+                    .putStringSet(KEY_OFFERED, record.offered)
                     .putString(KEY_FINGERPRINT, record.registeredFingerprint)
                     .putString(KEY_ACCOUNT, record.registeredAccount)
+                    .putString(KEY_REFUSED_TIME_ZONE, record.refusedTimeZone?.encode())
+                    .putString(KEY_REFUSED_LOCALE, record.refusedLocale?.encode())
+                    .apply { if (record.installationOptedOut) putBoolean(KEY_INSTALLATION_OPTED_OUT, true) else remove(KEY_INSTALLATION_OPTED_OUT) }
                     .commit()
             }
         }

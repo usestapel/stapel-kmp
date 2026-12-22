@@ -3,10 +3,11 @@
 ## Provides
 - `PushController` (+ `PushDependencies`, `PushOptions`, `PushRouting`, `AskPolicy`, factory
   `PushController(...)`), `PushState`, `Registration`, `PushLinkOpener`.
-- Seams: `PushProvider` (provider artifacts), `PushDeviceRegistry` (+ `PushDevice`, `DeviceStatus`,
-  `RegistryError`; the brick adapter), `PushRationale` (the app's explanation before the OS prompt),
+- Seams: `PushProvider` (provider artifacts), `PushDeviceRegistry` (+ `PushDevice` = the device report,
+  `DevicePlatform` incl. `Web`, `DeviceStatus`, `RegistryError` incl. `Rejected` and `InvalidField`
+  (`ReportField`); the brick adapter), `PushRationale` (the app's explanation before the OS prompt),
   `PushOpenListener` (after a tap: the adapter marks the feed row read), `PushStore`
-  (`platformPushStore`, `InMemoryPushStore`).
+  (`platformPushStore`, `InMemoryPushStore`; `PushRecord`, `RefusedValue`).
 - Model: `PushToken` (redacted `toString`, `fingerprint` = SHA-256 hex, the backend's
   `token_fingerprint`), `PushMessage`, `PushEvent`, `PushPermission`, `ProviderAvailability`,
   `PushError`, `ForegroundPresentation`, `PushChannelSpec`.
@@ -19,18 +20,76 @@
   own answers) and `permissionsPushRationale(Permissions, scenario)` (the layer's prompt as the
   rationale: `enable()` continues only when notifications were granted). Tests: `PushPermissionsTest`.
 
+## The device report (what an app supplies)
+`PushDevice` carries `token` (null only with `permission = Denied`), `platform`, `installationId`
+(`device_id`), `permission` (Provisional is reported as granted by the adapter), `timeZone`, `locale`,
+`appVersion`. `pushModule()` fills them from the graph: `TimeZoneProvider` and `LocaleProvider`
+(`runtimeModule()`), the app version from `PushOptions(appVersion = …)` or, when null, the bound
+`StapelEnvironment.client` as `<appVersion> (<build>)`. A zone placeholder (`Etc/Unknown`, `Factory`,
+`Unknown`, blank) is left out, never sent; every other zone name is sent (`UTC`, `Etc/GMT-3` too) and one
+the server refuses is dropped there; a malformed locale (`und`) is left out too.
+
 ## Invariants (each has a test in `PushControllerTest`; the mutations that turn them red are listed in the PR)
+- The report is sent on sign-in, on every process start while signed in (no freshness cache survives a
+  process), on every return to the foreground (an unchanged report acknowledged less than
+  `PushOptions.foregroundRefresh` ago is not repeated; a permission change always is), on every
+  time-zone or locale change and on every token rotation. The acknowledged-report key is account +
+  installation + session generation + everything the report says; it lives in memory only.
+- Failure handling: a transient failure (no answer, 408, 425, 429, 5xx, a token error) is retried after
+  `PushOptions.retryBackoff` (10 s, 30 s, 2 min), then at the next trigger; any other refusal
+  (`Failed` with a 4xx, a second 409) is retried once at the first step, then waits for the next trigger.
+  `Rejected` (a refused token, a tokenless report to a 0.34 server, no device registry: 404/405/410) and
+  `NotAllowed` (403) are settled: not retried, and not sent again in this process while the report is
+  unchanged (only `enable()` sends it; a drain forgets it, so `resume()` sends too). A new trigger starts the backoff at its first step.
+- `InvalidField` (a time zone or locale the server refuses): the field is dropped and the report sent again
+  at once (at most three requests); the value is kept in `PushRecord.refusedTimeZone` / `refusedLocale` and
+  left out for seven days or until the app version changes.
+- An installation whose OS permission is `Denied` reports itself without a token (`permission = denied`),
+  never minting one. A registry that refuses a tokenless report (a server before the device report) is
+  `Rejected`: tolerated without a retry; a row it still holds is unregistered so it is not sent to.
+- `disable()` turns push off for the signed-in account only, and only after the registry confirmed the
+  unregister (a failure leaves the switch on, `Failed`); `enable()` clears it. Other accounts on the
+  installation are unaffected.
 - The OS prompt is never shown at launch; `enable()` runs the rationale first, a declined rationale
-  leaves the one-shot prompt unspent; `AskPolicy.AfterSignIn` is provisional on iOS (no prompt).
-- Registered on sign-in and on every start while signed in (enabled, permission allows), and on
-  every provider rotation. A guest session never registers.
-- Explicit sign-out: `unregister(installationId)` while the bearer is valid (a `stapel-session`
-  `FarewellHook`), then `deleteToken()`. Every other session end (expired, revoked, storage lost):
-  `deleteToken()` in the `LogoutHook`. The next account on the installation gets a fresh token.
+  leaves the one-shot prompt unspent, a grant is reported at once; `AskPolicy.AfterSignIn` is offered
+  once per account (`PushRecord.offered`, persisted before anything is shown, latched in memory against a
+  second session emission), is provisional on iOS (no prompt), and without a bound `PushRationale` asks
+  nothing. A guest session never registers.
+- Explicit sign-out: waits for a report in flight, cancels a pending retry, `unregister(installationId)`
+  while the bearer is valid (a `stapel-session` `FarewellHook`; also for an installation that only ever
+  reported itself denied), then `deleteToken()`, and stays drained: no trigger queued behind the farewell
+  or arriving later registers anything until the session state shows the session over or a session of
+  another generation. Every other session end (expired, revoked, storage lost): `deleteToken()` in the
+  `LogoutHook`, drained the same way while the other logout hooks run. A token minted after the farewell
+  is always deleted at the session end. The next account on the installation gets a fresh token.
+- A cancelled sign-out: an app that calls `SessionManager.farewell()` itself and then keeps the session (its
+  server revoke failed and the person stays signed in) calls `pushController.resume()`; the controller
+  reports again at once (the row is registered again). `stapel-session` runs the farewell hooks once per
+  session, so a later `logout()` of that same session does not unregister again: the token is deleted
+  locally and the server drops the session-bound row on the revoke. `AuthSession.logout()` always goes
+  on to the local sign-out and never needs `resume()`.
+- Every mutable field of the controller is read and written only under its one operations mutex (the
+  retry job is cancelled and replaced under it too), except two thread-safe handles the session end uses
+  without it: the generation that ended (no report runs for it) and the report in flight (cancelled).
+  `concurrentTriggersAndASignOutLeaveNothingRegistered` drives it from several threads.
+- The session end never waits out its hook budget behind a report: it cancels the report in flight and takes
+  the lock (waiting at most 500 ms). When the lock holder cannot yield (a report whose own request ended the
+  session: `stapel-session` tears down inline inside that request and waits for the hooks), it deletes the
+  token at once without the lock and leaves the bookkeeping to run after the report; no report runs for
+  the ended session meanwhile. The token deletion is bounded at 2 s, inside the 3 s default hook budget.
+- Store format: `PushRecord.optedOut` / `offered` are account sets. The installation-wide boolean opt-out of
+  the earlier format (`stapel.push.opted_out`) is read as `installationOptedOut`. When the earlier record
+  names the account it was registered for (`registeredAccount`), that account takes it over at load as its
+  own opt-out and the key is removed. Otherwise nobody can tell whose it was: it stays on the installation,
+  and nothing is reported or offered for any account, until `enable()`. `enable()` is the person turning
+  push on for this installation: it clears `installationOptedOut` whether signed in or out, so the next
+  account is not silenced by an old choice. Push that was off is never turned on silently.
+  `RefusedValue` is stored as printable text (`<epoch ms>|<app version>|<value>`, `%` and `|` escaped): the
+  Android store is an XML file.
 - A 409 for the token: one new token, one retry, then `Failed` (no loop). A token the registry
   reports inactive is replaced. A registration recorded for another account is never reused.
-- Permission revoked in the system settings (seen on return to the foreground): unregistered,
-  `Blocked`, the choice kept; a re-grant registers again.
+- Permission revoked in the system settings (seen on return to the foreground): reported denied,
+  `Blocked`, the choice kept; a re-grant reports the token again.
 - Taps: link keys in order, a refused or absent link opens `fallbackUri`; a tap before `attach`
   (the launch notification) is kept and opened exactly once.
 - Markers through the app logger (tag `stapel.push`): `stapel.push received <type> fg=<bool>`,
