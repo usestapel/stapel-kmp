@@ -10,6 +10,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import stapel.runtime.PlatformContext
 import stapel.runtime.defaultDispatchers
+import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -33,6 +34,26 @@ class AndroidPushStoreTest {
         store.save(loaded.copy(installationOptedOut = false, optedOut = setOf("alice")))
         assertFalse(prefs.contains("stapel.push.opted_out"))
         assertEquals(setOf("alice"), store.load().optedOut)
+    }
+
+    @Test
+    fun refusedValuesSurviveTheXmlFileOnDisk() = runBlocking {
+        prefs.edit().clear().commit()
+        val zone = RefusedValue("Mars/Olympus", Instant.fromEpochMilliseconds(1_700_000_000_000), "2.4|1 (100%)")
+        store.save(PushRecord(enabled = true, optedOut = setOf("bob"), refusedTimeZone = zone))
+        // What SharedPreferencesImpl does when a new process loads the file: parse the XML on disk.
+        val file = File(app.dataDir, "shared_prefs/stapel.push.xml")
+        val xml = file.readText()
+        // XML 1.0 has no control characters but tab, newline and return, raw or as a character reference.
+        val references = Regex("&#(x[0-9a-fA-F]+|[0-9]+);").findAll(xml).map { it.groupValues[1] }
+            .map { if (it.startsWith("x")) it.drop(1).toInt(16) else it.toInt() }
+        val control = xml.filter { it < ' ' }.map { it.code } + references.filter { it < 32 }
+        assertTrue(control.all { it == 9 || it == 10 || it == 13 }, "not well-formed XML 1.0: $xml")
+        val read = Class.forName("com.android.internal.util.XmlUtils")
+            .getMethod("readMapXml", java.io.InputStream::class.java)
+            .invoke(null, file.inputStream()) as Map<*, *>
+        assertEquals(true, read["stapel.push.enabled"], "the file did not parse back: $read")
+        assertEquals(zone, decodeRefusedValue(read["stapel.push.refused_time_zone"] as String?))
     }
 
     @Test

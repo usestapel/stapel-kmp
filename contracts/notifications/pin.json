@@ -1,7 +1,7 @@
 {
     "files": {
         "capabilities.json": {
-            "sha256": "376f5e6b476bdc3ed26fb7df86e7e2b27fd58907a8016a74e0bdd875b1a968c1",
+            "sha256": "486bfcab3c6b20fd31fa5edc430043058706ac3960a47b2e9b3f04585f337bf1",
             "source": "docs/capabilities.json"
         },
         "errors.json": {
@@ -17,13 +17,13 @@
             "source": "docs/push.json"
         },
         "schema.json": {
-            "sha256": "7a8c845a2dd3a5ed80bed841c6327e8ad82cc3e346c01919ca29eadfe66bc680",
+            "sha256": "a3faa043ba95f4a701173540c12edf56cb82ecbe4a13c06cd421a4369b3c7857",
             "source": "docs/schema.v2.json"
         }
     },
     "module": "stapel-notifications",
-    "ref": "b436c1c834d21c48a36ad87f99d794cb531865bb",
+    "ref": "836f2fe24ea116cd05816192573fb5bd5fd06380",
     "repo": "https://github.com/usestapel/stapel-notifications",
-    "tag": "v0.35.0",
-    "version": "0.35.0"
+    "tag": "v0.35.2",
+    "version": "0.35.2"
 }

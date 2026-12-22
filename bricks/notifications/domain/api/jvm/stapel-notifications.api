@@ -1,7 +1,9 @@
 public abstract interface class stapel/notifications/api/NotificationsApi {
 	public abstract fun getNotificationCapabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getNotificationFeed (Ljava/lang/String;Lstapel/notifications/api/model/GetNotificationFeedDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun getNotificationFeed$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Lstapel/notifications/api/model/GetNotificationFeedDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun getNotificationFeed (Ljava/lang/String;Lstapel/notifications/api/model/PageDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getNotificationFeed$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Lstapel/notifications/api/model/PageDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun getNotificationInbox (Ljava/lang/String;Ljava/lang/String;Lstapel/notifications/api/model/PageDirection;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getNotificationInbox$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Ljava/lang/String;Lstapel/notifications/api/model/PageDirection;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun getNotificationInboxUnreadCount (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun getNotificationInboxUnreadCount$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun getNotificationKeys (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -22,7 +24,8 @@ public abstract interface class stapel/notifications/api/NotificationsApi {
 }
 
 public final class stapel/notifications/api/NotificationsApi$DefaultImpls {
-	public static synthetic fun getNotificationFeed$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Lstapel/notifications/api/model/GetNotificationFeedDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun getNotificationFeed$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Lstapel/notifications/api/model/PageDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun getNotificationInbox$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Ljava/lang/String;Lstapel/notifications/api/model/PageDirection;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun getNotificationInboxUnreadCount$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun getNotificationPreferences$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun markNotificationFeedRead$default (Lstapel/notifications/api/NotificationsApi;Lstapel/notifications/api/model/FeedReadRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -34,7 +37,8 @@ public final class stapel/notifications/api/NotificationsApi$DefaultImpls {
 public final class stapel/notifications/api/NotificationsApiClient : stapel/notifications/api/NotificationsApi {
 	public fun <init> (Lstapel/wire/ApiTransport;)V
 	public fun getNotificationCapabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun getNotificationFeed (Ljava/lang/String;Lstapel/notifications/api/model/GetNotificationFeedDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getNotificationFeed (Ljava/lang/String;Lstapel/notifications/api/model/PageDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getNotificationInbox (Ljava/lang/String;Ljava/lang/String;Lstapel/notifications/api/model/PageDirection;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getNotificationInboxUnreadCount (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getNotificationKeys (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getNotificationPreferences (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -69,8 +73,10 @@ public final class stapel/notifications/api/NotificationsKeys {
 	public final fun getAll ()Lstapel/wire/KeyPattern;
 	public final fun getHints ()Ljava/util/Map;
 	public final fun getNotificationCapabilities ()Lstapel/wire/CacheKey;
-	public final fun getNotificationFeed (Ljava/lang/String;Lstapel/notifications/api/model/GetNotificationFeedDirection;Ljava/lang/Integer;)Lstapel/wire/CacheKey;
-	public static synthetic fun getNotificationFeed$default (Lstapel/notifications/api/NotificationsKeys;Ljava/lang/String;Lstapel/notifications/api/model/GetNotificationFeedDirection;Ljava/lang/Integer;ILjava/lang/Object;)Lstapel/wire/CacheKey;
+	public final fun getNotificationFeed (Ljava/lang/String;Lstapel/notifications/api/model/PageDirection;Ljava/lang/Integer;)Lstapel/wire/CacheKey;
+	public static synthetic fun getNotificationFeed$default (Lstapel/notifications/api/NotificationsKeys;Ljava/lang/String;Lstapel/notifications/api/model/PageDirection;Ljava/lang/Integer;ILjava/lang/Object;)Lstapel/wire/CacheKey;
+	public final fun getNotificationInbox (Ljava/lang/String;Ljava/lang/String;Lstapel/notifications/api/model/PageDirection;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;)Lstapel/wire/CacheKey;
+	public static synthetic fun getNotificationInbox$default (Lstapel/notifications/api/NotificationsKeys;Ljava/lang/String;Ljava/lang/String;Lstapel/notifications/api/model/PageDirection;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/wire/CacheKey;
 	public final fun getNotificationInboxUnreadCount (Ljava/lang/String;)Lstapel/wire/CacheKey;
 	public static synthetic fun getNotificationInboxUnreadCount$default (Lstapel/notifications/api/NotificationsKeys;Ljava/lang/String;ILjava/lang/Object;)Lstapel/wire/CacheKey;
 	public final fun getNotificationKeys ()Lstapel/wire/CacheKey;
@@ -82,6 +88,8 @@ public final class stapel/notifications/api/NotificationsKeys {
 public final class stapel/notifications/api/NotificationsPagersKt {
 	public static final fun getNotificationFeedPager (Lstapel/notifications/api/NotificationsApi;Ljava/lang/Integer;)Lstapel/wire/Pager;
 	public static synthetic fun getNotificationFeedPager$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/Integer;ILjava/lang/Object;)Lstapel/wire/Pager;
+	public static final fun getNotificationInboxPager (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;)Lstapel/wire/Pager;
+	public static synthetic fun getNotificationInboxPager$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/wire/Pager;
 }
 
 public abstract interface class stapel/notifications/api/error/GetNotificationPreferencesError : stapel/notifications/api/error/NotificationsApiError {
@@ -1351,49 +1359,56 @@ public final class stapel/notifications/api/model/FeedReadResponse$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public abstract interface class stapel/notifications/api/model/GetNotificationFeedDirection : stapel/wire/WireEnum {
-	public static final field Companion Lstapel/notifications/api/model/GetNotificationFeedDirection$Companion;
-}
-
-public final class stapel/notifications/api/model/GetNotificationFeedDirection$Center : stapel/notifications/api/model/GetNotificationFeedDirection {
-	public static final field INSTANCE Lstapel/notifications/api/model/GetNotificationFeedDirection$Center;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun getWire ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class stapel/notifications/api/model/GetNotificationFeedDirection$Companion {
-	public final fun getKnown ()Ljava/util/List;
-	public final fun of (Ljava/lang/String;)Lstapel/notifications/api/model/GetNotificationFeedDirection;
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public final class stapel/notifications/api/model/GetNotificationFeedDirection$Next : stapel/notifications/api/model/GetNotificationFeedDirection {
-	public static final field INSTANCE Lstapel/notifications/api/model/GetNotificationFeedDirection$Next;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun getWire ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class stapel/notifications/api/model/GetNotificationFeedDirection$Prev : stapel/notifications/api/model/GetNotificationFeedDirection {
-	public static final field INSTANCE Lstapel/notifications/api/model/GetNotificationFeedDirection$Prev;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun getWire ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class stapel/notifications/api/model/GetNotificationFeedDirection$Unknown : stapel/notifications/api/model/GetNotificationFeedDirection {
-	public fun <init> (Ljava/lang/String;)V
+public final class stapel/notifications/api/model/InboxItemResponse {
+	public static final field Companion Lstapel/notifications/api/model/InboxItemResponse$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Lstapel/notifications/api/model/GetNotificationFeedDirection$Unknown;
-	public static synthetic fun copy$default (Lstapel/notifications/api/model/GetNotificationFeedDirection$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/notifications/api/model/GetNotificationFeedDirection$Unknown;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;)Lstapel/notifications/api/model/InboxItemResponse;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/InboxItemResponse;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;ILjava/lang/Object;)Lstapel/notifications/api/model/InboxItemResponse;
 	public fun equals (Ljava/lang/Object;)Z
-	public fun getWire ()Ljava/lang/String;
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getCreatedAt ()Ljava/lang/String;
+	public final fun getData ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getNotificationType ()Ljava/lang/String;
+	public final fun getObjectId ()Ljava/lang/String;
+	public final fun getObjectType ()Ljava/lang/String;
+	public final fun getPriority ()Ljava/lang/String;
+	public final fun getReadAt ()Ljava/lang/String;
+	public final fun getScopeKey ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUrl ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/notifications/api/model/InboxItemResponse$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/notifications/api/model/InboxItemResponse$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/notifications/api/model/InboxItemResponse;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/notifications/api/model/InboxItemResponse;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/InboxItemResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class stapel/notifications/api/model/InboxReadRequest {
@@ -1494,6 +1509,51 @@ public final class stapel/notifications/api/model/NotificationCapabilities$Compa
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public abstract interface class stapel/notifications/api/model/PageDirection : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/notifications/api/model/PageDirection$Companion;
+}
+
+public final class stapel/notifications/api/model/PageDirection$Center : stapel/notifications/api/model/PageDirection {
+	public static final field INSTANCE Lstapel/notifications/api/model/PageDirection$Center;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/notifications/api/model/PageDirection$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/notifications/api/model/PageDirection;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/PageDirection$Next : stapel/notifications/api/model/PageDirection {
+	public static final field INSTANCE Lstapel/notifications/api/model/PageDirection$Next;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/notifications/api/model/PageDirection$Prev : stapel/notifications/api/model/PageDirection {
+	public static final field INSTANCE Lstapel/notifications/api/model/PageDirection$Prev;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/notifications/api/model/PageDirection$Unknown : stapel/notifications/api/model/PageDirection {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/notifications/api/model/PageDirection$Unknown;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/PageDirection$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/notifications/api/model/PageDirection$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/notifications/api/model/PaginatedFeedItemResponseList : stapel/wire/Page {
 	public static final field Companion Lstapel/notifications/api/model/PaginatedFeedItemResponseList$Companion;
 	public fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZII)V
@@ -1534,6 +1594,49 @@ public final synthetic class stapel/notifications/api/model/PaginatedFeedItemRes
 }
 
 public final class stapel/notifications/api/model/PaginatedFeedItemResponseList$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/PaginatedInboxItemResponseList : stapel/wire/Page {
+	public static final field Companion Lstapel/notifications/api/model/PaginatedInboxItemResponseList$Companion;
+	public fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZII)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()I
+	public final fun component7 ()I
+	public final fun copy (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZII)Lstapel/notifications/api/model/PaginatedInboxItemResponseList;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/PaginatedInboxItemResponseList;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZIIILjava/lang/Object;)Lstapel/notifications/api/model/PaginatedInboxItemResponseList;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()I
+	public final fun getHasNext ()Z
+	public final fun getHasPrev ()Z
+	public fun getItems ()Ljava/util/List;
+	public final fun getNextAnchor ()Ljava/lang/String;
+	public fun getNextCursor-5baGdoY ()Ljava/lang/String;
+	public final fun getPrevAnchor ()Ljava/lang/String;
+	public fun getPrevCursor-5baGdoY ()Ljava/lang/String;
+	public fun getTotal ()Ljava/lang/Integer;
+	public final fun getUnreadCount ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/notifications/api/model/PaginatedInboxItemResponseList$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/notifications/api/model/PaginatedInboxItemResponseList$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/notifications/api/model/PaginatedInboxItemResponseList;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/notifications/api/model/PaginatedInboxItemResponseList;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/PaginatedInboxItemResponseList$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
