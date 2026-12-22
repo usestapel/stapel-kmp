@@ -26,8 +26,12 @@
   `fallbackUri`, as on native) and tells the open listeners. The router claims every tap it gets (the
   controller queues it until the app attaches an opener), so the page navigates by itself only without a
   ready provider (see `stapel-pwa`); `@stapel/pwa`'s router may decline and leave it to the page. A window
-  already on the URL is routed too (`here` in the open message; the controller opens the link all the same,
-  so the app's `PushLinkOpener` must be idempotent for the screen it is on).
+  already on the URL (the page compares it with `location.href` when the tap reaches the router, so the
+  window the tap opened counts too) becomes `Opened(here = true)`: the controller does not open the link
+  again and still tells the open listeners. A tap replayed through `stapel.push.ready` (a window the tap
+  opened, one that was mid-navigation) carries only `notification_id` and `url` in its data, not the
+  push's other `data` keys, nor its title and body: an opener or open listener that reads them sees less
+  on a cold start than on a live tap.
 - **Where the Firebase web SDK comes from** (`FirebaseWebSdk`):
   - `Bundled` (the default): the `@firebase/app` and `@firebase/messaging` npm packages at the exact
     versions in `gradle/libs.versions.toml` (`firebase-web-app` 0.16.8, `firebase-web-messaging` 0.13.4:

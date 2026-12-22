@@ -159,11 +159,13 @@ internal class WebFirebasePushBridge(
         unlistened = null
         if (listener == null) return
         unlistened = listenToWorker { kind, id, title, body, flat -> listener.onMessage(id, title, body, unflatten(flat), foreground = kind == "foreground") }
-        unrouted = routeTaps { title, body, flat ->
+        unrouted = routeTaps { title, body, flat, here ->
             // The page script's router: the tap is the app's now; the controller opens its link through the
-            // app's PushLinkOpener and tells the open listeners (the feed row is marked read).
+            // app's PushLinkOpener (not when the window is already on it) and tells the open listeners (the
+            // feed row is marked read).
             val data = unflatten(flat)
-            listener.onOpened(data["notification_id"], title, body, data, null)
+            val id = data["notification_id"]
+            if (listener is PageTapListener) listener.onPageTap(id, title, body, data, here) else listener.onOpened(id, title, body, data, null)
             true
         }
     }
@@ -315,9 +317,10 @@ private external fun fcmDeleteToken(): Promise<JsString?>
 private external fun listenToWorker(listener: (String, String?, String?, String?, String) -> Unit): JsAny?
 
 /**
- * Makes [router] the page script's tap router (`__stapelPwa.onPushOpen`): it gets the tap's title, body and
- * data (`url` is the URL the worker and the page checked) and answers whether the app took it. Returns the
- * function that unsets it, or null on a page without the script.
+ * Makes [router] the page script's tap router (`__stapelPwa.onPushOpen`): it gets the tap's title, body,
+ * data (`url` is the URL the worker and the page checked) and whether the window is already on that URL,
+ * and answers whether the app took it. Returns the function that unsets it, or null on a page without the
+ * script.
  */
 @JsFun(
     """(router) => {
@@ -325,13 +328,13 @@ private external fun listenToWorker(listener: (String, String?, String?, String?
         if (!pwa || typeof pwa.onPushOpen !== 'function') return null;
         const flat = (data) => Object.keys(data || {}).filter((k) => typeof data[k] === 'string')
             .map((k) => k + '\u0000' + data[k]).join('\u0000');
-        return pwa.onPushOpen((url, tap, data, title, body) => {
+        return pwa.onPushOpen((url, tap, data, title, body, here) => {
             const all = Object.assign({}, data || {}, { url: url });
-            return router(title || null, body || null, flat(all)) === true;
+            return router(title || null, body || null, flat(all), here === true) === true;
         });
     }""",
 )
-private external fun routeTaps(router: (String?, String?, String) -> Boolean): JsAny?
+private external fun routeTaps(router: (String?, String?, String, Boolean) -> Boolean): JsAny?
 
 @JsFun("(stop) => { try { stop(); } catch (e) { /* already gone */ } }")
 private external fun stopRouting(stop: JsAny)

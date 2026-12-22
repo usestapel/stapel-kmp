@@ -63,7 +63,7 @@ internal class BridgePushProvider(
         if (ready) bridge?.setListener(Listener())
     }
 
-    private inner class Listener : FirebasePushListener {
+    private inner class Listener : FirebasePushListener, PageTapListener {
         override fun onToken(token: String) {
             rotations.tryEmit(PushToken(token, TokenKind.Fcm, id))
         }
@@ -74,6 +74,10 @@ internal class BridgePushProvider(
 
         override fun onOpened(id: String?, title: String?, body: String?, data: Map<String, String>, actionId: String?) {
             incoming.trySend(PushEvent.Opened(message(id, title, body, data), actionId))
+        }
+
+        override fun onPageTap(id: String?, title: String?, body: String?, data: Map<String, String>, here: Boolean) {
+            incoming.trySend(PushEvent.Opened(message(id, title, body, data), here = here))
         }
     }
 
@@ -152,4 +156,12 @@ internal fun parsePermission(status: String): PushPermission = when (status) {
     "granted" -> PushPermission.Granted
     "provisional" -> PushPermission.Provisional
     else -> PushPermission.Denied
+}
+
+/**
+ * The browser half's tap, with what only the page knows: `here`, the window already shows the link. Kept
+ * inside this module, so [FirebasePushListener] (the native bridges' contract) stays as it is.
+ */
+internal interface PageTapListener {
+    fun onPageTap(id: String?, title: String?, body: String?, data: Map<String, String>, here: Boolean)
 }

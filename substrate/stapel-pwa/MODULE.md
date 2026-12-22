@@ -36,13 +36,16 @@
   2. A window already on it, else a window the worker controls (the focused one first), is focused; the
      route `{tap, client, url, at, id, here}` is kept (one per window, the newest tap's), then posted
      (`stapel.push.open` with `here` = the window is already on the URL, and the tap's data, title and
-     body). At rest a route holds no notification content, only its URL and the notification id.
+     body). At rest a route holds no notification content, only its URL and the notification id, so a
+     route replayed on `stapel.push.ready` carries `data` = `notification_id` and `url` only (not the
+     push's other data keys), with an empty title and body.
   3. With no such window, a window is opened on the URL and the route is kept for it.
   4. Never `openWindow` or `navigate` after a focus.
   The page script, installed whenever the app is built with `stapelPwa`, checks origin and scope again,
   takes each tap id once, hands the route to the app's router (`__stapelPwa.onPushOpen`, set by a ready push
   provider: the tap becomes `PushEvent.Opened` with the checked URL, routed through the app's
-  `PushLinkOpener`), holds it up to 10 s while the app is still starting, answers `stapel.push.opened`, and
+  `PushLinkOpener`; `here` is the page's own answer, the URL equal to `location.href` when the route reaches
+  the router, so the window the tap opened is `here` too, whatever the worker said), holds it up to 10 s while the app is still starting, answers `stapel.push.opened`, and
   navigates to the URL itself only when no router took it (not when already there). It posts
   `stapel.push.ready` on start and on `controllerchange`: the worker replies with the route kept for that
   window (or the newest one when the window it was meant for is gone) — a window opened by the tap, or one
@@ -50,6 +53,9 @@
   live 30 s, at most 8, in Cache Storage (`stapel-push`; expired ones are dropped on activate), in memory
   without it; `stapel.push.ready` is answered only to a window inside the worker's scope. Tests: `ServiceWorkerTest`
   (the single allowance modelled: a second focus, open or navigate is refused) and `PageScriptTest`.
+- **An installed iOS web app** (added to the home screen) has storage of its own, separate from Safari's:
+  its own push subscription, its own `stapel-push` record and its own routes. Nothing is shared with the
+  Safari tab of the same site, so the two never contradict each other.
 - **Tests:** `BrowserPwaTest` (Chrome, a stand-in page script: states, the install answer, applying only a
   waiting build, push without a worker, the subscription JSON). The generated files and the real worker are
   checked by the web apps' Playwright smokes. Firefox and Safari, a real install and iOS are not run.

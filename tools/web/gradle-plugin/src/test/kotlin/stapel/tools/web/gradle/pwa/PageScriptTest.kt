@@ -72,9 +72,18 @@ class PageScriptTest {
     }
 
     @Test
-    fun theRouterIsToldWhenTheWindowIsAlreadyOnTheUrl() {
-        val log = run("""{"steps":[{"do":"router","answer":true},{"do":"open","url":"/app/news/7","tap":"t1","here":true}]}""")
-        assertTrue(log.any { it.startsWith("route ") && it.endsWith(" here") }, "the router was not told: $log")
+    fun theRouterIsToldWhenTheWindowIsAlreadyOnTheUrlByThePageItself() {
+        // The window the tap opened (cold start): the worker's route says not here, the page is on the URL.
+        val opened = run("""{"href":"https://app.test/app/news/7","steps":[{"do":"router","answer":true},{"do":"open","url":"/app/news/7","tap":"t1","here":false}]}""")
+        assertTrue(opened.any { it.startsWith("route ") && it.endsWith(" here") }, "the window on the URL was not told: $opened")
+        // Held while the app starts: here is decided when the route reaches the router.
+        val held = run(
+            """{"href":"https://app.test/app/news/7","steps":[{"do":"open","url":"/app/news/7","tap":"t1"},{"do":"router","answer":true},{"do":"open","url":"/app/news/7","tap":"t2"}]}""",
+        )
+        assertTrue(held.filter { it.startsWith("route ") }.all { it.endsWith(" here") }, "$held")
+        // A worker that says here for a window elsewhere is not believed.
+        val elsewhere = run("""{"steps":[{"do":"router","answer":true},{"do":"open","url":"/app/news/7","tap":"t1","here":true}]}""")
+        assertTrue(elsewhere.any { it.startsWith("route ") && !it.endsWith(" here") }, "the worker's flag was trusted: $elsewhere")
     }
 
     @Test
@@ -125,7 +134,7 @@ class PageScriptTest {
                {"do":"advance","ms":3000},{"do":"router","answer":true}]}""",
         )
         assertEquals(
-            listOf("tell stapel.push.ready", "route https://app.test/app/news/7 id=n-7 data.url=https://app.test/app/news/7", "tell stapel.push.opened t1"),
+            listOf("tell stapel.push.ready", "route https://app.test/app/news/7 id=n-7 data.url=https://app.test/app/news/7 here", "tell stapel.push.opened t1"),
             log,
             "a cold start lost the tap (the app never saw it, so the feed row stays unread)",
         )

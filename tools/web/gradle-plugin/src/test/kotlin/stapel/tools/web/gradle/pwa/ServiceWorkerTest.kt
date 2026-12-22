@@ -120,6 +120,9 @@ class ServiceWorkerTest {
               now += step.ms;
             } else if (step.do === 'restart') {
               start();
+            } else if (step.do === 'activate') {
+              handlers.activate(event);
+              await settle(event);
             } else if (step.do === 'window') {
               windows.push(Object.assign({ controlled: true }, step.window));
             } else if (step.do === 'dump') {
@@ -250,6 +253,17 @@ class ServiceWorkerTest {
                "steps":[{"do":"click","data":{"url":"/app/a"}},{"do":"ready","from":"w1"}]}""",
         )
         assertEquals("post w1 open https://app.test/app/a", memory.last(), "no Cache Storage: kept in memory")
+    }
+
+    @Test
+    fun aNewWorkerDropsExpiredRoutesFromStorageWhenItActivates() {
+        val log = run(
+            """{"steps":[{"do":"click","data":{"url":"/app/a"}},{"do":"advance","ms":10000},{"do":"click","data":{"url":"/app/b"}},
+               {"do":"advance","ms":25000},{"do":"restart"},{"do":"activate"},{"do":"dump"}]}""",
+        )
+        val stored = log.last()
+        assertTrue(stored.startsWith("stored ") && "app/b" in stored, "the live route went: $log")
+        assertTrue("app/a" !in stored, "an expired route outlived the activation: $stored")
     }
 
     @Test

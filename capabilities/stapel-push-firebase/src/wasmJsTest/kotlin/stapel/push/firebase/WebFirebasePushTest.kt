@@ -76,11 +76,11 @@ private external fun pushFromWorker(visibility: String, url: String)
 
 /** A tap as the page script hands it to its router: whether the router took it; "no router" when none is set. */
 @JsFun(
-    """(url) => globalThis.__router
-        ? (globalThis.__router(url, 'tap-1', { notification_id: '42', url: 'https://evil.example/' }, 'T', 'B') ? 'taken' : 'refused')
+    """(url, here) => globalThis.__router
+        ? (globalThis.__router(url, 'tap-1', { notification_id: '42', url: 'https://evil.example/' }, 'T', 'B', here) ? 'taken' : 'refused')
         : 'no router'""",
 )
-private external fun tapFromPage(url: String): String
+private external fun tapFromPage(url: String, here: Boolean): String
 
 /** Hides the page script ([hidePageScript]) and puts it back ([restorePageScript]); the token state stays. */
 @JsFun("() => { globalThis.__hiddenPwa = globalThis.__stapelPwa; delete globalThis.__stapelPwa; }")
@@ -162,18 +162,30 @@ class WebFirebasePushTest {
         page("")
         val provider = provider()
         val opened = async { provider.events.first() }
-        assertEquals("taken", tapFromPage("https://app.test/app/news/2"))
+        assertEquals("taken", tapFromPage("https://app.test/app/news/2", false))
         val message = assertIs<PushEvent.Opened>(opened.await()).message
         assertEquals("https://app.test/app/news/2", message.data["url"], "the raw payload link was routed, not the checked one")
         assertEquals("42", message.data["notification_id"])
         assertEquals("42", message.id)
+        assertEquals(false, (opened.await() as PushEvent.Opened).here)
+    }
+
+    @Test
+    fun aTapOnAWindowAlreadyOnTheUrlIsOpenedAsHere() = runTest {
+        page("")
+        val provider = provider()
+        val opened = async { provider.events.first() }
+        assertEquals("taken", tapFromPage("https://app.test/app/news/2", true))
+        val event = assertIs<PushEvent.Opened>(opened.await())
+        assertEquals(true, event.here, "the page's here was lost on the way to the controller")
+        assertEquals("42", event.message.id)
     }
 
     @Test
     fun anUnconfiguredProviderLeavesTapsToThePageScript() = runTest {
         page("")
         provider(vapidKey = null)
-        assertEquals("no router", tapFromPage("https://app.test/app/news/2"))
+        assertEquals("no router", tapFromPage("https://app.test/app/news/2", false))
     }
 
     @Test
@@ -218,7 +230,7 @@ class WebFirebasePushTest {
         bridge.setListener(null)
         pushFromWorker("visible", "/app/news/2")
         assertEquals(listOf<String?>("m-1"), got, "the worker listener outlived its bridge")
-        assertEquals("no router", tapFromPage("https://app.test/app/news/2"))
+        assertEquals("no router", tapFromPage("https://app.test/app/news/2", false))
     }
 
     @Test
