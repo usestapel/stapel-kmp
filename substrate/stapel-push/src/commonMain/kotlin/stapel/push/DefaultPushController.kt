@@ -84,12 +84,13 @@ internal class DefaultPushController(
     private var deletedForEnd = false
 
     /**
-     * A farewell or a session end ran: no report may start until the session state shows the session over or a
-     * session of another generation, or [resume] cancels the sign-out. [drainedGeneration] is the session it
-     * was for.
+     * No report may start: a farewell or a session end ran here, or another process ended or switched the
+     * session ([DrainCause]). Lifted when the session state shows the session over or a session of another
+     * generation, or by [resume]; one inferred from another process also by this process's own [enable] or
+     * [disable].
      */
-    private var drained = false
-    private var drainedGeneration: Long? = null
+    private var drain: Drain? = null
+    private val drained: Boolean get() = drain != null
 
     /** The last report the registry acknowledged in this process: its key and when. Never persisted. */
     private var acknowledged: Pair<String, Instant>? = null
@@ -164,6 +165,7 @@ internal class DefaultPushController(
         }
         ops.withLock {
             syncLocked()
+            liftInferredDrainLocked()
             val account = currentAccount()
             record = record.copy(
                 enabled = true,
@@ -187,6 +189,7 @@ internal class DefaultPushController(
         loaded.first { it }
         ops.withLock {
             syncLocked()
+            liftInferredDrainLocked()
             cancelRetryLocked()
             val account = currentAccount()
             if (account == null) {
@@ -223,8 +226,7 @@ internal class DefaultPushController(
         loaded.first { it }
         ops.withLock {
             if (!drained) return@withLock
-            drained = false
-            drainedGeneration = null
+            drain = null
             log("resumed")
             reportLocked(Trigger.Resume)
         }
@@ -262,10 +264,7 @@ internal class DefaultPushController(
             is SessionState.Authenticated -> {
                 ops.withLock {
                     // A drain belongs to the session that was signing out; a new one is not leaving.
-                    if (drained && drainedGeneration != session.generation) {
-                        drained = false
-                        drainedGeneration = null
-                    }
+                    if (drain?.let { it.generation != session.generation } == true) drain = null
                 }
                 offerAfterSignIn(session.accountId)
                 trigger(trigger)
@@ -273,8 +272,7 @@ internal class DefaultPushController(
             is SessionState.Anonymous, is SessionState.Unauthenticated, SessionState.Initializing ->
                 ops.withLock {
                     // The session that was leaving is gone: a drain does not outlive it.
-                    drained = false
-                    drainedGeneration = null
+                    drain = null
                     endedGeneration.value = null
                     publishEnabled()
                     if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
@@ -332,21 +330,27 @@ internal class DefaultPushController(
         val generation = currentGeneration()
         try {
             ops.withLock {
-                drainLocked(generation)
+                drainLocked(generation, DrainCause.Farewell)
                 if (currentAccount() != null) unregisterLocked()
                 deletedForEnd = deleteTokenLocked()
             }
         } catch (e: CancellationException) {
             // The farewell budget ran out while a report held the lock: drain right after it all the same.
-            deps.scope.launch { ops.withLock { if (currentGeneration() == generation) drainLocked(generation) } }
+            deps.scope.launch { ops.withLock { if (currentGeneration() == generation) drainLocked(generation, DrainCause.Farewell) } }
             throw e
         }
     }
 
-    private fun drainLocked(generation: Long?) {
-        drained = true
-        drainedGeneration = generation
+    private fun drainLocked(generation: Long?, cause: DrainCause) {
+        drain = Drain(generation, cause)
         forgetReportsLocked()
+    }
+
+    /** The person's own choice in this process outranks a session end only inferred from another one. */
+    private fun liftInferredDrainLocked() {
+        if (drain?.cause != DrainCause.OtherProcess) return
+        drain = null
+        log("drain inferred from another process lifted")
     }
 
     /**
@@ -382,7 +386,7 @@ internal class DefaultPushController(
     }
 
     private suspend fun endLocked(generation: Long?) {
-        drainLocked(generation)
+        drainLocked(generation, DrainCause.SessionEnd)
         if (!deletedForEnd) withTimeoutOrNull(DELETE_BUDGET) { deleteTokenLocked() }
         deletedForEnd = false
         record = record.copy(registeredFingerprint = null, registeredAccount = null)
@@ -584,11 +588,12 @@ internal class DefaultPushController(
                 }
                 is RegistryError.Rejected -> {
                     // A registry without the device report refuses a report without a token: settled. The
-                    // row it still holds would keep being sent to, so it goes.
+                    // row it still holds would keep being sent to, so it goes; the record still names the
+                    // account, so another process never reads the cleared token as a session end.
                     settleLocked(key, "rejected ${error.code.value}")
                     if (record.registeredFingerprint != null) {
                         unregisterLocked()
-                        record = record.copy(registeredFingerprint = null, registeredAccount = null)
+                        record = record.copy(registeredFingerprint = null)
                         save()
                     }
                     setRegistration(blocked)
@@ -787,15 +792,17 @@ internal class DefaultPushController(
 
     private suspend fun routeOpens() {
         for (event in opens) {
-            val target = opener.filterNotNull().first()
+            // Already on the link: nothing to open, no opener to wait for.
+            val target = if (event.here) null else opener.filterNotNull().first()
             route(event, target)
         }
     }
 
-    private suspend fun route(event: PushEvent.Opened, target: PushLinkOpener) {
+    private suspend fun route(event: PushEvent.Opened, target: PushLinkOpener?) {
         val message = event.message
         val link = options.routing.linkKeys.firstNotNullOfOrNull { key -> message.data[key]?.takeIf { it.isNotBlank() } }
         val outcome = when {
+            target == null -> "here"
             link != null && target.open(link) -> "opened"
             link != null -> {
                 options.routing.fallbackUri?.let { target.open(it) }
@@ -838,8 +845,9 @@ internal class DefaultPushController(
      */
     private suspend fun save() {
         try {
-            val merged = mergeRecord(base, record, deps.store.load())
-            deps.store.save(merged)
+            val mine = record
+            val since = base
+            val merged = deps.store.update { theirs -> mergeRecord(since, mine, theirs) }
             record = merged
             base = merged
         } catch (e: CancellationException) {
@@ -851,10 +859,17 @@ internal class DefaultPushController(
 
     /**
      * Takes in what another process sharing the store (a browser tab: one `localStorage` record per origin)
-     * wrote since this one last read it, merged with this process's unsaved changes ([mergeRecord]). A
-     * registration of the signed-in account that another process cleared or moved to another account means the
-     * session ended or changed there (a browser's session cookies are shared by its tabs): this one drains, as
-     * after its own farewell, until its session state moves on or [resume].
+     * wrote since this one last read it, merged with this process's unsaved changes ([mergeRecord]).
+     *
+     * A session end is the [stapel.session.SessionManager]'s to see: a browser's tabs share the session
+     * cookies, so the next request of this tab is refused, its refresh too, and the session ends here (the
+     * logout hook). One case only is read from the record, for the time before that request: another tab
+     * signed out (or in as another account), so the registration of this tab's account is gone from the
+     * record and no opt-out of that account explains it. Without the drain this tab's next report would mint
+     * the token the sign-out just deleted, or go out under the cookies of the account signed in now, which
+     * may have turned push off (no request of this tab is refused then, so the session manager never sees
+     * it). An opt-out, a take-back, a refusal (the record keeps naming the account) and a new token of the
+     * same account never drain. This process's own [enable] or [disable] lifts such a drain.
      */
     private suspend fun syncLocked() {
         val stored = try {
@@ -867,13 +882,17 @@ internal class DefaultPushController(
         }
         if (stored == base) return
         val account = currentAccount()
-        val endedElsewhere = account != null && base.registeredAccount == account && stored.registeredAccount != account &&
-            record.registeredAccount == base.registeredAccount
+        val endedElsewhere = account != null &&
+            // This process last read the registration as its account's, and has not changed it itself since.
+            base.registeredAccount == account && record.registeredAccount == account &&
+            stored.registeredAccount != account &&
+            // An opt-out clears the registration too: the person's choice, not a sign-out.
+            account !in stored.optedOut && !stored.installationOptedOut
         record = mergeRecord(base, record, stored)
         base = stored
         if (endedElsewhere && !drained) {
             log("registration ended in another process")
-            drainLocked(currentGeneration())
+            drainLocked(currentGeneration(), DrainCause.OtherProcess)
             if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
         }
         publishEnabled()
@@ -893,6 +912,20 @@ internal class DefaultPushController(
         deps.logger.info(PUSH_LOG_TAG) { "stapel.push $text" }
     }
 }
+
+/** Why no report may start: the cause of a drain of [DefaultPushController]. */
+private enum class DrainCause {
+    /** This process's farewell (an explicit sign-out). */
+    Farewell,
+
+    /** This process saw its session end. */
+    SessionEnd,
+
+    /** Inferred from the record another process wrote (see `syncLocked`). */
+    OtherProcess,
+}
+
+private class Drain(val generation: Long?, val cause: DrainCause)
 
 private const val APP_VERSION_MAX = 64
 private const val TIME_ZONE_MAX = 64

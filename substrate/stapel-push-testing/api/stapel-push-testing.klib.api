@@ -116,7 +116,7 @@ final class stapel.push.testing/FakePushProvider : stapel.push/PushProvider { //
         final fun <set-tokenFailure>(stapel.push/PushError?) // stapel.push.testing/FakePushProvider.tokenFailure.<set-tokenFailure>|<set-tokenFailure>(stapel.push.PushError?){}[0]
 
     final fun ensureChannels(kotlin.collections/List<stapel.push/PushChannelSpec>) // stapel.push.testing/FakePushProvider.ensureChannels|ensureChannels(kotlin.collections.List<stapel.push.PushChannelSpec>){}[0]
-    final fun open(stapel.push/PushMessage, kotlin/String? = ...) // stapel.push.testing/FakePushProvider.open|open(stapel.push.PushMessage;kotlin.String?){}[0]
+    final fun open(stapel.push/PushMessage, kotlin/String? = ..., kotlin/Boolean = ...) // stapel.push.testing/FakePushProvider.open|open(stapel.push.PushMessage;kotlin.String?;kotlin.Boolean){}[0]
     final fun receive(stapel.push/PushMessage, kotlin/Boolean) // stapel.push.testing/FakePushProvider.receive|receive(stapel.push.PushMessage;kotlin.Boolean){}[0]
     final fun rotate(): stapel.push/PushToken // stapel.push.testing/FakePushProvider.rotate|rotate(){}[0]
     final fun setForegroundPresentation(stapel.push/ForegroundPresentation) // stapel.push.testing/FakePushProvider.setForegroundPresentation|setForegroundPresentation(stapel.push.ForegroundPresentation){}[0]

@@ -90,6 +90,8 @@ class PushControllerTest {
             ),
             { RefreshOutcome.Transient("offline") },
         )
+        /** While true the controller's store refuses writes (a full quota); [store] keeps what it had. */
+        var failSaves = false
         val registry = FakeDeviceRegistry(
             account = { (sessions.state.value as? SessionState.Authenticated)?.accountId },
             journal = journal,
@@ -115,7 +117,14 @@ class PushControllerTest {
                     identity = object : InstallationIdentity {
                         override suspend fun deviceId() = INSTALLATION
                     },
-                    store = store,
+                    store = object : PushStore {
+                        override suspend fun load() = store.load()
+
+                        override suspend fun save(record: PushRecord) {
+                            if (failSaves) error("quota exceeded")
+                            store.save(record)
+                        }
+                    },
                     scope = scope.backgroundScope,
                     lifecycle = lifecycle,
                     rationale = if (rationale) {
@@ -189,7 +198,7 @@ class PushControllerTest {
                 options,
             )
             scope.runCurrent()
-            return Tab(tabController, tabLifecycle)
+            return Tab(tabController, tabLifecycle, tabSessions)
         }
 
         /** Leaves and returns to the foreground in [tab] [after] later. */
@@ -202,7 +211,7 @@ class PushControllerTest {
         }
     }
 
-    private class Tab(val controller: PushController, val lifecycle: FakeAppLifecycle)
+    private class Tab(val controller: PushController, val lifecycle: FakeAppLifecycle, val sessions: SessionManager)
 
     /**
      * One record shared by tabs, as `localStorage` is: each tab's view emits [PushStore.changes] when another
@@ -502,6 +511,24 @@ class PushControllerTest {
         assertEquals(1, links.size, "the launch notification was opened twice")
         assertTrue(h.logger.contains("stapel.push opened test_message link=opened"))
         assertEquals(1, h.opened.size, "open listeners (mark read) run once per tap")
+    }
+
+    @Test
+    fun aTapOnTheScreenAlreadyShownOpensNothingAndStillMarksTheRowRead() = runTest {
+        val h = Harness(this, options = PushOptions(routing = PushRouting(fallbackUri = "app://notifications"))).start()
+        // No opener attached yet: a tap already on its link does not wait for one.
+        h.provider.open(pushMessage(mapOf("url" to "https://app.test/app/news/7")), here = true)
+        runCurrent()
+        assertEquals(1, h.opened.size, "the open listeners did not hear the tap")
+        val links = mutableListOf<String>()
+        h.controller.attach { links += it; true }
+        runCurrent()
+        assertEquals(emptyList(), links, "the screen already shown was opened again")
+        assertTrue(h.logger.contains("link=here"))
+        h.provider.open(pushMessage(mapOf("url" to "https://app.test/app/news/8")))
+        runCurrent()
+        assertEquals(listOf("https://app.test/app/news/8"), links)
+        assertEquals(2, h.opened.size)
     }
 
     @Test
@@ -1331,6 +1358,133 @@ class PushControllerTest {
         runCurrent()
         assertEquals(setOf("alice"), shared.record.optedOut)
         assertFalse(tab2.controller.state.value.enabled, "tab 2 still shows push on")
+    }
+
+    @Test
+    fun turningPushBackOnInOneTabAfterTheOtherTurnedItOffRegisters() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        assertEquals(1, h.rowsOf("alice").size)
+        val tab2 = h.otherTab()
+        tab2.controller.disable()
+        runCurrent()
+        assertTrue(h.registry.rows.isEmpty())
+        val state = h.controller.enable()
+        runCurrent()
+        assertEquals(Registration.Registered, state.registration, "tab 1 drained: ${h.journal}")
+        assertEquals(1, h.rowsOf("alice").size, "nothing registered after turning push back on: ${h.journal}")
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        assertEquals("Asia/Tokyo", h.registry.reports.last().timeZone, "tab 1 stopped reporting: ${h.journal}")
+    }
+
+    @Test
+    fun anotherTabsTakeBackNeverDrainsATabThatSawIt() = runTest {
+        val shared = SharedStore(PushRecord(enabled = true))
+        val h = Harness(this, osPermission = PushPermission.Granted).start()
+        val reporting = h.otherTab(shared.view())
+        val choosing = h.otherTab(shared.view())
+        val watching = h.otherTab(shared.view())
+        val release = CompletableDeferred<Unit>()
+        h.registry.gate = { release.await() }
+        // A report of one tab is in flight when another turns push off: it lands late and is taken back.
+        h.returnToForeground(reporting, after = 10.minutes)
+        h.registry.gate = null
+        backgroundScope.launch { choosing.controller.disable() }
+        runCurrent()
+        release.complete(Unit)
+        runCurrent()
+        assertEquals(setOf("alice"), shared.record.optedOut)
+        assertEquals(null, shared.record.registeredAccount, "not taken back: ${h.journal}")
+        // Push is turned back on in the choosing tab; the watching tab saw every write and is not drained.
+        choosing.controller.enable()
+        runCurrent()
+        h.returnToForeground(watching, after = 10.minutes)
+        assertEquals(Registration.Registered, watching.controller.state.value.registration, "the watching tab drained: ${h.journal}")
+    }
+
+    @Test
+    fun anotherTabsRefusedReportNeverDrainsThisOne() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        assertEquals(1, h.rowsOf("alice").size)
+        val tab2 = h.otherTab()
+        // A registry without the device report refuses the denied report of tab 2; its row goes.
+        h.registry.legacy = true
+        h.provider.osPermission = PushPermission.Denied
+        h.returnToForeground(tab2, after = 10.minutes)
+        assertTrue(h.rowsOf("alice").isEmpty(), "${h.journal}")
+        assertEquals("alice", h.store.record.registeredAccount, "the refusal cleared the account too")
+        // Granted again: tab 1 reports its token on its next foreground.
+        h.provider.osPermission = PushPermission.Granted
+        h.returnToForeground(after = 10.minutes)
+        assertEquals(1, h.rowsOf("alice").size, "tab 1 drained after the other tab's refusal: ${h.journal}")
+    }
+
+    @Test
+    fun anotherTabsNewTokenNeverDrainsThisOne() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val tab2 = h.otherTab()
+        val before = h.store.record.registeredFingerprint
+        // Tab 2 registers a new token (a rotation, a re-registration with a new fingerprint).
+        h.provider.rotate()
+        h.returnToForeground(tab2, after = 10.minutes)
+        assertNotEquals(before, h.store.record.registeredFingerprint)
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        assertEquals("Asia/Tokyo", h.registry.reports.last().timeZone, "tab 1 stopped reporting: ${h.journal}")
+        assertEquals(Registration.Registered, h.controller.state.value.registration)
+    }
+
+    @Test
+    fun aDrainInferredFromAnotherTabsSignOutIsLiftedByThisTabsOwnEnable() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val tab2 = h.otherTab()
+        tab2.sessions.logout()
+        runCurrent()
+        assertTrue(h.registry.rows.isEmpty())
+        h.returnToForeground(after = 10.minutes)
+        assertEquals(Registration.Off, h.controller.state.value.registration, "the other tab's sign-out was not seen: ${h.journal}")
+        assertTrue(h.registry.rows.isEmpty())
+        h.controller.enable()
+        runCurrent()
+        assertEquals(1, h.rowsOf("alice").size, "this tab's own enable stayed drained: ${h.journal}")
+    }
+
+    @Test
+    fun aDrainOfThisTabsOwnSignOutIsNotLiftedByEnable() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val hold = CompletableDeferred<Unit>()
+        // Another module's farewell keeps the sign-out from going further while it runs.
+        h.sessions.registerFarewellHook { hold.await() }
+        backgroundScope.launch { h.sessions.logout() }
+        runCurrent()
+        assertTrue(h.sessions.state.value is SessionState.Authenticated, "the session state moved on too early")
+        assertTrue(h.registry.rows.isEmpty())
+        val reports = h.registrations.size
+        backgroundScope.launch { h.controller.enable() }
+        runCurrent()
+        assertEquals(reports, h.registrations.size, "enable registered the account that is signing out: ${h.journal}")
+        hold.complete(Unit)
+        runCurrent()
+        assertTrue(h.registry.rows.isEmpty())
+    }
+
+    @Test
+    fun aRegistrationThisTabClearedItselfIsNeverReadAsAnotherTabsSignOut() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val tab2 = h.otherTab()
+        // Tab 1 signs out while its storage refuses writes: its record holds the cleared registration unsaved.
+        h.failSaves = true
+        h.sessions.logout()
+        runCurrent()
+        h.failSaves = false
+        assertEquals("alice", h.store.record.registeredAccount)
+        // Tab 2 signs out too and clears the stored registration; then alice signs in again in tab 1.
+        tab2.sessions.logout()
+        runCurrent()
+        assertEquals(null, h.store.record.registeredAccount)
+        h.signIn("alice")
+        runCurrent()
+        assertEquals(1, h.rowsOf("alice").size, "the fresh sign-in drained on its own sign-out: ${h.journal}")
     }
 
     @Test

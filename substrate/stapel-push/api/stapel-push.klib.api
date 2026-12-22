@@ -183,6 +183,7 @@ abstract interface stapel.push/PushStore { // stapel.push/PushStore|null[0]
 
     abstract suspend fun load(): stapel.push/PushRecord // stapel.push/PushStore.load|load(){}[0]
     abstract suspend fun save(stapel.push/PushRecord) // stapel.push/PushStore.save|save(stapel.push.PushRecord){}[0]
+    open suspend fun update(kotlin/Function1<stapel.push/PushRecord, stapel.push/PushRecord>): stapel.push/PushRecord // stapel.push/PushStore.update|update(kotlin.Function1<stapel.push.PushRecord,stapel.push.PushRecord>){}[0]
 }
 
 sealed interface stapel.push/ProviderAvailability { // stapel.push/ProviderAvailability|null[0]
@@ -278,16 +279,19 @@ sealed interface stapel.push/PushEvent { // stapel.push/PushEvent|null[0]
         abstract fun <get-message>(): stapel.push/PushMessage // stapel.push/PushEvent.message.<get-message>|<get-message>(){}[0]
 
     final class Opened : stapel.push/PushEvent { // stapel.push/PushEvent.Opened|null[0]
-        constructor <init>(stapel.push/PushMessage, kotlin/String? = ...) // stapel.push/PushEvent.Opened.<init>|<init>(stapel.push.PushMessage;kotlin.String?){}[0]
+        constructor <init>(stapel.push/PushMessage, kotlin/String? = ..., kotlin/Boolean = ...) // stapel.push/PushEvent.Opened.<init>|<init>(stapel.push.PushMessage;kotlin.String?;kotlin.Boolean){}[0]
 
         final val actionId // stapel.push/PushEvent.Opened.actionId|{}actionId[0]
             final fun <get-actionId>(): kotlin/String? // stapel.push/PushEvent.Opened.actionId.<get-actionId>|<get-actionId>(){}[0]
+        final val here // stapel.push/PushEvent.Opened.here|{}here[0]
+            final fun <get-here>(): kotlin/Boolean // stapel.push/PushEvent.Opened.here.<get-here>|<get-here>(){}[0]
         final val message // stapel.push/PushEvent.Opened.message|{}message[0]
             final fun <get-message>(): stapel.push/PushMessage // stapel.push/PushEvent.Opened.message.<get-message>|<get-message>(){}[0]
 
         final fun component1(): stapel.push/PushMessage // stapel.push/PushEvent.Opened.component1|component1(){}[0]
         final fun component2(): kotlin/String? // stapel.push/PushEvent.Opened.component2|component2(){}[0]
-        final fun copy(stapel.push/PushMessage = ..., kotlin/String? = ...): stapel.push/PushEvent.Opened // stapel.push/PushEvent.Opened.copy|copy(stapel.push.PushMessage;kotlin.String?){}[0]
+        final fun component3(): kotlin/Boolean // stapel.push/PushEvent.Opened.component3|component3(){}[0]
+        final fun copy(stapel.push/PushMessage = ..., kotlin/String? = ..., kotlin/Boolean = ...): stapel.push/PushEvent.Opened // stapel.push/PushEvent.Opened.copy|copy(stapel.push.PushMessage;kotlin.String?;kotlin.Boolean){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.push/PushEvent.Opened.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.push/PushEvent.Opened.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.push/PushEvent.Opened.toString|toString(){}[0]

@@ -1,28 +1,50 @@
 package stapel.push
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.await
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.withContext
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.js.Promise
 
 /**
  * `localStorage` (per origin), the whole record as one JSON value under `stapel.push.record`: a write
  * either replaces it or leaves the previous one, never half of each. Every tab of the origin shares it:
  * [PushStore.changes] emits on the browser's `storage` event for this key (another tab wrote or cleared
- * it). Where web storage is disabled or full the record lasts for the page only: a failed write keeps it
- * in memory.
+ * it), and [PushStore.update] holds the Web Lock `stapel.push.record` around its read-change-write, so two
+ * tabs writing at once take turns instead of one dropping the other's change (an opt-out). Without Web
+ * Locks (a browser before 2022, or a lock not granted within [LOCK_WAIT_MS]) the update runs unlocked:
+ * two writes inside the few milliseconds `localStorage` takes to reach the other tab can then lose one.
+ * Where web storage is disabled or full the record lasts for the page only: a failed write keeps it in
+ * memory.
  */
 public actual fun platformPushStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushStore = BrowserPushStore()
 
-internal class BrowserPushStore : PushStore {
+internal class BrowserPushStore(private val locks: () -> JsAny? = ::webLocks) : PushStore {
     private var unsaved: PushRecord? = null
 
     override suspend fun load(): PushRecord = unsaved ?: decodeRecord(storageRead(KEY_RECORD))
 
     override suspend fun save(record: PushRecord) {
         unsaved = if (storageWrite(KEY_RECORD, encodeRecord(record))) null else record
+    }
+
+    // Never cancelled half-way: a lock granted after a cancelled wait would never be released.
+    override suspend fun update(change: (PushRecord) -> PushRecord): PushRecord = withContext(NonCancellable) {
+        val manager = locks()
+        val release = manager?.let { attempt { acquireLock(it, LOCK_NAME, LOCK_WAIT_MS).await<JsAny>() } }
+        try {
+            val next = change(load())
+            save(next)
+            next
+        } finally {
+            release?.let(::releaseLock)
+        }
     }
 
     override val changes: Flow<Unit> = callbackFlow {
@@ -46,6 +68,47 @@ private external fun onStorageChange(key: String, listener: () -> Unit): JsAny?
 private external fun stopListening(stop: JsAny)
 
 internal const val KEY_RECORD = "stapel.push.record"
+
+/** The Web Lock every tab of the origin takes around a read-change-write of the record. */
+internal const val LOCK_NAME = "stapel.push.record"
+
+/** How long an update waits for the lock before it runs unlocked (a tab holding it is stuck). */
+internal const val LOCK_WAIT_MS = 2_000
+
+private suspend fun <T : Any> attempt(block: suspend () -> T): T? = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Throwable) {
+    null
+}
+
+/** `navigator.locks` where the browser has Web Locks, else null. */
+@JsFun(
+    """() => {
+        const locks = globalThis.navigator && globalThis.navigator.locks;
+        return locks && typeof locks.request === 'function' ? locks : null;
+    }""",
+)
+private external fun webLocks(): JsAny?
+
+/**
+ * Asks [locks] (the shape of `navigator.locks`) for the exclusive lock [name]; resolves, once granted, with the
+ * function that releases it. Rejects when the request fails or is not granted within [waitMs].
+ */
+@JsFun(
+    """(locks, name, waitMs) => new Promise((granted, failed) => {
+        const options = { mode: 'exclusive' };
+        if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') options.signal = AbortSignal.timeout(waitMs);
+        try {
+            Promise.resolve(locks.request(name, options, () => new Promise((release) => granted(() => release())))).catch(failed);
+        } catch (e) { failed(e); }
+    })""",
+)
+internal external fun acquireLock(locks: JsAny, name: String, waitMs: Int): Promise<JsAny>
+
+@JsFun("(release) => { try { release(); } catch (e) { /* already released */ } }")
+private external fun releaseLock(release: JsAny)
 
 internal fun encodeRecord(record: PushRecord): String = buildString {
     append("{\"enabled\":").append(record.enabled)

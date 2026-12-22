@@ -53,9 +53,8 @@ public data class PushState(
 )
 
 /**
- * Opens a deep link; the app passes `stapelApp::openUrl`. Returns false when the link was refused. Called for
- * a tap also when the app is already on that screen (a browser window already on the link): opening the
- * current location again must not stack a second copy of it.
+ * Opens a deep link; the app passes `stapelApp::openUrl`. Returns false when the link was refused. Not called
+ * for a tap whose [PushEvent.Opened.here] says the app already shows the link (a browser window on it).
  */
 public fun interface PushLinkOpener {
     /** Opens [uri]. */
@@ -234,6 +233,17 @@ public interface PushStore {
 
     /** Replaces the record. */
     public suspend fun save(record: PushRecord)
+
+    /**
+     * Reads the record, saves what [change] makes of it and returns that, as one step for every process
+     * sharing the store where the platform can lock it (a browser's Web Lock): a tab's read-change-write
+     * never interleaves with another's. By default a plain [load] then [save]: one process owns the store.
+     */
+    public suspend fun update(change: (PushRecord) -> PushRecord): PushRecord {
+        val next = change(load())
+        save(next)
+        return next
+    }
 
     /**
      * Emits when another process changed the stored record (the browser's tabs share one), never for this

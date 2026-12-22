@@ -32,6 +32,43 @@ private external fun quotaAfter(allowed: Int)
 @JsFun("(key) => { dispatchEvent(new StorageEvent('storage', { key: key })); }")
 private external fun anotherTabWrote(key: String)
 
+/**
+ * A stand-in for `navigator.locks`: one exclusive lock at a time, granted in request order, every request,
+ * grant and release journalled (with what [note] adds) in `globalThis.__lockLog`.
+ */
+@JsFun(
+    """() => {
+        const log = globalThis.__lockLog = [];
+        const queue = [];
+        let held = false;
+        const next = () => {
+            if (held || queue.length === 0) return;
+            held = true;
+            const item = queue.shift();
+            log.push('grant ' + item.name);
+            item.run().finally(() => { log.push('release ' + item.name); held = false; next(); });
+        };
+        return {
+            request: (name, options, callback) => new Promise((resolve) => {
+                log.push('request ' + name + ' ' + options.mode);
+                queue.push({ name: name, run: () => Promise.resolve(callback()).then(resolve) });
+                next();
+            }),
+        };
+    }""",
+)
+private external fun standInLocks(): JsAny
+
+/** A lock manager whose every request fails, as one that is not granted in time. */
+@JsFun("() => ({ request: () => Promise.reject(new DOMException('aborted', 'AbortError')) })")
+private external fun failingLocks(): JsAny
+
+@JsFun("(text) => { globalThis.__lockLog.push(text); }")
+private external fun note(text: String)
+
+@JsFun("() => globalThis.__lockLog.join('|')")
+private external fun lockLog(): String
+
 /** The browser's [PushStore] and [PushOfferStore] in Chrome's `localStorage`. */
 class BrowserPushStoreTest {
     @AfterTest
@@ -83,6 +120,34 @@ class BrowserPushStoreTest {
         assertEquals(false, change.isCompleted, "another key is not the record")
         anotherTabWrote(KEY_RECORD)
         change.await()
+    }
+
+    @Test
+    fun twoTabsUpdatingAtOnceTakeTurnsUnderTheRecordsLock() = runTest {
+        val locks = standInLocks()
+        val tab1 = BrowserPushStore { locks }
+        val tab2 = BrowserPushStore { locks }
+        val first = async { tab1.update { note("change 1"); it.copy(optedOut = it.optedOut + "alice") } }
+        val second = async { tab2.update { note("change 2"); it.copy(optedOut = it.optedOut + "bob") } }
+        first.await()
+        second.await()
+        assertEquals(setOf("alice", "bob"), store().load().optedOut)
+        val log = lockLog().split('|')
+        assertEquals(listOf("request $LOCK_NAME exclusive", "request $LOCK_NAME exclusive"), log.filter { it.startsWith("request") }, "$log")
+        assertEquals(
+            listOf("grant $LOCK_NAME", "change 1", "release $LOCK_NAME", "grant $LOCK_NAME", "change 2"),
+            log.filterNot { it.startsWith("request") }.take(5),
+            "the read-change-write ran outside the lock or overlapped: $log",
+        )
+    }
+
+    @Test
+    fun withoutALockTheUpdateStillRuns() = runTest {
+        assertEquals(setOf("alice"), BrowserPushStore { null }.update { it.copy(optedOut = setOf("alice")) }.optedOut)
+        assertEquals(setOf("alice", "bob"), BrowserPushStore { failingLocks() }.update { it.copy(optedOut = it.optedOut + "bob") }.optedOut)
+        // The browser's own Web Locks (Chrome has them).
+        assertEquals(setOf("alice", "bob", "carol"), store().update { it.copy(optedOut = it.optedOut + "carol") }.optedOut)
+        assertEquals(setOf("alice", "bob", "carol"), store().load().optedOut)
     }
 
     @Test

@@ -107,8 +107,14 @@ public sealed interface PushEvent {
      * The person tapped it — also the notification that launched the process, delivered once.
      *
      * @property actionId the notification action, null for the default tap.
+     * @property here the app already shows the tap's link (a browser window on that URL, the one the tap
+     *   opened too): the controller does not open it again, its open listeners still hear the tap.
      */
-    public data class Opened(override val message: PushMessage, val actionId: String? = null) : PushEvent
+    public data class Opened(
+        override val message: PushMessage,
+        val actionId: String? = null,
+        val here: Boolean = false,
+    ) : PushEvent
 }
 
 /** Whether a provider can work here. */
