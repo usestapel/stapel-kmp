@@ -338,6 +338,93 @@ class PushOffersTest {
         assertNull(f.offers.due.value)
     }
 
+
+    @Test
+    fun aPermissionAllowedMeanwhileTurnsThePushStepIntoTheTurnOnSheet() = runTest {
+        val f = Flow(this, PwaInstall.Installed).start()
+        assertEquals(PushOffer.Push, f.offers.due.value)
+        // Allowed in the browser's site settings (or another tab) while this page stayed in front.
+        f.provider.osPermission = PushPermission.Granted
+        f.offers.answer(PushOffer.Push, OfferChoice.Accept)
+        runCurrent()
+        assertTrue(!f.registered, "push turned on with no tap")
+        assertEquals(0, f.rationaleShown)
+        assertEquals(PushOffer.TurnOn, f.offers.due.value)
+    }
+
+    @Test
+    fun aPermissionDeniedMeanwhileDoesNotRunTheTurnOnStep() = runTest {
+        val f = Flow(this, PwaInstall.Installed)
+        f.provider.osPermission = PushPermission.Granted
+        f.start()
+        assertEquals(PushOffer.TurnOn, f.offers.due.value)
+        f.provider.osPermission = PushPermission.Denied
+        f.offers.answer(PushOffer.TurnOn, OfferChoice.Accept)
+        runCurrent()
+        assertTrue(!f.registered)
+        assertTrue(!f.controller.state.value.enabled, "push switched on against a denied permission")
+        assertNull(f.offers.due.value)
+    }
+
+    @Test
+    fun notNowToThePushStepAlsoQuietsTheTurnOnSheet() = runTest {
+        val f = Flow(this, PwaInstall.Installed).start()
+        f.offers.answer(PushOffer.Push, OfferChoice.Later)
+        runCurrent()
+        val next = Flow(this, PwaInstall.Installed, store = f.store, clock = f.clock)
+        next.provider.osPermission = PushPermission.Granted
+        next.start()
+        assertNull(next.offers.due.value, "one answer covers both push offers")
+    }
+
+    @Test
+    fun whileThePushStepRunsAMovedStateDoesNotReplaceTheOffer() = runTest {
+        val f = Flow(this, PwaInstall.Installed)
+        val tap = CompletableDeferred<Boolean>()
+        f.rationaleAnswer = { tap.await() }
+        f.start()
+        val step = launch { f.offers.answer(PushOffer.Push, OfferChoice.Accept) }
+        runCurrent()
+        f.provider.osPermission = PushPermission.Granted
+        f.controller.currentPermission()
+        runCurrent()
+        assertEquals(PushOffer.Push, f.offers.due.value, "the offer moved while its step runs")
+        tap.complete(true)
+        step.join()
+    }
+
+    @Test
+    fun aMeaningfulActionArmsOnlyTheAccountThatActed() = runTest {
+        val f = Flow(this, PwaInstall.Unsupported).start()
+        f.offers.meaningfulAction()
+        runCurrent()
+        assertEquals(PushOffer.Push, f.offers.due.value)
+        f.sessions.adopt(tokensOf("bob"), SessionKind.Authenticated)
+        runCurrent()
+        assertNull(f.offers.due.value, "bob was offered on alice's action")
+        f.offers.meaningfulAction()
+        runCurrent()
+        assertEquals(PushOffer.Push, f.offers.due.value)
+    }
+
+    @Test
+    fun aSignOutWhileTheRationaleIsOpenRegistersNothing() = runTest {
+        val f = Flow(this, PwaInstall.Installed)
+        val tap = CompletableDeferred<Boolean>()
+        f.rationaleAnswer = { tap.await() }
+        f.start()
+        val step = launch { f.offers.answer(PushOffer.Push, OfferChoice.Accept) }
+        runCurrent()
+        assertEquals(1, f.rationaleShown)
+        f.sessions.logout()
+        runCurrent()
+        tap.complete(true)
+        step.join()
+        runCurrent()
+        assertTrue(!f.registered, "registered after the sign-out")
+        assertNull(f.offers.due.value)
+    }
+
     private companion object {
         fun tokensOf(account: String): TokenPair {
             val payload = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode("{\"user_id\":\"$account\"}".encodeToByteArray())

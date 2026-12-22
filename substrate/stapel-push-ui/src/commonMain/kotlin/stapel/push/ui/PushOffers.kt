@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -99,11 +100,11 @@ public class PushOffers(
     /** The offer to show now; null = nothing. */
     public val due: StateFlow<PushOffer?> = mutableDue.asStateFlow()
 
-    private val armed = MutableStateFlow(false)
+    /** The accounts that did something meaningful in this process: each waits for its own. */
+    private val armed = MutableStateFlow<Set<String>>(emptySet())
     private val lock = Mutex()
 
     // Guarded by lock.
-    private var answers: Map<String, Long>? = null
     private val settled = mutableSetOf<Pair<String, String>>()
     private var running: PushOffer? = null
 
@@ -113,9 +114,13 @@ public class PushOffers(
         }
     }
 
-    /** The person did something meaningful (opened a screen, sent a form): offers that wait for one may come. */
+    /**
+     * The signed-in person did something meaningful (opened a screen, sent a form): offers that wait for one
+     * may come to this account. Another account that signs in later waits for its own.
+     */
     public fun meaningfulAction() {
-        armed.value = true
+        val account = account() ?: return
+        armed.update { it + account }
     }
 
     /**
@@ -145,9 +150,8 @@ public class PushOffers(
             running = null
             if (quiet != null) {
                 if (quiet != Instant.DISTANT_PAST) {
-                    val next = loaded() + (key(offer, account) to quiet.toEpochMilliseconds())
-                    answers = next
-                    store.save(next)
+                    // Read again, then written: another tab's answers since are kept.
+                    store.save(store.load() + (key(offer, account) to quiet.toEpochMilliseconds()))
                 }
                 settled += account to group(offer)
             }
@@ -161,29 +165,23 @@ public class PushOffers(
     private suspend fun accept(offer: PushOffer): Instant? = when (offer) {
         PushOffer.Install -> if (pwa.requestInstall() == InstallOutcome.Accepted) Instant.DISTANT_PAST else clock.now() + later
         PushOffer.InstallManual -> clock.now() + later
-        PushOffer.Push -> if (!stillFits(offer)) {
+        // The live permission, not the cached state: allowed meanwhile (site settings, another tab), the push
+        // step would turn push on with no tap; denied meanwhile, turning it on asks nothing and helps nothing.
+        // Not run: the next pick shows the offer that fits now.
+        PushOffer.Push -> if (controller.currentPermission() != PushPermission.NotDetermined) {
             null
         } else {
             val state = controller.enable()
             // "Not now" in the rationale: the same as here.
             if (state.permission == PushPermission.NotDetermined) clock.now() + later else Instant.DISTANT_PAST
         }
-        PushOffer.TurnOn -> if (!stillFits(offer)) {
+        PushOffer.TurnOn -> if (!controller.currentPermission().allowsDelivery) {
             null
         } else {
             controller.enable()
             Instant.DISTANT_PAST
         }
     }
-
-    /** The push offer of this kind is still the right one (the permission did not move meanwhile). */
-    private fun stillFits(offer: PushOffer): Boolean = when (offer) {
-        PushOffer.Push -> controller.state.value.permission == PushPermission.NotDetermined
-        PushOffer.TurnOn -> controller.state.value.permission.allowsDelivery
-        else -> true
-    }
-
-    private suspend fun loaded(): Map<String, Long> = answers ?: store.load().also { answers = it }
 
     private fun account(): String? = (sessions.state.value as? SessionState.Authenticated)?.accountId
 
@@ -198,19 +196,20 @@ public class PushOffers(
 
     private suspend fun pick(account: String): PushOffer? {
         val push = pushOffer(account)
+        val acted = account in armed.value
         val candidates = when (pwa.install.value) {
             PwaInstall.Installed -> listOfNotNull(push)
             PwaInstall.Prompt -> when {
-                !armed.value -> emptyList()
+                !acted -> emptyList()
                 installFirst -> listOfNotNull(PushOffer.Install, push)
                 else -> listOfNotNull(push)
             }
-            PwaInstall.IosManual -> if (armed.value) listOf(PushOffer.InstallManual) else emptyList()
-            PwaInstall.Unsupported -> if (armed.value) listOfNotNull(push) else emptyList()
+            PwaInstall.IosManual -> if (acted) listOf(PushOffer.InstallManual) else emptyList()
+            PwaInstall.Unsupported -> if (acted) listOfNotNull(push) else emptyList()
         }
         val now = clock.now().toEpochMilliseconds()
         return lock.withLock {
-            val answered = loaded()
+            val answered = store.load()
             candidates.firstOrNull { offer ->
                 (account to group(offer)) !in settled && (answered[key(offer, account)] ?: 0L) <= now
             }
