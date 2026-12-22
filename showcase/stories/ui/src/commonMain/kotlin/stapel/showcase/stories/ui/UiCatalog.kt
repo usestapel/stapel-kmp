@@ -187,7 +187,7 @@ private val rows = Story(
 val storyCatalog: StoryCatalog = StoryCatalog(
     id = "ui",
     title = "Stapel UI",
-    stories = listOf(colorRoles, typeScale, spacing, gutter, icons) + slotStories + listOf(sectionHeader, statusPage, emptyState, adaptiveGrid, rows, loadList, imagesStory, mediaViewerStory, pageChromeStory, statusBarScrimStory),
+    stories = listOf(colorRoles, typeScale, spacing, gutter, icons) + slotStories + listOf(sectionHeader, statusPage, emptyState, adaptiveGrid, rows, loadList, imagesStory, imageSourceStory, mediaViewerStory, pageChromeStory, statusBarScrimStory),
     environment = StoryEnvironment(locales = listOf("en", "ru", "es")),
 )
 

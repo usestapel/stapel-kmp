@@ -45,12 +45,17 @@ public data class PixelSize(val width: Int, val height: Int) {
  * @property maxShortEdge the shortest side allowed, in pixels.
  * @property jpegQuality JPEG quality, 0..1.
  * @property keepUnderBytes the byte ceiling under which a compliant file is sent untouched.
+ * @property alwaysReencode true: every picture this device can decode is re-encoded, so no metadata at all
+ *   leaves the device (not even a compliant file's camera make or capture time) — [planTranscode] keeps nothing
+ *   for compliance and [keepSourceInstead] does not apply. A GIF or an undecodable file is still kept. False by
+ *   default (the shared upload rule); the camera seam sets it for its captures.
  */
 public data class DownscalePolicy(
     val maxLongEdge: Int = FULL_HD_LONG_EDGE,
     val maxShortEdge: Int = FULL_HD_SHORT_EDGE,
     val jpegQuality: Float = DEFAULT_JPEG_QUALITY,
     val keepUnderBytes: Long = DEFAULT_KEEP_UNDER_BYTES,
+    val alwaysReencode: Boolean = false,
 ) {
     init {
         require(maxLongEdge > 0 && maxShortEdge > 0) { "DownscalePolicy: the box must be positive" }
@@ -107,6 +112,21 @@ public data class DownscalePolicy(
          * as it is only under 256 KiB.
          */
         public val Avatar: DownscalePolicy = DownscalePolicy(AVATAR_EDGE, AVATAR_EDGE, 0.85f, 262_144L)
+
+        /** The longest side of a camera capture: a 12 MP phone photo (4032 × 3024) keeps its pixels. */
+        public const val CAPTURE_EDGE: Int = 4096
+
+        /** JPEG quality of a camera capture: high, the upload's own policy downsizes it later. */
+        public const val CAPTURE_JPEG_QUALITY: Float = 0.92f
+
+        /**
+         * A camera capture on its way out of the camera seam (stapel-ui's `StapelCamera`): at most
+         * 4096 × 4096, JPEG 0.92, and never kept under a byte ceiling (0), so a picture is decoded, turned
+         * upright and re-encoded with no metadata (the camera seam also sets [alwaysReencode], so not even a
+         * re-encode that is not smaller sends the source). Generous on purpose: the app's upload policy
+         * ([FullHd], [Avatar]) still applies afterwards.
+         */
+        public val Capture: DownscalePolicy = DownscalePolicy(CAPTURE_EDGE, CAPTURE_EDGE, CAPTURE_JPEG_QUALITY, 0L)
     }
 }
 

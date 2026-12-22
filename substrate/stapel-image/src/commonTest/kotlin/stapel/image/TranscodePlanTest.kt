@@ -27,6 +27,27 @@ class TranscodePlanTest {
     }
 
     @Test
+    fun aCameraCaptureIsAlwaysReencodedUprightInsideTheGenerousBox() {
+        val capture = DownscalePolicy.Capture
+        assertEquals(4096, capture.maxLongEdge)
+        assertEquals(4096, capture.maxShortEdge)
+        assertEquals(0.92f, capture.jpegQuality)
+        assertEquals(0L, capture.keepUnderBytes)
+        // A small upright JPEG with no location is still decoded and re-encoded (its other metadata goes).
+        assertEquals(TranscodePlan.Reencode(PixelSize(800, 600)), planTranscode(probe(), capture))
+        // A 12 MP portrait phone photo is turned and keeps its pixels.
+        assertEquals(
+            TranscodePlan.Reencode(PixelSize(3024, 4032)),
+            planTranscode(probe(stored = PixelSize(4032, 3024), orientation = ExifOrientation.Rotate90, bytes = 4_000_000, location = true), capture),
+        )
+        // alwaysReencode: even a compliant file under the byte ceiling is re-encoded.
+        assertEquals(TranscodePlan.Reencode(PixelSize(800, 600)), planTranscode(probe(), policy.copy(alwaysReencode = true)))
+        assertFalse(DownscalePolicy.FullHd.alwaysReencode, "the shared upload rule keeps compliant files")
+        // A 48 MP photo is fitted into 4096 on its long edge.
+        assertEquals(TranscodePlan.Reencode(PixelSize(4096, 3072)), planTranscode(probe(stored = PixelSize(8064, 6048), bytes = 9_000_000), capture))
+    }
+
+    @Test
     fun aCompliantFileOverTheByteThresholdIsReencodedAtItsOwnSize() {
         assertEquals(TranscodePlan.Reencode(PixelSize(800, 600)), planTranscode(probe(bytes = 1_048_577), policy))
     }

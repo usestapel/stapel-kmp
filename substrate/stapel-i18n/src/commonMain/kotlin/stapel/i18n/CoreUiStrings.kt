@@ -65,6 +65,15 @@ public object CoreUiStrings {
     /** "Showing saved data": a list shows held rows that are stale or failed to refresh. */
     public val ShowingSavedData: StringKey = StringKey("stapel.ui.showing_saved_data")
 
+    /** "Add a photo": the title of the camera / gallery chooser. */
+    public val AddPhoto: StringKey = StringKey("stapel.ui.add_photo")
+
+    /** "Take a photo": the chooser's camera action. */
+    public val TakePhoto: StringKey = StringKey("stapel.ui.take_photo")
+
+    /** "Choose from gallery": the chooser's photo library (file dialog) action. */
+    public val ChooseFromGallery: StringKey = StringKey("stapel.ui.choose_from_gallery")
+
     /** "{count} characters left" — a plural family. */
     public val CharactersLeft: PluralKey = PluralKey("stapel.ui.characters_left")
 }
@@ -96,6 +105,9 @@ public val CoreUiBundle: I18nBundle = I18nBundle(
                 "stapel.ui.load_more_failed" to "Couldn't load more",
                 "stapel.ui.end_of_list" to "That's everything",
                 "stapel.ui.showing_saved_data" to "Showing saved data",
+                "stapel.ui.add_photo" to "Add a photo",
+                "stapel.ui.take_photo" to "Take a photo",
+                "stapel.ui.choose_from_gallery" to "Choose from gallery",
                 "stapel.ui.characters_left.one" to "{count} character left",
                 "stapel.ui.characters_left.other" to "{count} characters left",
             )
@@ -123,6 +135,9 @@ public val CoreUiBundle: I18nBundle = I18nBundle(
                 "stapel.ui.load_more_failed" to "Не удалось загрузить ещё",
                 "stapel.ui.end_of_list" to "Это всё",
                 "stapel.ui.showing_saved_data" to "Показаны сохранённые данные",
+                "stapel.ui.add_photo" to "Добавить фото",
+                "stapel.ui.take_photo" to "Сделать фото",
+                "stapel.ui.choose_from_gallery" to "Выбрать из галереи",
                 "stapel.ui.characters_left.one" to "Остался {count} символ",
                 "stapel.ui.characters_left.few" to "Осталось {count} символа",
                 "stapel.ui.characters_left.many" to "Осталось {count} символов",
@@ -152,6 +167,9 @@ public val CoreUiBundle: I18nBundle = I18nBundle(
                 "stapel.ui.load_more_failed" to "No se pudo cargar más",
                 "stapel.ui.end_of_list" to "Eso es todo",
                 "stapel.ui.showing_saved_data" to "Mostrando datos guardados",
+                "stapel.ui.add_photo" to "Añadir una foto",
+                "stapel.ui.take_photo" to "Hacer una foto",
+                "stapel.ui.choose_from_gallery" to "Elegir de la galería",
                 "stapel.ui.characters_left.one" to "Queda {count} carácter",
                 "stapel.ui.characters_left.many" to "Quedan {count} de caracteres",
                 "stapel.ui.characters_left.other" to "Quedan {count} caracteres",
