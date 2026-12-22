@@ -3,15 +3,15 @@
     "contract": {
         "module": "stapel-notifications",
         "profile": 2,
-        "ref": "c7f60bd9831ee1b27b39140694867744815dd105",
-        "schema_sha256": "a90f1a58a30e9300f764cd0e6df2787d00043ca66d5888d59123877977cc3ec3",
-        "version": "0.31.1"
+        "ref": "b436c1c834d21c48a36ad87f99d794cb531865bb",
+        "schema_sha256": "7a8c845a2dd3a5ed80bed841c6327e8ad82cc3e346c01919ca29eadfe66bc680",
+        "version": "0.35.0"
     },
     "counts": {
         "W-BODY-UNDECLARED": 1,
         "W-DOC-PARAM": 2,
         "W-DOC-PROPERTY": 1,
-        "W-DOC-TYPE": 1
+        "W-DOC-TYPE": 2
     },
     "diagnostics": [
         {
@@ -36,10 +36,15 @@
         },
         {
             "code": "W-DOC-TYPE",
+            "message": "type Permission has no description",
+            "pointer": "#/components/schemas/PermissionEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
             "message": "type GetNotificationFeedDirection has no description",
             "pointer": "#/paths/~1notifications~1api~1v1~1feed~1/get/parameters/direction"
         }
     ],
-    "operations": 8,
-    "types": 9
+    "operations": 13,
+    "types": 19
 }

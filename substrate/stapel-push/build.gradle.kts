@@ -18,6 +18,8 @@ kotlin {
             // The kinds it asks for: on iOS this links UserNotifications and no other kind's framework.
             implementation(projects.stapelPermissionsNotifications)
             implementation(projects.stapelDi)
+            // The app version of the device report: the bound StapelEnvironment's client info.
+            implementation(projects.stapelConfig)
             implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {

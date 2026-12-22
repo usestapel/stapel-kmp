@@ -1,8 +1,12 @@
 # stapel-notifications — module map
 
 ## Provides
-- Generated (`src/commonMain/generated`, `stapelGenerateCheck`): `NotificationsApi` / `NotificationsApiClient`,
-  models, per-operation errors (`RegisterDeviceTokenError`, …), cache keys, the feed pager.
+- Generated (`src/commonMain/generated`, `stapelGenerateCheck`) from stapel-notifications 0.35.0:
+  `NotificationsApi` / `NotificationsApiClient`, models (the device report `DeviceTokenRequest` with
+  `permission`/`timezone`/`locale`/`app_version`, preferences: `PreferencesResponse`,
+  `CategoryPreferenceItem`, `QuietHoursSetting`, `PatchedPreferencesUpdateRequest`; capabilities; inbox
+  read/unread count), per-operation errors, cache keys, the feed pager. `overlay.json` excludes the inbox
+  list (`get_notification_inbox`) until its items and direction are documented at the source.
 - `di.notificationsModule()`: `NotificationsApi` on the authenticated transport.
 
 ## Invariants

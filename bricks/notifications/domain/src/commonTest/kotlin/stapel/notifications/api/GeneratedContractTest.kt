@@ -8,17 +8,18 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import stapel.notifications.api.model.DeviceTokenRequest
 import stapel.notifications.api.model.DeviceUnregisterRequest
+import stapel.notifications.api.model.Permission
 import stapel.wire.CODEGEN_RUNTIME_ABI
 import stapel.wire.WireJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Proves the generated notifications client against its pinned contract (stapel-notifications 0.31.1, profile 2). */
+/** Proves the generated notifications client against its pinned contract (stapel-notifications 0.35.0, profile 2). */
 class GeneratedContractTest {
     @Test
     fun generatedCodeTargetsThisRuntimeAndThePin() {
         assertEquals(CODEGEN_RUNTIME_ABI, NotificationsContract.RUNTIME_ABI)
-        assertEquals("0.31.1", NotificationsContract.VERSION)
+        assertEquals("0.35.0", NotificationsContract.VERSION)
         assertEquals(2, NotificationsContract.PROFILE)
     }
 
@@ -40,14 +41,20 @@ class GeneratedContractTest {
                 "${ex.label}: ${e.message?.lineSequence()?.first()}"
             }
         }
-        assertEquals(4, NotificationsContractExamples.all.size)
+        assertEquals(9, NotificationsContractExamples.all.size)
         assertEquals(emptyList(), failures)
     }
 
     @Test
     fun theDeviceCallsCarryTheInstallationIdOnTheWire() {
-        val register = WireJson.encodeToJsonElement(DeviceTokenRequest.serializer(), DeviceTokenRequest("t", "ios", "install-1")) as JsonObject
+        val register = WireJson.encodeToJsonElement(DeviceTokenRequest.serializer(), DeviceTokenRequest(platform = "ios", token = "t", deviceId = "install-1")) as JsonObject
         assertEquals(setOf("token", "platform", "device_id"), register.filterValues { it !is JsonNull }.keys)
+        // The device report of a denied installation: no token key at all, the permission on the wire.
+        val denied = WireJson.encodeToJsonElement(
+            DeviceTokenRequest.serializer(),
+            DeviceTokenRequest(platform = "web", deviceId = "install-1", permission = Permission.Denied, timezone = "Europe/Berlin"),
+        ) as JsonObject
+        assertEquals(setOf("platform", "device_id", "permission", "timezone"), denied.filterValues { it !is JsonNull }.keys)
         val unregister = WireJson.encodeToJsonElement(DeviceUnregisterRequest.serializer(), DeviceUnregisterRequest(deviceId = "install-1")) as JsonObject
         assertEquals(setOf("device_id"), unregister.filterValues { it !is JsonNull }.keys)
     }

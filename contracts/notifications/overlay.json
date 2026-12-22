@@ -1,0 +1,11 @@
+{
+    "module": "stapel-notifications",
+    "for_ref": "b436c1c834d21c48a36ad87f99d794cb531865bb",
+    "operations": {
+        "get_notification_inbox": {
+            "exclude": true,
+            "fixes": "The inbox page's items (PaginatedInboxItemResponseList.items) and its direction parameter carry no description at the source, which the KDoc ratchet refuses to admit; document them in stapel-notifications' schema and drop this entry. The KMP client's notification centre is the feed, so it does not call the inbox list meanwhile.",
+            "source": "stapel-notifications docs/schema.v2.json #/components/schemas/PaginatedInboxItemResponseList, #/paths/~1notifications~1api~1v1~1inbox~1/get/parameters/direction"
+        }
+    }
+}

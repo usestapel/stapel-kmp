@@ -8,7 +8,13 @@ import kotlinx.coroutines.test.runTest
 import stapel.push.testing.FakeDeviceRegistry
 import stapel.push.testing.FakePushProvider
 import stapel.push.testing.pushMessage
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.advanceTimeBy
+import stapel.result.text.LocaleTag
 import stapel.runtime.AppPhase
+import stapel.runtime.LocaleProvider
+import stapel.runtime.TimeZoneProvider
 import stapel.session.InstallationIdentity
 import stapel.session.RefreshOutcome
 import stapel.session.SessionDependencies
@@ -23,6 +29,8 @@ import stapel.testing.FakeAppLifecycle
 import stapel.testing.RecordingLogger
 import stapel.testing.TestClock
 import kotlin.io.encoding.Base64
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -42,6 +50,9 @@ class PushControllerTest {
         val options: PushOptions = PushOptions(),
         var rationaleAnswer: Boolean = true,
         val provider: FakePushProvider = FakePushProvider(platform = platform),
+        val zone: MutableStateFlow<String> = MutableStateFlow("Europe/Berlin"),
+        val clock: TestClock = TestClock(),
+        var rationale: Boolean = true,
     ) {
         val journal: MutableList<String> = provider.log
         val sessions: SessionManager = SessionManager(
@@ -82,12 +93,21 @@ class PushControllerTest {
                     store = store,
                     scope = scope.backgroundScope,
                     lifecycle = lifecycle,
-                    rationale = PushRationale {
-                        rationaleShown++
-                        rationaleAnswer
+                    rationale = if (rationale) {
+                        PushRationale {
+                            rationaleShown++
+                            rationaleAnswer
+                        }
+                    } else {
+                        null
                     },
                     openListeners = listOf(PushOpenListener { opened += it }),
                     logger = logger,
+                    timeZone = object : TimeZoneProvider {
+                        override val timeZoneId: StateFlow<String> = zone
+                    },
+                    locale = FixedLocale("de-DE"),
+                    clock = clock,
                 ),
                 options,
             )
@@ -103,6 +123,20 @@ class PushControllerTest {
         fun rowsOf(account: String) = registry.rows.filter { it.account == account }
 
         val registrations get() = journal.filter { it.startsWith("register:") }
+
+        /** Leaves and returns to the foreground [after] later. */
+        fun returnToForeground(after: kotlin.time.Duration = 0.seconds) {
+            lifecycle.set(AppPhase.Background)
+            scope.runCurrent()
+            clock.advance(after)
+            lifecycle.set(AppPhase.Foreground)
+            scope.runCurrent()
+        }
+    }
+
+    private class FixedLocale(tag: String) : LocaleProvider {
+        override val locale: StateFlow<LocaleTag> = MutableStateFlow(LocaleTag(tag))
+        override fun setAppLocale(tag: LocaleTag?) = Unit
     }
 
     // --- permission: never at launch, rationale first -------------------------------------------
@@ -147,7 +181,7 @@ class PushControllerTest {
         val state = h.controller.enable()
         assertEquals(PushPermission.Denied, state.permission)
         assertEquals(Registration.Blocked, state.registration)
-        assertTrue(h.registrations.isEmpty())
+        assertEquals(listOf("register:-denied"), h.registrations, "a denied installation reports itself without a token")
         // Already denied: no rationale, no prompt on the next attempt.
         h.controller.enable()
         assertEquals(1, h.rationaleShown)
@@ -176,7 +210,7 @@ class PushControllerTest {
 
     @Test
     fun afterSignInDoesNotAskAPersonWhoTurnedPushOff() = runTest {
-        val h = Harness(this, signedInAs = null, options = PushOptions(ask = AskPolicy.AfterSignIn), record = PushRecord(optedOut = true)).start()
+        val h = Harness(this, signedInAs = null, options = PushOptions(ask = AskPolicy.AfterSignIn), record = PushRecord(optedOut = setOf("alice"))).start()
         h.signIn("alice")
         assertEquals(0, h.rationaleShown)
         assertEquals(0, h.provider.prompts)
@@ -330,7 +364,7 @@ class PushControllerTest {
         assertEquals(Registration.Off, state.registration)
         assertEquals(listOf("unregister:$INSTALLATION", "delete"), h.journal.filter { it == "delete" || it.startsWith("unregister") })
         assertTrue(h.registry.rows.isEmpty())
-        assertTrue(h.store.record.optedOut)
+        assertEquals(setOf("alice"), h.store.record.optedOut)
         // Next start while signed in registers nothing.
         val next = Harness(this, record = h.store.record, osPermission = PushPermission.Granted).start()
         assertTrue(next.registrations.isEmpty())
@@ -344,7 +378,9 @@ class PushControllerTest {
         h.provider.osPermission = PushPermission.Denied
         h.lifecycle.set(AppPhase.Foreground)
         runCurrent()
-        assertTrue(h.registry.rows.isEmpty(), "a device that cannot show notifications stays registered")
+        // The installation reports itself denied: the server stops sending, the row (and its token) stays.
+        assertEquals("register:-denied", h.registrations.last())
+        assertEquals(PushPermission.Denied, h.registry.rows.single().permission)
         assertEquals(Registration.Blocked, h.controller.state.value.registration)
         assertTrue(h.controller.state.value.enabled)
         h.lifecycle.set(AppPhase.Background)
@@ -352,7 +388,7 @@ class PushControllerTest {
         h.provider.osPermission = PushPermission.Granted
         h.lifecycle.set(AppPhase.Foreground)
         runCurrent()
-        assertEquals(1, h.registry.rows.size)
+        assertEquals(PushPermission.Granted, h.registry.rows.single().permission)
         assertEquals(Registration.Registered, h.controller.state.value.registration)
     }
 
@@ -423,6 +459,229 @@ class PushControllerTest {
         assertEquals(Registration.Off, state.registration)
         h.sessions.logout()
         assertTrue(h.registrations.isEmpty())
+    }
+
+    // --- the device report (K1) ---------------------------------------------------------------------
+
+    @Test
+    fun theReportCarriesPermissionZoneLocaleAndVersion() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted, options = PushOptions(appVersion = "2.4.1 (812)")).start()
+        val report = h.registry.reports.single()
+        assertEquals(PushPermission.Granted, report.permission)
+        assertEquals("Europe/Berlin", report.timeZone)
+        assertEquals("de-DE", report.locale)
+        assertEquals("2.4.1 (812)", report.appVersion)
+        assertEquals(INSTALLATION, report.installationId)
+    }
+
+    @Test
+    fun aZoneThePlatformDoesNotKnowIsLeftOutNeverSent() = runTest {
+        for (bogus in listOf("Etc/Unknown", "", "UTC", "GMT+03:00", "Etc/GMT-3")) {
+            val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted, zone = MutableStateFlow(bogus)).start()
+            assertEquals(null, h.registry.reports.single().timeZone, "sent '$bogus'")
+        }
+    }
+
+    @Test
+    fun aZoneChangeSendsTheReportAgain() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        assertEquals(listOf("Europe/Berlin", "Asia/Tokyo"), h.registry.reports.map { it.timeZone })
+    }
+
+    @Test
+    fun everyReturnToTheForegroundReportsOutsideTheFreshnessWindow() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        assertEquals(1, h.registrations.size)
+        h.returnToForeground(after = 10.minutes)
+        assertEquals(2, h.registrations.size, "a return to the foreground did not report")
+        // A quick switch back within the window is not a new report; a permission change always is.
+        h.returnToForeground(after = 30.seconds)
+        assertEquals(2, h.registrations.size)
+        h.provider.osPermission = PushPermission.Denied
+        h.returnToForeground(after = 1.seconds)
+        assertEquals(3, h.registrations.size)
+    }
+
+    @Test
+    fun everyStartReportsWhateverTheLastAcknowledgementSays() = runTest {
+        val clock = TestClock()
+        val first = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted, clock = clock).start()
+        val second = Harness(this, record = first.store.record, osPermission = PushPermission.Granted, clock = clock, provider = first.provider)
+        second.registry.rows += first.registry.rows
+        val before = second.registrations.size
+        second.start()
+        assertEquals(before + 1, second.registrations.size, "a start within the window did not report: ${second.journal}")
+    }
+
+    @Test
+    fun aReportThatFailsIsRetriedWithBackoffUntilAcknowledged() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted)
+        repeat(2) { h.registry.nextRegisterFailures += h.registry.transportFailure() }
+        h.start()
+        assertEquals(Registration.Failed, h.controller.state.value.registration)
+        assertEquals(1, h.registrations.size)
+        advanceTimeBy(10.seconds + 1.seconds)
+        assertEquals(2, h.registrations.size, "no retry after 10 s")
+        advanceTimeBy(30.seconds + 1.seconds)
+        assertEquals(3, h.registrations.size, "no retry after 30 s")
+        assertEquals(Registration.Registered, h.controller.state.value.registration)
+        assertEquals(1, h.rowsOf("alice").size)
+        advanceTimeBy(10.minutes)
+        assertEquals(3, h.registrations.size, "an acknowledged report was retried")
+    }
+
+    @Test
+    fun afterTheLastBackoffStepTheNextTriggerTriesAgain() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted)
+        h.registry.failure = h.registry.transportFailure()
+        h.start()
+        advanceTimeBy(5.minutes)
+        assertEquals(4, h.registrations.size, "1 + 3 backoff steps: ${h.registrations}")
+        advanceTimeBy(30.minutes)
+        assertEquals(4, h.registrations.size, "retried past the backoff")
+        h.registry.failure = null
+        h.returnToForeground()
+        assertEquals(Registration.Registered, h.controller.state.value.registration)
+    }
+
+    @Test
+    fun aDeniedInstallationReportsItselfWithoutAToken() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Denied).start()
+        val report = h.registry.reports.single()
+        assertEquals(null, report.token)
+        assertEquals(PushPermission.Denied, report.permission)
+        assertFalse(h.journal.contains("token"), "minted a token for a denied installation: ${h.journal}")
+        assertEquals(PushPermission.Denied, h.registry.rows.single().permission)
+        assertEquals(Registration.Blocked, h.controller.state.value.registration)
+    }
+
+    @Test
+    fun anOlderRegistryRefusingTheTokenlessReportIsToleratedAndNotRetried() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Denied)
+        h.registry.legacy = true
+        h.start()
+        assertEquals(Registration.Blocked, h.controller.state.value.registration)
+        advanceTimeBy(10.minutes)
+        assertEquals(1, h.registrations.size, "a settled refusal was retried: ${h.registrations}")
+        assertFalse(h.logger.contains("stapel.push failed"))
+    }
+
+    @Test
+    fun onAnOlderRegistryARevokedPermissionStillRemovesTheRow() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted)
+        h.registry.legacy = true
+        h.start()
+        assertEquals(1, h.registry.rows.size)
+        h.provider.osPermission = PushPermission.Denied
+        h.returnToForeground()
+        assertTrue(h.registry.rows.isEmpty(), "the old server keeps sending to a denied device: ${h.registry.rows}")
+    }
+
+    @Test
+    fun signOutWaitsForTheReportInFlightThenUnregistersThenDeletes() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        h.registry.gate = { release.await() }
+        h.journal.clear()
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        assertEquals(listOf("register:${h.provider.currentToken!!.fingerprint}"), h.registrations, "no report in flight")
+        backgroundScope.launch { h.sessions.logout() }
+        runCurrent()
+        assertFalse(h.journal.any { it.startsWith("unregister") }, "unregistered while a report was in flight: ${h.journal}")
+        h.registry.gate = null
+        release.complete(Unit)
+        runCurrent()
+        val order = h.journal.filter { it.startsWith("register") || it.startsWith("unregister") || it == "delete" }
+        assertEquals(listOf(order[0], "unregister:$INSTALLATION", "delete"), order)
+        assertTrue(h.registry.rows.isEmpty(), "the in-flight report outlived the sign-out: ${h.registry.rows}")
+    }
+
+    @Test
+    fun signOutUnregistersATokenlessInstallationAndCancelsAPendingRetry() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Denied).start()
+        assertEquals(1, h.registry.rows.size)
+        h.registry.nextRegisterFailures += h.registry.transportFailure()
+        h.returnToForeground(after = 10.minutes)
+        assertEquals(Registration.Failed, h.controller.state.value.registration)
+        h.journal.clear()
+        h.sessions.logout()
+        runCurrent()
+        assertEquals(listOf("unregister:$INSTALLATION"), h.journal.filter { it.startsWith("unregister") })
+        assertTrue(h.registry.rows.isEmpty())
+        advanceTimeBy(10.minutes)
+        assertTrue(h.registrations.isEmpty(), "a retry ran after the sign-out: ${h.journal}")
+    }
+
+    @Test
+    fun aFarewellWithoutTheSignOutLeavesAWorkingController() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        h.sessions.farewell()
+        runCurrent()
+        assertTrue(h.registry.rows.isEmpty())
+        // The sign-out did not go on (the server revoke failed, the person stayed): the next trigger reports.
+        h.returnToForeground(after = 10.minutes)
+        assertEquals(1, h.rowsOf("alice").size, "the controller stayed dead after a cancelled sign-out: ${h.journal}")
+    }
+
+    @Test
+    fun afterSignInIsOfferedOncePerAccount() = runTest {
+        val options = PushOptions(ask = AskPolicy.AfterSignIn)
+        val h = Harness(this, signedInAs = null, options = options, rationaleAnswer = false).start()
+        h.signIn("alice")
+        assertEquals(1, h.rationaleShown)
+        // "Not now", then the next process start: not offered again.
+        val again = Harness(this, signedInAs = "alice", options = options, record = h.store.record, rationaleAnswer = false).start()
+        assertEquals(0, again.rationaleShown, "the launch offer fired twice")
+        // Another account on the installation gets its own offer.
+        again.sessions.logout()
+        again.signIn("bob")
+        assertEquals(1, again.rationaleShown)
+        assertEquals(setOf("alice", "bob"), again.store.record.offered)
+    }
+
+    @Test
+    fun afterSignInWithoutARationaleNeverPrompts() = runTest {
+        val h = Harness(this, signedInAs = null, options = PushOptions(ask = AskPolicy.AfterSignIn), rationale = false).start()
+        h.signIn("alice")
+        assertEquals(0, h.provider.prompts, "an OS prompt at launch without our explanation")
+    }
+
+    @Test
+    fun aGrantThroughTheRationaleIsReportedAtOnce() = runTest {
+        val h = Harness(this).start()
+        h.controller.enable()
+        val report = h.registry.reports.single()
+        assertEquals(PushPermission.Granted, report.permission)
+        assertEquals(h.provider.currentToken, report.token)
+    }
+
+    @Test
+    fun pushOffIsPerAccountAndOnlyAfterTheServerUnregistered() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        h.registry.failure = h.registry.transportFailure()
+        val failed = h.controller.disable()
+        assertTrue(failed.enabled, "the switch went off while the server may still send")
+        assertEquals(Registration.Failed, failed.registration)
+        assertTrue(h.store.record.optedOut.isEmpty())
+        h.registry.failure = null
+        assertFalse(h.controller.disable().enabled)
+        assertEquals(setOf("alice"), h.store.record.optedOut)
+        // Bob on the same installation still gets pushes.
+        h.sessions.logout()
+        h.signIn("bob")
+        assertEquals(1, h.rowsOf("bob").size)
+        assertTrue(h.controller.state.value.enabled)
+        // Alice turning push on again clears her switch.
+        h.sessions.logout()
+        h.signIn("alice")
+        assertFalse(h.controller.state.value.enabled)
+        assertTrue(h.rowsOf("alice").isEmpty())
+        h.controller.enable()
+        assertTrue(h.store.record.optedOut.isEmpty())
+        assertEquals(1, h.rowsOf("alice").size)
     }
 
     private companion object {

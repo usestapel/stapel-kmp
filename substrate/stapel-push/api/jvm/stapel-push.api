@@ -9,6 +9,7 @@ public final class stapel/push/AskPolicy : java/lang/Enum {
 public final class stapel/push/DevicePlatform : java/lang/Enum {
 	public static final field Android Lstapel/push/DevicePlatform;
 	public static final field Ios Lstapel/push/DevicePlatform;
+	public static final field Web Lstapel/push/DevicePlatform;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public final fun getWire ()Ljava/lang/String;
 	public static fun valueOf (Ljava/lang/String;)Lstapel/push/DevicePlatform;
@@ -122,10 +123,12 @@ public final class stapel/push/PushControllerKt {
 }
 
 public final class stapel/push/PushDependencies {
-	public fun <init> (Lstapel/push/PushProvider;Lstapel/push/PushDeviceRegistry;Lstapel/session/SessionManager;Lstapel/session/InstallationIdentity;Lstapel/push/PushStore;Lkotlinx/coroutines/CoroutineScope;Lstapel/runtime/AppLifecycle;Lstapel/push/PushRationale;Ljava/util/List;Lstapel/runtime/StapelLogger;)V
-	public synthetic fun <init> (Lstapel/push/PushProvider;Lstapel/push/PushDeviceRegistry;Lstapel/session/SessionManager;Lstapel/session/InstallationIdentity;Lstapel/push/PushStore;Lkotlinx/coroutines/CoroutineScope;Lstapel/runtime/AppLifecycle;Lstapel/push/PushRationale;Ljava/util/List;Lstapel/runtime/StapelLogger;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/push/PushProvider;Lstapel/push/PushDeviceRegistry;Lstapel/session/SessionManager;Lstapel/session/InstallationIdentity;Lstapel/push/PushStore;Lkotlinx/coroutines/CoroutineScope;Lstapel/runtime/AppLifecycle;Lstapel/push/PushRationale;Ljava/util/List;Lstapel/runtime/StapelLogger;Lstapel/runtime/TimeZoneProvider;Lstapel/runtime/LocaleProvider;Lkotlin/time/Clock;)V
+	public synthetic fun <init> (Lstapel/push/PushProvider;Lstapel/push/PushDeviceRegistry;Lstapel/session/SessionManager;Lstapel/session/InstallationIdentity;Lstapel/push/PushStore;Lkotlinx/coroutines/CoroutineScope;Lstapel/runtime/AppLifecycle;Lstapel/push/PushRationale;Ljava/util/List;Lstapel/runtime/StapelLogger;Lstapel/runtime/TimeZoneProvider;Lstapel/runtime/LocaleProvider;Lkotlin/time/Clock;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getClock ()Lkotlin/time/Clock;
 	public final fun getIdentity ()Lstapel/session/InstallationIdentity;
 	public final fun getLifecycle ()Lstapel/runtime/AppLifecycle;
+	public final fun getLocale ()Lstapel/runtime/LocaleProvider;
 	public final fun getLogger ()Lstapel/runtime/StapelLogger;
 	public final fun getOpenListeners ()Ljava/util/List;
 	public final fun getProvider ()Lstapel/push/PushProvider;
@@ -134,18 +137,28 @@ public final class stapel/push/PushDependencies {
 	public final fun getScope ()Lkotlinx/coroutines/CoroutineScope;
 	public final fun getSessions ()Lstapel/session/SessionManager;
 	public final fun getStore ()Lstapel/push/PushStore;
+	public final fun getTimeZone ()Lstapel/runtime/TimeZoneProvider;
 }
 
 public final class stapel/push/PushDevice {
-	public fun <init> (Lstapel/push/PushToken;Lstapel/push/DevicePlatform;Ljava/lang/String;)V
+	public fun <init> (Lstapel/push/PushToken;Lstapel/push/DevicePlatform;Ljava/lang/String;Lstapel/push/PushPermission;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Lstapel/push/PushToken;Lstapel/push/DevicePlatform;Ljava/lang/String;Lstapel/push/PushPermission;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/push/PushToken;
 	public final fun component2 ()Lstapel/push/DevicePlatform;
 	public final fun component3 ()Ljava/lang/String;
-	public final fun copy (Lstapel/push/PushToken;Lstapel/push/DevicePlatform;Ljava/lang/String;)Lstapel/push/PushDevice;
-	public static synthetic fun copy$default (Lstapel/push/PushDevice;Lstapel/push/PushToken;Lstapel/push/DevicePlatform;Ljava/lang/String;ILjava/lang/Object;)Lstapel/push/PushDevice;
+	public final fun component4 ()Lstapel/push/PushPermission;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Lstapel/push/PushToken;Lstapel/push/DevicePlatform;Ljava/lang/String;Lstapel/push/PushPermission;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/push/PushDevice;
+	public static synthetic fun copy$default (Lstapel/push/PushDevice;Lstapel/push/PushToken;Lstapel/push/DevicePlatform;Ljava/lang/String;Lstapel/push/PushPermission;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/push/PushDevice;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppVersion ()Ljava/lang/String;
 	public final fun getInstallationId ()Ljava/lang/String;
+	public final fun getLocale ()Ljava/lang/String;
+	public final fun getPermission ()Lstapel/push/PushPermission;
 	public final fun getPlatform ()Lstapel/push/DevicePlatform;
+	public final fun getTimeZone ()Ljava/lang/String;
 	public final fun getToken ()Lstapel/push/PushToken;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -284,10 +297,13 @@ public abstract interface class stapel/push/PushOpenListener {
 
 public final class stapel/push/PushOptions {
 	public fun <init> ()V
-	public fun <init> (Lstapel/push/AskPolicy;Lstapel/push/ForegroundPresentation;Lstapel/push/PushRouting;)V
-	public synthetic fun <init> (Lstapel/push/AskPolicy;Lstapel/push/ForegroundPresentation;Lstapel/push/PushRouting;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/push/AskPolicy;Lstapel/push/ForegroundPresentation;Lstapel/push/PushRouting;Ljava/lang/String;Ljava/util/List;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/push/AskPolicy;Lstapel/push/ForegroundPresentation;Lstapel/push/PushRouting;Ljava/lang/String;Ljava/util/List;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAppVersion ()Ljava/lang/String;
 	public final fun getAsk ()Lstapel/push/AskPolicy;
 	public final fun getForeground ()Lstapel/push/ForegroundPresentation;
+	public final fun getForegroundRefresh-UwyO8pc ()J
+	public final fun getRetryBackoff ()Ljava/util/List;
 	public final fun getRouting ()Lstapel/push/PushRouting;
 }
 
@@ -333,17 +349,19 @@ public abstract interface class stapel/push/PushRationale {
 
 public final class stapel/push/PushRecord {
 	public fun <init> ()V
-	public fun <init> (ZZLjava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (ZZLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
-	public final fun component2 ()Z
-	public final fun component3 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Set;
+	public final fun component3 ()Ljava/util/Set;
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (ZZLjava/lang/String;Ljava/lang/String;)Lstapel/push/PushRecord;
-	public static synthetic fun copy$default (Lstapel/push/PushRecord;ZZLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/push/PushRecord;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;)Lstapel/push/PushRecord;
+	public static synthetic fun copy$default (Lstapel/push/PushRecord;ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/push/PushRecord;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getEnabled ()Z
-	public final fun getOptedOut ()Z
+	public final fun getOffered ()Ljava/util/Set;
+	public final fun getOptedOut ()Ljava/util/Set;
 	public final fun getRegisteredAccount ()Ljava/lang/String;
 	public final fun getRegisteredFingerprint ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -444,6 +462,22 @@ public final class stapel/push/RegistryError$NotAllowed : stapel/push/RegistryEr
 	public final fun component1 ()Lstapel/result/StapelError;
 	public final fun copy (Lstapel/result/StapelError;)Lstapel/push/RegistryError$NotAllowed;
 	public static synthetic fun copy$default (Lstapel/push/RegistryError$NotAllowed;Lstapel/result/StapelError;ILjava/lang/Object;)Lstapel/push/RegistryError$NotAllowed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCause ()Lstapel/result/StapelError;
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/push/RegistryError$Rejected : stapel/push/RegistryError, stapel/result/StapelError {
+	public fun <init> (Lstapel/result/StapelError;)V
+	public final fun component1 ()Lstapel/result/StapelError;
+	public final fun copy (Lstapel/result/StapelError;)Lstapel/push/RegistryError$Rejected;
+	public static synthetic fun copy$default (Lstapel/push/RegistryError$Rejected;Lstapel/result/StapelError;ILjava/lang/Object;)Lstapel/push/RegistryError$Rejected;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCause ()Lstapel/result/StapelError;
 	public fun getCode-KSB7eyA ()Ljava/lang/String;

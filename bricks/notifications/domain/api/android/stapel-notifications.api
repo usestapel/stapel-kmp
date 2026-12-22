@@ -1,33 +1,51 @@
 public abstract interface class stapel/notifications/api/NotificationsApi {
+	public abstract fun getNotificationCapabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getNotificationFeed (Ljava/lang/String;Lstapel/notifications/api/model/GetNotificationFeedDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun getNotificationFeed$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Lstapel/notifications/api/model/GetNotificationFeedDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun getNotificationInboxUnreadCount (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getNotificationInboxUnreadCount$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun getNotificationKeys (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getNotificationPreferences (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getNotificationPreferences$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun listDeviceTokens (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun markNotificationFeedRead (Lstapel/notifications/api/model/FeedReadRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun markNotificationFeedRead$default (Lstapel/notifications/api/NotificationsApi;Lstapel/notifications/api/model/FeedReadRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun markNotificationInboxRead (Lstapel/notifications/api/model/InboxReadRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun markNotificationInboxRead$default (Lstapel/notifications/api/NotificationsApi;Lstapel/notifications/api/model/InboxReadRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun registerDeviceToken (Lstapel/notifications/api/model/DeviceTokenRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun unregisterDevice (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun unregisterDeviceToken (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun unregisterPushDevice (Lstapel/notifications/api/model/DeviceUnregisterRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun unregisterPushDevice$default (Lstapel/notifications/api/NotificationsApi;Lstapel/notifications/api/model/DeviceUnregisterRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun updateNotificationPreferences (Lstapel/notifications/api/model/PatchedPreferencesUpdateRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun updateNotificationPreferences$default (Lstapel/notifications/api/NotificationsApi;Lstapel/notifications/api/model/PatchedPreferencesUpdateRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class stapel/notifications/api/NotificationsApi$DefaultImpls {
 	public static synthetic fun getNotificationFeed$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Lstapel/notifications/api/model/GetNotificationFeedDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun getNotificationInboxUnreadCount$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun getNotificationPreferences$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun markNotificationFeedRead$default (Lstapel/notifications/api/NotificationsApi;Lstapel/notifications/api/model/FeedReadRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun markNotificationInboxRead$default (Lstapel/notifications/api/NotificationsApi;Lstapel/notifications/api/model/InboxReadRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun unregisterPushDevice$default (Lstapel/notifications/api/NotificationsApi;Lstapel/notifications/api/model/DeviceUnregisterRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun updateNotificationPreferences$default (Lstapel/notifications/api/NotificationsApi;Lstapel/notifications/api/model/PatchedPreferencesUpdateRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class stapel/notifications/api/NotificationsApiClient : stapel/notifications/api/NotificationsApi {
 	public fun <init> (Lstapel/wire/ApiTransport;)V
+	public fun getNotificationCapabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getNotificationFeed (Ljava/lang/String;Lstapel/notifications/api/model/GetNotificationFeedDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getNotificationInboxUnreadCount (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getNotificationKeys (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getNotificationPreferences (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun listDeviceTokens (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun markNotificationFeedRead (Lstapel/notifications/api/model/FeedReadRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun markNotificationInboxRead (Lstapel/notifications/api/model/InboxReadRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun registerDeviceToken (Lstapel/notifications/api/model/DeviceTokenRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun unregisterDevice (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun unregisterDeviceToken (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun unregisterPushDevice (Lstapel/notifications/api/model/DeviceUnregisterRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun updateNotificationPreferences (Lstapel/notifications/api/model/PatchedPreferencesUpdateRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/notifications/api/NotificationsContract {
@@ -50,9 +68,14 @@ public final class stapel/notifications/api/NotificationsKeys {
 	public static final field INSTANCE Lstapel/notifications/api/NotificationsKeys;
 	public final fun getAll ()Lstapel/wire/KeyPattern;
 	public final fun getHints ()Ljava/util/Map;
+	public final fun getNotificationCapabilities ()Lstapel/wire/CacheKey;
 	public final fun getNotificationFeed (Ljava/lang/String;Lstapel/notifications/api/model/GetNotificationFeedDirection;Ljava/lang/Integer;)Lstapel/wire/CacheKey;
 	public static synthetic fun getNotificationFeed$default (Lstapel/notifications/api/NotificationsKeys;Ljava/lang/String;Lstapel/notifications/api/model/GetNotificationFeedDirection;Ljava/lang/Integer;ILjava/lang/Object;)Lstapel/wire/CacheKey;
+	public final fun getNotificationInboxUnreadCount (Ljava/lang/String;)Lstapel/wire/CacheKey;
+	public static synthetic fun getNotificationInboxUnreadCount$default (Lstapel/notifications/api/NotificationsKeys;Ljava/lang/String;ILjava/lang/Object;)Lstapel/wire/CacheKey;
 	public final fun getNotificationKeys ()Lstapel/wire/CacheKey;
+	public final fun getNotificationPreferences (Ljava/lang/String;)Lstapel/wire/CacheKey;
+	public static synthetic fun getNotificationPreferences$default (Lstapel/notifications/api/NotificationsKeys;Ljava/lang/String;ILjava/lang/Object;)Lstapel/wire/CacheKey;
 	public final fun listDeviceTokens ()Lstapel/wire/CacheKey;
 }
 
@@ -61,10 +84,16 @@ public final class stapel/notifications/api/NotificationsPagersKt {
 	public static synthetic fun getNotificationFeedPager$default (Lstapel/notifications/api/NotificationsApi;Ljava/lang/Integer;ILjava/lang/Object;)Lstapel/wire/Pager;
 }
 
+public abstract interface class stapel/notifications/api/error/GetNotificationPreferencesError : stapel/notifications/api/error/NotificationsApiError {
+}
+
 public abstract interface class stapel/notifications/api/error/ListDeviceTokensError : stapel/notifications/api/error/NotificationsApiError {
 }
 
 public abstract interface class stapel/notifications/api/error/MarkNotificationFeedReadError : stapel/notifications/api/error/NotificationsApiError {
+}
+
+public abstract interface class stapel/notifications/api/error/MarkNotificationInboxReadError : stapel/notifications/api/error/NotificationsApiError {
 }
 
 public abstract interface class stapel/notifications/api/error/NotificationsApiError : stapel/result/StapelError {
@@ -140,6 +169,21 @@ public final class stapel/notifications/api/error/NotificationsApiError$Conflict
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/notifications/api/error/NotificationsApiError$Conflict;
 	public static synthetic fun copy$default (Lstapel/notifications/api/error/NotificationsApiError$Conflict;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/notifications/api/error/NotificationsApiError$Conflict;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/notifications/api/error/NotificationsApiError$DelegationScope : stapel/notifications/api/error/NotificationsApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/notifications/api/error/NotificationsApiError$DelegationScope;
+	public static synthetic fun copy$default (Lstapel/notifications/api/error/NotificationsApiError$DelegationScope;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/notifications/api/error/NotificationsApiError$DelegationScope;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCode-KSB7eyA ()Ljava/lang/String;
 	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
@@ -375,7 +419,7 @@ public final class stapel/notifications/api/error/NotificationsApiError$FieldUni
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/notifications/api/error/NotificationsApiError$Forbidden : stapel/notifications/api/error/ListDeviceTokensError, stapel/notifications/api/error/NotificationsApiError, stapel/notifications/api/error/RegisterDeviceTokenError, stapel/notifications/api/error/UnregisterDeviceError, stapel/notifications/api/error/UnregisterDeviceTokenError, stapel/notifications/api/error/UnregisterPushDeviceError, stapel/result/DomainError {
+public final class stapel/notifications/api/error/NotificationsApiError$Forbidden : stapel/notifications/api/error/GetNotificationPreferencesError, stapel/notifications/api/error/ListDeviceTokensError, stapel/notifications/api/error/NotificationsApiError, stapel/notifications/api/error/RegisterDeviceTokenError, stapel/notifications/api/error/UnregisterDeviceError, stapel/notifications/api/error/UnregisterDeviceTokenError, stapel/notifications/api/error/UnregisterPushDeviceError, stapel/notifications/api/error/UpdateNotificationPreferencesError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/notifications/api/error/NotificationsApiError$Forbidden;
@@ -450,6 +494,22 @@ public final class stapel/notifications/api/error/NotificationsApiError$InvalidD
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/notifications/api/error/NotificationsApiError$InvalidLocale : stapel/notifications/api/error/NotificationsApiError, stapel/notifications/api/error/RegisterDeviceTokenError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/notifications/api/error/NotificationsApiError$InvalidLocale;
+	public static synthetic fun copy$default (Lstapel/notifications/api/error/NotificationsApiError$InvalidLocale;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/notifications/api/error/NotificationsApiError$InvalidLocale;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getLocale ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/notifications/api/error/NotificationsApiError$InvalidPlatform : stapel/notifications/api/error/NotificationsApiError, stapel/notifications/api/error/RegisterDeviceTokenError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
@@ -461,6 +521,37 @@ public final class stapel/notifications/api/error/NotificationsApiError$InvalidP
 	public fun getParams ()Lstapel/result/ErrorParams;
 	public fun getRemediation ()Lstapel/result/Remediation;
 	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/notifications/api/error/NotificationsApiError$InvalidQuietHours : stapel/notifications/api/error/NotificationsApiError, stapel/notifications/api/error/UpdateNotificationPreferencesError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/notifications/api/error/NotificationsApiError$InvalidQuietHours;
+	public static synthetic fun copy$default (Lstapel/notifications/api/error/NotificationsApiError$InvalidQuietHours;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/notifications/api/error/NotificationsApiError$InvalidQuietHours;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/notifications/api/error/NotificationsApiError$InvalidTimezone : stapel/notifications/api/error/NotificationsApiError, stapel/notifications/api/error/RegisterDeviceTokenError, stapel/notifications/api/error/UpdateNotificationPreferencesError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/notifications/api/error/NotificationsApiError$InvalidTimezone;
+	public static synthetic fun copy$default (Lstapel/notifications/api/error/NotificationsApiError$InvalidTimezone;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/notifications/api/error/NotificationsApiError$InvalidTimezone;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public final fun getTimezone ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -555,6 +646,22 @@ public final class stapel/notifications/api/error/NotificationsApiError$NotFound
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/notifications/api/error/NotificationsApiError$NotificationCategoryMandatory : stapel/notifications/api/error/NotificationsApiError, stapel/notifications/api/error/UpdateNotificationPreferencesError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/notifications/api/error/NotificationsApiError$NotificationCategoryMandatory;
+	public static synthetic fun copy$default (Lstapel/notifications/api/error/NotificationsApiError$NotificationCategoryMandatory;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/notifications/api/error/NotificationsApiError$NotificationCategoryMandatory;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/notifications/api/error/NotificationsApiError$PayloadTooLarge : stapel/notifications/api/error/NotificationsApiError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
@@ -603,7 +710,7 @@ public final class stapel/notifications/api/error/NotificationsApiError$RateLimi
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/notifications/api/error/NotificationsApiError$ReadTargetRequired : stapel/notifications/api/error/MarkNotificationFeedReadError, stapel/notifications/api/error/NotificationsApiError, stapel/result/DomainError {
+public final class stapel/notifications/api/error/NotificationsApiError$ReadTargetRequired : stapel/notifications/api/error/MarkNotificationFeedReadError, stapel/notifications/api/error/MarkNotificationInboxReadError, stapel/notifications/api/error/NotificationsApiError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/notifications/api/error/NotificationsApiError$ReadTargetRequired;
@@ -648,7 +755,7 @@ public final class stapel/notifications/api/error/NotificationsApiError$TokenNot
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/notifications/api/error/NotificationsApiError$TooManyIds : stapel/notifications/api/error/MarkNotificationFeedReadError, stapel/notifications/api/error/NotificationsApiError, stapel/result/DomainError {
+public final class stapel/notifications/api/error/NotificationsApiError$TooManyIds : stapel/notifications/api/error/MarkNotificationFeedReadError, stapel/notifications/api/error/MarkNotificationInboxReadError, stapel/notifications/api/error/NotificationsApiError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/notifications/api/error/NotificationsApiError$TooManyIds;
@@ -680,7 +787,7 @@ public final class stapel/notifications/api/error/NotificationsApiError$TooManyR
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/notifications/api/error/NotificationsApiError$Transport : stapel/notifications/api/error/ListDeviceTokensError, stapel/notifications/api/error/MarkNotificationFeedReadError, stapel/notifications/api/error/NotificationsApiError, stapel/notifications/api/error/RegisterDeviceTokenError, stapel/notifications/api/error/UnregisterDeviceError, stapel/notifications/api/error/UnregisterDeviceTokenError, stapel/notifications/api/error/UnregisterPushDeviceError, stapel/result/TransportCarrier {
+public final class stapel/notifications/api/error/NotificationsApiError$Transport : stapel/notifications/api/error/GetNotificationPreferencesError, stapel/notifications/api/error/ListDeviceTokensError, stapel/notifications/api/error/MarkNotificationFeedReadError, stapel/notifications/api/error/MarkNotificationInboxReadError, stapel/notifications/api/error/NotificationsApiError, stapel/notifications/api/error/RegisterDeviceTokenError, stapel/notifications/api/error/UnregisterDeviceError, stapel/notifications/api/error/UnregisterDeviceTokenError, stapel/notifications/api/error/UnregisterPushDeviceError, stapel/notifications/api/error/UpdateNotificationPreferencesError, stapel/result/TransportCarrier {
 	public fun <init> (Lstapel/result/TransportFailure;)V
 	public final fun component1 ()Lstapel/result/TransportFailure;
 	public final fun copy (Lstapel/result/TransportFailure;)Lstapel/notifications/api/error/NotificationsApiError$Transport;
@@ -711,12 +818,45 @@ public final class stapel/notifications/api/error/NotificationsApiError$Unauthor
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/notifications/api/error/NotificationsApiError$Unknown : stapel/notifications/api/error/ListDeviceTokensError, stapel/notifications/api/error/MarkNotificationFeedReadError, stapel/notifications/api/error/NotificationsApiError, stapel/notifications/api/error/RegisterDeviceTokenError, stapel/notifications/api/error/UnregisterDeviceError, stapel/notifications/api/error/UnregisterDeviceTokenError, stapel/notifications/api/error/UnregisterPushDeviceError, stapel/result/DomainError {
+public final class stapel/notifications/api/error/NotificationsApiError$Unknown : stapel/notifications/api/error/GetNotificationPreferencesError, stapel/notifications/api/error/ListDeviceTokensError, stapel/notifications/api/error/MarkNotificationFeedReadError, stapel/notifications/api/error/MarkNotificationInboxReadError, stapel/notifications/api/error/NotificationsApiError, stapel/notifications/api/error/RegisterDeviceTokenError, stapel/notifications/api/error/UnregisterDeviceError, stapel/notifications/api/error/UnregisterDeviceTokenError, stapel/notifications/api/error/UnregisterPushDeviceError, stapel/notifications/api/error/UpdateNotificationPreferencesError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/notifications/api/error/NotificationsApiError$Unknown;
 	public static synthetic fun copy$default (Lstapel/notifications/api/error/NotificationsApiError$Unknown;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/notifications/api/error/NotificationsApiError$Unknown;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/notifications/api/error/NotificationsApiError$UnknownCategoryChannel : stapel/notifications/api/error/NotificationsApiError, stapel/notifications/api/error/UpdateNotificationPreferencesError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/notifications/api/error/NotificationsApiError$UnknownCategoryChannel;
+	public static synthetic fun copy$default (Lstapel/notifications/api/error/NotificationsApiError$UnknownCategoryChannel;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/notifications/api/error/NotificationsApiError$UnknownCategoryChannel;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getChannel ()Ljava/lang/String;
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/notifications/api/error/NotificationsApiError$UnknownNotificationCategory : stapel/notifications/api/error/NotificationsApiError, stapel/notifications/api/error/UpdateNotificationPreferencesError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/notifications/api/error/NotificationsApiError$UnknownNotificationCategory;
+	public static synthetic fun copy$default (Lstapel/notifications/api/error/NotificationsApiError$UnknownNotificationCategory;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/notifications/api/error/NotificationsApiError$UnknownNotificationCategory;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
 	public fun getCode-KSB7eyA ()Ljava/lang/String;
 	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
 	public fun getParams ()Lstapel/result/ErrorParams;
@@ -880,11 +1020,84 @@ public abstract interface class stapel/notifications/api/error/UnregisterDeviceT
 public abstract interface class stapel/notifications/api/error/UnregisterPushDeviceError : stapel/notifications/api/error/NotificationsApiError {
 }
 
+public abstract interface class stapel/notifications/api/error/UpdateNotificationPreferencesError : stapel/notifications/api/error/NotificationsApiError {
+}
+
+public final class stapel/notifications/api/model/CategoryPreferenceItem {
+	public static final field Companion Lstapel/notifications/api/model/CategoryPreferenceItem$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/lang/String;)Lstapel/notifications/api/model/CategoryPreferenceItem;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/CategoryPreferenceItem;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lstapel/notifications/api/model/CategoryPreferenceItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getChannels ()Ljava/util/List;
+	public final fun getDescriptionKey ()Ljava/lang/String;
+	public final fun getMandatory ()Z
+	public final fun getTitleKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/notifications/api/model/CategoryPreferenceItem$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/notifications/api/model/CategoryPreferenceItem$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/notifications/api/model/CategoryPreferenceItem;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/notifications/api/model/CategoryPreferenceItem;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/CategoryPreferenceItem$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/ChannelSwitch {
+	public static final field Companion Lstapel/notifications/api/model/ChannelSwitch$Companion;
+	public fun <init> (Ljava/lang/String;ZZ)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;ZZ)Lstapel/notifications/api/model/ChannelSwitch;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/ChannelSwitch;Ljava/lang/String;ZZILjava/lang/Object;)Lstapel/notifications/api/model/ChannelSwitch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannel ()Ljava/lang/String;
+	public final fun getDefault ()Z
+	public final fun getEnabled ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/notifications/api/model/ChannelSwitch$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/notifications/api/model/ChannelSwitch$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/notifications/api/model/ChannelSwitch;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/notifications/api/model/ChannelSwitch;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/ChannelSwitch$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class stapel/notifications/api/model/DeviceListItemResponse {
 	public static final field Companion Lstapel/notifications/api/model/DeviceListItemResponse$Companion;
-	public fun <init> (ILjava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
-	public synthetic fun <init> (ILjava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lstapel/notifications/api/model/Permission;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ILjava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lstapel/notifications/api/model/Permission;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Z
@@ -892,15 +1105,20 @@ public final class stapel/notifications/api/model/DeviceListItemResponse {
 	public final fun component6 ()Ljava/lang/String;
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/Boolean;
-	public final fun copy (ILjava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lstapel/notifications/api/model/DeviceListItemResponse;
-	public static synthetic fun copy$default (Lstapel/notifications/api/model/DeviceListItemResponse;ILjava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/notifications/api/model/DeviceListItemResponse;
+	public final fun component9 ()Lstapel/notifications/api/model/Permission;
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lstapel/notifications/api/model/Permission;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/notifications/api/model/DeviceListItemResponse;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/DeviceListItemResponse;ILjava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lstapel/notifications/api/model/Permission;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/notifications/api/model/DeviceListItemResponse;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppVersion ()Ljava/lang/String;
 	public final fun getCreatedAt ()Ljava/lang/String;
 	public final fun getDeviceId ()Ljava/lang/String;
 	public final fun getId ()I
 	public final fun getLastSeen ()Ljava/lang/String;
+	public final fun getLocale ()Ljava/lang/String;
+	public final fun getPermission ()Lstapel/notifications/api/model/Permission;
 	public final fun getPlatform ()Ljava/lang/String;
 	public final fun getSessionBound ()Ljava/lang/Boolean;
+	public final fun getTimezone ()Ljava/lang/String;
 	public final fun getTokenFingerprint ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun isActive ()Z
@@ -923,19 +1141,31 @@ public final class stapel/notifications/api/model/DeviceListItemResponse$Compani
 }
 
 public final class stapel/notifications/api/model/DeviceTokenRequest {
+	public static final field APP_VERSION_MAX_LENGTH I
 	public static final field Companion Lstapel/notifications/api/model/DeviceTokenRequest$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final field LOCALE_MAX_LENGTH I
+	public static final field TIMEZONE_MAX_LENGTH I
+	public static final field TOKEN_MAX_LENGTH I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/notifications/api/model/Permission;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/notifications/api/model/Permission;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/notifications/api/model/DeviceTokenRequest;
-	public static synthetic fun copy$default (Lstapel/notifications/api/model/DeviceTokenRequest;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/notifications/api/model/DeviceTokenRequest;
+	public final fun component5 ()Lstapel/notifications/api/model/Permission;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/notifications/api/model/Permission;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/notifications/api/model/DeviceTokenRequest;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/DeviceTokenRequest;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/notifications/api/model/Permission;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/notifications/api/model/DeviceTokenRequest;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppVersion ()Ljava/lang/String;
 	public final fun getDeviceId ()Ljava/lang/String;
+	public final fun getLocale ()Ljava/lang/String;
+	public final fun getPermission ()Lstapel/notifications/api/model/Permission;
 	public final fun getPlatform ()Ljava/lang/String;
 	public final fun getSessionId ()Ljava/lang/String;
+	public final fun getTimezone ()Ljava/lang/String;
 	public final fun getToken ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -1166,27 +1396,125 @@ public final class stapel/notifications/api/model/GetNotificationFeedDirection$U
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/notifications/api/model/InboxReadRequest {
+	public static final field Companion Lstapel/notifications/api/model/InboxReadRequest$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/Boolean;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;)Lstapel/notifications/api/model/InboxReadRequest;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/InboxReadRequest;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/notifications/api/model/InboxReadRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAll ()Ljava/lang/Boolean;
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getIds ()Ljava/util/List;
+	public final fun getScopeKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/notifications/api/model/InboxReadRequest$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/notifications/api/model/InboxReadRequest$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/notifications/api/model/InboxReadRequest;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/notifications/api/model/InboxReadRequest;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/InboxReadRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/InboxUnreadCountResponse {
+	public static final field Companion Lstapel/notifications/api/model/InboxUnreadCountResponse$Companion;
+	public fun <init> (ILkotlinx/serialization/json/JsonObject;)V
+	public synthetic fun <init> (ILkotlinx/serialization/json/JsonObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun copy (ILkotlinx/serialization/json/JsonObject;)Lstapel/notifications/api/model/InboxUnreadCountResponse;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/InboxUnreadCountResponse;ILkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Lstapel/notifications/api/model/InboxUnreadCountResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategories ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getUnreadCount ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/notifications/api/model/InboxUnreadCountResponse$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/notifications/api/model/InboxUnreadCountResponse$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/notifications/api/model/InboxUnreadCountResponse;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/notifications/api/model/InboxUnreadCountResponse;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/InboxUnreadCountResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/NotificationCapabilities {
+	public static final field Companion Lstapel/notifications/api/model/NotificationCapabilities$Companion;
+	public fun <init> (ZZZZ)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun copy (ZZZZ)Lstapel/notifications/api/model/NotificationCapabilities;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/NotificationCapabilities;ZZZZILjava/lang/Object;)Lstapel/notifications/api/model/NotificationCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFeed ()Z
+	public final fun getInbox ()Z
+	public final fun getPreferences ()Z
+	public final fun getPushDevices ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/notifications/api/model/NotificationCapabilities$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/notifications/api/model/NotificationCapabilities$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/notifications/api/model/NotificationCapabilities;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/notifications/api/model/NotificationCapabilities;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/NotificationCapabilities$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class stapel/notifications/api/model/PaginatedFeedItemResponseList : stapel/wire/Page {
 	public static final field Companion Lstapel/notifications/api/model/PaginatedFeedItemResponseList$Companion;
+	public fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZII)V
 	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
-	public final fun component2-5baGdoY ()Ljava/lang/String;
-	public final fun component3-5baGdoY ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Z
 	public final fun component5 ()Z
 	public final fun component6 ()I
 	public final fun component7 ()I
-	public final fun copy-urkJsXo (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZII)Lstapel/notifications/api/model/PaginatedFeedItemResponseList;
-	public static synthetic fun copy-urkJsXo$default (Lstapel/notifications/api/model/PaginatedFeedItemResponseList;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZIIILjava/lang/Object;)Lstapel/notifications/api/model/PaginatedFeedItemResponseList;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZII)Lstapel/notifications/api/model/PaginatedFeedItemResponseList;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/PaginatedFeedItemResponseList;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ZZIIILjava/lang/Object;)Lstapel/notifications/api/model/PaginatedFeedItemResponseList;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCount ()I
 	public final fun getHasNext ()Z
 	public final fun getHasPrev ()Z
 	public fun getItems ()Ljava/util/List;
-	public final fun getNextAnchor-5baGdoY ()Ljava/lang/String;
+	public final fun getNextAnchor ()Ljava/lang/String;
 	public fun getNextCursor-5baGdoY ()Ljava/lang/String;
-	public final fun getPrevAnchor-5baGdoY ()Ljava/lang/String;
+	public final fun getPrevAnchor ()Ljava/lang/String;
 	public fun getPrevCursor-5baGdoY ()Ljava/lang/String;
 	public fun getTotal ()Ljava/lang/Integer;
 	public final fun getUnreadCount ()I
@@ -1206,6 +1534,182 @@ public final synthetic class stapel/notifications/api/model/PaginatedFeedItemRes
 }
 
 public final class stapel/notifications/api/model/PaginatedFeedItemResponseList$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/PatchedPreferencesUpdateRequest {
+	public static final field Companion Lstapel/notifications/api/model/PatchedPreferencesUpdateRequest$Companion;
+	public fun <init> ()V
+	public fun <init> (Lstapel/wire/Maybe;Lstapel/wire/Maybe;Lstapel/wire/Maybe;)V
+	public synthetic fun <init> (Lstapel/wire/Maybe;Lstapel/wire/Maybe;Lstapel/wire/Maybe;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/wire/Maybe;
+	public final fun component2 ()Lstapel/wire/Maybe;
+	public final fun component3 ()Lstapel/wire/Maybe;
+	public final fun copy (Lstapel/wire/Maybe;Lstapel/wire/Maybe;Lstapel/wire/Maybe;)Lstapel/notifications/api/model/PatchedPreferencesUpdateRequest;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/PatchedPreferencesUpdateRequest;Lstapel/wire/Maybe;Lstapel/wire/Maybe;Lstapel/wire/Maybe;ILjava/lang/Object;)Lstapel/notifications/api/model/PatchedPreferencesUpdateRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getQuietHours ()Lstapel/wire/Maybe;
+	public final fun getScopeKey ()Lstapel/wire/Maybe;
+	public final fun getSwitches ()Lstapel/wire/Maybe;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/notifications/api/model/PatchedPreferencesUpdateRequest$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/notifications/api/model/PatchedPreferencesUpdateRequest$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/notifications/api/model/PatchedPreferencesUpdateRequest;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/notifications/api/model/PatchedPreferencesUpdateRequest;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/PatchedPreferencesUpdateRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/notifications/api/model/Permission : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/notifications/api/model/Permission$Companion;
+}
+
+public final class stapel/notifications/api/model/Permission$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/notifications/api/model/Permission;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/Permission$Denied : stapel/notifications/api/model/Permission {
+	public static final field INSTANCE Lstapel/notifications/api/model/Permission$Denied;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/notifications/api/model/Permission$Granted : stapel/notifications/api/model/Permission {
+	public static final field INSTANCE Lstapel/notifications/api/model/Permission$Granted;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/notifications/api/model/Permission$Unknown : stapel/notifications/api/model/Permission {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/notifications/api/model/Permission$Unknown;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/Permission$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/notifications/api/model/Permission$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/notifications/api/model/Permission$UnknownValue : stapel/notifications/api/model/Permission {
+	public static final field INSTANCE Lstapel/notifications/api/model/Permission$UnknownValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/notifications/api/model/PreferenceSwitchRequest {
+	public static final field Companion Lstapel/notifications/api/model/PreferenceSwitchRequest$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lstapel/notifications/api/model/PreferenceSwitchRequest;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/PreferenceSwitchRequest;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/notifications/api/model/PreferenceSwitchRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getChannel ()Ljava/lang/String;
+	public final fun getEnabled ()Ljava/lang/Boolean;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/notifications/api/model/PreferenceSwitchRequest$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/notifications/api/model/PreferenceSwitchRequest$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/notifications/api/model/PreferenceSwitchRequest;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/notifications/api/model/PreferenceSwitchRequest;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/PreferenceSwitchRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/PreferencesResponse {
+	public static final field Companion Lstapel/notifications/api/model/PreferencesResponse$Companion;
+	public fun <init> (Ljava/util/List;Lstapel/notifications/api/model/QuietHoursSetting;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Lstapel/notifications/api/model/QuietHoursSetting;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Lstapel/notifications/api/model/QuietHoursSetting;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Lstapel/notifications/api/model/QuietHoursSetting;Ljava/lang/String;)Lstapel/notifications/api/model/PreferencesResponse;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/PreferencesResponse;Ljava/util/List;Lstapel/notifications/api/model/QuietHoursSetting;Ljava/lang/String;ILjava/lang/Object;)Lstapel/notifications/api/model/PreferencesResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategories ()Ljava/util/List;
+	public final fun getQuietHours ()Lstapel/notifications/api/model/QuietHoursSetting;
+	public final fun getScopeKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/notifications/api/model/PreferencesResponse$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/notifications/api/model/PreferencesResponse$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/notifications/api/model/PreferencesResponse;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/notifications/api/model/PreferencesResponse;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/PreferencesResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/QuietHoursSetting {
+	public static final field Companion Lstapel/notifications/api/model/QuietHoursSetting$Companion;
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/notifications/api/model/QuietHoursSetting;
+	public static synthetic fun copy$default (Lstapel/notifications/api/model/QuietHoursSetting;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/notifications/api/model/QuietHoursSetting;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Z
+	public final fun getEnd ()Ljava/lang/String;
+	public final fun getStart ()Ljava/lang/String;
+	public final fun getTimezone ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/notifications/api/model/QuietHoursSetting$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/notifications/api/model/QuietHoursSetting$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/notifications/api/model/QuietHoursSetting;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/notifications/api/model/QuietHoursSetting;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/notifications/api/model/QuietHoursSetting$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

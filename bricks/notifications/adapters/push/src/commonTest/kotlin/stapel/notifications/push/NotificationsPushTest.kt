@@ -21,6 +21,7 @@ import stapel.push.PushDevice
 import stapel.push.PushDeviceRegistry
 import stapel.push.PushMessage
 import stapel.push.PushOpenListener
+import stapel.push.PushPermission
 import stapel.push.PushToken
 import stapel.push.RegistryError
 import stapel.push.TokenKind
@@ -106,6 +107,76 @@ class NotificationsPushTest {
         wire.enqueueEnvelope(400, "error.400.invalid_platform")
         val failed = assertIs<RegistryError.Failed>((registry.register(device) as StapelResult.Err).error)
         assertEquals("error.400.invalid_platform", failed.code.value)
+    }
+
+    private val report = device.copy(
+        permission = PushPermission.Provisional,
+        timeZone = "Europe/Berlin",
+        locale = "de-DE",
+        appVersion = "2.4.1 (812)",
+    )
+
+    @Test
+    fun theDeviceReportCarriesPermissionZoneLocaleAndVersion() = runTest {
+        val wire = FakeTransport()
+        val registry = graph(wire).get<PushDeviceRegistry>()
+        wire.enqueueJson(201, """{"token":"fcm-token-1","platform":"ios","device_id":"install-0123456789","session_bound":true}""")
+        assertEquals(StapelResult.Ok(Unit), registry.register(report))
+        val body = wire.body(0)
+        assertEquals(setOf("token", "platform", "device_id", "permission", "timezone", "locale", "app_version"), body.keys)
+        assertEquals("granted", body.getValue("permission").jsonPrimitive.content, "iOS provisional is granted on the wire")
+        assertEquals("Europe/Berlin", body.getValue("timezone").jsonPrimitive.content)
+        assertEquals("de-DE", body.getValue("locale").jsonPrimitive.content)
+        assertEquals("2.4.1 (812)", body.getValue("app_version").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aDeniedInstallationReportsWithoutAToken() = runTest {
+        val wire = FakeTransport()
+        val registry = graph(wire).get<PushDeviceRegistry>()
+        wire.enqueueJson(201, """{"token":"","platform":"ios","device_id":"install-0123456789","session_bound":true}""")
+        assertEquals(StapelResult.Ok(Unit), registry.register(PushDevice(null, DevicePlatform.Ios, "install-0123456789", PushPermission.Denied)))
+        val body = wire.body(0)
+        assertTrue("token" !in body.keys, "a tokenless report sent a token key: $body")
+        assertEquals("denied", body.getValue("permission").jsonPrimitive.content)
+    }
+
+    @Test
+    fun anOlderServerRefusingTheTokenlessReportIsSettled() = runTest {
+        val wire = FakeTransport()
+        val registry = graph(wire).get<PushDeviceRegistry>()
+        // Whatever the old server names: it refuses every report without a token, so retrying changes nothing.
+        wire.enqueueEnvelope(400, "error.400.validation_error")
+        val error = (registry.register(PushDevice(null, DevicePlatform.Android, "install-0123456789", PushPermission.Denied)) as StapelResult.Err).error
+        assertIs<RegistryError.Rejected>(error)
+        // A 400 naming the token is settled too; any other 4xx to a report with a token is retried.
+        wire.enqueueEnvelope(400, "error.400.field.max_length", params = mapOf("field" to "token"))
+        assertIs<RegistryError.Rejected>((registry.register(report) as StapelResult.Err).error)
+        wire.enqueueEnvelope(400, "error.400.invalid_device_id")
+        assertIs<RegistryError.Failed>((registry.register(report) as StapelResult.Err).error)
+    }
+
+    @Test
+    fun aRefusedZoneOrLocaleIsDroppedAndTheReportSentAgain() = runTest {
+        val wire = FakeTransport()
+        val registry = graph(wire).get<PushDeviceRegistry>()
+        val accepted = """{"token":"fcm-token-1","platform":"ios","device_id":"install-0123456789","session_bound":true}"""
+        wire.enqueueEnvelope(400, "error.400.invalid_timezone", params = mapOf("timezone" to "Europe/Berlin"))
+        wire.enqueueEnvelope(400, "error.400.invalid_locale", params = mapOf("locale" to "de-DE"))
+        wire.enqueueJson(201, accepted)
+        assertEquals(StapelResult.Ok(Unit), registry.register(report), "a bad optional field left the token unregistered")
+        assertEquals(3, wire.requests.size)
+        assertTrue("timezone" !in wire.body(1).keys)
+        assertEquals(setOf("token", "platform", "device_id", "permission", "app_version"), wire.body(2).keys)
+        // The refused values are left out of the next report rather than refused again.
+        wire.enqueueJson(201, accepted)
+        assertEquals(StapelResult.Ok(Unit), registry.register(report))
+        assertEquals(4, wire.requests.size)
+        assertTrue("timezone" !in wire.body(3).keys && "locale" !in wire.body(3).keys)
+        // A zone the device moves to is sent again.
+        wire.enqueueJson(201, accepted)
+        registry.register(report.copy(timeZone = "Asia/Tokyo"))
+        assertEquals("Asia/Tokyo", wire.body(4).getValue("timezone").jsonPrimitive.content)
     }
 
     @Test

@@ -171,23 +171,34 @@ public fun pushMessage(
 /**
  * An in-memory device registry with the backend's rules: one row per installation and account, a
  * token live for another account on another installation is refused (409), guests are refused
- * (403). Every call is appended to [log]
- * (`register:<fingerprint>`, `unregister:<installation>`, `status:<fingerprint>`).
+ * (403), a report without a token records the installation's denied permission (on the row of that
+ * installation, or a tokenless row). Every call is appended to [log]
+ * (`register:<fingerprint>` or `register:-denied` without a token, `unregister:<installation>`,
+ * `status:<fingerprint>`); every report body to [reports].
  */
 public class FakeDeviceRegistry(
     /** Who the bearer is right now; null = a guest or no session. */
     public var account: () -> String?,
     journal: MutableList<String> = mutableListOf(),
+    /** Answers as a registry without the device report does: a report without a token is refused (400, settled). */
+    public var legacy: Boolean = false,
 ) : PushDeviceRegistry {
     /**
      * One registered row.
      *
      * @property account the owning account.
      * @property installationId the installation.
-     * @property fingerprint the token's fingerprint.
+     * @property fingerprint the token's fingerprint; null on a tokenless row.
      * @property active false once the provider rejected it.
+     * @property permission the permission the installation last reported.
      */
-    public data class Row(val account: String, val installationId: String, val fingerprint: String, val active: Boolean = true)
+    public data class Row(
+        val account: String,
+        val installationId: String,
+        val fingerprint: String?,
+        val active: Boolean = true,
+        val permission: PushPermission? = null,
+    )
 
     /** The rows. */
     public val rows: MutableList<Row> = mutableListOf()
@@ -195,21 +206,45 @@ public class FakeDeviceRegistry(
     /** Every call, in order. */
     public val log: MutableList<String> = journal
 
-    /** When set, the next calls fail with this transport-level refusal. */
+    /** Every report received, in order (refused ones too). */
+    public val reports: MutableList<PushDevice> = mutableListOf()
+
+    /** When set, every call fails with this refusal. */
     public var failure: StapelResult.Err<RegistryError>? = null
+
+    /** Refusals answered by the next calls of [register], one each, before [failure] and the rules. */
+    public val nextRegisterFailures: ArrayDeque<StapelResult.Err<RegistryError>> = ArrayDeque()
+
+    /** When set, [register] suspends here before answering (a report in flight). */
+    public var gate: (suspend () -> Unit)? = null
 
     /** See [stapel.push.PushProvider] / [stapel.push.PushDeviceRegistry]; recorded in [log]. */
     override suspend fun register(device: PushDevice): StapelResult<Unit, RegistryError> {
-        log += "register:${device.token.fingerprint}"
+        val token = device.token
+        log += "register:${token?.fingerprint ?: "-denied"}"
+        reports += device
+        gate?.invoke()
+        nextRegisterFailures.removeFirstOrNull()?.let { return it }
         failure?.let { return it }
         val who = account() ?: return StapelResult.Err(RegistryError.NotAllowed(refusal(403, "error.403.forbidden")))
-        val fp = device.token.fingerprint
+        if (token == null) {
+            if (legacy) return StapelResult.Err(RegistryError.Rejected(refusal(400, "error.400.field.required")))
+            val mine = rows.indexOfFirst { it.installationId == device.installationId && it.account == who }
+            if (mine >= 0) {
+                rows[mine] = rows[mine].copy(permission = device.permission)
+            } else {
+                rows.removeAll { it.installationId == device.installationId && it.fingerprint == null }
+                rows += Row(who, device.installationId, null, active = false, permission = device.permission)
+            }
+            return StapelResult.Ok(Unit)
+        }
+        val fp = token.fingerprint
         if (rows.any { it.fingerprint == fp && it.account != who && it.installationId != device.installationId }) {
             return StapelResult.Err(RegistryError.HeldByAnotherAccount(refusal(409, "error.409.conflict")))
         }
         // Account switch: the installation's rows under other accounts go; one row per installation and account.
         rows.removeAll { it.installationId == device.installationId || it.fingerprint == fp }
-        rows += Row(who, device.installationId, fp)
+        rows += Row(who, device.installationId, fp, permission = device.permission)
         return StapelResult.Ok(Unit)
     }
 
@@ -241,6 +276,9 @@ public class FakeDeviceRegistry(
     public fun deactivate(token: PushToken) {
         for (i in rows.indices) if (rows[i].fingerprint == token.fingerprint) rows[i] = rows[i].copy(active = false)
     }
+
+    /** A transport-level failure ([RegistryError.Failed]) for scripting [failure] and [nextRegisterFailures]. */
+    public fun transportFailure(): StapelResult.Err<RegistryError> = StapelResult.Err(RegistryError.Failed(refusal(503, "error.503.unavailable")))
 
     private fun refusal(status: Int, code: String) = ServerRefusal(ErrorEnvelope(ErrorCode(code), status))
 }
