@@ -502,8 +502,8 @@ internal const val PUSH_ROUTE_HOLD_MS: Int = 10_000
  * It is also the page's half of a notification tap, installed whenever the app is built with `stapelPwa`:
  * a `stapel.push.open` whose URL is same-origin and inside the worker's scope (any other is ignored) goes
  * to the app's router (`onPushOpen((url, tap, data, title, body, here) => boolean)`, set by the push provider;
- * `here`: the URL is `location.href` when the route reaches the router, so the app need not open it again;
- * the page's own answer, the window the tap opened included);
+ * `here`: the URL is `location.href` when the route reaches the router; information only, since the
+ * address need not follow the app's screen);
  * a tap id already taken is not routed again. Without a router yet (the app still starting) the route is
  * held for [PUSH_ROUTE_HOLD_MS]; a router set meanwhile gets it. When the router answers false or throws, or
  * none came, the page navigates to the URL (`location.assign`; not when it is already there). Every tap is

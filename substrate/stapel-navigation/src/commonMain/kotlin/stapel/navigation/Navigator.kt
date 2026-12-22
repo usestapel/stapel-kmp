@@ -49,7 +49,10 @@ public interface Navigator {
     /** Selects tab [id]. */
     public fun selectTab(id: DestinationId)
 
-    /** Opens a link; false when it is not one of the app's links. */
+    /**
+     * Opens a link; false when it is not one of the app's links. A link whose screen is already on top
+     * changes nothing (true): opening the same link twice never stacks or rebuilds that screen.
+     */
     public fun open(uri: String): Boolean
 
     /** Delivers [value] under [key] to the destination below, then pops. */
@@ -147,6 +150,8 @@ public class StapelNavigator(
 
     override fun open(uri: String): Boolean {
         val match = deepLinks?.resolve(uri) ?: return false
+        // The link's screen is already on top (a second tap, a push link for the open screen): nothing to do.
+        if (mutableState.value.top?.route == match.stack.last()) return true
         dispatch(NavCommand.OpenStack(match.stack))
         return true
     }

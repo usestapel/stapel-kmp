@@ -44,8 +44,9 @@
   The page script, installed whenever the app is built with `stapelPwa`, checks origin and scope again,
   takes each tap id once, hands the route to the app's router (`__stapelPwa.onPushOpen`, set by a ready push
   provider: the tap becomes `PushEvent.Opened` with the checked URL, routed through the app's
-  `PushLinkOpener`; `here` is the page's own answer, the URL equal to `location.href` when the route reaches
-  the router, so the window the tap opened is `here` too, whatever the worker said), holds it up to 10 s while the app is still starting, answers `stapel.push.opened`, and
+  `PushLinkOpener`; `here` is the page's own answer, the URL equal to `location.href` when the route
+  reaches the router, and information only: without `WebHistory` the address does not follow the app's
+  screen, so the link is always opened and the navigator ignores a link whose screen is on top), holds it up to 10 s while the app is still starting, answers `stapel.push.opened`, and
   navigates to the URL itself only when no router took it (not when already there). It posts
   `stapel.push.ready` on start and on `controllerchange`: the worker replies with the route kept for that
   window (or the newest one when the window it was meant for is gone) — a window opened by the tap, or one

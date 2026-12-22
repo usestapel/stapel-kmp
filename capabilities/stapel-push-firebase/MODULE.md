@@ -25,10 +25,11 @@
   link), and the controller opens it through the app's `PushLinkOpener` (its refusal: `PushRouting`'s
   `fallbackUri`, as on native) and tells the open listeners. The router claims every tap it gets (the
   controller queues it until the app attaches an opener), so the page navigates by itself only without a
-  ready provider (see `stapel-pwa`); `@stapel/pwa`'s router may decline and leave it to the page. A window
-  already on the URL (the page compares it with `location.href` when the tap reaches the router, so the
-  window the tap opened counts too) becomes `Opened(here = true)`: the controller does not open the link
-  again and still tells the open listeners. A tap replayed through `stapel.push.ready` (a window the tap
+  ready provider (see `stapel-pwa`); `@stapel/pwa`'s router may decline and leave it to the page.
+  `Opened.here` says the page's address matched the URL when the tap reached the router; it is information
+  only. The address does not follow the app's screen unless the app uses `WebHistory` (off by default; a
+  cold start on a deep link shows the start screen), so the controller opens every tap's link, and opening
+  the screen already on top is a no-op in `StapelNavigator.open`. A tap replayed through `stapel.push.ready` (a window the tap
   opened, one that was mid-navigation) carries only `notification_id` and `url` in its data, not the
   push's other `data` keys, nor its title and body: an opener or open listener that reads them sees less
   on a cold start than on a live tap.

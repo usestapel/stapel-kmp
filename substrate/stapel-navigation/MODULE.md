@@ -29,7 +29,8 @@
   parameters, for any audience), then `route`. A link to a thread (`?c=<id>` of a tab destination)
   opens `[list, thread]` in that tab with the tab selected: back leads to the list, two panes put the
   thread beside it. A push (`navigate`) stays "open from here": it drills on the current stack, like
-  any child destination (`DrilledRouteTest`).
+  any child destination (`DrilledRouteTest`). `Navigator.open` of a link whose screen is already on top
+  changes nothing (a second tap on the same push link, an address that does not follow the screen).
 - **Replace** (`NavCommand.Replace(route, twoPane)`, `Navigator.replace`): a NEW entry (new uid: fresh
   saved state and presenter owner) in one reduction — `Push(singleTop)` keeps the entry instead. On a
   phone the top entry is replaced (a tab root never is: the route is pushed above it); in two panes
