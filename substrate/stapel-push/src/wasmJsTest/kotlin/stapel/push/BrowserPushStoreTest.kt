@@ -77,9 +77,9 @@ class BrowserPushStoreTest {
     fun anotherTabsWriteOfTheRecordIsAChange() = runTest {
         val store = store()
         val change = async { store.changes.first() }
-        yield()
+        repeat(5) { yield() }
         anotherTabWrote("stapel.push.offers")
-        yield()
+        repeat(5) { yield() }
         assertEquals(false, change.isCompleted, "another key is not the record")
         anotherTabWrote(KEY_RECORD)
         change.await()

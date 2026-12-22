@@ -180,7 +180,7 @@ class ServiceWorkerTest {
     @Test
     fun aRouteAtRestHoldsNoNotificationContentAndAWindowOutsideTheScopeGetsNone() {
         val log = run(
-            """{"windows":[{"id":"w1","url":"https://app.test/app/home","focused":true},{"id":"o1","url":"https://app.test/other/"}],
+            """{"windows":[{"id":"o1","url":"https://app.test/other/","controlled":false}],
                "steps":[{"do":"click","data":{"url":"/app/a","notification_id":"n-1","secret":"s3cr3t"}},{"do":"dump"},
                         {"do":"ready","from":"o1"}]}""",
         )

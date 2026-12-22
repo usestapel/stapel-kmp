@@ -6,6 +6,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -1282,6 +1283,24 @@ class PushControllerTest {
         h.returnToForeground(tab2, after = 10.minutes)
         val after = h.journal.drop(before)
         assertFalse(after.any { it.startsWith("register:") || it == "token" }, "the other tab re-registered after the sign-out: $after")
+    }
+
+    @Test
+    fun aRegistrationThatLandsAfterAnotherTabsOptOutIsTakenBackAndTheOptOutKept() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val tab2 = h.otherTab()
+        val release = CompletableDeferred<Unit>()
+        h.registry.gate = { release.await() }
+        // Tab 1's report is in flight when tab 2 turns push off.
+        h.returnToForeground(after = 10.minutes)
+        assertTrue(h.journal.last().startsWith("register:"), "${h.journal}")
+        h.registry.gate = null
+        backgroundScope.launch { tab2.controller.disable() }
+        runCurrent()
+        release.complete(Unit)
+        runCurrent()
+        assertEquals(setOf("alice"), h.store.record.optedOut, "the late write dropped the other tab's opt-out")
+        assertTrue(h.rowsOf("alice").isEmpty(), "the late registration stayed: ${h.registry.rows}")
     }
 
     @Test
