@@ -6,9 +6,11 @@
   out for a denied installation; Provisional is `granted`, NotDetermined `unknown`), `POST
   devices/unregister/ {device_id}` (404 = already gone), `GET devices/` matched by fingerprint.
   409 → `HeldByAnotherAccount`, 403 → `NotAllowed`; a 400 to a tokenless report (a 0.34 server) or one
-  naming `token` → `Rejected` (settled); anything else → `Failed` (stapel-push retries it).
-  `error.400.invalid_timezone` / `invalid_locale`: the field is dropped and the report sent once more
-  without it, and the refused value is left out of later reports while the device still has it.
+  naming `token`, and a 404/405/410 (no device registry on the server) → `Rejected` (settled);
+  `error.400.invalid_timezone` / `invalid_locale` for a field the report carries → `InvalidField` (stapel-push
+  drops it, resends, and leaves the value out for seven days or until the app version changes); anything
+  else → `Failed` (stapel-push walks the backoff for a transient one, retries any other 4xx once). One
+  request per call: the adapter keeps no state.
 - `MarkReadOnOpen` (`PushOpenListener`): `POST feed/read/ {ids: [data.notification_id]}`.
 - `notificationsPushRouting(fallbackUri, channelName)`: link keys `url`, then the legacy keys; channels
   `auth`/`billing`/`messages`/`system` (`android.channel_id` = `data.group`).

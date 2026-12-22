@@ -6,6 +6,7 @@ import stapel.runtime.defaultDispatchers
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 @JsFun("() => { localStorage.clear(); if (globalThis.__setItem) { Storage.prototype.setItem = globalThis.__setItem; delete globalThis.__setItem; } }")
 private external fun clearStorage()
@@ -33,7 +34,12 @@ class BrowserPushStoreTest {
 
     @Test
     fun aRecordRoundTrips() = runTest {
-        val record = PushRecord(enabled = true, optedOut = setOf("bob", "a\"b\\c"), offered = setOf("alice"), registeredFingerprint = "fp", registeredAccount = "alice")
+        val record = PushRecord(
+            enabled = true, optedOut = setOf("bob", "a\"b\\c"), offered = setOf("alice"), registeredFingerprint = "fp", registeredAccount = "alice",
+            installationOptedOut = true,
+            refusedTimeZone = RefusedValue("Mars/Olympus", Instant.fromEpochMilliseconds(1_800_000_000_000), "1.2 (3)"),
+            refusedLocale = RefusedValue("xx", Instant.fromEpochMilliseconds(1_800_000_000_001), null),
+        )
         store().save(record)
         assertEquals(record, store().load())
         assertEquals(PushRecord(), PushRecord().also { clearStorage() }.let { store().load() })

@@ -26,6 +26,9 @@ internal fun encodeRecord(record: PushRecord): String = buildString {
     append(",\"offered\":").append(record.offered.sorted().joinToString(",", "[", "]") { jsonString(it) })
     append(",\"fingerprint\":").append(record.registeredFingerprint?.let(::jsonString) ?: "null")
     append(",\"account\":").append(record.registeredAccount?.let(::jsonString) ?: "null")
+    append(",\"installationOptedOut\":").append(record.installationOptedOut)
+    append(",\"refusedTimeZone\":").append(record.refusedTimeZone?.encode()?.let(::jsonString) ?: "null")
+    append(",\"refusedLocale\":").append(record.refusedLocale?.encode()?.let(::jsonString) ?: "null")
     append('}')
 }
 
@@ -38,6 +41,9 @@ internal fun decodeRecord(text: String?): PushRecord {
         offered = jsonStrings(text, "offered").split(SEPARATOR).filter { it.isNotEmpty() }.toSet(),
         registeredFingerprint = jsonString(text, "fingerprint"),
         registeredAccount = jsonString(text, "account"),
+        installationOptedOut = jsonBoolean(text, "installationOptedOut"),
+        refusedTimeZone = decodeRefusedValue(jsonString(text, "refusedTimeZone")),
+        refusedLocale = decodeRefusedValue(jsonString(text, "refusedLocale")),
     )
 }
 

@@ -74,8 +74,8 @@ public enum class OfferChoice {
  * `PushRationale`, [rationaleBound]: without one the OS prompt would show bare) and [PushOffer.TurnOn] when
  * the OS already allows it. It is made only while it can help: the provider is ready, push is not already
  * on and allowed, the person did not refuse in the OS, and the account did not turn push off
- * ([PushStore]'s per-account opt-out, set by [PushController.disable]: only the person's own switch turns it
- * back on).
+ * ([PushStore]'s per-account opt-out, set by [PushController.disable], or the installation's from the earlier
+ * store format: only the person's own switch turns it back on).
  *
  * @param pushStore the controller's store, read for the account's opt-out.
  * @param scope where the flow follows the session, the controller and the install state.
@@ -223,7 +223,8 @@ public class PushOffers(
         val helps = push.availability == ProviderAvailability.Ready &&
             !(push.enabled && push.permission.allowsDelivery) &&
             push.permission != PushPermission.Denied && push.permission != PushPermission.Unsupported
-        if (!helps || account in pushStore.load().optedOut) return null
+        val record = pushStore.load()
+        if (!helps || account in record.optedOut || record.installationOptedOut) return null
         return when {
             push.permission == PushPermission.NotDetermined -> PushOffer.Push.takeIf { rationaleBound }
             else -> PushOffer.TurnOn

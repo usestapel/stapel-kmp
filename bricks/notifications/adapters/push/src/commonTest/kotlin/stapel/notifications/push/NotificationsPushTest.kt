@@ -24,6 +24,7 @@ import stapel.push.PushOpenListener
 import stapel.push.PushPermission
 import stapel.push.PushToken
 import stapel.push.RegistryError
+import stapel.push.ReportField
 import stapel.push.TokenKind
 import stapel.result.StapelResult
 import stapel.runtime.PlatformContext
@@ -157,26 +158,42 @@ class NotificationsPushTest {
     }
 
     @Test
-    fun aRefusedZoneOrLocaleIsDroppedAndTheReportSentAgain() = runTest {
+    fun aRefusedZoneOrLocaleIsNamedSoTheControllerCanDropIt() = runTest {
+        val wire = FakeTransport()
+        val registry = graph(wire).get<PushDeviceRegistry>()
+        wire.enqueueEnvelope(400, "error.400.invalid_timezone", params = mapOf("timezone" to "Europe/Berlin"))
+        assertEquals(ReportField.TimeZone, assertIs<RegistryError.InvalidField>((registry.register(report) as StapelResult.Err).error).field)
+        wire.enqueueEnvelope(400, "error.400.invalid_locale", params = mapOf("locale" to "de-DE"))
+        assertEquals(ReportField.Locale, assertIs<RegistryError.InvalidField>((registry.register(report) as StapelResult.Err).error).field)
+        // A code naming a field the report did not carry is not something dropping can fix.
+        wire.enqueueEnvelope(400, "error.400.invalid_timezone")
+        assertIs<RegistryError.Failed>((registry.register(report.copy(timeZone = null)) as StapelResult.Err).error)
+        assertEquals(3, wire.requests.size, "the adapter resent on its own")
+    }
+
+    @Test
+    fun aServerWithoutTheDeviceRegistryIsSettled() = runTest {
+        val wire = FakeTransport()
+        val registry = graph(wire).get<PushDeviceRegistry>()
+        for (status in listOf(404, 405, 410)) {
+            wire.enqueueEnvelope(status, "error.$status.not_found")
+            assertIs<RegistryError.Rejected>((registry.register(report) as StapelResult.Err).error, "$status")
+        }
+        wire.enqueueEnvelope(400, "error.400.invalid_device_id")
+        assertIs<RegistryError.Failed>((registry.register(report) as StapelResult.Err).error)
+    }
+
+    @Test
+    fun anUndeterminedPermissionIsSentAsUnknownAndAnUnsupportedOneNotAtAll() = runTest {
         val wire = FakeTransport()
         val registry = graph(wire).get<PushDeviceRegistry>()
         val accepted = """{"token":"fcm-token-1","platform":"ios","device_id":"install-0123456789","session_bound":true}"""
-        wire.enqueueEnvelope(400, "error.400.invalid_timezone", params = mapOf("timezone" to "Europe/Berlin"))
-        wire.enqueueEnvelope(400, "error.400.invalid_locale", params = mapOf("locale" to "de-DE"))
         wire.enqueueJson(201, accepted)
-        assertEquals(StapelResult.Ok(Unit), registry.register(report), "a bad optional field left the token unregistered")
-        assertEquals(3, wire.requests.size)
-        assertTrue("timezone" !in wire.body(1).keys)
-        assertEquals(setOf("token", "platform", "device_id", "permission", "app_version"), wire.body(2).keys)
-        // The refused values are left out of the next report rather than refused again.
+        registry.register(device.copy(permission = PushPermission.NotDetermined))
+        assertEquals("unknown", wire.body(0).getValue("permission").jsonPrimitive.content)
         wire.enqueueJson(201, accepted)
-        assertEquals(StapelResult.Ok(Unit), registry.register(report))
-        assertEquals(4, wire.requests.size)
-        assertTrue("timezone" !in wire.body(3).keys && "locale" !in wire.body(3).keys)
-        // A zone the device moves to is sent again.
-        wire.enqueueJson(201, accepted)
-        registry.register(report.copy(timeZone = "Asia/Tokyo"))
-        assertEquals("Asia/Tokyo", wire.body(4).getValue("timezone").jsonPrimitive.content)
+        registry.register(device.copy(permission = PushPermission.Unsupported))
+        assertTrue("permission" !in wire.body(1).keys)
     }
 
     @Test

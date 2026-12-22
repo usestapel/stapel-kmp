@@ -90,6 +90,7 @@ private class GatedController(permission: PushPermission) : PushController {
     }
 
     override suspend fun disable(): PushState = state.value
+    override suspend fun resume(): PushState = state.value
     override val events: Flow<PushEvent> = emptyFlow()
     override fun attach(opener: PushLinkOpener): AutoCloseable = AutoCloseable { }
 }

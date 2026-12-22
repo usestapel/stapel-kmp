@@ -1,7 +1,24 @@
 package stapel.push
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
+import stapel.result.ErrorCode
+import stapel.result.ErrorEnvelope
+import stapel.result.ServerRefusal
+import stapel.result.StapelResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -29,6 +46,8 @@ import stapel.testing.FakeAppLifecycle
 import stapel.testing.RecordingLogger
 import stapel.testing.TestClock
 import kotlin.io.encoding.Base64
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.test.Test
@@ -53,6 +72,8 @@ class PushControllerTest {
         val zone: MutableStateFlow<String> = MutableStateFlow("Europe/Berlin"),
         val clock: TestClock = TestClock(),
         var rationale: Boolean = true,
+        /** What the controller sees of [sessions] (a wrapper standing in for another SessionManager implementation). */
+        val seenSessions: (SessionManager) -> SessionManager = { it },
     ) {
         val journal: MutableList<String> = provider.log
         val sessions: SessionManager = SessionManager(
@@ -86,7 +107,7 @@ class PushControllerTest {
                 PushDependencies(
                     provider = provider,
                     registry = registry,
-                    sessions = sessions,
+                    sessions = seenSessions(sessions),
                     identity = object : InstallationIdentity {
                         override suspend fun deviceId() = INSTALLATION
                     },
@@ -476,9 +497,17 @@ class PushControllerTest {
 
     @Test
     fun aZoneThePlatformDoesNotKnowIsLeftOutNeverSent() = runTest {
-        for (bogus in listOf("Etc/Unknown", "", "UTC", "GMT+03:00", "Etc/GMT-3")) {
+        for (bogus in listOf("Etc/Unknown", "Factory", "Unknown", "", "  ", "Europe/ Berlin")) {
             val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted, zone = MutableStateFlow(bogus)).start()
             assertEquals(null, h.registry.reports.single().timeZone, "sent '$bogus'")
+        }
+    }
+
+    @Test
+    fun everyRealZoneIsSentOffsetsAndUtcToo() = runTest {
+        for (zone in listOf("UTC", "Etc/UTC", "Etc/GMT-3", "America/Argentina/Buenos_Aires")) {
+            val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted, zone = MutableStateFlow(zone)).start()
+            assertEquals(zone, h.registry.reports.single().timeZone, "dropped '$zone'")
         }
     }
 
@@ -565,6 +594,10 @@ class PushControllerTest {
         assertEquals(Registration.Blocked, h.controller.state.value.registration)
         advanceTimeBy(10.minutes)
         assertEquals(1, h.registrations.size, "a settled refusal was retried: ${h.registrations}")
+        // Settled for the process: a return to the foreground does not send it again, even out of the window.
+        h.returnToForeground(after = 10.minutes)
+        h.returnToForeground(after = 2.minutes)
+        assertEquals(1, h.registrations.size, "a settled refusal was re-sent on a foreground: ${h.registrations}")
         assertFalse(h.logger.contains("stapel.push failed"))
     }
 
@@ -616,14 +649,83 @@ class PushControllerTest {
     }
 
     @Test
-    fun aFarewellWithoutTheSignOutLeavesAWorkingController() = runTest {
+    fun aCancelledSignOutReportsAgainOnlyAfterResume() = runTest {
         val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
         h.sessions.farewell()
         runCurrent()
         assertTrue(h.registry.rows.isEmpty())
-        // The sign-out did not go on (the server revoke failed, the person stayed): the next trigger reports.
+        // Until the session ends or the app cancels the sign-out, nothing registers the row again.
         h.returnToForeground(after = 10.minutes)
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        assertTrue(h.registry.rows.isEmpty(), "a trigger registered the row of an account that is signing out: ${h.journal}")
+        // The sign-out did not go on (the server revoke failed, the person stayed): resume reports at once.
+        h.controller.resume()
         assertEquals(1, h.rowsOf("alice").size, "the controller stayed dead after a cancelled sign-out: ${h.journal}")
+        assertEquals(Registration.Registered, h.controller.state.value.registration)
+    }
+
+    @Test
+    fun aTriggerQueuedBehindTheFarewellDoesNotRegisterAgain() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        h.registry.gate = { release.await() }
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        backgroundScope.launch { h.sessions.logout() }
+        runCurrent()
+        // A trigger arrives while the farewell waits for the report in flight.
+        h.zone.value = "America/New_York"
+        runCurrent()
+        h.registry.gate = null
+        release.complete(Unit)
+        runCurrent()
+        advanceTimeBy(1.minutes)
+        assertTrue(h.registry.rows.isEmpty(), "a row was re-registered after the farewell's unregister: ${h.registry.rows} ${h.journal}")
+        assertEquals(null, h.provider.currentToken, "a token minted after the farewell outlived the session")
+    }
+
+    @Test
+    fun aTokenMintedAfterTheFarewellIsDeletedAtTheSessionEnd() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        h.sessions.farewell()
+        runCurrent()
+        h.controller.resume()
+        val minted = h.provider.currentToken
+        assertTrue(minted != null, "resume did not register: ${h.journal}")
+        h.journal.clear()
+        // The session runs its farewell hooks once per session: this sign-out skips them.
+        h.sessions.logout()
+        runCurrent()
+        assertTrue("delete" in h.journal, "the token minted after the farewell was kept: ${h.journal}")
+        assertEquals(null, h.provider.currentToken)
+    }
+
+    @Test
+    fun aTriggerWhileTheLogoutHooksRunDoesNotRegister() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        // The session still says signed in until every logout hook returned; another hook keeps it there.
+        h.sessions.registerLogoutHook {
+            delay(100)
+            h.zone.value = "Asia/Tokyo"
+            delay(1_000)
+        }
+        val before = h.registrations.size
+        backgroundScope.launch { h.sessions.sessionLost(SessionEnd.Expired) }
+        advanceTimeBy(2.seconds)
+        runCurrent()
+        assertEquals(before, h.registrations.size, "a report ran after the session ended: ${h.journal}")
+        assertEquals(null, h.provider.currentToken, "a token minted after the session end outlived it")
+    }
+
+    @Test
+    fun aNewSessionAfterAFarewellIsNotDrained() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        h.sessions.farewell()
+        runCurrent()
+        // A sign-in adopted over the session that said farewell: that one is no longer leaving.
+        h.signIn("bob")
+        assertEquals(1, h.rowsOf("bob").size, "${h.journal}")
     }
 
     @Test
@@ -682,6 +784,246 @@ class PushControllerTest {
         h.controller.enable()
         assertTrue(h.store.record.optedOut.isEmpty())
         assertEquals(1, h.rowsOf("alice").size)
+    }
+
+    // --- review: settlement, retries, refused fields, the earlier store format -----------------------
+
+    @Test
+    fun anUpgradedInstallationThatHadTurnedPushOffStaysOff() = runTest {
+        // The earlier store format kept one boolean opt-out for the installation.
+        val h = Harness(
+            this,
+            record = PushRecord(enabled = false, installationOptedOut = true),
+            osPermission = PushPermission.Granted,
+            options = PushOptions(ask = AskPolicy.AfterSignIn),
+        ).start()
+        assertTrue(h.registry.rows.isEmpty(), "push turned back on for a person who had turned it off: ${h.registry.rows}")
+        assertFalse(h.controller.state.value.enabled)
+        assertEquals(0, h.rationaleShown)
+        // The account signed in at the first read takes the opt-out over; the installation flag goes.
+        assertEquals(setOf("alice"), h.store.record.optedOut)
+        assertTrue("alice" in h.store.record.offered)
+        assertFalse(h.store.record.installationOptedOut)
+        // Turning push on is the person's to do.
+        h.controller.enable()
+        assertEquals(1, h.rowsOf("alice").size)
+    }
+
+    @Test
+    fun anOptOutOfTheEarlierFormatWaitsForTheFirstAccountWhileSignedOut() = runTest {
+        val h = Harness(this, signedInAs = null, record = PushRecord(enabled = true, installationOptedOut = true), osPermission = PushPermission.Granted).start()
+        assertFalse(h.controller.state.value.enabled)
+        assertTrue(h.store.record.installationOptedOut)
+        h.signIn("bob")
+        assertTrue(h.registry.rows.isEmpty(), "${h.journal}")
+        assertEquals(setOf("bob"), h.store.record.optedOut)
+        assertFalse(h.store.record.installationOptedOut)
+    }
+
+    @Test
+    fun aServerWithoutTheDeviceRegistryIsSettledForTheProcess() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted)
+        h.registry.nextRegisterFailures += h.registry.noRegistry()
+        h.registry.nextRegisterFailures += h.registry.noRegistry()
+        h.start()
+        assertEquals(1, h.registrations.size)
+        advanceTimeBy(10.minutes)
+        assertEquals(1, h.registrations.size, "a settled refusal walked the backoff: ${h.registrations}")
+        h.returnToForeground(after = 10.minutes)
+        assertEquals(1, h.registrations.size, "a settled refusal was re-sent on a foreground: ${h.registrations}")
+        // A changed report is sent again.
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        assertEquals(2, h.registrations.size)
+        // A deliberate act sends even a settled report.
+        h.controller.enable()
+        assertEquals(3, h.registrations.size)
+        assertEquals(Registration.Registered, h.controller.state.value.registration)
+    }
+
+    @Test
+    fun aGuestRefusalIsSettledForTheProcess() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted)
+        h.registry.nextRegisterFailures += StapelResult.Err(RegistryError.NotAllowed(ServerRefusal(ErrorEnvelope(ErrorCode("error.403.forbidden"), 403))))
+        h.start()
+        assertEquals(Registration.Off, h.controller.state.value.registration)
+        advanceTimeBy(10.minutes)
+        h.returnToForeground(after = 10.minutes)
+        assertEquals(1, h.registrations.size, "a 403 was re-sent: ${h.registrations}")
+    }
+
+    @Test
+    fun anotherClientRefusalIsRetriedOnceThenWaitsForTheNextTrigger() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted)
+        h.registry.failure = h.registry.clientFailure()
+        h.start()
+        assertEquals(1, h.registrations.size)
+        advanceTimeBy(10.seconds + 1.seconds)
+        assertEquals(2, h.registrations.size, "no retry at the first backoff step")
+        advanceTimeBy(30.minutes)
+        assertEquals(2, h.registrations.size, "a 4xx walked the whole backoff: ${h.registrations}")
+        // Not settled: the next trigger sends it, and again retries once.
+        h.returnToForeground(after = 1.seconds)
+        assertEquals(3, h.registrations.size)
+        advanceTimeBy(30.minutes)
+        assertEquals(4, h.registrations.size)
+        h.registry.failure = null
+        h.returnToForeground(after = 1.seconds)
+        assertEquals(Registration.Registered, h.controller.state.value.registration)
+    }
+
+    @Test
+    fun aNewTriggerStartsTheBackoffAgain() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted)
+        h.registry.failure = h.registry.transportFailure()
+        h.start()
+        advanceTimeBy(10.seconds + 1.seconds)
+        assertEquals(2, h.registrations.size)
+        // The next step would be 30 s; a zone change is a new report and starts at the first step.
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        assertEquals(3, h.registrations.size)
+        advanceTimeBy(10.seconds + 1.seconds)
+        assertEquals(4, h.registrations.size, "the backoff carried on from the earlier report: ${h.registrations}")
+    }
+
+    @Test
+    fun aDeniedReportHonoursTheForegroundWindow() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Denied).start()
+        assertEquals(1, h.registrations.size)
+        h.returnToForeground(after = 30.seconds)
+        assertEquals(1, h.registrations.size, "an unchanged denied report was repeated within the window")
+        h.returnToForeground(after = 10.minutes)
+        assertEquals(2, h.registrations.size, "the denied report stopped moving last_seen")
+    }
+
+    @Test
+    fun aNewSessionNeverFindsThePreviousSessionsReportFresh() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        assertEquals(1, h.registrations.size)
+        // The same account signs in again over the live session (a new generation, no session end); its
+        // sign-in report fails, and the return to the foreground must not take the old acknowledgement for it.
+        h.registry.nextRegisterFailures += h.registry.transportFailure()
+        h.signIn("alice")
+        assertEquals(2, h.registrations.size)
+        h.returnToForeground(after = 1.seconds)
+        assertEquals(3, h.registrations.size, "the previous session's acknowledgement covered the new session")
+        assertEquals(Registration.Registered, h.controller.state.value.registration)
+    }
+
+    @Test
+    fun theSessionEndForgetsTheAcknowledgementWhateverTheGenerationSays() = runTest {
+        // Another SessionManager implementation may number its sessions without ever changing the number. A
+        // denied installation's report carries no token, so nothing else in it changes across the session end.
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Denied, seenSessions = { inner ->
+            object : SessionManager by inner {
+                override val state: StateFlow<SessionState> = inner.state
+                    .map { if (it is SessionState.Authenticated) SessionState.Authenticated(1, it.accountId) else it }
+                    .stateIn(backgroundScope, SharingStarted.Eagerly, inner.state.value)
+            }
+        }).start()
+        assertEquals(1, h.registrations.size)
+        h.sessions.sessionLost(SessionEnd.Expired)
+        runCurrent()
+        h.registry.nextRegisterFailures += h.registry.transportFailure()
+        h.signIn("alice")
+        assertEquals(2, h.registrations.size)
+        h.returnToForeground(after = 1.seconds)
+        assertEquals(3, h.registrations.size, "the ended session's acknowledgement covered the next one")
+    }
+
+    @Test
+    fun aRefusedZoneIsDroppedResentAndLeftOutForSevenDaysOrUntilTheAppChanges() = runTest {
+        val clock = TestClock()
+        val v1 = PushOptions(appVersion = "1.0")
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted, clock = clock, options = v1)
+        h.registry.refusedTimeZones += "Europe/Berlin"
+        h.registry.refusedLocales += "de-DE"
+        h.start()
+        assertEquals(Registration.Registered, h.controller.state.value.registration, "a bad optional field left the token unregistered")
+        // Each refused field is dropped once and the report sent again at once: at most three requests.
+        assertEquals(listOf("Europe/Berlin", null, null), h.registry.reports.map { it.timeZone })
+        assertEquals(listOf("de-DE", "de-DE", null), h.registry.reports.map { it.locale })
+        assertEquals("Europe/Berlin", h.store.record.refusedTimeZone?.value)
+        assertEquals("de-DE", h.store.record.refusedLocale?.value)
+        // The next process remembers it: one request without the refused values.
+        val next = Harness(this, record = h.store.record, osPermission = PushPermission.Granted, clock = clock, options = v1).start()
+        assertEquals(1, next.registry.reports.size)
+        assertEquals(null, next.registry.reports.single().timeZone)
+        assertEquals(null, next.registry.reports.single().locale)
+        // Another app version sends it again (the server may have learned it).
+        val updated = Harness(this, record = h.store.record, osPermission = PushPermission.Granted, clock = clock, options = PushOptions(appVersion = "1.1")).start()
+        assertEquals("Europe/Berlin", updated.registry.reports.first().timeZone)
+        // Seven days later too.
+        clock.advance(7.days + 1.minutes)
+        val later = Harness(this, record = h.store.record, osPermission = PushPermission.Granted, clock = clock, options = v1).start()
+        assertEquals("Europe/Berlin", later.registry.reports.first().timeZone)
+    }
+
+    @Test
+    fun concurrentTriggersAndASignOutLeaveNothingRegistered() = runTest {
+        // Real threads: the controller on a multi-threaded scope, triggers from several of them at once.
+        withContext(Dispatchers.Default) {
+            repeat(5) { round ->
+                val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+                try {
+                    val journal = mutableListOf<String>()
+                    val provider = FakePushProvider(journal = journal).apply { osPermission = PushPermission.Granted }
+                    val sessions = SessionManager(
+                        SessionDependencies(InMemoryTokenVault(StoredSession(tokensOf("alice"), SessionKind.Authenticated)), scope, TestClock()),
+                        { RefreshOutcome.Transient("offline") },
+                    )
+                    val registry = FakeDeviceRegistry(account = { (sessions.state.value as? SessionState.Authenticated)?.accountId }, journal = journal)
+                    val zone = MutableStateFlow("Europe/Berlin")
+                    val lifecycle = FakeAppLifecycle(AppPhase.Foreground)
+                    sessions.restore()
+                    val controller = PushController(
+                        PushDependencies(
+                            provider = provider,
+                            registry = registry,
+                            sessions = sessions,
+                            identity = object : InstallationIdentity {
+                                override suspend fun deviceId() = INSTALLATION
+                            },
+                            store = InMemoryPushStore(PushRecord(enabled = true)),
+                            scope = scope,
+                            lifecycle = lifecycle,
+                            timeZone = object : TimeZoneProvider {
+                                override val timeZoneId: StateFlow<String> = zone
+                            },
+                            clock = TestClock(),
+                        ),
+                        PushOptions(retryBackoff = listOf(1.milliseconds, 2.milliseconds)),
+                    )
+                    withTimeout(10.seconds) { controller.state.first { it.registration == Registration.Registered } }
+                    val zones = listOf("Asia/Tokyo", "America/New_York", "Europe/Paris", "Africa/Lagos")
+                    val storm = (0 until 8).map { worker ->
+                        scope.launch {
+                            repeat(50) { i ->
+                                if ((worker + i) % 2 == 0) {
+                                    zone.value = zones[(worker + i) % zones.size]
+                                } else {
+                                    lifecycle.set(if (i % 2 == 0) AppPhase.Background else AppPhase.Foreground)
+                                }
+                                yield()
+                            }
+                        }
+                    }
+                    delay(round.toLong())
+                    sessions.logout()
+                    storm.joinAll()
+                    delay(100)
+                    val snapshot = journal.toList()
+                    val farewell = snapshot.indexOfFirst { it.startsWith("unregister") }
+                    assertTrue(farewell >= 0, "round $round: no unregister: $snapshot")
+                    assertTrue(snapshot.drop(farewell).none { it.startsWith("register") }, "round $round: registered after the farewell: $snapshot")
+                    assertTrue(registry.rows.isEmpty(), "round $round: ${registry.rows}")
+                    assertEquals(null, provider.currentToken, "round $round: the token outlived the session")
+                } finally {
+                    scope.cancel()
+                }
+            }
+        }
     }
 
     private companion object {

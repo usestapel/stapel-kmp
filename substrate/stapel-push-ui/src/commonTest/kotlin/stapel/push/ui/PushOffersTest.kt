@@ -15,6 +15,7 @@ import stapel.push.PushController
 import stapel.push.PushDependencies
 import stapel.push.PushPermission
 import stapel.push.PushRationale
+import stapel.push.PushRecord
 import stapel.push.Registration
 import stapel.push.testing.FakeDeviceRegistry
 import stapel.push.testing.FakePushProvider
@@ -279,6 +280,17 @@ class PushOffersTest {
         runCurrent()
         assertNull(next.offers.due.value, "push offered again to an account that turned it off")
         assertTrue(next.registry.rows.isEmpty(), "registered without the person's own switch: ${next.registry.rows}")
+    }
+
+    @Test
+    fun anInstallationThatTurnedPushOffInTheEarlierStoreFormatIsNotOffered() = runTest {
+        val f = Flow(this, PwaInstall.Installed, pushStore = InMemoryPushStore(PushRecord(installationOptedOut = true)))
+        f.provider.osPermission = PushPermission.Granted
+        f.start()
+        f.offers.meaningfulAction()
+        runCurrent()
+        assertNull(f.offers.due.value, "push offered to an installation that had turned it off")
+        assertTrue(f.registry.rows.isEmpty())
     }
 
     @Test

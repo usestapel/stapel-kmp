@@ -67,30 +67,6 @@ final enum class stapel.push/Importance : kotlin/Enum<stapel.push/Importance> { 
     final fun values(): kotlin/Array<stapel.push/Importance> // stapel.push/Importance.values|values#static(){}[0]
 }
 
-final enum class stapel.push/OfferChoice : kotlin/Enum<stapel.push/OfferChoice> { // stapel.push/OfferChoice|null[0]
-    enum entry Accept // stapel.push/OfferChoice.Accept|null[0]
-    enum entry Later // stapel.push/OfferChoice.Later|null[0]
-    enum entry Never // stapel.push/OfferChoice.Never|null[0]
-
-    final val entries // stapel.push/OfferChoice.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.push/OfferChoice> // stapel.push/OfferChoice.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): stapel.push/OfferChoice // stapel.push/OfferChoice.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<stapel.push/OfferChoice> // stapel.push/OfferChoice.values|values#static(){}[0]
-}
-
-final enum class stapel.push/PushOffer : kotlin/Enum<stapel.push/PushOffer> { // stapel.push/PushOffer|null[0]
-    enum entry Install // stapel.push/PushOffer.Install|null[0]
-    enum entry InstallManual // stapel.push/PushOffer.InstallManual|null[0]
-    enum entry Push // stapel.push/PushOffer.Push|null[0]
-
-    final val entries // stapel.push/PushOffer.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.push/PushOffer> // stapel.push/PushOffer.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): stapel.push/PushOffer // stapel.push/PushOffer.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<stapel.push/PushOffer> // stapel.push/PushOffer.values|values#static(){}[0]
-}
-
 final enum class stapel.push/PushPermission : kotlin/Enum<stapel.push/PushPermission> { // stapel.push/PushPermission|null[0]
     enum entry Denied // stapel.push/PushPermission.Denied|null[0]
     enum entry Granted // stapel.push/PushPermission.Granted|null[0]
@@ -117,6 +93,17 @@ final enum class stapel.push/Registration : kotlin/Enum<stapel.push/Registration
 
     final fun valueOf(kotlin/String): stapel.push/Registration // stapel.push/Registration.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<stapel.push/Registration> // stapel.push/Registration.values|values#static(){}[0]
+}
+
+final enum class stapel.push/ReportField : kotlin/Enum<stapel.push/ReportField> { // stapel.push/ReportField|null[0]
+    enum entry Locale // stapel.push/ReportField.Locale|null[0]
+    enum entry TimeZone // stapel.push/ReportField.TimeZone|null[0]
+
+    final val entries // stapel.push/ReportField.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.push/ReportField> // stapel.push/ReportField.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.push/ReportField // stapel.push/ReportField.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.push/ReportField> // stapel.push/ReportField.values|values#static(){}[0]
 }
 
 final enum class stapel.push/TokenKind : kotlin/Enum<stapel.push/TokenKind> { // stapel.push/TokenKind|null[0]
@@ -153,6 +140,7 @@ abstract interface stapel.push/PushController { // stapel.push/PushController|nu
     abstract fun attach(stapel.push/PushLinkOpener): kotlin/AutoCloseable // stapel.push/PushController.attach|attach(stapel.push.PushLinkOpener){}[0]
     abstract suspend fun disable(): stapel.push/PushState // stapel.push/PushController.disable|disable(){}[0]
     abstract suspend fun enable(): stapel.push/PushState // stapel.push/PushController.enable|enable(){}[0]
+    abstract suspend fun resume(): stapel.push/PushState // stapel.push/PushController.resume|resume(){}[0]
 }
 
 abstract interface stapel.push/PushDeviceRegistry { // stapel.push/PushDeviceRegistry|null[0]
@@ -368,6 +356,32 @@ sealed interface stapel.push/RegistryError : stapel.result/StapelError { // stap
         final fun toString(): kotlin/String // stapel.push/RegistryError.HeldByAnotherAccount.toString|toString(){}[0]
     }
 
+    final class InvalidField : stapel.push/RegistryError, stapel.result/StapelError { // stapel.push/RegistryError.InvalidField|null[0]
+        constructor <init>(stapel.push/ReportField, stapel.result/StapelError) // stapel.push/RegistryError.InvalidField.<init>|<init>(stapel.push.ReportField;stapel.result.StapelError){}[0]
+
+        final val cause // stapel.push/RegistryError.InvalidField.cause|{}cause[0]
+            final fun <get-cause>(): stapel.result/StapelError // stapel.push/RegistryError.InvalidField.cause.<get-cause>|<get-cause>(){}[0]
+        final val code // stapel.push/RegistryError.InvalidField.code|{}code[0]
+            final fun <get-code>(): stapel.result/ErrorCode // stapel.push/RegistryError.InvalidField.code.<get-code>|<get-code>(){}[0]
+        final val envelope // stapel.push/RegistryError.InvalidField.envelope|{}envelope[0]
+            final fun <get-envelope>(): stapel.result/ErrorEnvelope? // stapel.push/RegistryError.InvalidField.envelope.<get-envelope>|<get-envelope>(){}[0]
+        final val field // stapel.push/RegistryError.InvalidField.field|{}field[0]
+            final fun <get-field>(): stapel.push/ReportField // stapel.push/RegistryError.InvalidField.field.<get-field>|<get-field>(){}[0]
+        final val params // stapel.push/RegistryError.InvalidField.params|{}params[0]
+            final fun <get-params>(): stapel.result/ErrorParams // stapel.push/RegistryError.InvalidField.params.<get-params>|<get-params>(){}[0]
+        final val remediation // stapel.push/RegistryError.InvalidField.remediation|{}remediation[0]
+            final fun <get-remediation>(): stapel.result/Remediation // stapel.push/RegistryError.InvalidField.remediation.<get-remediation>|<get-remediation>(){}[0]
+        final val status // stapel.push/RegistryError.InvalidField.status|{}status[0]
+            final fun <get-status>(): kotlin/Int? // stapel.push/RegistryError.InvalidField.status.<get-status>|<get-status>(){}[0]
+
+        final fun component1(): stapel.push/ReportField // stapel.push/RegistryError.InvalidField.component1|component1(){}[0]
+        final fun component2(): stapel.result/StapelError // stapel.push/RegistryError.InvalidField.component2|component2(){}[0]
+        final fun copy(stapel.push/ReportField = ..., stapel.result/StapelError = ...): stapel.push/RegistryError.InvalidField // stapel.push/RegistryError.InvalidField.copy|copy(stapel.push.ReportField;stapel.result.StapelError){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.push/RegistryError.InvalidField.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.push/RegistryError.InvalidField.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.push/RegistryError.InvalidField.toString|toString(){}[0]
+    }
+
     final class NotAllowed : stapel.push/RegistryError, stapel.result/StapelError { // stapel.push/RegistryError.NotAllowed|null[0]
         constructor <init>(stapel.result/StapelError) // stapel.push/RegistryError.NotAllowed.<init>|<init>(stapel.result.StapelError){}[0]
 
@@ -546,16 +560,6 @@ final class stapel.push/PushMessage { // stapel.push/PushMessage|null[0]
     final fun toString(): kotlin/String // stapel.push/PushMessage.toString|toString(){}[0]
 }
 
-final class stapel.push/PushOffers { // stapel.push/PushOffers|null[0]
-    constructor <init>(stapel.push/PushController, stapel.pwa/StapelPwa, stapel.session/SessionManager, stapel.push/PushOfferStore, kotlin.time/Clock, kotlinx.coroutines/CoroutineScope, kotlin/Boolean, kotlin/Boolean, kotlin.time/Duration = ...) // stapel.push/PushOffers.<init>|<init>(stapel.push.PushController;stapel.pwa.StapelPwa;stapel.session.SessionManager;stapel.push.PushOfferStore;kotlin.time.Clock;kotlinx.coroutines.CoroutineScope;kotlin.Boolean;kotlin.Boolean;kotlin.time.Duration){}[0]
-
-    final val due // stapel.push/PushOffers.due|{}due[0]
-        final fun <get-due>(): kotlinx.coroutines.flow/StateFlow<stapel.push/PushOffer?> // stapel.push/PushOffers.due.<get-due>|<get-due>(){}[0]
-
-    final fun meaningfulAction() // stapel.push/PushOffers.meaningfulAction|meaningfulAction(){}[0]
-    final suspend fun answer(stapel.push/PushOffer, stapel.push/OfferChoice) // stapel.push/PushOffers.answer|answer(stapel.push.PushOffer;stapel.push.OfferChoice){}[0]
-}
-
 final class stapel.push/PushOptions { // stapel.push/PushOptions|null[0]
     constructor <init>(stapel.push/AskPolicy = ..., stapel.push/ForegroundPresentation = ..., stapel.push/PushRouting = ..., kotlin/String? = ..., kotlin.collections/List<kotlin.time/Duration> = ..., kotlin.time/Duration = ...) // stapel.push/PushOptions.<init>|<init>(stapel.push.AskPolicy;stapel.push.ForegroundPresentation;stapel.push.PushRouting;kotlin.String?;kotlin.collections.List<kotlin.time.Duration>;kotlin.time.Duration){}[0]
 
@@ -574,14 +578,20 @@ final class stapel.push/PushOptions { // stapel.push/PushOptions|null[0]
 }
 
 final class stapel.push/PushRecord { // stapel.push/PushRecord|null[0]
-    constructor <init>(kotlin/Boolean = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/String? = ..., kotlin/String? = ...) // stapel.push/PushRecord.<init>|<init>(kotlin.Boolean;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.String?;kotlin.String?){}[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean = ..., stapel.push/RefusedValue? = ..., stapel.push/RefusedValue? = ...) // stapel.push/PushRecord.<init>|<init>(kotlin.Boolean;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.String?;kotlin.String?;kotlin.Boolean;stapel.push.RefusedValue?;stapel.push.RefusedValue?){}[0]
 
     final val enabled // stapel.push/PushRecord.enabled|{}enabled[0]
         final fun <get-enabled>(): kotlin/Boolean // stapel.push/PushRecord.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val installationOptedOut // stapel.push/PushRecord.installationOptedOut|{}installationOptedOut[0]
+        final fun <get-installationOptedOut>(): kotlin/Boolean // stapel.push/PushRecord.installationOptedOut.<get-installationOptedOut>|<get-installationOptedOut>(){}[0]
     final val offered // stapel.push/PushRecord.offered|{}offered[0]
         final fun <get-offered>(): kotlin.collections/Set<kotlin/String> // stapel.push/PushRecord.offered.<get-offered>|<get-offered>(){}[0]
     final val optedOut // stapel.push/PushRecord.optedOut|{}optedOut[0]
         final fun <get-optedOut>(): kotlin.collections/Set<kotlin/String> // stapel.push/PushRecord.optedOut.<get-optedOut>|<get-optedOut>(){}[0]
+    final val refusedLocale // stapel.push/PushRecord.refusedLocale|{}refusedLocale[0]
+        final fun <get-refusedLocale>(): stapel.push/RefusedValue? // stapel.push/PushRecord.refusedLocale.<get-refusedLocale>|<get-refusedLocale>(){}[0]
+    final val refusedTimeZone // stapel.push/PushRecord.refusedTimeZone|{}refusedTimeZone[0]
+        final fun <get-refusedTimeZone>(): stapel.push/RefusedValue? // stapel.push/PushRecord.refusedTimeZone.<get-refusedTimeZone>|<get-refusedTimeZone>(){}[0]
     final val registeredAccount // stapel.push/PushRecord.registeredAccount|{}registeredAccount[0]
         final fun <get-registeredAccount>(): kotlin/String? // stapel.push/PushRecord.registeredAccount.<get-registeredAccount>|<get-registeredAccount>(){}[0]
     final val registeredFingerprint // stapel.push/PushRecord.registeredFingerprint|{}registeredFingerprint[0]
@@ -592,7 +602,10 @@ final class stapel.push/PushRecord { // stapel.push/PushRecord|null[0]
     final fun component3(): kotlin.collections/Set<kotlin/String> // stapel.push/PushRecord.component3|component3(){}[0]
     final fun component4(): kotlin/String? // stapel.push/PushRecord.component4|component4(){}[0]
     final fun component5(): kotlin/String? // stapel.push/PushRecord.component5|component5(){}[0]
-    final fun copy(kotlin/Boolean = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/String? = ..., kotlin/String? = ...): stapel.push/PushRecord // stapel.push/PushRecord.copy|copy(kotlin.Boolean;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.String?;kotlin.String?){}[0]
+    final fun component6(): kotlin/Boolean // stapel.push/PushRecord.component6|component6(){}[0]
+    final fun component7(): stapel.push/RefusedValue? // stapel.push/PushRecord.component7|component7(){}[0]
+    final fun component8(): stapel.push/RefusedValue? // stapel.push/PushRecord.component8|component8(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Boolean = ..., stapel.push/RefusedValue? = ..., stapel.push/RefusedValue? = ...): stapel.push/PushRecord // stapel.push/PushRecord.copy|copy(kotlin.Boolean;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.String?;kotlin.String?;kotlin.Boolean;stapel.push.RefusedValue?;stapel.push.RefusedValue?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.push/PushRecord.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.push/PushRecord.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.push/PushRecord.toString|toString(){}[0]
@@ -646,6 +659,25 @@ final class stapel.push/PushToken { // stapel.push/PushToken|null[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.push/PushToken.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.push/PushToken.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.push/PushToken.toString|toString(){}[0]
+}
+
+final class stapel.push/RefusedValue { // stapel.push/RefusedValue|null[0]
+    constructor <init>(kotlin/String, kotlin.time/Instant, kotlin/String?) // stapel.push/RefusedValue.<init>|<init>(kotlin.String;kotlin.time.Instant;kotlin.String?){}[0]
+
+    final val appVersion // stapel.push/RefusedValue.appVersion|{}appVersion[0]
+        final fun <get-appVersion>(): kotlin/String? // stapel.push/RefusedValue.appVersion.<get-appVersion>|<get-appVersion>(){}[0]
+    final val at // stapel.push/RefusedValue.at|{}at[0]
+        final fun <get-at>(): kotlin.time/Instant // stapel.push/RefusedValue.at.<get-at>|<get-at>(){}[0]
+    final val value // stapel.push/RefusedValue.value|{}value[0]
+        final fun <get-value>(): kotlin/String // stapel.push/RefusedValue.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.push/RefusedValue.component1|component1(){}[0]
+    final fun component2(): kotlin.time/Instant // stapel.push/RefusedValue.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // stapel.push/RefusedValue.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.time/Instant = ..., kotlin/String? = ...): stapel.push/RefusedValue // stapel.push/RefusedValue.copy|copy(kotlin.String;kotlin.time.Instant;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.push/RefusedValue.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.push/RefusedValue.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.push/RefusedValue.toString|toString(){}[0]
 }
 
 final object stapel.push/PushErrorCodes { // stapel.push/PushErrorCodes|null[0]
