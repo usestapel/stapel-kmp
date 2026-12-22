@@ -43,6 +43,12 @@ sealed interface stapel.push.firebase/FirebaseWebSdk { // stapel.push.firebase/F
             final fun <get-baseUrl>(): kotlin/String // stapel.push.firebase/FirebaseWebSdk.Url.baseUrl.<get-baseUrl>|<get-baseUrl>(){}[0]
     }
 
+    final object Bundled : stapel.push.firebase/FirebaseWebSdk { // stapel.push.firebase/FirebaseWebSdk.Bundled|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.push.firebase/FirebaseWebSdk.Bundled.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.push.firebase/FirebaseWebSdk.Bundled.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.push.firebase/FirebaseWebSdk.Bundled.toString|toString(){}[0]
+    }
+
     final object Page : stapel.push.firebase/FirebaseWebSdk { // stapel.push.firebase/FirebaseWebSdk.Page|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.push.firebase/FirebaseWebSdk.Page.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.push.firebase/FirebaseWebSdk.Page.hashCode|hashCode(){}[0]
@@ -69,7 +75,7 @@ final class stapel.push.firebase/FirebaseWebConfig { // stapel.push.firebase/Fir
 }
 
 // Targets: [wasmJs]
-final fun stapel.push.firebase.di/firebasePushModule(stapel.push.firebase/FirebaseWebConfig?, kotlin/String?, stapel.push.firebase/FirebaseWebSdk): org.koin.core.module/Module // stapel.push.firebase.di/firebasePushModule|firebasePushModule(stapel.push.firebase.FirebaseWebConfig?;kotlin.String?;stapel.push.firebase.FirebaseWebSdk){}[0]
+final fun stapel.push.firebase.di/firebasePushModule(stapel.push.firebase/FirebaseWebConfig?, kotlin/String?, stapel.push.firebase/FirebaseWebSdk = ...): org.koin.core.module/Module // stapel.push.firebase.di/firebasePushModule|firebasePushModule(stapel.push.firebase.FirebaseWebConfig?;kotlin.String?;stapel.push.firebase.FirebaseWebSdk){}[0]
 
 // Targets: [wasmJs]
-final fun stapel.push.firebase/webFirebasePushProvider(stapel.push.firebase/FirebaseWebConfig?, kotlin/String?, stapel.push.firebase/FirebaseWebSdk, stapel.runtime/StapelDispatchers, stapel.runtime/StapelLogger = ...): stapel.push/PushProvider // stapel.push.firebase/webFirebasePushProvider|webFirebasePushProvider(stapel.push.firebase.FirebaseWebConfig?;kotlin.String?;stapel.push.firebase.FirebaseWebSdk;stapel.runtime.StapelDispatchers;stapel.runtime.StapelLogger){}[0]
+final fun stapel.push.firebase/webFirebasePushProvider(stapel.push.firebase/FirebaseWebConfig?, kotlin/String?, stapel.push.firebase/FirebaseWebSdk = ..., stapel.runtime/StapelDispatchers, stapel.runtime/StapelLogger = ...): stapel.push/PushProvider // stapel.push.firebase/webFirebasePushProvider|webFirebasePushProvider(stapel.push.firebase.FirebaseWebConfig?;kotlin.String?;stapel.push.firebase.FirebaseWebSdk;stapel.runtime.StapelDispatchers;stapel.runtime.StapelLogger){}[0]

@@ -7,6 +7,7 @@ plugins {
 }
 
 stapel {
+    platformSubject("whether installing the web app comes first depends on the browser (an Android one); the other platforms have no web app to install")
     description = "Install-then-push flow for Stapel clients: the one host an app mounts to offer installing the web app and then notifications, through the skin's dialog slot, with en and ru copy."
 }
 
