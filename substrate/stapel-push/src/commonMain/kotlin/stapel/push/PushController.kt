@@ -15,6 +15,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** Where this installation stands with the backend's device registry. */
 public enum class Registration {
@@ -129,6 +130,8 @@ public class PushOptions(
  * - an installation whose OS permission is denied reports itself denied without a token;
  * - on an explicit sign-out, while the bearer is valid, waits for a report in flight, unregisters this
  *   installation by its id (a `stapel-session` farewell hook), then deletes the token at the provider;
+ *   from then on nothing is reported until the session ends, a new session starts, or the app calls
+ *   [resume] because the sign-out did not go on;
  * - deletes the provider token on every session end (expired, revoked, storage lost too), so the
  *   next account on this installation gets a fresh token;
  * - a guest session never registers; a 409 for the token is answered by one new token and one retry;
@@ -154,6 +157,14 @@ public interface PushController {
      */
     public suspend fun disable(): PushState
 
+    /**
+     * Cancels a sign-out that did not go on. The farewell (`SessionManager.farewell()`) unregisters this
+     * installation and stops every report until the session ends; an app that called it and then kept the
+     * session (the server revoke failed and the person stays signed in) calls this, and the controller
+     * reports again at once. Does nothing when no farewell is pending. Returns the resulting state.
+     */
+    public suspend fun resume(): PushState
+
     /** Every notification event of the transactional provider. */
     public val events: Flow<PushEvent>
 
@@ -173,6 +184,12 @@ public interface PushController {
  * @property offered the accounts [AskPolicy.AfterSignIn] already offered push to (once per account).
  * @property registeredFingerprint fingerprint of the token last registered, null when none.
  * @property registeredAccount the account it was registered for.
+ * @property installationOptedOut push was turned off on this installation before the choice was kept per
+ *   account (an earlier store format): nothing is reported and nothing is offered until the first account
+ *   that signs in takes it over as its own opt-out, or [PushController.enable] turns push on.
+ * @property refusedTimeZone the time zone the registry last refused as malformed; left out of reports while
+ *   it is fresh (seven days, the same app version).
+ * @property refusedLocale the locale the registry last refused as malformed; the same rule.
  */
 public data class PushRecord(
     val enabled: Boolean = false,
@@ -180,6 +197,22 @@ public data class PushRecord(
     val offered: Set<String> = emptySet(),
     val registeredFingerprint: String? = null,
     val registeredAccount: String? = null,
+    val installationOptedOut: Boolean = false,
+    val refusedTimeZone: RefusedValue? = null,
+    val refusedLocale: RefusedValue? = null,
+)
+
+/**
+ * A report field value the registry refused ([RegistryError.InvalidField]).
+ *
+ * @property value the refused value.
+ * @property at when it was refused.
+ * @property appVersion the app version that sent it; another version sends the value again.
+ */
+public data class RefusedValue(
+    val value: String,
+    val at: Instant,
+    val appVersion: String?,
 )
 
 /** Where [PushRecord] lives: one small record per installation, outside the token vault (it survives sign-out). */

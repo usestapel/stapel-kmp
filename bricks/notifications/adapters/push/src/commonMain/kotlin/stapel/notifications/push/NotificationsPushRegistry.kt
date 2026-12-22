@@ -10,6 +10,7 @@ import stapel.push.PushDeviceRegistry
 import stapel.push.PushPermission
 import stapel.push.PushToken
 import stapel.push.RegistryError
+import stapel.push.ReportField
 import stapel.result.StapelError
 import stapel.result.StapelResult
 
@@ -21,44 +22,17 @@ import stapel.result.StapelResult
  * URL), and `GET devices/` matched by `token_fingerprint` for the status.
  */
 public class NotificationsPushRegistry(private val api: NotificationsApi) : PushDeviceRegistry {
-    /** A time zone the server refused (`invalid_timezone`): left out of later reports while it is the device's. */
-    private var refusedTimeZone: String? = null
-
-    /** A locale the server refused (`invalid_locale`): left out of later reports while it is the device's. */
-    private var refusedLocale: String? = null
-
     /**
-     * `POST devices/`. A time zone or locale the server refuses is dropped and the report sent once more
-     * without it, so a field the server does not know never leaves the token unregistered. 409 → held by
-     * another account, 403 → not allowed; a 400 to a report without a token (a server older than the
-     * device report) or one naming `token` → rejected (settled); anything else → failed (retried).
+     * `POST devices/`. 400 `invalid_timezone` / `invalid_locale` for a field the report carries → invalid
+     * field (the controller drops it and resends); 409 → held by another account; 403 → not allowed; a 400
+     * to a report without a token (a server older than the device report) or one naming `token`, and a
+     * 404/405/410 (no device registry on this server) → rejected (settled); anything else → failed.
      */
-    override suspend fun register(device: PushDevice): StapelResult<Unit, RegistryError> {
-        var report = device.copy(
-            timeZone = device.timeZone?.takeIf { it != refusedTimeZone },
-            locale = device.locale?.takeIf { it != refusedLocale },
-        )
-        // Each pass either answers or drops one refused field: at most three requests.
-        while (true) {
-            when (val r = api.registerDeviceToken(request(report))) {
-                is StapelResult.Ok -> return StapelResult.Ok(Unit)
-                is StapelResult.Err -> {
-                    val code = r.error.code.value
-                    report = when {
-                        code == INVALID_TIMEZONE && report.timeZone != null -> {
-                            refusedTimeZone = report.timeZone
-                            report.copy(timeZone = null)
-                        }
-                        code == INVALID_LOCALE && report.locale != null -> {
-                            refusedLocale = report.locale
-                            report.copy(locale = null)
-                        }
-                        else -> return StapelResult.Err(reportError(report, r.error))
-                    }
-                }
-            }
+    override suspend fun register(device: PushDevice): StapelResult<Unit, RegistryError> =
+        when (val r = api.registerDeviceToken(request(device))) {
+            is StapelResult.Ok -> StapelResult.Ok(Unit)
+            is StapelResult.Err -> StapelResult.Err(reportError(device, r.error))
         }
-    }
 
     private fun request(device: PushDevice) = DeviceTokenRequest(
         platform = device.platform.wire,
@@ -76,8 +50,14 @@ public class NotificationsPushRegistry(private val api: NotificationsApi) : Push
     )
 
     private fun reportError(device: PushDevice, error: StapelError): RegistryError {
-        val settled = error.status == 400 && (device.token == null || namesToken(error))
-        return if (settled) RegistryError.Rejected(error) else registryError(error)
+        val code = error.code.value
+        return when {
+            code == INVALID_TIMEZONE && device.timeZone != null -> RegistryError.InvalidField(ReportField.TimeZone, error)
+            code == INVALID_LOCALE && device.locale != null -> RegistryError.InvalidField(ReportField.Locale, error)
+            error.status == 400 && (device.token == null || namesToken(error)) -> RegistryError.Rejected(error)
+            error.status in NO_REGISTRY -> RegistryError.Rejected(error)
+            else -> registryError(error)
+        }
     }
 
     private fun namesToken(error: StapelError): Boolean = error.params["field"] == "token" || error.params["token"] != null
@@ -109,6 +89,9 @@ public class NotificationsPushRegistry(private val api: NotificationsApi) : Push
     private companion object {
         const val INVALID_TIMEZONE = "error.400.invalid_timezone"
         const val INVALID_LOCALE = "error.400.invalid_locale"
+
+        /** A server without the device registry (the push devices feature off): asking again changes nothing. */
+        val NO_REGISTRY = setOf(404, 405, 410)
     }
 
     private fun registryError(error: StapelError): RegistryError = when (error.status) {

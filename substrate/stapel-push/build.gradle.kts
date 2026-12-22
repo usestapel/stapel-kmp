@@ -26,5 +26,10 @@ kotlin {
             implementation(projects.stapelTesting)
             implementation(projects.stapelPushTesting)
         }
+        // Android: the SharedPreferences store (the earlier format's opt-out) under Robolectric.
+        getByName("androidHostTest").dependencies {
+            implementation(libs.robolectric)
+            implementation(libs.androidx.test.core)
+        }
     }
 }

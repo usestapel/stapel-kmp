@@ -20,6 +20,7 @@ import stapel.push.PushPermission
 import stapel.push.PushProvider
 import stapel.push.PushToken
 import stapel.push.RegistryError
+import stapel.push.ReportField
 import stapel.push.TokenKind
 import stapel.result.ErrorCode
 import stapel.result.ErrorEnvelope
@@ -172,7 +173,8 @@ public fun pushMessage(
  * An in-memory device registry with the backend's rules: one row per installation and account, a
  * token live for another account on another installation is refused (409), guests are refused
  * (403), a report without a token records the installation's denied permission (on the row of that
- * installation, or a tokenless row). Every call is appended to [log]
+ * installation, or a tokenless row), a time zone in [refusedTimeZones] or a locale in [refusedLocales] is
+ * refused as an invalid field (400). Every call is appended to [log]
  * (`register:<fingerprint>` or `register:-denied` without a token, `unregister:<installation>`,
  * `status:<fingerprint>`); every report body to [reports].
  */
@@ -218,6 +220,12 @@ public class FakeDeviceRegistry(
     /** When set, [register] suspends here before answering (a report in flight). */
     public var gate: (suspend () -> Unit)? = null
 
+    /** Time zones [register] refuses (`error.400.invalid_timezone`). */
+    public val refusedTimeZones: MutableSet<String> = mutableSetOf()
+
+    /** Locales [register] refuses (`error.400.invalid_locale`). */
+    public val refusedLocales: MutableSet<String> = mutableSetOf()
+
     /** See [stapel.push.PushProvider] / [stapel.push.PushDeviceRegistry]; recorded in [log]. */
     override suspend fun register(device: PushDevice): StapelResult<Unit, RegistryError> {
         val token = device.token
@@ -227,6 +235,12 @@ public class FakeDeviceRegistry(
         nextRegisterFailures.removeFirstOrNull()?.let { return it }
         failure?.let { return it }
         val who = account() ?: return StapelResult.Err(RegistryError.NotAllowed(refusal(403, "error.403.forbidden")))
+        if (device.timeZone != null && device.timeZone in refusedTimeZones) {
+            return StapelResult.Err(RegistryError.InvalidField(ReportField.TimeZone, refusal(400, "error.400.invalid_timezone")))
+        }
+        if (device.locale != null && device.locale in refusedLocales) {
+            return StapelResult.Err(RegistryError.InvalidField(ReportField.Locale, refusal(400, "error.400.invalid_locale")))
+        }
         if (token == null) {
             if (legacy) return StapelResult.Err(RegistryError.Rejected(refusal(400, "error.400.field.required")))
             val mine = rows.indexOfFirst { it.installationId == device.installationId && it.account == who }
@@ -279,6 +293,13 @@ public class FakeDeviceRegistry(
 
     /** A transport-level failure ([RegistryError.Failed]) for scripting [failure] and [nextRegisterFailures]. */
     public fun transportFailure(): StapelResult.Err<RegistryError> = StapelResult.Err(RegistryError.Failed(refusal(503, "error.503.unavailable")))
+
+    /** A refusal that retrying the same report will not fix ([RegistryError.Failed] with a 4xx) for scripting. */
+    public fun clientFailure(status: Int = 400, code: String = "error.400.invalid_device_id"): StapelResult.Err<RegistryError> =
+        StapelResult.Err(RegistryError.Failed(refusal(status, code)))
+
+    /** A settled refusal ([RegistryError.Rejected]: a server without the device registry, 404) for scripting. */
+    public fun noRegistry(): StapelResult.Err<RegistryError> = StapelResult.Err(RegistryError.Rejected(refusal(404, "error.404.not_found")))
 
     private fun refusal(status: Int, code: String) = ServerRefusal(ErrorEnvelope(ErrorCode(code), status))
 }

@@ -46,6 +46,15 @@ public data class PushDevice(
     }
 }
 
+/** An optional field of the device report the registry can refuse ([RegistryError.InvalidField]). */
+public enum class ReportField {
+    /** [PushDevice.timeZone]. */
+    TimeZone,
+
+    /** [PushDevice.locale]. */
+    Locale,
+}
+
 /** What the registry knows about a token. */
 public enum class DeviceStatus {
     /** Registered to the caller and deliverable. */
@@ -78,10 +87,20 @@ public sealed interface RegistryError : StapelError {
 
     /**
      * The registry refused this report as it is and will refuse it again: a report without a token
-     * to a registry that requires one (a server older than the device report), or a token the
-     * registry rejects. The report counts as settled; it is not retried until something changes.
+     * to a registry that requires one (a server older than the device report), a token the registry
+     * rejects, or a server without a device registry (404, 405, 410). The report counts as settled: it is
+     * not sent again in this process until it changes.
      */
     public data class Rejected(override val cause: StapelError) : RegistryError, StapelError by cause
+
+    /**
+     * The registry refused one optional field of the report as malformed (a time zone or locale it does
+     * not know). The controller drops it, sends the report again at once without it, and leaves that value
+     * out for seven days or until the app version changes.
+     *
+     * @property field the refused field.
+     */
+    public data class InvalidField(public val field: ReportField, override val cause: StapelError) : RegistryError, StapelError by cause
 
     /**
      * Anything else: transport, server, contract. Retried with backoff, then at the next trigger.
@@ -97,8 +116,9 @@ public interface PushDeviceRegistry {
     /**
      * Reports [device] for the signed-in account and the current session: registers or refreshes its
      * row (a report without a token records the installation's [PushPermission.Denied]). A field the
-     * registry refuses as malformed (a time zone or locale it does not know) is the implementation's to
-     * drop and resend without: a bad optional field never leaves the token unregistered.
+     * registry refuses as malformed (a time zone or locale it does not know) is answered with
+     * [RegistryError.InvalidField]; the controller resends without it, so a bad optional field never leaves
+     * the token unregistered.
      */
     public suspend fun register(device: PushDevice): StapelResult<Unit, RegistryError>
 
