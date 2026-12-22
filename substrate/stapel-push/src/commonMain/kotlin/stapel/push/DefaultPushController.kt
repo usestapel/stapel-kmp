@@ -75,6 +75,9 @@ internal class DefaultPushController(
      */
     private val ops = Mutex()
     private var record = PushRecord()
+
+    /** The stored record as this process last read or wrote it: the base of [mergeRecord]. */
+    private var base = PushRecord()
     private val loaded = MutableStateFlow(false)
 
     /** The provider token was deleted for the session end in progress and none was minted since. */
@@ -118,10 +121,12 @@ internal class DefaultPushController(
         deps.scope.launch {
             ops.withLock {
                 record = deps.store.load()
+                base = record
                 migrateInstallationOptOutLocked()
                 publishEnabled()
             }
             loaded.value = true
+            launch { deps.store.changes.collect { ops.withLock { syncLocked() } } }
             val p = provider
             if (p == null || !ready) {
                 log("unavailable ${availability.marker()}")
@@ -158,6 +163,7 @@ internal class DefaultPushController(
             return state.value
         }
         ops.withLock {
+            syncLocked()
             val account = currentAccount()
             record = record.copy(
                 enabled = true,
@@ -180,6 +186,7 @@ internal class DefaultPushController(
     override suspend fun disable(): PushState {
         loaded.first { it }
         ops.withLock {
+            syncLocked()
             cancelRetryLocked()
             val account = currentAccount()
             if (account == null) {
@@ -222,6 +229,12 @@ internal class DefaultPushController(
             reportLocked(Trigger.Resume)
         }
         return state.value
+    }
+
+    override suspend fun currentPermission(): PushPermission {
+        val p = provider
+        if (p == null || !ready) return state.value.permission
+        return p.permission().also(::setPermission)
     }
 
     /** NotDetermined → rationale → OS prompt; anything else is answered as it is. */
@@ -279,6 +292,7 @@ internal class DefaultPushController(
         val p = provider ?: return
         val provisional = p.platform == DevicePlatform.Ios
         val go = ops.withLock {
+            syncLocked()
             val due = !offering && !record.installationOptedOut && account !in record.offered &&
                 account !in record.optedOut && !wanted(account)
             if (due) {
@@ -384,6 +398,7 @@ internal class DefaultPushController(
 
     private suspend fun onRotated(token: PushToken) {
         ops.withLock {
+            syncLocked()
             if (token.fingerprint == record.registeredFingerprint) return@withLock
             cancelRetryLocked()
             reportLocked(Trigger.Rotation)
@@ -449,6 +464,8 @@ internal class DefaultPushController(
         val p = provider ?: return
         if (!ready) return
         val session = deps.sessions.state.value as? SessionState.Authenticated ?: return
+        // Every report decides on the stored record: another process (a browser tab) may have changed it.
+        syncLocked()
         if (stopped(session)) return
         val account = session.accountId
         publishEnabled()
@@ -513,6 +530,18 @@ internal class DefaultPushController(
                 acknowledgedNow(key)
                 record = record.copy(registeredFingerprint = token.fingerprint, registeredAccount = account)
                 save()
+                if (record.installationOptedOut || (account != null && account in record.optedOut)) {
+                    // Turned off in another process while this request ran: take the registration back.
+                    log("turned off elsewhere meanwhile")
+                    unregisterLocked()
+                    deleteTokenLocked()
+                    forgetReportsLocked()
+                    record = record.copy(registeredFingerprint = null, registeredAccount = null)
+                    save()
+                    publishEnabled()
+                    setRegistration(Registration.Off)
+                    return
+                }
                 setRegistration(Registration.Registered)
             }
             is StapelResult.Err -> when (val error = result.error) {
@@ -803,14 +832,51 @@ internal class DefaultPushController(
         mutableState.update { it.copy(enabled = wanted(currentAccount())) }
     }
 
+    /**
+     * Writes [record] as a read-merge-write ([mergeRecord]): what another process sharing the store wrote since
+     * this one last read it is kept, so a stale copy never overwrites another tab's opt-out.
+     */
     private suspend fun save() {
         try {
-            deps.store.save(record)
+            val merged = mergeRecord(base, record, deps.store.load())
+            deps.store.save(merged)
+            record = merged
+            base = merged
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             deps.logger.warn(PUSH_LOG_TAG, e) { "push store write failed" }
         }
+    }
+
+    /**
+     * Takes in what another process sharing the store (a browser tab: one `localStorage` record per origin)
+     * wrote since this one last read it, merged with this process's unsaved changes ([mergeRecord]). A
+     * registration of the signed-in account that another process cleared or moved to another account means the
+     * session ended or changed there (a browser's session cookies are shared by its tabs): this one drains, as
+     * after its own farewell, until its session state moves on or [resume].
+     */
+    private suspend fun syncLocked() {
+        val stored = try {
+            deps.store.load()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            deps.logger.warn(PUSH_LOG_TAG, e) { "push store read failed" }
+            return
+        }
+        if (stored == base) return
+        val account = currentAccount()
+        val endedElsewhere = account != null && base.registeredAccount == account && stored.registeredAccount != account &&
+            record.registeredAccount == base.registeredAccount
+        record = mergeRecord(base, record, stored)
+        base = stored
+        if (endedElsewhere && !drained) {
+            log("registration ended in another process")
+            drainLocked(currentGeneration())
+            if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
+        }
+        publishEnabled()
     }
 
     private fun setPermission(permission: PushPermission) {
@@ -864,4 +930,29 @@ private fun ProviderAvailability.marker(): String = when (this) {
     ProviderAvailability.Ready -> "ready"
     is ProviderAvailability.Unconfigured -> "unconfigured ($reason)"
     is ProviderAvailability.Unsupported -> "unsupported ($reason)"
+}
+
+/**
+ * The record to keep when this process changed [mine] from [base] while the store moved on to [theirs] (another
+ * process wrote it). Per field: the account sets ([PushRecord.optedOut], [PushRecord.offered]) are [theirs] plus
+ * what this process added minus what it removed (an opt-out is removed only by an `enable()` of this process, so
+ * another process's opt-out is never dropped); a single value ([PushRecord.enabled],
+ * [PushRecord.installationOptedOut], each refused value, and the registration as one fingerprint and account
+ * pair) is this process's when it changed it, else [theirs].
+ */
+internal fun mergeRecord(base: PushRecord, mine: PushRecord, theirs: PushRecord): PushRecord {
+    fun <T> one(pick: (PushRecord) -> T): T = if (pick(mine) != pick(base)) pick(mine) else pick(theirs)
+    fun many(pick: (PushRecord) -> Set<String>): Set<String> =
+        pick(theirs) + (pick(mine) - pick(base)) - (pick(base) - pick(mine))
+    val registration = one { it.registeredFingerprint to it.registeredAccount }
+    return PushRecord(
+        enabled = one { it.enabled },
+        optedOut = many { it.optedOut },
+        offered = many { it.offered },
+        registeredFingerprint = registration.first,
+        registeredAccount = registration.second,
+        installationOptedOut = one { it.installationOptedOut },
+        refusedTimeZone = one { it.refusedTimeZone },
+        refusedLocale = one { it.refusedLocale },
+    )
 }

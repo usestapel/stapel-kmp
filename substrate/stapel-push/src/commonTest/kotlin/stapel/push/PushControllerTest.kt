@@ -6,7 +6,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -153,6 +156,74 @@ class PushControllerTest {
             lifecycle.set(AppPhase.Foreground)
             scope.runCurrent()
         }
+
+        /** Another browser tab: its own controller, session and lifecycle in memory; [tabStore], provider, registry and clock shared. */
+        suspend fun otherTab(tabStore: PushStore = store, account: String = "alice"): Tab {
+            val tabSessions = SessionManager(
+                SessionDependencies(InMemoryTokenVault(StoredSession(tokensOf(account), SessionKind.Authenticated)), scope.backgroundScope, TestClock()),
+                { RefreshOutcome.Transient("offline") },
+            )
+            tabSessions.restore()
+            val tabLifecycle = FakeAppLifecycle(AppPhase.Foreground)
+            val tabController = PushController(
+                PushDependencies(
+                    provider = provider,
+                    registry = registry,
+                    sessions = tabSessions,
+                    identity = object : InstallationIdentity {
+                        override suspend fun deviceId() = INSTALLATION
+                    },
+                    store = tabStore,
+                    scope = scope.backgroundScope,
+                    lifecycle = tabLifecycle,
+                    rationale = null,
+                    openListeners = emptyList(),
+                    logger = RecordingLogger(),
+                    timeZone = object : TimeZoneProvider {
+                        override val timeZoneId: StateFlow<String> = zone
+                    },
+                    locale = FixedLocale("de-DE"),
+                    clock = clock,
+                ),
+                options,
+            )
+            scope.runCurrent()
+            return Tab(tabController, tabLifecycle)
+        }
+
+        /** Leaves and returns to the foreground in [tab] [after] later. */
+        fun returnToForeground(tab: Tab, after: kotlin.time.Duration) {
+            tab.lifecycle.set(AppPhase.Background)
+            scope.runCurrent()
+            clock.advance(after)
+            tab.lifecycle.set(AppPhase.Foreground)
+            scope.runCurrent()
+        }
+    }
+
+    private class Tab(val controller: PushController, val lifecycle: FakeAppLifecycle)
+
+    /**
+     * One record shared by tabs, as `localStorage` is: each tab's view emits [PushStore.changes] when another
+     * tab saved, as the browser's `storage` event does.
+     */
+    private class SharedStore(initial: PushRecord) {
+        private val backing = InMemoryPushStore(initial)
+        private val saves = MutableSharedFlow<Any>(extraBufferCapacity = 16)
+
+        fun view(): PushStore = object : PushStore {
+            override suspend fun load() = backing.load()
+
+            override suspend fun save(record: PushRecord) {
+                backing.save(record)
+                saves.tryEmit(this)
+            }
+
+            override val changes: Flow<Unit> =
+                saves.filter { it !== this }.map { }
+        }
+
+        val record get() = backing.record
     }
 
     private class FixedLocale(tag: String) : LocaleProvider {
@@ -1160,6 +1231,101 @@ class PushControllerTest {
                 }
             }
         }
+    }
+
+
+    // --- browser tabs: one stored record, a controller per tab ---------------------------------
+
+    @Test
+    fun aSecondTabDoesNotUndoTheOptOut() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        assertEquals(1, h.rowsOf("alice").size)
+        val tab2 = h.otherTab()
+        h.controller.disable()
+        runCurrent()
+        assertTrue(h.registry.rows.isEmpty())
+        assertEquals(setOf("alice"), h.store.record.optedOut)
+        h.returnToForeground(tab2, after = 10.minutes)
+        assertTrue(h.rowsOf("alice").isEmpty(), "the other tab registered alice again: ${h.journal}")
+        assertEquals(setOf("alice"), h.store.record.optedOut, "the other tab overwrote the opt-out")
+        assertFalse(tab2.controller.state.value.enabled)
+    }
+
+    @Test
+    fun aTabsStaleRecordNeverUndoesPushTurnedOnInAnotherTab() = runTest {
+        val h = Harness(
+            this,
+            record = PushRecord(enabled = true, optedOut = setOf("alice")),
+            osPermission = PushPermission.Granted,
+        ).start()
+        val tab2 = h.otherTab()
+        tab2.controller.enable()
+        runCurrent()
+        assertEquals(emptySet(), h.store.record.optedOut)
+        // Tab 1 still holds the opt-out in memory; its next write (the registration of the account it signs in
+        // as) must keep tab 2's choice.
+        h.signIn("bob")
+        assertFalse("alice" in h.store.record.optedOut, "tab 1's stale record put the opt-out back: ${h.store.record}")
+        assertTrue(h.store.record.enabled)
+        assertEquals("bob", h.store.record.registeredAccount)
+    }
+
+    @Test
+    fun afterSignOutInOneTabTheOtherTabDoesNotRegisterAgain() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val tab2 = h.otherTab()
+        assertEquals(1, h.rowsOf("alice").size)
+        h.sessions.logout()
+        runCurrent()
+        assertTrue(h.registry.rows.isEmpty())
+        val before = h.journal.size
+        h.returnToForeground(tab2, after = 10.minutes)
+        val after = h.journal.drop(before)
+        assertFalse(after.any { it.startsWith("register:") || it == "token" }, "the other tab re-registered after the sign-out: $after")
+    }
+
+    @Test
+    fun twoTabsReportingAtOnceLeaveOneRowForTheInstallation() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted).start()
+        val tab2 = h.otherTab()
+        h.provider.rotate()
+        runCurrent()
+        h.lifecycle.set(AppPhase.Background)
+        tab2.lifecycle.set(AppPhase.Background)
+        runCurrent()
+        h.clock.advance(10.minutes)
+        h.lifecycle.set(AppPhase.Foreground)
+        tab2.lifecycle.set(AppPhase.Foreground)
+        runCurrent()
+        assertEquals(1, h.registry.rows.count { it.installationId == INSTALLATION }, "${h.registry.rows}")
+        assertEquals(h.registry.rows.single().fingerprint, h.store.record.registeredFingerprint)
+    }
+
+    @Test
+    fun anotherTabsWriteReachesThisTabWithoutWaitingForItsNextReport() = runTest {
+        val shared = SharedStore(PushRecord(enabled = true))
+        val h = Harness(this, osPermission = PushPermission.Granted).start()
+        val tab1 = h.otherTab(shared.view())
+        val tab2 = h.otherTab(shared.view())
+        assertTrue(tab2.controller.state.value.enabled)
+        tab1.controller.disable()
+        runCurrent()
+        assertEquals(setOf("alice"), shared.record.optedOut)
+        assertFalse(tab2.controller.state.value.enabled, "tab 2 still shows push on")
+    }
+
+    @Test
+    fun theMergeKeepsAnotherWritersChangesAndRemovesOnlyWhatThisWriterRemoved() {
+        val base = PushRecord(enabled = true, optedOut = setOf("carol"), offered = setOf("carol"))
+        val mine = base.copy(optedOut = emptySet(), offered = base.offered + "dave", registeredFingerprint = "f1", registeredAccount = "dave")
+        val theirs = base.copy(enabled = false, optedOut = setOf("carol", "alice"), refusedLocale = RefusedValue("xx", kotlin.time.Instant.fromEpochMilliseconds(1), null))
+        val merged = mergeRecord(base, mine, theirs)
+        assertEquals(setOf("alice"), merged.optedOut, "carol was re-enabled here, alice opted out there")
+        assertEquals(setOf("carol", "dave"), merged.offered)
+        assertFalse(merged.enabled, "this writer did not touch the switch: theirs holds")
+        assertEquals("f1" to "dave", merged.registeredFingerprint to merged.registeredAccount)
+        assertEquals("xx", merged.refusedLocale?.value)
+        assertEquals(theirs, mergeRecord(base, base, theirs))
     }
 
     private companion object {

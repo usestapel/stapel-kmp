@@ -16,6 +16,19 @@
   `stapel-pwa`; the flow and its install step live in `stapel-push-ui`.
 - Targets: Android, iOS, desktop JVM and the browser (wasmJs: `localStorage`; the record is one JSON value
   under `stapel.push.record`, so a failed write never leaves half of it; tests: `BrowserPushStoreTest`).
+- Several processes on one store (a browser's tabs share `localStorage`): the controller reads the record
+  again before every decision on it (a report, an offer, `enable()`, `disable()`, a rotation) and writes it
+  read-merge-write (`mergeRecord`: account sets take the other writer's entries plus this writer's own adds
+  and removes, so an opt-out is dropped only by this process's `enable()`; single values and the
+  registration pair are this writer's only when it changed them). `PushStore.changes` (the browser's
+  `storage` event; empty elsewhere) makes another tab's write reach this one at once. A registration of
+  the signed-in account that another tab cleared or moved (its session ended there: a browser's session
+  cookies are shared) drains this tab until its session state moves on or `resume()`. Android runs the
+  controller in the app's main process (`SharedPreferences` is not multi-process); an iOS extension has its
+  own `NSUserDefaults` (`platformPushStore` uses the app's standard suite), so neither shares a record.
+  Tests: `PushControllerTest` (the browser-tab cases).
+- `PushController.currentPermission()`: the live OS / browser permission (the state's refreshes only at
+  start and on return to the foreground).
 - `di.pushModule(options)`: `PushController` (created at start), `PushStore`, `PushOfferStore`; when a
   `SystemPermissions` is bound (`permissionsModule()`), the provider is wrapped with `withPermissions`.
 - Permissions layer adapters: `PushProvider.withPermissions(SystemPermissions)` (the provider's

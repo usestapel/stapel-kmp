@@ -141,6 +141,7 @@ abstract interface stapel.push/PushController { // stapel.push/PushController|nu
     abstract suspend fun disable(): stapel.push/PushState // stapel.push/PushController.disable|disable(){}[0]
     abstract suspend fun enable(): stapel.push/PushState // stapel.push/PushController.enable|enable(){}[0]
     abstract suspend fun resume(): stapel.push/PushState // stapel.push/PushController.resume|resume(){}[0]
+    open suspend fun currentPermission(): stapel.push/PushPermission // stapel.push/PushController.currentPermission|currentPermission(){}[0]
 }
 
 abstract interface stapel.push/PushDeviceRegistry { // stapel.push/PushDeviceRegistry|null[0]
@@ -177,6 +178,9 @@ abstract interface stapel.push/PushProvider { // stapel.push/PushProvider|null[0
 }
 
 abstract interface stapel.push/PushStore { // stapel.push/PushStore|null[0]
+    open val changes // stapel.push/PushStore.changes|{}changes[0]
+        open fun <get-changes>(): kotlinx.coroutines.flow/Flow<kotlin/Unit> // stapel.push/PushStore.changes.<get-changes>|<get-changes>(){}[0]
+
     abstract suspend fun load(): stapel.push/PushRecord // stapel.push/PushStore.load|load(){}[0]
     abstract suspend fun save(stapel.push/PushRecord) // stapel.push/PushStore.save|save(stapel.push.PushRecord){}[0]
 }

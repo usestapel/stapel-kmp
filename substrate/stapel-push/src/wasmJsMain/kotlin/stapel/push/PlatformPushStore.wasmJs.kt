@@ -1,14 +1,22 @@
 package stapel.push
 
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 
 /**
  * `localStorage` (per origin), the whole record as one JSON value under `stapel.push.record`: a write
- * either replaces it or leaves the previous one, never half of each. Where web storage is disabled or
- * full the record lasts for the page only: a failed write keeps it in memory.
+ * either replaces it or leaves the previous one, never half of each. Every tab of the origin shares it:
+ * [PushStore.changes] emits on the browser's `storage` event for this key (another tab wrote or cleared
+ * it). Where web storage is disabled or full the record lasts for the page only: a failed write keeps it
+ * in memory.
  */
-public actual fun platformPushStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushStore = object : PushStore {
+public actual fun platformPushStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushStore = BrowserPushStore()
+
+internal class BrowserPushStore : PushStore {
     private var unsaved: PushRecord? = null
 
     override suspend fun load(): PushRecord = unsaved ?: decodeRecord(storageRead(KEY_RECORD))
@@ -16,7 +24,26 @@ public actual fun platformPushStore(platform: PlatformContext, dispatchers: Stap
     override suspend fun save(record: PushRecord) {
         unsaved = if (storageWrite(KEY_RECORD, encodeRecord(record))) null else record
     }
+
+    override val changes: Flow<Unit> = callbackFlow {
+        val stop = onStorageChange(KEY_RECORD) { trySend(Unit) }
+        awaitClose { stop?.let(::stopListening) }
+    }.conflate()
 }
+
+/** Calls [listener] on each `storage` event for [key] (null key: the storage was cleared); returns the remover. */
+@JsFun(
+    """(key, listener) => {
+        if (typeof addEventListener !== 'function') return null;
+        const on = (e) => { if (e.key === key || e.key === null) listener(); };
+        addEventListener('storage', on);
+        return () => removeEventListener('storage', on);
+    }""",
+)
+private external fun onStorageChange(key: String, listener: () -> Unit): JsAny?
+
+@JsFun("(stop) => { try { stop(); } catch (e) { /* already gone */ } }")
+private external fun stopListening(stop: JsAny)
 
 internal const val KEY_RECORD = "stapel.push.record"
 

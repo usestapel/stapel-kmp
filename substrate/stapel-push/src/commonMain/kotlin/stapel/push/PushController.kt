@@ -3,6 +3,7 @@ package stapel.push
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import stapel.runtime.AppLifecycle
 import stapel.runtime.LocaleProvider
 import stapel.runtime.NoopLogger
@@ -51,7 +52,11 @@ public data class PushState(
     val enabled: Boolean,
 )
 
-/** Opens a deep link; the app passes `stapelApp::openUrl`. Returns false when the link was refused. */
+/**
+ * Opens a deep link; the app passes `stapelApp::openUrl`. Returns false when the link was refused. Called for
+ * a tap also when the app is already on that screen (a browser window already on the link): opening the
+ * current location again must not stack a second copy of it.
+ */
 public fun interface PushLinkOpener {
     /** Opens [uri]. */
     public fun open(uri: String): Boolean
@@ -165,6 +170,13 @@ public interface PushController {
      */
     public suspend fun resume(): PushState
 
+    /**
+     * The OS / browser permission as it is now: [state] refreshes it only at start and on return to the
+     * foreground, while a person may allow notifications in the browser's site settings (or another tab) at
+     * any time. Updates [state]. By default, [state]'s.
+     */
+    public suspend fun currentPermission(): PushPermission = state.value.permission
+
     /** Every notification event of the transactional provider. */
     public val events: Flow<PushEvent>
 
@@ -222,6 +234,13 @@ public interface PushStore {
 
     /** Replaces the record. */
     public suspend fun save(record: PushRecord)
+
+    /**
+     * Emits when another process changed the stored record (the browser's tabs share one), never for this
+     * process's own [save]; the controller then reads it again. Empty by default: one process owns the store.
+     */
+    public val changes: Flow<Unit>
+        get() = emptyFlow()
 }
 
 /** A [PushStore] in memory: tests, and desktop where push is unsupported. */

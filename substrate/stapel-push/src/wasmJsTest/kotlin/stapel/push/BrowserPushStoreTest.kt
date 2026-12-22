@@ -1,5 +1,8 @@
 package stapel.push
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.test.runTest
 import stapel.runtime.PlatformContext
 import stapel.runtime.defaultDispatchers
@@ -24,6 +27,10 @@ private external fun clearStorage()
     }""",
 )
 private external fun quotaAfter(allowed: Int)
+
+/** Another tab's write as this page sees it: the `storage` event for [key] (the browser fires it only in other tabs). */
+@JsFun("(key) => { dispatchEvent(new StorageEvent('storage', { key: key })); }")
+private external fun anotherTabWrote(key: String)
 
 /** The browser's [PushStore] and [PushOfferStore] in Chrome's `localStorage`. */
 class BrowserPushStoreTest {
@@ -64,6 +71,18 @@ class BrowserPushStoreTest {
         failing.save(after)
         assertEquals(before, store().load())
         assertEquals(after, failing.load())
+    }
+
+    @Test
+    fun anotherTabsWriteOfTheRecordIsAChange() = runTest {
+        val store = store()
+        val change = async { store.changes.first() }
+        yield()
+        anotherTabWrote("stapel.push.offers")
+        yield()
+        assertEquals(false, change.isCompleted, "another key is not the record")
+        anotherTabWrote(KEY_RECORD)
+        change.await()
     }
 
     @Test
