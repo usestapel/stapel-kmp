@@ -8,7 +8,7 @@ plugins {
 }
 
 stapel {
-    description = "Firebase Cloud Messaging provider for stapel-push: FCM on Android, an Objective-C-exportable bridge for the app's Swift half on iOS, unsupported on desktop."
+    description = "Firebase Cloud Messaging provider for stapel-push: FCM on Android, an Objective-C-exportable bridge for the app's Swift half on iOS, FCM web tokens on the app's service worker in the browser, unsupported on desktop."
 }
 
 kotlin {
@@ -17,6 +17,12 @@ kotlin {
             api(projects.stapelPush)
             implementation(projects.stapelDi)
             implementation(libs.kotlinx.coroutines.core)
+        }
+        // The Firebase web SDK's app and messaging packages at exact versions, bundled into the app by its web
+        // build (a chunk loaded on the first token request) and served from the app's origin: FirebaseWebSdk.Bundled.
+        wasmJsMain.dependencies {
+            implementation(npm("@firebase/app", libs.versions.firebase.web.app.get()))
+            implementation(npm("@firebase/messaging", libs.versions.firebase.web.messaging.get()))
         }
         androidMain.dependencies {
             implementation(libs.firebase.messaging)

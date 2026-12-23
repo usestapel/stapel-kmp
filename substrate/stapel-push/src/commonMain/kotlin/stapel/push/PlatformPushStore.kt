@@ -16,6 +16,7 @@ internal const val KEY_OPTED_OUT = "stapel.push.opted_out_accounts"
 internal const val KEY_OFFERED = "stapel.push.offered_accounts"
 internal const val KEY_FINGERPRINT = "stapel.push.registered_fingerprint"
 internal const val KEY_ACCOUNT = "stapel.push.registered_account"
+internal const val KEY_SESSION_ACCOUNT = "stapel.push.session_account"
 internal const val KEY_REFUSED_TIME_ZONE = "stapel.push.refused_time_zone"
 internal const val KEY_REFUSED_LOCALE = "stapel.push.refused_locale"
 
@@ -66,3 +67,21 @@ private fun unescape(text: String): String? {
     }
     return out.toString()
 }
+
+/**
+ * The platform's [PushOfferStore], for `stapel-push-ui`'s `PushOffers`, next to [platformPushStore]'s record: Android `SharedPreferences`
+ * (`stapel.push`), iOS `NSUserDefaults`, the browser's `localStorage`, desktop memory.
+ */
+public expect fun platformPushOfferStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushOfferStore
+
+internal const val KEY_OFFERS = "stapel.push.offers"
+
+internal fun encodeOffers(answers: Map<String, Long>): String =
+    answers.entries.sortedBy { it.key }.joinToString("\n") { (k, v) -> "$k\t$v" }
+
+internal fun decodeOffers(text: String?): Map<String, Long> =
+    text.orEmpty().lines().mapNotNull { line ->
+        val k = line.substringBefore('\t', "")
+        val v = line.substringAfter('\t', "").toLongOrNull()
+        if (k.isEmpty() || v == null) null else k to v
+    }.toMap()

@@ -131,8 +131,8 @@ kotlin {
     }
     jvm { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
     // The web build (Kotlin/Wasm in the browser; webApp is its page). Push is a device feature here:
-    // stapel-push has no browser target yet, so its wiring lives in src/deviceMain (compiled into the
-    // Android, iOS and desktop source sets) and the web build has none.
+    // its wiring lives in src/deviceMain (compiled into the Android, iOS and desktop source sets); web push
+    // would need a Firebase web project and VAPID key the sample does not carry, so the web build has none.
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     // Its tests run in headless Chrome (CHROME_BIN); an executable binary bundles Skiko for Compose UI tests.
     wasmJs {

@@ -3,6 +3,7 @@ package stapel.push
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import stapel.runtime.AppLifecycle
 import stapel.runtime.LocaleProvider
 import stapel.runtime.NoopLogger
@@ -51,7 +52,10 @@ public data class PushState(
     val enabled: Boolean,
 )
 
-/** Opens a deep link; the app passes `stapelApp::openUrl`. Returns false when the link was refused. */
+/**
+ * Opens a deep link; the app passes `stapelApp::openUrl`. Returns false when the link was refused. Called for
+ * every tap; `StapelNavigator.open` changes nothing when the link's screen is already on top.
+ */
 public fun interface PushLinkOpener {
     /** Opens [uri]. */
     public fun open(uri: String): Boolean
@@ -165,6 +169,13 @@ public interface PushController {
      */
     public suspend fun resume(): PushState
 
+    /**
+     * The OS / browser permission as it is now: [state] refreshes it only at start and on return to the
+     * foreground, while a person may allow notifications in the browser's site settings (or another tab) at
+     * any time. Updates [state]. By default, [state]'s.
+     */
+    public suspend fun currentPermission(): PushPermission = state.value.permission
+
     /** Every notification event of the transactional provider. */
     public val events: Flow<PushEvent>
 
@@ -190,6 +201,10 @@ public interface PushController {
  * @property refusedTimeZone the time zone the registry last refused as malformed; left out of reports while
  *   it is fresh (seven days, the same app version).
  * @property refusedLocale the locale the registry last refused as malformed; the same rule.
+ * @property sessionAccount the session evidence every process sharing the record writes: the account signed in
+ *   on this installation now (a sign-in writes it, its sign-out clears it), null when signed out or unknown (a
+ *   record of an earlier build). A process whose account it no longer names stops: the session ended or
+ *   changed in another process (a browser tab).
  */
 public data class PushRecord(
     val enabled: Boolean = false,
@@ -200,6 +215,7 @@ public data class PushRecord(
     val installationOptedOut: Boolean = false,
     val refusedTimeZone: RefusedValue? = null,
     val refusedLocale: RefusedValue? = null,
+    val sessionAccount: String? = null,
 )
 
 /**
@@ -222,6 +238,24 @@ public interface PushStore {
 
     /** Replaces the record. */
     public suspend fun save(record: PushRecord)
+
+    /**
+     * Reads the record, saves what [change] makes of it and returns that, as one step for every process
+     * sharing the store where the platform can lock it (a browser's Web Lock): a tab's read-change-write
+     * never interleaves with another's. By default a plain [load] then [save]: one process owns the store.
+     */
+    public suspend fun update(change: (PushRecord) -> PushRecord): PushRecord {
+        val next = change(load())
+        save(next)
+        return next
+    }
+
+    /**
+     * Emits when another process changed the stored record (the browser's tabs share one), never for this
+     * process's own [save]; the controller then reads it again. Empty by default: one process owns the store.
+     */
+    public val changes: Flow<Unit>
+        get() = emptyFlow()
 }
 
 /** A [PushStore] in memory: tests, and desktop where push is unsupported. */

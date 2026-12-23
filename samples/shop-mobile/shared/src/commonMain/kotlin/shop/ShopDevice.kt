@@ -7,7 +7,8 @@ import stapel.app.di.StapelApp
 
 /*
  * What only the device builds have (Android, iOS, desktop; src/deviceMain): push (stapel-push with the
- * notifications brick). It has no browser target yet, so the web build has no notifications control.
+ * notifications brick). The web build has none: web push needs the app's Firebase web project and VAPID
+ * key (webFirebasePushProvider), which this sample does not carry.
  */
 
 /** With [pushProvider], push and its rationale. */

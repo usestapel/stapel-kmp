@@ -316,8 +316,7 @@
       "version": "0.0.1",
       "family": "brick-adapter",
       "released": false,
-      "wasmJs": false,
-      "wasmJsGap": "depends on stapel-push, which has no web target yet"
+      "wasmJs": true
     },
     "stapel-permissions": {
       "version": "0.0.1",
@@ -419,22 +418,25 @@
       "version": "0.0.1",
       "family": "substrate",
       "released": false,
-      "wasmJs": false,
-      "wasmJsGap": "Web Push needs a service worker, PushManager subscription and VAPID keys; the push store and token flow have no browser implementation yet"
+      "wasmJs": true
     },
     "stapel-push-firebase": {
       "version": "0.0.1",
       "family": "capability",
       "released": false,
-      "wasmJs": false,
-      "wasmJsGap": "depends on stapel-push; Firebase Cloud Messaging on the web is a service-worker integration that is not written"
+      "wasmJs": true
     },
     "stapel-push-testing": {
       "version": "0.0.1",
       "family": "substrate",
       "released": false,
-      "wasmJs": false,
-      "wasmJsGap": "depends on stapel-push, which has no web target yet"
+      "wasmJs": true
+    },
+    "stapel-push-ui": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false,
+      "wasmJs": true
     },
     "stapel-pwa": {
       "version": "0.0.1",

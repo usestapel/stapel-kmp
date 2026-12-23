@@ -1,0 +1,72 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-push-ui>
+final enum class stapel.push.ui/OfferChoice : kotlin/Enum<stapel.push.ui/OfferChoice> { // stapel.push.ui/OfferChoice|null[0]
+    enum entry Accept // stapel.push.ui/OfferChoice.Accept|null[0]
+    enum entry Later // stapel.push.ui/OfferChoice.Later|null[0]
+    enum entry Never // stapel.push.ui/OfferChoice.Never|null[0]
+
+    final val entries // stapel.push.ui/OfferChoice.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.push.ui/OfferChoice> // stapel.push.ui/OfferChoice.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.push.ui/OfferChoice // stapel.push.ui/OfferChoice.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.push.ui/OfferChoice> // stapel.push.ui/OfferChoice.values|values#static(){}[0]
+}
+
+final enum class stapel.push.ui/PushOffer : kotlin/Enum<stapel.push.ui/PushOffer> { // stapel.push.ui/PushOffer|null[0]
+    enum entry Install // stapel.push.ui/PushOffer.Install|null[0]
+    enum entry InstallManual // stapel.push.ui/PushOffer.InstallManual|null[0]
+    enum entry Push // stapel.push.ui/PushOffer.Push|null[0]
+    enum entry TurnOn // stapel.push.ui/PushOffer.TurnOn|null[0]
+
+    final val entries // stapel.push.ui/PushOffer.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.push.ui/PushOffer> // stapel.push.ui/PushOffer.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.push.ui/PushOffer // stapel.push.ui/PushOffer.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.push.ui/PushOffer> // stapel.push.ui/PushOffer.values|values#static(){}[0]
+}
+
+final class stapel.push.ui/PushOffers { // stapel.push.ui/PushOffers|null[0]
+    constructor <init>(stapel.push/PushController, stapel.pwa/StapelPwa, stapel.session/SessionManager, stapel.push/PushOfferStore, stapel.push/PushStore, kotlin.time/Clock, kotlinx.coroutines/CoroutineScope, kotlin/Boolean, kotlin/Boolean = ..., kotlin.time/Duration = ...) // stapel.push.ui/PushOffers.<init>|<init>(stapel.push.PushController;stapel.pwa.StapelPwa;stapel.session.SessionManager;stapel.push.PushOfferStore;stapel.push.PushStore;kotlin.time.Clock;kotlinx.coroutines.CoroutineScope;kotlin.Boolean;kotlin.Boolean;kotlin.time.Duration){}[0]
+
+    final val due // stapel.push.ui/PushOffers.due|{}due[0]
+        final fun <get-due>(): kotlinx.coroutines.flow/StateFlow<stapel.push.ui/PushOffer?> // stapel.push.ui/PushOffers.due.<get-due>|<get-due>(){}[0]
+
+    final fun meaningfulAction() // stapel.push.ui/PushOffers.meaningfulAction|meaningfulAction(){}[0]
+    final suspend fun answer(stapel.push.ui/PushOffer, stapel.push.ui/OfferChoice) // stapel.push.ui/PushOffers.answer|answer(stapel.push.ui.PushOffer;stapel.push.ui.OfferChoice){}[0]
+}
+
+final object stapel.push.ui/PushOfferTags { // stapel.push.ui/PushOfferTags|null[0]
+    final const val INSTALL // stapel.push.ui/PushOfferTags.INSTALL|{}INSTALL[0]
+        final fun <get-INSTALL>(): kotlin/String // stapel.push.ui/PushOfferTags.INSTALL.<get-INSTALL>|<get-INSTALL>(){}[0]
+    final const val LATER // stapel.push.ui/PushOfferTags.LATER|{}LATER[0]
+        final fun <get-LATER>(): kotlin/String // stapel.push.ui/PushOfferTags.LATER.<get-LATER>|<get-LATER>(){}[0]
+    final const val NEVER // stapel.push.ui/PushOfferTags.NEVER|{}NEVER[0]
+        final fun <get-NEVER>(): kotlin/String // stapel.push.ui/PushOfferTags.NEVER.<get-NEVER>|<get-NEVER>(){}[0]
+    final const val PRIMARY // stapel.push.ui/PushOfferTags.PRIMARY|{}PRIMARY[0]
+        final fun <get-PRIMARY>(): kotlin/String // stapel.push.ui/PushOfferTags.PRIMARY.<get-PRIMARY>|<get-PRIMARY>(){}[0]
+    final const val TURN_ON // stapel.push.ui/PushOfferTags.TURN_ON|{}TURN_ON[0]
+        final fun <get-TURN_ON>(): kotlin/String // stapel.push.ui/PushOfferTags.TURN_ON.<get-TURN_ON>|<get-TURN_ON>(){}[0]
+}
+
+final object stapel.push.ui/PushUiEvents : stapel.runtime/EventCatalog { // stapel.push.ui/PushUiEvents|null[0]
+    final val OfferAnswered // stapel.push.ui/PushUiEvents.OfferAnswered|{}OfferAnswered[0]
+        final fun <get-OfferAnswered>(): stapel.runtime/StapelEvent // stapel.push.ui/PushUiEvents.OfferAnswered.<get-OfferAnswered>|<get-OfferAnswered>(){}[0]
+}
+
+final val stapel.push.ui/stapel_push_ui_PushOfferTags$stableprop // stapel.push.ui/stapel_push_ui_PushOfferTags$stableprop|#static{}stapel_push_ui_PushOfferTags$stableprop[0]
+final val stapel.push.ui/stapel_push_ui_PushOffers$stableprop // stapel.push.ui/stapel_push_ui_PushOffers$stableprop|#static{}stapel_push_ui_PushOffers$stableprop[0]
+final val stapel.push.ui/stapel_push_ui_PushUiEvents$stableprop // stapel.push.ui/stapel_push_ui_PushUiEvents$stableprop|#static{}stapel_push_ui_PushUiEvents$stableprop[0]
+
+final fun stapel.push.ui.di/pushOffersModule(kotlin/Boolean = ...): org.koin.core.module/Module // stapel.push.ui.di/pushOffersModule|pushOffersModule(kotlin.Boolean){}[0]
+final fun stapel.push.ui/InstallOfferDialog(kotlin/Boolean, kotlin/Function1<stapel.push.ui/OfferChoice, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.push.ui/InstallOfferDialog|InstallOfferDialog(kotlin.Boolean;kotlin.Function1<stapel.push.ui.OfferChoice,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.push.ui/StapelPushOfferHost(stapel.push.ui/PushOffers, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.push.ui/StapelPushOfferHost|StapelPushOfferHost(stapel.push.ui.PushOffers;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.push.ui/TurnOnOfferDialog(kotlin/Function1<stapel.push.ui/OfferChoice, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.push.ui/TurnOnOfferDialog|TurnOnOfferDialog(kotlin.Function1<stapel.push.ui.OfferChoice,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.push.ui/stapel_push_ui_PushOfferTags$stableprop_getter(): kotlin/Int // stapel.push.ui/stapel_push_ui_PushOfferTags$stableprop_getter|stapel_push_ui_PushOfferTags$stableprop_getter(){}[0]
+final fun stapel.push.ui/stapel_push_ui_PushOffers$stableprop_getter(): kotlin/Int // stapel.push.ui/stapel_push_ui_PushOffers$stableprop_getter|stapel_push_ui_PushOffers$stableprop_getter(){}[0]
+final fun stapel.push.ui/stapel_push_ui_PushUiEvents$stableprop_getter(): kotlin/Int // stapel.push.ui/stapel_push_ui_PushUiEvents$stableprop_getter|stapel_push_ui_PushUiEvents$stableprop_getter(){}[0]
