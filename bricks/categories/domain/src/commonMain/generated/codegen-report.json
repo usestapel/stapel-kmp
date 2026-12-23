@@ -1,0 +1,1640 @@
+{
+    "brick": "categories",
+    "contract": {
+        "module": "stapel-categories",
+        "profile": 2,
+        "ref": "420eb05967fb16f7c468f79f8cce2d573006836f",
+        "schema_sha256": "b9945007f6676bd46173b58a3a2f3bdbbd23b93d803d8b970766a145bf823ee2",
+        "version": "0.25.3"
+    },
+    "counts": {
+        "W-BODY-UNDECLARED": 2,
+        "W-DOC-PARAM": 2,
+        "W-DOC-PROPERTY": 280,
+        "W-DOC-TYPE": 40
+    },
+    "diagnostics": [
+        {
+            "code": "W-BODY-UNDECLARED",
+            "message": "untyped object body",
+            "pointer": "#/paths/~1categories~1api~1v1~1categories~1bulk-commands~1/post"
+        },
+        {
+            "code": "W-BODY-UNDECLARED",
+            "message": "untyped object body",
+            "pointer": "#/paths/~1categories~1api~1v1~1categories~1translation-keys~1/get"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter slug of categories_api_v1_categories_by_slug_retrieve has no description",
+            "pointer": "#/paths/~1categories~1api~1v1~1categories~1by-slug~1{slug}~1/get/parameters/slug"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter target_pk of categories_api_v1_categories_links_destroy has no description",
+            "pointer": "#/paths/~1categories~1api~1v1~1categories~1{id}~1links~1{target_pk}~1/delete/parameters/target_pk"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property BoolConfig.falseLabel has no description",
+            "pointer": "#/components/schemas/BoolConfig/properties/falseLabel"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property BoolConfig.trueLabel has no description",
+            "pointer": "#/components/schemas/BoolConfig/properties/trueLabel"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property BoolConfig.type has no description",
+            "pointer": "#/components/schemas/BoolConfig/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property BoolDto.type has no description",
+            "pointer": "#/components/schemas/BoolDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property BoolDto.value has no description",
+            "pointer": "#/components/schemas/BoolDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Category.deleted has no description",
+            "pointer": "#/components/schemas/Category/properties/deleted"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Category.features has no description",
+            "pointer": "#/components/schemas/Category/properties/features"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Category.id has no description",
+            "pointer": "#/components/schemas/Category/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Category.name has no description",
+            "pointer": "#/components/schemas/Category/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Category.revision has no description",
+            "pointer": "#/components/schemas/Category/properties/revision"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Category.slug has no description",
+            "pointer": "#/components/schemas/Category/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryBulk.id has no description",
+            "pointer": "#/components/schemas/CategoryBulk/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryBulk.name has no description",
+            "pointer": "#/components/schemas/CategoryBulk/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryBulk.slug has no description",
+            "pointer": "#/components/schemas/CategoryBulk/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryBulkCommand.categories has no description",
+            "pointer": "#/components/schemas/CategoryBulkCommand/properties/categories"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryLink.id has no description",
+            "pointer": "#/components/schemas/CategoryLink/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryLink.target_name has no description",
+            "pointer": "#/components/schemas/CategoryLink/properties/target_name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryLink.target_slug has no description",
+            "pointer": "#/components/schemas/CategoryLink/properties/target_slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryLinkedChild.deleted has no description",
+            "pointer": "#/components/schemas/CategoryLinkedChild/properties/deleted"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryLinkedChild.features has no description",
+            "pointer": "#/components/schemas/CategoryLinkedChild/properties/features"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryLinkedChild.id has no description",
+            "pointer": "#/components/schemas/CategoryLinkedChild/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryLinkedChild.name has no description",
+            "pointer": "#/components/schemas/CategoryLinkedChild/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryLinkedChild.revision has no description",
+            "pointer": "#/components/schemas/CategoryLinkedChild/properties/revision"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryLinkedChild.slug has no description",
+            "pointer": "#/components/schemas/CategoryLinkedChild/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryStaff.children_as_derived has no description",
+            "pointer": "#/components/schemas/CategoryStaff/properties/children_as_derived"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryStaff.children_axis_label has no description",
+            "pointer": "#/components/schemas/CategoryStaff/properties/children_axis_label"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryStaff.children_axis_tag has no description",
+            "pointer": "#/components/schemas/CategoryStaff/properties/children_axis_tag"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryStaff.children_expand_by has no description",
+            "pointer": "#/components/schemas/CategoryStaff/properties/children_expand_by"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryStaff.deleted has no description",
+            "pointer": "#/components/schemas/CategoryStaff/properties/deleted"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryStaff.features has no description",
+            "pointer": "#/components/schemas/CategoryStaff/properties/features"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryStaff.id has no description",
+            "pointer": "#/components/schemas/CategoryStaff/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryStaff.name has no description",
+            "pointer": "#/components/schemas/CategoryStaff/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryStaff.revision has no description",
+            "pointer": "#/components/schemas/CategoryStaff/properties/revision"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryStaff.slug has no description",
+            "pointer": "#/components/schemas/CategoryStaff/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryTreeNode.catalog_icon has no description",
+            "pointer": "#/components/schemas/CategoryTreeNode/properties/catalog_icon"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryTreeNode.id has no description",
+            "pointer": "#/components/schemas/CategoryTreeNode/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryTreeNode.name has no description",
+            "pointer": "#/components/schemas/CategoryTreeNode/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property CategoryTreeNode.slug has no description",
+            "pointer": "#/components/schemas/CategoryTreeNode/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitConfig.max has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitConfig/properties/max"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitConfig.min has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitConfig/properties/min"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitConfig.precision has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitConfig/properties/precision"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitConfig.prefix has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitConfig/properties/prefix"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitConfig.type has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitConfig/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitConfig.unitType has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitConfig/properties/unitType"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitConfig.unit_i has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitConfig/properties/unit_i"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitConfig.unit_m has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitConfig/properties/unit_m"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitDto.type has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitDto.unit has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitDto/properties/unit"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitDto.value has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateConfig.allowFuture has no description",
+            "pointer": "#/components/schemas/DateConfig/properties/allowFuture"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateConfig.allowPast has no description",
+            "pointer": "#/components/schemas/DateConfig/properties/allowPast"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateConfig.default has no description",
+            "pointer": "#/components/schemas/DateConfig/properties/default"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateConfig.lockInput has no description",
+            "pointer": "#/components/schemas/DateConfig/properties/lockInput"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateConfig.maxDate has no description",
+            "pointer": "#/components/schemas/DateConfig/properties/maxDate"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateConfig.minDate has no description",
+            "pointer": "#/components/schemas/DateConfig/properties/minDate"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateConfig.options has no description",
+            "pointer": "#/components/schemas/DateConfig/properties/options"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateConfig.placeholder has no description",
+            "pointer": "#/components/schemas/DateConfig/properties/placeholder"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateConfig.precision has no description",
+            "pointer": "#/components/schemas/DateConfig/properties/precision"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateConfig.type has no description",
+            "pointer": "#/components/schemas/DateConfig/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateDto.type has no description",
+            "pointer": "#/components/schemas/DateDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateDto.value has no description",
+            "pointer": "#/components/schemas/DateDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Feature.axis_role_derived has no description",
+            "pointer": "#/components/schemas/Feature/properties/axis_role_derived"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Feature.comment has no description",
+            "pointer": "#/components/schemas/Feature/properties/comment"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Feature.config has no description",
+            "pointer": "#/components/schemas/Feature/properties/config"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Feature.icon has no description",
+            "pointer": "#/components/schemas/Feature/properties/icon"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Feature.id has no description",
+            "pointer": "#/components/schemas/Feature/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Feature.mandatory has no description",
+            "pointer": "#/components/schemas/Feature/properties/mandatory"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Feature.name has no description",
+            "pointer": "#/components/schemas/Feature/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Feature.show_as_badge has no description",
+            "pointer": "#/components/schemas/Feature/properties/show_as_badge"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Feature.show_at_title has no description",
+            "pointer": "#/components/schemas/Feature/properties/show_at_title"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Feature.slug has no description",
+            "pointer": "#/components/schemas/Feature/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureBulk.comment has no description",
+            "pointer": "#/components/schemas/FeatureBulk/properties/comment"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureBulk.config has no description",
+            "pointer": "#/components/schemas/FeatureBulk/properties/config"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureBulk.deleted has no description",
+            "pointer": "#/components/schemas/FeatureBulk/properties/deleted"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureBulk.icon has no description",
+            "pointer": "#/components/schemas/FeatureBulk/properties/icon"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureBulk.id has no description",
+            "pointer": "#/components/schemas/FeatureBulk/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureBulk.mandatory has no description",
+            "pointer": "#/components/schemas/FeatureBulk/properties/mandatory"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureBulk.name has no description",
+            "pointer": "#/components/schemas/FeatureBulk/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureBulk.show_as_badge has no description",
+            "pointer": "#/components/schemas/FeatureBulk/properties/show_as_badge"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureBulk.show_at_title has no description",
+            "pointer": "#/components/schemas/FeatureBulk/properties/show_at_title"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureBulk.slug has no description",
+            "pointer": "#/components/schemas/FeatureBulk/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCompact.comment has no description",
+            "pointer": "#/components/schemas/FeatureCompact/properties/comment"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCompact.config has no description",
+            "pointer": "#/components/schemas/FeatureCompact/properties/config"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCompact.icon has no description",
+            "pointer": "#/components/schemas/FeatureCompact/properties/icon"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCompact.id has no description",
+            "pointer": "#/components/schemas/FeatureCompact/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCompact.mandatory has no description",
+            "pointer": "#/components/schemas/FeatureCompact/properties/mandatory"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCompact.name has no description",
+            "pointer": "#/components/schemas/FeatureCompact/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCompact.show_as_badge has no description",
+            "pointer": "#/components/schemas/FeatureCompact/properties/show_as_badge"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCompact.show_at_title has no description",
+            "pointer": "#/components/schemas/FeatureCompact/properties/show_at_title"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCompact.slug has no description",
+            "pointer": "#/components/schemas/FeatureCompact/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCreateUpdate.axis_role_derived has no description",
+            "pointer": "#/components/schemas/FeatureCreateUpdate/properties/axis_role_derived"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCreateUpdate.comment has no description",
+            "pointer": "#/components/schemas/FeatureCreateUpdate/properties/comment"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCreateUpdate.config has no description",
+            "pointer": "#/components/schemas/FeatureCreateUpdate/properties/config"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCreateUpdate.deleted has no description",
+            "pointer": "#/components/schemas/FeatureCreateUpdate/properties/deleted"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCreateUpdate.icon has no description",
+            "pointer": "#/components/schemas/FeatureCreateUpdate/properties/icon"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCreateUpdate.id has no description",
+            "pointer": "#/components/schemas/FeatureCreateUpdate/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCreateUpdate.mandatory has no description",
+            "pointer": "#/components/schemas/FeatureCreateUpdate/properties/mandatory"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCreateUpdate.name has no description",
+            "pointer": "#/components/schemas/FeatureCreateUpdate/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCreateUpdate.revision has no description",
+            "pointer": "#/components/schemas/FeatureCreateUpdate/properties/revision"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCreateUpdate.show_as_badge has no description",
+            "pointer": "#/components/schemas/FeatureCreateUpdate/properties/show_as_badge"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCreateUpdate.show_at_title has no description",
+            "pointer": "#/components/schemas/FeatureCreateUpdate/properties/show_at_title"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureCreateUpdate.slug has no description",
+            "pointer": "#/components/schemas/FeatureCreateUpdate/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorApply.base_revision has no description",
+            "pointer": "#/components/schemas/FeatureEditorApply/properties/base_revision"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorApply.draft has no description",
+            "pointer": "#/components/schemas/FeatureEditorApply/properties/draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorApply.features has no description",
+            "pointer": "#/components/schemas/FeatureEditorApply/properties/features"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorDraft.draft has no description",
+            "pointer": "#/components/schemas/FeatureEditorDraft/properties/draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.comment has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/comment"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.config has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/config"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.default has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/default"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.description has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/description"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.example has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/example"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.group has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/group"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.icon has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/icon"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.id has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.mandatory has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/mandatory"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.name has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.show_as_badge has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/show_as_badge"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.show_at_title has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/show_at_title"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.slug has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.tn_parent has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/tn_parent"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorFeature.tn_priority has no description",
+            "pointer": "#/components/schemas/FeatureEditorFeature/properties/tn_priority"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorItem.action has no description",
+            "pointer": "#/components/schemas/FeatureEditorItem/properties/action"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorItem.feature has no description",
+            "pointer": "#/components/schemas/FeatureEditorItem/properties/feature"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorItem.order has no description",
+            "pointer": "#/components/schemas/FeatureEditorItem/properties/order"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorItem.replace_with has no description",
+            "pointer": "#/components/schemas/FeatureEditorItem/properties/replace_with"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorState.available_root_features has no description",
+            "pointer": "#/components/schemas/FeatureEditorState/properties/available_root_features"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorState.draft has no description",
+            "pointer": "#/components/schemas/FeatureEditorState/properties/draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorState.features has no description",
+            "pointer": "#/components/schemas/FeatureEditorState/properties/features"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorState.revision has no description",
+            "pointer": "#/components/schemas/FeatureEditorState/properties/revision"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorStateItem.action has no description",
+            "pointer": "#/components/schemas/FeatureEditorStateItem/properties/action"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorStateItem.available_actions has no description",
+            "pointer": "#/components/schemas/FeatureEditorStateItem/properties/available_actions"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorStateItem.feature has no description",
+            "pointer": "#/components/schemas/FeatureEditorStateItem/properties/feature"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorStateItem.order has no description",
+            "pointer": "#/components/schemas/FeatureEditorStateItem/properties/order"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEditorStateItem.parent_feature has no description",
+            "pointer": "#/components/schemas/FeatureEditorStateItem/properties/parent_feature"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEffective.comment has no description",
+            "pointer": "#/components/schemas/FeatureEffective/properties/comment"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEffective.config has no description",
+            "pointer": "#/components/schemas/FeatureEffective/properties/config"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEffective.icon has no description",
+            "pointer": "#/components/schemas/FeatureEffective/properties/icon"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEffective.id has no description",
+            "pointer": "#/components/schemas/FeatureEffective/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEffective.mandatory has no description",
+            "pointer": "#/components/schemas/FeatureEffective/properties/mandatory"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEffective.name has no description",
+            "pointer": "#/components/schemas/FeatureEffective/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEffective.show_as_badge has no description",
+            "pointer": "#/components/schemas/FeatureEffective/properties/show_as_badge"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEffective.show_at_title has no description",
+            "pointer": "#/components/schemas/FeatureEffective/properties/show_at_title"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureEffective.slug has no description",
+            "pointer": "#/components/schemas/FeatureEffective/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.error has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/error"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.id has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.localizable_error has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/localizable_error"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.message has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/message"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.params has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/params"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.ref_value has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/ref_value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.slug has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.status has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/status"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.warnings has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/warnings"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatConfig.allowCustom has no description",
+            "pointer": "#/components/schemas/FloatConfig/properties/allowCustom"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatConfig.max has no description",
+            "pointer": "#/components/schemas/FloatConfig/properties/max"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatConfig.min has no description",
+            "pointer": "#/components/schemas/FloatConfig/properties/min"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatConfig.options has no description",
+            "pointer": "#/components/schemas/FloatConfig/properties/options"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatConfig.placeholder has no description",
+            "pointer": "#/components/schemas/FloatConfig/properties/placeholder"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatConfig.postfix has no description",
+            "pointer": "#/components/schemas/FloatConfig/properties/postfix"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatConfig.postfix1000 has no description",
+            "pointer": "#/components/schemas/FloatConfig/properties/postfix1000"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatConfig.precision has no description",
+            "pointer": "#/components/schemas/FloatConfig/properties/precision"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatConfig.prefix has no description",
+            "pointer": "#/components/schemas/FloatConfig/properties/prefix"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatConfig.type has no description",
+            "pointer": "#/components/schemas/FloatConfig/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatDto.type has no description",
+            "pointer": "#/components/schemas/FloatDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatDto.value has no description",
+            "pointer": "#/components/schemas/FloatDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property GroupConfig.fields has no description",
+            "pointer": "#/components/schemas/GroupConfig/properties/fields"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property GroupConfig.repeat has no description",
+            "pointer": "#/components/schemas/GroupConfig/properties/repeat"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property GroupConfig.type has no description",
+            "pointer": "#/components/schemas/GroupConfig/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property GroupDto.type has no description",
+            "pointer": "#/components/schemas/GroupDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property GroupDto.value has no description",
+            "pointer": "#/components/schemas/GroupDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property GroupRepeat.max has no description",
+            "pointer": "#/components/schemas/GroupRepeat/properties/max"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property GroupRepeat.min has no description",
+            "pointer": "#/components/schemas/GroupRepeat/properties/min"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HeaderConfig.style has no description",
+            "pointer": "#/components/schemas/HeaderConfig/properties/style"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HeaderConfig.type has no description",
+            "pointer": "#/components/schemas/HeaderConfig/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HeaderDto.type has no description",
+            "pointer": "#/components/schemas/HeaderDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HeaderDto.value has no description",
+            "pointer": "#/components/schemas/HeaderDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorConfig.allowCustom has no description",
+            "pointer": "#/components/schemas/HexColorConfig/properties/allowCustom"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorConfig.options has no description",
+            "pointer": "#/components/schemas/HexColorConfig/properties/options"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorConfig.type has no description",
+            "pointer": "#/components/schemas/HexColorConfig/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorDto.type has no description",
+            "pointer": "#/components/schemas/HexColorDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorDto.value has no description",
+            "pointer": "#/components/schemas/HexColorDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorOption.hex has no description",
+            "pointer": "#/components/schemas/HexColorOption/properties/hex"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorOption.label has no description",
+            "pointer": "#/components/schemas/HexColorOption/properties/label"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorOption.simple has no description",
+            "pointer": "#/components/schemas/HexColorOption/properties/simple"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorValue.hex has no description",
+            "pointer": "#/components/schemas/HexColorValue/properties/hex"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorValue.label has no description",
+            "pointer": "#/components/schemas/HexColorValue/properties/label"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorValue.simple has no description",
+            "pointer": "#/components/schemas/HexColorValue/properties/simple"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalOption.children has no description",
+            "pointer": "#/components/schemas/HierarchicalOption/properties/children"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalOption.childrenTitle has no description",
+            "pointer": "#/components/schemas/HierarchicalOption/properties/childrenTitle"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalOption.icon has no description",
+            "pointer": "#/components/schemas/HierarchicalOption/properties/icon"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalOption.label has no description",
+            "pointer": "#/components/schemas/HierarchicalOption/properties/label"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalOption.value has no description",
+            "pointer": "#/components/schemas/HierarchicalOption/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalSelectConfig.maxDepth has no description",
+            "pointer": "#/components/schemas/HierarchicalSelectConfig/properties/maxDepth"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalSelectConfig.minDepth has no description",
+            "pointer": "#/components/schemas/HierarchicalSelectConfig/properties/minDepth"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalSelectConfig.options has no description",
+            "pointer": "#/components/schemas/HierarchicalSelectConfig/properties/options"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalSelectConfig.required has no description",
+            "pointer": "#/components/schemas/HierarchicalSelectConfig/properties/required"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalSelectConfig.translatable_options has no description",
+            "pointer": "#/components/schemas/HierarchicalSelectConfig/properties/translatable_options"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalSelectConfig.type has no description",
+            "pointer": "#/components/schemas/HierarchicalSelectConfig/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalSelectDto.type has no description",
+            "pointer": "#/components/schemas/HierarchicalSelectDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalSelectDto.value has no description",
+            "pointer": "#/components/schemas/HierarchicalSelectDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntConfig.allowCustom has no description",
+            "pointer": "#/components/schemas/IntConfig/properties/allowCustom"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntConfig.max has no description",
+            "pointer": "#/components/schemas/IntConfig/properties/max"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntConfig.min has no description",
+            "pointer": "#/components/schemas/IntConfig/properties/min"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntConfig.options has no description",
+            "pointer": "#/components/schemas/IntConfig/properties/options"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntConfig.optionsRef has no description",
+            "pointer": "#/components/schemas/IntConfig/properties/optionsRef"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntConfig.placeholder has no description",
+            "pointer": "#/components/schemas/IntConfig/properties/placeholder"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntConfig.postfix has no description",
+            "pointer": "#/components/schemas/IntConfig/properties/postfix"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntConfig.postfix1000 has no description",
+            "pointer": "#/components/schemas/IntConfig/properties/postfix1000"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntConfig.precision has no description",
+            "pointer": "#/components/schemas/IntConfig/properties/precision"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntConfig.prefix has no description",
+            "pointer": "#/components/schemas/IntConfig/properties/prefix"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntConfig.type has no description",
+            "pointer": "#/components/schemas/IntConfig/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntDto.type has no description",
+            "pointer": "#/components/schemas/IntDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntDto.value has no description",
+            "pointer": "#/components/schemas/IntDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property OptionsRef.level has no description",
+            "pointer": "#/components/schemas/OptionsRef/properties/level"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property OptionsRef.parentFeature has no description",
+            "pointer": "#/components/schemas/OptionsRef/properties/parentFeature"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property OptionsRef.vocabulary has no description",
+            "pointer": "#/components/schemas/OptionsRef/properties/vocabulary"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedCategoryList.pagination has no description",
+            "pointer": "#/components/schemas/PaginatedCategoryList/properties/pagination"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedCategoryList.results has no description",
+            "pointer": "#/components/schemas/PaginatedCategoryList/properties/results"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedCategoryList.revisions has no description",
+            "pointer": "#/components/schemas/PaginatedCategoryList/properties/revisions"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedFeatureCompactList.pagination has no description",
+            "pointer": "#/components/schemas/PaginatedFeatureCompactList/properties/pagination"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedFeatureCompactList.results has no description",
+            "pointer": "#/components/schemas/PaginatedFeatureCompactList/properties/results"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedFeatureCompactList.revisions has no description",
+            "pointer": "#/components/schemas/PaginatedFeatureCompactList/properties/revisions"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedCategoryStaff.children_axis_label has no description",
+            "pointer": "#/components/schemas/PatchedCategoryStaff/properties/children_axis_label"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedCategoryStaff.children_axis_tag has no description",
+            "pointer": "#/components/schemas/PatchedCategoryStaff/properties/children_axis_tag"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedCategoryStaff.children_expand_by has no description",
+            "pointer": "#/components/schemas/PatchedCategoryStaff/properties/children_expand_by"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedCategoryStaff.deleted has no description",
+            "pointer": "#/components/schemas/PatchedCategoryStaff/properties/deleted"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedCategoryStaff.name has no description",
+            "pointer": "#/components/schemas/PatchedCategoryStaff/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedCategoryStaff.slug has no description",
+            "pointer": "#/components/schemas/PatchedCategoryStaff/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedFeatureCreateUpdate.comment has no description",
+            "pointer": "#/components/schemas/PatchedFeatureCreateUpdate/properties/comment"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedFeatureCreateUpdate.config has no description",
+            "pointer": "#/components/schemas/PatchedFeatureCreateUpdate/properties/config"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedFeatureCreateUpdate.deleted has no description",
+            "pointer": "#/components/schemas/PatchedFeatureCreateUpdate/properties/deleted"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedFeatureCreateUpdate.icon has no description",
+            "pointer": "#/components/schemas/PatchedFeatureCreateUpdate/properties/icon"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedFeatureCreateUpdate.mandatory has no description",
+            "pointer": "#/components/schemas/PatchedFeatureCreateUpdate/properties/mandatory"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedFeatureCreateUpdate.name has no description",
+            "pointer": "#/components/schemas/PatchedFeatureCreateUpdate/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedFeatureCreateUpdate.show_as_badge has no description",
+            "pointer": "#/components/schemas/PatchedFeatureCreateUpdate/properties/show_as_badge"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedFeatureCreateUpdate.show_at_title has no description",
+            "pointer": "#/components/schemas/PatchedFeatureCreateUpdate/properties/show_at_title"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedFeatureCreateUpdate.slug has no description",
+            "pointer": "#/components/schemas/PatchedFeatureCreateUpdate/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefHierarchicalSelectConfig.levels has no description",
+            "pointer": "#/components/schemas/RefHierarchicalSelectConfig/properties/levels"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefHierarchicalSelectConfig.maxDepth has no description",
+            "pointer": "#/components/schemas/RefHierarchicalSelectConfig/properties/maxDepth"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefHierarchicalSelectConfig.minDepth has no description",
+            "pointer": "#/components/schemas/RefHierarchicalSelectConfig/properties/minDepth"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefHierarchicalSelectConfig.type has no description",
+            "pointer": "#/components/schemas/RefHierarchicalSelectConfig/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefHierarchicalSelectConfig.vocabulary has no description",
+            "pointer": "#/components/schemas/RefHierarchicalSelectConfig/properties/vocabulary"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefHierarchicalSelectDto.type has no description",
+            "pointer": "#/components/schemas/RefHierarchicalSelectDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefHierarchicalSelectDto.value has no description",
+            "pointer": "#/components/schemas/RefHierarchicalSelectDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefSelectConfig.maxSelected has no description",
+            "pointer": "#/components/schemas/RefSelectConfig/properties/maxSelected"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefSelectConfig.minSelected has no description",
+            "pointer": "#/components/schemas/RefSelectConfig/properties/minSelected"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefSelectConfig.optionsRef has no description",
+            "pointer": "#/components/schemas/RefSelectConfig/properties/optionsRef"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefSelectConfig.postfix has no description",
+            "pointer": "#/components/schemas/RefSelectConfig/properties/postfix"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefSelectConfig.prefix has no description",
+            "pointer": "#/components/schemas/RefSelectConfig/properties/prefix"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefSelectConfig.type has no description",
+            "pointer": "#/components/schemas/RefSelectConfig/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefSelectConfig.uiStyle has no description",
+            "pointer": "#/components/schemas/RefSelectConfig/properties/uiStyle"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefSelectDto.type has no description",
+            "pointer": "#/components/schemas/RefSelectDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefSelectDto.value has no description",
+            "pointer": "#/components/schemas/RefSelectDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectConfig.lockUserInput has no description",
+            "pointer": "#/components/schemas/SelectConfig/properties/lockUserInput"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectConfig.maxSelected has no description",
+            "pointer": "#/components/schemas/SelectConfig/properties/maxSelected"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectConfig.minSelected has no description",
+            "pointer": "#/components/schemas/SelectConfig/properties/minSelected"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectConfig.options has no description",
+            "pointer": "#/components/schemas/SelectConfig/properties/options"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectConfig.translatable_options has no description",
+            "pointer": "#/components/schemas/SelectConfig/properties/translatable_options"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectConfig.type has no description",
+            "pointer": "#/components/schemas/SelectConfig/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectConfig.uiStyle has no description",
+            "pointer": "#/components/schemas/SelectConfig/properties/uiStyle"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectDto.type has no description",
+            "pointer": "#/components/schemas/SelectDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectDto.value has no description",
+            "pointer": "#/components/schemas/SelectDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectOption.default has no description",
+            "pointer": "#/components/schemas/SelectOption/properties/default"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectOption.icon has no description",
+            "pointer": "#/components/schemas/SelectOption/properties/icon"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectOption.label has no description",
+            "pointer": "#/components/schemas/SelectOption/properties/label"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectOption.value has no description",
+            "pointer": "#/components/schemas/SelectOption/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringConfig.allowCustom has no description",
+            "pointer": "#/components/schemas/StringConfig/properties/allowCustom"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringConfig.maxLength has no description",
+            "pointer": "#/components/schemas/StringConfig/properties/maxLength"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringConfig.minLength has no description",
+            "pointer": "#/components/schemas/StringConfig/properties/minLength"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringConfig.multiline has no description",
+            "pointer": "#/components/schemas/StringConfig/properties/multiline"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringConfig.options has no description",
+            "pointer": "#/components/schemas/StringConfig/properties/options"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringConfig.pattern has no description",
+            "pointer": "#/components/schemas/StringConfig/properties/pattern"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringConfig.placeholder has no description",
+            "pointer": "#/components/schemas/StringConfig/properties/placeholder"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringConfig.postfix has no description",
+            "pointer": "#/components/schemas/StringConfig/properties/postfix"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringConfig.prefix has no description",
+            "pointer": "#/components/schemas/StringConfig/properties/prefix"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringConfig.translatable_options has no description",
+            "pointer": "#/components/schemas/StringConfig/properties/translatable_options"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringConfig.type has no description",
+            "pointer": "#/components/schemas/StringConfig/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringDto.type has no description",
+            "pointer": "#/components/schemas/StringDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringDto.value has no description",
+            "pointer": "#/components/schemas/StringDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ValidationBatchResult.results has no description",
+            "pointer": "#/components/schemas/ValidationBatchResult/properties/results"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ValidationBatchResult.valid has no description",
+            "pointer": "#/components/schemas/ValidationBatchResult/properties/valid"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Action has no description",
+            "pointer": "#/components/schemas/ActionEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type AvailableActions has no description",
+            "pointer": "#/components/schemas/AvailableActionsEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type BoolType has no description",
+            "pointer": "#/components/schemas/BoolTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type CategoryChild has no description",
+            "pointer": "#/components/schemas/CategoryChild"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ChildrenAsAuthored has no description",
+            "pointer": "#/components/schemas/ChildrenAsAuthoredEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ChildrenAs has no description",
+            "pointer": "#/components/schemas/ChildrenAsEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Command has no description",
+            "pointer": "#/components/schemas/CommandEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ConvertibleUnitType has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type DateType has no description",
+            "pointer": "#/components/schemas/DateTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Error has no description",
+            "pointer": "#/components/schemas/ErrorEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type FeatureAxisRole has no description",
+            "pointer": "#/components/schemas/FeatureAxisRoleEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type FeatureConfig has no description",
+            "pointer": "#/components/schemas/FeatureConfig"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type FeatureConvertType has no description",
+            "pointer": "#/components/schemas/FeatureConvertType"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type FeatureDto has no description",
+            "pointer": "#/components/schemas/FeatureDto"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type FeatureTranslateMode has no description",
+            "pointer": "#/components/schemas/FeatureTranslateModeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type FeatureVisibility has no description",
+            "pointer": "#/components/schemas/FeatureVisibilityEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type FloatType has no description",
+            "pointer": "#/components/schemas/FloatTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type GroupRepeat has no description",
+            "pointer": "#/components/schemas/GroupRepeat"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type GroupType has no description",
+            "pointer": "#/components/schemas/GroupTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type HeaderType has no description",
+            "pointer": "#/components/schemas/HeaderTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type HexColorOption has no description",
+            "pointer": "#/components/schemas/HexColorOption"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type HexColorType has no description",
+            "pointer": "#/components/schemas/HexColorTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type HierarchicalOption has no description",
+            "pointer": "#/components/schemas/HierarchicalOption"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type HierarchicalSelectType has no description",
+            "pointer": "#/components/schemas/HierarchicalSelectTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type IntType has no description",
+            "pointer": "#/components/schemas/IntTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type OptionsRef has no description",
+            "pointer": "#/components/schemas/OptionsRef"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type PaginatedCategoryListPagination has no description",
+            "pointer": "#/components/schemas/PaginatedCategoryList/properties/pagination"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type PaginatedCategoryListRevisions has no description",
+            "pointer": "#/components/schemas/PaginatedCategoryList/properties/revisions"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type PaginatedFeatureCompactListPagination has no description",
+            "pointer": "#/components/schemas/PaginatedFeatureCompactList/properties/pagination"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type PaginatedFeatureCompactListRevisions has no description",
+            "pointer": "#/components/schemas/PaginatedFeatureCompactList/properties/revisions"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Precision has no description",
+            "pointer": "#/components/schemas/PrecisionEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type RefHierarchicalSelectType has no description",
+            "pointer": "#/components/schemas/RefHierarchicalSelectTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type RefSelectConfigUiStyle has no description",
+            "pointer": "#/components/schemas/RefSelectConfigUiStyleEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type RefSelectType has no description",
+            "pointer": "#/components/schemas/RefSelectTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type SelectConfigUiStyle has no description",
+            "pointer": "#/components/schemas/SelectConfigUiStyleEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type SelectOption has no description",
+            "pointer": "#/components/schemas/SelectOption"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type SelectType has no description",
+            "pointer": "#/components/schemas/SelectTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Status has no description",
+            "pointer": "#/components/schemas/StatusEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type StringType has no description",
+            "pointer": "#/components/schemas/StringTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Style has no description",
+            "pointer": "#/components/schemas/StyleEnum"
+        }
+    ],
+    "operations": 37,
+    "types": 102
+}
