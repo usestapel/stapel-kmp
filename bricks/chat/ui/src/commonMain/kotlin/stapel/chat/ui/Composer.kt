@@ -92,6 +92,8 @@ internal class ComposerStrip(val editing: Boolean, val author: String?, val prev
  * @property onRemove takes a staged picture out.
  * @property onPaste asks for clipboard pictures (Cmd/Ctrl+V under a pointer); null = text paste only.
  * @property onOpen opens a staged picture's preview (crop, draw); null = thumbnails are not tappable.
+ * @property limit how many pictures one message takes, once that many are staged: the attach button is off
+ *   and a line under the pictures says so; null while more fit.
  */
 internal class ComposerPictures(
     val staged: List<stapel.chat.upload.StagedPicture> = emptyList(),
@@ -100,6 +102,7 @@ internal class ComposerPictures(
     val onRemove: (Long) -> Unit = {},
     val onPaste: (() -> Unit)? = null,
     val onOpen: ((stapel.chat.upload.StagedPicture) -> Unit)? = null,
+    val limit: Int? = null,
 )
 
 /**
@@ -157,8 +160,12 @@ internal fun Composer(
                 }
             }
         }
+        val full = pictures.limit?.let { stapelString(ChatUiStrings.AttachLimit, "count" to it.toString()) }
         if (pictures.staged.isNotEmpty()) {
             StagedStrip(pictures.staged, pictures.onRetry, pictures.onRemove, Modifier.fillMaxWidth().padding(horizontal = 4.dp), pictures.onOpen)
+        }
+        if (full != null) {
+            StapelText(full, Modifier.padding(horizontal = 8.dp).testTag(ChatTestTags.ATTACH_LIMIT), style = metaTextStyle(), color = colors.textMuted)
         }
         if (voice != null) VoiceHintStrip(voice)
         // While recording or holding a draft the pill stays laid out (invisible, inert) under what covers
@@ -178,7 +185,7 @@ internal fun Composer(
                     if (leading != null) {
                         Box(inert) { leading() }
                     } else if (pictures.onAttach != null) {
-                        Box(inert) { AttachButton(pictures.onAttach) }
+                        Box(inert) { AttachButton(full, pictures.onAttach) }
                     }
                     if (leading != null || pictures.onAttach != null) Spacer(Modifier.width(ComposerMetrics.Gap))
                     skin.Floating(

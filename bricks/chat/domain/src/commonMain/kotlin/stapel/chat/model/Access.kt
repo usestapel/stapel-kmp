@@ -106,7 +106,7 @@ public sealed interface SendRefusal {
      */
     public data class Refused(override val code: String) : SendRefusal
 
-    /** Any other refusal; its text comes from the error catalog by [code]. */
+    /** Any other refusal; its text comes from the error catalog by [catalogCode]. */
     public data class Other(override val code: String) : SendRefusal
 
     /** Classification. */
@@ -132,3 +132,25 @@ public sealed interface SendRefusal {
 
 /** [failure][OutboxEntry.failure] classified; null while the entry is waiting. */
 public val OutboxEntry.refusal: SendRefusal? get() = failure?.let(SendRefusal::of)
+
+/**
+ * The error-catalog code of this refusal's text: the REST code itself, or for a socket code the REST code of
+ * the same refusal. A code this client version does not know is returned as it is and has no text.
+ */
+public val SendRefusal.catalogCode: String get() = SOCKET_TO_REST[code] ?: code
+
+private val SOCKET_TO_REST: Map<String, String> = mapOf(
+    ChatWire.Errors.ATTACHMENT_NOT_OWNED to "error.403.chat_attachment_not_owned",
+    ChatWire.Errors.ATTACHMENTS_DISABLED to "error.400.chat_attachments_disabled",
+    ChatWire.Errors.EMPTY to "error.400.chat_empty_message",
+    ChatWire.Errors.INVALID_ATTACHMENT to "error.400.chat_invalid_attachment",
+    ChatWire.Errors.INVALID_REPLY to "error.400.chat_invalid_reply",
+    ChatWire.Errors.NOT_FOUND to "error.404.chat_conversation_not_found",
+    ChatWire.Errors.ROOM_CLOSED to SendRefusal.REST_ROOM_CLOSED,
+    ChatWire.Errors.SEND_REFUSED to SendRefusal.REST_SEND_REFUSED,
+    ChatWire.Errors.TOO_LONG to "error.400.chat_body_too_long",
+    ChatWire.Errors.UNAUTHORIZED to "error.401.unauthorized",
+    ChatWire.Errors.UNAVAILABLE to "error.503.chat_access_unavailable",
+    ChatWire.Errors.UNKNOWN_ATTACHMENT_TYPE to "error.400.chat_unknown_attachment_type",
+    ChatWire.Errors.WRITE_FORBIDDEN to SendRefusal.REST_WRITE_FORBIDDEN,
+)

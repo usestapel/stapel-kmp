@@ -52,6 +52,7 @@ import kotlin.time.Instant
 internal object Ops {
     const val GET = "chat_api_v1_conversations_retrieve"
     const val LIST = "chat_api_v1_conversations_list"
+    const val MESSAGE = "chat_api_v1_conversations_messages_retrieve"
     const val HISTORY = "chat_api_v1_conversations_messages_list"
     const val SEND = "chat_api_v1_conversations_messages_create"
     const val EDIT = "chat_api_v1_conversations_messages_partial_update"
@@ -82,9 +83,10 @@ internal fun capabilities(
     lease: Int = 0,
     kinds: List<ChatCapabilitiesResponseChatKindsItem> = ChatCapabilitiesResponseChatKindsItem.known,
     attachments: Boolean = true,
+    maxAttachments: Int = 10,
 ) = ChatCapabilitiesResponse(
     attachmentTypes = emptyList(), activityStates = emptyList(), chatKinds = kinds, attachments = attachments, locationAttachments = false,
-    attachmentMetadata = ChatCapabilitiesResponseAttachmentMetadata.Cdn, maxAttachments = 10, maxGroupParticipants = 50, blocksEnforced = true,
+    attachmentMetadata = ChatCapabilitiesResponseAttachmentMetadata.Cdn, maxAttachments = maxAttachments, maxGroupParticipants = 50, blocksEnforced = true,
     maxPreviewB64Bytes = 1024, maxBodyLength = 4000, editWindowS = 0, subjectTypes = emptyList(), moderationTargetType = "",
     directMessagePush = lease > 0, viewingLeaseS = lease,
 )
@@ -139,7 +141,7 @@ private object Auth : RequestAuthenticator {
 /** The library over a scripted REST transport, a scripted socket server and a memory cache. */
 internal class Fixture(
     scope: TestScope,
-    val viewer: String? = ME,
+    var viewer: String? = ME,
     media: stapel.wire.MediaUploader? = null,
     stores: CacheStoreFactory = MemoryCacheStoreFactory(),
     val lifecycle: FakeAppLifecycle = FakeAppLifecycle(),

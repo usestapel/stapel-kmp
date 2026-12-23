@@ -95,8 +95,10 @@
   becomes a button in the accent colour; a marker it does not answer stays plain text; `SystemLinesTest`). Nothing is drawn for an empty slot; an attachment nobody renders is the
   neutral "Attachment" line. Video is not here (the picture editor is, below).
 - **Pictures:** the attach button (paper clip, `ChatTestTags.ATTACH`) is drawn only when
-  `LocalStapelImagePicker` is available and the presenter can attach (an upload queue is wired, no edit
-  in progress) and `composerLeading` is empty (the app's slot wins); never a dead button. Picked
+  `LocalStapelImagePicker` is available and the presenter can attach (an upload queue is wired, the server is
+  known to take attachments, no edit in progress) and `composerLeading` is empty (the app's slot wins). When
+  the message holds as many pictures as it takes, the button is disabled and a line under the thumbnails says
+  how many that is (`ChatTestTags.ATTACH_LIMIT`, `chat.ui.attach.limit`). Picked
   pictures are staged above the pill as 64 dp thumbnails with their phase (preparing spinner, upload
   bar, failed: an `error` border and retry when retryable; remove on every one; the phase is the
   thumbnail's state description). The send disc shows with text or a staged picture and is enabled
@@ -269,6 +271,6 @@
   `Floating` pill (`ChatTestTags.READ_ONLY`: `chat.ui.read_only.closed|forbidden`,
   `chat.ui.ended.left|removed|other`) and its bubbles offer copy only. A send refused as room closed / write
   forbidden carries its reason under the bubble (`ChatTestTags.pendingReason`,
-  `chat.ui.pending.room_closed|write_forbidden`, `error` colour); other refusals keep the marker and its
-  menu only. `access_revoked` is terminal: the body is one empty state (`ChatTestTags.ENDED`,
+  `chat.ui.pending.room_closed|write_forbidden`, `error` colour), and so does every other refusal: the error
+  catalog's text for its code, or `chat.ui.pending.other` for a code nothing describes. `access_revoked` is terminal: the body is one empty state (`ChatTestTags.ENDED`,
   `chat.transport.revoked`) with neither history nor composer.

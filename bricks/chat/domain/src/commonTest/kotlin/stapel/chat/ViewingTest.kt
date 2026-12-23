@@ -9,11 +9,13 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.boolean
 import stapel.chat.api.model.ConversationResponse
 import stapel.chat.api.model.ConversationResponseKind
+import stapel.chat.internal.ChatSpecs
 import stapel.chat.thread.ChatThread
 import stapel.realtime.testing.FakeConnection
 import stapel.realtime.testing.ServerFrames
 import stapel.runtime.AppPhase
 import stapel.testing.FakeAnswer
+import stapel.wire.KeyPattern
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
@@ -141,5 +143,29 @@ class ViewingTest {
         room.setViewing(true)
         wait(9)
         assertEquals(emptyList(), g.viewing())
+    }
+
+    private suspend fun Fixture.leaseBecomes(seconds: Int) {
+        api.on(Ops.CAPABILITIES) { FakeAnswer.Value(capabilities(lease = seconds)) }
+        cache.invalidate(KeyPattern.exact(ChatSpecs.capabilities.key))
+    }
+
+    @Test
+    fun aLeaseTurnedOffWhileTheThreadIsShownStopsTheFramesAndTurnedOnStartsThem() = runTest {
+        val fx = Fixture(this)
+        val (thread, c) = open(fx)
+        thread.setViewing(true)
+        runCurrent()
+        assertEquals(listOf(true), c.viewing())
+        fx.leaseBecomes(0)
+        runCurrent()
+        assertEquals(emptyList(), c.viewing(), "nothing more goes to a server that wants none")
+        wait(20)
+        assertEquals(emptyList(), c.viewing())
+        fx.leaseBecomes(10)
+        runCurrent()
+        assertEquals(listOf(true), c.viewing(), "without showing the thread again")
+        wait(4)
+        assertEquals(listOf(true), c.viewing())
     }
 }

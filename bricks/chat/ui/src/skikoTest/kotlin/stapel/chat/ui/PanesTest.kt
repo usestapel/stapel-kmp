@@ -40,12 +40,15 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
@@ -100,7 +103,12 @@ import stapel.ui.StapelImages
 import stapel.ui.StapelTheme
 import stapel.ui.skin.FoundationSkin
 import stapel.ui.stapelLayout
+import stapel.wire.ApiTransport
+import stapel.wire.OperationCall
+import stapel.wire.OperationSpec
 import stapel.wire.WireJson
+import stapel.result.StapelError
+import stapel.result.StapelResult
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -213,12 +221,21 @@ internal class ChatHost(
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     val api = FakeApiTransport()
+
+    /** The next call of an operation is answered only once its gate completes, even to a caller that left. */
+    val holds = mutableMapOf<String, CompletableDeferred<Unit>>()
+    private val gated = object : ApiTransport by api {
+        override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+            holds.remove(spec.id)?.let { gate -> withContext(NonCancellable) { gate.await() } }
+            return api.execute(spec, call)
+        }
+    }
     private val cache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope, clock = Clock.System))
     val server = FakeRealtimeServer()
     private val realtime = RealtimeClient(RealtimeDependencies(server, RequestAuthenticator.None, scope, Clock.System, Random(1)))
     private var ids = 0
     val chat = StapelChat(
-        ChatDependencies(ChatApiClient(api), cache, realtime, scope, Clock.System, IdGenerator { "cid-${++ids}" }),
+        ChatDependencies(ChatApiClient(gated), cache, realtime, scope, Clock.System, IdGenerator { "cid-${++ids}" }),
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { ME }),
     )
     var width by mutableStateOf(WidthClass.Phone)
@@ -255,6 +272,9 @@ internal class ChatHost(
         api.on("chat_api_v1_conversations_retrieve") { call -> FakeAnswer.Value(conversations.first { it.id == call.pathParams.first() }) }
         api.on("chat_api_v1_conversations_messages_list") { call ->
             FakeAnswer.Value(PaginatedMessageResponseList(history(call.pathParams.first()).reversed(), hasNext = false, hasPrev = false, count = LONG))
+        }
+        api.on("chat_api_v1_conversations_messages_retrieve") { call ->
+            FakeAnswer.Value(history(call.pathParams.first()).first { it.id == call.pathParams.last() })
         }
         api.on("chat_api_v1_conversations_read_create") { FakeAnswer.Value(stapel.chat.api.model.MarkReadResponse(updated = true, delivered = true)) }
         api.on("chat_api_v1_conversations_activity_create") { FakeAnswer.Failure(stapel.result.TransportFailure.Offline()) }

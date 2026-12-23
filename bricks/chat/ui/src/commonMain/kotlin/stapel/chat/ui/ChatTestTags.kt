@@ -101,6 +101,9 @@ public object ChatTestTags {
     /** The composer's attach button (only with a picker). */
     public const val ATTACH: String = "chat.composer.attach"
 
+    /** The line saying that the message holds as many pictures as it can (the attach button is off then). */
+    public const val ATTACH_LIMIT: String = "chat.composer.attach.limit"
+
     /** The staged pictures above the composer. */
     public const val STAGED: String = "chat.composer.staged"
 
@@ -188,7 +191,7 @@ public object ChatTestTags {
     /** A refused send's error marker. */
     public fun pendingFailed(clientMsgId: String): String = "chat.pending.$clientMsgId.failed"
 
-    /** The reason line under a refused send whose refusal has its own words (a closed room, no right to post). */
+    /** The reason line under a refused send. */
     public fun pendingReason(clientMsgId: String): String = "chat.pending.$clientMsgId.reason"
 
     /** A voice message's player (`m:<message id>#<index>`, `p:<client_msg_id>` pending, `draft`). */

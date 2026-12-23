@@ -259,6 +259,7 @@ public final class stapel/chat/ui/ChatStringsKt {
 public final class stapel/chat/ui/ChatTestTags {
 	public static final field $stable I
 	public static final field ATTACH Ljava/lang/String;
+	public static final field ATTACH_LIMIT Ljava/lang/String;
 	public static final field COMPOSER Ljava/lang/String;
 	public static final field COMPOSER_PILL Ljava/lang/String;
 	public static final field COMPOSER_ROW Ljava/lang/String;
@@ -399,6 +400,7 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public final fun getAttach-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAttachEdit-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAttachFailed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachLimit-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAttachPreparing-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAttachReady-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAttachRemove-GpgQ0-4 ()Ljava/lang/String;
@@ -417,6 +419,7 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public final fun getEndedLeft-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getEndedOther-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getEndedRemoved-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getFailedOther-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFailedRefused-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFailedRoomClosed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFailedWriteForbidden-GpgQ0-4 ()Ljava/lang/String;

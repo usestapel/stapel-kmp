@@ -1,5 +1,6 @@
 package stapel.chat.presentation
 
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -59,6 +60,13 @@ public sealed interface PeoplePickerIntent {
         /** The person's account id. */
         val userId: String,
     ) : PeoplePickerIntent
+
+    /**
+     * The picker was left without waiting for the pick: the opening is given up (its conversation may still
+     * be created, nothing opens it), an [PeoplePickerEffect.Opened] nobody received is dropped, and the
+     * search starts from the beginning for the next visit.
+     */
+    public data object Leave : PeoplePickerIntent
 }
 
 /** One-shot outcomes for the people picker. */
@@ -77,6 +85,7 @@ public class PeoplePickerPresenter(
     context: PresenterContext,
 ) : Presenter<PeoplePickerState, PeoplePickerIntent, PeoplePickerEffect>(PeoplePickerState(), context) {
     private var next: String? = null
+    private var opening: Job? = null
 
     init {
         find("", pause = false)
@@ -91,6 +100,7 @@ public class PeoplePickerPresenter(
             }
             PeoplePickerIntent.LoadMore -> if (current.error == null) more()
             PeoplePickerIntent.Retry -> if (current.people.isEmpty() || next == null) find(current.query.trim(), pause = false) else more()
+            PeoplePickerIntent.Leave -> leave()
             is PeoplePickerIntent.Pick -> if (current.opening == null) open(intent.userId)
         }
     }
@@ -134,8 +144,10 @@ public class PeoplePickerPresenter(
 
     private fun open(userId: String) {
         reduce { copy(opening = userId, openError = null) }
-        launch {
-            when (val r = chat.openDirect(userId)) {
+        opening = launch {
+            val r = chat.openDirect(userId)
+            currentCoroutineContext().ensureActive()
+            when (r) {
                 is StapelResult.Ok -> {
                     reduce { copy(opening = null) }
                     emit(PeoplePickerEffect.Opened(r.value.id))
@@ -143,6 +155,14 @@ public class PeoplePickerPresenter(
                 is StapelResult.Err -> reduce { copy(opening = null, openError = r.error) }
             }
         }
+    }
+
+    private fun leave() {
+        opening?.cancel()
+        dropEffects()
+        val searched = state.value.query.trim()
+        reduce { copy(query = "", opening = null, openError = null) }
+        if (searched.isNotEmpty()) find("", pause = false)
     }
 
     private fun distinct(people: List<ChatContact>): List<ChatContact> = people.filter { it.userId != chat.viewer }.distinctBy { it.userId }

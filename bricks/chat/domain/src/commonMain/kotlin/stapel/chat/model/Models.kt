@@ -110,6 +110,8 @@ public fun MessageResponse.toChatMessage(): ChatMessage {
  *   [OutboxVoice.FILE_MISSING] when the recording cannot be uploaded at all; null while it is waiting.
  * @property voice the voice recording this entry sends, uploaded by the outbox before the message
  *   (its stored reference then joins [attachments]); null for any other message.
+ * @property failureParams what the text of [failure] names (`{index}` of an attachment, `{max}`), when the
+ *   refusal carried it: the REST answer does, the socket's `error` frame does not.
  */
 @Serializable
 public data class OutboxEntry(
@@ -121,6 +123,7 @@ public data class OutboxEntry(
     val createdAt: Instant,
     val failure: String? = null,
     val voice: OutboxVoice? = null,
+    val failureParams: Map<String, String> = emptyMap(),
 )
 
 /**

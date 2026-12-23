@@ -205,6 +205,9 @@ public object ChatUiStrings {
     /** "Edit photo" — a staged picture's click action (opens the preview with crop and drawing). */
     public val AttachEdit: StringKey = StringKey("chat.ui.attach.edit")
 
+    /** Why no more pictures can be attached to the message; `{count}` is how many one message takes. */
+    public val AttachLimit: StringKey = StringKey("chat.ui.attach.limit")
+
     /** "Preparing photo…" — a staged picture before its bytes go. */
     public val AttachPreparing: StringKey = StringKey("chat.ui.attach.preparing")
 
@@ -312,6 +315,9 @@ public object ChatUiStrings {
 
     /** Under a send refused without a reason; it names none. */
     public val FailedRefused: StringKey = StringKey("chat.ui.pending.refused")
+
+    /** Under a send refused for a reason nothing describes (a newer server's code, a recording that is gone). */
+    public val FailedOther: StringKey = StringKey("chat.ui.pending.other")
 
     /** An edit refused without a reason; it names none. */
     public val EditRefused: StringKey = StringKey("chat.ui.edit.refused")
@@ -448,6 +454,7 @@ private val MOBILE_EN: Map<String, String> = mapOf(
     "chat.ui.attach.remove" to "Remove photo",
     "chat.ui.attach.retry" to "Upload again",
     "chat.ui.attach.edit" to "Edit photo",
+    "chat.ui.attach.limit" to "Photos in one message: {count} at most",
     "chat.ui.attach.preparing" to "Preparing photo…",
     "chat.ui.attach.uploading" to "Uploading, {percent}%",
     "chat.ui.attach.ready" to "Ready to send",
@@ -484,6 +491,7 @@ private val MOBILE_EN: Map<String, String> = mapOf(
     "chat.ui.pending.room_closed" to "Not sent: the topic is closed.",
     "chat.ui.pending.write_forbidden" to "Not sent: you cannot write in this conversation.",
     "chat.ui.pending.refused" to "Not sent: the message was not accepted.",
+    "chat.ui.pending.other" to "Not sent. Try again or delete the message.",
     "chat.ui.edit.refused" to "Not saved: the change was not accepted.",
     "chat.ui.people.title" to "New message",
     "chat.ui.people.search" to "Search people",
@@ -531,6 +539,7 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.attach.remove" to "Убрать фото",
     "chat.ui.attach.retry" to "Загрузить снова",
     "chat.ui.attach.edit" to "Редактировать фото",
+    "chat.ui.attach.limit" to "Фото в одном сообщении: не больше {count}",
     "chat.ui.attach.preparing" to "Готовим фото…",
     "chat.ui.attach.uploading" to "Загрузка, {percent}%",
     "chat.ui.attach.ready" to "Готово к отправке",
@@ -567,6 +576,7 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.pending.room_closed" to "Не отправлено: тема закрыта.",
     "chat.ui.pending.write_forbidden" to "Не отправлено: вы не можете писать в этом разговоре.",
     "chat.ui.pending.refused" to "Не отправлено: сообщение не принято.",
+    "chat.ui.pending.other" to "Не отправлено. Попробуйте ещё раз или удалите сообщение.",
     "chat.ui.edit.refused" to "Не сохранено: изменение не принято.",
     "chat.ui.people.title" to "Новое сообщение",
     "chat.ui.people.search" to "Поиск людей",

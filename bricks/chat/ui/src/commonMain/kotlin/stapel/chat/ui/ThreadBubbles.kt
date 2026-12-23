@@ -42,6 +42,13 @@ import androidx.compose.ui.unit.dp
 import stapel.chat.api.model.AttachmentResponse
 import stapel.chat.model.ChatMessage
 import stapel.chat.model.SendRefusal
+import stapel.ui.LocalStapelStrings
+import stapel.ui.LocalStapelErrorText
+import stapel.result.text.interpolate
+import stapel.result.text.LocaleTag
+import stapel.result.ErrorCode
+import stapel.chat.model.catalogCode
+import stapel.chat.model.OutboxEntry
 import stapel.chat.model.refusal
 import stapel.chat.presentation.ThreadItem
 import stapel.chat.upload.LocalPicture
@@ -297,7 +304,8 @@ private fun Picture(
 
 /**
  * A send the server has not confirmed: the viewer's bubble with the sending clock, or — refused —
- * the error marker before it; tapping a refused bubble or its marker offers retry and discard.
+ * the error marker before it and the reason under it ([refusalText]); tapping a refused bubble or its marker
+ * offers retry and discard.
  */
 @Composable
 internal fun PendingBubble(
@@ -324,12 +332,7 @@ internal fun PendingBubble(
         MenuItemSpec(stapelString(ChatUiStrings.PendingDiscard), onDiscard, destructive = true, testTag = ChatTestTags.PENDING_DISCARD, event = ChatUiEvents.SendDiscarded),
     )
     val openFailedMenu = tracked(ChatUiEvents.MenuOpened.with("target" to "failed_send", "via" to "tap")) { menu = true }
-    val reason = when (entry.refusal) {
-        is SendRefusal.RoomClosed -> ChatUiStrings.FailedRoomClosed
-        is SendRefusal.WriteForbidden -> ChatUiStrings.FailedWriteForbidden
-        is SendRefusal.Refused -> ChatUiStrings.FailedRefused
-        else -> null
-    }
+    val reason = refusalText(entry)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             StapelMenu(menu, { menu = false }, items, stapelString(ChatUiStrings.StatusFailed), testTag = ChatTestTags.PENDING_MENU) {
@@ -393,7 +396,7 @@ internal fun PendingBubble(
         }
         if (reason != null) {
             StapelText(
-                stapelString(reason),
+                reason,
                 Modifier.padding(top = 2.dp, end = 4.dp).widthIn(max = maxWidth).testTag(ChatTestTags.pendingReason(entry.clientMsgId)),
                 style = metaTextStyle(),
                 color = palette.failed,
@@ -401,6 +404,26 @@ internal fun PendingBubble(
         }
     }
 }
+
+/**
+ * Why the send [entry] was refused, or null while it waits: the brick's own words for a refusal it knows as
+ * a case, the error catalog's text for any other code of the contract, and the neutral line for a code
+ * nothing describes (or whose text names something the refusal did not say).
+ */
+@Composable
+internal fun refusalText(entry: OutboxEntry): String? = when (val refusal = entry.refusal) {
+    null -> null
+    is SendRefusal.RoomClosed -> stapelString(ChatUiStrings.FailedRoomClosed)
+    is SendRefusal.WriteForbidden -> stapelString(ChatUiStrings.FailedWriteForbidden)
+    is SendRefusal.Refused -> stapelString(ChatUiStrings.FailedRefused)
+    is SendRefusal.Other ->
+        LocalStapelErrorText.current.template(ErrorCode(refusal.catalogCode), LocaleTag(LocalStapelStrings.current.locale.value))
+            ?.takeIf { text -> PLACEHOLDER.findAll(text).all { it.groupValues[1] in entry.failureParams } }
+            ?.let { interpolate(it, entry.failureParams) }
+            ?: stapelString(ChatUiStrings.FailedOther)
+}
+
+private val PLACEHOLDER = Regex("""\{([\w.]+)\}""")
 
 /**
  * The quoted message of [replyTo] among [items], as a [Quote] (a hidden one quotes its placeholder). Not

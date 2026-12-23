@@ -213,6 +213,17 @@ private val chatStories: List<Story> = listOf(
             { event(it.toString()) }, { event("back") },
         )
     },
+    chat("thread.refused_reason", "Thread, sends refused: the server's own text, and a code nothing describes", "Thread", "Thread", ru) {
+        ThreadScreen(
+            S.thread(
+                pending = listOf(
+                    S.outbox("p1", "The whole story, from the beginning", failure = "too_long"),
+                    S.outbox("p2", "Hello?", failure = "from_a_newer_server"),
+                ),
+            ),
+            { event(it.toString()) }, { event("back") },
+        )
+    },
     chat("thread.group", "Thread, a group", "Thread", "Thread") {
         ThreadScreen(S.thread(messages = S.groupMessages, conversation = S.group, peerRead = 20), { event(it.toString()) }, { event("back") })
     },
@@ -251,6 +262,14 @@ private val chatStories: List<Story> = listOf(
         LocalPictures {
             ThreadScreen(
                 S.thread().copy(canAttach = true, staged = listOf(S.staged(1, StagePhase.Done("image/a", "image")), S.staged(2, StagePhase.Done("image/b", "image")))),
+                { event(it.toString()) }, { event("back") },
+            )
+        }
+    },
+    chat("thread.attach_full", "Thread, as many pictures as one message takes", "Thread", "Thread", ru) {
+        LocalPictures {
+            ThreadScreen(
+                S.thread().copy(canAttach = true, maxAttachments = 2, staged = listOf(S.staged(1, StagePhase.Done("image/a", "image")), S.staged(2, StagePhase.Done("image/b", "image")))),
                 { event(it.toString()) }, { event("back") },
             )
         }

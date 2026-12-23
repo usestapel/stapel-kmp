@@ -2,6 +2,7 @@ package stapel.chat
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
@@ -38,6 +39,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /** A media service each upload of which the test answers by file name. */
 private class ScriptedUploader : MediaUploader {
@@ -290,5 +292,99 @@ class UploadsTest {
         assertFailsWith<IllegalArgumentException> { PictureEdit(once, edit) }
         assertSame(a, once.pristine)
         assertSame(a, a.pristine)
+    }
+
+    @Test
+    fun aPictureRemovedWhileItUploadsIsNotSentWhateverItsUploadAnswers() = runTest {
+        val uploader = ScriptedUploader()
+        val (fx, presenter) = open(uploader)
+        fx.signIn()
+        runCurrent()
+        presenter.dispatch(ThreadIntent.AttachAndSend(listOf(picked("a.jpg"))))
+        runCurrent()
+        val upload = uploader.answer("a.jpg")
+        presenter.dispatch(ThreadIntent.RemoveUpload(presenter.state.value.staged.single().id))
+        runCurrent()
+        upload.complete(stored("a"))
+        runCurrent()
+        assertEquals(emptyList(), presenter.state.value.staged)
+        assertEquals(0, fx.calls(Ops.SEND).size)
+    }
+
+    @Test
+    fun aSentPictureDiscardedWhileItWaitsIsNotSentAgain() = runTest {
+        val uploader = ScriptedUploader()
+        val (fx, presenter) = open(uploader)
+        fx.signIn()
+        runCurrent()
+        presenter.dispatch(ThreadIntent.AttachAndSend(listOf(picked("a.jpg"))))
+        runCurrent()
+        uploader.answer("a.jpg").complete(stored("a"))
+        runCurrent()
+        presenter.dispatch(ThreadIntent.Discard(presenter.state.value.thread.pending.single().clientMsgId))
+        runCurrent()
+        val before = fx.calls(Ops.SEND).size
+        fx.chat.thread(CONV).flush()
+        assertEquals(before, fx.calls(Ops.SEND).size)
+    }
+
+    @Test
+    fun picturesAreNotOfferedWhereAttachmentsAreOff() = runTest {
+        val (fx, presenter) = open(ScriptedUploader())
+        fx.api.on(Ops.CAPABILITIES) { FakeAnswer.Value(capabilities(attachments = false)) }
+        fx.signIn()
+        runCurrent()
+        assertFalse(presenter.state.value.canAttach)
+        presenter.dispatch(ThreadIntent.Attach(listOf(picked("a.jpg"))))
+        runCurrent()
+        assertEquals(emptyList(), presenter.state.value.staged)
+    }
+
+    @Test
+    fun picturesAreNotOfferedUntilTheServerSaysTheyAreOn() = runTest {
+        val (fx, presenter) = open(ScriptedUploader())
+        val gate = fx.hold(Ops.CAPABILITIES)
+        fx.signIn()
+        assertFalse(presenter.state.value.canAttach)
+        runCurrent()
+        assertFalse(presenter.state.value.canAttach, "still loading")
+        // An edit begun and left meanwhile gives back what was known, not more.
+        presenter.dispatch(ThreadIntent.StartEdit(null))
+        gate.complete(Unit)
+        runCurrent()
+        assertTrue(presenter.state.value.canAttach)
+    }
+
+    @Test
+    fun capabilitiesThatCannotBeReadOfferNothingUntilALaterTryReadsThem() = runTest {
+        val (fx, presenter) = open(ScriptedUploader())
+        fx.api.on(Ops.CAPABILITIES) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        fx.signIn()
+        runCurrent()
+        assertFalse(presenter.state.value.canAttach)
+        advanceTimeBy(65.seconds)
+        assertFalse(presenter.state.value.canAttach)
+        fx.api.on(Ops.CAPABILITIES) { FakeAnswer.Value(capabilities()) }
+        advanceTimeBy(35.seconds)
+        assertTrue(presenter.state.value.canAttach)
+    }
+
+    @Test
+    fun noMorePicturesAreStagedThanOneMessageTakes() = runTest {
+        val (fx, presenter) = open(ScriptedUploader())
+        fx.api.on(Ops.CAPABILITIES) { FakeAnswer.Value(capabilities(maxAttachments = 2)) }
+        fx.signIn()
+        runCurrent()
+        assertEquals(2, presenter.state.value.attachmentRoom)
+        presenter.dispatch(ThreadIntent.Attach(listOf(picked("a.jpg"))))
+        presenter.dispatch(ThreadIntent.Attach(listOf(picked("b.jpg"), picked("c.jpg"))))
+        presenter.dispatch(ThreadIntent.AttachAndSend(listOf(picked("d.jpg"))))
+        runCurrent()
+        assertEquals(listOf("a.jpg", "b.jpg"), presenter.state.value.staged.map { it.fileName })
+        assertEquals(0, presenter.state.value.attachmentRoom)
+        assertFalse(presenter.state.value.sendQueued, "a picture that was not taken sends nothing")
+        presenter.dispatch(ThreadIntent.RemoveUpload(presenter.state.value.staged.first().id))
+        runCurrent()
+        assertEquals(1, presenter.state.value.attachmentRoom)
     }
 }

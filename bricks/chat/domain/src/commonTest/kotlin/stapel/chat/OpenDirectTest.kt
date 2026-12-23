@@ -155,6 +155,38 @@ class OpenDirectTest {
     }
 
     @Test
+    fun leavingThePickerForgetsThePickWheneverItsAnswerComes() = runTest {
+        val fx = Fixture(this).apply { signIn(); list() }
+        fx.api.on(Ops.CREATE) { FakeAnswer.Value(conversation()) }
+        val presenter = PeoplePickerPresenter(fx.chat, { _, _ -> ChatPeopleAnswer.Page(listOf(ana)) }, PresenterContext(backgroundScope))
+        runCurrent()
+        // Left before the answer.
+        val gate = fx.hold(Ops.CREATE)
+        presenter.dispatch(PeoplePickerIntent.QueryChanged("an"))
+        presenter.dispatch(PeoplePickerIntent.Pick(PEER))
+        runCurrent()
+        assertEquals(PEER, presenter.state.value.opening)
+        presenter.dispatch(PeoplePickerIntent.Leave)
+        runCurrent()
+        assertNull(presenter.state.value.opening)
+        assertEquals("", presenter.state.value.query)
+        gate.complete(Unit)
+        runCurrent()
+        // Left after the answer, with nobody there to receive it.
+        presenter.dispatch(PeoplePickerIntent.Pick(PEER))
+        runCurrent()
+        presenter.dispatch(PeoplePickerIntent.Leave)
+        runCurrent()
+        val effects = mutableListOf<PeoplePickerEffect>()
+        backgroundScope.launch { presenter.effects.toList(effects) }
+        runCurrent()
+        assertEquals(emptyList(), effects)
+        presenter.dispatch(PeoplePickerIntent.Pick(PEER))
+        runCurrent()
+        assertEquals(listOf<PeoplePickerEffect>(PeoplePickerEffect.Opened(CONV)), effects, "a new pick opens")
+    }
+
+    @Test
     fun aNewQueryCancelsTheOldOneAndItsLateAnswerIsIgnored() = runTest {
         val fx = Fixture(this).apply { signIn() }
         var cancelled = false

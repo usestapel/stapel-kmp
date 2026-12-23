@@ -14,14 +14,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import stapel.chat.StapelChat
+import stapel.chat.isTransient
 import stapel.chat.api.error.ChatApiError
 import stapel.chat.api.model.ActivityRequest
 import stapel.chat.api.model.ConversationResponse
@@ -159,6 +163,16 @@ public class ChatThread internal constructor(
     public suspend fun loadOlder(): StapelResult<Unit, ChatApiError> = core.loadOlder()
 
     /**
+     * Makes the message [messageId] one of [ThreadState.messages], and says whether it is. A message a push
+     * names is often newer than the cached page, so the held messages are looked at first, then what the
+     * socket's first replay brings (waited for, up to [REPLAY_WAIT]); only then the server is asked for the
+     * message's own `seq`: a newer one takes the newest page, an older one the pages between it and the
+     * oldest held message. False when the server has no such message for the viewer, when it lies further
+     * back than [FIND_REACH] messages, or when the server cannot be asked for a long time.
+     */
+    public suspend fun find(messageId: String): Boolean = core.find(messageId)
+
+    /**
      * Sends a message: it shows at once as a pending bubble with a fresh `client_msg_id`, goes into the
      * outbox, and is posted over REST (idempotent by that id). Offline it waits and is sent after the next
      * `welcome`. Returns the `client_msg_id`.
@@ -212,7 +226,8 @@ public class ChatThread internal constructor(
      * foreground and the socket is up, a direct conversation announces it to the server every
      * [VIEWING_PERIOD], which holds back this person's own notifications for it; the announcement is taken
      * back at once when any of that ends, and before the socket closes. The server decides whether it wants
-     * the announcement (capability `viewing_lease_s`, 0 = nothing is sent). Handles of one conversation
+     * the announcement (capability `viewing_lease_s`, 0 = nothing is sent), and a change of that is followed
+     * while the thread is shown. Handles of one conversation
      * count together; [close] ends this one's.
      */
     public fun setViewing(active: Boolean) {
@@ -221,8 +236,14 @@ public class ChatThread internal constructor(
         core.viewing(active)
     }
 
-    /** How often a thread on screen is announced. */
+    /** The thread's timings and bounds. */
     public companion object {
+        /** How long [find] waits for the socket's first replay before it asks the server. */
+        public val REPLAY_WAIT: Duration = 8.seconds
+
+        /** How many messages before the oldest held one [find] loads at most. */
+        public const val FIND_REACH: Int = 1000
+
         /** The repeat the backend asks for (its lease holds for at least two of them). */
         public val VIEWING_PERIOD: Duration = 4.seconds
     }
@@ -388,14 +409,14 @@ internal class ThreadCore(
         }
 
     /** Loads the next older page of history (anchored on `seq`). */
-    suspend fun loadOlder(): StapelResult<Unit, ChatApiError> {
+    suspend fun loadOlder(limit: Int = chat.config.pageSize): StapelResult<Unit, ChatApiError> {
         val anchor = snapshot.olderAnchor ?: return StapelResult.Ok(Unit)
         _state.update { it.copy(loadingOlder = true) }
         val result = api.listConversationsMessages(
             conversationId,
             anchor = anchor,
             direction = ListConversationsMessagesDirection.Next,
-            limit = chat.config.pageSize,
+            limit = limit,
         )
         return when (result) {
             is StapelResult.Ok -> {
@@ -411,6 +432,39 @@ internal class ThreadCore(
                 result
             }
         }
+    }
+
+    /** See [ChatThread.find]. */
+    suspend fun find(messageId: String): Boolean {
+        _state.first { it.shown || it.access is ThreadAccess.Ended }
+        withTimeoutOrNull(ChatThread.REPLAY_WAIT) { _state.first { it.holds(messageId) || it.settled } }
+        val seq = seqOf(messageId) ?: return _state.value.holds(messageId)
+        if (seq > (snapshot.newestSeq ?: 0L) && hydrate() is StapelResult.Err) return false
+        var pages = 0
+        while (!_state.value.holds(messageId)) {
+            val oldest = snapshot.messages.firstOrNull()?.seq ?: return false
+            val distance = oldest - seq
+            if (distance <= 0 || distance > ChatThread.FIND_REACH || !snapshot.hasOlder || pages++ == FIND_PAGES) return false
+            val limit = maxOf(chat.config.pageSize, minOf(distance + FIND_CONTEXT, MAX_PAGE).toInt())
+            if (loadOlder(limit) is StapelResult.Err) return false
+        }
+        return true
+    }
+
+    /**
+     * The position of [messageId] by the server; null when it was found held meanwhile or there is no such
+     * message. While the server cannot be reached it is asked again, up to [FIND_TRIES] times.
+     */
+    private suspend fun seqOf(messageId: String): Long? {
+        repeat(FIND_TRIES) {
+            if (_state.value.holds(messageId) || _state.value.access is ThreadAccess.Ended) return null
+            when (val r = api.getConversationsMessages(conversationId, messageId)) {
+                is StapelResult.Ok -> return r.value.seq.toLong()
+                is StapelResult.Err -> if (!isTransient(r.error)) return null
+            }
+            withTimeoutOrNull(FIND_RETRY) { _state.first { it.holds(messageId) } }
+        }
+        return null
     }
 
     /**
@@ -531,14 +585,13 @@ internal class ThreadCore(
                 if (announced) sendViewing(sub, false)
                 return@collectLatest
             }
-            var lease = chat.currentCapabilities()?.viewingLeaseS
-            while (lease == null) {
-                delay(CAPABILITIES_RETRY)
-                lease = chat.currentCapabilities()?.viewingLeaseS
-            }
-            while (lease > 0) {
-                sendViewing(sub, true)
-                delay(ChatThread.VIEWING_PERIOD)
+            chat.knownCapabilities.map { (it?.viewingLeaseS ?: 0) > 0 }.distinctUntilChanged().collectLatest { wanted ->
+                // A server that wants no announcement gets no frame at all, not even the one taking it back.
+                if (!wanted) announced = false
+                while (wanted) {
+                    sendViewing(sub, true)
+                    delay(ChatThread.VIEWING_PERIOD)
+                }
             }
         }
     }
@@ -665,8 +718,18 @@ internal class ThreadCore(
     private companion object {
         val DEFAULT_ACTIVITY_TTL: Duration = 5.seconds
 
-        /** Between two tries to learn whether the server wants the viewing announcement. */
-        val CAPABILITIES_RETRY: Duration = 30.seconds
+        /** The most messages one history page holds (the contract's `limit`). */
+        const val MAX_PAGE = 200L
+
+        /** Messages loaded above the one looked for, so that it does not end up at the very top. */
+        const val FIND_CONTEXT = 10L
+
+        /** Older pages one search loads at most: [ChatThread.FIND_REACH] in full pages. */
+        const val FIND_PAGES = 5
+
+        /** How often, and how many times, an unreachable server is asked for a message's position. */
+        val FIND_RETRY: Duration = 20.seconds
+        const val FIND_TRIES = 6
 
         /**
          * Socket refusals of a send that a retry can cure (the backend: "a client may retry this one"):
@@ -675,6 +738,12 @@ internal class ThreadCore(
         val RETRYABLE_SEND_ERRORS: Set<String> = setOf(ChatWire.Errors.UNAVAILABLE)
     }
 }
+
+private fun ThreadState.holds(messageId: String): Boolean = messages.any { it.id == messageId }
+
+/** The first replay is over, or none will come. */
+private val ThreadState.settled: Boolean
+    get() = stream?.state == StreamState.Live || stream?.state == StreamState.Refused || access is ThreadAccess.Ended
 
 /** The stream's server is listening (it answered the hello). */
 private fun StreamStatus?.isUp(): Boolean = this != null && (state == StreamState.Replaying || state == StreamState.Live)

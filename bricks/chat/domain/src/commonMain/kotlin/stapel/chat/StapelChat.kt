@@ -1,6 +1,13 @@
 package stapel.chat
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -39,6 +46,7 @@ import stapel.wire.FilePart
 import stapel.wire.MediaPurpose
 import stapel.wire.MediaUploader
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Where the chat library finds the things it does not own.
@@ -116,7 +124,7 @@ public class StapelChat(
 
     internal val threads: ThreadRegistry = ThreadRegistry(this)
 
-    internal val drafts: ChatDrafts = ChatDrafts { config.viewer() }
+    internal val drafts: ChatDrafts = ChatDrafts(config.viewer)
 
     private val direct = DirectConversations(this)
 
@@ -129,9 +137,20 @@ public class StapelChat(
     public val capabilities: Flow<Resource<ChatCapabilitiesResponse>>
         get() = deps.cache.observe(ChatSpecs.capabilities) { deps.api.getCapabilities() }
 
-    /** The capabilities held or fetched now; null when they cannot be read. */
-    internal suspend fun currentCapabilities(): ChatCapabilitiesResponse? =
-        (deps.cache.get(ChatSpecs.capabilities) { deps.api.getCapabilities() } as? StapelResult.Ok)?.value
+    /** [capabilities] as they are known: null while they are not. A failed read is tried again while this is collected. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal val knownCapabilities: Flow<ChatCapabilitiesResponse?>
+        get() = capabilities.transformLatest { read ->
+            emit((read as? Resource.Ready)?.data)
+            while (read is Resource.Failed) {
+                delay(CAPABILITIES_RETRY)
+                val again = deps.cache.get(ChatSpecs.capabilities) { deps.api.getCapabilities() }
+                if (again is StapelResult.Ok) {
+                    emit(again.value)
+                    break
+                }
+            }
+        }.distinctUntilChanged()
 
     /**
      * Opens the direct conversation with [userId]: the one the two already have, else a new one. Idempotent:
@@ -149,6 +168,11 @@ public class StapelChat(
      * (opened or not). Handles of one conversation share its live thread and its one stream subscription.
      */
     public fun thread(conversationId: String): ChatThread = ChatThread(threads.acquire(conversationId))
+
+    private companion object {
+        /** Between two tries to read the capabilities. */
+        val CAPABILITIES_RETRY = 30.seconds
+    }
 }
 
 /**
@@ -210,6 +234,9 @@ internal class ThreadRegistry(private val chat: StapelChat) {
  * then the message is sent like any other. An upload with no answer, a 5xx, a 408 or a 429 stops the
  * walk like a transient send failure; any other refusal marks the entry failed with the media service's
  * code. The recording's file is deleted when the entry leaves the outbox (committed or discarded).
+ *
+ * A discarded entry is never sent: its running upload is stopped, an upload result that still comes is
+ * dropped, and the walk goes on with the next entry. Only a post already on its way cannot be called back.
  */
 internal class Outbox(private val deps: ChatDependencies) {
     val media: MediaUploader? get() = deps.media
@@ -219,6 +246,9 @@ internal class Outbox(private val deps: ChatDependencies) {
 
     private val mutex = Mutex()
     private val flushing = Mutex()
+
+    /** The running voice uploads by `client_msg_id`. */
+    private val uploading = MutableStateFlow<Map<String, Job>>(emptyMap())
 
     /** What the listeners were last told. */
     private var announced: List<OutboxEntry> = emptyList()
@@ -279,17 +309,42 @@ internal class Outbox(private val deps: ChatDependencies) {
             gone = list.firstOrNull { it.clientMsgId == clientMsgId }
             list.filterNot { it.clientMsgId == clientMsgId }
         }
+        uploading.value[clientMsgId]?.cancel()
         gone?.voice?.let { recordings.delete(it.handle) }
     }
 
-    suspend fun replaceEntry(entry: OutboxEntry) =
-        change { list -> list.map { if (it.clientMsgId == entry.clientMsgId) entry else it } }
+    /** Puts [entry] in place of the one with its id; false when that one has left the outbox. */
+    suspend fun replaceEntry(entry: OutboxEntry): Boolean {
+        var held = false
+        change { list ->
+            held = list.any { it.clientMsgId == entry.clientMsgId }
+            list.map { if (it.clientMsgId == entry.clientMsgId) entry else it }
+        }
+        return held
+    }
 
-    suspend fun markFailed(clientMsgId: String, code: String?) =
-        change { list -> list.map { if (it.clientMsgId == clientMsgId) it.copy(failure = code ?: "unknown") else it } }
+    suspend fun holds(clientMsgId: String): Boolean = entries().any { it.clientMsgId == clientMsgId }
+
+    /** Runs [upload] for the entry [clientMsgId] until it leaves the outbox; null when the upload was stopped. */
+    suspend fun <T : Any> whileHeld(clientMsgId: String, upload: suspend () -> T): T? = coroutineScope {
+        val running = async { upload() }
+        // Known to `remove` before the entry is looked for: a discard at any moment is seen by one of the two.
+        uploading.update { it + (clientMsgId to running) }
+        try {
+            if (!holds(clientMsgId)) running.cancel()
+            running.join()
+            if (running.isCancelled) null else running.await()
+        } finally {
+            uploading.update { it - clientMsgId }
+        }
+    }
+
+    suspend fun markFailed(clientMsgId: String, code: String?, params: Map<String, String> = emptyMap()) = change { list ->
+        list.map { if (it.clientMsgId == clientMsgId) it.copy(failure = code ?: "unknown", failureParams = params) else it }
+    }
 
     suspend fun clearFailure(clientMsgId: String) =
-        change { list -> list.map { if (it.clientMsgId == clientMsgId) it.copy(failure = null) else it } }
+        change { list -> list.map { if (it.clientMsgId == clientMsgId) it.copy(failure = null, failureParams = emptyMap()) else it } }
 
     /** Drops every entry of [conversationId] (the viewer lost access to it); recordings are deleted. */
     suspend fun dropConversation(conversationId: String) {
@@ -298,6 +353,7 @@ internal class Outbox(private val deps: ChatDependencies) {
             gone = list.filter { it.conversationId == conversationId }
             list.filterNot { it.conversationId == conversationId }
         }
+        gone.forEach { uploading.value[it.clientMsgId]?.cancel() }
         gone.forEach { entry -> entry.voice?.let { recordings.delete(it.handle) } }
     }
 
@@ -316,7 +372,7 @@ internal class Outbox(private val deps: ChatDependencies) {
                 val waiting = entries().firstOrNull { it.clientMsgId == queued.clientMsgId && it.failure == null } ?: continue
                 val entry = when (val voice = uploadVoice(waiting)) {
                     VoiceStep.Wait -> return
-                    VoiceStep.Refused -> continue
+                    VoiceStep.Refused, VoiceStep.Gone -> continue
                     is VoiceStep.Ready -> voice.entry
                 }
                 val request = SendMessageRequest(
@@ -332,7 +388,7 @@ internal class Outbox(private val deps: ChatDependencies) {
                     }
                     is StapelResult.Err -> {
                         if (isTransient(result.error)) return
-                        markFailed(entry.clientMsgId, result.error.code.value)
+                        markFailed(entry.clientMsgId, result.error.code.value, result.error.params.asMap())
                         onRefused(result.error.code.value)
                     }
                 }
@@ -345,6 +401,9 @@ private sealed interface VoiceStep {
     data object Wait : VoiceStep
 
     data object Refused : VoiceStep
+
+    /** The entry left the outbox meanwhile: there is nothing to send. */
+    data object Gone : VoiceStep
 
     class Ready(val entry: OutboxEntry) : VoiceStep
 }
@@ -364,16 +423,16 @@ private suspend fun Outbox.uploadVoice(entry: OutboxEntry): VoiceStep {
         return VoiceStep.Refused
     }
     val file = FilePart(voice.fileName, voice.contentType, voice.sizeBytes, open)
-    return when (val stored = media.upload(MediaPurpose.Audio, file, null)) {
+    return when (val stored = whileHeld(entry.clientMsgId) { media.upload(MediaPurpose.Audio, file, null) }) {
+        null -> if (holds(entry.clientMsgId)) VoiceStep.Wait else VoiceStep.Gone
         is StapelResult.Ok -> {
             val key = stored.value.ref
             val ready = entry.copy(voice = voice.copy(key = key), attachments = entry.attachments + voiceAttachment(key, voice.durationMs))
-            replaceEntry(ready)
-            VoiceStep.Ready(ready)
+            if (replaceEntry(ready)) VoiceStep.Ready(ready) else VoiceStep.Gone
         }
         is StapelResult.Err -> {
             if (uploadIsTransient(stored.error)) return VoiceStep.Wait
-            markFailed(entry.clientMsgId, stored.error.code.value)
+            markFailed(entry.clientMsgId, stored.error.code.value, stored.error.params.asMap())
             VoiceStep.Refused
         }
     }

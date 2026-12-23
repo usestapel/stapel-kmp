@@ -126,7 +126,9 @@ private const val QUOTE_JUMP_MAX_PAGES = 30
  * the bottom (a deliberate scroll up is never yanked down; an own send always scrolls down); reports the newest visible `seq` as
  * [ThreadIntent.Viewed]; asks [ThreadIntent.LoadOlder] near the top; a tapped quote scrolls to its
  * message (paging older history up to 30 pages) and flashes it, and so does the message a link names
- * ([ThreadViewState.focus]), in place of the unread landing.
+ * ([ThreadViewState.focus]) once the presenter has it in the thread, in place of the unread landing.
+ * When a message holds as many pictures as it takes ([ThreadViewState.attachmentRoom]) the attach button is
+ * off and a line says why.
  *
  * Pictures: with the app's picker ([LocalStapelImagePicker]) and an upload queue the attach button
  * opens the picker. With an [ImageEditRenderer][stapel.image.edit.ImageEditRenderer]
@@ -285,7 +287,7 @@ private fun ThreadContent(
     val latestState by rememberUpdatedState(state)
     val still = LocalStapelReduceMotion.current
 
-    fun indexOf(messageId: String): Int = latestRows.indexOfFirst { it is ThreadRow.Bubble && it.message?.id == messageId }
+    fun indexOf(messageId: String): Int = latestRows.indexOfFirst { it.isMessage(messageId) }
 
     /** Scrolls to [messageId], paging older history until it is there, and flashes it; nothing when it is not found. */
     suspend fun reveal(messageId: String) {
@@ -313,11 +315,12 @@ private fun ThreadContent(
         scope.launch { reveal(messageId) }
     }
 
-    // A message a link names: looked for once the list is laid out (its first layout may still scroll).
+    // A message a link names: the presenter brings it into the thread, this scrolls to it once its row is
+    // there and the list is laid out (its first layout may still scroll).
     val focus = state.focus
     LaunchedEffect(focus) {
         if (focus == null) return@LaunchedEffect
-        snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
+        snapshotFlow { latestRows.any { it.isMessage(focus) } && listState.layoutInfo.totalItemsCount > 0 }.first { it }
         repeat(2) { withFrameNanos { } }
         reveal(focus)
         onIntent(ThreadIntent.MessageShown)
@@ -347,7 +350,8 @@ private fun ThreadContent(
         // Already on the newest row (a thread that just opened): nothing to scroll, so nothing waits for a layout.
         val atNewest = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
         if (!follow) bottomKey.value = null
-        if (follow && !atNewest) listState.scrollToItem(0)
+        // Rows arriving while a linked message is being brought into view do not pull the list away from it.
+        if (follow && !atNewest && latestState.focus == null) listState.scrollToItem(0)
     }
     // Once per screen (kept across a width change and a configuration change): land on the oldest unread.
     // Done in the list's own measure pass, not in an effect: the landing is a function of the measured
@@ -406,21 +410,25 @@ private fun ThreadContent(
     }
     val picker = LocalStapelImagePicker.current
     // One picture opens the preview (when the app can edit pictures); several are staged as they are.
-    val picked: (List<PickedImage>) -> Unit = { pictures ->
+    val room = (state.attachmentRoom ?: MAX_PICK).coerceAtMost(MAX_PICK)
+    val picked: (List<PickedImage>) -> Unit = { all ->
+        val pictures = all.take(room)
         when {
             pictures.isEmpty() -> Unit
             pictures.size == 1 && confirm != null -> confirm.openPicked(pictures.single().toPictureToSend())
             else -> onIntent(ThreadIntent.Attach(pictures.map { it.toPictureToSend() }))
         }
     }
-    val attach = picker.rememberLauncher(MAX_PICK, picked)
-    val canPick = picker.available && state.canAttach
+    val attach = picker.rememberLauncher(room.coerceAtLeast(1), picked)
+    val offersPictures = picker.available && state.canAttach
+    val canPick = offersPictures && room > 0
     // Pictures dropped on the window or pasted into it (the browser picker) go where picked ones go.
     val latestPicked by rememberUpdatedState(picked)
+    val latestRoom by rememberUpdatedState(room)
     LaunchedEffect(picker, canPick) {
         if (canPick) {
             picker.arrivals.collect { arrived ->
-                val pictures = arrived.pictures.take(MAX_PICK)
+                val pictures = arrived.pictures.take(latestRoom)
                 track(ChatUiEvents.PicturesArrived, mapOf("via" to arrived.via.name.lowercase(), "count" to pictures.size.toString()))
                 latestPicked(pictures)
             }
@@ -463,11 +471,12 @@ private fun ThreadContent(
                 Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
                 ComposerPictures(
                     staged = state.staged,
-                    onAttach = if (canPick) attach else null,
+                    onAttach = if (offersPictures) attach else null,
                     onRetry = { onIntent(ThreadIntent.RetryUpload(it)) },
                     onRemove = { onIntent(ThreadIntent.RemoveUpload(it)) },
                     onPaste = if (canPick) ({ scope.launch { picked(picker.fromClipboard()) } }) else null,
                     onOpen = confirm?.takeIf { state.canAttach }?.let { c -> { staged -> c.openStaged(staged) } },
+                    limit = if (offersPictures && room == 0) state.maxAttachments else null,
                 ),
                 canSend = state.canSend,
                 voice = composerVoice,
@@ -562,6 +571,13 @@ private class UnreadLanding {
         list.requestScrollToItem(index, if (room > 0f) -room.toInt() else 0)
         return true
     }
+}
+
+/** Whether this row draws the committed message [id]. */
+private fun ThreadRow.isMessage(id: String): Boolean = when (this) {
+    is ThreadRow.Bubble -> message?.id == id
+    is ThreadRow.System -> message.id == id
+    is ThreadRow.Day -> false
 }
 
 /** The parts of the thread body, measured composer first. */

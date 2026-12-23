@@ -203,9 +203,11 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
 private fun ScreenScope.PeoplePicking(directory: ChatPeopleDirectory, onDone: () -> Unit) {
     val panes by rememberUpdatedState(LocalPaneLayout.current)
     val presenter = rememberPresenter<PeoplePickerPresenter>(directory)
-    // The presenter outlives the picker in the entry's store: opened again, it starts from the beginning.
+    // The presenter outlives the picker in the entry's store: a pick left behind must open nothing later.
+    var left by remember { mutableStateOf(false) }
     val close = {
-        presenter.dispatch(PeoplePickerIntent.QueryChanged(""))
+        left = true
+        presenter.dispatch(PeoplePickerIntent.Leave)
         onDone()
     }
     val state by presenter.collectState()
@@ -213,7 +215,7 @@ private fun ScreenScope.PeoplePicking(directory: ChatPeopleDirectory, onDone: ()
     DisableSwipeBack(true)
     presenter.CollectEffects { effect ->
         when (effect) {
-            is PeoplePickerEffect.Opened -> {
+            is PeoplePickerEffect.Opened -> if (!left) {
                 close()
                 openThread(navigator, panes, effect.conversationId)
             }

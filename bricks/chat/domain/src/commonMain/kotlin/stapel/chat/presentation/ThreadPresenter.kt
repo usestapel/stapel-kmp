@@ -1,10 +1,12 @@
 package stapel.chat.presentation
 
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import stapel.audio.RecordedAudio
 import stapel.chat.ChatDraft
 import stapel.chat.StapelChat
 import stapel.chat.api.error.ChatApiError
+import stapel.chat.api.model.ChatCapabilitiesResponse
 import stapel.chat.model.ChatMessage
 import stapel.chat.model.OutboxEntry
 import stapel.chat.model.OutboxVoice
@@ -22,7 +24,6 @@ import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.realtime.RealtimeState
 import stapel.result.StapelResult
-import stapel.result.state.Resource
 
 /** One row of a thread, in display order: committed messages by `seq`, then the pending sends. */
 public sealed interface ThreadItem {
@@ -55,7 +56,8 @@ public sealed interface ThreadItem {
  *   saves the edit instead of sending a new message.
  * @property viewer the signed-in account id (who "you" are in the participants), or null.
  * @property realtime the transport's aggregate state, for the degradation line (never a polling fallback).
- * @property canAttach pictures can be staged (an upload queue is wired and no edit is in progress).
+ * @property canAttach pictures can be staged: an upload queue is wired, the server has said that it takes
+ *   attachments (until it has, nothing is offered) and no edit is in progress.
  * @property staged the pictures staged above the composer, in the order a send carries them.
  * @property localPictures what this device drew for pictures it sent, by stored reference: a pending
  *   bubble shows them until the server's picture exists.
@@ -64,7 +66,8 @@ public sealed interface ThreadItem {
  *   unread. The marker is taken once, from the first shown snapshot with the conversation, so reading
  *   the thread does not move this landing point; history paged in later can only lower it.
  * @property canRecord voice messages can be sent from this composer: the chat has a media uploader
- *   ([StapelChat.canSendVoice]) and no edit is in progress. Whether the device can record is the UI's
+ *   ([StapelChat.canSendVoice]), the server has said that it takes attachments and no edit is in progress.
+ *   Whether the device can record is the UI's
  *   question (the app's recorder).
  * @property voiceDraft a finished recording held in the composer (one that ended by itself: an
  *   interruption, the time limit), to be played, sent ([ThreadIntent.SendVoiceDraft]) or discarded
@@ -79,7 +82,10 @@ public sealed interface ThreadItem {
  *   draft stays).
  * @property savingEdit the edit in the composer is being saved: it stays there until the server has it, so
  *   a failed one keeps its text and is saved again with [ThreadIntent.Send].
- * @property focus a message to scroll to and flash ([ThreadIntent.ShowMessage]), or null.
+ * @property focus a message to scroll to and flash ([ThreadIntent.ShowMessage]), or null. It may not be held
+ *   yet: the presenter looks for it, and clears this when there is no such message.
+ * @property maxAttachments how many attachments one message takes (capability `max_attachments`), or null
+ *   while that is not known.
  */
 public data class ThreadViewState(
     val thread: ThreadState,
@@ -99,7 +105,12 @@ public data class ThreadViewState(
     val sendQueued: Boolean = false,
     val savingEdit: Boolean = false,
     val focus: String? = null,
+    val maxAttachments: Int? = null,
 ) {
+    /** How many more pictures can be staged for this message; null when no limit is known. */
+    val attachmentRoom: Int? get() = maxAttachments?.let { (it - staged.size).coerceAtLeast(0) }
+
+
     /**
      * Whether [ThreadIntent.Send] does something: never while the thread is not writable
      * ([ThreadState.access]); an edit needs text; a new message needs text or staged pictures, and every
@@ -137,7 +148,10 @@ public sealed interface ThreadIntent {
         val messageId: String?,
     ) : ThreadIntent
 
-    /** Stage picked pictures above the composer and start their uploads (ignored when nothing can be attached). */
+    /**
+     * Stage picked pictures above the composer and start their uploads (ignored when nothing can be
+     * attached). Those over [ThreadViewState.attachmentRoom] are left out.
+     */
     public data class Attach(
         /** The pictures, in the order picked. */
         val pictures: List<PictureToSend>,
@@ -146,7 +160,8 @@ public sealed interface ThreadIntent {
     /**
      * Stage [pictures] and send as soon as every staged picture is stored (a picture confirmed in the
      * preview is sent, reference behaviour): the send carries the composer's text and reply target as
-     * they are then, and every staged picture. Ignored when nothing can be attached.
+     * they are then, and every staged picture. Ignored when nothing can be attached; pictures over
+     * [ThreadViewState.attachmentRoom] are left out.
      */
     public class AttachAndSend(
         /** The pictures, in order. */
@@ -255,14 +270,16 @@ public sealed interface ThreadIntent {
 
     /**
      * Bring [messageId] into view (a link or a notification names it): [ThreadViewState.focus] holds it
-     * until the screen has looked for it and says [MessageShown].
+     * until the screen has shown it and says [MessageShown], or until it turns out not to be reachable. It
+     * is looked for among the held messages, then in what the socket's first replay brings, then by its own
+     * position ([ChatThread.find]).
      */
     public data class ShowMessage(
         /** The message id. */
         val messageId: String,
     ) : ThreadIntent
 
-    /** The screen has dealt with [ThreadViewState.focus]: scrolled to it, or found no such message. */
+    /** The screen has scrolled to [ThreadViewState.focus]. */
     public data object MessageShown : ThreadIntent
 
     /** Messages up to this `seq` are on screen: delivered and read. */
@@ -284,6 +301,9 @@ public sealed interface ThreadEffect {
 /**
  * The thread screen: opens the conversation while the presenter lives and closes it after.
  *
+ * It belongs to the account that was signed in when it was created (the first one it sees, when there was
+ * none yet): once another account is signed in it takes no more intents, sends nothing and writes no draft.
+ *
  * @param uploads builds the composer's upload queue in the presenter's scope; null = pictures cannot
  *   be attached ([ThreadViewState.canAttach] stays false).
  */
@@ -295,10 +315,8 @@ public class ThreadPresenter(
 ) : Presenter<ThreadViewState, ThreadIntent, ThreadEffect>(
     ThreadViewState(
         ThreadState(conversationId),
-        composer = chat.drafts[conversationId]?.text.orEmpty(),
-        replyTo = chat.drafts[conversationId]?.replyTo,
-        canAttach = uploads != null,
-        canRecord = chat.canSendVoice,
+        composer = chat.drafts[chat.viewer, conversationId]?.text.orEmpty(),
+        replyTo = chat.drafts[chat.viewer, conversationId]?.replyTo,
     ),
     context,
 ) {
@@ -307,10 +325,26 @@ public class ThreadPresenter(
     private var draftBeforeEdit: String = ""
     private var readAtOpen: Long? = null
 
-    /** The server takes attachments (capability `attachments`); assumed until it says otherwise. */
-    private var attachments = true
+    /** Whose presenter this is. */
+    private var owner: String? = chat.viewer
+
+    /** The draft as this presenter last read or wrote it: only one it has changed since is written. */
+    private var keptDraft = ChatDraft(state.value.composer, state.value.replyTo)
+    private var search: Job? = null
+
+    /** What the server accepts; null until it is known. */
+    private var limits: ChatCapabilitiesResponse? = null
+    private val attachments: Boolean get() = limits?.let { it.attachments && it.maxAttachments > 0 } == true
     private val attachable: Boolean get() = queue != null && attachments
     private val recordable: Boolean get() = chat.canSendVoice && attachments
+
+    /** Another account is signed in than the one this presenter belongs to. */
+    private val foreign: Boolean
+        get() {
+            val viewer = chat.viewer ?: return false
+            if (owner == null) owner = viewer
+            return owner != viewer
+        }
 
     init {
         launch {
@@ -332,10 +366,12 @@ public class ThreadPresenter(
             }
         }
         launch {
-            chat.capabilities.collect { resource ->
-                val axes = (resource as? Resource.Ready)?.data ?: return@collect
-                attachments = axes.attachments
-                reduce { if (editing == null) copy(canAttach = attachable, canRecord = recordable) else this }
+            chat.knownCapabilities.collect { known ->
+                limits = known
+                reduce {
+                    val limited = copy(maxAttachments = known?.maxAttachments)
+                    if (editing == null) limited.copy(canAttach = attachable, canRecord = recordable) else limited
+                }
             }
         }
         launch { chat.realtimeState.collect { realtime -> reduce { copy(realtime = realtime) } } }
@@ -350,16 +386,32 @@ public class ThreadPresenter(
     }
 
     override suspend fun handle(intent: ThreadIntent) {
+        if (foreign) return refuse(intent)
         act(intent)
         keepDraft()
     }
 
-    /** What is being written stays with the conversation ([StapelChat.drafts]); under an edit, what it covers. */
+    /** An intent that comes after another account signed in: nothing is done but letting go of what it holds. */
+    private suspend fun refuse(intent: ThreadIntent) {
+        when (intent) {
+            is ThreadIntent.SendVoice -> intent.audio.delete()
+            is ThreadIntent.StageVoice -> intent.audio.delete()
+            is ThreadIntent.OnScreen -> if (!intent.shown) thread.setViewing(false)
+            else -> Unit
+        }
+    }
+
+    /**
+     * What is being written stays with the conversation ([StapelChat.drafts]); under an edit, what it covers.
+     * Another screen of the same conversation may hold a newer draft: one not changed here is not written.
+     */
     private fun keepDraft() {
         val current = state.value
-        if (current.thread.access is ThreadAccess.Ended) return
-        chat.drafts[thread.conversationId] =
-            if (current.editing != null) ChatDraft(draftBeforeEdit) else ChatDraft(current.composer, current.replyTo)
+        if (owner == null || chat.viewer != owner || current.thread.access is ThreadAccess.Ended) return
+        val draft = if (current.editing != null) ChatDraft(draftBeforeEdit) else ChatDraft(current.composer, current.replyTo)
+        if (draft == keptDraft) return
+        keptDraft = draft
+        chat.drafts[owner, thread.conversationId] = draft
     }
 
     private suspend fun act(intent: ThreadIntent) {
@@ -398,14 +450,18 @@ public class ThreadPresenter(
                 draft.delete()
             }
             is ThreadIntent.Attach -> {
-                if (state.value.canAttach && state.value.thread.access.canWrite && intent.pictures.isNotEmpty()) queue?.add(intent.pictures)
+                if (!state.value.canAttach || !state.value.thread.access.canWrite) return
+                val fitting = fitting(intent.pictures)
+                if (fitting.isNotEmpty()) queue?.add(fitting)
             }
             is ThreadIntent.AttachAndSend -> {
                 val q = queue ?: return
-                if (!state.value.canAttach || intent.pictures.isEmpty()) return
+                if (!state.value.canAttach) return
+                val fitting = fitting(intent.pictures)
+                if (fitting.isEmpty()) return
                 // The queue's next list (with these pictures) decides: see settleQueuedSend.
                 reduce { copy(sendQueued = true) }
-                q.add(intent.pictures)
+                q.add(fitting)
             }
             is ThreadIntent.ReplaceUpload -> {
                 if (state.value.canAttach) queue?.replace(intent.id, intent.picture)
@@ -440,13 +496,28 @@ public class ThreadPresenter(
             is ThreadIntent.Delete -> launch { thread.delete(intent.messageId).report() }
             ThreadIntent.Reconnect -> chat.reconnect()
             is ThreadIntent.OnScreen -> thread.setViewing(intent.shown)
-            is ThreadIntent.ShowMessage -> reduce { copy(focus = intent.messageId) }
-            ThreadIntent.MessageShown -> reduce { copy(focus = null) }
+            is ThreadIntent.ShowMessage -> {
+                reduce { copy(focus = intent.messageId) }
+                search?.cancel()
+                search = launch {
+                    if (!thread.find(intent.messageId)) reduce { if (focus == intent.messageId) copy(focus = null) else this }
+                }
+            }
+            ThreadIntent.MessageShown -> {
+                search?.cancel()
+                reduce { copy(focus = null) }
+            }
             is ThreadIntent.Viewed -> launch("viewed") {
                 thread.markDelivered(intent.uptoSeq)
                 thread.markRead(intent.uptoSeq)
             }
         }
+    }
+
+    /** The first of [pictures] that still fit in the message. */
+    private fun fitting(pictures: List<PictureToSend>): List<PictureToSend> {
+        val max = limits?.maxAttachments ?: return emptyList()
+        return pictures.take((max - (queue?.items?.value?.size ?: 0)).coerceAtLeast(0))
     }
 
     /**
@@ -508,6 +579,7 @@ public class ThreadPresenter(
         val current = state.value
         when {
             !current.sendQueued -> Unit
+            foreign -> reduce { copy(sendQueued = false) }
             current.staged.any { it.phase is StagePhase.Failed } -> reduce { copy(sendQueued = false) }
             current.staged.isEmpty() && current.composer.isBlank() -> reduce { copy(sendQueued = false) }
             current.canSend -> {

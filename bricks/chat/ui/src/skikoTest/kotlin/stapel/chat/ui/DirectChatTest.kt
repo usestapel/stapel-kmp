@@ -3,8 +3,11 @@ package stapel.chat.ui
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonPrimitive
 import stapel.chat.model.SendRefusal
@@ -78,6 +81,29 @@ class DirectChatTest {
         h.systemBack()
         h.node(ChatTestTags.LIST).assertIsDisplayed()
         assertEquals(listOf<Any>(ChatRoute()), h.routes())
+    }
+
+    @Test
+    fun aPickLeftByBackOpensNothingThenOrWhenThePickerIsOpenedAgain() = runComposeUiTest {
+        val stranger = ChatPeopleDirectory { _, _ -> ChatPeopleAnswer.Page(listOf(ChatContact("u-new", "Nia New"))) }
+        val h = host(stranger)
+        val gate = CompletableDeferred<Unit>()
+        h.holds[CREATE] = gate
+        h.start()
+        h.tap(ChatTestTags.NEW_MESSAGE)
+        h.tap(ChatTestTags.person("u-new"))
+        h.systemBack()
+        awaitUntil(5_000) { h.exists(ChatTestTags.LIST) }
+        gate.complete(Unit)
+        awaitUntil(5_000) { h.creates() == 1 }
+        waitForIdle()
+        assertEquals(listOf<Any>(ChatRoute()), h.routes())
+        h.tap(ChatTestTags.NEW_MESSAGE)
+        awaitUntil(5_000) { h.exists(ChatTestTags.person("u-new")) }
+        waitForIdle()
+        assertEquals(listOf<Any>(ChatRoute()), h.routes(), "nobody was chosen this time")
+        h.tap(ChatTestTags.person("u-new"))
+        h.awaitThread("c2")
     }
 
     @Test
@@ -166,6 +192,19 @@ class DirectChatTest {
         h.open("c2")
         h.tap("app.search")
         assertEquals(listOf("c2"), asked)
+    }
+
+    @Test
+    fun anEditTheServerFindsTooLateShowsItsTextAndKeepsTheEdit() = runComposeUiTest {
+        val h = host()
+        h.api.on("chat_api_v1_conversations_messages_partial_update") { refusal("error.400.chat_not_editable", 400) }
+        h.start()
+        h.open("c2")
+        h.node(ChatTestTags.bubble("c2-m35")).performTouchInput { longClick() }
+        h.tap(ChatTestTags.MENU_EDIT)
+        h.tap(ChatTestTags.SEND)
+        awaitUntil(5_000) { h.showsText("This message can no longer be edited") }
+        assertTrue(h.exists(ChatTestTags.EDIT_STRIP))
     }
 
     /** The `viewing` frames sent since the last look. */

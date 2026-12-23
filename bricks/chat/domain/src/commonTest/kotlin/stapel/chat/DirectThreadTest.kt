@@ -15,6 +15,12 @@ import kotlinx.serialization.json.JsonPrimitive
 import stapel.chat.api.model.PatchedEditMessageRequest
 import stapel.chat.api.model.SendMessageRequest
 import stapel.chat.model.SendRefusal
+import stapel.chat.model.catalogCode
+import stapel.chat.api.error.ChatErrorCatalog
+import stapel.chat.api.wire.ChatWire
+import stapel.result.ErrorCode
+import stapel.result.ErrorEnvelope
+import stapel.result.ErrorParams
 import stapel.chat.model.refusal
 import stapel.chat.presentation.ThreadEffect
 import stapel.chat.presentation.ThreadIntent
@@ -29,6 +35,7 @@ import stapel.wire.Maybe
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -213,5 +220,93 @@ class DirectThreadTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(listOf<String?>("one"), fx.calls(Ops.SEND).map { (it.body as SendMessageRequest).body })
+    }
+
+    @Test
+    fun aDraftNeverCrossesToAnotherAccountOnADirectSwitch() = runTest {
+        val fx = Fixture(this).apply { signIn(); answers() }
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        val a = screen(fx)
+        runCurrent()
+        dispatch(a, ThreadIntent.ComposerChanged("a secret"))
+        fx.viewer = "account-b"
+        fx.signIn()
+        // The first account's presenter is still alive and hears late intents.
+        dispatch(a, ThreadIntent.OnScreen(false), ThreadIntent.ComposerChanged("a secret, continued"))
+        val b = screen(fx)
+        assertEquals("", b.presenter.state.value.composer)
+        dispatch(a, ThreadIntent.ComposerChanged("still the first person"), ThreadIntent.Send)
+        assertEquals("", b.presenter.state.value.composer)
+        assertEquals("", screen(fx).presenter.state.value.composer, "and stays empty")
+        assertEquals(0, fx.calls(Ops.SEND).size, "one person's words are never sent as another's")
+    }
+
+    @Test
+    fun whatIsTypedBeforeTheSessionIsKnownIsKeptOnceItIs() = runTest {
+        val fx = Fixture(this).apply { viewer = null; answers() }
+        val early = screen(fx)
+        dispatch(early, ThreadIntent.ComposerChanged("typed early"))
+        fx.viewer = ME
+        fx.signIn()
+        dispatch(early, ThreadIntent.OnScreen(false))
+        assertEquals("typed early", screen(fx).presenter.state.value.composer)
+    }
+
+    @Test
+    fun anUntouchedSecondScreenOfTheConversationKeepsTheDraft() = runTest {
+        val fx = Fixture(this).apply { signIn(); answers() }
+        val lower = screen(fx)
+        val upper = screen(fx)
+        runCurrent()
+        dispatch(upper, ThreadIntent.ComposerChanged("typed above"))
+        upper.leave()
+        dispatch(lower, ThreadIntent.OnScreen(true))
+        assertEquals("typed above", screen(fx).presenter.state.value.composer)
+        dispatch(lower, ThreadIntent.ComposerChanged("typed below"), ThreadIntent.ComposerChanged(""))
+        assertEquals("", screen(fx).presenter.state.value.composer, "a screen that wrote the draft may empty it")
+    }
+
+    @Test
+    fun aWaitingTextDiscardedAfterAFailedTryIsNotSent() = runTest {
+        val fx = Fixture(this).apply { signIn(); answers() }
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        val screen = screen(fx)
+        runCurrent()
+        dispatch(screen, ThreadIntent.ComposerChanged("never mind"), ThreadIntent.Send)
+        val id = screen.presenter.state.value.thread.pending.single().clientMsgId
+        dispatch(screen, ThreadIntent.Discard(id))
+        val before = fx.calls(Ops.SEND).size
+        fx.chat.thread(CONV).flush()
+        assertEquals(before, fx.calls(Ops.SEND).size)
+    }
+
+    @Test
+    fun aRefusalKeepsTheParametersOfItsText() = runTest {
+        val fx = Fixture(this).apply { signIn(); answers() }
+        fx.api.on(Ops.SEND) {
+            FakeAnswer.Refusal(ErrorEnvelope(ErrorCode("error.403.chat_attachment_not_owned"), 403, ErrorParams(mapOf("index" to "2")), serverText = "x"))
+        }
+        val screen = screen(fx)
+        runCurrent()
+        dispatch(screen, ThreadIntent.ComposerChanged("hello"), ThreadIntent.Send)
+        val entry = screen.presenter.state.value.thread.pending.single()
+        assertEquals(mapOf("index" to "2"), entry.failureParams)
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        dispatch(screen, ThreadIntent.Retry(entry.clientMsgId))
+        val waiting = screen.presenter.state.value.thread.pending.single()
+        assertNull(waiting.failure)
+        assertEquals(emptyMap(), waiting.failureParams)
+    }
+
+    @Test
+    fun everySocketRefusalOfASendNamesItsCatalogText() {
+        val sends = with(ChatWire.Errors) {
+            listOf(ATTACHMENT_NOT_OWNED, ATTACHMENTS_DISABLED, EMPTY, INVALID_ATTACHMENT, INVALID_REPLY, NOT_FOUND, ROOM_CLOSED, SEND_REFUSED, TOO_LONG, UNAUTHORIZED, UNKNOWN_ATTACHMENT_TYPE, WRITE_FORBIDDEN)
+        }
+        for (code in sends) {
+            val named = SendRefusal.of(code).catalogCode
+            assertNotNull(ChatErrorCatalog.spec(ErrorCode(named)), "$code -> $named")
+        }
+        assertEquals("error.400.chat_body_too_long", SendRefusal.of("error.400.chat_body_too_long").catalogCode, "a REST code is its own")
     }
 }

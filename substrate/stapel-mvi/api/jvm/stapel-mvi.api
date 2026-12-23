@@ -24,6 +24,7 @@ public final class stapel/mvi/FlowPhase : java/lang/Enum {
 public abstract class stapel/mvi/Presenter : stapel/mvi/Store {
 	public fun <init> (Ljava/lang/Object;Lstapel/mvi/PresenterContext;)V
 	public final fun dispatch (Ljava/lang/Object;)V
+	protected final fun dropEffects ()V
 	protected final fun emit (Ljava/lang/Object;)V
 	public final fun getEffects ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getState ()Lkotlinx/coroutines/flow/StateFlow;

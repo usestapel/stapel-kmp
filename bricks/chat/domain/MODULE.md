@@ -48,12 +48,23 @@ protocol; this file says how the client half keeps it.
 - **`viewing`** (`ChatThread.setViewing`, `ThreadIntent.OnScreen`, `ViewingTest`): while a handle says its direct
   thread is on screen, the app is in front and the stream is up, the frame `viewing {active: true}` goes out at
   once and every 4 s; `active: false` goes out when any of the three ends, and before the socket is closed. A
-  server with `viewing_lease_s` 0 gets none.
+  server with `viewing_lease_s` 0 gets none, and a change of it is followed while the thread is shown.
 - **Drafts** (`DirectThreadTest`): the composer's text and quote are kept per conversation in memory for the
-  signed-in account, beyond the life of a presenter; a staged picture is not. An edit stays in the composer
+  signed-in account, beyond the life of a presenter; a staged picture is not. A presenter belongs to the
+  account it was created for: once another one signs in it writes no draft and sends nothing. It writes a draft
+  only when it changed it, so a second screen of the same conversation erases nothing. An edit stays in the composer
   until the server took it, so a refused one can be corrected or sent again.
 - **Capabilities** (`StapelChat.capabilities`): `chat_kinds` without `direct` offers no new direct conversation,
-  `attachments` false offers no pictures and no voice.
+  `attachments` false offers no pictures and no voice, and no more than `max_attachments` pictures are staged
+  (`ThreadViewState.attachmentRoom`). Until the answer is known (loading, failed) nothing that needs it is
+  offered; a failed read is tried again every 30 s (`UploadsTest`, `VoiceTest`). `max_body_length` and
+  `edit_window_s` are left to the server: a refused message stays with its reason, a refused edit keeps its text
+  and shows the error's text. The edit window is not timed here because the client has no server clock to time it by.
+- **A linked message** (`ChatThread.find`, `ThreadIntent.ShowMessage`, `LinkedMessageTest`): looked for among the
+  held messages, then in the socket's first replay, then by its own `seq` (`GET …/messages/<id>`): the newest
+  page, or the older pages up to it, at most 1000 messages back. `focus` stays until it is shown or known not to
+  be reachable.
+- **Leaving the picker** (`PeoplePickerIntent.Leave`): the pick is given up; its late answer opens nothing.
 
 ## Invariants (each has a test)
 
@@ -74,7 +85,11 @@ protocol; this file says how the client half keeps it.
    later entries still go. A socket `error` frame carrying an outbox entry's `client_msg_id` marks that
    entry failed with the socket code, except `unavailable` (the backend's retryable refusal), which keeps
    it waiting; an error without `client_msg_id`, or for an id not in the outbox, changes nothing
-   (`ThreadTest.aSocketErrorCarryingAClientMsgIdMarksThatEntryFailed`).
+   (`ThreadTest.aSocketErrorCarryingAClientMsgIdMarksThatEntryFailed`). A discarded entry is never sent,
+   whether it was waiting, uploading its recording (the upload is stopped, a late result dropped) or uploaded
+   and not posted; only a post already on its way cannot be called back (`VoiceTest`, `UploadsTest`,
+   `DirectThreadTest`). `SendRefusal.catalogCode` is the catalog code of a refusal's text for REST and socket
+   codes alike.
    The outbox is read from the cache every time, so it is the signed-in account's partition: a thread
    opened before the session names the account (a reload, a cold start on a deep link) shows nothing
    pending and sends nothing until it does, then shows and sends the stored entries; another account
@@ -205,7 +220,8 @@ not move it; history paged in later can only lower it. Null when nothing was unr
 
 ## Composer pictures (`ThreadPresenter`)
 
-`Attach` stages picked pictures (ignored while `canAttach` is false: no queue, or an edit in progress);
+`Attach` stages picked pictures (ignored while `canAttach` is false: no queue, attachments off or not known yet, or an edit in progress;
+those over `max_attachments` are left out);
 `RetryUpload` / `RemoveUpload` act on one. `ThreadViewState.canSend`: an edit needs text; a new message
 needs text or staged pictures, and every staged picture stored — a preparing, uploading or failed one
 holds the send and keeps the draft (text, reply target, pictures). The send carries the attachments in
