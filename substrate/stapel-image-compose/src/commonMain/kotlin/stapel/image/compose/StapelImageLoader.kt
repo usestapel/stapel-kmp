@@ -1,3 +1,5 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.image.compose
 
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import coil3.request.crossfade
 import coil3.serviceLoaderEnabled
 import coil3.size.Size
 import io.ktor.client.HttpClient
+import stapel.config.urlForMessage
 import stapel.image.ImageError
 import stapel.image.ImageRequest
 import stapel.network.resolveUrl
@@ -76,7 +79,7 @@ public fun stapelImageLoader(
 /** Resolves a host-relative URL (`/path`, not `//host/path`) against the app's [baseUrl]; anything else passes. */
 internal class HostRelativeUrls(private val baseUrl: String) : Interceptor {
     init {
-        require(resolveUrl(baseUrl, "/") != null) { "baseUrl must be absolute: $baseUrl" }
+        require(resolveUrl(baseUrl, "/") != null) { "baseUrl must be absolute: ${urlForMessage(baseUrl)}" }
     }
 
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {

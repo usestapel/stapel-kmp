@@ -1,7 +1,11 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.network
 
 import io.ktor.http.parseUrl
 import stapel.config.isLocalHost
+import stapel.config.urlForMessage
+import stapel.network.internal.VERIFICATION_TOKEN_HEADER
 
 /**
  * The origins (scheme + host + port) that receive this session's credentials: the bearer token, the session
@@ -16,16 +20,15 @@ import stapel.config.isLocalHost
  * @param origins `scheme://host[:port]`, `http` or `https`; an internationalised host in its `xn--` form.
  * @param allowCleartext admits `http://` origins, on local hosts only (`isLocalHost`): local development.
  *   Without it an `http://` origin is refused.
- * @throws IllegalArgumentException for an entry that is not an origin, or a cleartext one not admitted.
+ * @throws IllegalArgumentException for an entry that is not an origin, or a cleartext one not admitted. The
+ *   message names the problem and the entry's host, never its userinfo, path or query.
  */
 public class CredentialOrigins(origins: Set<String>, allowCleartext: Boolean = false) {
     private val allowed: Set<Origin> = origins.mapTo(LinkedHashSet()) { entry ->
         val url = WebUrl.parse(entry)
-        require(url != null && !url.isSocket && (url.rest.isEmpty() || url.rest == "/")) {
-            "CredentialOrigins: '$entry' is not an origin (http(s)://host[:port], an internationalised host as xn--)"
-        }
+        require(url != null && !url.isSocket && (url.rest.isEmpty() || url.rest == "/")) { notAnOrigin(entry) }
         require(url.origin.secure || (allowCleartext && isLocalHost(url.origin.host))) {
-            "CredentialOrigins: '$entry' is cleartext; credentials go over http only to a local host with allowCleartext = true"
+            "CredentialOrigins: '${urlForMessage(entry)}' is cleartext; credentials go over http only to a local host with allowCleartext = true"
         }
         url.origin
     }
@@ -35,8 +38,9 @@ public class CredentialOrigins(origins: Set<String>, allowCleartext: Boolean = f
 
     /**
      * [url] as a request that may carry the session's credentials, or null when it may not: another origin, a
-     * relative URL (resolve it with [resolveUrl] first), or an address that parsers read differently (userinfo,
-     * a backslash, a control character, a host with a trailing dot, percent escapes or non-ASCII letters).
+     * relative URL (resolve it with [resolveUrl] first), an address that parsers read differently (userinfo,
+     * a backslash, a control character, a host with a trailing dot, percent escapes or non-ASCII letters), or
+     * one over the length bounds (65536 characters in all, 253 in the host, 63 in a label).
      */
     public fun target(url: String): CredentialTarget? =
         WebUrl.parse(url)?.takeIf { it.origin in allowed }?.let(::CredentialTarget)
@@ -95,7 +99,22 @@ public fun resolveUrl(base: String, reference: String): String? {
     return origin + path.substringBeforeLast('/', missingDelimiterValue = "") + "/" + reference
 }
 
-/** True for a header that carries or accompanies a session credential; a request to another origin sends none. */
+/** The message refusing [entry] as an origin: the problem and the host, nothing else of the entry. */
+private fun notAnOrigin(entry: String): String {
+    val afterScheme = entry.substringAfter("://")
+    val authority = afterScheme.substringAfterLast('@').takeWhile { it !in "/?#\\" }
+    val host = if (authority.startsWith("[")) authority.substringBefore(']') + "]" else authority.substringBefore(':')
+    val problem = when {
+        '@' in afterScheme.takeWhile { it !in "?#" } -> "carries userinfo or '@'"
+        host.endsWith(".") -> "has a host that ends with a dot"
+        host.any { it > '\u007F' } -> "has a non-ASCII host"
+        else -> "is not an origin"
+    }
+    return "CredentialOrigins: the entry for host '${host.take(MAX_HOST_LENGTH)}' $problem " +
+        "(write http(s)://host[:port], an internationalised host as xn--)"
+}
+
+/** True for a header that carries or accompanies a session or per-user secret; a request to another origin sends none. */
 public fun isCredentialHeader(name: String): Boolean = name.lowercase() in CREDENTIAL_HEADERS
 
 /** The headers only the pipeline (the bearer) and the platform transport (cookies) may set. */
@@ -114,8 +133,18 @@ private const val AUTHORIZATION = "Authorization"
 
 private const val COOKIE = "Cookie"
 
-private val CREDENTIAL_HEADERS: Set<String> =
-    setOf(AUTHORIZATION, "Proxy-Authorization", COOKIE, CSRF_HEADER, WORKSPACE_HEADER).map { it.lowercase() }.toSet()
+/** The account-closure grant that generated auth clients send. */
+private const val CLOSURE_TOKEN_HEADER = "X-Closure-Token"
+
+private val CREDENTIAL_HEADERS: Set<String> = setOf(
+    AUTHORIZATION, "Proxy-Authorization", COOKIE, CSRF_HEADER, WORKSPACE_HEADER, VERIFICATION_TOKEN_HEADER, CLOSURE_TOKEN_HEADER,
+).map { it.lowercase() }.toSet()
+
+private const val MAX_URL_LENGTH = 65_536
+
+private const val MAX_HOST_LENGTH = 253
+
+private const val MAX_LABEL_LENGTH = 63
 
 private val ABSOLUTE = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")
 
@@ -138,10 +167,21 @@ internal class WebUrl private constructor(val scheme: String, val origin: Origin
 
     companion object {
         private val SECURE = mapOf("https" to true, "wss" to true, "http" to false, "ws" to false)
-        private val HOST = Regex("[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*|\\[[0-9A-Fa-f:.]+]")
+        private val IPV6 = Regex("\\[[0-9A-Fa-f:.]+]")
         private val PORT = Regex("[1-9][0-9]{0,4}")
 
+        /** Length first, then one pass per label: the cost and the stack depth do not grow with the label count. */
+        private fun isHost(host: String): Boolean {
+            if (host.length > MAX_HOST_LENGTH) return false
+            if (host.startsWith("[")) return IPV6.matches(host)
+            return host.split('.').all { label ->
+                label.length in 1..MAX_LABEL_LENGTH &&
+                    label.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_' }
+            }
+        }
+
         fun parse(url: String): WebUrl? {
+            if (url.length > MAX_URL_LENGTH) return null
             if (url.any { it < ' ' || it == '\u007F' || it == '\\' }) return null
             val schemeEnd = url.indexOf("://")
             if (schemeEnd <= 0) return null
@@ -154,7 +194,7 @@ internal class WebUrl private constructor(val scheme: String, val origin: Origin
             val authority = url.substring(start, end)
             val portMark = authority.indexOf(':', startIndex = authority.lastIndexOf(']') + 1)
             val host = if (portMark < 0) authority else authority.substring(0, portMark)
-            if (!HOST.matches(host)) return null
+            if (!isHost(host)) return null
             val port = when {
                 portMark < 0 -> defaultPort(secure)
                 else -> authority.substring(portMark + 1).takeIf(PORT::matches)?.toInt()?.takeIf { it <= 0xFFFF } ?: return null

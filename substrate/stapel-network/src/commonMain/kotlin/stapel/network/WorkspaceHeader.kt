@@ -19,6 +19,7 @@ public fun interface ActiveWorkspace {
 public class WorkspaceHeaderPlugin(
     private val workspace: ActiveWorkspace,
     private val origins: CredentialOrigins,
+    @Suppress("StapelCredentialHeader") // the name only; decorate() asks the origins before sending it
     private val headerName: String = DEFAULT_HEADER,
 ) : NetworkPlugin {
     override val id: String = "network.workspace"
@@ -34,6 +35,7 @@ public class WorkspaceHeaderPlugin(
     /** Holder of [DEFAULT_HEADER]. */
     public companion object {
         /** The header's default name. */
+        @Suppress("StapelCredentialHeader") // the public name of the header; nothing is sent here
         public const val DEFAULT_HEADER: String = WORKSPACE_HEADER
     }
 }

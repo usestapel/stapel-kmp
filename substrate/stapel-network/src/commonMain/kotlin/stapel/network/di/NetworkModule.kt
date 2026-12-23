@@ -134,6 +134,7 @@ public fun apiOrigins(
  * [ActiveWorkspace] the transport fails at first use naming this function.
  */
 public fun workspaceHeaderModule(
+    @Suppress("StapelCredentialHeader") // the name only; the plugin asks the origins before sending it
     headerName: String = WorkspaceHeaderPlugin.DEFAULT_HEADER,
     extraOrigins: Set<String> = emptySet(),
 ): Module = module {

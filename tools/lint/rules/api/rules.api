@@ -105,6 +105,7 @@ public final class stapel/tools/lint/rules/StapelCredentialHeader : stapel/tools
 	public fun visitCallExpression (Lorg/jetbrains/kotlin/psi/KtCallExpression;)V
 	public fun visitDotQualifiedExpression (Lorg/jetbrains/kotlin/psi/KtDotQualifiedExpression;)V
 	public fun visitImportDirective (Lorg/jetbrains/kotlin/psi/KtImportDirective;)V
+	public fun visitSimpleNameExpression (Lorg/jetbrains/kotlin/psi/KtSimpleNameExpression;)V
 	public fun visitStringTemplateExpression (Lorg/jetbrains/kotlin/psi/KtStringTemplateExpression;)V
 }
 

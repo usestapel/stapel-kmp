@@ -1,8 +1,11 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.realtime
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
+import stapel.config.urlForMessage
 import stapel.network.CredentialOrigins
 import stapel.network.RequestAuthenticator
 import stapel.network.resolveUrl
@@ -304,7 +307,9 @@ public fun RealtimeClient(deps: RealtimeDependencies, config: RealtimeConfig = R
  * @throws IllegalArgumentException when [httpBaseUrl] is not an absolute http(s) URL or [path] is not a path.
  */
 public fun socketUrl(httpBaseUrl: String, path: String): String =
-    requireNotNull(socketUrlOrNull(httpBaseUrl, path)) { "socketUrl needs an http(s) base URL and a path on it, got '$path' for $httpBaseUrl" }
+    requireNotNull(socketUrlOrNull(httpBaseUrl, path)) {
+        "socketUrl needs an http(s) base URL and a path on it; base: ${urlForMessage(httpBaseUrl)}, path: ${urlForMessage(path)}"
+    }
 
 /**
  * [socketUrl] for a [path] that is server data: null when it is not a path (an absolute URL of any scheme and any

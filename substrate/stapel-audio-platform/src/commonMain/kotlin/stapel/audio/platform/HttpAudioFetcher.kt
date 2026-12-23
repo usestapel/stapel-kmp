@@ -1,3 +1,5 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.audio.platform
 
 import kotlinx.coroutines.CancellationException
@@ -7,6 +9,7 @@ import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
 import stapel.audio.engine.AudioFetcher
 import stapel.audio.engine.FetchResult
+import stapel.config.urlForMessage
 import stapel.network.CredentialOrigins
 import stapel.network.CredentialTarget
 import stapel.network.HttpTransport
@@ -63,7 +66,7 @@ public class HttpAudioFetcher(
     private val baseUrl: String? = null,
 ) : AudioFetcher {
     init {
-        require(baseUrl == null || resolveUrl(baseUrl, "/") != null) { "HttpAudioFetcher: baseUrl must be absolute, got $baseUrl" }
+        require(baseUrl == null || resolveUrl(baseUrl, "/") != null) { "HttpAudioFetcher: baseUrl must be absolute, got ${urlForMessage(baseUrl.orEmpty())}" }
     }
 
     /** The cached item for [url], or downloads it (see the class description). */

@@ -1,3 +1,5 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.network.internal
 
 import io.ktor.http.encodeURLParameter
@@ -16,6 +18,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import stapel.config.urlForMessage
 import stapel.network.CallEvent
 import stapel.network.CredentialOrigins
 import stapel.network.CredentialTarget
@@ -492,10 +495,10 @@ internal sealed interface BodyState {
 internal fun buildUrl(template: String, pathParams: List<String>, query: List<Pair<String, String?>>): String {
     var index = 0
     val resolved = PLACEHOLDER.replace(template) {
-        require(index < pathParams.size) { "missing path parameter ${it.value} in $template" }
+        require(index < pathParams.size) { "missing path parameter ${it.value} for ${urlForMessage(template)}" }
         pathParams[index++].encodeURLPathPart().replace("/", "%2F")
     }
-    require(index == pathParams.size) { "too many path parameters for $template" }
+    require(index == pathParams.size) { "too many path parameters for ${urlForMessage(template)}" }
     val pairs = query.mapNotNull { (k, v) -> v?.let { "${k.encodeURLParameter()}=${it.encodeURLParameter()}" } }
     return resolved + if (pairs.isEmpty()) "" else "?" + pairs.joinToString("&")
 }

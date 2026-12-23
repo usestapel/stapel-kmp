@@ -1,5 +1,6 @@
 package stapel.audio.platform
 
+import kotlin.test.assertFailsWith
 import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -92,6 +93,24 @@ class HttpAudioFetcherTest {
         transport.enqueue(ok())
         fetcher.fetch("http://api.example.test.evil.test/v/3")
         assertNull(transport.requests.last().header("Authorization"), "a host that only starts with the app's host is not it")
+    }
+
+    @Test
+    fun aTenKilobyteHostIsFetchedWithoutATokenAndWithoutAnException() = runTest {
+        val transport = FakeTransport()
+        val fetcher = HttpAudioFetcher(transport, AudioAuth(Session(), CredentialOrigins(setOf("https://api.example.test"))), directory(), StandardTestDispatcher(testScheduler))
+        transport.enqueue(ok())
+        assertIs<FetchResult.Fetched>(fetcher.fetch("https://" + "a.".repeat(5_000) + "example/v"))
+        assertNull(transport.requests.single().header("Authorization"))
+    }
+
+    @Test
+    fun aRefusedBaseUrlIsNotRepeatedWithItsSecrets() = runTest {
+        val message = assertFailsWith<IllegalArgumentException> {
+            HttpAudioFetcher(FakeTransport(), null, directory(), StandardTestDispatcher(testScheduler), baseUrl = "https://admin:s3cret@h.test/?token=t0k")
+        }.message!!
+        assertTrue("https://h.test" in message, message)
+        assertFalse("s3cret" in message || "t0k" in message, message)
     }
 
     @Test

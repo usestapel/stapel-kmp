@@ -8,6 +8,18 @@ import stapel.config.Posture
 import stapel.config.ServiceEndpoint
 import stapel.config.StapelEnvironment
 import stapel.network.di.apiOrigins
+import stapel.network.internal.Pipeline
+import stapel.network.internal.PipelineEnvironment
+import stapel.network.internal.buildUrl
+import stapel.runtime.StapelTelemetry
+import stapel.testing.SequentialIdGenerator
+import stapel.testing.TestClock
+import stapel.wire.AuthRequirement
+import stapel.wire.OperationCall
+import stapel.wire.ResponseKind
+import stapel.wire.WireJson
+import kotlin.random.Random
+import kotlin.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -120,6 +132,53 @@ class CredentialOriginsTest {
     }
 
     @Test
+    fun aUrlOverTheLengthBoundsIsRefusedBeforeItIsParsed() {
+        assertNull(origins.target("https://" + "a.".repeat(5_000) + "example/v"))
+        assertNull(origins.target("https://" + "a.".repeat(200_000) + "example/v"))
+        assertNull(origins.target("https://" + "a".repeat(64) + ".example/"))
+        assertNull(origins.target("https://backend.example/" + "a".repeat(65_536)))
+        assertNotNull(origins.target("https://backend.example/" + "a".repeat(60_000)))
+        val longest = listOf("a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(61)).joinToString(".")
+        assertEquals(253, longest.length)
+        assertNotNull(CredentialOrigins(setOf("https://$longest")).target("https://$longest/x"))
+        assertFailsWith<IllegalArgumentException> { CredentialOrigins(setOf("https://${longest}d")) }
+    }
+
+    @Test
+    fun aRefusedEntryIsNamedByItsHostNeverByItsUserinfo() {
+        val refused = mapOf(
+            "https://admin:s3cret@backend.example" to "'backend.example' carries userinfo",
+            "https://admin:s3cret/x@backend.example" to "'backend.example' carries userinfo",
+            "https://backend.example." to "ends with a dot",
+            "https://пример.example" to "non-ASCII",
+            "https://backend.example/api?key=s3cret" to "'backend.example' is not an origin",
+        )
+        for ((entry, names) in refused) {
+            val message = assertFailsWith<IllegalArgumentException>(entry) { CredentialOrigins(setOf(entry)) }.message!!
+            assertTrue(names in message, message)
+            assertFalse("s3cret" in message || "admin" in message, message)
+        }
+    }
+
+    @Test
+    fun thePathParameterRefusalsDoNotRepeatTheUrl() {
+        val template = "https://admin:s3cret@h.test/join/{id}?token=t0k"
+        val missing = assertFailsWith<IllegalArgumentException> { buildUrl(template, emptyList(), emptyList()) }.message!!
+        val extra = assertFailsWith<IllegalArgumentException> { buildUrl(template, listOf("1", "2"), emptyList()) }.message!!
+        for (message in listOf(missing, extra)) {
+            assertTrue("https://h.test" in message, message)
+            assertFalse("s3cret" in message || "t0k" in message || "join" in message, message)
+        }
+    }
+
+    @Test
+    fun onlyCanonicalDottedDecimalIsALocalCleartextHost() {
+        for (host in listOf("010.0.0.1", "0x7f.0.0.1", "127.1", "2130706433")) {
+            assertFailsWith<IllegalArgumentException>(host) { CredentialOrigins(setOf("http://$host"), allowCleartext = true) }
+        }
+    }
+
+    @Test
     fun severalOriginsAreAnExplicitSet() {
         val both = CredentialOrigins(setOf("https://backend.example", "https://media.example:8443"))
         assertNotNull(both.target("https://media.example:8443/a"))
@@ -179,13 +238,42 @@ class CredentialOriginsTest {
     }
 
     @Test
+    fun aRequestWithoutACredentialTargetCarriesNoPerUserSecret() = runTest {
+        val wire = stapel.testing.FakeTransport()
+        wire.enqueue(403, """{"localizable_error":"error.403.verification_required","error":"x","verification":{"challenge_id":"c","scope":"s","factors":["totp"],"expires_at":1}}""")
+        wire.enqueue(204)
+        val pipeline = Pipeline(
+            wire,
+            PipelineEnvironment(
+                resolve = { _, path -> "https://elsewhere.example$path" },
+                origins = origins,
+                defaultHeaders = { emptyList() },
+                ids = SequentialIdGenerator(),
+                clock = TestClock(Instant.fromEpochSeconds(0)),
+                connectivity = null,
+                telemetry = StapelTelemetry.Noop,
+                random = Random(1),
+            ),
+            NetworkConfig(), RequestAuthenticator.None, { _, _ -> VerificationOutcome.Verified("grant") }, emptyList(), WireJson,
+        )
+        val open = spec<Unit, Unit>(auth = AuthRequirement.None, success = mapOf(204 to null), responseKind = ResponseKind.Empty)
+        pipeline.execute(open, OperationCall(headers = listOf("X-Closure-Token" to "c", "X-Verification-Token" to "v", "X-Own" to "1")))
+        assertEquals(2, wire.requests.size, "the challenge was answered and the call sent again")
+        for (sent in wire.requests) {
+            assertNull(sent.header("X-Verification-Token"))
+            assertNull(sent.header("X-Closure-Token"))
+            assertEquals("1", sent.header("X-Own"))
+        }
+    }
+
+    @Test
     fun aCallCannotSetTheSessionsHeadersItself() = runTest {
         assertTrue(isCredentialHeader("authorization") && isCredentialHeader("COOKIE") && isCredentialHeader("X-Workspace-Id"))
         assertFalse(isCredentialHeader("Accept"))
         val wire = stapel.testing.FakeTransport()
         wire.enqueue(200, """{"id":"u1"}""")
         StapelTransport(deps(), authenticator = FakeAuthenticator("A"), transport = wire)
-            .execute(getMe, stapel.wire.OperationCall(headers = listOf("Authorization" to "Bearer other", "Cookie" to "a=b", "X-Own" to "1")))
+            .execute(getMe, OperationCall(headers = listOf("Authorization" to "Bearer other", "Cookie" to "a=b", "X-Own" to "1")))
         val sent = wire.requests.single()
         assertEquals(listOf("Bearer A"), sent.headers.filter { it.first == "Authorization" }.map { it.second })
         assertNull(sent.header("Cookie"))

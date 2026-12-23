@@ -1,5 +1,8 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.realtime
 
+import stapel.config.urlForMessage
 import stapel.network.CredentialTarget
 
 /**
@@ -28,7 +31,7 @@ public class SocketRequest(
     public val bearer: String? = null,
 ) {
     init {
-        require(target.isSocket) { "not a ws(s) URL: $target" }
+        require(target.isSocket) { "not a ws(s) URL: ${urlForMessage(target.url)}" }
     }
 
     /** The absolute `ws://` / `wss://` URL. */

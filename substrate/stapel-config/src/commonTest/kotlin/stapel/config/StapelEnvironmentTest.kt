@@ -77,6 +77,32 @@ class StapelEnvironmentTest {
     }
 
     @Test
+    fun aRefusedBaseUrlIsNamedByItsHostNeverByItsUserinfo() {
+        val refused = mapOf(
+            "https://admin:s3cret@api.example.com/" to "api.example.com",
+            "ftp://admin:s3cret@api.example.com/" to "absolute",
+            "https://admin:s3cret/x@api.example.com/" to "port",
+            "https://api.example.com./" to "ends with a dot",
+            "https://пример.example/" to "xn--",
+        )
+        for ((url, names) in refused) {
+            val message = assertFailsWith<IllegalArgumentException>(url) { StapelEnvironment.single("x", url, Posture.Live, client) }.message!!
+            assertTrue(names in message, message)
+            assertFalse("s3cret" in message || "admin" in message, message)
+        }
+        ServiceEndpoint("https://[::1]:8000/")
+        ServiceEndpoint("https://api.example.com/tenants/@acme/")
+    }
+
+    @Test
+    fun onlyCanonicalIpv4IsLocal() {
+        for (host in listOf("127.0.0.1", "10.0.0.1", "192.168.0.10", "[::1]")) assertTrue(isLocalHost(host), host)
+        for (host in listOf("010.0.0.1", "0x7f.0.0.1", "127.1", "2130706433", "127.0.0.01", "+127.0.0.1", "127.0.0.-0", "127.0.0.1.")) {
+            assertFalse(isLocalHost(host), host)
+        }
+    }
+
+    @Test
     fun userAgentAndClientHints() {
         assertEquals("com.example.app/1.2.0 (Android 15; Pixel 9) stapel-kmp/0.1.0", client.userAgent)
         assertEquals(

@@ -72,6 +72,14 @@ import kotlin.time.Clock
  * stapel-permissions-platform's `permissionsModule()`, drawn by `StapelPermissionsHost` at the app root)
  * the voice button requests [stapel.chat.ui.ChatVoicePermission] through it; without it the recorder's
  * own permission API is used.
+ *
+ * Realtime hosts: chat sockets open beside the environment's `chat` endpoint (`https` → `wss` on the same
+ * host and port), and that origin receives credentials by default. A chat service on another host than the
+ * rest of the API is therefore just the environment's `chat` entry. Sockets on another host than the chat
+ * REST API have no setting here: the app replaces the bound [StapelChat] (`stapelApp { overrides(…) }`) with
+ * one whose `ChatConfig.socketBaseUrl` names that host, passes `realtime = null`, and installs
+ * `realtimeModule(origins = apiOrigins(environment, extraOrigins = setOf("https://rt.example.com")))`
+ * (stapel-realtime). `realtimeModule(origins = …)` alone only admits an origin; it moves no socket.
  */
 public class ChatBrick(
     private val people: ChatPeople = ChatPeople.None,
