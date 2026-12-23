@@ -76,12 +76,9 @@ export async function checkPwa(browser, server, expect, results) {
     expect(offline, 'with the server gone a navigation shows the offline page');
     server.down(false);
 
-    // A new build: its worker installs and waits; the page applies it and reloads once, on a quiet page.
-    // PWA_BUSY_ROUND=1 adds a round with the page's own requests reaching the running worker as the switch
-    // starts: Chromium restarts that worker and holds the activation, under DevTools indefinitely; that round
-    // reproduces an open defect (it fails in about half the runs) and is not part of the default check.
-    const rounds = process.env.PWA_BUSY_ROUND === '1' ? [[1, false], [2, true]] : [[1, false]];
-    for (const [round, racing] of rounds) {
+    // A new build: its worker installs and waits; the page applies it and reloads once. First on a quiet page,
+    // then with the page's own requests reaching the running worker as the switch starts (Chromium restarts it).
+    for (const [round, racing] of [[1, false], [2, true]]) {
       await page.goto(`${server.origin}/index.html`);
       await page.evaluate(() => navigator.serviceWorker.ready);
       server.swSuffix(`\n// next build ${round}\n`);

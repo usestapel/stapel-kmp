@@ -13,11 +13,14 @@
   Screen); `Unsupported` otherwise, also after a dismissal until the browser offers again.
 - **Update:** a new build has a new `sw.js` (its precache is named by the hash of the distribution), which
   installs beside the running one and waits: `update` becomes `Waiting`. `applyUpdate()` tells it to take
-  over and the page reloads on `controllerchange`, or after 3 s without one. Chromium stops the running
-  worker to activate the new one; a request of the page reaching it at that moment restarts it, and the
-  activation then waits until that worker idles (indefinitely while DevTools is attached). The reload
-  releases that in some runs, not all: with requests in flight as the switch starts the sample's check
-  (`PWA_BUSY_ROUND=1`) still fails in about half its runs. Nothing reloads without that call.
+  over and the page reloads on `controllerchange`. Nothing reloads without that call.
+  **Workaround for Chromium:** it stops the running worker to activate the new one; a page's request queued
+  at that moment starts the old worker again, and the new one then keeps waiting until a navigation inside
+  the scope. After 0.5 s without the switch the page script makes that navigation in a hidden frame
+  (`offline.html`), again every 0.5 s, and reloads the page itself after 10 s if nothing helped. A worker that
+  leaves requests to the browser is held the same way: it only spares the reload the hang. The frame
+  can go when the sample check's round with requests in flight (`samples/shop-mobile/webApp/scripts/
+  pwa-check.mjs`) passes repeatedly in Chromium without it.
 - **Push:** `subscribePush` needs a registered worker, the Push API and the notifications permission (asked
   through the permissions layer first: `NotPermitted` otherwise); an existing subscription is returned as
   is. The worker's `push` handler always shows stapel-notifications' `{title, body, data}` (and FCM's
