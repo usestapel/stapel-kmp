@@ -24,6 +24,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
+import stapel.chat.Attempt
+import stapel.chat.OutboxSender
 import stapel.chat.StapelChat
 import stapel.chat.isTransient
 import stapel.chat.api.error.ChatApiError
@@ -177,8 +179,9 @@ public class ChatThread internal constructor(
 
     /**
      * Sends a message: it shows at once as a pending bubble with a fresh `client_msg_id`, goes into the
-     * outbox, and is posted over REST (idempotent by that id). Offline it waits and is sent after the next
-     * `welcome`. Returns the `client_msg_id`.
+     * outbox, and is posted over REST (idempotent by that id). A send that fails for a reason that may pass
+     * waits ([OutboxEntry.waitingToRetry]) and is tried again while the thread is open. Returns the
+     * `client_msg_id`.
      */
     public suspend fun send(body: String, replyTo: String? = null, attachments: List<JsonElement> = emptyList()): String =
         core.send(body, replyTo, attachments)
@@ -194,7 +197,7 @@ public class ChatThread internal constructor(
     internal suspend fun sendVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) =
         core.sendVoice(clientMsgId, voice, replyTo)
 
-    /** Sends a refused entry again (after the person changed nothing, or something else changed). */
+    /** Sends a refused entry again, or one that is waiting to be retried, at once. */
     public suspend fun retry(clientMsgId: String): Unit = core.retry(clientMsgId)
 
     /** Drops a pending or refused entry. */
@@ -313,6 +316,11 @@ internal class ThreadCore(
 
     private fun viewer(): String? = chat.config.viewer()
 
+    /** The outbox's way back to this thread when a wait is over. */
+    private val outboxSender = OutboxSender(conversationId) { attempt ->
+        if (account == chat.accountChanges.value) scope.launch { flush(attempt) }
+    }
+
     /**
      * Joins the start: the first call runs it, later calls wait for the same one; a start that failed
      * before anything was shown runs again for the next caller.
@@ -331,6 +339,7 @@ internal class ThreadCore(
             listening = true
             chat.outbox.listeners += outboxListener
             outboxListener(chat.outbox.entries())
+            chat.outbox.attach(outboxSender)
         }
         val cached = deps.cache.peek(spec)?.data
         mutex.withLock { if (cached != null && snapshot.conversation == null) snapshot = cached }
@@ -351,6 +360,7 @@ internal class ThreadCore(
     fun shutdown() {
         closed.value = true
         chat.outbox.listeners -= outboxListener
+        chat.outbox.detach(outboxSender)
         scope.cancel()
         val sub = subscriptionRef.getAndUpdate { null } ?: return
         // Queued on the socket ahead of its close.
@@ -537,16 +547,18 @@ internal class ThreadCore(
     /** Sends a refused entry again (after the person changed nothing, or something else changed). */
     suspend fun retry(clientMsgId: String) {
         chat.outbox.clearFailure(clientMsgId)
-        flush()
+        flush(Attempt.Forced)
     }
 
     /** Drops a pending or refused entry. */
     suspend fun discard(clientMsgId: String): Unit = chat.outbox.remove(clientMsgId)
 
     /** Sends whatever this conversation has waiting in the outbox. */
-    suspend fun flush() {
+    suspend fun flush() = flush(Attempt.Now)
+
+    private suspend fun flush(attempt: Attempt) {
         if (ended != null) return
-        chat.outbox.flush(conversationId, onRefused = ::onSendRefused) { committed -> mutate { it.upsert(committed) } }
+        chat.outbox.flush(conversationId, attempt, onRefused = ::onSendRefused) { committed -> mutate { it.upsert(committed) } }
     }
 
     /** Edits the person's own message; the committed row (with a fresh `rev_seq`) is applied. */
@@ -655,7 +667,7 @@ internal class ThreadCore(
             }
             ChatWire.ServerFrames.ERROR -> ChatSocket.sendRefusal(frame.payload)?.let { refusal ->
                 val id = refusal.clientMsgId ?: return
-                if (refusal.code in RETRYABLE_SEND_ERRORS) return
+                if (refusal.code in RETRYABLE_SEND_ERRORS) return chat.outbox.park(id)
                 if (chat.outbox.entries().any { it.clientMsgId == id }) {
                     chat.outbox.markFailed(id, refusal.code)
                     onSendRefused(refusal.code)
@@ -772,7 +784,7 @@ internal class ThreadCore(
 
         /**
          * Socket refusals of a send that a retry can cure (the backend: "a client may retry this one"):
-         * the entry keeps waiting instead of being marked failed, like a 5xx over REST.
+         * the entry waits to be sent again instead of being marked failed, like a 5xx over REST.
          */
         val RETRYABLE_SEND_ERRORS: Set<String> = setOf(ChatWire.Errors.UNAVAILABLE)
     }

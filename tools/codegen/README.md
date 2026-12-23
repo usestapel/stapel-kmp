@@ -36,6 +36,20 @@ stapel-codegen inspect contracts/auth               # census + diagnostics, noth
 stapel-codegen smoke --src <dir of brick clones>    # generate every contract found, report a table
 ```
 
+## Parameter families
+
+A query parameter whose name is a template (`f.<slug>`, `r.<slug>`) stands for any number of parameters.
+It becomes one argument, `Map<String, List<String>>`, default `emptyMap()` (no default when the contract
+requires it). The name is the words of the prefix, `By`, the words of the placeholder: `f.<slug>` →
+`fBySlug`, `r.<slug>` → `rBySlug`. Each value is sent as its own `<prefix><key>=<value>` pair, several
+values of a key as repeated pairs; an empty map or list sends nothing, and the template itself is never
+sent. Keys and values are passed raw: the transport percent-encodes every query pair. The families are
+part of the operation's cache key.
+
+`E-PARAM-FAMILY`: a template that is not a query parameter, not a prefix followed by exactly one
+placeholder, or whose schema is not a string (or an array of strings). `E-NAME-COLLISION`: the derived name
+is already another argument.
+
 ## Socket contract (`wire.json`)
 
 A brick that pins a `wire.json` also gets `<pkg>.api.wire` (`WireEmitter`): one `@Serializable`
@@ -62,7 +76,7 @@ protocol frames' own payloads are referenced, not emitted (they are `stapel-real
 ## Gates
 
 Hard errors (`E-*`) stop generation: `E-UNION-AMBIGUOUS`, `E-MONEY-AS-DOUBLE`, `E-NAME-COLLISION`,
-`E-ERR-UNKNOWN-CODE`, `E-ERR-PARAM-TYPE`, `E-UNSUPPORTED-KEYWORD`, `E-OVERLAY-STALE`, `E-OVERLAY-REDUNDANT`, `E-CACHE-PLAN`,
+`E-ERR-UNKNOWN-CODE`, `E-ERR-PARAM-TYPE`, `E-PARAM-FAMILY`, `E-UNSUPPORTED-KEYWORD`, `E-OVERLAY-STALE`, `E-OVERLAY-REDUNDANT`, `E-CACHE-PLAN`,
 `E-PIN-DIGEST`, `E-NAME-LOCK`, `E-WIRE-UNSUPPORTED` (a `wire.json` shape the mapping above does not cover:
 a union of two types on a property, a closed inline object with properties, an external `$ref` on a property), `E-WIRE-REF`
 (a local `$ref` or a socket's frame that names nothing declared). Warnings (`W-*`, including the undocumented-element codes

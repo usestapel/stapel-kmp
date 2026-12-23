@@ -1,11 +1,11 @@
 {
     "files": {
         "capabilities.json": {
-            "sha256": "58029797aba6321dabe72109f61649a02117a8e040ce00a14809fed4f2f6ad26",
+            "sha256": "ad673135fc925d85f3844b32a45f5f921eb940097fea4375b1d016e6413abdb6",
             "source": "docs/capabilities.json"
         },
         "errors.json": {
-            "sha256": "4d372f4bf4fd902c36bd6003baccd2c05fa907ab47de30e54f54f1afb68cb876",
+            "sha256": "d5ca059b7b8e05330806a70a4b80fd60563d6d4d2fbb7444e913c2a969ce7fb3",
             "source": "docs/errors.json"
         },
         "flows.json": {
@@ -18,8 +18,8 @@
         }
     },
     "module": "stapel-search",
-    "ref": "bb0672cc05dc858527208197ef57df50f7c0f044",
+    "ref": "9b3623c1cfb5734590f39f659416b3b91065958d",
     "repo": "https://github.com/usestapel/stapel-search",
-    "tag": "v0.18.4",
-    "version": "0.18.4"
+    "tag": "v0.18.6",
+    "version": "0.18.6"
 }

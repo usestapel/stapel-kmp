@@ -124,9 +124,16 @@ object ChatSamples {
     fun items(messages: List<ChatMessage>, peerRead: Long, pending: List<OutboxEntry> = emptyList()): List<ThreadItem> =
         messages.map { ThreadItem.Message(it, it.senderId == ME, it.senderId == ME && peerRead >= it.seq) } + pending.map { ThreadItem.Pending(it) }
 
-    fun outbox(id: String, body: String, failure: String? = null, replyTo: String? = null, attachments: List<String> = emptyList()) =
+    fun outbox(
+        id: String,
+        body: String,
+        failure: String? = null,
+        replyTo: String? = null,
+        attachments: List<String> = emptyList(),
+        retryAt: Instant? = null,
+    ) =
         OutboxEntry(
-            clientMsgId = id, conversationId = "c-ana", body = body, replyTo = replyTo, createdAt = now - 1.minutes, failure = failure,
+            clientMsgId = id, conversationId = "c-ana", body = body, replyTo = replyTo, createdAt = now - 1.minutes, failure = failure, retryAt = retryAt,
             attachments = attachments.map { JsonObject(mapOf("key" to JsonPrimitive(it), "type" to JsonPrimitive("image"))) },
         )
 

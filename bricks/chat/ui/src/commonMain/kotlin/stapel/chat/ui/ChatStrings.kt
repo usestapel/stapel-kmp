@@ -148,6 +148,9 @@ public object ChatUiStrings {
     /** "Not sent" — a refused pending bubble, spoken. */
     public val StatusFailed: StringKey = StringKey("chat.ui.status.failed")
 
+    /** "Waiting to send" — a pending bubble whose send will be retried, spoken. */
+    public val StatusWaiting: StringKey = StringKey("chat.ui.status.waiting")
+
     /** "Message actions" — the message menu's title. */
     public val MenuLabel: StringKey = StringKey("chat.ui.menu.label")
 
@@ -319,6 +322,9 @@ public object ChatUiStrings {
     /** Under a send refused for a reason nothing describes (a newer server's code, a recording that is gone). */
     public val FailedOther: StringKey = StringKey("chat.ui.pending.other")
 
+    /** Under a send that failed for a reason that may pass and will be retried. */
+    public val PendingWaiting: StringKey = StringKey("chat.ui.pending.waiting")
+
     /** An edit refused without a reason; it names none. */
     public val EditRefused: StringKey = StringKey("chat.ui.edit.refused")
 
@@ -438,6 +444,7 @@ private val MOBILE_EN: Map<String, String> = mapOf(
     "chat.ui.status.sent" to "Sent",
     "chat.ui.status.read" to "Read",
     "chat.ui.status.failed" to "Not sent",
+    "chat.ui.status.waiting" to "Waiting to send",
     "chat.ui.menu.label" to "Message actions",
     "chat.ui.menu.reply" to "Reply",
     "chat.ui.menu.copy" to "Copy",
@@ -495,6 +502,7 @@ private val MOBILE_EN: Map<String, String> = mapOf(
     "chat.ui.pending.write_forbidden" to "Not sent: you cannot write in this conversation.",
     "chat.ui.pending.refused" to "Not sent: the message was not accepted.",
     "chat.ui.pending.other" to "Not sent. Try again or delete the message.",
+    "chat.ui.pending.waiting" to "Not sent yet. It will be retried.",
     "chat.ui.edit.refused" to "Not saved: the change was not accepted.",
     "chat.ui.message_not_found" to "Message not found",
     "chat.ui.people.title" to "New message",
@@ -524,6 +532,7 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.status.sent" to "Отправлено",
     "chat.ui.status.read" to "Прочитано",
     "chat.ui.status.failed" to "Не отправлено",
+    "chat.ui.status.waiting" to "Ожидает отправки",
     "chat.ui.menu.label" to "Действия с сообщением",
     "chat.ui.menu.reply" to "Ответить",
     "chat.ui.menu.copy" to "Копировать",
@@ -581,6 +590,7 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.pending.write_forbidden" to "Не отправлено: вы не можете писать в этом разговоре.",
     "chat.ui.pending.refused" to "Не отправлено: сообщение не принято.",
     "chat.ui.pending.other" to "Не отправлено. Попробуйте ещё раз или удалите сообщение.",
+    "chat.ui.pending.waiting" to "Пока не отправлено. Отправим ещё раз.",
     "chat.ui.edit.refused" to "Не сохранено: изменение не принято.",
     "chat.ui.message_not_found" to "Сообщение не найдено",
     "chat.ui.people.title" to "Новое сообщение",

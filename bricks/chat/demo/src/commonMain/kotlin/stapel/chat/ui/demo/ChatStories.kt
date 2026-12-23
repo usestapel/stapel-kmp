@@ -143,6 +143,12 @@ private val chatStories: List<Story> = listOf(
             { event(it.toString()) }, { event("back") },
         )
     },
+    chat("thread.waiting", "Thread, a send waiting to be retried", "Thread", "Thread", ru) {
+        ThreadScreen(
+            S.thread(pending = listOf(S.outbox("p1", "On my way", retryAt = S.now + 5.seconds))),
+            { event(it.toString()) }, { event("back") },
+        )
+    },
     chat("thread.ready", "Thread", "Thread", "Thread", ru, GLASS) {
         ThreadScreen(S.thread(), { event(it.toString()) }, { event("back") })
     },

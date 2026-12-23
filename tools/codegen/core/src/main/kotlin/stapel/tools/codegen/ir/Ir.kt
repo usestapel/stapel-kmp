@@ -142,6 +142,11 @@ data class Parameter(
     val required: Boolean,
     val doc: String?,
     val pointer: String,
+    /**
+     * The fixed prefix of a parameter family (`f.` of `f.<slug>`), or null for an ordinary parameter. A
+     * family is one map argument, sent as `<prefix><key>=<value>` once per value.
+     */
+    val family: String? = null,
 ) {
     enum class Location { PATH, QUERY, HEADER }
 }

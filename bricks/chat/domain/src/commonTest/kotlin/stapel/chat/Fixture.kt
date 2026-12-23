@@ -45,6 +45,7 @@ import stapel.runtime.IdGenerator
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import stapel.testing.FakeAppLifecycle
+import stapel.testing.FakeConnectivity
 import stapel.testing.virtualTimeClock
 import stapel.wire.PageCursor
 import stapel.wire.WireJson
@@ -147,6 +148,7 @@ internal class Fixture(
     media: stapel.wire.MediaUploader? = null,
     stores: CacheStoreFactory = MemoryCacheStoreFactory(),
     val lifecycle: FakeAppLifecycle = FakeAppLifecycle(),
+    val connectivity: FakeConnectivity = FakeConnectivity(),
 ) {
     val api = FakeApiTransport().apply { on(Ops.CAPABILITIES) { FakeAnswer.Value(capabilities()) } }
     private val holds = mutableMapOf<String, ArrayDeque<CompletableDeferred<Unit>>>()
@@ -179,7 +181,7 @@ internal class Fixture(
     /** The selected workspace (stapel-network's `ActiveWorkspace`), read by the chat on every use. */
     var workspace: String? = null
     val chat = StapelChat(
-        ChatDependencies(ChatApiClient(HeldTransport(api, holds, stalled)), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media, lifecycle = lifecycle),
+        ChatDependencies(ChatApiClient(HeldTransport(api, holds, stalled)), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media, lifecycle = lifecycle, connectivity = connectivity),
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }, workspace = { workspace }),
     )
 

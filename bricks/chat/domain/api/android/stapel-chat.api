@@ -9,11 +9,12 @@ public final class stapel/chat/ChatConfig {
 }
 
 public final class stapel/chat/ChatDependencies {
-	public fun <init> (Lstapel/chat/api/ChatApi;Lstapel/cache/StapelCache;Lstapel/realtime/RealtimeClient;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/wire/MediaUploader;Lstapel/audio/AudioStorage;Lstapel/runtime/AppLifecycle;)V
-	public synthetic fun <init> (Lstapel/chat/api/ChatApi;Lstapel/cache/StapelCache;Lstapel/realtime/RealtimeClient;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/wire/MediaUploader;Lstapel/audio/AudioStorage;Lstapel/runtime/AppLifecycle;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/chat/api/ChatApi;Lstapel/cache/StapelCache;Lstapel/realtime/RealtimeClient;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/wire/MediaUploader;Lstapel/audio/AudioStorage;Lstapel/runtime/AppLifecycle;Lstapel/runtime/Connectivity;)V
+	public synthetic fun <init> (Lstapel/chat/api/ChatApi;Lstapel/cache/StapelCache;Lstapel/realtime/RealtimeClient;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/wire/MediaUploader;Lstapel/audio/AudioStorage;Lstapel/runtime/AppLifecycle;Lstapel/runtime/Connectivity;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getApi ()Lstapel/chat/api/ChatApi;
 	public final fun getCache ()Lstapel/cache/StapelCache;
 	public final fun getClock ()Lkotlin/time/Clock;
+	public final fun getConnectivity ()Lstapel/runtime/Connectivity;
 	public final fun getIds ()Lstapel/runtime/IdGenerator;
 	public final fun getLifecycle ()Lstapel/runtime/AppLifecycle;
 	public final fun getMedia ()Lstapel/wire/MediaUploader;
@@ -4192,9 +4193,12 @@ public final class stapel/chat/model/ModelsKt {
 
 public final class stapel/chat/model/OutboxEntry {
 	public static final field Companion Lstapel/chat/model/OutboxEntry$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/time/Instant;Ljava/lang/String;Lstapel/chat/model/OutboxVoice;Ljava/util/Map;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/time/Instant;Ljava/lang/String;Lstapel/chat/model/OutboxVoice;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/time/Instant;Ljava/lang/String;Lstapel/chat/model/OutboxVoice;Ljava/util/Map;ILkotlin/time/Instant;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/time/Instant;Ljava/lang/String;Lstapel/chat/model/OutboxVoice;Ljava/util/Map;ILkotlin/time/Instant;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()I
+	public final fun component11 ()Lkotlin/time/Instant;
+	public final fun component12 ()Z
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
@@ -4203,18 +4207,22 @@ public final class stapel/chat/model/OutboxEntry {
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Lstapel/chat/model/OutboxVoice;
 	public final fun component9 ()Ljava/util/Map;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/time/Instant;Ljava/lang/String;Lstapel/chat/model/OutboxVoice;Ljava/util/Map;)Lstapel/chat/model/OutboxEntry;
-	public static synthetic fun copy$default (Lstapel/chat/model/OutboxEntry;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/time/Instant;Ljava/lang/String;Lstapel/chat/model/OutboxVoice;Ljava/util/Map;ILjava/lang/Object;)Lstapel/chat/model/OutboxEntry;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/time/Instant;Ljava/lang/String;Lstapel/chat/model/OutboxVoice;Ljava/util/Map;ILkotlin/time/Instant;Z)Lstapel/chat/model/OutboxEntry;
+	public static synthetic fun copy$default (Lstapel/chat/model/OutboxEntry;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/time/Instant;Ljava/lang/String;Lstapel/chat/model/OutboxVoice;Ljava/util/Map;ILkotlin/time/Instant;ZILjava/lang/Object;)Lstapel/chat/model/OutboxEntry;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAttachments ()Ljava/util/List;
+	public final fun getAttempts ()I
 	public final fun getBody ()Ljava/lang/String;
 	public final fun getClientMsgId ()Ljava/lang/String;
 	public final fun getConversationId ()Ljava/lang/String;
 	public final fun getCreatedAt ()Lkotlin/time/Instant;
 	public final fun getFailure ()Ljava/lang/String;
 	public final fun getFailureParams ()Ljava/util/Map;
+	public final fun getRateLimited ()Z
 	public final fun getReplyTo ()Ljava/lang/String;
+	public final fun getRetryAt ()Lkotlin/time/Instant;
 	public final fun getVoice ()Lstapel/chat/model/OutboxVoice;
+	public final fun getWaitingToRetry ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

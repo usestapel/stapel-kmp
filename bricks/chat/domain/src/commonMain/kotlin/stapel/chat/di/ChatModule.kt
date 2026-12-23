@@ -24,6 +24,7 @@ import stapel.mvi.PresenterContext
 import stapel.network.ActiveWorkspace
 import stapel.realtime.RealtimeClient
 import stapel.runtime.AppLifecycle
+import stapel.runtime.Connectivity
 import stapel.runtime.IdGenerator
 import stapel.session.SessionManager
 import stapel.session.SessionState
@@ -63,6 +64,7 @@ public fun chatModule(pageSize: Int = 50): Module = module {
                 media = getOrNull<MediaUploader>(),
                 recordings = getOrNull<AudioStorage>(),
                 lifecycle = getOrNull<AppLifecycle>(),
+                connectivity = getOrNull<Connectivity>(),
             ),
             ChatConfig(
                 socketBaseUrl = { environment.endpoint("chat").baseUrl },

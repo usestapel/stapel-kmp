@@ -161,6 +161,28 @@ class ScreensTest {
     }
 
     @Test
+    fun aWaitingSendSaysSoAndOffersRetryNowAndDiscard() = runComposeUiTest {
+        val intents = Events<ThreadIntent>()
+        val waiting = OutboxEntry("p1", "c1", "late", createdAt = NOW, attempts = 1, retryAt = NOW)
+        val h = harness { ThreadScreen(thread(pending = listOf(waiting, OutboxEntry("p2", "c1", "next", createdAt = NOW))), intents.sink, {}) }
+        eachSkinAndLocale(h) { skin, locale ->
+            val words = if (locale == "ru") "Пока не отправлено. Отправим ещё раз." else "Not sent yet. It will be retried."
+            assertTrue(hasTextAnywhere(words), "$skin $locale")
+        }
+        assertFalse(exists(ChatTestTags.pendingFailed("p1")), "waiting is not refused")
+        assertFalse(exists(ChatTestTags.pendingWaiting("p2")), "a send in flight has no marker")
+        onNode(hasTestTag(ChatTestTags.pendingWaiting("p1"))).performClick()
+        waitForIdle()
+        onNode(hasTestTag(ChatTestTags.PENDING_RETRY)).performClick()
+        waitForIdle()
+        onNode(hasTestTag(ChatTestTags.pending("p1"))).performClick()
+        waitForIdle()
+        onNode(hasTestTag(ChatTestTags.PENDING_DISCARD)).performClick()
+        waitForIdle()
+        assertEquals(listOf(ThreadIntent.Retry("p1"), ThreadIntent.Discard("p1")), intents.all.filter { it is ThreadIntent.Retry || it is ThreadIntent.Discard })
+    }
+
+    @Test
     fun theStripAboveTheComposerNamesWhatIsAnsweredOrEditedAndCancels() = runComposeUiTest {
         val intents = Events<ThreadIntent>()
         val h = harness { ThreadScreen(thread().copy(replyTo = "m1"), intents.sink, {}) }

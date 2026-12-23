@@ -89,13 +89,13 @@ public object ChatTestTags {
     /** Menu item of an app-added message action ([ChatMessageAction.id]). */
     public fun menuAction(id: String): String = "chat.menu.action.$id"
 
-    /** The menu of a refused send. */
+    /** The menu of a refused or waiting send. */
     public const val PENDING_MENU: String = "chat.pending.menu"
 
-    /** Refused send: retry. */
+    /** Refused or waiting send: retry now. */
     public const val PENDING_RETRY: String = "chat.pending.retry"
 
-    /** Refused send: discard. */
+    /** Refused or waiting send: discard. */
     public const val PENDING_DISCARD: String = "chat.pending.discard"
 
     /** The composer's attach button (only with a picker). */
@@ -191,7 +191,10 @@ public object ChatTestTags {
     /** A refused send's error marker. */
     public fun pendingFailed(clientMsgId: String): String = "chat.pending.$clientMsgId.failed"
 
-    /** The reason line under a refused send. */
+    /** A waiting send's marker (it is retried by itself; tapping offers retry now and discard). */
+    public fun pendingWaiting(clientMsgId: String): String = "chat.pending.$clientMsgId.waiting"
+
+    /** The line under a refused send (why) or a waiting one (that it will be retried). */
     public fun pendingReason(clientMsgId: String): String = "chat.pending.$clientMsgId.reason"
 
     /** A voice message's player (`m:<message id>#<index>`, `p:<client_msg_id>` pending, `draft`). */

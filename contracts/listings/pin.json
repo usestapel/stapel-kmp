@@ -1,11 +1,11 @@
 {
     "files": {
         "capabilities.json": {
-            "sha256": "7ea03616e08ed6c0764b8762d26ec5c392fc26cb0d214e70227c00deb51507c6",
+            "sha256": "2fae21505fcba08da6e6b56241ec455e1d7ed921485ab0bd6ddb0b85e9811560",
             "source": "docs/capabilities.json"
         },
         "errors.json": {
-            "sha256": "b74ee2668b239707cffb8b7e057336a3e333441b2241cf73fc71eb729cd9eb22",
+            "sha256": "fc0e720272a163f21a827482888c84b9384c425d460fa8ad1997c91373e24c54",
             "source": "docs/errors.json"
         },
         "flows.json": {
@@ -18,8 +18,8 @@
         }
     },
     "module": "stapel-listings",
-    "ref": "82fae21b788e236a5379b9839bbe8b55fddbd96f",
+    "ref": "3381d4518940b5c9c7af29f1ec24b82ee8a6991e",
     "repo": "https://github.com/usestapel/stapel-listings",
-    "tag": "v0.30.3",
-    "version": "0.30.3"
+    "tag": "v0.31.0",
+    "version": "0.31.0"
 }

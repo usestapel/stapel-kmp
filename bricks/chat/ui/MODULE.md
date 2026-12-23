@@ -279,5 +279,8 @@
   `chat.ui.ended.left|removed|other`) and its bubbles offer copy only. A send refused as room closed / write
   forbidden carries its reason under the bubble (`ChatTestTags.pendingReason`,
   `chat.ui.pending.room_closed|write_forbidden`, `error` colour), and so does every other refusal: the error
-  catalog's text for its code, or `chat.ui.pending.other` for a code nothing describes. `access_revoked` is terminal: the body is one empty state (`ChatTestTags.ENDED`,
+  catalog's text for its code, or `chat.ui.pending.other` for a code nothing describes. A send waiting to be
+  retried (`OutboxEntry.waitingToRetry`, story `thread.waiting`) is not an error: a muted marker
+  (`ChatTestTags.pendingWaiting`), no sending clock, and `chat.ui.pending.waiting` in the meta colour under
+  the bubble; tapping offers "Try again" (sends at once) and "Delete". `access_revoked` is terminal: the body is one empty state (`ChatTestTags.ENDED`,
   `chat.transport.revoked`) with neither history nor composer.

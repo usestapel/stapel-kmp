@@ -6,6 +6,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -32,6 +36,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.time.Duration.Companion.minutes
 import stapel.runtime.AppPhase
+import stapel.runtime.Connectivity
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flow
@@ -49,13 +54,17 @@ import stapel.result.StapelResult
 import stapel.result.state.Resource
 import stapel.result.TransportCarrier
 import stapel.result.TransportFailure
+import stapel.result.transportFailureOrNull
 import stapel.result.StapelError
 import stapel.runtime.AppLifecycle
 import stapel.runtime.IdGenerator
+import stapel.runtime.NetworkStatus
 import stapel.wire.FilePart
 import stapel.wire.MediaPurpose
 import stapel.wire.MediaUploader
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Instant
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -93,6 +102,8 @@ public class ChatConfig(
  *   recording's absolute path (Android, iOS, the desktop JVM).
  * @property lifecycle whether the app is in front of the person: a thread on screen is announced as being
  *   viewed ([ChatThread.setViewing]) only in the foreground. Null = always in the foreground.
+ * @property connectivity the device's reachability: when it comes back, waiting sends go at once. Null =
+ *   they wait for their timer or the thread socket coming up.
  */
 public class ChatDependencies(
     public val api: ChatApi,
@@ -104,6 +115,7 @@ public class ChatDependencies(
     public val media: MediaUploader? = null,
     public val recordings: AudioStorage? = null,
     public val lifecycle: AppLifecycle? = null,
+    public val connectivity: Connectivity? = null,
 )
 
 /**
@@ -287,14 +299,21 @@ internal class ThreadRegistry(private val chat: StapelChat) {
  * The durable outbox: sends survive a dropped connection and a process restart (with a durable cache).
  *
  * Rules: one entry per `client_msg_id`; entries of a conversation are sent in order, and a transient
- * failure (no response, 5xx) stops the walk so a later message never overtakes an earlier one; a refusal
- * (4xx) marks that entry failed and the walk goes on; an entry leaves the outbox when the committed row
- * with its `client_msg_id` arrives by either path.
+ * failure (no response, timeout, 5xx, rate limit) stops the walk so a later message never overtakes an
+ * earlier one; a refusal (any other 4xx) marks that entry failed and the walk goes on; an entry leaves the
+ * outbox when the committed row with its `client_msg_id` arrives by either path.
+ *
+ * After a transient failure the conversation's queued entries wait ([OutboxEntry.waitingToRetry]) and are
+ * sent again: by one timer for the whole outbox, after 5 s, 10 s, 20 s, 40 s and then every 60 s (each up to
+ * a tenth shorter), or for as long as the server's `Retry-After` names; at once when the network comes back,
+ * the thread socket comes up or a message is added, unless the server named the wait; at once when the
+ * person asks. Only a conversation with a live thread is retried ([senders]); the entries are the account's,
+ * so a sign-out or another account leaves nothing to time.
  *
  * A voice entry ([OutboxEntry.voice]) is uploaded first, in its turn ([MediaPurpose.Audio]); the stored
  * reference is written back into the entry (so a retry never uploads twice) and joins its attachments,
  * then the message is sent like any other. An upload with no answer, a 5xx, a 408 or a 429 stops the
- * walk like a transient send failure; any other refusal marks the entry failed with the media service's
+ * walk and waits like a transient send failure; any other refusal marks the entry failed with the media service's
  * code. The recording's file is deleted when the entry leaves the outbox (committed or discarded).
  *
  * A discarded entry is never sent: its running upload is stopped, an upload result that still comes is
@@ -316,6 +335,37 @@ internal class Outbox(private val deps: ChatDependencies) {
     private var announced: List<OutboxEntry> = emptyList()
     val listeners = mutableListOf<(List<OutboxEntry>) -> Unit>()
 
+    /** The live threads: who sends a conversation's entries when their wait is over. */
+    private val senders = MutableStateFlow<List<OutboxSender>>(emptyList())
+
+    /** When the one timer goes off; null while nothing waits. */
+    private val due = MutableStateFlow<Instant?>(null)
+
+    fun attach(sender: OutboxSender) {
+        senders.update { it + sender }
+        reschedule()
+    }
+
+    fun detach(sender: OutboxSender) {
+        senders.update { it - sender }
+        reschedule()
+    }
+
+    /** The earliest end of a wait among the first queued entries of the conversations that have a sender. */
+    private fun reschedule() {
+        val queued = announced.filter { it.failure == null }
+        due.value = senders.value.mapNotNull { sender -> queued.firstOrNull { it.conversationId == sender.conversationId }?.retryAt }.minOrNull()
+    }
+
+    private fun wake(attempt: Attempt) {
+        val queued = announced.filter { it.failure == null }
+        senders.value.distinctBy { it.conversationId }.forEach { sender ->
+            val head = queued.firstOrNull { it.conversationId == sender.conversationId }
+            val at = head?.retryAt ?: return@forEach
+            if (attempt !is Attempt.Due || at <= attempt.upTo) sender.send(attempt)
+        }
+    }
+
     /**
      * The listeners follow the stored outbox of the account the cache is on: once the session names the
      * account (after a reload of a cookie session, a cold start on a deep link) its stored entries are
@@ -323,6 +373,20 @@ internal class Outbox(private val deps: ChatDependencies) {
      * the only source: nothing is fetched.
      */
     init {
+        deps.scope.launch {
+            due.collectLatest { at ->
+                if (at == null) return@collectLatest
+                delay(at - deps.clock.now())
+                // The timer's own instant, not the clock's: the two need not agree to the millisecond.
+                wake(Attempt.Due(at))
+            }
+        }
+        deps.connectivity?.let { connectivity ->
+            deps.scope.launch {
+                connectivity.status.map { it != NetworkStatus.Offline }.distinctUntilChanged().drop(1).filter { it }
+                    .collect { wake(Attempt.Now) }
+            }
+        }
         deps.scope.launch {
             deps.cache.observe(ChatSpecs.outbox) { StapelResult.Err(TransportFailure.Offline("the outbox is local")) }
                 .collect { stored ->
@@ -351,7 +415,10 @@ internal class Outbox(private val deps: ChatDependencies) {
         return true
     }
 
-    private fun announce(entries: List<OutboxEntry>) = listeners.toList().forEach { it(entries) }
+    private fun announce(entries: List<OutboxEntry>) {
+        listeners.toList().forEach { it(entries) }
+        reschedule()
+    }
 
     private suspend fun change(transform: (List<OutboxEntry>) -> List<OutboxEntry>) {
         val next = mutex.withLock {
@@ -402,11 +469,48 @@ internal class Outbox(private val deps: ChatDependencies) {
     }
 
     suspend fun markFailed(clientMsgId: String, code: String?, params: Map<String, String> = emptyMap()) = change { list ->
-        list.map { if (it.clientMsgId == clientMsgId) it.copy(failure = code ?: "unknown", failureParams = params) else it }
+        list.map {
+            if (it.clientMsgId != clientMsgId) return@map it
+            it.copy(failure = code ?: "unknown", failureParams = params, retryAt = null, rateLimited = false)
+        }
     }
 
-    suspend fun clearFailure(clientMsgId: String) =
-        change { list -> list.map { if (it.clientMsgId == clientMsgId) it.copy(failure = null, failureParams = emptyMap()) else it } }
+    /** A refused entry is queued again, with no past attempts; an entry that is not refused is left as it is. */
+    suspend fun clearFailure(clientMsgId: String) = change { list ->
+        list.map {
+            if (it.clientMsgId != clientMsgId || it.failure == null) it else it.copy(failure = null, failureParams = emptyMap(), attempts = 0)
+        }
+    }
+
+    /**
+     * The send of [clientMsgId] failed for a reason that may pass: it and every queued entry of its
+     * conversation wait. [retryAfter] is the wait the server named.
+     */
+    suspend fun park(clientMsgId: String, retryAfter: Duration? = null) = change { list ->
+        val failed = list.firstOrNull { it.clientMsgId == clientMsgId && it.failure == null } ?: return@change list
+        val attempts = failed.attempts + 1
+        val at = deps.clock.now() + (retryAfter?.coerceAtLeast(1.seconds) ?: backoff(clientMsgId, attempts))
+        list.map {
+            when {
+                it.clientMsgId == clientMsgId -> it.copy(attempts = attempts, retryAt = at, rateLimited = retryAfter != null)
+                it.conversationId == failed.conversationId && it.failure == null -> it.copy(retryAt = at, rateLimited = retryAfter != null)
+                else -> it
+            }
+        }
+    }
+
+    /** The queued entries of [conversationId] are being sent: none of them waits any more. */
+    private suspend fun resume(conversationId: String) {
+        fun OutboxEntry.parked() = this.conversationId == conversationId && waitingToRetry
+        if (entries().none { it.parked() }) return
+        change { list -> list.map { if (it.parked()) it.copy(retryAt = null, rateLimited = false) else it } }
+    }
+
+    /** 5 s doubling to 60 s, up to a tenth shorter; the tenth differs by entry, so clients do not return together. */
+    private fun backoff(clientMsgId: String, attempts: Int): Duration {
+        val pause = minOf(FIRST_PAUSE * (1 shl minOf(attempts - 1, 4)), LONGEST_PAUSE)
+        return pause * (1.0 - (clientMsgId.hashCode() * 31 + attempts).mod(JITTER_STEPS) / 1000.0)
+    }
 
     /** Drops every entry of [conversationId] (the viewer lost access to it); recordings are deleted. */
     suspend fun dropConversation(conversationId: String) {
@@ -425,15 +529,34 @@ internal class Outbox(private val deps: ChatDependencies) {
      */
     suspend fun flush(
         conversationId: String,
+        attempt: Attempt = Attempt.Now,
         onRefused: suspend (String) -> Unit = {},
         onCommitted: suspend (ChatMessage) -> Unit,
     ) {
         flushing.withLock {
+            val head = entries().firstOrNull { it.conversationId == conversationId && it.failure == null } ?: return
+            val at = head.retryAt
+            if (at != null) {
+                if (attempt is Attempt.Due && at > attempt.upTo) return
+                if (attempt == Attempt.Now && head.rateLimited && at > deps.clock.now()) {
+                    // The server named this wait: what was added meanwhile waits with the rest.
+                    change { list ->
+                        list.map {
+                            if (it.conversationId != conversationId || it.failure != null) it else it.copy(retryAt = at, rateLimited = true)
+                        }
+                    }
+                    return
+                }
+            }
+            resume(conversationId)
             for (queued in entries().filter { it.conversationId == conversationId && it.failure == null }) {
                 // Read again: it may have been discarded or confirmed while an earlier entry was being sent.
                 val waiting = entries().firstOrNull { it.clientMsgId == queued.clientMsgId && it.failure == null } ?: continue
                 val entry = when (val voice = uploadVoice(waiting)) {
-                    VoiceStep.Wait -> return
+                    is VoiceStep.Wait -> {
+                        voice.error?.let { park(waiting.clientMsgId, retryAfter(it)) }
+                        return
+                    }
                     VoiceStep.Refused, VoiceStep.Gone -> continue
                     is VoiceStep.Ready -> voice.entry
                 }
@@ -449,7 +572,12 @@ internal class Outbox(private val deps: ChatDependencies) {
                         remove(entry.clientMsgId)
                     }
                     is StapelResult.Err -> {
-                        if (isTransient(result.error)) return
+                        if (isTransient(result.error)) {
+                            // Discarded while it was being sent: the walk goes on with the next one.
+                            if (!holds(entry.clientMsgId)) continue
+                            park(entry.clientMsgId, retryAfter(result.error))
+                            return
+                        }
                         markFailed(entry.clientMsgId, result.error.code.value, result.error.params.asMap())
                         onRefused(result.error.code.value)
                     }
@@ -457,10 +585,36 @@ internal class Outbox(private val deps: ChatDependencies) {
             }
         }
     }
+
+    private companion object {
+        val FIRST_PAUSE = 5.seconds
+        val LONGEST_PAUSE = 60.seconds
+
+        /** Thousandths of a pause the jitter may take off. */
+        const val JITTER_STEPS = 101
+    }
 }
 
+/** A live thread of [conversationId]: [send] walks its entries. */
+internal class OutboxSender(val conversationId: String, val send: (Attempt) -> Unit)
+
+/** What started a walk of the outbox. */
+internal sealed interface Attempt {
+    /** Something that may have cured the failure: a new message, the network, the thread socket. */
+    data object Now : Attempt
+
+    /** The person asked. */
+    data object Forced : Attempt
+
+    /** The waits ending at [upTo] or before are over. */
+    data class Due(val upTo: Instant) : Attempt
+}
+
+private fun retryAfter(error: StapelError): Duration? = (error.transportFailureOrNull() as? TransportFailure.RateLimited)?.retryAfter
+
 private sealed interface VoiceStep {
-    data object Wait : VoiceStep
+    /** The upload is to be tried again; [error] says why, null when it was only stopped. */
+    class Wait(val error: StapelError? = null) : VoiceStep
 
     data object Refused : VoiceStep
 
@@ -486,14 +640,14 @@ private suspend fun Outbox.uploadVoice(entry: OutboxEntry): VoiceStep {
     }
     val file = FilePart(voice.fileName, voice.contentType, voice.sizeBytes, open)
     return when (val stored = whileHeld(entry.clientMsgId) { media.upload(MediaPurpose.Audio, file, null) }) {
-        null -> if (holds(entry.clientMsgId)) VoiceStep.Wait else VoiceStep.Gone
+        null -> if (holds(entry.clientMsgId)) VoiceStep.Wait() else VoiceStep.Gone
         is StapelResult.Ok -> {
             val key = stored.value.ref
             val ready = entry.copy(voice = voice.copy(key = key), attachments = entry.attachments + voiceAttachment(key, voice.durationMs))
             if (replaceEntry(ready)) VoiceStep.Ready(ready) else VoiceStep.Gone
         }
         is StapelResult.Err -> {
-            if (uploadIsTransient(stored.error)) return VoiceStep.Wait
+            if (uploadIsTransient(stored.error)) return VoiceStep.Wait(stored.error)
             markFailed(entry.clientMsgId, stored.error.code.value, stored.error.params.asMap())
             VoiceStep.Refused
         }
@@ -509,15 +663,15 @@ internal fun voiceAttachment(key: String, durationMs: Long): JsonObject = JsonOb
     ),
 )
 
-/** No answer, a server fault, a timeout or a rate limit: the upload is tried again with the next flush. */
+/** No answer, a server fault, a timeout or a rate limit: the upload is tried again. */
 private fun uploadIsTransient(error: StapelError): Boolean {
     val status = error.status ?: return true
     return status >= 500 || status == 429 || status == 408
 }
 
-/** No answer, or a server fault: the send is retried later, never reported as refused. */
+/** No answer, a timeout, a server fault or a rate limit: the send is retried later, never reported as refused. */
 internal fun isTransient(error: ChatApiError): Boolean {
     if (error is TransportCarrier && error.failure is TransportFailure.NoResponse) return true
     val status = error.status
-    return status == null || status >= 500 || status == 429
+    return status == null || status >= 500 || status == 429 || status == 408
 }

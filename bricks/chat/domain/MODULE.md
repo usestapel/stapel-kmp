@@ -80,11 +80,11 @@ protocol; this file says how the client half keeps it.
    paged from REST (`direction=next` with `next_anchor`: the backend orders by `-seq`).
 5. **Sends** go over REST `POST …/messages` with a fresh `client_msg_id` (idempotent on the server). The
    entry is in the durable outbox before the request; it leaves when the committed row with that id
-   arrives by REST or by the socket echo. No response / 5xx / 429 keeps it waiting (retried after the
-   next `welcome` or `ChatThread.flush()`), in order; a 4xx marks that entry failed (its error code) and
-   later entries still go. A socket `error` frame carrying an outbox entry's `client_msg_id` marks that
-   entry failed with the socket code, except `unavailable` (the backend's retryable refusal), which keeps
-   it waiting; an error without `client_msg_id`, or for an id not in the outbox, changes nothing
+   arrives by REST or by the socket echo. No response / timeout / 408 / 5xx / 429 makes it wait and be
+   retried (below), in order; any other 4xx marks that entry failed (its error code) and later entries
+   still go. A socket `error` frame carrying an outbox entry's `client_msg_id` marks that
+   entry failed with the socket code, except `unavailable` (the backend's retryable refusal), which makes
+   it wait like a 5xx; an error without `client_msg_id`, or for an id not in the outbox, changes nothing
    (`ThreadTest.aSocketErrorCarryingAClientMsgIdMarksThatEntryFailed`). A discarded entry is never sent,
    whether it was waiting, uploading its recording (the upload is stopped, a late result dropped) or uploaded
    and not posted; only a post already on its way cannot be called back (`VoiceTest`, `UploadsTest`,
@@ -95,6 +95,16 @@ protocol; this file says how the client half keeps it.
    pending and sends nothing until it does, then shows and sends the stored entries; another account
    never sees them (`ThreadTest.aStoredOutboxReadBeforeTheAccountIsKnownIsShownAndSentOnceItIs`,
    `anotherAccountNeverSeesTheOutboxOfThePreviousOne`).
+   **Waiting and retries** (`OutboxRetryTest`). A transient failure sets `OutboxEntry.retryAt` (and
+   counts `attempts`) on the conversation's queued entries: `waitingToRetry` is true until the next send
+   starts. One timer per outbox sends them again, same `client_msg_id`: after 5, 10, 20, 40 and then every
+   60 s, each up to a tenth shorter (by entry id, no random source). A 429 with `Retry-After` waits that
+   long instead (`rateLimited`). The network coming back (`ChatDependencies.connectivity`, stapel-runtime's
+   `Connectivity`; `chatModule()` binds it when present), the thread socket coming up, `ChatThread.flush()`
+   and a new message send at once, except during a server-named wait; `ChatThread.retry` (the person)
+   always does. Only conversations with a live thread are timed: closing the last handle, a sign-out or an
+   account switch cancels, and the stored entry is sent when the thread is opened again. A refusal ends the
+   retries with `failure`.
 6. **Markers** move forward only, the other person's too: a conversation row read late never takes one back; over the socket (`read`/`delivered`) when it is open, REST otherwise.
 7. **Activity**: others' states are shown until their `ttl_s` lapses (no "stopped" event); the viewer's
    own are ignored; the viewer's same state is re-sent no faster than its ttl.
@@ -191,8 +201,8 @@ reads that refusal, but switching is not worth it yet:
 
 1. **No acknowledgement.** A socket send has no answer of its own: success is the echo, refusal is an
    error frame, and silence (the frame lost with a dying socket, or accepted and still in flight) cannot
-   be told apart. The outbox would need a per-entry timeout and a resend; the resend is safe
-   (`client_msg_id` is idempotent), but it is a second retry clock next to the socket's own backoff. REST
+   be told apart. The outbox would need a per-entry timeout before its resend (safe:
+   `client_msg_id` is idempotent), a second clock that only guesses when a send was lost. REST
    answers every request, so "waiting" and "refused" are facts, not guesses.
 2. **The socket is the less available path on a phone.** It is down whenever the app is backgrounded or
    between reconnects; REST works without it. A send-over-socket-when-live, REST-otherwise hybrid doubles
