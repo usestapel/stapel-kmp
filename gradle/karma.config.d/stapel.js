@@ -1,7 +1,9 @@
 // Merged into every module's generated karma.conf.js (build-logic: useConfigDirectory).
 //
-// Timeouts: the first test of a Compose module loads and compiles Skiko's wasm (several MB) before any
-// test code runs; Mocha's default 2 s per test is not enough for that first one, nor on a loaded machine.
+// Skiko: a Compose test bundle starts its tests only after Skiko's wasm (several MB) is loaded, through
+// loaders/await-skiko.js (see there).
+//
+// Timeouts: Mocha's default 2 s per test is not enough for the first Compose test, nor on a loaded machine.
 //
 // Browser: a headless Chrome started by Karma with a fresh profile; never an existing browser. The binary is
 // $CHROME_BIN (build-logic fails the task up front when it is missing). The fixed DevTools port of
@@ -41,6 +43,16 @@ config.set({
   browserDisconnectTolerance: 1,
   processKillTimeout: 10000,
 });
+
+// `skiko.mjs` of this module's test bundle waits for Skiko. basePath is build/wasm/packages/<module> under the
+// root project.
+(function () {
+  const path = require("path");
+  const fs = require("fs");
+  const loader = path.resolve(config.basePath, "../../../..", "gradle/karma.config.d/loaders/await-skiko.js");
+  if (!fs.existsSync(loader)) throw new Error("await-skiko loader not found at " + loader);
+  config.webpack.module.rules.push({ test: /[\\/]kotlin[\\/]skiko\.mjs$/, use: [loader] });
+})();
 
 function stapelEchoFactory() {
   return function (req, res, next) {
