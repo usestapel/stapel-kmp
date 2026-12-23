@@ -17,6 +17,8 @@ import stapel.app.di.stapelApp
 import stapel.auth.api.AuthApi
 import stapel.auth.ui.di.AuthBrick
 import stapel.cache.di.cacheModule
+import stapel.categories.api.CategoriesApi
+import stapel.categories.ui.di.CategoriesBrick
 import stapel.cdn.api.CdnApi
 import stapel.cdn.di.cdnModule
 import stapel.chat.api.ChatApi
@@ -76,6 +78,7 @@ class AssembledSessionTest {
 
     private val cases: Map<String, BrickCase> = mapOf(
         "auth" to BrickCase("/auth/api/v1/sessions/", "[]") { it.get<AuthApi>().listSessions() },
+        "categories" to BrickCase("/categories/api/v1/categories/translation-keys/", "{}") { it.get<CategoriesApi>().collectTranslationKeys() },
         "cdn" to BrickCase("/cdn/api/v1/file/exists/", """{"exists":false,"file":null,"type":null}""") { it.get<CdnApi>().checkFileExistsGet("0".repeat(64)) },
         "chat" to BrickCase("/chat/api/v1/conversations", """{"items":[],"has_next":false,"has_prev":false,"count":0}""") { it.get<ChatApi>().listConversations() },
         "notifications" to BrickCase("/notifications/api/v1/devices/", "[]") { it.get<NotificationsApi>().listDeviceTokens() },
@@ -152,7 +155,7 @@ class AssembledSessionTest {
     /** The app as the reference app and the scaffold assemble it, over [server]. */
     private fun app(server: Server, configure: StapelAppBuilder.() -> Unit = {}): StapelApp = stapelApp(PlatformContext()) {
         environment(testEnvironment())
-        bricks(AuthBrick(), ProfilesBrick(), ChatBrick())
+        bricks(AuthBrick(), ProfilesBrick(), ChatBrick(), CategoriesBrick())
         modules(cdnModule(), notificationsPushModule())
         overrides(module {
             single<HttpTransport> { server }
@@ -204,10 +207,10 @@ class AssembledSessionTest {
         app(server).use { app ->
             app.signedInWithExpiredAccess()
             val calls = PROTECTED_BRICKS.map { cases.getValue(it) }
-            assertEquals(5, calls.size)
+            assertEquals(6, calls.size)
             val results = calls.map { case -> async { case.call(app.koin) } }.awaitAll()
             results.forEach { assertIs<StapelResult.Ok<*>>(it, "$it") }
-            assertEquals(1, server.refreshes, "five parallel 401s, one refresh")
+            assertEquals(1, server.refreshes, "six parallel 401s, one refresh")
             for (case in calls) assertEquals(listOf("access-1", "access-2"), server.seenOn(case.path).map { it.bearer }, case.path)
         }
     }
