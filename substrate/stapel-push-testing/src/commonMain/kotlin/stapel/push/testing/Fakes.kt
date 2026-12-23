@@ -147,9 +147,9 @@ public class FakePushProvider(
         incoming.trySend(PushEvent.Received(message, foreground))
     }
 
-    /** The person taps a notification (also the launch notification). */
-    public fun open(message: PushMessage, actionId: String? = null) {
-        incoming.trySend(PushEvent.Opened(message, actionId))
+    /** The person taps a notification (also the launch notification); [here]: the app already shows its link. */
+    public fun open(message: PushMessage, actionId: String? = null, here: Boolean = false) {
+        incoming.trySend(PushEvent.Opened(message, actionId, here))
     }
 
     private fun mint(): PushToken = PushToken("$tokenPrefix-${++serial}", TokenKind.Fcm, id).also { current = it }

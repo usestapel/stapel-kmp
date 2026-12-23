@@ -65,8 +65,8 @@ public final class stapel/push/testing/FakePushProvider : stapel/push/PushProvid
 	public final fun getTokenFailure ()Lstapel/push/PushError;
 	public fun getTokens ()Lkotlinx/coroutines/flow/Flow;
 	public fun getTransactional ()Z
-	public final fun open (Lstapel/push/PushMessage;Ljava/lang/String;)V
-	public static synthetic fun open$default (Lstapel/push/testing/FakePushProvider;Lstapel/push/PushMessage;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun open (Lstapel/push/PushMessage;Ljava/lang/String;Z)V
+	public static synthetic fun open$default (Lstapel/push/testing/FakePushProvider;Lstapel/push/PushMessage;Ljava/lang/String;ZILjava/lang/Object;)V
 	public fun permission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun receive (Lstapel/push/PushMessage;Z)V
 	public fun requestPermission (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;

@@ -1,0 +1,240 @@
+package stapel.push.ui
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import stapel.push.ProviderAvailability
+import stapel.push.PushController
+import stapel.push.PushOfferStore
+import stapel.push.PushPermission
+import stapel.push.PushStore
+import stapel.push.allowsDelivery
+import stapel.pwa.InstallOutcome
+import stapel.pwa.PwaInstall
+import stapel.pwa.StapelPwa
+import stapel.session.SessionManager
+import stapel.session.SessionState
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+
+/** What [PushOffers] has due: the host shows it. */
+public enum class PushOffer {
+    /** The browser offers its install dialog: the install sheet, whose "install" calls it. */
+    Install,
+
+    /** iOS Safari: the Share → "Add to Home Screen" instructions (web push works only in the installed app). */
+    InstallManual,
+
+    /**
+     * Notifications not yet asked: the permissions layer's rationale (the bound `PushRationale`) is the sheet,
+     * and its tap opens the OS/browser prompt ([PushController.enable]).
+     */
+    Push,
+
+    /**
+     * The OS already allows notifications but push is off for this account: this module's own sheet, whose
+     * main button turns it on ([PushController.enable]). Never turned on without that tap.
+     */
+    TurnOn,
+}
+
+/** The person's answer to an offer. */
+public enum class OfferChoice {
+    /** Install / allow / turn on. */
+    Accept,
+
+    /** Not now: asked again after [PushOffers]' `later`. */
+    Later,
+
+    /** Don't ask again (for this account). */
+    Never,
+}
+
+/**
+ * The install-then-push flow (one controller an app mounts through [StapelPushOfferHost]): which offer is
+ * due for the signed-in account, never at launch without a sheet first, each settled at most once per
+ * process (latched once answered), "not now" and "don't ask again" remembered per account.
+ *
+ * - Web, installed and launched from the home screen: the push offer at once.
+ * - Web tab with the browser's install dialog ([PwaInstall.Prompt]) and [installFirst] (an Android browser
+ *   by default): after the first meaningful action [PushOffer.Install]; declined or unavailable, then the
+ *   push offer (web push works in a tab there). Without [installFirst] (desktop browsers; an app that offers
+ *   its native build instead, so a person does not get every push twice): the push offer directly.
+ * - iOS Safari tab ([PwaInstall.IosManual]): only [PushOffer.InstallManual]; a tab has no web push.
+ * - Any other browser, and native apps: the push offer after the first meaningful action.
+ *
+ * The push offer is [PushOffer.Push] while the permission is not yet asked (only with a bound
+ * `PushRationale`, [rationaleBound]: without one the OS prompt would show bare) and [PushOffer.TurnOn] when
+ * the OS already allows it. It is made only while it can help: the provider is ready, push is not already
+ * on and allowed, the person did not refuse in the OS, and the account did not turn push off
+ * ([PushStore]'s per-account opt-out, set by [PushController.disable], or the installation's from the earlier
+ * store format: only the person's own switch turns it back on).
+ *
+ * @param pushStore the controller's store, read for the account's opt-out.
+ * @param scope where the flow follows the session, the controller and the install state.
+ * @param installFirst offer installing the web app before push where the browser can install it.
+ * @param later how long "not now" keeps an offer quiet.
+ */
+public class PushOffers(
+    private val controller: PushController,
+    private val pwa: StapelPwa,
+    private val sessions: SessionManager,
+    private val store: PushOfferStore,
+    private val pushStore: PushStore,
+    private val clock: Clock,
+    scope: CoroutineScope,
+    private val rationaleBound: Boolean,
+    private val installFirst: Boolean = installFirstByDefault(),
+    private val later: Duration = 7.days,
+) {
+    private val mutableDue = MutableStateFlow<PushOffer?>(null)
+
+    /** The offer to show now; null = nothing. */
+    public val due: StateFlow<PushOffer?> = mutableDue.asStateFlow()
+
+    /** The accounts that did something meaningful in this process: each waits for its own. */
+    private val armed = MutableStateFlow<Set<String>>(emptySet())
+    private val lock = Mutex()
+
+    // Guarded by lock.
+    private val settled = mutableSetOf<Pair<String, String>>()
+    private var running: PushOffer? = null
+
+    init {
+        scope.launch {
+            combine(sessions.state, controller.state, pwa.install, armed) { _, _, _, _ -> Unit }.collect { evaluate() }
+        }
+    }
+
+    /**
+     * The signed-in person did something meaningful (opened a screen, sent a form): offers that wait for one
+     * may come to this account. Another account that signs in later waits for its own.
+     */
+    public fun meaningfulAction() {
+        val account = account() ?: return
+        armed.update { it + account }
+    }
+
+    /**
+     * Answers the due [offer] with [choice] (the host calls it from a sheet's buttons, and for
+     * [PushOffer.Push] when it shows, the rationale being that sheet). [OfferChoice.Accept] runs it: the
+     * browser's install dialog, or [PushController.enable]. The offer stays due while this runs and is
+     * settled for this process only when it returns: cancelled midway, it is due again.
+     */
+    public suspend fun answer(offer: PushOffer, choice: OfferChoice) {
+        val account = account() ?: return
+        val start = lock.withLock {
+            (running == null && mutableDue.value == offer).also { if (it) running = offer }
+        }
+        if (!start) return
+        val quiet: Instant? = try {
+            when (choice) {
+                OfferChoice.Accept -> accept(offer)
+                OfferChoice.Later -> clock.now() + later
+                OfferChoice.Never -> Instant.DISTANT_FUTURE
+            }
+        } catch (e: Throwable) {
+            // Cancelled or failed midway: not settled, it stays due.
+            lock.withLock { running = null }
+            throw e
+        }
+        lock.withLock {
+            running = null
+            if (quiet != null) {
+                if (quiet != Instant.DISTANT_PAST) {
+                    // Read again, then written: another tab's answers since are kept.
+                    store.save(store.load() + (key(offer, account) to quiet.toEpochMilliseconds()))
+                }
+                settled += account to group(offer)
+            }
+            // Settled, or not run because the permission moved meanwhile: pick again.
+            if (mutableDue.value == offer) mutableDue.value = null
+        }
+        evaluate()
+    }
+
+    /** Runs an accepted offer: until when it stays quiet ([Instant.DISTANT_PAST] = not quieted), null = not run. */
+    private suspend fun accept(offer: PushOffer): Instant? = when (offer) {
+        PushOffer.Install -> if (pwa.requestInstall() == InstallOutcome.Accepted) Instant.DISTANT_PAST else clock.now() + later
+        PushOffer.InstallManual -> clock.now() + later
+        // The live permission, not the cached state: allowed meanwhile (site settings, another tab), the push
+        // step would turn push on with no tap; denied meanwhile, turning it on asks nothing and helps nothing.
+        // Not run: the next pick shows the offer that fits now.
+        PushOffer.Push -> if (controller.currentPermission() != PushPermission.NotDetermined) {
+            null
+        } else {
+            val state = controller.enable()
+            // "Not now" in the rationale: the same as here.
+            if (state.permission == PushPermission.NotDetermined) clock.now() + later else Instant.DISTANT_PAST
+        }
+        PushOffer.TurnOn -> if (!controller.currentPermission().allowsDelivery) {
+            null
+        } else {
+            controller.enable()
+            Instant.DISTANT_PAST
+        }
+    }
+
+    private fun account(): String? = (sessions.state.value as? SessionState.Authenticated)?.accountId
+
+    private suspend fun evaluate() {
+        val account = account()
+        val next = if (account == null) null else pick(account)
+        lock.withLock {
+            if (running != null && account != null) return
+            if (mutableDue.value != next) mutableDue.value = next
+        }
+    }
+
+    private suspend fun pick(account: String): PushOffer? {
+        val push = pushOffer(account)
+        val acted = account in armed.value
+        val candidates = when (pwa.install.value) {
+            PwaInstall.Installed -> listOfNotNull(push)
+            PwaInstall.Prompt -> when {
+                !acted -> emptyList()
+                installFirst -> listOfNotNull(PushOffer.Install, push)
+                else -> listOfNotNull(push)
+            }
+            PwaInstall.IosManual -> if (acted) listOf(PushOffer.InstallManual) else emptyList()
+            PwaInstall.Unsupported -> if (acted) listOfNotNull(push) else emptyList()
+        }
+        val now = clock.now().toEpochMilliseconds()
+        return lock.withLock {
+            val answered = store.load()
+            candidates.firstOrNull { offer ->
+                (account to group(offer)) !in settled && (answered[key(offer, account)] ?: 0L) <= now
+            }
+        }
+    }
+
+    /** The push offer that would help this account now, or null. */
+    private suspend fun pushOffer(account: String): PushOffer? {
+        val push = controller.state.value
+        val helps = push.availability == ProviderAvailability.Ready &&
+            !(push.enabled && push.permission.allowsDelivery) &&
+            push.permission != PushPermission.Denied && push.permission != PushPermission.Unsupported
+        val record = pushStore.load()
+        if (!helps || account in record.optedOut || record.installationOptedOut) return null
+        return when {
+            push.permission == PushPermission.NotDetermined -> PushOffer.Push.takeIf { rationaleBound }
+            else -> PushOffer.TurnOn
+        }
+    }
+
+    /** One answer covers both push offers: "not now" to the rationale is "not now" to turning push on. */
+    private fun group(offer: PushOffer): String = if (offer == PushOffer.TurnOn) PushOffer.Push.name else offer.name
+
+    private fun key(offer: PushOffer, account: String): String = "${group(offer)}:$account"
+}
+
+/** True where installing the web app comes before push by default: an Android browser. */
+internal expect fun installFirstByDefault(): Boolean

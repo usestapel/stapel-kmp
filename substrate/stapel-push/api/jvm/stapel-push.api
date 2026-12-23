@@ -43,13 +43,22 @@ public final class stapel/push/Importance : java/lang/Enum {
 	public static fun values ()[Lstapel/push/Importance;
 }
 
+public final class stapel/push/InMemoryPushOfferStore : stapel/push/PushOfferStore {
+	public fun <init> ()V
+	public final fun getAnswers ()Ljava/util/Map;
+	public fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun save (Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class stapel/push/InMemoryPushStore : stapel/push/PushStore {
 	public fun <init> ()V
 	public fun <init> (Lstapel/push/PushRecord;)V
 	public synthetic fun <init> (Lstapel/push/PushRecord;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getChanges ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getRecord ()Lstapel/push/PushRecord;
 	public fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun save (Lstapel/push/PushRecord;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun update (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/push/ModelKt {
@@ -57,6 +66,7 @@ public final class stapel/push/ModelKt {
 }
 
 public final class stapel/push/PlatformPushStore_jvmKt {
+	public static final fun platformPushOfferStore (Lstapel/runtime/PlatformContext;Lstapel/runtime/StapelDispatchers;)Lstapel/push/PushOfferStore;
 	public static final fun platformPushStore (Lstapel/runtime/PlatformContext;Lstapel/runtime/StapelDispatchers;)Lstapel/push/PushStore;
 }
 
@@ -110,11 +120,16 @@ public final class stapel/push/PushChannelSpec {
 
 public abstract interface class stapel/push/PushController {
 	public abstract fun attach (Lstapel/push/PushLinkOpener;)Ljava/lang/AutoCloseable;
+	public fun currentPermission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun disable (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun enable (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getEvents ()Lkotlinx/coroutines/flow/Flow;
 	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun resume (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/push/PushController$DefaultImpls {
+	public static fun currentPermission (Lstapel/push/PushController;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/push/PushControllerKt {
@@ -239,14 +254,16 @@ public abstract interface class stapel/push/PushEvent {
 }
 
 public final class stapel/push/PushEvent$Opened : stapel/push/PushEvent {
-	public fun <init> (Lstapel/push/PushMessage;Ljava/lang/String;)V
-	public synthetic fun <init> (Lstapel/push/PushMessage;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/push/PushMessage;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Lstapel/push/PushMessage;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/push/PushMessage;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Lstapel/push/PushMessage;Ljava/lang/String;)Lstapel/push/PushEvent$Opened;
-	public static synthetic fun copy$default (Lstapel/push/PushEvent$Opened;Lstapel/push/PushMessage;Ljava/lang/String;ILjava/lang/Object;)Lstapel/push/PushEvent$Opened;
+	public final fun component3 ()Z
+	public final fun copy (Lstapel/push/PushMessage;Ljava/lang/String;Z)Lstapel/push/PushEvent$Opened;
+	public static synthetic fun copy$default (Lstapel/push/PushEvent$Opened;Lstapel/push/PushMessage;Ljava/lang/String;ZILjava/lang/Object;)Lstapel/push/PushEvent$Opened;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActionId ()Ljava/lang/String;
+	public final fun getHere ()Z
 	public fun getMessage ()Lstapel/push/PushMessage;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -290,6 +307,11 @@ public final class stapel/push/PushMessage {
 	public final fun getType ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/push/PushOfferStore {
+	public abstract fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun save (Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public abstract interface class stapel/push/PushOpenListener {
@@ -350,8 +372,8 @@ public abstract interface class stapel/push/PushRationale {
 
 public final class stapel/push/PushRecord {
 	public fun <init> ()V
-	public fun <init> (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;)V
-	public synthetic fun <init> (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;Ljava/lang/String;)V
+	public synthetic fun <init> (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component2 ()Ljava/util/Set;
 	public final fun component3 ()Ljava/util/Set;
@@ -360,8 +382,9 @@ public final class stapel/push/PushRecord {
 	public final fun component6 ()Z
 	public final fun component7 ()Lstapel/push/RefusedValue;
 	public final fun component8 ()Lstapel/push/RefusedValue;
-	public final fun copy (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;)Lstapel/push/PushRecord;
-	public static synthetic fun copy$default (Lstapel/push/PushRecord;ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;ILjava/lang/Object;)Lstapel/push/PushRecord;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;Ljava/lang/String;)Lstapel/push/PushRecord;
+	public static synthetic fun copy$default (Lstapel/push/PushRecord;ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;Ljava/lang/String;ILjava/lang/Object;)Lstapel/push/PushRecord;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getEnabled ()Z
 	public final fun getInstallationOptedOut ()Z
@@ -371,6 +394,7 @@ public final class stapel/push/PushRecord {
 	public final fun getRefusedTimeZone ()Lstapel/push/RefusedValue;
 	public final fun getRegisteredAccount ()Ljava/lang/String;
 	public final fun getRegisteredFingerprint ()Ljava/lang/String;
+	public final fun getSessionAccount ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -402,8 +426,15 @@ public final class stapel/push/PushState {
 }
 
 public abstract interface class stapel/push/PushStore {
+	public fun getChanges ()Lkotlinx/coroutines/flow/Flow;
 	public abstract fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun save (Lstapel/push/PushRecord;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun update (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/push/PushStore$DefaultImpls {
+	public static fun getChanges (Lstapel/push/PushStore;)Lkotlinx/coroutines/flow/Flow;
+	public static fun update (Lstapel/push/PushStore;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/push/PushToken {

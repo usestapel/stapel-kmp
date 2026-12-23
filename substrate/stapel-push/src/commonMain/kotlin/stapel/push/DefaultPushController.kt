@@ -75,18 +75,28 @@ internal class DefaultPushController(
      */
     private val ops = Mutex()
     private var record = PushRecord()
+
+    /** The stored record as this process last read or wrote it: the base of [mergeRecord]. */
+    private var base = PushRecord()
     private val loaded = MutableStateFlow(false)
 
     /** The provider token was deleted for the session end in progress and none was minted since. */
     private var deletedForEnd = false
 
     /**
-     * A farewell or a session end ran: no report may start until the session state shows the session over or a
-     * session of another generation, or [resume] cancels the sign-out. [drainedGeneration] is the session it
-     * was for.
+     * No report may start: a farewell or a session end ran here, or the record shows the session ended or
+     * changed in another process ([DrainCause]). Lifted only when the session state shows the session over or
+     * a session of another generation, by [resume], or (a stop for the session ending elsewhere only) when the
+     * record's session evidence names this process's account again.
      */
-    private var drained = false
-    private var drainedGeneration: Long? = null
+    private var drain: Drain? = null
+    private val drained: Boolean get() = drain != null
+
+    /** The account this process wrote into [PushRecord.sessionAccount] for its session; null while it has none. */
+    private var joined: String? = null
+
+    /** The session ended or changed in another process: this one is stale and acts on nothing shared. */
+    private val endedElsewhere: Boolean get() = drain?.cause == DrainCause.EndedElsewhere
 
     /** The last report the registry acknowledged in this process: its key and when. Never persisted. */
     private var acknowledged: Pair<String, Instant>? = null
@@ -118,10 +128,12 @@ internal class DefaultPushController(
         deps.scope.launch {
             ops.withLock {
                 record = deps.store.load()
+                base = record
                 migrateInstallationOptOutLocked()
                 publishEnabled()
             }
             loaded.value = true
+            launch { deps.store.changes.collect { ops.withLock { syncLocked() } } }
             val p = provider
             if (p == null || !ready) {
                 log("unavailable ${availability.marker()}")
@@ -157,7 +169,9 @@ internal class DefaultPushController(
             log("unavailable ${availability.marker()}")
             return state.value
         }
-        ops.withLock {
+        val stale = ops.withLock {
+            syncLocked()
+            if (endedElsewhere) return@withLock true
             val account = currentAccount()
             record = record.copy(
                 enabled = true,
@@ -166,6 +180,11 @@ internal class DefaultPushController(
             )
             save()
             publishEnabled()
+            false
+        }
+        if (stale) {
+            log("enable ignored: the session ended in another process")
+            return state.value
         }
         // Rationale and OS prompt outside the lock: a person may take minutes.
         val permission = ask(p, provisional = false)
@@ -180,6 +199,12 @@ internal class DefaultPushController(
     override suspend fun disable(): PushState {
         loaded.first { it }
         ops.withLock {
+            syncLocked()
+            if (endedElsewhere) {
+                // The cookies may be another account's now: no request, no token or record change.
+                log("disable ignored: the session ended in another process")
+                return@withLock
+            }
             cancelRetryLocked()
             val account = currentAccount()
             if (account == null) {
@@ -216,12 +241,17 @@ internal class DefaultPushController(
         loaded.first { it }
         ops.withLock {
             if (!drained) return@withLock
-            drained = false
-            drainedGeneration = null
+            drain = null
             log("resumed")
             reportLocked(Trigger.Resume)
         }
         return state.value
+    }
+
+    override suspend fun currentPermission(): PushPermission {
+        val p = provider
+        if (p == null || !ready) return state.value.permission
+        return p.permission().also(::setPermission)
     }
 
     /** NotDetermined → rationale → OS prompt; anything else is answered as it is. */
@@ -249,10 +279,8 @@ internal class DefaultPushController(
             is SessionState.Authenticated -> {
                 ops.withLock {
                     // A drain belongs to the session that was signing out; a new one is not leaving.
-                    if (drained && drainedGeneration != session.generation) {
-                        drained = false
-                        drainedGeneration = null
-                    }
+                    if (drain?.let { it.generation != session.generation } == true) drain = null
+                    if (!drained) joinLocked(session.accountId)
                 }
                 offerAfterSignIn(session.accountId)
                 trigger(trigger)
@@ -260,8 +288,8 @@ internal class DefaultPushController(
             is SessionState.Anonymous, is SessionState.Unauthenticated, SessionState.Initializing ->
                 ops.withLock {
                     // The session that was leaving is gone: a drain does not outlive it.
-                    drained = false
-                    drainedGeneration = null
+                    drain = null
+                    joined = null
                     endedGeneration.value = null
                     publishEnabled()
                     if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
@@ -279,6 +307,7 @@ internal class DefaultPushController(
         val p = provider ?: return
         val provisional = p.platform == DevicePlatform.Ios
         val go = ops.withLock {
+            syncLocked()
             val due = !offering && !record.installationOptedOut && account !in record.offered &&
                 account !in record.optedOut && !wanted(account)
             if (due) {
@@ -318,21 +347,52 @@ internal class DefaultPushController(
         val generation = currentGeneration()
         try {
             ops.withLock {
-                drainLocked(generation)
-                if (currentAccount() != null) unregisterLocked()
-                deletedForEnd = deleteTokenLocked()
+                val stale = endedElsewhere
+                drainLocked(generation, DrainCause.Farewell)
+                // Stale (the session ended or changed in another process): the row and the token are not ours.
+                if (!stale) {
+                    if (currentAccount() != null) unregisterLocked()
+                    deletedForEnd = deleteTokenLocked()
+                } else {
+                    deletedForEnd = true
+                }
             }
         } catch (e: CancellationException) {
             // The farewell budget ran out while a report held the lock: drain right after it all the same.
-            deps.scope.launch { ops.withLock { if (currentGeneration() == generation) drainLocked(generation) } }
+            deps.scope.launch { ops.withLock { if (currentGeneration() == generation) drainLocked(generation, DrainCause.Farewell) } }
             throw e
         }
     }
 
-    private fun drainLocked(generation: Long?) {
-        drained = true
-        drainedGeneration = generation
+    private fun drainLocked(generation: Long?, cause: DrainCause) {
+        drain = Drain(generation, cause)
         forgetReportsLocked()
+    }
+
+    /**
+     * Writes the session evidence for [account]'s session in this process ([PushRecord.sessionAccount]): another
+     * process that joined as another account, or whose account signed out here, stops on reading it.
+     */
+    private suspend fun joinLocked(account: String?) {
+        syncLocked()
+        if (endedElsewhere) return
+        joined = account
+        if (account == null || record.sessionAccount == account) return
+        val seen = base.sessionAccount
+        var moved = false
+        record = record.copy(sessionAccount = account)
+        // The evidence check and the write are one step: what another process wrote since this one read the
+        // evidence (its sign-out, another account's sign-in) is not overwritten, and this process stops on it.
+        save { merged, theirs ->
+            moved = theirs.sessionAccount != seen && theirs.sessionAccount != account
+            if (moved) merged.copy(sessionAccount = theirs.sessionAccount) else merged
+        }
+        if (moved) {
+            log("session ended in another process")
+            drainLocked(currentGeneration(), DrainCause.EndedElsewhere)
+            if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
+            publishEnabled()
+        }
     }
 
     /**
@@ -368,11 +428,23 @@ internal class DefaultPushController(
     }
 
     private suspend fun endLocked(generation: Long?) {
-        drainLocked(generation)
-        if (!deletedForEnd) withTimeoutOrNull(DELETE_BUDGET) { deleteTokenLocked() }
+        val stale = endedElsewhere
+        val account = joined
+        drainLocked(generation, DrainCause.SessionEnd)
+        joined = null
+        // A stale process's token is the next session's: it stays.
+        if (!deletedForEnd && !stale) withTimeoutOrNull(DELETE_BUDGET) { deleteTokenLocked() }
         deletedForEnd = false
-        record = record.copy(registeredFingerprint = null, registeredAccount = null)
-        save()
+        record = record.copy(registeredFingerprint = null, registeredAccount = null, sessionAccount = null)
+        // What another process wrote for another account (its sign-in, its registration) stays.
+        save { merged, theirs ->
+            var out = merged
+            if (theirs.sessionAccount != null && theirs.sessionAccount != account) out = out.copy(sessionAccount = theirs.sessionAccount)
+            if (theirs.registeredAccount != null && theirs.registeredAccount != account) {
+                out = out.copy(registeredFingerprint = theirs.registeredFingerprint, registeredAccount = theirs.registeredAccount)
+            }
+            out
+        }
         if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
     }
 
@@ -384,6 +456,7 @@ internal class DefaultPushController(
 
     private suspend fun onRotated(token: PushToken) {
         ops.withLock {
+            syncLocked()
             if (token.fingerprint == record.registeredFingerprint) return@withLock
             cancelRetryLocked()
             reportLocked(Trigger.Rotation)
@@ -449,6 +522,8 @@ internal class DefaultPushController(
         val p = provider ?: return
         if (!ready) return
         val session = deps.sessions.state.value as? SessionState.Authenticated ?: return
+        // Every report decides on the stored record: another process (a browser tab) may have changed it.
+        syncLocked()
         if (stopped(session)) return
         val account = session.accountId
         publishEnabled()
@@ -512,7 +587,42 @@ internal class DefaultPushController(
             is StapelResult.Ok -> {
                 acknowledgedNow(key)
                 record = record.copy(registeredFingerprint = token.fingerprint, registeredAccount = account)
-                save()
+                var owner: String? = account
+                save { merged, theirs ->
+                    owner = theirs.sessionAccount
+                    // The session ended or changed in another process while the request ran: the registration
+                    // is not written over that.
+                    if (joined != null && theirs.sessionAccount != joined) {
+                        merged.copy(registeredFingerprint = theirs.registeredFingerprint, registeredAccount = theirs.registeredAccount)
+                    } else {
+                        merged
+                    }
+                }
+                if (joined != null && owner != joined) {
+                    log("session ended elsewhere meanwhile")
+                    forgetReportsLocked()
+                    // Signed out there: the row registered after that sign-out goes, and the token with it. Another
+                    // account signed in: the row and the token are that account's now.
+                    if (owner == null) {
+                        unregisterLocked()
+                        deleteTokenLocked()
+                    }
+                    drainLocked(currentGeneration(), DrainCause.EndedElsewhere)
+                    setRegistration(Registration.Off)
+                    return
+                }
+                if (record.installationOptedOut || (account != null && account in record.optedOut)) {
+                    // Turned off in another process while this request ran: take the registration back.
+                    log("turned off elsewhere meanwhile")
+                    unregisterLocked()
+                    deleteTokenLocked()
+                    forgetReportsLocked()
+                    record = record.copy(registeredFingerprint = null, registeredAccount = null)
+                    save()
+                    publishEnabled()
+                    setRegistration(Registration.Off)
+                    return
+                }
                 setRegistration(Registration.Registered)
             }
             is StapelResult.Err -> when (val error = result.error) {
@@ -803,14 +913,62 @@ internal class DefaultPushController(
         mutableState.update { it.copy(enabled = wanted(currentAccount())) }
     }
 
-    private suspend fun save() {
+    /**
+     * Writes [record] as a read-merge-write ([mergeRecord]): what another process sharing the store wrote since
+     * this one last read it is kept, so a stale copy never overwrites another tab's opt-out.
+     */
+    private suspend fun save(finish: (merged: PushRecord, theirs: PushRecord) -> PushRecord = { merged, _ -> merged }) {
         try {
-            deps.store.save(record)
+            val mine = record
+            val since = base
+            val merged = deps.store.update { theirs -> finish(mergeRecord(since, mine, theirs), theirs) }
+            record = merged
+            base = merged
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             deps.logger.warn(PUSH_LOG_TAG, e) { "push store write failed" }
         }
+    }
+
+    /**
+     * Takes in what another process sharing the store (a browser tab: one `localStorage` record per origin)
+     * wrote since this one last read it, merged with this process's unsaved changes ([mergeRecord]).
+     *
+     * The session is read from explicit evidence, never from a missing registration: every process writes
+     * [PushRecord.sessionAccount] when its session signs in ([joinLocked]) and clears it when that session
+     * ends. A process whose account the record no longer names (another tab signed out, or signed in as
+     * another account; a browser's tabs share the session cookies) is stale and stops, until its own session
+     * state moves on, [resume], or the record names its account again: its next request could go out under the
+     * cookies of the account signed in now, which the session manager never sees. An opt-out, a take-back, a
+     * refusal, a new token and a sign-in of the same account leave the evidence as it is.
+     */
+    private suspend fun syncLocked() {
+        val stored = try {
+            deps.store.load()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            deps.logger.warn(PUSH_LOG_TAG, e) { "push store read failed" }
+            return
+        }
+        if (stored == base) return
+        val account = joined
+        // The evidence names this process's account again (a sign-out and sign-in of it elsewhere): the shared
+        // cookies are that account's, so a stop for the session ending elsewhere is lifted. Its own sign-out is not.
+        if (endedElsewhere && account != null && stored.sessionAccount == account && account == currentAccount()) {
+            log("session evidence names this account again")
+            drain = null
+        }
+        val ended = account != null && account == currentAccount() && stored.sessionAccount != account
+        record = mergeRecord(base, record, stored)
+        base = stored
+        if (ended && !drained) {
+            log("session ended in another process")
+            drainLocked(currentGeneration(), DrainCause.EndedElsewhere)
+            if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
+        }
+        publishEnabled()
     }
 
     private fun setPermission(permission: PushPermission) {
@@ -827,6 +985,20 @@ internal class DefaultPushController(
         deps.logger.info(PUSH_LOG_TAG) { "stapel.push $text" }
     }
 }
+
+/** Why no report may start: the cause of a drain of [DefaultPushController]. */
+private enum class DrainCause {
+    /** This process's farewell (an explicit sign-out). */
+    Farewell,
+
+    /** This process saw its session end. */
+    SessionEnd,
+
+    /** The record's session evidence names another account or none (see `syncLocked`): this process is stale. */
+    EndedElsewhere,
+}
+
+private class Drain(val generation: Long?, val cause: DrainCause)
 
 private const val APP_VERSION_MAX = 64
 private const val TIME_ZONE_MAX = 64
@@ -864,4 +1036,30 @@ private fun ProviderAvailability.marker(): String = when (this) {
     ProviderAvailability.Ready -> "ready"
     is ProviderAvailability.Unconfigured -> "unconfigured ($reason)"
     is ProviderAvailability.Unsupported -> "unsupported ($reason)"
+}
+
+/**
+ * The record to keep when this process changed [mine] from [base] while the store moved on to [theirs] (another
+ * process wrote it). Per field: the account sets ([PushRecord.optedOut], [PushRecord.offered]) are [theirs] plus
+ * what this process added minus what it removed (an opt-out is removed only by an `enable()` of this process, so
+ * another process's opt-out is never dropped); a single value ([PushRecord.enabled],
+ * [PushRecord.installationOptedOut], each refused value, and the registration as one fingerprint and account
+ * pair) is this process's when it changed it, else [theirs].
+ */
+internal fun mergeRecord(base: PushRecord, mine: PushRecord, theirs: PushRecord): PushRecord {
+    fun <T> one(pick: (PushRecord) -> T): T = if (pick(mine) != pick(base)) pick(mine) else pick(theirs)
+    fun many(pick: (PushRecord) -> Set<String>): Set<String> =
+        pick(theirs) + (pick(mine) - pick(base)) - (pick(base) - pick(mine))
+    val registration = one { it.registeredFingerprint to it.registeredAccount }
+    return PushRecord(
+        enabled = one { it.enabled },
+        optedOut = many { it.optedOut },
+        offered = many { it.offered },
+        registeredFingerprint = registration.first,
+        registeredAccount = registration.second,
+        installationOptedOut = one { it.installationOptedOut },
+        refusedTimeZone = one { it.refusedTimeZone },
+        refusedLocale = one { it.refusedLocale },
+        sessionAccount = one { it.sessionAccount },
+    )
 }

@@ -78,6 +78,21 @@ class NavigatorTest {
     }
 
     @Test
+    fun aLinkWhoseScreenIsOnTopChangesNothingAndAStaleOneOpensAgain() = runTest {
+        val scope = owned()
+        val n = StapelNavigator(testNav, redirectPolicy, { MutableStateFlow(NavAuthState.Member) }, scope, links)
+        assertTrue(n.open("https://demo.example/app/settings/security"))
+        val opened = n.state.value
+        assertTrue(n.open("https://demo.example/app/settings/security"))
+        assertEquals(opened, n.state.value, "the screen on top was rebuilt or stacked again")
+        // The person moved on; the same link (an address that no longer follows the screen) opens it again.
+        n.navigate(ThreadRoute("1"))
+        assertTrue(n.open("https://demo.example/app/settings/security"))
+        assertEquals(listOf(SettingsRoute, SecurityRoute), n.state.value.visibleRoutes())
+        scope.cancel()
+    }
+
+    @Test
     fun aResultReachesTheDestinationBelowExactlyOnce() = runTest {
         val scope = owned()
         val key = ResultKey("picked", String.serializer())
