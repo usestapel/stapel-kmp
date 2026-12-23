@@ -16,7 +16,6 @@
 # Gradle client runs. Toolchain: scripts/env.sh. Xcode is DEVELOPER_DIR, else /Applications/Xcode.app;
 # `xcode-select` is not consulted. Environment:
 #   STAPEL_GATE_HEAP             Gradle heap of the repository build (default 6g)
-#   STAPEL_OLDEST_DEVELOPER_DIR  Xcode used by sample-oldest-ios (default: DEVELOPER_DIR)
 #   K7_PYTHON, K15_PYTHON        Python 3.12 for the two backend stands (default python3.12)
 # Exit: 0 passed, 1 a step failed or the tree changed, 2 the gate did not start.
 set -euo pipefail
@@ -36,7 +35,7 @@ describe() {
         consumer-ios) echo "consumer-smoke's iOS tests, by coordinates from the staging repo" ;;
         ios-bridges) echo "the Swift bridges compiled against the pinned vendor packages" ;;
         sample-ios) echo "shop-mobile: iOS tests with stand walks, app, XCUITest, push walk, iOS floor" ;;
-        sample-oldest-ios) echo "shop-mobile on the oldest installed iOS runtime below 26 (skipped without one)" ;;
+        sample-oldest-ios) echo "shop-mobile on the oldest installed iOS runtime, 17.x or older (skipped without one)" ;;
         screenshots) echo "screenshot baselines, pixel for pixel" ;;
     esac
 }
@@ -192,25 +191,27 @@ step_sample_ios() {
         -Pstapel.ios.binaries=samples/shop-mobile/shared/build/xcode-frameworks,samples/shop-mobile/build/ios-smoke/derived/Build/Products/Debug-iphonesimulator/ShopMobile.app
 }
 
-# The UDID of an iPhone on the oldest installed iOS runtime below 26, or nothing.
+# The UDID of an iPhone on the oldest installed iOS runtime when that runtime is 17.x or older, or nothing.
+# iOS 17 is the oldest simulator Xcode 27 runs: the floor that can be executed (docs/gates.md).
 oldest_iphone() {
     xcrun simctl list devices available -j | python3 -c '
 import json,re,sys
 d=json.load(sys.stdin)["devices"]
 ver=lambda rt: [int(x) for x in re.findall(r"\d+", rt.rsplit("iOS", 1)[-1])]
 for rt in sorted((r for r in d if ".iOS-" in r), key=ver):
-    if ver(rt)[0] >= 26: break
+    if ver(rt)[0] > 17: break
     for x in d[rt]:
         if x["name"].startswith("iPhone"): print(x["udid"]); sys.exit()'
 }
 
 step_sample_oldest_ios() {
-    export DEVELOPER_DIR="${STAPEL_OLDEST_DEVELOPER_DIR:-$DEVELOPER_DIR}"
     local udid
     udid="$(oldest_iphone)"
     if [ -z "$udid" ]; then
-        note "no iOS runtime below 26 installed"
-        echo "ios-gate: no iPhone simulator on an iOS runtime below 26; the oldest one Xcode 27 runs is iOS 17 (docs/gates.md, the iOS floor)"
+        note "install the iOS 17 runtime"
+        echo "ios-gate: no iPhone simulator on iOS 17 or older. Install the iOS 17 runtime:"
+        echo "  DEVELOPER_DIR=$DEVELOPER_DIR xcodebuild -downloadPlatform iOS -buildVersion 17.5 -architectureVariant universal"
+        echo "If it is installed already, create an iPhone simulator on it (Xcode > Window > Devices and Simulators)."
         return "$SKIPPED"
     fi
     need_staging

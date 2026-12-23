@@ -71,7 +71,7 @@ all count. The list is `relevant` in `scripts/apple-proof.sh`.
 | `consumer-ios` | `-p consumer-smoke iosSimulatorArm64Test` |
 | `ios-bridges` | the `Shared` XCFramework from the staging repo, then `xcodebuild` of `ios-bridges` |
 | `sample-ios` | both stands, the sample's iOS tests with the walks, its framework, `ios-smoke.sh --uitest` and `--push`, `checkIosBinaries` on the app |
-| `sample-oldest-ios` | the sign-in walk and XCUITest suite on the oldest installed runtime below iOS 26; `SKIP` (noted in the receipt) without one |
+| `sample-oldest-ios` | the sign-in walk and XCUITest suite on the oldest installed runtime when it is iOS 17.x or older; otherwise `SKIP` (`install the iOS 17 runtime`, in the receipt) |
 | `screenshots` | `:showcase:gallery:verifyScreenshots` |
 
 `--list`, `--only <step>` (no receipt), `--keep-going` (run past failures). The
@@ -342,27 +342,26 @@ floor-era class must pass). Until then the rule is reviewed by hand: grep
 iOS ≤ 12 API; none needs a guard) and executed by `sample-oldest-ios`.
 
 **What is proven where.** Compose Multiplatform 1.12.2 itself supports iOS 14
-and later. No iOS 15 or 16 simulator runtime can be installed with the
-toolchains in use: Xcode 27.2's `xcodebuild -downloadPlatform iOS -buildVersion`
-offers 26.0 and later only (15.x–18.x: "not available for download"), and the
-GitHub-hosted images ship 26.2–26.5 (`macos-26`) and 18.5–26.2 (`macos-15`);
-`macos-14` (iOS 17.0–18.2) is listed but refused by GitHub ("the configuration
-'macos-14-arm64-us-default' is not supported", measured 2026-11-20). So:
-`checkIosFloor` + `checkIosBinaries` prove the build targets 15.0, and
-`sample-oldest-ios` runs the sample's launch smoke, deep
-link, the sign-in walk and the XCUITest suite on an older runtime when one is
-installed (`ios-gate.sh`, below iOS 26) or on iOS 18.5 (manual `ios.yml`,
-macos-15, Xcode 26.3). Execution on iOS 15/16 is not proven by
-either; it needs a device (or an iOS 15 runtime image) on that version.
+and later. `checkIosFloor` + `checkIosBinaries` prove the build targets 15.0 by
+inspecting what was declared and linked. The oldest iOS that is **executed** is
+17: Xcode 27 supports simulators and devices from iOS 17
+([developer.apple.com/support/xcode](https://developer.apple.com/support/xcode/)).
+`sample-oldest-ios` in `ios-gate.sh` runs the sample's launch smoke, deep link,
+the sign-in walk and the XCUITest suite on an installed iOS 17.x runtime, and is
+an explicit `SKIP` without one:
 
-**The oldest runtime that can be run with Xcode 27** is iOS 17: Apple lists
-Xcode 27.x simulator support as iOS 17 or later
-([developer.apple.com/support/xcode](https://developer.apple.com/support/xcode/)),
-and the 15.x and 16.x runtimes in Apple's download index are limited to macOS and
-Xcode 26. A 17.x runtime is about 7.5 GB; `-downloadPlatform` did not offer it
-(see above), so it is a disk image from developer.apple.com added with
-`xcrun simctl runtime add <dmg>` (not tried). iOS 15 and 16 need a device, or a
-Mac on macOS 26 with Xcode 26.
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -downloadPlatform iOS -buildVersion 17.5 -architectureVariant universal
+```
+
+The command's form is from `xcodebuild -help`; the download has not been run
+here. Without `-architectureVariant universal`, Xcode 27.2 offered 26.0 and
+later only. A disk image from developer.apple.com can be added instead with
+`xcrun simctl runtime add <dmg>`. The manual `ios.yml` job runs on iOS 18.5, the
+oldest hosted runtime (`macos-15`, Xcode 26.3; the `macos-14` image with iOS 17
+is refused by GitHub), so it does not execute the floor. iOS 15 and 16 are
+covered by binary inspection only: running them takes a real device, with a
+distribution-signed build or an Xcode 26 to install it.
 
 Known note: Skiko's ICU data object (`libicu.icudtl_dat.o`, a 6 MB table, no
 instructions, no imports) is tagged minimum iOS 18.5; the app link prints

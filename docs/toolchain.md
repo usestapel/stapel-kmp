@@ -29,18 +29,29 @@ compatibility table lists the new AGP/Gradle pair.
 The automatic CI runs on Linux. The manual `ios.yml` jobs use `macos-26` with
 `DEVELOPER_DIR=/Applications/Xcode_26.4.app/Contents/Developer` (the tested
 Xcode); local runs, `scripts/ios-gate.sh` among them, use whatever
-`scripts/env.sh` selects. On the
-maintainer's Mac that is Xcode 27.3 (27C47, 2026-12-23): newer than `ios.yml`'s
-26.4 and than the 26.4 Kotlin 2.4.21 is tested with, so a local pass is a pass
-for 27.3, not for the tested Xcode.
+`scripts/env.sh` selects.
+
+The reference toolchain of the local Apple gate is **Xcode 27.3 (27C47)**
+(2026-12-23). It is above the 26.4 that Kotlin/Native 2.4.21 is tested with and
+differs from `ios.yml`'s 26.4; no second Xcode is kept. If the gate fails for a
+toolchain reason, this choice is reopened.
 
 ## iOS floor and simulator runtimes (measured 2026-11-20)
 
 The minimum iOS is 15.0 (`IOS_FLOOR`, see [gates.md](gates.md#the-ios-floor)).
-Compose Multiplatform 1.12.2 supports iOS 14+. Simulator runtimes: Xcode 27.2
-downloads iOS 26.0 and later only; `macos-15` runners carry iOS 18.5 (with
-Xcode 26.3), the oldest hosted one (`sample-oldest-ios` in `ios.yml`); `macos-14`
-(iOS 17) is refused by GitHub as unsupported.
+Compose Multiplatform 1.12.2 supports iOS 14+. The executable floor is **iOS
+17**, the oldest simulator and device Xcode 27 supports
+([Apple](https://developer.apple.com/support/xcode/)). Install its runtime with
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -downloadPlatform iOS -buildVersion 17.5 -architectureVariant universal
+```
+
+(the form is from `xcodebuild -help`; the download has not been run here, and
+without `-architectureVariant universal` Xcode 27.2 offered 26.0 and later
+only). `macos-15` runners carry iOS 18.5 (with Xcode 26.3), the oldest hosted
+one (`sample-oldest-ios` in `ios.yml`); `macos-14` (iOS 17) is refused by GitHub
+as unsupported.
 
 ## Environment
 

@@ -38,9 +38,10 @@ if [ "$(uname -s)" = "Darwin" ]; then
     if xc="$(xcodebuild -version 2>/dev/null | head -1)"; then
         ok "Xcode: $xc (DEVELOPER_DIR=${DEVELOPER_DIR:-<xcode-select default>})"
         major="$(echo "$xc" | sed -n 's/^Xcode \([0-9]*\).*/\1/p')"
-        # Kotlin 2.4.21 is tested with Xcode 26.4 (compatibility guide). Newer may work; measured in docs/toolchain.md.
+        # The local Apple gate's reference is Xcode 27.3 (27C47); Kotlin 2.4.21 is tested up to Xcode 26.4
+        # (compatibility guide). Newer is a warning, never a failure (docs/toolchain.md).
         if [ -n "$major" ] && [ "$major" -gt 26 ]; then
-            warn "Xcode $major is above Kotlin 2.4.21's tested 26.4; see docs/toolchain.md for the measured result"
+            warn "$xc is above the Xcode 26.4 Kotlin/Native 2.4.21 is tested with; watched (reference: 27.3, 27C47, docs/toolchain.md)"
         fi
         if xcrun simctl list runtimes 2>/dev/null | grep -q 'iOS'; then
             ok "iOS simulator runtime: $(xcrun simctl list runtimes 2>/dev/null | grep iOS | tail -1 | sed 's/ *(.*//')"

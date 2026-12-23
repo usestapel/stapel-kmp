@@ -44,10 +44,9 @@ plugins for the app's own backend modules and theme.
 ## What is proven where
 
 "Stand" = a backend scaffolded from PyPI by stapel-tools, run natively by the suite's `stand.sh`.
-iOS oldest = the oldest hosted simulator runtime (18.5, `sample-oldest-ios` in the manual `ios.yml`); iOS newest = the
-current runtime (26.x on hosted runners, 27.0 locally). No iOS 15/16 runtime can be installed with today's
-toolchains: the 15.0 floor is proven by the build gates (`checkIosFloor`, `checkIosBinaries`), not by
-execution.
+iOS oldest = iOS 17, the oldest Xcode 27 runs (`sample-oldest-ios` in `scripts/ios-gate.sh`, when the runtime is
+installed); iOS newest = the current runtime. iOS 15 and 16 are not executed: the 15.0 floor is proven by the
+build gates (`checkIosFloor`, `checkIosBinaries`).
 
 | Area | JVM | iOS sim newest | iOS sim oldest | Android host (JVM, Robolectric where noted) | Android device |
 |---|---|---|---|---|---|
@@ -102,6 +101,6 @@ Images and language:
 ## Not covered yet
 
 - Android emulator / device runs (no AVD on the build host): reported "not run", never "green".
-- Execution on iOS 15/16 (no installable runtime): the floor is a build-time proof.
+- Execution on iOS 15/16 (no runtime Xcode 27 can run): the floor is a build-time proof.
 - Video, audio, file and typed-image uploads through `MediaUploader` (the generated `CdnApi` has them).
 - A signed-out language picker screen: `LocalePreference` is the API; the app places the picker.

@@ -181,11 +181,10 @@ jobs:
             bricks/profiles/e2e/build/stand/*.log
           retention-days: 14
 
-  # The iOS floor (15.0) executed: the same app, walk and XCUITest suite on the OLDEST iOS simulator
-  # runtime a supported GitHub-hosted runner has (macos-15: iOS 18.5, with Xcode 26.3; the macos-14 image
-  # with iOS 17 is refused as "not supported"). No hosted image and no current Xcode can install an iOS 15
-  # or 16 simulator runtime; what this job proves is "built for 15.0, runs on the oldest runtime
-  # available", see docs/gates.md.
+  # The same app, walk and XCUITest suite on the oldest iOS simulator runtime a supported GitHub-hosted runner
+  # has (macos-15: iOS 18.5, with Xcode 26.3; the macos-14 image with iOS 17 is refused as "not supported").
+  # The deployment target is 15.0 and the oldest iOS executed is 17, by scripts/ios-gate.sh: this job does not
+  # reach either, see docs/gates.md.
   sample-oldest-ios:
     name: sample-oldest-ios (shop-mobile on the oldest hosted iOS runtime)
     needs: [publish-smoke-ios]
