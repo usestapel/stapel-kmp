@@ -220,7 +220,12 @@ internal class ChatHost(
     /** Adds a sign-in screen, for links opened without a session. */
     private val signIn: Boolean = false,
 ) {
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    /**
+     * The app's main dispatcher as the runtime provides it. It has to be `immediate`: on iOS the test itself
+     * occupies the main thread, so a resumption queued on the main queue (a gate completed or a socket accepted
+     * by the test) is not run while the test waits.
+     */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val api = FakeApiTransport()
 
     /** The next call of an operation is answered only once its gate completes, even to a caller that left. */
