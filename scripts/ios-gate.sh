@@ -16,7 +16,13 @@
 # Gradle client runs. Toolchain: scripts/env.sh. Xcode is DEVELOPER_DIR, else /Applications/Xcode.app;
 # `xcode-select` is not consulted. Environment:
 #   STAPEL_GATE_HEAP             Gradle heap of the repository build (default 6g)
+#   STAPEL_GATE_HARD_SECONDS     wall-clock limit of a step (default 3600; ios-tests and sample-ios 5400)
+#   STAPEL_GATE_SILENT_SECONDS   longest a step may produce no output (default 1200: a Swift package fetch is silent for minutes)
+#   STAPEL_GATE_POLL_SECONDS     how often both are checked (default 5)
+#   STAPEL_GATE_KILL_SECONDS     how long a killed step has to clean up before SIGKILL (default 20)
 #   K7_PYTHON, K15_PYTHON        Python 3.12 for the two backend stands (default python3.12)
+# A step that hits a limit is killed with its processes and run once more; a second time is
+# `FAIL (timeout: network or hang)`, the remaining steps still run, and no receipt is written.
 # Exit: 0 passed, 1 a step failed or the tree changed, 2 the gate did not start.
 set -euo pipefail
 
@@ -24,8 +30,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SAMPLE="$ROOT/samples/shop-mobile"
 STEPS="publish-staging ios-tests ios-floor consumer-ios ios-bridges sample-ios sample-oldest-ios screenshots"
 SKIPPED=3
-STAND_URL="http://127.0.0.1:18731/"
-PROFILES_STAND_URL="http://127.0.0.1:18761/"
+STAND_URL="http://127.0.0.1:${K7_STAND_PORT:-18731}/"
+PROFILES_STAND_URL="http://127.0.0.1:${PROFILES_STAND_PORT:-18761}/"
 
 describe() {
     case "$1" in
@@ -70,7 +76,99 @@ done
 
 cd "$ROOT"
 
-others="$(pgrep -f 'gradlew|GradleWrapperMain|gradle-wrapper\.jar' || true)"
+# --- limits: every command that can wait on the network or a simulator runs under them ---
+SILENT_SECONDS="${STAPEL_GATE_SILENT_SECONDS:-1200}"
+POLL_SECONDS="${STAPEL_GATE_POLL_SECONDS:-5}"
+KILL_SECONDS="${STAPEL_GATE_KILL_SECONDS:-20}"
+QUERY_SECONDS=120
+NOTE="$(mktemp)"
+LOG="$(mktemp)"
+STEP_PID=""
+trap 'rm -f "$NOTE" "$LOG"' EXIT
+trap '[ -z "$STEP_PID" ] || kill_step "$STEP_PID"; exit 130' INT TERM HUP
+
+hard_seconds() {
+    case "$1" in
+        ios-tests|sample-ios) echo "${STAPEL_GATE_HARD_SECONDS:-5400}" ;;
+        *) echo "${STAPEL_GATE_HARD_SECONDS:-3600}" ;;
+    esac
+}
+
+descendants() { # pid
+    ps -axo pid=,ppid= | awk -v root="$1" '{ up[$1] = $2 }
+        END { for (p in up) { q = p; while ((q in up) && q > 1) { if (up[q] == root) { print p; break } q = up[q] } } }'
+}
+
+# Kills the process group of a supervised command, and any descendant that left the group.
+kill_step() { # group leader
+    local left="$KILL_SECONDS" children child
+    children="$(descendants "$1" | tr '\n' ' ')"
+    kill -TERM -- "-$1" 2>/dev/null || true
+    for child in $children; do kill -TERM "$child" 2>/dev/null || true; done
+    while [ "$left" -gt 0 ] && kill -0 -- "-$1" 2>/dev/null; do
+        sleep 1
+        left=$((left - 1))
+    done
+    kill -KILL -- "-$1" 2>/dev/null || true
+    for child in $children; do kill -KILL "$child" 2>/dev/null || true; done
+}
+
+# Bytes written so far: the command's output and the xcodebuild logs ios-smoke.sh redirects to files. Its
+# app.log is left out: the simulator's log stream grows it even when nothing progresses.
+activity() {
+    local out="$SAMPLE/build/ios-smoke"
+    cat "$LOG" "$out/xcodebuild.log" "$out/uitest.log" "$out/push.log" "$out/chat.log" 2>/dev/null | wc -c | tr -d ' '
+}
+
+show_new() {
+    local size
+    size="$(wc -c <"$LOG" | tr -d ' ')"
+    if [ "$size" -gt "$SHOWN" ]; then
+        tail -c "+$((SHOWN + 1))" "$LOG" | head -c "$((size - SHOWN))"
+        SHOWN=$size
+    fi
+}
+
+# Runs a command in a process group of its own, passing its output through. Returns its status; when a limit
+# killed it, WATCHDOG says which.
+supervised() { # hard-seconds silent-seconds command...
+    local hard="$1" silent="$2" started=$SECONDS changed=$SECONDS seen="" now status
+    shift 2
+    WATCHDOG=""
+    SHOWN=0
+    : >"$LOG"
+    set -m
+    ( set +m; "$@" ) </dev/null >"$LOG" 2>&1 &
+    STEP_PID=$!
+    set +m
+    while kill -0 "$STEP_PID" 2>/dev/null; do
+        sleep "$POLL_SECONDS"
+        show_new
+        now="$(activity || true)"
+        if [ "$now" != "$seen" ]; then
+            seen="$now"
+            changed=$SECONDS
+        fi
+        kill -0 "$STEP_PID" 2>/dev/null || break
+        if [ $((SECONDS - started)) -ge "$hard" ]; then
+            WATCHDOG="over ${hard}s"
+        elif [ $((SECONDS - changed)) -ge "$silent" ]; then
+            WATCHDOG="no output for ${silent}s"
+        else
+            continue
+        fi
+        kill_step "$STEP_PID"
+        break
+    done
+    status=0
+    wait "$STEP_PID" 2>/dev/null || status=$?
+    STEP_PID=""
+    show_new
+    return "$status"
+}
+
+# Only a wrapper JVM is a Gradle client; a shell or a queued job that merely names gradlew is not.
+others="$(pgrep -f '(^|/)java .*(GradleWrapperMain|gradle-wrapper\.jar)' || true)"
 if [ -n "$others" ]; then
     echo "ios-gate: another Gradle client is running; wait for it to finish. Processes:" >&2
     for pid in $others; do ps -o pid=,command= -p "$pid" >&2 || true; done
@@ -85,7 +183,7 @@ fi
 export DEVELOPER_DIR
 # shellcheck source=scripts/env.sh
 . "$ROOT/scripts/env.sh"
-xcode_version="$(xcodebuild -version 2>/dev/null | tr '\n' ' ' || true)"
+xcode_version="$(supervised "$QUERY_SECONDS" "$QUERY_SECONDS" xcodebuild -version | tr '\n' ' ' || true)"
 [ -n "$xcode_version" ] || { echo "ios-gate: xcodebuild does not run with DEVELOPER_DIR=${DEVELOPER_DIR:-unset} (scripts/doctor.sh)" >&2; exit 2; }
 jdk_version="$("${JAVA_HOME:-/nonexistent}/bin/java" -version 2>&1 | head -n 1 || true)"
 case "$jdk_version" in
@@ -93,7 +191,7 @@ case "$jdk_version" in
     *) echo "ios-gate: JDK 21 not found (scripts/doctor.sh)" >&2; exit 2 ;;
 esac
 
-runtimes="$(xcrun simctl list runtimes 2>/dev/null | sed -n 's/^\(iOS [0-9.]*\) .*/\1/p' | tr '\n' ';' || true)"
+runtimes="$(supervised "$QUERY_SECONDS" "$QUERY_SECONDS" xcrun simctl list runtimes | sed -n 's/^\(iOS [0-9.]*\) .*/\1/p' | tr '\n' ';' || true)"
 
 head_sha="$(git rev-parse HEAD)"
 tree_sha="$(git rev-parse 'HEAD^{tree}')"
@@ -117,8 +215,6 @@ HEAP="-Dorg.gradle.jvmargs=-Xmx${STAPEL_GATE_HEAP:-6g} -XX:+UseParallelGC -Dfile
 root_gradle() { ./gradlew "$HEAP" "$@"; }
 
 # What a step adds to its line in the summary and the receipt (steps run in subshells, hence a file).
-NOTE="$(mktemp)"
-trap 'rm -f "$NOTE"' EXIT
 note() { echo "$*" >"$NOTE"; }
 note_simulator() { note "simulator $(cat "$SAMPLE/build/ios-smoke/runtime.txt" 2>/dev/null || echo unknown)"; }
 
@@ -230,28 +326,46 @@ step_screenshots() { root_gradle :showcase:gallery:verifyScreenshots; }
 
 results=""
 failed=0
+halted=0
 skipped=0
 for step in $STEPS; do
     if [ -n "$only" ]; then
         case " $only " in *" $step "*) ;; *) continue ;; esac
     fi
-    if [ "$failed" -ne 0 ] && [ "$keep_going" -eq 0 ]; then
+    if [ "$halted" -ne 0 ] && [ "$keep_going" -eq 0 ]; then
         results="$results  $step: NOT-RUN
 "
         continue
     fi
     printf '\n=== ios-gate: %s: %s ===\n' "$step" "$(describe "$step")"
-    # A subshell outside any condition keeps errexit on inside the step.
-    : >"$NOTE"
-    set +e
-    ( set -e; "step_$(echo "$step" | tr - _)" )
-    status=$?
-    set -e
-    case "$status" in
-        0) verdict=PASS ;;
-        "$SKIPPED") verdict=SKIP; skipped=$((skipped + 1)) ;;
-        *) verdict=FAIL; failed=1 ;;
-    esac
+    body="step_$(echo "$step" | tr - _)"
+    limit="$(hard_seconds "$step")"
+    stalled=""
+    for attempt in 1 2; do
+        : >"$NOTE"
+        # Outside any condition, so errexit stays on inside the step.
+        set +e
+        supervised "$limit" "$SILENT_SECONDS" eval "set -e; $body"
+        status=$?
+        set -e
+        [ -n "$WATCHDOG" ] || break
+        stalled="$WATCHDOG"
+        printf '\nios-gate: %s killed (%s), attempt %s of 2\n' "$step" "$WATCHDOG" "$attempt"
+    done
+    if [ -n "$WATCHDOG" ]; then
+        verdict="FAIL (timeout: network or hang)"
+        failed=1
+        note "$WATCHDOG, twice"
+        # A half-published repository must not feed the later steps.
+        [ "$step" != publish-staging ] || rm -rf "$ROOT/build/staging-repo"
+    else
+        case "$status" in
+            0) verdict=PASS ;;
+            "$SKIPPED") verdict=SKIP; skipped=$((skipped + 1)) ;;
+            *) verdict=FAIL; failed=1; halted=1 ;;
+        esac
+        [ -z "$stalled" ] || echo "$(cat "$NOTE") second attempt, the first was killed: $stalled" >"$NOTE"
+    fi
     detail="$(cat "$NOTE")"
     results="$results  $step: $verdict${detail:+ — $detail}
 "
