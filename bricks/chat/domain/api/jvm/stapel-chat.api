@@ -79,6 +79,7 @@ public final class stapel/chat/InboxPaging {
 
 public final class stapel/chat/StapelChat {
 	public fun <init> (Lstapel/chat/ChatDependencies;Lstapel/chat/ChatConfig;)V
+	public final fun getAccountChanges ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getCanSendVoice ()Z
 	public final fun getCapabilities ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getInbox ()Lstapel/chat/ChatInbox;
@@ -4704,6 +4705,13 @@ public final class stapel/chat/presentation/ThreadEffect$Failed : stapel/chat/pr
 	public static synthetic fun copy$default (Lstapel/chat/presentation/ThreadEffect$Failed;Lstapel/chat/api/error/ChatApiError;ILjava/lang/Object;)Lstapel/chat/presentation/ThreadEffect$Failed;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getError ()Lstapel/chat/api/error/ChatApiError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/presentation/ThreadEffect$LinkedMessageMissing : stapel/chat/presentation/ThreadEffect {
+	public static final field INSTANCE Lstapel/chat/presentation/ThreadEffect$LinkedMessageMissing;
+	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

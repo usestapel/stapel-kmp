@@ -29,6 +29,16 @@ import stapel.chat.model.toChatMessage
 import stapel.chat.thread.ChatThread
 import stapel.chat.thread.ThreadCore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlin.time.Duration.Companion.minutes
+import stapel.runtime.AppPhase
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
@@ -126,6 +136,36 @@ public class StapelChat(
 
     internal val drafts: ChatDrafts = ChatDrafts(config.viewer)
 
+    private val takeovers = MutableStateFlow(0)
+
+    /**
+     * Goes up each time another account takes over from the one signed in before, with or without a sign-out
+     * between them. A screen that may outlive that keys what it holds by this value.
+     */
+    public val accountChanges: StateFlow<Int> = takeovers.asStateFlow()
+
+    private var lastViewer: String? = config.viewer()
+
+    init {
+        deps.scope.launch {
+            // A user-scoped entry is read again whenever the cache moves to another account's partition.
+            deps.cache.observe(ChatSpecs.outbox) { StapelResult.Err(TransportFailure.Offline("the outbox is local")) }.collect {
+                val now = config.viewer() ?: return@collect
+                val before = lastViewer
+                lastViewer = now
+                if (before != null && before != now) takeOver()
+            }
+        }
+    }
+
+    /** The inbox stream is the account's own: it is opened again for the new one. */
+    private fun takeOver() {
+        val listening = inbox.running.value
+        if (listening) inbox.stop()
+        takeovers.update { it + 1 }
+        if (listening) inbox.start()
+    }
+
     private val direct = DirectConversations(this)
 
     /**
@@ -137,20 +177,39 @@ public class StapelChat(
     public val capabilities: Flow<Resource<ChatCapabilitiesResponse>>
         get() = deps.cache.observe(ChatSpecs.capabilities) { deps.api.getCapabilities() }
 
-    /** [capabilities] as they are known: null while they are not. A failed read is tried again while this is collected. */
+    /** How many thread handles are on screen ([ChatThread.setViewing]). */
+    internal val shownThreads = MutableStateFlow(0)
+
+    /** A chat screen is shown and the app is in the foreground. */
+    private val attended: Flow<Boolean> =
+        combine(shownThreads, deps.lifecycle?.phase ?: flowOf(AppPhase.Foreground)) { shown, phase -> shown > 0 && phase == AppPhase.Foreground }
+
+    /**
+     * [capabilities] as they are known: null while they are not. A failed read is tried again only while a
+     * chat screen is shown in the foreground, after a pause that doubles from [CAPABILITIES_RETRY] up to
+     * [CAPABILITIES_RETRY_MAX]. All collectors share one reader.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    internal val knownCapabilities: Flow<ChatCapabilitiesResponse?>
-        get() = capabilities.transformLatest { read ->
-            emit((read as? Resource.Ready)?.data)
-            while (read is Resource.Failed) {
-                delay(CAPABILITIES_RETRY)
-                val again = deps.cache.get(ChatSpecs.capabilities) { deps.api.getCapabilities() }
-                if (again is StapelResult.Ok) {
-                    emit(again.value)
-                    break
+    internal val knownCapabilities: Flow<ChatCapabilitiesResponse?> = flow {
+        var pause = CAPABILITIES_RETRY
+        emitAll(
+            capabilities.transformLatest { read ->
+                emit((read as? Resource.Ready)?.data)
+                if (read is Resource.Ready) pause = CAPABILITIES_RETRY
+                while (read is Resource.Failed) {
+                    attended.first { it }
+                    delay(pause)
+                    if (!attended.first()) continue
+                    pause = minOf(pause * 2, CAPABILITIES_RETRY_MAX)
+                    val again = deps.cache.get(ChatSpecs.capabilities) { deps.api.getCapabilities() }
+                    if (again is StapelResult.Ok) {
+                        emit(again.value)
+                        break
+                    }
                 }
-            }
-        }.distinctUntilChanged()
+            },
+        )
+    }.distinctUntilChanged().shareIn(deps.scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), replay = 1)
 
     /**
      * Opens the direct conversation with [userId]: the one the two already have, else a new one. Idempotent:
@@ -170,8 +229,9 @@ public class StapelChat(
     public fun thread(conversationId: String): ChatThread = ChatThread(threads.acquire(conversationId))
 
     private companion object {
-        /** Between two tries to read the capabilities. */
+        /** Before the first retry of a failed capabilities read, and the longest pause between two. */
         val CAPABILITIES_RETRY = 30.seconds
+        val CAPABILITIES_RETRY_MAX = 5.minutes
     }
 }
 
@@ -189,7 +249,8 @@ internal class ThreadRegistry(private val chat: StapelChat) {
     fun acquire(conversationId: String): ThreadCore {
         var fresh: ThreadCore? = null
         val next = live.updateAndGet { all ->
-            val held = all[conversationId]
+            // A thread held for the account before is never joined.
+            val held = all[conversationId]?.takeIf { it.core.account == chat.accountChanges.value }
             if (held != null) {
                 all + (conversationId to Held(held.core, held.handles + 1))
             } else {
@@ -209,7 +270,8 @@ internal class ThreadRegistry(private val chat: StapelChat) {
             last = false
             val held = all[core.conversationId]
             when {
-                held == null || held.core !== core -> all
+                // Replaced by the next account's thread of the same conversation: nothing else will stop it.
+                held == null || held.core !== core -> all.also { last = true }
                 held.handles > 1 -> all + (core.conversationId to Held(core, held.handles - 1))
                 else -> {
                     last = true

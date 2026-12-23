@@ -322,6 +322,9 @@ public object ChatUiStrings {
     /** An edit refused without a reason; it names none. */
     public val EditRefused: StringKey = StringKey("chat.ui.edit.refused")
 
+    /** A link named a message that could not be found. */
+    public val MessageNotFound: StringKey = StringKey("chat.ui.message_not_found")
+
     /** "New message" — the people picker's title and the list's button that opens it. */
     public val PeopleTitle: StringKey = StringKey("chat.ui.people.title")
 
@@ -493,6 +496,7 @@ private val MOBILE_EN: Map<String, String> = mapOf(
     "chat.ui.pending.refused" to "Not sent: the message was not accepted.",
     "chat.ui.pending.other" to "Not sent. Try again or delete the message.",
     "chat.ui.edit.refused" to "Not saved: the change was not accepted.",
+    "chat.ui.message_not_found" to "Message not found",
     "chat.ui.people.title" to "New message",
     "chat.ui.people.search" to "Search people",
     "chat.ui.people.empty" to "No people to show yet.",
@@ -578,6 +582,7 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.pending.refused" to "Не отправлено: сообщение не принято.",
     "chat.ui.pending.other" to "Не отправлено. Попробуйте ещё раз или удалите сообщение.",
     "chat.ui.edit.refused" to "Не сохранено: изменение не принято.",
+    "chat.ui.message_not_found" to "Сообщение не найдено",
     "chat.ui.people.title" to "Новое сообщение",
     "chat.ui.people.search" to "Поиск людей",
     "chat.ui.people.empty" to "Пока некого показать.",
@@ -629,6 +634,6 @@ public val ChatUiBundle: I18nBundle = I18nBundle(
 
 /**
  * The error catalogs of this library: the English contract texts of the domain library
- * ([ChatErrorCatalog]). A Russian catalog is not shipped yet; Russian falls back to the client floor.
+ * ([ChatErrorCatalog]) and the Russian texts ([ChatErrorTextsRu]).
  */
-public fun chatErrorCatalogs(): List<ErrorCatalog> = listOf(ChatErrorCatalog)
+public fun chatErrorCatalogs(): List<ErrorCatalog> = listOf(ChatErrorCatalog, ChatErrorTextsRu)

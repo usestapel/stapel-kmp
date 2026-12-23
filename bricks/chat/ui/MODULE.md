@@ -229,7 +229,9 @@
 - **Strings:** `ChatBrick` registers `ChatUiBundle` and the editor's `ImageEditorBundle` (an app wiring the
   screens by hand registers both). `ChatUiBundle` (en, ru): the web pair's keys and sentences (`ChatStrings`) plus mobile-only
   keys under `chat.ui.*` (`ChatUiStrings`). The web's "never connected" sentence promises polling and is
-  not used. Error texts: the contract's English only (a Russian catalog is not shipped yet).
+  not used. Error texts: the contract's English and a Russian catalog (`ChatErrorTextsRu`).
+- **Capability retries:** a failed capabilities read is retried only while a thread is being viewed
+  (`ChatThread.setViewing`, which the brick's thread screen sends) in the foreground, after 30 s doubling to 5 min.
 - **Clipboard:** "Copy" writes through `LocalClipboardManager` (deprecated, the only common text path).
 - **Tested (pictures):** `PictureEditTest` with a fake renderer — no renderer: a pick is staged at once and
   a thumbnail is not a button; one pick opens the preview and "Send" stages the untouched pick; an edited

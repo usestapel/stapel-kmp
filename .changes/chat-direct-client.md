@@ -8,8 +8,10 @@ Limits. Followed on this device: `chat_kinds`, `attachments` (pictures and voice
 
 Breaking, in the generated models: `ConversationResponse` and `CreateConversationRequest` have enums for `kind` and `membership`; `LastMessageResponse.kind`, `MessageResponse.kind` and `ParticipantResponse.role` are enums; `AttachmentResponse.key` is nullable. Constructor parameters (and so positional arguments and destructuring) changed in `AttachmentResponse` (`lat`, `lon`, `accuracyRadiusM`, `title`), `MessageResponse` and `MessagePayload` (`replyPreview`).
 
-Breaking for an exhaustive `when`: `PatchConversationsMessagesError` has `ChatSendRefused` and `ChatBlocksUnavailable`, `CreateConversationsError` has `ChatTooManyParticipants`, `ChatApiError` has all of them; new members in `SendRefusal` (`Refused`), `ThreadIntent` (`OnScreen`, `ShowMessage`, `MessageShown`), `ConversationListIntent` (`ChoosePerson`) and `ConversationListEffect` (`ShowPeople`).
+Breaking for an exhaustive `when`: `PatchConversationsMessagesError` has `ChatSendRefused` and `ChatBlocksUnavailable`, `CreateConversationsError` has `ChatTooManyParticipants`, `ChatApiError` has all of them; new members in `SendRefusal` (`Refused`), `ThreadEffect` (`LinkedMessageMissing`), `ThreadIntent` (`OnScreen`, `ShowMessage`, `MessageShown`), `ConversationListIntent` (`ChoosePerson`) and `ConversationListEffect` (`ShowPeople`).
 
 Breaking for an implementation of `ChatApi` (a fake): `getCapabilities` and `getConversationsMessages` are new.
 
-Breaking for compiled code only (new parameters with defaults): `ChatDependencies`, `ConversationListState`, `ThreadViewState`, `OutboxEntry`, `ChatRoute`, `ChatThreadSlots`.
+Breaking for compiled code only (new parameters with defaults): `ChatDependencies`, `ConversationListState`, `ThreadViewState`, `OutboxEntry`, `ChatRoute`, `ChatThreadSlots`, `ChatBrick` (`directoryOf`).
+
+Error codes of the chat contract have Russian texts (`ChatErrorTextsRu`, in `chatErrorCatalogs()`). When another account takes over without a sign-out, the thread, the list and the picker start anew (`StapelChat.accountChanges`). A failed capabilities read is retried only while a chat screen is shown in the foreground, after 30 s doubling to 5 min. Sending a message ends the search for a linked one; a linked message that is not found is said so.

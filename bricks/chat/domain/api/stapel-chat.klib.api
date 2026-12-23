@@ -2709,6 +2709,12 @@ sealed interface stapel.chat.presentation/ThreadEffect { // stapel.chat.presenta
         final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadEffect.Failed.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.chat.presentation/ThreadEffect.Failed.toString|toString(){}[0]
     }
+
+    final object LinkedMessageMissing : stapel.chat.presentation/ThreadEffect { // stapel.chat.presentation/ThreadEffect.LinkedMessageMissing|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.presentation/ThreadEffect.LinkedMessageMissing.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.chat.presentation/ThreadEffect.LinkedMessageMissing.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.chat.presentation/ThreadEffect.LinkedMessageMissing.toString|toString(){}[0]
+    }
 }
 
 sealed interface stapel.chat.presentation/ThreadIntent { // stapel.chat.presentation/ThreadIntent|null[0]
@@ -5550,6 +5556,8 @@ final class stapel.chat/InboxPaging { // stapel.chat/InboxPaging|null[0]
 final class stapel.chat/StapelChat { // stapel.chat/StapelChat|null[0]
     constructor <init>(stapel.chat/ChatDependencies, stapel.chat/ChatConfig) // stapel.chat/StapelChat.<init>|<init>(stapel.chat.ChatDependencies;stapel.chat.ChatConfig){}[0]
 
+    final val accountChanges // stapel.chat/StapelChat.accountChanges|{}accountChanges[0]
+        final fun <get-accountChanges>(): kotlinx.coroutines.flow/StateFlow<kotlin/Int> // stapel.chat/StapelChat.accountChanges.<get-accountChanges>|<get-accountChanges>(){}[0]
     final val canSendVoice // stapel.chat/StapelChat.canSendVoice|{}canSendVoice[0]
         final fun <get-canSendVoice>(): kotlin/Boolean // stapel.chat/StapelChat.canSendVoice.<get-canSendVoice>|<get-canSendVoice>(){}[0]
     final val capabilities // stapel.chat/StapelChat.capabilities|{}capabilities[0]

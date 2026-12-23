@@ -100,7 +100,8 @@ class ModerationScreensTest {
         assertTrue(hasTextAnywhere("Не отправлено: вы не можете писать в этом разговоре."))
         assertTrue(exists(ChatTestTags.pendingReason("p1")) && exists(ChatTestTags.pendingReason("p2")))
         assertTrue(exists(ChatTestTags.pendingReason("p3")))
-        assertTrue(hasTextAnywhere("Message body exceeds the maximum allowed length"), "the contract's text")
+        assertTrue(hasTextAnywhere("Сообщение слишком длинное."), "the contract's code, in the reader's language")
+        assertFalse(hasTextAnywhere("Message body exceeds the maximum allowed length"))
     }
 
     @Test

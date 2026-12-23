@@ -235,9 +235,11 @@ internal class ChatHost(
     val server = FakeRealtimeServer()
     private val realtime = RealtimeClient(RealtimeDependencies(server, RequestAuthenticator.None, CredentialOrigins(setOf("https://api.test")), scope, Clock.System, Random(1)))
     private var ids = 0
+    /** The signed-in account; [switchTo] hands the app to another one without a sign-out. */
+    private var viewer = ME
     val chat = StapelChat(
         ChatDependencies(ChatApiClient(gated), cache, realtime, scope, Clock.System, IdGenerator { "cid-${++ids}" }),
-        ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { ME }),
+        ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }),
     )
     var width by mutableStateOf(WidthClass.Phone)
 
@@ -327,6 +329,12 @@ internal class ChatHost(
     }
 
     fun close() = scope.cancel()
+
+    fun switchTo(account: String) {
+        viewer = account
+        scope.launch { cache.setAccount(account) }
+        test.waitForIdle()
+    }
 
     fun routes(): List<Any> = navigator.state.value.visible.map { it.route }
 

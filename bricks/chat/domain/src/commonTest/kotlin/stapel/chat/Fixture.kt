@@ -7,6 +7,7 @@ import stapel.chat.api.model.MessageResponseKind
 import stapel.chat.api.model.ConversationResponseKind
 import stapel.chat.api.model.ParticipantResponseRole
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.withContext
@@ -156,6 +157,8 @@ internal class Fixture(
      * arrived before the cancellation was seen).
      */
     fun hold(op: String): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { holds.getOrPut(op) { ArrayDeque() }.addLast(it) }
+    /** Operations that are never answered: the call waits until its caller is cancelled. */
+    val stalled = mutableSetOf<String>()
     val server = FakeRealtimeServer()
     private val virtual = scope.virtualTimeClock()
     private var lag: kotlin.time.Duration = kotlin.time.Duration.ZERO
@@ -176,7 +179,7 @@ internal class Fixture(
     /** The selected workspace (stapel-network's `ActiveWorkspace`), read by the chat on every use. */
     var workspace: String? = null
     val chat = StapelChat(
-        ChatDependencies(ChatApiClient(HeldTransport(api, holds)), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media, lifecycle = lifecycle),
+        ChatDependencies(ChatApiClient(HeldTransport(api, holds, stalled)), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media, lifecycle = lifecycle),
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }, workspace = { workspace }),
     )
 
@@ -191,8 +194,10 @@ internal class Fixture(
 private class HeldTransport(
     private val inner: FakeApiTransport,
     private val holds: MutableMap<String, ArrayDeque<CompletableDeferred<Unit>>>,
+    private val stalled: Set<String>,
 ) : ApiTransport by inner {
     override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+        if (spec.id in stalled) awaitCancellation()
         val gate = holds[spec.id]?.removeFirstOrNull()
         if (gate != null) withContext(NonCancellable) { gate.await() }
         return inner.execute(spec, call)

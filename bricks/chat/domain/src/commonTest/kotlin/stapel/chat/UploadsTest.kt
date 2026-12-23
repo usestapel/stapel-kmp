@@ -358,6 +358,8 @@ class UploadsTest {
     @Test
     fun capabilitiesThatCannotBeReadOfferNothingUntilALaterTryReadsThem() = runTest {
         val (fx, presenter) = open(ScriptedUploader())
+        // A failed read is tried again only for a screen that is looked at.
+        presenter.dispatch(ThreadIntent.OnScreen(true))
         fx.api.on(Ops.CAPABILITIES) { FakeAnswer.Failure(TransportFailure.Offline()) }
         fx.signIn()
         runCurrent()

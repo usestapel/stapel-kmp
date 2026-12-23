@@ -266,6 +266,16 @@ final class stapel.chat.ui/ChatVoiceState { // stapel.chat.ui/ChatVoiceState|nul
     }
 }
 
+final object stapel.chat.ui/ChatErrorTextsRu : stapel.result.text/ErrorCatalog { // stapel.chat.ui/ChatErrorTextsRu|null[0]
+    final val codes // stapel.chat.ui/ChatErrorTextsRu.codes|{}codes[0]
+        final fun <get-codes>(): kotlin.collections/Set<kotlin/String> // stapel.chat.ui/ChatErrorTextsRu.codes.<get-codes>|<get-codes>(){}[0]
+    final val owner // stapel.chat.ui/ChatErrorTextsRu.owner|{}owner[0]
+        final fun <get-owner>(): kotlin/String // stapel.chat.ui/ChatErrorTextsRu.owner.<get-owner>|<get-owner>(){}[0]
+
+    final fun spec(stapel.result/ErrorCode): stapel.result.text/ErrorSpec? // stapel.chat.ui/ChatErrorTextsRu.spec|spec(stapel.result.ErrorCode){}[0]
+    final fun template(stapel.result/ErrorCode, stapel.result.text/LocaleTag): kotlin/String? // stapel.chat.ui/ChatErrorTextsRu.template|template(stapel.result.ErrorCode;stapel.result.text.LocaleTag){}[0]
+}
+
 final object stapel.chat.ui/ChatIconIds { // stapel.chat.ui/ChatIconIds|null[0]
     final val Alert // stapel.chat.ui/ChatIconIds.Alert|{}Alert[0]
         final fun <get-Alert>(): stapel.ui/StapelIcon // stapel.chat.ui/ChatIconIds.Alert.<get-Alert>|<get-Alert>(){}[0]
@@ -628,6 +638,8 @@ final object stapel.chat.ui/ChatUiStrings { // stapel.chat.ui/ChatUiStrings|null
         final fun <get-MenuLabel>(): stapel.i18n/StringKey // stapel.chat.ui/ChatUiStrings.MenuLabel.<get-MenuLabel>|<get-MenuLabel>(){}[0]
     final val MenuReply // stapel.chat.ui/ChatUiStrings.MenuReply|{}MenuReply[0]
         final fun <get-MenuReply>(): stapel.i18n/StringKey // stapel.chat.ui/ChatUiStrings.MenuReply.<get-MenuReply>|<get-MenuReply>(){}[0]
+    final val MessageNotFound // stapel.chat.ui/ChatUiStrings.MessageNotFound|{}MessageNotFound[0]
+        final fun <get-MessageNotFound>(): stapel.i18n/StringKey // stapel.chat.ui/ChatUiStrings.MessageNotFound.<get-MessageNotFound>|<get-MessageNotFound>(){}[0]
     final val Months // stapel.chat.ui/ChatUiStrings.Months|{}Months[0]
         final fun <get-Months>(): kotlin.collections/List<stapel.i18n/StringKey> // stapel.chat.ui/ChatUiStrings.Months.<get-Months>|<get-Months>(){}[0]
     final val PendingDiscard // stapel.chat.ui/ChatUiStrings.PendingDiscard|{}PendingDiscard[0]
@@ -777,6 +789,7 @@ final val stapel.chat.ui/LocalChatThreadSlots // stapel.chat.ui/LocalChatThreadS
     final fun <get-LocalChatThreadSlots>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.chat.ui/ChatThreadSlots> // stapel.chat.ui/LocalChatThreadSlots.<get-LocalChatThreadSlots>|<get-LocalChatThreadSlots>(){}[0]
 final val stapel.chat.ui/stapel_chat_ui_ChatAudio$stableprop // stapel.chat.ui/stapel_chat_ui_ChatAudio$stableprop|#static{}stapel_chat_ui_ChatAudio$stableprop[0]
 final val stapel.chat.ui/stapel_chat_ui_ChatClock$stableprop // stapel.chat.ui/stapel_chat_ui_ChatClock$stableprop|#static{}stapel_chat_ui_ChatClock$stableprop[0]
+final val stapel.chat.ui/stapel_chat_ui_ChatErrorTextsRu$stableprop // stapel.chat.ui/stapel_chat_ui_ChatErrorTextsRu$stableprop|#static{}stapel_chat_ui_ChatErrorTextsRu$stableprop[0]
 final val stapel.chat.ui/stapel_chat_ui_ChatIconIds$stableprop // stapel.chat.ui/stapel_chat_ui_ChatIconIds$stableprop|#static{}stapel_chat_ui_ChatIconIds$stableprop[0]
 final val stapel.chat.ui/stapel_chat_ui_ChatMessageAction$stableprop // stapel.chat.ui/stapel_chat_ui_ChatMessageAction$stableprop|#static{}stapel_chat_ui_ChatMessageAction$stableprop[0]
 final val stapel.chat.ui/stapel_chat_ui_ChatNavIds$stableprop // stapel.chat.ui/stapel_chat_ui_ChatNavIds$stableprop|#static{}stapel_chat_ui_ChatNavIds$stableprop[0]
@@ -814,6 +827,7 @@ final fun stapel.chat.ui/rememberChatPictureConfirmState(androidx.compose.runtim
 final fun stapel.chat.ui/rememberChatVoiceState(androidx.compose.runtime/Composer?, kotlin/Int): stapel.chat.ui/ChatVoiceState // stapel.chat.ui/rememberChatVoiceState|rememberChatVoiceState(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun stapel.chat.ui/stapel_chat_ui_ChatAudio$stableprop_getter(): kotlin/Int // stapel.chat.ui/stapel_chat_ui_ChatAudio$stableprop_getter|stapel_chat_ui_ChatAudio$stableprop_getter(){}[0]
 final fun stapel.chat.ui/stapel_chat_ui_ChatClock$stableprop_getter(): kotlin/Int // stapel.chat.ui/stapel_chat_ui_ChatClock$stableprop_getter|stapel_chat_ui_ChatClock$stableprop_getter(){}[0]
+final fun stapel.chat.ui/stapel_chat_ui_ChatErrorTextsRu$stableprop_getter(): kotlin/Int // stapel.chat.ui/stapel_chat_ui_ChatErrorTextsRu$stableprop_getter|stapel_chat_ui_ChatErrorTextsRu$stableprop_getter(){}[0]
 final fun stapel.chat.ui/stapel_chat_ui_ChatIconIds$stableprop_getter(): kotlin/Int // stapel.chat.ui/stapel_chat_ui_ChatIconIds$stableprop_getter|stapel_chat_ui_ChatIconIds$stableprop_getter(){}[0]
 final fun stapel.chat.ui/stapel_chat_ui_ChatMessageAction$stableprop_getter(): kotlin/Int // stapel.chat.ui/stapel_chat_ui_ChatMessageAction$stableprop_getter|stapel_chat_ui_ChatMessageAction$stableprop_getter(){}[0]
 final fun stapel.chat.ui/stapel_chat_ui_ChatNavIds$stableprop_getter(): kotlin/Int // stapel.chat.ui/stapel_chat_ui_ChatNavIds$stableprop_getter|stapel_chat_ui_ChatNavIds$stableprop_getter(){}[0]

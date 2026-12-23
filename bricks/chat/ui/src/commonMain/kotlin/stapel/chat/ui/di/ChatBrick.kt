@@ -103,7 +103,7 @@ public class ChatBrick(
     /** [ChatUiBundle] and the picture editor's [ImageEditorBundle] (en, ru). */
     override val strings: List<I18nBundle> = listOf(ChatUiBundle, ImageEditorBundle)
 
-    /** The contract's English texts ([chatErrorCatalogs]). */
+    /** The contract's English texts and the Russian catalog ([chatErrorCatalogs]). */
     override val errorCatalogs: List<ErrorCatalog> = chatErrorCatalogs()
 
     /** `realtimeModule(realtime)` (unless null) and `chatModule(pageSize)`. */

@@ -35,6 +35,15 @@ public final class stapel/chat/ui/ChatClock {
 	public final fun getZone ()Lkotlinx/datetime/TimeZone;
 }
 
+public final class stapel/chat/ui/ChatErrorTextsRu : stapel/result/text/ErrorCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/chat/ui/ChatErrorTextsRu;
+	public final fun getCodes ()Ljava/util/Set;
+	public fun getOwner ()Ljava/lang/String;
+	public fun spec-6fQUc9g (Ljava/lang/String;)Lstapel/result/text/ErrorSpec;
+	public fun template-qYLAU7c (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
 public final class stapel/chat/ui/ChatIconIds {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/chat/ui/ChatIconIds;
@@ -430,6 +439,7 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public final fun getMenuEdit-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getMenuLabel-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getMenuReply-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMessageNotFound-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getMonths ()Ljava/util/List;
 	public final fun getPendingDiscard-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPendingRetry-GpgQ0-4 ()Ljava/lang/String;

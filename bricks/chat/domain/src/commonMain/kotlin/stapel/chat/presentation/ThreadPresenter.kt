@@ -2,6 +2,7 @@ package stapel.chat.presentation
 
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
 import stapel.audio.RecordedAudio
 import stapel.chat.ChatDraft
 import stapel.chat.StapelChat
@@ -12,6 +13,7 @@ import stapel.chat.model.OutboxEntry
 import stapel.chat.model.OutboxVoice
 import stapel.chat.model.ThreadAccess
 import stapel.chat.thread.ChatThread
+import stapel.chat.thread.Lookup
 import stapel.chat.thread.ThreadState
 import stapel.chat.upload.ChatUploads
 import stapel.chat.upload.ChatUploadsFactory
@@ -296,6 +298,9 @@ public sealed interface ThreadEffect {
         /** The error. */
         val error: ChatApiError,
     ) : ThreadEffect
+
+    /** The message [ThreadIntent.ShowMessage] named is not there; the thread stays where it is. Not sent when the server could not be asked. */
+    public data object LinkedMessageMissing : ThreadEffect
 }
 
 /**
@@ -303,6 +308,8 @@ public sealed interface ThreadEffect {
  *
  * It belongs to the account that was signed in when it was created (the first one it sees, when there was
  * none yet): once another account is signed in it takes no more intents, sends nothing and writes no draft.
+ * When that account takes over ([StapelChat.accountChanges]) it closes its thread and empties its state; the
+ * new account's screen needs a presenter of its own.
  *
  * @param uploads builds the composer's upload queue in the presenter's scope; null = pictures cannot
  *   be attached ([ThreadViewState.canAttach] stays false).
@@ -332,6 +339,9 @@ public class ThreadPresenter(
     private var keptDraft = ChatDraft(state.value.composer, state.value.replyTo)
     private var search: Job? = null
 
+    /** Another account took over: the thread is closed for good. */
+    private var released = false
+
     /** What the server accepts; null until it is known. */
     private var limits: ChatCapabilitiesResponse? = null
     private val attachments: Boolean get() = limits?.let { it.attachments && it.maxAttachments > 0 } == true
@@ -341,13 +351,15 @@ public class ThreadPresenter(
     /** Another account is signed in than the one this presenter belongs to. */
     private val foreign: Boolean
         get() {
+            if (released) return true
             val viewer = chat.viewer ?: return false
             if (owner == null) owner = viewer
             return owner != viewer
         }
 
     init {
-        launch {
+        val born = chat.accountChanges.value
+        val opened = launch {
             try {
                 thread.open()
                 awaitCancellation()
@@ -356,7 +368,7 @@ public class ThreadPresenter(
                 state.value.voiceDraft?.delete()
             }
         }
-        launch {
+        val follows = launch {
             thread.state.collect { held ->
                 val viewer = chat.viewer
                 if (readAtOpen == null && held.shown) readAtOpen = readMarkerOf(held, viewer)
@@ -364,6 +376,16 @@ public class ThreadPresenter(
                 reduce { copy(thread = held, items = itemsOf(held, viewer), viewer = viewer, firstUnreadSeq = firstUnread) }
                 dropUnreachableTargets(held)
             }
+        }
+        launch {
+            chat.accountChanges.first { it != born }
+            released = true
+            opened.cancel()
+            follows.cancel()
+            search?.cancel()
+            queue?.clear()
+            state.value.voiceDraft?.delete()
+            reduce { ThreadViewState(ThreadState(thread.conversationId)) }
         }
         launch {
             chat.knownCapabilities.collect { known ->
@@ -500,7 +522,11 @@ public class ThreadPresenter(
                 reduce { copy(focus = intent.messageId) }
                 search?.cancel()
                 search = launch {
-                    if (!thread.find(intent.messageId)) reduce { if (focus == intent.messageId) copy(focus = null) else this }
+                    val found = thread.lookUp(intent.messageId)
+                    if (found != Lookup.Found && state.value.focus == intent.messageId) {
+                        reduce { copy(focus = null) }
+                        if (found == Lookup.Missing && thread.state.value.access !is ThreadAccess.Ended) emit(ThreadEffect.LinkedMessageMissing)
+                    }
                 }
             }
             ThreadIntent.MessageShown -> {
@@ -549,7 +575,9 @@ public class ThreadPresenter(
         val pictures = current.staged
         val attachments = pictures.mapNotNull { it.attachment }
         val local = pictures.mapNotNull { p -> (p.phase as? StagePhase.Done)?.let { it.key to p.picture } }
-        reduce { copy(composer = "", replyTo = null, localPictures = localPictures + local, sendQueued = false) }
+        // Writing moves on from a message still being sought: the view follows what was sent.
+        search?.cancel()
+        reduce { copy(composer = "", replyTo = null, localPictures = localPictures + local, sendQueued = false, focus = null) }
         queue?.clear()
         launch { thread.send(text, replyTo = replyTo, attachments = attachments) }
     }
@@ -592,7 +620,8 @@ public class ThreadPresenter(
     private fun sendVoice(audio: RecordedAudio, replyTo: String?) {
         val voice = OutboxVoice.of(audio)
         val id = chat.deps.ids.uuid()
-        reduce { copy(replyTo = null, localVoices = localVoices + (id to voice)) }
+        search?.cancel()
+        reduce { copy(replyTo = null, localVoices = localVoices + (id to voice), focus = null) }
         launch { thread.sendVoice(id, voice, replyTo) }
     }
 

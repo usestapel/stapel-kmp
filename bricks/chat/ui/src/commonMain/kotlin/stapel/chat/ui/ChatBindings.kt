@@ -122,7 +122,9 @@ public fun ProvideChatClock(clock: Clock, zones: TimeZoneProvider, content: @Com
  * beside it; the thread shows a back arrow by the pane rule (none as the first screen of the detail
  * pane), and the host's swipe back is off while its picture viewer is open. Failed edits and deletes
  * are reported in the thread's snackbar with the error's text; while one shows, the permissions layer
- * ([ChatAudio.permissions]) holds its prompts back. [uploads] is the composer's picture queue
+ * ([ChatAudio.permissions]) holds its prompts back. A linked message that cannot be found is said the same
+ * way. When another account takes over ([StapelChat.accountChanges]) the list, the thread and the picker
+ * start anew. [uploads] is the composer's picture queue
  * (null = pictures cannot be attached).
  */
 @Composable
@@ -133,16 +135,18 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
         val currentPanes by rememberUpdatedState(panes)
         val id = route.conversationId
         val person = route.userId
+        // Screens and presenters of one account are not reused for the next one.
+        val account by chat.accountChanges.collectAsState()
         if (id == null && person != null) {
             key(person) { DirectOpening(person, route.messageId) }
         } else if (id == null) {
             val directory = LocalChatPeopleDirectory.current
             var choosing by rememberSaveable { mutableStateOf(false) }
             if (choosing && directory != null) {
-                PeoplePicking(directory) { choosing = false }
+                key(account) { PeoplePicking(directory, account) { choosing = false } }
                 return@ProvideChatPresenters
             }
-            val presenter = rememberPresenter<ConversationListPresenter>()
+            val presenter = rememberPresenter<ConversationListPresenter>(key = "$account")
             // A presenter kept in its store across a stopped inbox (a session or membership that ended) loads
             // again once the list is shown: showing the list starts the inbox (idempotent).
             LaunchedEffect(chat) { chat.inbox.start() }
@@ -155,8 +159,8 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
             }
             screens.ConversationList(state, presenter::dispatch, openBeside(panes))
         } else {
-            key(id) {
-                val presenter = rememberPresenter<ThreadPresenter>(id)
+            key(id, account) {
+                val presenter = rememberPresenter<ThreadPresenter>(id, key = "$account")
                 val state by presenter.collectState()
                 AnnounceOnScreen(presenter, panes)
                 var linked by rememberSaveable { mutableStateOf(route.messageId) }
@@ -187,6 +191,8 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
                             }
                             snackbars.show(SnackbarSpec(text, StapelTone.Error))
                         }
+                        ThreadEffect.LinkedMessageMissing ->
+                            snackbars.show(SnackbarSpec(strings.t(ChatUiStrings.MessageNotFound), StapelTone.Neutral))
                     }
                 }
                 val onBack = if (panes.showsBack) ({ navigator.back(); Unit }) else null
@@ -200,9 +206,9 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
 
 /** The people picker in the list's place; back (the button or the platform's) returns to the list. */
 @Composable
-private fun ScreenScope.PeoplePicking(directory: ChatPeopleDirectory, onDone: () -> Unit) {
+private fun ScreenScope.PeoplePicking(directory: ChatPeopleDirectory, account: Int, onDone: () -> Unit) {
     val panes by rememberUpdatedState(LocalPaneLayout.current)
-    val presenter = rememberPresenter<PeoplePickerPresenter>(directory)
+    val presenter = rememberPresenter<PeoplePickerPresenter>(directory, key = "$account")
     // The presenter outlives the picker in the entry's store: a pick left behind must open nothing later.
     var left by remember { mutableStateOf(false) }
     val close = {

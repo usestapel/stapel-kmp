@@ -170,7 +170,10 @@ public class ChatThread internal constructor(
      * oldest held message. False when the server has no such message for the viewer, when it lies further
      * back than [FIND_REACH] messages, or when the server cannot be asked for a long time.
      */
-    public suspend fun find(messageId: String): Boolean = core.find(messageId)
+    public suspend fun find(messageId: String): Boolean = core.find(messageId) == Lookup.Found
+
+    /** [find], telling a message that is not there from one that could not be asked for. */
+    internal suspend fun lookUp(messageId: String): Lookup = core.find(messageId)
 
     /**
      * Sends a message: it shows at once as a pending bubble with a fresh `client_msg_id`, goes into the
@@ -249,6 +252,21 @@ public class ChatThread internal constructor(
     }
 }
 
+/** How [ThreadCore.find] ended. */
+internal enum class Lookup {
+    /** The message is one of the held ones. */
+    Found,
+
+    /** The server has no such message for the viewer, or it lies out of reach. */
+    Missing,
+
+    /** The server could not be asked. */
+    Unreachable,
+}
+
+/** No message has this position. */
+private const val NO_SUCH_MESSAGE = -1L
+
 /**
  * The live thread of one conversation, shared by its open handles through `StapelChat`'s thread registry:
  * the snapshot, the stream subscription and the jobs. [start] runs once in the thread's own scope (a caller's cancellation
@@ -260,6 +278,8 @@ internal class ThreadCore(
 ) {
     private val deps = chat.deps
     private val api = deps.api
+    /** [StapelChat.accountChanges] when this thread was made: it serves that account only. */
+    val account: Int = chat.accountChanges.value
     private val spec = ChatSpecs.thread(conversationId)
     private val mutex = Mutex()
     private val job = SupervisorJob(deps.scope.coroutineContext[Job])
@@ -418,55 +438,67 @@ internal class ThreadCore(
     suspend fun loadOlder(limit: Int = chat.config.pageSize): StapelResult<Unit, ChatApiError> {
         val anchor = snapshot.olderAnchor ?: return StapelResult.Ok(Unit)
         _state.update { it.copy(loadingOlder = true) }
-        val result = api.listConversationsMessages(
-            conversationId,
-            anchor = anchor,
-            direction = ListConversationsMessagesDirection.Next,
-            limit = limit,
-        )
-        return when (result) {
-            is StapelResult.Ok -> {
-                mutate {
-                    it.upsertAll(result.value.items.map { m -> m.toChatMessage() })
-                        .copy(olderAnchor = result.value.nextCursor?.text, hasOlder = result.value.hasNext)
+        try {
+            val result = api.listConversationsMessages(
+                conversationId,
+                anchor = anchor,
+                direction = ListConversationsMessagesDirection.Next,
+                limit = limit,
+            )
+            return when (result) {
+                is StapelResult.Ok -> {
+                    mutate {
+                        it.upsertAll(result.value.items.map { m -> m.toChatMessage() })
+                            .copy(olderAnchor = result.value.nextCursor?.text, hasOlder = result.value.hasNext)
+                    }
+                    StapelResult.Ok(Unit)
                 }
-                _state.update { it.copy(loadingOlder = false) }
-                StapelResult.Ok(Unit)
+                is StapelResult.Err -> {
+                    _state.update { it.copy(error = result.error) }
+                    result
+                }
             }
-            is StapelResult.Err -> {
-                _state.update { it.copy(loadingOlder = false, error = result.error) }
-                result
-            }
+        } finally {
+            _state.update { it.copy(loadingOlder = false) }
         }
     }
 
     /** See [ChatThread.find]. */
-    suspend fun find(messageId: String): Boolean {
+    suspend fun find(messageId: String): Lookup {
         _state.first { it.shown || it.access is ThreadAccess.Ended }
         withTimeoutOrNull(ChatThread.REPLAY_WAIT) { _state.first { it.holds(messageId) || it.settled } }
-        val seq = seqOf(messageId) ?: return _state.value.holds(messageId)
-        if (seq > (snapshot.newestSeq ?: 0L) && hydrate() is StapelResult.Err) return false
+        val seq = seqOf(messageId) ?: return held(messageId, otherwise = Lookup.Unreachable)
+        if (seq == NO_SUCH_MESSAGE) return held(messageId, otherwise = Lookup.Missing)
+        if (seq > (snapshot.newestSeq ?: 0L)) {
+            val newest = hydrate()
+            if (newest is StapelResult.Err) return lost(newest.error)
+        }
         var pages = 0
         while (!_state.value.holds(messageId)) {
-            val oldest = snapshot.messages.firstOrNull()?.seq ?: return false
+            val oldest = snapshot.messages.firstOrNull()?.seq ?: return Lookup.Missing
             val distance = oldest - seq
-            if (distance <= 0 || distance > ChatThread.FIND_REACH || !snapshot.hasOlder || pages++ == FIND_PAGES) return false
+            if (distance <= 0 || distance > ChatThread.FIND_REACH || !snapshot.hasOlder || pages++ == FIND_PAGES) return Lookup.Missing
             val limit = maxOf(chat.config.pageSize, minOf(distance + FIND_CONTEXT, MAX_PAGE).toInt())
-            if (loadOlder(limit) is StapelResult.Err) return false
+            val older = loadOlder(limit)
+            if (older is StapelResult.Err) return lost(older.error)
         }
-        return true
+        return Lookup.Found
     }
 
+    private fun held(messageId: String, otherwise: Lookup): Lookup = if (_state.value.holds(messageId)) Lookup.Found else otherwise
+
+    private fun lost(error: ChatApiError): Lookup = if (isTransient(error)) Lookup.Unreachable else Lookup.Missing
+
     /**
-     * The position of [messageId] by the server; null when it was found held meanwhile or there is no such
-     * message. While the server cannot be reached it is asked again, up to [FIND_TRIES] times.
+     * The position of [messageId] by the server, or [NO_SUCH_MESSAGE]; null when it was found held meanwhile or
+     * the server could not be asked. While it cannot be reached it is asked again, up to [FIND_TRIES] times.
      */
     private suspend fun seqOf(messageId: String): Long? {
         repeat(FIND_TRIES) {
             if (_state.value.holds(messageId) || _state.value.access is ThreadAccess.Ended) return null
             when (val r = api.getConversationsMessages(conversationId, messageId)) {
                 is StapelResult.Ok -> return r.value.seq.toLong()
-                is StapelResult.Err -> if (!isTransient(r.error)) return null
+                is StapelResult.Err -> if (!isTransient(r.error)) return NO_SUCH_MESSAGE
             }
             withTimeoutOrNull(FIND_RETRY) { _state.first { it.holds(messageId) } }
         }
@@ -576,6 +608,7 @@ internal class ThreadCore(
     /** One handle's thread came on screen, or went. */
     fun viewing(active: Boolean) {
         viewers.update { if (active) it + 1 else it - 1 }
+        chat.shownThreads.update { if (active) it + 1 else it - 1 }
     }
 
     /**
