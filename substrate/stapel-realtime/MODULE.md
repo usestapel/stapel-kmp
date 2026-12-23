@@ -10,6 +10,7 @@ both and invents no frame, field or code.
 |---|---|---|
 | `RealtimeTransport` | opens one socket: `open(SocketRequest) → Opened / Rejected(status) / Failed` | `platformRealtimeTransport()` (Ktor + OkHttp; `NSURLSessionWebSocketTask` on iOS; the browser's `WebSocket` in a page); `KtorRealtimeTransport(client)` for an app-owned `HttpClient` (not over Ktor's Darwin engine: it loses a refused upgrade's status) |
 | `RequestAuthenticator` (`stapel-network`) | the credential for the handshake (`credential()`: a bearer, or a cookie session that sends nothing), and the single-flight refresh after a 4401 | `SessionManager.authenticator`; `RequestAuthenticator.None` only when the app declares `noSessionsModule()` (neither bound: `realtimeModule()` fails naming the fix) |
+| `CredentialOrigins` (`stapel-network`) | where a socket may open: any other URL is `Refused(ForeignOrigin)` before a handshake, so neither the bearer nor a page's cookies reach it (`SocketOriginTest`) | `apiOrigins(environment)`; `realtimeModule(origins = …)` for a realtime host the environment does not name |
 | `RealtimeConfig` | heartbeat interval/timeout, `BackoffPolicy`, degradation thresholds, `renewBeforeExpiry` | backend defaults (25 s / 10 s), 1 s → 30 s backoff, renew 30 s before `exp` |
 | `CredentialExpiry` | when the bearer a socket was opened with expires (`RealtimeDependencies.credentialExpiry`; a bound one in `realtimeModule()`) | `CredentialExpiry.Jwt` (the unverified `exp` claim); `None` turns renewal off |
 | `Clock`, `Random` | degradation timestamps, backoff jitter | injected (G-R1) |
@@ -27,6 +28,11 @@ entry; a page always sends its own, so a web app's origin must be listed (below)
 needs no `Sec-WebSocket-Protocol` echo from the server. The token is read fresh at every connect
 (`accessToken()` refreshes proactively when it is about to expire). Cookie storage is off in the Ktor
 client. Nothing in this module ever reads a token from a frame.
+
+`SocketRequest` is built from a `CredentialTarget` only (the URL `CredentialOrigins` admitted). A server-sent
+`socket_path` is a path: `socketUrlOrNull` answers null for an absolute URL, the backend's own included. A
+redirected handshake is never followed: OkHttp through Ktor and `NSURLSessionWebSocketTask` answer
+`Rejected(3xx)` (`HandshakeRedirectTest`); a browser fails the socket by the WebSocket standard (not tested here).
 
 ### In a browser
 

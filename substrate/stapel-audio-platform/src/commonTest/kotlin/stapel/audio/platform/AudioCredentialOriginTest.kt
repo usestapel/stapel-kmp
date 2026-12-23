@@ -1,0 +1,76 @@
+package stapel.audio.platform
+
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import stapel.audio.AudioStorage
+import stapel.network.CredentialOrigins
+import stapel.network.RefreshVerdict
+import stapel.network.RequestAuthenticator
+import stapel.network.WireOutcome
+import stapel.testing.FakeTransport
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** What a download outside the app's origins carries: the file is fetched, the session's token stays. */
+class AudioCredentialOriginTest {
+    private object Session : RequestAuthenticator {
+        override suspend fun accessToken(): String = "t1"
+
+        override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.NoSession
+    }
+
+    private val transport = FakeTransport()
+
+    private fun TestScope.fetcher() =
+        HttpAudioFetcher(transport, AudioAuth(Session, CredentialOrigins(setOf("https://api.example.test"))), AudioStorage.memory("d"), StandardTestDispatcher(testScheduler))
+
+    private fun audio() = transport.enqueue { WireOutcome.Response(200, listOf("Content-Type" to "audio/mp4"), byteArrayOf(1)) }
+
+    private fun redirect(location: String) = transport.enqueue(302, headers = listOf("Location" to location))
+
+    private fun sent() = transport.requests.map { it.header("Authorization") }
+
+    @Test
+    fun aUrlOutsideTheOriginIsFetchedWithoutTheToken() = runTest {
+        val foreign = listOf(
+            "https://cdn.example.test/v",
+            "https://api.example.test:8443/v",
+            "http://api.example.test/v",
+            "https://api.example.test@evil.example/v",
+            "https://user@api.example.test/v",
+            "https://evil.example\\@api.example.test/v",
+            "https://api.example.test./v",
+            "//evil.example/v",
+        )
+        for (url in foreign) {
+            audio()
+            fetcher().fetch(url)
+            assertNull(sent().last(), "the token went to $url")
+        }
+        assertEquals(foreign.size, transport.requests.size)
+    }
+
+    @Test
+    fun aRedirectToAnotherPortOrSchemeOfTheHostCarriesNoToken() = runTest {
+        for (location in listOf("https://api.example.test:8443/v", "http://api.example.test/v")) {
+            transport.requests.size.let { before ->
+                redirect(location)
+                audio()
+                fetcher().fetch("https://api.example.test/a?to=$location")
+                assertEquals(listOf("Bearer t1", null), sent().drop(before), location)
+            }
+        }
+    }
+
+    @Test
+    fun aChainThatLeftTheOriginNeverCarriesTheTokenAgain() = runTest {
+        redirect("/hop")
+        redirect("https://evil.example/x")
+        redirect("https://api.example.test/admin")
+        audio()
+        fetcher().fetch("https://api.example.test/a")
+        assertEquals(listOf("Bearer t1", "Bearer t1", null, null), sent())
+    }
+}

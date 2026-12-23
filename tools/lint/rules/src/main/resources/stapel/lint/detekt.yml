@@ -29,6 +29,8 @@ stapel:
     active: true
   StapelRawSocket:
     active: true
+  StapelCredentialHeader:
+    active: true
   StapelSuppressionReason:
     active: true
   StapelDirectSkinSlot:

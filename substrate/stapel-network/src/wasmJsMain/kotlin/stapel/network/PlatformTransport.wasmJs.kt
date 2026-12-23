@@ -27,10 +27,10 @@ import stapel.result.TransportFailure
  * applies), upload progress on the wire, and reading a cross-origin response the server's CORS policy does
  * not expose (it fails as [TransportFailure.ConnectionFailed]).
  */
-public actual fun platformTransport(pins: CertificatePins, cookieOrigins: Set<String>): HttpTransport {
+public actual fun platformTransport(pins: CertificatePins, cookieOrigins: CredentialOrigins): HttpTransport {
     require(pins.isEmpty) { "certificate pinning is not available in a browser: TLS belongs to the browser" }
     val omit = browserTransport(BrowserCredentials.Omit)
-    if (cookieOrigins.isEmpty()) return omit
+    if (cookieOrigins.isEmpty) return omit
     return SessionCookieTransport(cookieOrigins, browserTransport(BrowserCredentials.Include), omit)
 }
 

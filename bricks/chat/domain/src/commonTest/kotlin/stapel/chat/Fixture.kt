@@ -32,6 +32,7 @@ import stapel.chat.api.model.MessageResponse
 import stapel.chat.api.model.PaginatedMessageResponseList
 import stapel.chat.api.model.ParticipantResponse
 import stapel.network.RefreshVerdict
+import stapel.network.CredentialOrigins
 import stapel.network.RequestAuthenticator
 import stapel.realtime.RealtimeClient
 import stapel.realtime.RealtimeDependencies
@@ -169,7 +170,7 @@ internal class Fixture(
         lag = by
     }
     val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock, storeFactory = stores))
-    val realtime = RealtimeClient(RealtimeDependencies(server, Auth, scope.backgroundScope, clock, Random(3)))
+    val realtime = RealtimeClient(RealtimeDependencies(server, Auth, CredentialOrigins(setOf("https://api.test")), scope.backgroundScope, clock, Random(3)))
     private var nextId = 0
 
     /** The selected workspace (stapel-network's `ActiveWorkspace`), read by the chat on every use. */

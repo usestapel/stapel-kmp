@@ -1,5 +1,6 @@
 package stapel.image.compose
 
+import coil3.Extras
 import coil3.Uri
 import coil3.fetch.Fetcher
 import coil3.intercept.Interceptor
@@ -10,92 +11,85 @@ import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.ImageResult
 import coil3.request.Options
+import stapel.network.CredentialOrigins
+import stapel.network.CredentialTarget
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionCredential
+import stapel.network.isCredentialHeader
 
 /**
- * Which image hosts receive the session's bearer token: exactly [hosts] (the app's API host and its
- * media host, from the environment), compared case-insensitively, over `http`/`https` only. Every
- * other host — a CDN, an external link — gets no `Authorization` header, whatever the request carried.
+ * Which image URLs receive the session's bearer token: those of [origins] (`apiOrigins(environment)`; scheme, host
+ * and port), over `http`/`https`. Every other URL, a CDN or an external link, is fetched without credentials,
+ * whatever headers the request carried.
  *
  * @property authenticator the session (`stapel-session` implements it): the token, and one refresh on a 401.
+ * @property origins where the token may go.
  */
 public class ImageAuth(
     public val authenticator: RequestAuthenticator,
-    hosts: Set<String>,
+    public val origins: CredentialOrigins,
 ) {
-    /** The authenticated host names, lower-cased. */
-    public val hosts: Set<String> = hosts.map { it.lowercase() }.toSet()
-
-    init {
-        require(this.hosts.none { it.isBlank() || '/' in it || ':' in it }) { "ImageAuth: hosts are bare host names, got $hosts" }
-    }
-
     /** True when a request to [url] may carry the bearer token. */
-    public fun authorizes(url: String): Boolean {
-        val scheme = url.substringBefore("://", missingDelimiterValue = "").lowercase()
-        if (scheme != "http" && scheme != "https") return false
-        return hostOf(url) in hosts
-    }
+    public fun authorizes(url: String): Boolean = target(url) != null
+
+    internal fun target(url: String): CredentialTarget? = origins.target(url)?.takeIf { !it.isSocket }
 
     /** Debug form (no token). */
-    override fun toString(): String = "ImageAuth(hosts=$hosts)"
+    override fun toString(): String = "ImageAuth($origins)"
 }
 
-/** The host of an absolute URL, lower-cased: userinfo, port, path, query and IPv6 brackets stripped. */
-internal fun hostOf(url: String): String {
-    val authority = url.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
-    val hostPort = authority.substringAfterLast('@')
-    val host = if (hostPort.startsWith("[")) hostPort.substringBefore(']').removePrefix("[") else hostPort.substringBefore(':')
-    return host.lowercase()
-}
-
-internal const val AUTHORIZATION: String = "Authorization"
-
-/** Adds the bearer token to requests for [auth]'s hosts, strips any `Authorization` from every other request, refreshes once on a 401. */
+/** Adds the bearer token to requests within [auth]'s origins, strips the credential headers from every other one, refreshes once on a 401. */
 internal class BearerInterceptor(private val auth: ImageAuth) : Interceptor {
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
         val request = chain.request
-        val url = request.data.toString()
-        if (!auth.authorizes(url)) {
-            val stripped = request.withoutAuthorization() ?: return chain.proceed()
-            return chain.withRequest(stripped).proceed()
-        }
+        val target = auth.target(request.data.toString())
+            ?: return chain.withRequest(request.withoutCredentials()).proceed()
         val credential = auth.authenticator.credential()
         val token = (credential as? SessionCredential.Bearer)?.token
-            ?: return chain.withRequest(request.withoutAuthorization() ?: request).proceed()
-        val result = chain.withRequest(request.withBearer(token)).proceed()
+            ?: return chain.withRequest(request.withoutCredentials()).proceed()
+        val result = chain.withRequest(request.withBearer(target, token)).proceed()
         val status = ((result as? ErrorResult)?.throwable as? HttpException)?.response?.code
         if (status != 401) return result
         // Bound to the session the first request went out under: another account's session never retries it.
         return when (val verdict = auth.authenticator.refresh(credential)) {
-            is RefreshVerdict.Refreshed -> chain.withRequest(request.withBearer(verdict.accessToken)).proceed()
+            is RefreshVerdict.Refreshed -> chain.withRequest(request.withBearer(target, verdict.accessToken)).proceed()
             else -> result
         }
     }
 
-    private fun ImageRequest.withBearer(token: String): ImageRequest =
-        newBuilder().httpHeaders(httpHeaders.newBuilder().set(AUTHORIZATION, "Bearer $token").build()).build()
-
-    private fun ImageRequest.withoutAuthorization(): ImageRequest? {
-        val headers = httpHeaders.asMap()
-        if (headers.keys.none { it.equals(AUTHORIZATION, ignoreCase = true) }) return null
-        val builder = NetworkHeaders.Builder()
-        headers.filterKeys { !it.equals(AUTHORIZATION, ignoreCase = true) }.forEach { (k, v) -> builder.set(k, v) }
-        return newBuilder().httpHeaders(builder.build()).build()
+    private fun ImageRequest.withBearer(target: CredentialTarget, token: String): ImageRequest {
+        val (name, value) = target.authorization(token)
+        return newBuilder().data(target.url).httpHeaders(httpHeaders.newBuilder().set(name, value).build()).build()
     }
+
+    private fun ImageRequest.withoutCredentials(): ImageRequest =
+        httpHeaders.withoutCredentials()?.let { newBuilder().httpHeaders(it).build() } ?: this
+}
+
+/** These headers without the credential ones; null when there is none to take off. */
+private fun NetworkHeaders.withoutCredentials(): NetworkHeaders? {
+    val headers = asMap()
+    if (headers.keys.none(::isCredentialHeader)) return null
+    val kept = NetworkHeaders.Builder()
+    headers.filterKeys { !isCredentialHeader(it) }.forEach { (name, values) -> kept.set(name, values) }
+    return kept.build()
 }
 
 /**
- * Picks the HTTP client by host: requests for [auth]'s hosts go through [authenticated] (redirects
- * off, so a redirect never carries the token elsewhere), every other request through [bare].
+ * Picks the HTTP client by origin: requests within [auth]'s origins go through [authenticated] (redirects off, so
+ * a redirect never carries the token elsewhere), every other request through [bare], without credential headers:
+ * the URL fetched is judged here again, after every interceptor and mapper.
  */
-internal class HostRoutedFetcherFactory(
+internal class OriginRoutedFetcherFactory(
     private val auth: ImageAuth,
     private val authenticated: Fetcher.Factory<Uri>,
     private val bare: Fetcher.Factory<Uri>,
 ) : Fetcher.Factory<Uri> {
-    override fun create(data: Uri, options: Options, imageLoader: coil3.ImageLoader): Fetcher? =
-        (if (auth.authorizes(data.toString())) authenticated else bare).create(data, options, imageLoader)
+    override fun create(data: Uri, options: Options, imageLoader: coil3.ImageLoader): Fetcher? {
+        if (auth.authorizes(data.toString())) return authenticated.create(data, options, imageLoader)
+        val kept = options.httpHeaders.withoutCredentials() ?: return bare.create(data, options, imageLoader)
+        val extras = options.extras.newBuilder().set(Extras.Key.httpHeaders, kept).build()
+        return bare.create(data, options.copy(extras = extras), imageLoader)
+    }
 }

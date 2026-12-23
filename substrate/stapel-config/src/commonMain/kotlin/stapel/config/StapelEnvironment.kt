@@ -1,3 +1,5 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.config
 
 /**
@@ -18,15 +20,28 @@ public enum class Posture {
  * microservices give each its own.
  *
  * @property baseUrl absolute `http(s)` URL of the mount; normalized to end with `/`.
+ * @throws IllegalArgumentException for a URL that is not absolute `http(s)`, or whose host is missing, carries
+ *   userinfo, ends with a dot or is not ASCII (write it as `xn--`), or whose port is not a number. The message
+ *   never repeats the userinfo.
  */
 public class ServiceEndpoint(baseUrl: String) {
     public val baseUrl: String = baseUrl.trim().let { if (it.endsWith("/")) it else "$it/" }
 
     init {
         require(this.baseUrl.startsWith("https://") || this.baseUrl.startsWith("http://")) {
-            "ServiceEndpoint must be an absolute http(s) URL: $baseUrl"
+            "ServiceEndpoint must be an absolute http(s) URL"
         }
-        require(host.isNotEmpty()) { "ServiceEndpoint has no host: $baseUrl" }
+        // Messages name the host alone: a base URL may hold a password.
+        val written = this.baseUrl.substringAfter("://").takeWhile { it !in "/?#" }
+        require('@' !in written) {
+            val named = written.substringAfterLast('@').substringBeforeLast(':')
+            "ServiceEndpoint for host '$named' carries userinfo; remove it from the base URL"
+        }
+        val port = written.substring(written.lastIndexOf(']') + 1).substringAfter(':', missingDelimiterValue = "")
+        require(port.all { it in '0'..'9' }) { "ServiceEndpoint has a port that is not a number" }
+        require(host.isNotEmpty()) { "ServiceEndpoint has no host" }
+        require(!host.endsWith(".")) { "ServiceEndpoint host '$host' ends with a dot; remove it" }
+        require(host.all { it <= '\u007F' }) { "ServiceEndpoint host '$host' is not ASCII; write it in its xn-- form" }
     }
 
     /** `https` or `http`. */
@@ -89,7 +104,7 @@ public class StapelEnvironment(
     private fun checkCleartext(module: String, endpoint: ServiceEndpoint) {
         if (endpoint.scheme != "http") return
         require(posture == Posture.Prototype) {
-            "StapelEnvironment '$name': module '$module' uses cleartext ${endpoint.baseUrl} under Posture.Live; use https"
+            "StapelEnvironment '$name': module '$module' uses cleartext ${urlForMessage(endpoint.baseUrl)} under Posture.Live; use https"
         }
         require(isLocalHost(endpoint.host)) {
             "StapelEnvironment '$name': cleartext http is allowed only to loopback / private hosts, not ${endpoint.host}"
@@ -148,13 +163,18 @@ public class StapelEnvironment(
 
 /**
  * True for hosts cleartext may go to under [Posture.Prototype]: loopback, RFC 1918 and link-local
- * addresses, the Android emulator's host alias and `*.local` / `localhost` names.
+ * addresses, the Android emulator's host alias and `*.local` / `localhost` names. An IPv4 address counts
+ * only in canonical dotted decimal (four parts, no leading zeros): resolvers disagree on the other forms.
  */
 public fun isLocalHost(host: String): Boolean {
     val h = host.lowercase().removePrefix("[").removeSuffix("]")
     if (h == "localhost" || h.endsWith(".localhost") || h.endsWith(".local")) return true
     if (h == "::1") return true
-    val parts = h.split('.').map { it.toIntOrNull() ?: return false }
+    val parts = h.split('.').map { part ->
+        val canonical = part.length in 1..3 && part.all { it in '0'..'9' } && (part.length == 1 || part[0] != '0')
+        if (!canonical) return false
+        part.toInt()
+    }
     if (parts.size != 4 || parts.any { it !in 0..255 }) return false
     val (a, b) = parts
     return a == 127 || a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || (a == 169 && b == 254)

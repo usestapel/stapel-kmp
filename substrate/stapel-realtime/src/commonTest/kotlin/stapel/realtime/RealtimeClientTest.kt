@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import stapel.network.CredentialOrigins
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionCredential
@@ -79,7 +80,7 @@ class RealtimeClientTest {
         var held = 0L
         var failNext = false
         val client = RealtimeClient(
-            RealtimeDependencies(server, auth, scope.backgroundScope, scope.virtualTimeClock(), Random(7), expiry),
+            RealtimeDependencies(server, auth, CredentialOrigins(setOf("https://host.test")), scope.backgroundScope, scope.virtualTimeClock(), Random(7), expiry),
             config,
         )
 

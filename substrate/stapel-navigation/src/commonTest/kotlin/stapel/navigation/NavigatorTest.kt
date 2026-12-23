@@ -74,6 +74,8 @@ class NavigatorTest {
         assertTrue(n.open("https://demo.example/app/settings/security"))
         assertEquals(listOf(SettingsRoute, SecurityRoute), n.state.value.visibleRoutes())
         assertFalse(n.open("https://elsewhere.example/app/chat"))
+        assertEquals(testNav.destinationOf(SecurityRoute)?.id, n.linkTarget("https://demo.example/app/settings/security?token=x"))
+        assertEquals(null, n.linkTarget("https://elsewhere.example/app/settings/security"))
         scope.cancel()
     }
 

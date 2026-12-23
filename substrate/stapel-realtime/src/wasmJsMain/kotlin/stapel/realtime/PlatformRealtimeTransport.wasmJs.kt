@@ -19,8 +19,6 @@ public actual fun platformRealtimeTransport(): RealtimeTransport = BrowserRealti
 
 internal object BrowserRealtimeTransport : RealtimeTransport {
     override suspend fun open(request: SocketRequest): SocketOpen {
-        // A browser resolves a relative or http(s) URL against the page; the contract is an absolute ws(s) URL.
-        if (!request.url.startsWith("ws://") && !request.url.startsWith("wss://")) return SocketOpen.Failed("not a ws(s) url")
         val events = Channel<SocketEvent>(Channel.UNLIMITED)
         val opened = CompletableDeferred<Boolean>()
         val socket = openBrowserSocket(

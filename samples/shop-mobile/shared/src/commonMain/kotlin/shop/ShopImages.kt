@@ -8,6 +8,7 @@ import stapel.config.StapelEnvironment
 import stapel.image.compose.ImageAuth
 import stapel.image.compose.clearCachesOnSessionEnd
 import stapel.image.compose.stapelImageLoader
+import stapel.network.di.apiOrigins
 import stapel.runtime.PlatformContext
 import stapel.session.SessionManager
 
@@ -16,8 +17,8 @@ internal expect fun coilContext(platform: PlatformContext): coil3.PlatformContex
 
 /**
  * The app's one image loader (stapel-image-compose over Coil 3), bound in Koin: avatars and every other
- * backend picture load through it. The session's bearer goes only to the app's own host (the
- * stapel-cdn endpoint of the environment; stapel-cdn renders host-relative URLs, resolved against it); memory and disk
+ * backend picture load through it. The session's bearer goes only to the app's own origins (the
+ * environment's endpoints; stapel-cdn renders host-relative URLs, resolved against it); memory and disk
  * caches are cleared on every session end, so the next account never sees the previous one's pictures.
  * Fetched through a Ktor client on the platform's engine (OkHttp on Android and desktop, Darwin on iOS).
  */
@@ -30,7 +31,7 @@ internal fun shopImagesModule(platform: PlatformContext): Module = module {
         stapelImageLoader(
             context = coilContext(platform),
             httpClient = HttpClient(),
-            auth = ImageAuth(sessions.authenticator, setOfNotNull(media.host, environment.defaultEndpoint?.host)),
+            auth = ImageAuth(sessions.authenticator, apiOrigins(environment)),
             baseUrl = media.baseUrl,
         ).also { it.clearCachesOnSessionEnd(sessions) }
     }

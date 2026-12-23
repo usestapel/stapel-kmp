@@ -10,7 +10,7 @@ Coordinates: `io.github.usestapel:stapel-image-compose` (all targets).
 val images = stapelImageLoader(
     context = platformContext,                       // coil3.PlatformContext
     httpClient = appHttpClient,                      // the app's Ktor client (OkHttp / Darwin)
-    auth = ImageAuth(session, hosts = setOf(environment.apiHost, environment.mediaHost)),
+    auth = ImageAuth(session, apiOrigins(environment)),
 )
 setContent {
     ProvideStapelImages(images) { StapelAppContent(app) }
@@ -19,6 +19,6 @@ setContent {
 images.clearStapelCaches()
 ```
 
-Requests for the `ImageAuth` hosts carry the session's bearer token (one refresh on a 401) and do not
-follow redirects; every other host gets no `Authorization` header. Without this artifact every image
+Requests within the `ImageAuth` origins (scheme, host and port) carry the session's bearer token (one refresh on a 401) and do not
+follow redirects; every other URL is fetched without credentials. Without this artifact every image
 slot shows its fallback (initials, glyph, the error arm).

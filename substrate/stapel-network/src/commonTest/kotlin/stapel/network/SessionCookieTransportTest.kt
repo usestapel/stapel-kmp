@@ -21,7 +21,7 @@ class SessionCookieTransportTest {
     fun theApiOriginGoesWithCookiesAndItsMutationsCarryTheCsrfHeader() = runTest {
         val cookies = Recorder()
         val plain = Recorder()
-        val transport = SessionCookieTransport(setOf("https://api.example.com"), cookies, plain)
+        val transport = SessionCookieTransport(CredentialOrigins(setOf("https://api.example.com")), cookies, plain)
         transport.send(WireRequest("GET", "https://api.example.com/auth/api/v1/me/", emptyList()))
         transport.send(WireRequest("POST", "https://API.example.com:443/auth/api/v1/logout/", emptyList()))
         transport.send(WireRequest("POST", "https://cdn.example.com/upload", emptyList()))
@@ -34,10 +34,19 @@ class SessionCookieTransportTest {
     }
 
     @Test
-    fun originsAreNormalised() {
-        assertEquals("https://a.example", originOf("https://A.example:443/x?y"))
-        assertEquals("http://localhost:8080", originOf("http://localhost:8080/x"))
-        assertEquals("http://h", originOf("http://user@h:80/"))
-        assertNull(originOf("/relative"))
+    fun aUrlParsersDisagreeOnGoesWithoutCookies() = runTest {
+        val cookies = Recorder()
+        val plain = Recorder()
+        val transport = SessionCookieTransport(CredentialOrigins(setOf("https://api.example.com")), cookies, plain)
+        val foreign = listOf(
+            "https://evil.example\\@api.example.com/x",
+            "https://user:pw@api.example.com/x",
+            "http://api.example.com/x",
+            "https://api.example.com:8443/x",
+        )
+        for (url in foreign) transport.send(WireRequest("POST", url, emptyList()))
+        assertEquals(emptyList(), cookies.seen.map { it.url })
+        assertEquals(foreign, plain.seen.map { it.url })
+        plain.seen.forEach { assertNull(it.header(CSRF_HEADER)) }
     }
 }

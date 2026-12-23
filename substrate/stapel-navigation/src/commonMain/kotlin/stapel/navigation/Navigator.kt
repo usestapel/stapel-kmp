@@ -148,6 +148,9 @@ public class StapelNavigator(
         dispatch(NavCommand.SelectTab(id))
     }
 
+    /** The destination [open] would show for [uri], or null when it is not one of the app's links. */
+    public fun linkTarget(uri: String): DestinationId? = deepLinks?.resolve(uri)?.target
+
     override fun open(uri: String): Boolean {
         val match = deepLinks?.resolve(uri) ?: return false
         // The link's screen is already on top (a second tap, a push link for the open screen): nothing to do.

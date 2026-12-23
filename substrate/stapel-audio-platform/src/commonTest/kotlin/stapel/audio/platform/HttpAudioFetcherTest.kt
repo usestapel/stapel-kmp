@@ -1,5 +1,6 @@
 package stapel.audio.platform
 
+import kotlin.test.assertFailsWith
 import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -8,6 +9,7 @@ import kotlinx.io.buffered
 import kotlinx.io.readByteArray
 import stapel.audio.AudioFailure
 import stapel.audio.engine.FetchResult
+import stapel.network.CredentialOrigins
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionCredential
@@ -17,7 +19,6 @@ import stapel.testing.FakeTransport
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -52,7 +53,7 @@ class HttpAudioFetcherTest {
     fun theAppsHostGetsTheBearerAndTheFileIsCached() = runTest {
         val transport = FakeTransport()
         val session = Session()
-        val fetcher = HttpAudioFetcher(transport, AudioAuth(session, setOf("API.example.test")), directory(), StandardTestDispatcher(testScheduler))
+        val fetcher = HttpAudioFetcher(transport, AudioAuth(session, CredentialOrigins(setOf("https://API.example.test"))), directory(), StandardTestDispatcher(testScheduler))
         transport.enqueue(ok())
         val url = "https://api.example.test/media/voice/1"
         val first = assertIs<FetchResult.Fetched>(fetcher.fetch(url))
@@ -70,7 +71,7 @@ class HttpAudioFetcherTest {
     fun aHostRelativeHrefIsFetchedFromTheBackendWithTheBearer() = runTest {
         val transport = FakeTransport()
         val fetcher = HttpAudioFetcher(
-            transport, AudioAuth(Session(), setOf("10.0.2.2")), directory(), StandardTestDispatcher(testScheduler),
+            transport, AudioAuth(Session(), CredentialOrigins(setOf("http://10.0.2.2:18791"), allowCleartext = true)), directory(), StandardTestDispatcher(testScheduler),
             baseUrl = "http://10.0.2.2:18791/",
         )
         transport.enqueue(ok())
@@ -84,7 +85,7 @@ class HttpAudioFetcherTest {
     @Test
     fun otherHostsGetNoToken() = runTest {
         val transport = FakeTransport()
-        val fetcher = HttpAudioFetcher(transport, AudioAuth(Session(), setOf("api.example.test")), directory(), StandardTestDispatcher(testScheduler))
+        val fetcher = HttpAudioFetcher(transport, AudioAuth(Session(), CredentialOrigins(setOf("https://api.example.test"))), directory(), StandardTestDispatcher(testScheduler))
         transport.enqueue(ok("audio/wav"))
         val fetched = assertIs<FetchResult.Fetched>(fetcher.fetch("https://cdn.example.test/v/2"))
         assertTrue(fetched.handle.id.endsWith(".wav"))
@@ -95,10 +96,28 @@ class HttpAudioFetcherTest {
     }
 
     @Test
+    fun aTenKilobyteHostIsFetchedWithoutATokenAndWithoutAnException() = runTest {
+        val transport = FakeTransport()
+        val fetcher = HttpAudioFetcher(transport, AudioAuth(Session(), CredentialOrigins(setOf("https://api.example.test"))), directory(), StandardTestDispatcher(testScheduler))
+        transport.enqueue(ok())
+        assertIs<FetchResult.Fetched>(fetcher.fetch("https://" + "a.".repeat(5_000) + "example/v"))
+        assertNull(transport.requests.single().header("Authorization"))
+    }
+
+    @Test
+    fun aRefusedBaseUrlIsNotRepeatedWithItsSecrets() = runTest {
+        val message = assertFailsWith<IllegalArgumentException> {
+            HttpAudioFetcher(FakeTransport(), null, directory(), StandardTestDispatcher(testScheduler), baseUrl = "https://admin:s3cret@h.test/?token=t0k")
+        }.message!!
+        assertTrue("https://h.test" in message, message)
+        assertFalse("s3cret" in message || "t0k" in message, message)
+    }
+
+    @Test
     fun aRejectedTokenIsRefreshedOnce() = runTest {
         val transport = FakeTransport()
         val session = Session()
-        val fetcher = HttpAudioFetcher(transport, AudioAuth(session, setOf("api.example.test")), directory(), StandardTestDispatcher(testScheduler))
+        val fetcher = HttpAudioFetcher(transport, AudioAuth(session, CredentialOrigins(setOf("https://api.example.test"))), directory(), StandardTestDispatcher(testScheduler))
         transport.enqueue(401)
         transport.enqueue(ok())
         assertIs<FetchResult.Fetched>(fetcher.fetch("https://api.example.test/media/4.m4a"))
@@ -106,7 +125,7 @@ class HttpAudioFetcherTest {
         assertEquals(1, session.refreshes)
 
         val ended = Session(refreshed = null)
-        val strict = HttpAudioFetcher(transport, AudioAuth(ended, setOf("api.example.test")), directory(), StandardTestDispatcher(testScheduler))
+        val strict = HttpAudioFetcher(transport, AudioAuth(ended, CredentialOrigins(setOf("https://api.example.test"))), directory(), StandardTestDispatcher(testScheduler))
         transport.enqueue(401)
         assertEquals(AudioFailure.Http(401), assertIs<FetchResult.Failed>(strict.fetch("https://api.example.test/media/5")).failure)
         assertEquals(1, ended.refreshes)
@@ -127,7 +146,7 @@ class HttpAudioFetcherTest {
             override suspend fun refresh(failed: SessionCredential): RefreshVerdict =
                 if (failed.session == generation) RefreshVerdict.Refreshed(token) else RefreshVerdict.SessionEnded
         }
-        val fetcher = HttpAudioFetcher(transport, AudioAuth(auth, setOf("api.example.test")), directory(), StandardTestDispatcher(testScheduler))
+        val fetcher = HttpAudioFetcher(transport, AudioAuth(auth, CredentialOrigins(setOf("https://api.example.test"))), directory(), StandardTestDispatcher(testScheduler))
         transport.enqueue {
             // The user signs out and account B signs in while A's download is on the wire.
             generation = 2
@@ -142,7 +161,7 @@ class HttpAudioFetcherTest {
     @Test
     fun redirectsCarryTheTokenOnlyToTheAppsHosts() = runTest {
         val transport = FakeTransport()
-        val fetcher = HttpAudioFetcher(transport, AudioAuth(Session(), setOf("api.example.test")), directory(), StandardTestDispatcher(testScheduler))
+        val fetcher = HttpAudioFetcher(transport, AudioAuth(Session(), CredentialOrigins(setOf("https://api.example.test"))), directory(), StandardTestDispatcher(testScheduler))
         transport.enqueue(302, headers = listOf("Location" to "https://cdn.example.test/signed/6?sig=x"))
         transport.enqueue(ok())
         assertIs<FetchResult.Fetched>(fetcher.fetch("https://api.example.test/media/6"))
@@ -169,12 +188,6 @@ class HttpAudioFetcherTest {
 
     @Test
     fun urlHelpers() {
-        assertEquals("api.example.test", hostOf("https://user:pw@API.example.test:8443/x?y#z"))
-        assertEquals("::1", hostOf("http://[::1]:80/x"))
-        assertEquals("https://h.test/b", resolveLocation("https://h.test/a/c?q", "/b"))
-        assertEquals("https://h.test/a/b", resolveLocation("https://h.test/a/c?q", "b"))
-        assertEquals("https://o.test/z", resolveLocation("https://h.test/a", "//o.test/z"))
-        assertEquals("http://o.test/z", resolveLocation("https://h.test/a", "http://o.test/z"))
         assertEquals("m4a", extensionFor("audio/x-m4a; codecs=mp4a", "https://h/x"))
         assertEquals("ogg", extensionFor(null, "https://h/x.OGG?sig=1"))
         assertEquals("bin", extensionFor("application/octet-stream", "https://h/x"))
@@ -182,6 +195,5 @@ class HttpAudioFetcherTest {
         assertEquals("af63dc4c8601ec8c", cacheKey("a"), "FNV-1a 64 of \"a\" (published test vector)")
         assertEquals(16, cacheKey("https://h/x").length)
         assertTrue(cacheKey("https://h/x") != cacheKey("https://h/y"))
-        assertFailsWith<IllegalArgumentException> { AudioAuth(RequestAuthenticator.None, setOf("https://host")) }
     }
 }

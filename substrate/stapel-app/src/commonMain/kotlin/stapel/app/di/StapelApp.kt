@@ -311,7 +311,8 @@ public class StapelApp internal constructor(
 
     /**
      * Opens a deep link (`<scheme>://login`, `https://<host>/…`); kept until the navigator exists. Logs
-     * `stapel.link <uri> opened|refused|queued` through the app's logger (what a launch smoke waits for).
+     * `stapel.link <destination id> opened`, `stapel.link refused` or `stapel.link queued` through the app's logger
+     * (what a launch smoke waits for), never the address: a link may carry a one-time token.
      *
      * @return false when the navigator exists and the address is not one of the app's.
      */
@@ -319,10 +320,15 @@ public class StapelApp internal constructor(
         val n = navigatorState.value
         if (n == null) {
             pendingUrls += uri
-            log("stapel.link $uri queued")
+            log("stapel.link queued")
             return true
         }
-        return n.open(uri).also { log("stapel.link $uri ${if (it) "opened" else "refused"}") }
+        return open(n, uri)
+    }
+
+    private fun open(navigator: StapelNavigator, uri: String): Boolean {
+        val target = navigator.linkTarget(uri)
+        return navigator.open(uri).also { log(if (it) "stapel.link ${target?.value} opened" else "stapel.link refused") }
     }
 
     internal fun attach(navigator: StapelNavigator) {
@@ -331,7 +337,7 @@ public class StapelApp internal constructor(
         session?.attach(navigator)
         val pending = pendingUrls.toList()
         pendingUrls.clear()
-        pending.forEach { uri -> navigator.open(uri).also { log("stapel.link $uri ${if (it) "opened" else "refused"}") } }
+        pending.forEach { open(navigator, it) }
     }
 
     private fun log(message: String) {

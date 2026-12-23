@@ -221,6 +221,11 @@
 - **Descriptor:** `stapel.chat.ui.di.ChatBrick(people, slots, realtime, pageSize, screens)`:
   `realtimeModule` (unless `realtime = null`) and `chatModule`, the destination, strings, error texts
   and presenter factory; no session of its own. `nav-manifest.json` is exported from it.
+- **Realtime host:** sockets open beside the environment's `chat` endpoint (`https` → `wss`, same host and
+  port), so a chat service on a host of its own is that endpoint entry and nothing more. Sockets on another host
+  than the chat REST API: replace the bound `StapelChat` (`stapelApp { overrides(…) }`) with one whose
+  `ChatConfig.socketBaseUrl` names it, pass `ChatBrick(realtime = null)` and install
+  `realtimeModule(origins = apiOrigins(environment, extraOrigins = …))`.
 - **Strings:** `ChatBrick` registers `ChatUiBundle` and the editor's `ImageEditorBundle` (an app wiring the
   screens by hand registers both). `ChatUiBundle` (en, ru): the web pair's keys and sentences (`ChatStrings`) plus mobile-only
   keys under `chat.ui.*` (`ChatUiStrings`). The web's "never connected" sentence promises polling and is

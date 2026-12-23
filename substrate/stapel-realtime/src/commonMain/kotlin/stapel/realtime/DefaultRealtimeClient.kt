@@ -21,6 +21,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import stapel.network.CredentialTarget
 import stapel.network.RefreshVerdict
 import stapel.network.SessionCredential
 import kotlin.coroutines.ContinuationInterceptor
@@ -187,7 +188,7 @@ internal class DefaultRealtimeClient(
 
     private inner class Sub(
         override val stream: String,
-        private val url: String,
+        url: String,
         private val lastSeq: () -> Long,
         private val onFrame: suspend (RealtimeFrame) -> Unit,
     ) : RealtimeSubscription {
@@ -221,8 +222,15 @@ internal class DefaultRealtimeClient(
         /** The credential of the current attempt: a refresh is asked for it, so another session's never answers it. */
         private var attemptCredential: SessionCredential? = null
 
+        /** Where the socket may open; null = outside the app's origins, refused before any handshake. */
+        private val target: CredentialTarget? = deps.origins.target(url)?.takeIf { it.isSocket }
+
         suspend fun run() {
             while (true) {
+                if (target == null) {
+                    refuseAndWait(RealtimeRefusal.ForeignOrigin, null)
+                    continue
+                }
                 if (!renewing) {
                     setStatus {
                         it.copy(state = if (everOpened) StreamState.Reconnecting else StreamState.Connecting, attempt = attempt)
@@ -235,7 +243,7 @@ internal class DefaultRealtimeClient(
                 // The stamp names the credential to the single-flight refresh; for a bearer it is the token.
                 val token = credential?.stamp
                 val bearer = (credential as? SessionCredential.Bearer)?.token
-                val outcome = when (val opened = deps.transport.open(SocketRequest(url, bearer))) {
+                val outcome = when (val opened = deps.transport.open(SocketRequest(target, bearer))) {
                     is SocketOpen.Opened -> session(opened.socket, token)
                     is SocketOpen.Rejected ->
                         if (opened.status == 401 || opened.status == 403) {

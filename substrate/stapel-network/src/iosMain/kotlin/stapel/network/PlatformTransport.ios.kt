@@ -29,8 +29,8 @@ import stapel.network.internal.KtorTransport
 import stapel.result.TimeoutPhase
 import stapel.result.TransportFailure
 
-public actual fun platformTransport(pins: CertificatePins, cookieOrigins: Set<String>): HttpTransport {
-    require(cookieOrigins.isEmpty()) { NO_COOKIE_JAR }
+public actual fun platformTransport(pins: CertificatePins, cookieOrigins: CredentialOrigins): HttpTransport {
+    require(cookieOrigins.isEmpty) { NO_COOKIE_JAR }
     return darwinTransport(pins)
 }
 

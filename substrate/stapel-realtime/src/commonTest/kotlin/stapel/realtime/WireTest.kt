@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -90,7 +91,16 @@ class WireTest {
     fun socketUrlFollowsTheHttpScheme() {
         assertEquals("wss://api.example.test/ws/chat/7", socketUrl("https://api.example.test/chat/api/v1/", "/ws/chat/7"))
         assertEquals("ws://127.0.0.1:8000/ws/chat/inbox", socketUrl("http://127.0.0.1:8000", "ws/chat/inbox"))
-        assertEquals("wss://other/ws/x", socketUrl("https://h", "wss://other/ws/x"))
+        assertEquals("wss://h/ws/x?next=https://o/", socketUrl("https://h", "/ws/x?next=https://o/"))
+    }
+
+    @Test
+    fun aSocketPathThatIsNotAPathIsRefused() {
+        for (path in listOf("wss://other/ws/x", "WSS://h/ws/x", "wss://h/ws/x", "https://h/ws/x", "//other/ws/x", "/\\other/ws/x", "wss:other")) {
+            assertNull(socketUrlOrNull("https://h", path), path)
+            assertFailsWith<IllegalArgumentException>(path) { socketUrl("https://h", path) }
+        }
+        assertNull(socketUrlOrNull("h/api", "/ws/x"))
     }
 
     @Test

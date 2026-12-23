@@ -262,7 +262,7 @@ class PipelineTest {
 
     private suspend fun workspaceCall(workspace: ActiveWorkspace, call: OperationCall<Unit> = OperationCall()) {
         wire.enqueue(200, """{"id":"u1","name":"Ann"}""")
-        transport(plugins = listOf(WorkspaceHeaderPlugin(workspace))).execute(getMe, call)
+        transport(plugins = listOf(WorkspaceHeaderPlugin(workspace, apiOrigins(testEnvironment())))).execute(getMe, call)
     }
 
     @Test
@@ -286,7 +286,7 @@ class PipelineTest {
     @Test
     fun theProviderIsReadPerRequestSoASwitchTakesEffectOnTheNextCall() = runTest {
         var selected: String? = "w-1"
-        val t = transport(plugins = listOf(WorkspaceHeaderPlugin(ActiveWorkspace { selected }, "X-Org")))
+        val t = transport(plugins = listOf(WorkspaceHeaderPlugin(ActiveWorkspace { selected }, apiOrigins(testEnvironment()), "X-Org")))
         repeat(3) { wire.enqueue(200, """{"id":"u1","name":"Ann"}""") }
         t.execute(getMe, OperationCall())
         selected = "w-2"
@@ -300,7 +300,7 @@ class PipelineTest {
     @Test
     fun theWorkspaceHeaderNeverReachesAHostOutsideTheAllowList() = runTest {
         // An absolute URL aimed elsewhere (the pipeline builds URLs from the environment today; a future caller may not).
-        val plugin = WorkspaceHeaderPlugin(ActiveWorkspace { "w-1" }, allowedOrigins = setOf("https://api.example.com"))
+        val plugin = WorkspaceHeaderPlugin(ActiveWorkspace { "w-1" }, CredentialOrigins(setOf("https://api.example.com")))
         fun context(url: String) = object : RequestContext {
             val headers = mutableMapOf<String, String>()
             override val operation get() = getMe
@@ -312,7 +312,7 @@ class PipelineTest {
             override fun removeHeader(name: String) { headers.remove(name) }
             override fun setBodyField(name: String, value: String) = false
         }
-        for (foreign in listOf("https://evil.example.org/me", "https://api.example.com.evil.org/me", "http://api.example.com/me", "https://api.example.com@evil.org/me", "https://api.example.com:8443/me")) {
+        for (foreign in listOf("https://evil.example.org/me", "https://api.example.com.evil.org/me", "http://api.example.com/me", "https://api.example.com@evil.org/me", "https://api.example.com:8443/me", "https://evil.example\\@api.example.com/me")) {
             val c = context(foreign)
             plugin.decorate(c)
             assertNull(c.header("X-Workspace-Id"), "the header went to $foreign")
@@ -327,7 +327,7 @@ class PipelineTest {
     @Test
     fun theWorkspaceHeaderOfTheModuleDefaultIsLimitedToTheEnvironmentsEndpoints() = runTest {
         // The pipeline's URLs are the environment's: the default allow-list admits exactly them.
-        val t = transport(plugins = listOf(WorkspaceHeaderPlugin(ActiveWorkspace { "w-1" }, allowedOrigins = apiOrigins(testEnvironment()))))
+        val t = transport(plugins = listOf(WorkspaceHeaderPlugin(ActiveWorkspace { "w-1" }, apiOrigins(testEnvironment()))))
         wire.enqueue(200, """{"id":"u1","name":"Ann"}""")
         t.execute(getMe, OperationCall())
         assertEquals("w-1", wire.requests.single().header("X-Workspace-Id"))

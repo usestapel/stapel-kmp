@@ -5,11 +5,13 @@ import org.koin.core.qualifier.Qualifier
 import org.koin.core.scope.Scope
 import org.koin.dsl.module
 import org.koin.dsl.onClose
+import stapel.config.Posture
 import stapel.config.StapelEnvironment
 import stapel.di.GraphCheck
 import stapel.di.SessionRequirement
 import stapel.di.StapelQualifiers
 import stapel.di.contribute
+import stapel.network.CredentialOrigins
 import stapel.network.HttpTransport
 import stapel.network.NetworkConfig
 import stapel.network.NetworkDependencies
@@ -52,7 +54,7 @@ public fun networkModule(environment: StapelEnvironment, config: NetworkConfig =
     single<StapelEnvironment> { environment }
     single<HttpTransport> {
         val mode = getOrNull<SessionMode>() ?: SessionMode.BearerTokens
-        platformTransport(config.pins, if (mode == SessionMode.HttpOnlyCookies) apiOrigins(environment) else emptySet())
+        platformTransport(config.pins, if (mode == SessionMode.HttpOnlyCookies) apiOrigins(environment) else CredentialOrigins.None)
     } onClose { it?.close() }
     single<NetworkDependencies> {
         NetworkDependencies(
@@ -104,9 +106,25 @@ public fun Scope.sessionAuthenticator(requiredBy: String): RequestAuthenticator 
             "or noSessionsModule() (stapel-network) to declare an app without sessions.",
     )
 
-/** The origins (`scheme://host[:port]`) of every endpoint of [environment]: the app's own API. */
-public fun apiOrigins(environment: StapelEnvironment): Set<String> =
-    (environment.modules.map { environment.endpoint(it).origin } + listOfNotNull(environment.defaultEndpoint?.origin)).toSet()
+/**
+ * The origins that receive the session's credentials: the endpoints of [environment], the app's own backend, and
+ * nothing else unless named.
+ *
+ * @param modules limits the set to these modules' endpoints; null = every endpoint, the default one included.
+ * @param extraOrigins further origins the app owns (`https://media.example.com`): a media or realtime host the
+ *   environment names no module for.
+ * @throws IllegalArgumentException for an extra origin that is not one, or is cleartext to a host that is not
+ *   local or outside [Posture.Prototype].
+ */
+public fun apiOrigins(
+    environment: StapelEnvironment,
+    modules: Set<String>? = null,
+    extraOrigins: Set<String> = emptySet(),
+): CredentialOrigins {
+    val endpoints = modules?.map(environment::endpoint)
+        ?: (environment.modules.map(environment::endpoint) + listOfNotNull(environment.defaultEndpoint))
+    return CredentialOrigins(endpoints.map { it.origin }.toSet() + extraOrigins, allowCleartext = environment.posture == Posture.Prototype)
+}
 
 /**
  * Opt-in: sends the selected workspace on every request as [headerName] (default `X-Workspace-Id`), from the
@@ -116,14 +134,15 @@ public fun apiOrigins(environment: StapelEnvironment): Set<String> =
  * [ActiveWorkspace] the transport fails at first use naming this function.
  */
 public fun workspaceHeaderModule(
+    @Suppress("StapelCredentialHeader") // the name only; the plugin asks the origins before sending it
     headerName: String = WorkspaceHeaderPlugin.DEFAULT_HEADER,
     extraOrigins: Set<String> = emptySet(),
 ): Module = module {
     contribute<NetworkPlugin>("workspace") {
         WorkspaceHeaderPlugin(
             getOrNull<ActiveWorkspace>() ?: error("workspaceHeaderModule(): no ActiveWorkspace is bound; add single<ActiveWorkspace> { … }"),
+            apiOrigins(get<StapelEnvironment>(), extraOrigins = extraOrigins),
             headerName,
-            apiOrigins(get<StapelEnvironment>()) + extraOrigins,
         )
     }
 }

@@ -11,7 +11,7 @@
 # Builds iosApp with xcodebuild for the simulator (the Xcode build phase runs
 # :shared:embedAndSignAppleFrameworkForXcode), boots the simulator, installs and launches the app,
 # waits for the app's log markers (stapel.app.ready, stapel.nav <id>), opens a deep link and waits
-# for stapel.link <uri> opened, and saves a screenshot. The markers are read from the app's own marker
+# for stapel.link <destination id> opened, and saves a screenshot. The markers are read from the app's own marker
 # file in its data container (launch argument -stapelLogFile) and from the unified log; an app that
 # exits or crashes while a marker is awaited fails at once, with diagnose.log (marker file, crash
 # report, `log show`) and failure.png. Artifacts in samples/shop-mobile/build/ios-smoke.
@@ -35,6 +35,8 @@ OUT="$HERE/build/ios-smoke"
 DERIVED="$OUT/derived"
 BUNDLE_ID="io.github.usestapel.sample.shop"
 LINK="${SHOP_SMOKE_LINK:-shopmobile://app/orders/42}"
+# The destination id the app logs for LINK (it never logs the address).
+LINK_TARGET="${SHOP_SMOKE_LINK_TARGET:-shop.order}"
 mkdir -p "$OUT"
 UITEST=0
 PUSH=0
@@ -157,12 +159,12 @@ echo "[ios-smoke] system link $LINK (expect the system's open-in-app prompt)"
 xcrun simctl openurl "$UDID" "$LINK"
 sleep 3
 xcrun simctl io "$UDID" screenshot "$OUT/os-link-prompt.png" >/dev/null
-if seen "stapel.link $LINK"; then echo "[ios-smoke] the system delivered the link without a prompt"; fi
+if seen "stapel.link "; then echo "[ios-smoke] the system delivered the link without a prompt"; fi
 
 echo "[ios-smoke] relaunch with the link as a launch argument (the app's URL entry point)"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch "$UDID" "$BUNDLE_ID" -stapelLogFile "$MARKERS_NAME" -stapelOpenUrl "$LINK" >>"$OUT/launch.txt"
-wait_for "stapel.link $LINK opened" 60
+wait_for "stapel.link $LINK_TARGET opened" 60
 sleep 2
 xcrun simctl io "$UDID" screenshot "$OUT/deep-link.png" >/dev/null
 cp "$MARKERS" "$OUT/markers.log"
