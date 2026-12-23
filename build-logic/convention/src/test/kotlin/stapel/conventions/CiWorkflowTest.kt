@@ -8,19 +8,21 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
- * Rules for `.github/workflows/ci.yml`:
+ * Rules for `.github/workflows/ci.yml` (automatic) and `ios.yml` (by hand):
  * - every push to main gets a finished verdict: its own concurrency group, never cancelled
  *   (GitHub keeps one pending run per group and cancels the older pending one);
  * - a pull request's newer push still supersedes the older run;
- * - Linux jobs run for every commit with no job-level group; every macOS job has its own job-level
- *   group shared by all pushes to main, so a newer commit's job supersedes the older one while it is
- *   QUEUED, and never cancels a running one;
+ * - every job of `ci.yml` runs on Linux, has a timeout and no job-level group: nothing automatic waits
+ *   for a macOS runner, and every job runs for every commit;
+ * - `ios.yml`, which holds the jobs that need Xcode, is started by `workflow_dispatch` only;
+ * - `ci-ok` needs exactly the other jobs of `ci.yml`;
  * - `ci-ok` (scripts/ci-verdict.sh) is green only when every needed job succeeded, and tells a
  *   superseded commit (a job cancelled before it started, the branch moved on) from a failed one.
  * Each rule is also run against the shape it replaced, which must be caught.
  */
 class CiWorkflowTest {
     private val ci = File(System.getProperty("stapel.repoRoot"), ".github/workflows/ci.yml").readText()
+    private val ios = File(System.getProperty("stapel.repoRoot"), ".github/workflows/ios.yml").readText()
 
     private val push1 = mapOf("github.event_name" to "push", "github.ref" to "refs/heads/main", "github.sha" to "aaa")
     private val push2 = push1 + ("github.sha" to "bbb")
@@ -89,21 +91,81 @@ class CiWorkflowTest {
     }
 
     @Test
-    fun `macOS jobs supersede queued older commits and never cancel a running one`() {
-        assertEquals(emptyList(), jobConcurrencyViolations(ci))
+    fun `every automatic job runs on Linux with a timeout and no job-level group`() {
+        assertEquals(emptyList(), automaticJobViolations(ci))
     }
 
     @Test
-    fun `macOS jobs without a shared group, or with a per-commit group, are caught`() {
-        val noGroup = ci.replace(Regex("""(?m)^    concurrency:\n      group: .*\n      cancel-in-progress: .*\n"""), "")
-        assertTrue(jobConcurrencyViolations(noGroup).any { "no job-level concurrency" in it })
-        val perSha = ci.replace("&& github.ref || 'main' }}", "&& github.ref || github.sha }}")
-        assertTrue(jobConcurrencyViolations(perSha).any { "do not share" in it })
-        val cancelRunning = ci.replace(
-            "      cancel-in-progress: ${'$'}{{ github.event_name == 'pull_request' }}\n",
-            "      cancel-in-progress: true\n",
+    fun `an automatic job on macOS, without a timeout or with a job-level group is caught`() {
+        val mac = ci.replaceFirst("runs-on: ubuntu-latest", "runs-on: macos-26")
+        assertTrue(automaticJobViolations(mac).any { "not Linux" in it })
+        val endless = ci.replaceFirst(Regex("""(?m)^    timeout-minutes: \d+\n"""), "")
+        assertTrue(automaticJobViolations(endless).any { "timeout" in it })
+        val grouped = ci.replaceFirst("    runs-on: ubuntu-latest\n", "    runs-on: ubuntu-latest\n    concurrency:\n      group: one\n")
+        assertTrue(automaticJobViolations(grouped).any { "job-level group" in it })
+    }
+
+    @Test
+    fun `the jobs that need Xcode are started by hand only`() {
+        assertEquals(emptyList(), manualWorkflowViolations(ios))
+        assertEquals(
+            setOf("ios", "screenshots", "publish-smoke-ios", "sample-ios", "sample-oldest-ios", "ios-bridges"),
+            jobs(ios).keys,
         )
-        assertTrue(jobConcurrencyViolations(cancelRunning).any { "cancel a running" in it })
+    }
+
+    @Test
+    fun `an Apple workflow with an automatic trigger is caught`() {
+        val onPush = ios.replace("  workflow_dispatch:\n", "  workflow_dispatch:\n  push:\n    branches: [main]\n")
+        assertTrue(manualWorkflowViolations(onPush).isNotEmpty())
+    }
+
+    @Test
+    fun `ci-ok needs exactly the other automatic jobs`() {
+        assertEquals(emptyList(), needsViolations(ci))
+    }
+
+    @Test
+    fun `a job ci-ok does not wait for, or one it waits for that does not run, is caught`() {
+        val dropped = ci.replace(", sample, sample-web]", ", sample]")
+        assertTrue(needsViolations(dropped).any { "sample-web" in it })
+        val phantom = ci.replace(", sample, sample-web]", ", sample, sample-web, ios]")
+        assertTrue(needsViolations(phantom).any { "ios" in it })
+    }
+
+    /** The jobs of a workflow, id to body. */
+    private fun jobs(text: String): Map<String, String> {
+        val jobsText = text.substringAfter("\njobs:\n")
+        val found = Regex("""(?m)^  ([a-z0-9-]+):\n""").findAll(jobsText).toList()
+        return found.withIndex().associate { (i, m) ->
+            m.groupValues[1] to jobsText.substring(m.range.last + 1, if (i + 1 < found.size) found[i + 1].range.first else jobsText.length)
+        }
+    }
+
+    private fun automaticJobViolations(text: String): List<String> = jobs(text).flatMap { (id, body) ->
+        listOfNotNull(
+            "$id runs on a runner that is not Linux".takeUnless { Regex("""(?m)^    runs-on: ubuntu-\S+$""").containsMatchIn(body) },
+            "$id has no timeout".takeUnless { Regex("""(?m)^    timeout-minutes: \d+$""").containsMatchIn(body) },
+            "$id has a job-level group: it must run for every commit".takeIf { "\n    concurrency:" in "\n$body" },
+        )
+    }
+
+    /** The `on:` block is `workflow_dispatch` and nothing else. */
+    private fun manualWorkflowViolations(text: String): List<String> {
+        val triggers = text.substringAfter("\non:\n", "").lineSequence()
+            .takeWhile { it.startsWith("  ") || it.isBlank() }
+            .filter { it.isNotBlank() }
+            .map { it.trim() }
+            .toList()
+        return if (triggers == listOf("workflow_dispatch:")) emptyList() else listOf("triggers: $triggers")
+    }
+
+    private fun needsViolations(text: String): List<String> {
+        val all = jobs(text)
+        val needs = Regex("""needs: \[(.*)]""").find(all["ci-ok"].orEmpty())?.groupValues?.get(1)?.split(',')?.map { it.trim() }.orEmpty()
+        val others = all.keys - "ci-ok"
+        return (others - needs.toSet()).map { "ci-ok does not need $it" } +
+            (needs.toSet() - others).map { "ci-ok needs $it, which is not a job of this workflow" }
     }
 
     @Test
@@ -118,7 +180,7 @@ class CiWorkflowTest {
     }
 
     @Test
-    fun `a commit superseded in the macOS queue is reported superseded, never green`() {
+    fun `a superseded commit is reported superseded, never green`() {
         val needs = mapOf("fast" to "success", "publish-smoke" to "cancelled", "sample" to "skipped")
         val (out, code) = verdict(needs)
         assertNotEquals(0, code)
@@ -148,34 +210,6 @@ class CiWorkflowTest {
     fun `ci-ok runs the verdict script with the run's jobs`() {
         val job = ci.substringAfter("\n  ci-ok:")
         assertTrue("scripts/ci-verdict.sh" in job && "actions: read" in job && "set -o pipefail" in job, job)
-    }
-
-    /** The macOS jobs' job-level concurrency, rendered for two pushes to main and two pull-request pushes. */
-    private fun jobConcurrencyViolations(text: String): List<String> {
-        val jobsText = text.substringAfter("\njobs:\n")
-        val jobs = Regex("""(?m)^  ([a-z0-9-]+):\n""").findAll(jobsText).toList()
-        val out = mutableListOf<String>()
-        val groups = mutableMapOf<String, String>()
-        for ((i, m) in jobs.withIndex()) {
-            val id = m.groupValues[1]
-            val body = jobsText.substring(m.range.last + 1, if (i + 1 < jobs.size) jobs[i + 1].range.first else jobsText.length)
-            val runsOn = Regex("""(?m)^    runs-on: (\S+)""").find(body)?.groupValues?.get(1) ?: continue
-            val block = body.substringAfter("\n    concurrency:\n", "").lineSequence().takeWhile { it.startsWith("      ") }.toList()
-            val group = block.firstOrNull { it.trim().startsWith("group:") }?.substringAfter("group:")?.trim()
-            val cancel = block.firstOrNull { it.trim().startsWith("cancel-in-progress:") }?.substringAfter(":")?.trim()
-            if (!runsOn.startsWith("macos")) {
-                if (group != null) out += "$id (Linux) has a job-level group: it must run for every commit"
-                continue
-            }
-            if (group == null || cancel == null) { out += "$id (macOS) has no job-level concurrency"; continue }
-            if (render(group, push1) != render(group, push2)) out += "$id: two pushes to main do not share a group (no superseding)"
-            if (render(group, push1) == render(group, pr1)) out += "$id: a push and a pull request share a group"
-            if (render(cancel, push1) != "false") out += "$id: a newer push would cancel a running job"
-            groups[id] = render(group, push1)
-        }
-        if (groups.values.toSet().size != groups.size) out += "two macOS jobs share one group: $groups"
-        if (groups.isEmpty()) out += "no macOS job found"
-        return out
     }
 
     /** Runs scripts/ci-verdict.sh; jobs not in [started] were cancelled before a runner took them. */

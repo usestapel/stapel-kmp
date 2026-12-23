@@ -4,6 +4,48 @@
 someone says so. Every gate has an inversion test (a fixture that breaks its
 rule and must fail) in `build-logic/convention/src/functionalTest`.
 
+## Two gates
+
+1. **Automatic** — the Linux jobs of `.github/workflows/ci.yml`, summed up by
+   `ci-ok`, on every pull request and push to `main`. It compiles the Apple
+   klibs but runs nothing that needs Xcode.
+2. **Apple-target** — `scripts/ios-gate.sh`, local, on a Mac. Run it before
+   every push to `main` that touches Apple-relevant paths, before merging a pull
+   request that does, and before every release. A green `ci-ok` says nothing
+   about these checks.
+
+The gate writes a receipt, `.gates/ios/<tree hash>.txt` (git-ignored), only when
+every step ran on a clean tree that did not move; its summary at the end of the
+output goes into the push note. `.githooks/pre-push` refuses a push to `main`
+that changes Apple-relevant paths without the receipt of the pushed tree, in the
+checkout you push from. There is no override. The hook does not see a merge made
+on GitHub: there the rule is on the person merging (a branch that contains
+`main` has the same tree as its merge commit, so its receipt covers it).
+
+Apple-relevant is every path **except**: `*.md`, `docs/`, `.changes/`,
+`LICENSE`, `.editorconfig`, `.gitignore`, `.github/`, `.githooks/`, `scripts/`
+(but `scripts/ios-gate.sh` is relevant); source sets `src/jvm*`, `src/android*`,
+`src/wasmJs*` and ABI dumps `api/jvm`, `api/android`; the sample's `androidApp`,
+`desktopApp`, `webApp`; `templates/web-app/`, `showcase/web/`, `tools/web/`,
+`kotlin-js-store/`; `gradle/karma.config.d/`, `gradle/wasm-opt-out.properties`,
+`gradle/wasm-ready.txt`. So common and Apple source sets, `ios-bridges/`,
+`build-logic/`, Gradle files, the sample's `iosApp` and the screenshot baselines
+all count. The list is `apple_relevant` in `.githooks/pre-push`.
+
+| `ios-gate.sh` step | Runs |
+|---|---|
+| `publish-staging` | `publishAllPublicationsToStagingRepository` into an emptied `build/staging-repo` |
+| `ios-tests` | `iosSimulatorArm64Test --continue` |
+| `ios-floor` | `checkIosBinaries` |
+| `consumer-ios` | `-p consumer-smoke iosSimulatorArm64Test` |
+| `ios-bridges` | the `Shared` XCFramework from the staging repo, then `xcodebuild` of `ios-bridges` |
+| `sample-ios` | both stands, the sample's iOS tests with the walks, its framework, `ios-smoke.sh --uitest` and `--push`, `checkIosBinaries` on the app |
+| `sample-oldest-ios` | the sign-in walk and XCUITest suite on the oldest installed runtime below iOS 26; `SKIP` (noted in the receipt) without one |
+| `screenshots` | `:showcase:gallery:verifyScreenshots` |
+
+`--list`, `--only <step>` (no receipt), `--keep-going` (run past failures). The
+same jobs can be started by hand in `.github/workflows/ios.yml`.
+
 ## Lifecycle tasks
 
 | Command | Runs | Where |
@@ -12,7 +54,7 @@ rule and must fail) in `build-logic/convention/src/functionalTest`.
 | `./gradlew stapelCheckWeb` | the browser part of `stapelCheckFast`: `wasmJsBrowserTest` and a web app's `checkWebSize` / `webSmoke`. CI runs `stapelCheckFast -x stapelCheckWeb` and `stapelCheckWeb` as two parallel jobs (`fast`, `fast-web`); their union is `stapelCheckFast` | any OS (CI: Linux) |
 | `./gradlew stapelCheck` | `stapelCheckFast` + `iosSimulatorArm64Test` + Dokka gate + staging publish | macOS |
 | `./gradlew -p build-logic check` | TestKit inversion tests of the gates | any OS |
-| `./gradlew publishAllPublicationsToStagingRepository && scripts/verify-artifacts.sh && ./gradlew -p consumer-smoke check` | staging repo, artifact layout, a separate build consuming by coordinates | macOS (all targets) |
+| `./gradlew publishAllPublicationsToStagingRepository && scripts/verify-artifacts.sh && ./gradlew -p consumer-smoke check` | staging repo, artifact layout, a separate build consuming by coordinates | any OS, all targets (CI: Linux); the consumer's iOS tests run only on macOS |
 | `./gradlew :<module>:stapelCheckFast` | the same for one module | |
 
 Task-name selection runs a task in every project that has it, so
@@ -45,7 +87,7 @@ covers all modules.
 | `checkDependencyDirection` sensor 1 | D6 | a declared main project edge breaks the layer table, the same-brick rule or the substrate rank order | `gradle/substrate-ranks.properties` |
 | `checkDependencyDirection` sensor 2 | D6/D9/R9/R1 | a resolved main compile/runtime classpath (any target) holds Compose / koin-compose / navigation in a pure module, Room/SQLite outside `*-room`, Material outside the skin, Coil on a brick-UI compile classpath, or a pre-release coordinate not on the allow-list in a published module (a scoped entry `group:name:version via <group:name> in <module>` admits a stable vendor artifact's transitive pre-release only in that module and only when every dependent is that parent or a sibling entry; declared directly, elsewhere or under another parent it fails; a scoped entry never admits a catalog version) | `gradle/material-allowed.txt`, `gradle/prerelease-allowlist.txt` |
 | `checkIosFloor` (root) | iOS floor | an Xcode project (any target or configuration), an xcconfig or an Info.plist `MinimumOSVersion` declares an iOS other than `IOS_FLOOR` (15.0); a Gradle build that links an Apple framework or executable does not pin `osVersionMin` of both iOS konan targets to the floor, or pins another value | `**/*.pbxproj`, `**/*.xcconfig`, `**/Info.plist`, `**/*.gradle.kts` outside build-logic |
-| `checkIosBinaries` (root, after the iOS binaries exist; CI `ios`, `publish-smoke`, `sample`) | iOS floor | a Mach-O object that holds instructions or imports a symbol (test executables, the sample's framework and app, objects bundled in a klib) has an `LC_BUILD_VERSION` / `LC_VERSION_MIN_IPHONEOS` minimum above the floor, or a klib manifest carries a newer `-m…-version-min` option. A data-only object above the floor (no instructions, no imports) is a note, not a failure | `build/staging-repo/**/*.klib`, `*/build/bin/ios*/**/*.kexe`, or `-Pstapel.ios.binaries=<paths>` |
+| `checkIosBinaries` (root, after the iOS binaries exist; CI `publish-smoke`; `ios-gate.sh` `ios-floor`, `sample-ios`) | iOS floor | a Mach-O object that holds instructions or imports a symbol (test executables, the sample's framework and app, objects bundled in a klib) has an `LC_BUILD_VERSION` / `LC_VERSION_MIN_IPHONEOS` minimum above the floor, or a klib manifest carries a newer `-m…-version-min` option. A data-only object above the floor (no instructions, no imports) is a note, not a failure | `build/staging-repo/**/*.klib`, `*/build/bin/ios*/**/*.kexe`, or `-Pstapel.ios.binaries=<paths>` |
 | `checkCatalog` (root) | R1 | a catalog version is a range/`+`/pre-release not on the allow-list; a depcheck exception expired | `gradle/libs.versions.toml`, allow-list, `gradle/depcheck-exceptions.toml` |
 | `checkKotlinAbi` | D12 | the public ABI differs from the committed dump | `api/` dumps in the module |
 | verifyTestsRan (inside every test task) | D12 | a test task of a module with `commonTest` sources executed 0 tests | JUnit XML |
@@ -57,7 +99,7 @@ covers all modules.
 | `checkPublishedCatalog` (`stapel-catalog`) | R1 | the generated catalog TOML carries a pre-release version or a consumer module | — |
 | `checkReleaseCoordinates` (release path) | R1 | a generated POM / Gradle module file carries a pre-release version — the allow-list does not apply | generated publication metadata |
 | `checkDemoCoverage` (`:showcase:gallery`) | showcase | a brick UI module has no `bricks/<brick>/demo` catalogue; a member of a brick's screen table (`interface <Brick>Screens` in its jvm ABI dump) is covered by no story of that brick's catalogue; a `StapelSkin` slot (stapel-ui's dump) is covered by no story; two catalogues share an id | `build/showcase/catalog-index.json` (written by `exportCatalogIndex` from the discovered catalogues), the committed ABI dumps |
-| `verifyScreenshots` (`:showcase:gallery`, in `stapelCheck`, macOS only) | D12 | a story × state × {Material3, Foundation} × {light, dark} render of a catalogue that has a `snapshots/` directory differs from its baseline by any pixel, a baseline is missing, or an orphan baseline has no story; actual / expected / diff PNGs go to `showcase/gallery/build/showcase/screenshot-report` | `<catalogue module>/snapshots/*.png` |
+| `verifyScreenshots` (`:showcase:gallery`, in `stapelCheck` and `ios-gate.sh`, macOS only) | D12 | a story × state × {Material3, Foundation} × {light, dark} render of a catalogue that has a `snapshots/` directory differs from its baseline by any pixel, a baseline is missing, or an orphan baseline has no story; actual / expected / diff PNGs go to `showcase/gallery/build/showcase/screenshot-report` | `<catalogue module>/snapshots/*.png` |
 | `stapelGenerateCheck` (brick domain, once CODEGEN lands) | D4 | regenerated output differs from the committed generated tree | `contracts/` |
 
 ### Stories, baselines, docs export
@@ -86,13 +128,14 @@ the gallery, the screenshot baselines and the docs export.
   sessions). A story whose content opens a popup declares
   `CanvasOptions(height = …)`: an overlay cannot be measured.
 - `verifyScreenshots` compares pixel for pixel. Baselines are recorded and
-  verified on macOS only: measured, a macOS CI runner and a local Mac render
-  identical pixels, Linux differs in ~4.6 % of pixels (text rasterisation).
-  The task is skipped on other systems with that reason. A Mac on a newer
-  macOS / Xcode than the runner's does not match it (measured: macOS 27.2 with
-  Xcode 27.3 against the `macos-26` runner moved ~400 baselines of three
-  catalogues); the runner's render is the baseline, and a failed `docs` job
-  uploads it as `actual.png` in the `screenshot-report-<sha>` artifact.
+  verified on macOS only (Linux differs in ~4.6 % of pixels, text
+  rasterisation); the task is skipped on other systems with that reason. The
+  canonical baselines are the maintainer's machine's: record and verify them
+  there, never re-record them from a hosted runner. A different macOS / Xcode
+  renders differently (measured: macOS 27.2 with Xcode 27.3 against the
+  `macos-26` runner moved ~400 baselines of three catalogues), so the manual
+  `screenshots` job in `ios.yml` can fail on baselines that pass the local gate;
+  its `screenshot-report-<sha>` artifact holds the runner's `actual.png`.
 - `./gradlew :showcase:gallery:exportCatalog` writes
   `showcase/gallery/build/showcase/catalog/` — `catalog.json` (catalogues,
   stories, states with image paths, knobs, coverage, anatomy, snippets) and
@@ -184,23 +227,25 @@ checkDependencyDirection failed:
 ## The reference app (`samples/shop-mobile`)
 
 A separate Gradle build consuming everything by coordinates (staging repo or
-mavenLocal), built the way the scaffold's KMP emitter builds an app. CI job
-`sample` (after `publish-smoke`): `stapelGenerateCheck`, `checkStapelTokens`,
-`NavGateTest` on JVM and the iOS simulator, desktop jar, Android
-`assembleDebug`, the iOS framework, then `scripts/ios-smoke.sh` (xcodebuild,
+mavenLocal), built the way the scaffold's KMP emitter builds an app. It is
+checked in three places. CI job `sample` (Linux, after `publish-smoke`):
+`stapelGenerateCheck`, `checkStapelTokens`, the tests and walks on JVM, desktop
+jar, Android `assembleDebug`, the consent gate of the Firebase build. CI job
+`sample-web` (Linux): `:shared:wasmJsBrowserTest` and `:webApp:webSmoke` in
+headless Chrome. `ios-gate.sh` step `sample-ios`: the tests and walks on the iOS
+simulator, the iOS framework, then `scripts/ios-smoke.sh` (xcodebuild,
 simulator launch, log markers `stapel.app.ready` / `stapel.nav <id>`, a link
 handed to the app → `stapel.link <uri> opened`, screenshots). The smoke reads the
 markers from the app's own marker file in its data container (launch argument
 `-stapelLogFile`) as well as from the unified log, whose filtering differs between
 simulator runtimes; an app that exits or crashes while a marker is awaited fails
 at once, with `diagnose.log` (marker file, crash report, `log show`) and
-`failure.png` uploaded. The job brings up
-the auth stand (`bricks/auth/e2e/stand/stand.sh up`, Python 3.12, 127.0.0.1:18731)
-first, so the sign-in walk (`SignInWalkTest`, compiled in with
+`failure.png`. The stands come up first (`bricks/auth/e2e/stand/stand.sh up`,
+127.0.0.1:18731, and the profiles one, 127.0.0.1:18761; Python 3.12), so the sign-in walk (`SignInWalkTest`, compiled in with
 `-Pstapel.walk.baseUrl=<url>`) runs on JVM and on the simulator, and
-`ios-smoke.sh --uitest` runs the XCUITest suite against it; the stand goes down
-in an `always()` step. Uploads: screenshots, `markers.log`, `diagnose.log`, `uitest.log`, `uitest.xcresult`,
-the stand's logs.
+`ios-smoke.sh --uitest` runs the XCUITest suite against it; the stands go down
+afterwards. Artifacts (`samples/shop-mobile/build/ios-smoke`): screenshots, `markers.log`,
+`diagnose.log`, `uitest.log`, `uitest.xcresult`.
 
 ## The iOS floor
 
@@ -263,7 +308,7 @@ inversion fixture (an object file importing a post-floor class must fail, a
 floor-era class must pass). Until then the rule is reviewed by hand: grep
 `iosMain` for platform classes and check each class's availability. Reviewed by hand (audit
 2026-11-20: every platform call in `iosMain` and the sample's Swift shell is
-iOS ≤ 12 API; none needs a guard) and executed by the `sample-oldest-ios` job.
+iOS ≤ 12 API; none needs a guard) and executed by `sample-oldest-ios`.
 
 **What is proven where.** Compose Multiplatform 1.12.2 itself supports iOS 14
 and later. No iOS 15 or 16 simulator runtime can be installed with the
@@ -273,10 +318,11 @@ GitHub-hosted images ship 26.2–26.5 (`macos-26`) and 18.5–26.2 (`macos-15`);
 `macos-14` (iOS 17.0–18.2) is listed but refused by GitHub ("the configuration
 'macos-14-arm64-us-default' is not supported", measured 2026-11-20). So:
 `checkIosFloor` + `checkIosBinaries` prove the build targets 15.0, and
-`sample-oldest-ios` (macos-15, Xcode 26.3) runs the sample's launch smoke, deep
-link, the sign-in walk and the XCUITest suite on the oldest hosted runtime,
-iOS 18.5. Execution on iOS 15/16 is not proven by
-CI; it needs a device (or an iOS 15 runtime image) on that version.
+`sample-oldest-ios` runs the sample's launch smoke, deep
+link, the sign-in walk and the XCUITest suite on an older runtime when one is
+installed (`ios-gate.sh`, below iOS 26) or on iOS 18.5 (manual `ios.yml`,
+macos-15, Xcode 26.3). Execution on iOS 15/16 is not proven by
+either; it needs a device (or an iOS 15 runtime image) on that version.
 
 Known note: Skiko's ICU data object (`libicu.icudtl_dat.o`, a 6 MB table, no
 instructions, no imports) is tagged minimum iOS 18.5; the app link prints
@@ -290,17 +336,17 @@ Central (latest 0.156.1, measured 2026-11-20). Only the simulator object is affe
 the newest 1.12 patch) nor 1.13.0-rc01 (Skiko 0.156.1) carries the fix. Compose Multiplatform's own
 documented iOS minimum is 14; raising it to 15 is CMP-10511 (target 1.14.0-alpha01).
 
-## CI capacity and the `ci-ok` verdict
+## CI jobs and the `ci-ok` verdict
 
-Linux jobs (`build-logic`, `fast`) run for every commit. Each macOS job (`ios`, `docs`,
-`publish-smoke`, `sample`, `sample-oldest-ios`) has a job-level concurrency group shared by every
-push to `main`: a newer commit's job replaces an older one that is still
-waiting for the group (GitHub keeps one pending job per group); a job that has
-the group (running, or queued for a runner) is never cancelled. `ci-ok` runs
-`scripts/ci-verdict.sh` over the run's jobs: `GREEN`; `SUPERSEDED by <sha>`
-(no job failed, a macOS job was cancelled before it got a runner and `main`
-moved on; red, the commit is unverified, the newer one carries the verdict);
-or `FAILED`. Rules and inversions: `CiWorkflowTest`.
+Every automatic job runs on Linux: `build-logic`, `fast`, `fast-web`, `docs`,
+`publish-smoke`, `sample`, `sample-web`, each for every commit. No job waits for
+a macOS runner; the jobs that need Xcode are in `ios.yml`, started by hand.
+`ci-ok` needs exactly the other jobs of `ci.yml` and runs
+`scripts/ci-verdict.sh` over them: `GREEN`; `SUPERSEDED by <sha>` (no job
+failed, a job was cancelled before it got a runner and the branch moved on; red,
+the commit is unverified); or `FAILED`. A Maven Central 429 is retried by
+Gradle (`GRADLE_OPTS` in the workflow: 7 attempts, 2 s first backoff, doubled).
+Rules and inversions: `CiWorkflowTest`.
 
 ## ABI dumps
 

@@ -237,7 +237,7 @@ own build file; the root lifecycle picks them up by name.
    - baselines (optional per catalogue, macOS only): `./gradlew
      :showcase:gallery:recordScreenshots -Pstapel.showcase.catalogs=<brick>`
      writes `bricks/<brick>/demo/snapshots/*.png`; once that directory exists,
-     `verifyScreenshots` (in `stapelCheck` and the macOS CI job) holds every
+     `verifyScreenshots` (in `stapelCheck` and `scripts/ios-gate.sh`) holds every
      story × state × {Material3, Foundation} × {light, dark} to it;
    - the docs export picks the catalogue up too (`exportCatalog`).
    A demo module may keep a desktop entry point for a live app against a

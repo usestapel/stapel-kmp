@@ -44,8 +44,8 @@ plugins for the app's own backend modules and theme.
 ## What is proven where
 
 "Stand" = a backend scaffolded from PyPI by stapel-tools, run natively by the suite's `stand.sh`.
-iOS oldest = the oldest hosted simulator runtime (18.5, CI job `sample-oldest-ios`); iOS newest = the
-current runtime (26.x on CI, 27.0 locally). No iOS 15/16 runtime can be installed with today's
+iOS oldest = the oldest hosted simulator runtime (18.5, `sample-oldest-ios` in the manual `ios.yml`); iOS newest = the
+current runtime (26.x on hosted runners, 27.0 locally). No iOS 15/16 runtime can be installed with today's
 toolchains: the 15.0 floor is proven by the build gates (`checkIosFloor`, `checkIosBinaries`), not by
 execution.
 

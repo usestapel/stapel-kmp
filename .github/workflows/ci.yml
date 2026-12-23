@@ -17,12 +17,15 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  GRADLE_OPTS: -Dorg.gradle.daemon=false
+  # Gradle retries a throttled (HTTP 429) or failed (5xx) repository download itself; more attempts and a longer
+  # first backoff (doubled each time) than its default of 3 and 1 s ride out Maven Central's rate limit.
+  GRADLE_OPTS: >-
+    -Dorg.gradle.daemon=false
+    -Dorg.gradle.internal.network.retry.max.attempts=7
+    -Dorg.gradle.internal.network.retry.initial.backOff=2000
   # The generation of every cache (setup-gradle's Gradle User Home, ~/.konan): a new value starts each job from
   # empty caches, a cold build. Bump it together with the `konan-gen<N>` keys below.
   GRADLE_BUILD_ACTION_CACHE_KEY_PREFIX: gen2
-  # The macOS runner has 7 GB; gradle.properties asks for 6 GB.
-  MAC_HEAP: -Dorg.gradle.jvmargs=-Xmx3g -XX:+UseParallelGC
   # The Linux runner has 16 GB. Linking a Compose wasmJs test executable (every brick and the Compose and Skiko
   # klibs) runs the Kotlin daemon out of a 3 GB heap ("GC overhead limit exceeded" on a cold build), so the
   # Kotlin daemon gets the larger share and Gradle itself less than gradle.properties asks for.
@@ -46,9 +49,8 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - run: ./gradlew -p build-logic check -Pstapel.testkitHome=$HOME/.gradle/stapel-testkit
 
-  # Timeouts are about 1.5x the slowest measured cold wall time of each job (empty caches, runs 49976165862
-  # and 49987281500): build-logic 5, fast 20, fast-web 19.5, ios 42, Dokka 57, publish-smoke 30, ios-bridges 10,
-  # sample 59, sample-oldest-ios 29 minutes; screenshots, a job of its own since then, gets 45.
+  # Every job runs on Linux; nothing here waits for a macOS runner. The Apple-target checks are ios.yml (run by
+  # hand) and scripts/ios-gate.sh (docs/gates.md). Rule tested by build-logic CiWorkflowTest.
   # stapelCheckFast runs as two parallel shards whose union is exactly stapelCheckFast: `fast` runs it without
   # its browser part (stapelCheckWeb), `fast-web` runs that part. Rule tested by build-logic CiWorkflowTest.
   fast:
@@ -95,49 +97,11 @@ jobs:
         run: echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
       - run: ./gradlew "$LINUX_HEAP" "$LINUX_KOTLIN_HEAP" stapelCheckWeb --continue
 
-  ios:
-    name: ios (simulator tests + the iOS floor on test executables)
-    runs-on: macos-26
-    # macOS runners are the bottleneck: a newer commit's job supersedes this job while it is still
-    # QUEUED (GitHub keeps one pending job per group); a running job is never cancelled. ci-ok reports
-    # a superseded commit as superseded, never as green. Rule tested by build-logic CiWorkflowTest.
-    concurrency:
-      group: macos-ios-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    timeout-minutes: 60
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: konan-gen2-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-      - run: xcodebuild -version
-      # Dokka and the screenshot baselines run in their own parallel jobs (`docs`, `screenshots`).
-      - run: ./gradlew "$MAC_HEAP" iosSimulatorArm64Test --continue
-      # The iOS floor on what was linked: no test executable's code targets an iOS above IOS_FLOOR.
-      - run: ./gradlew "$MAC_HEAP" checkIosBinaries
-
   docs:
     name: docs (Dokka gate)
-    runs-on: macos-26
-    # macOS runners are the bottleneck: a newer commit's job supersedes this job while it is still
-    # QUEUED (GitHub keeps one pending job per group); a running job is never cancelled. ci-ok reports
-    # a superseded commit as superseded, never as green. Rule tested by build-logic CiWorkflowTest.
-    concurrency:
-      group: macos-docs-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    # Dokka needs the iOS compilations' klibs, not Xcode: Kotlin cross-compiles them on Linux (no cinterop in this build).
+    runs-on: ubuntu-latest
     timeout-minutes: 90
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -151,56 +115,17 @@ jobs:
         with:
           path: ~/.konan
           key: konan-gen2-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-      - run: xcodebuild -version
-      - run: ./gradlew "$MAC_HEAP" dokkaGeneratePublicationHtml --continue
-
-  screenshots:
-    name: screenshots (baselines, pixel for pixel)
-    runs-on: macos-26
-    # macOS runners are the bottleneck: a newer commit's job supersedes this job while it is still
-    # QUEUED (GitHub keeps one pending job per group); a running job is never cancelled. ci-ok reports
-    # a superseded commit as superseded, never as green. Rule tested by build-logic CiWorkflowTest.
-    concurrency:
-      group: macos-screenshots-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    timeout-minutes: 45
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: konan-gen2-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-      - run: xcodebuild -version
-      # Screenshot baselines are recorded and verified on macOS only (Linux text rasterisation differs).
-      - run: ./gradlew "$MAC_HEAP" :showcase:gallery:verifyScreenshots
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: screenshot-report-${{ github.sha }}
-          path: showcase/gallery/build/showcase/screenshot-report
-          retention-days: 14
+      - name: Android platform 37
+        run: |
+          ls "$ANDROID_HOME/platforms" | grep -q '^android-37' || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"
+      - run: ./gradlew "$LINUX_HEAP" "$LINUX_KOTLIN_HEAP" dokkaGeneratePublicationHtml --continue
 
   publish-smoke:
     name: publish-smoke (staging repo + consumer by coordinates)
-    runs-on: macos-26
-    # macOS runners are the bottleneck: a newer commit's job supersedes this job while it is still
-    # QUEUED (GitHub keeps one pending job per group); a running job is never cancelled. ci-ok reports
-    # a superseded commit as superseded, never as green. Rule tested by build-logic CiWorkflowTest.
-    concurrency:
-      group: macos-publish-smoke-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    timeout-minutes: 45
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
+    # Publishes every target (Apple klibs cross-compile on Linux). The consumer's iOS tests run in ios.yml
+    # and scripts/ios-gate.sh.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -214,11 +139,14 @@ jobs:
         with:
           path: ~/.konan
           key: konan-gen2-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-      - run: ./gradlew "$MAC_HEAP" publishAllPublicationsToStagingRepository
+      - name: Android platform 37
+        run: |
+          ls "$ANDROID_HOME/platforms" | grep -q '^android-37' || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"
+      - run: ./gradlew "$LINUX_HEAP" "$LINUX_KOTLIN_HEAP" publishAllPublicationsToStagingRepository
       - run: scripts/verify-artifacts.sh
       # The iOS floor on what is published: no klib carries a newer version-min option or native object.
-      - run: ./gradlew "$MAC_HEAP" checkIosBinaries
-      - run: ./gradlew "$MAC_HEAP" -p consumer-smoke check
+      - run: ./gradlew "$LINUX_HEAP" "$LINUX_KOTLIN_HEAP" checkIosBinaries
+      - run: ./gradlew "$LINUX_HEAP" "$LINUX_KOTLIN_HEAP" -p consumer-smoke check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: stapel-kmp-repo-${{ github.sha }}
@@ -226,18 +154,10 @@ jobs:
           retention-days: 14
 
   sample:
-    name: sample (shop-mobile built from the staging repo, every target)
+    name: sample (shop-mobile on jvm + android, from the staging repo)
     needs: [publish-smoke]
-    runs-on: macos-26
-    # macOS runners are the bottleneck: a newer commit's job supersedes this job while it is still
-    # QUEUED (GitHub keeps one pending job per group); a running job is never cancelled. ci-ok reports
-    # a superseded commit as superseded, never as green. Rule tested by build-logic CiWorkflowTest.
-    concurrency:
-      group: macos-sample-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    timeout-minutes: 90
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -247,10 +167,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: konan-gen2-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Android platform 37
+        run: |
+          ls "$ANDROID_HOME/platforms" | grep -q '^android-37' || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: stapel-kmp-repo-${{ github.sha }}
@@ -271,32 +190,13 @@ jobs:
         env:
           K15_PYTHON: python3.12
         run: bricks/profiles/e2e/stand/stand.sh up
-      - name: Gates, builds and the sign-in and profiles walks on jvm + iOS simulator against the stands
+      # Compose desktop UI tests run under a virtual display, as in `fast`.
+      - name: Gates, desktop and Android builds, the sign-in and profiles walks on jvm against the stands
         working-directory: samples/shop-mobile
         run: >
-          ./gradlew :shared:stapelGenerateCheck :shared:checkStapelTokens :shared:jvmTest
-          :shared:iosSimulatorArm64Test :desktopApp:jar :androidApp:assembleDebug
-          :shared:linkDebugFrameworkIosSimulatorArm64 -Pstapel.walk.baseUrl=http://127.0.0.1:18731/
+          xvfb-run -a ./gradlew :shared:stapelGenerateCheck :shared:checkStapelTokens :shared:jvmTest
+          :desktopApp:jar :androidApp:assembleDebug -Pstapel.walk.baseUrl=http://127.0.0.1:18731/
           -Pstapel.walk.profilesBaseUrl=http://127.0.0.1:18761/
-      - name: Web build (tests in headless Chrome, the production build's smoke)
-        working-directory: samples/shop-mobile
-        env:
-          CHROME_BIN: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
-        run: |
-          test -x "$CHROME_BIN" || { echo "no Chrome at $CHROME_BIN"; exit 1; }
-          ./gradlew :shared:wasmJsBrowserTest :webApp:webSmoke
-      - name: iOS app (xcodebuild), launch, deep link and the XCUITest suite on a simulator
-        env:
-          SHOP_STAND_URL: http://127.0.0.1:18731/
-        run: samples/shop-mobile/scripts/ios-smoke.sh --uitest
-      - name: iOS push walk (simctl push in the background, the banner tapped, the deep-linked order)
-        env:
-          SHOP_STAND_URL: http://127.0.0.1:18731/
-        run: samples/shop-mobile/scripts/ios-smoke.sh --push
-      - name: The iOS floor on the built app and the Kotlin framework it embeds
-        run: >
-          ./gradlew "$MAC_HEAP" checkIosBinaries
-          -Pstapel.ios.binaries=samples/shop-mobile/shared/build/xcode-frameworks,samples/shop-mobile/build/ios-smoke/derived/Build/Products/Debug-iphonesimulator/ShopMobile.app
       - name: Consent gate in the built Android app (Firebase provider, fake config) and the release refusal without config
         working-directory: samples/shop-mobile
         run: |
@@ -314,38 +214,19 @@ jobs:
           bricks/auth/e2e/stand/stand.sh down
           bricks/profiles/e2e/stand/stand.sh down
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: failure()
         with:
-          name: shop-mobile-ios-smoke-${{ github.sha }}
+          name: shop-mobile-stands-${{ github.sha }}
           path: |
-            samples/shop-mobile/build/ios-smoke/*.png
-            samples/shop-mobile/build/ios-smoke/*.log
-            samples/shop-mobile/build/ios-smoke/*.txt
-            samples/shop-mobile/build/ios-smoke/uitest.xcresult
-            samples/shop-mobile/build/ios-smoke/push.xcresult
             bricks/auth/e2e/build/stand/*.log
             bricks/profiles/e2e/build/stand/*.log
           retention-days: 14
 
-  # The iOS floor (15.0) executed: the same app, walk and XCUITest suite on the OLDEST iOS simulator
-  # runtime a supported GitHub-hosted runner has (macos-15: iOS 18.5, with Xcode 26.3; the macos-14 image
-  # with iOS 17 is refused as "not supported"). No hosted image and no current Xcode can install an iOS 15
-  # or 16 simulator runtime; what this job proves is "built for 15.0, runs on the oldest runtime
-  # available", see docs/gates.md.
-  sample-oldest-ios:
-    name: sample-oldest-ios (shop-mobile on the oldest hosted iOS runtime)
+  sample-web:
+    name: sample-web (shop-mobile's web build, tests and smoke in headless Chrome)
     needs: [publish-smoke]
-    runs-on: macos-15
-    # macOS runners are the bottleneck: a newer commit's job supersedes this job while it is still
-    # QUEUED (GitHub keeps one pending job per group); a running job is never cancelled. ci-ok reports
-    # a superseded commit as superseded, never as green. Rule tested by build-logic CiWorkflowTest.
-    concurrency:
-      group: macos-sample-oldest-ios-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      IOS_SMOKE_RUNTIME: oldest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -355,105 +236,38 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: konan-gen2-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Android platform 37
+        run: |
+          ls "$ANDROID_HOME/platforms" | grep -q '^android-37' || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: stapel-kmp-repo-${{ github.sha }}
           path: build/staging-repo
-      - name: The oldest iOS runtime and an iPhone on it
-        id: sim
-        run: |
-          xcodebuild -version
-          xcrun simctl list runtimes
-          udid="$(xcrun simctl list devices available -j | python3 -c '
-          import json,re,sys
-          d=json.load(sys.stdin)["devices"]
-          ver=lambda rt: [int(x) for x in re.findall(r"\d+", rt.rsplit("iOS", 1)[-1])]
-          for rt in sorted((r for r in d if ".iOS-" in r), key=ver):
-              for x in d[rt]:
-                  if x["name"].startswith("iPhone"): print(x["udid"]); sys.exit()')"
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
-          xcrun simctl list devices | grep "$udid" | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Auth stand up (stapel-tools scaffold, prototype posture, 127.0.0.1:18731)
-        env:
-          K7_PYTHON: python3.12
-        run: bricks/auth/e2e/stand/stand.sh up
-      - name: The sign-in walk on the oldest iOS simulator against the stand
+      # The runner image's Chrome: Karma starts it headless, the smoke drives it with playwright-core.
+      - name: Chrome for the web tests and smoke
+        run: echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Web build (tests in headless Chrome, the production build's smoke)
         working-directory: samples/shop-mobile
-        run: >
-          ./gradlew :shared:iosSimulatorArm64Test -Pstapel.walk.baseUrl=http://127.0.0.1:18731/
-          -Pstapel.ios.simulator=${{ steps.sim.outputs.udid }}
-      - name: iOS app (xcodebuild), launch, deep link and the XCUITest suite on the oldest runtime
-        env:
-          SHOP_STAND_URL: http://127.0.0.1:18731/
-        run: samples/shop-mobile/scripts/ios-smoke.sh --uitest ${{ steps.sim.outputs.udid }}
-      - name: Auth stand down
-        if: always()
-        run: bricks/auth/e2e/stand/stand.sh down
+        run: |
+          test -x "$CHROME_BIN" || { echo "no Chrome on this runner"; exit 1; }
+          ./gradlew "$LINUX_KOTLIN_HEAP" :shared:wasmJsBrowserTest :webApp:webSmoke
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: shop-mobile-oldest-ios-${{ github.sha }}
-          path: |
-            samples/shop-mobile/build/ios-smoke/*.png
-            samples/shop-mobile/build/ios-smoke/*.log
-            samples/shop-mobile/build/ios-smoke/*.txt
-            samples/shop-mobile/build/ios-smoke/uitest.xcresult
-            bricks/auth/e2e/build/stand/*.log
+          name: shop-mobile-web-smoke-${{ github.sha }}
+          path: samples/shop-mobile/webApp/build/reports/web-smoke
           retention-days: 14
 
-  ios-bridges:
-    name: ios-bridges (Swift bridges compiled against the pinned vendor packages)
-    needs: [publish-smoke]
-    runs-on: macos-26
-    # macOS runners are the bottleneck: a newer commit's job supersedes this job while it is still
-    # QUEUED (GitHub keeps one pending job per group); a running job is never cancelled. ci-ok reports
-    # a superseded commit as superseded, never as green. Rule tested by build-logic CiWorkflowTest.
-    concurrency:
-      group: macos-ios-bridges-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    timeout-minutes: 20
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: konan-gen2-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: stapel-kmp-repo-${{ github.sha }}
-          path: build/staging-repo
-      - name: The Kotlin framework Shared exporting the bridge protocols, from the staging repo
-        run: ./gradlew "$MAC_HEAP" -p ios-bridges/check :shared:assembleSharedReleaseXCFramework
-      - name: Every bridge compiles against its vendor's Swift package at the pinned exact version
-        working-directory: ios-bridges
-        run: >
-          xcodebuild -scheme StapelBridges -destination 'generic/platform=iOS Simulator'
-          -derivedDataPath build/derived build
-
-  # The ONE required check for branch protection. Green only when every job succeeded; a commit whose
-  # macOS job was superseded while queued is reported SUPERSEDED (red, never green); anything else red
-  # is FAILED. Verdict rules: scripts/ci-verdict.sh, tested by build-logic CiWorkflowTest.
+  # The ONE required check for branch protection. Green only when every job of this workflow succeeded; a run
+  # whose jobs were cancelled before they started because the branch moved on is reported SUPERSEDED (red,
+  # never green); anything else red is FAILED. The Apple-target checks are not part of this verdict (ios.yml,
+  # scripts/ios-gate.sh). Verdict rules: scripts/ci-verdict.sh, tested by build-logic CiWorkflowTest.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [build-logic, fast, fast-web, ios, docs, screenshots, publish-smoke, sample, sample-oldest-ios, ios-bridges]
+    needs: [build-logic, fast, fast-web, docs, publish-smoke, sample, sample-web]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read

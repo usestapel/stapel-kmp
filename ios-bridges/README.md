@@ -29,7 +29,7 @@ Rules for a bridge:
 | `firebase/` | `FirebasePushBridge` (`stapel-push-firebase`, 1), `FirebaseAnalyticsBridge` (`stapel-analytics-firebase`, 1) | `firebase-ios-sdk` 13.2.0 | `FirebaseCore`, `FirebaseMessaging`, `FirebaseAnalyticsCore` (no IDFA) |
 | `appmetrica/` | `AppMetricaAnalyticsBridge` (`stapel-analytics-appmetrica`, 1) | `appmetrica-sdk-ios` 7.0.0 | `AppMetricaCore` (no `AppMetricaAdSupport`) |
 
-## The compile check (run by hand; CI job `ios-bridges` proposed, not wired yet)
+## The compile check (`scripts/ios-gate.sh` step `ios-bridges`; manual job in `ios.yml`)
 
 `check/` is a separate Gradle build that makes the Kotlin framework `Shared` (static, iOS 15.0,
 exporting the provider artifacts) from the staging repository, the way a scaffolded app's `shared`

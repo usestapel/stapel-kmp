@@ -26,15 +26,17 @@ compatibility table lists the new AGP/Gradle pair.
 | Compose desktop UI test (`jvmTest`, `runComposeUiTest`) | green headless on macOS; Linux CI runs it under `xvfb-run` until proven without |
 | ABI dumps | `api/jvm/<artifact>.api`, `api/android/<artifact>.api`, `api/<artifact>.klib.api` |
 
-CI uses `macos-26` with `DEVELOPER_DIR=/Applications/Xcode_26.4.app/Contents/Developer`
-(the tested Xcode); local runs use whatever `scripts/env.sh` selects.
+The automatic CI runs on Linux. The manual `ios.yml` jobs use `macos-26` with
+`DEVELOPER_DIR=/Applications/Xcode_26.4.app/Contents/Developer` (the tested
+Xcode); local runs, `scripts/ios-gate.sh` among them, use whatever
+`scripts/env.sh` selects.
 
 ## iOS floor and simulator runtimes (measured 2026-11-20)
 
 The minimum iOS is 15.0 (`IOS_FLOOR`, see [gates.md](gates.md#the-ios-floor)).
 Compose Multiplatform 1.12.2 supports iOS 14+. Simulator runtimes: Xcode 27.2
 downloads iOS 26.0 and later only; `macos-15` runners carry iOS 18.5 (with
-Xcode 26.3), the oldest runtime CI executes (`sample-oldest-ios`); `macos-14`
+Xcode 26.3), the oldest hosted one (`sample-oldest-ios` in `ios.yml`); `macos-14`
 (iOS 17) is refused by GitHub as unsupported.
 
 ## Environment

@@ -2,8 +2,8 @@
 # The ci-ok verdict of one CI run. Prints one of
 #   GREEN                           every needed job succeeded (exit 0)
 #   SUPERSEDED by <sha>: <jobs>     no job failed, but a job was cancelled before it ever started (a
-#                                   newer commit's job took its place in the macOS queue) and the
-#                                   branch has moved on; this commit is NOT verified (exit 1)
+#                                   newer commit's run or job took its place) and the branch has moved
+#                                   on; this commit is NOT verified (exit 1)
 #   FAILED: <job=result ...>        anything else (exit 1)
 # A job cancelled after it started, or cancelled while this commit is still the newest, is FAILED.
 # A job skipped because a superseded job did not run counts with the superseded ones.

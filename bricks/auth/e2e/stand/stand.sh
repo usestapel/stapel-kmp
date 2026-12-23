@@ -47,10 +47,11 @@ scaffold() {
         log "installing the project's requirements (stapel-auth $AUTH_VERSION, stapel-core $CORE_VERSION)"
         # The scaffold's registry may cap a library below the pinned contract: the stand moves the two
         # lines it proves to exact versions and changes nothing else.
-        sed -E -i '' \
+        sed -E -i.bak \
             -e "s/^stapel-auth(\[[a-z,]+\])?[<>=!~].*/stapel-auth\1==$AUTH_VERSION/" \
             -e "s/^stapel-core(\[[a-z,]+\])?[<>=!~].*/stapel-core\1==$CORE_VERSION/" \
             "$PROJECT/requirements.txt"
+        rm -f "$PROJECT/requirements.txt.bak"
         "$PYTHON" -m venv "$PROJECT/.venv"
         "$PROJECT/.venv/bin/pip" install -q -r "$PROJECT/requirements.txt" >"$STAND/pip.log" 2>&1
     fi

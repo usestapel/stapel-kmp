@@ -12,3 +12,8 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.hprof
+# Receipts of the local gates (scripts/ios-gate.sh).
+.gates/
+# Written by xcodebuild while it builds the Swift bridges (their packages are pinned exactly in Package.swift).
+ios-bridges/.swiftpm/
+ios-bridges/Package.resolved

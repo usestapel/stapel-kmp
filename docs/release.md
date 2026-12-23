@@ -12,6 +12,12 @@ never a moved tag.
   **disabled**: it runs only when the repository variable
   `STAPEL_RELEASE_ENABLED` is `true` and the `maven-central` environment holds
   the secrets below. Nothing has been published.
+- The workflow runs on a GitHub-hosted `macos-26` runner, which this project
+  cannot count on. **Unresolved:** where the upload runs when such a runner is not
+  available (a self-hosted Mac runner; a Linux runner, since the build has no
+  cinterop and Apple klibs cross-compile, which has not been tried for a signed
+  upload; or an upload from a maintainer's Mac). Settle it before the first
+  publish.
 - Not built yet: `stapelVersion` as a version bumper (today it prints the
   version), `checkChangeNote`, `checkAbiLevel`, `verify-central.yml`, Dokka site
   deployment, dependency verification metadata.
@@ -22,7 +28,10 @@ never a moved tag.
 2. Version commit (alone): bump `VERSION_NAME`, prepend the CHANGELOG section,
    delete the consumed notes, `./gradlew exportKmpRegistry` (the registry
    carries the train; the brick `nav-manifest.json` files carry no version and
-   do not change). Push it to `main`; wait for a green `ci-ok`.
+   do not change). Run `scripts/ios-gate.sh` on that commit, push it to `main`
+   (the pre-push hook asks for the receipt); wait for a green `ci-ok`. `ci-ok`
+   does not cover the Apple targets and the release workflow does not run their
+   tests: the receipt is what does.
 3. Annotated tag on that commit, pushed by name:
    `git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`. The pre-push hook
    refuses a tag whose tree, `VERSION_NAME` or `.changes/` does not match, or

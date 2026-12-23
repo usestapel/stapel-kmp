@@ -12,6 +12,14 @@ Thanks for helping. The short version:
 4. Run `./gradlew stapelCheckFast` for every change and `./gradlew stapelCheck`
    (macOS) before opening a pull request. Commit ABI dump changes together with
    the API change that caused them.
+   CI (Linux jobs, `ci-ok`) is the automatic gate and runs nothing that needs
+   Xcode. The Apple-target gate is local: `scripts/ios-gate.sh` on a Mac, before
+   every push to `main` that touches Apple-relevant paths, before merging a pull
+   request that does, and before every release. Its receipt is required (the
+   pre-push hook asks for it) and the summary at the end of its output goes into
+   the push note. Screenshot baselines are canonical on the maintainer's machine
+   ([docs/gates.md](docs/gates.md#two-gates)). Without a Mac, say so in the pull
+   request; a maintainer runs the gate.
 5. A change to a published module adds a change note under `.changes/`
    (see [.changes/README.md](.changes/README.md)).
 6. Dependencies come only from `gradle/libs.versions.toml`; ask in the pull
