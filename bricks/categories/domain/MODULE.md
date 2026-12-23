@@ -47,4 +47,5 @@
 - The whole tree (`GET /tree/`), search within categories, the picker, the cascade field, the mega menu,
   features and the staff editor: the operations are generated, nothing hand-written yet.
 - The tree's nested `children` are untyped maps in the contract, so a typed tree needs a contract change.
-- A retired slug is answered with a 301 and no body; whether each platform's engine follows it is not tested.
+- A retired slug: the server answers 301 with no body and the transport follows no redirect, so the page shows
+  a load error, not the category at its new address.
