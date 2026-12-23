@@ -26,22 +26,25 @@ class ParamFamilyTest {
     fun oneFamilyIsOneMapArgumentSentAsOnePairPerValue() {
         val files = generate(query("f.<slug>"))
         val api = files.flat("DemoApi")
+        val client = files.flat("DemoApiClient")
         assertTrue("fBySlug: Map<String, List<String>> = emptyMap()" in api, api)
-        assertTrue("fBySlug.forEach { (key, values) -> values.forEach { add(\"f.\" + key to it) } }" in api, api)
+        assertTrue("fBySlug.forEach { (key, values) -> values.forEach { add(\"f.\" + key to it) } }" in client, client)
         assertFalse("\"f.<slug>\"" in files.values.joinToString(""), "the template is never a query name")
     }
 
     @Test
     fun twoFamiliesAreTwoArguments() {
-        val api = generate(query("f.<slug>"), query("r.<slug>")).flat("DemoApi")
+        val files = generate(query("f.<slug>"), query("r.<slug>"))
+        val api = files.flat("DemoApi")
         assertTrue("fBySlug: Map<String, List<String>> = emptyMap()" in api && "rBySlug: Map<String, List<String>> = emptyMap()" in api, api)
-        assertTrue("add(\"r.\" + key to it)" in api, api)
+        val client = files.flat("DemoApiClient")
+        assertTrue("add(\"r.\" + key to it)" in client, client)
     }
 
     @Test
     fun aFamilyStandsBesideOrdinaryParameters() {
         val files = generate(query("q"), query("f.<slug>"), query("limit", """{"type":"integer"}"""))
-        val api = files.flat("DemoApi")
+        val api = files.flat("DemoApiClient")
         assertTrue("add(\"q\" to q)" in api && "add(\"limit\" to limit?.let { it.toString() })" in api, api)
         assertTrue("add(\"f.\" + key to it)" in api, api)
         val keys = files.flat("DemoKeys")
@@ -51,7 +54,7 @@ class ParamFamilyTest {
 
     @Test
     fun keysAndValuesReachTheTransportRawWhichEncodesThemOnce() {
-        val api = generate(query("f.<slug>")).file("DemoApi")
+        val api = generate(query("f.<slug>")).file("DemoApiClient")
         assertFalse("encode" in api, "the transport percent-encodes every query pair; encoding here would do it twice")
     }
 
