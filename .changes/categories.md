@@ -1,0 +1,12 @@
+---
+level: minor
+modules: [stapel-categories, stapel-categories-ui]
+---
+The categories brick: the category catalogue.
+
+- categories (new): the client generated from stapel-categories 0.25.3; `StapelCategories.catalog`
+  (`shelf`, `bySlug`, `entries`, `path`, `refresh`), the browse rules (`browseStage`, `childControl`,
+  `browseEntries`, `browsePath`), `ShelfPresenter`, `CategoryPresenter`, `categoriesModule()`. Public: no session.
+- categories-ui (new): `CategoriesBrick(feed, images, screens)` with `/c` and `/c/:slug`, equal to the web
+  pair's manifest; the items of a category are the host's (`CategoryFeedSlot`), icon references are resolved
+  by the host (`CategoryImages`); `FeaturedCategories` and `CategoryTileGrid` for a host's own screen.
