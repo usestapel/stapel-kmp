@@ -15,10 +15,14 @@ rule and must fail) in `build-logic/convention/src/functionalTest`.
    about these checks.
 
 The gate writes a receipt, `.gates/ios/<tree hash>.txt` (git-ignored), only when
-every step ran on a clean tree that did not move. It names each skipped step with
+every step ran and the tree was clean, at the same commit, both at the start and at
+the end of the run (it does not watch in between). It names each skipped step with
 the reason and counts them (`skipped: <n>`), and the summary says
 `PASS with <n> skipped`: a receipt does not by itself say that every check ran.
-The summary goes into the push note.
+The summary goes into the push note. Only `sample-oldest-ios` may skip. The
+sample steps test only against backend stands the gate starts: it refuses to
+start (exit 2) while one of them is already running. A receipt is a record of a
+run on this machine, not proof against forgery: it is a plain text file.
 
 **The proof a push carries.** CI cannot see a receipt, so a push to `main` that
 changes Apple-relevant paths carries one line in a commit message:
@@ -45,8 +49,11 @@ line is the committer's statement, not a signature.
 Two places check it, both through `scripts/apple-proof.sh`:
 
 - `.githooks/pre-push`, on a push to `main`: the line and the receipt of the
-  pushed tree. There is no override.
-- CI job `apple-gate`, on a push to `main`: the line. It is what sees a merge made
+  pushed tree. It is a local check: it runs only in a clone where
+  `scripts/setup-hooks.sh` was run (once per clone), and `git push --no-verify`
+  skips it.
+- CI job `apple-gate`, on a push to `main`: the line only. It verifies that the
+  typed line names the pushed tree, not that the gate ran. It is what sees a merge made
   on GitHub. It turns that commit's run red after the fact, it cannot stop the
   merge. It is not part of `ci-ok`, the required pull request check, so pull
   requests (forks included) are not asked for a proof. It judges the pushed range
@@ -350,12 +357,15 @@ inversion fixture (an object file importing a post-floor class must fail, a
 floor-era class must pass). Until then the rule is reviewed by hand: grep
 `iosMain` for platform classes and check each class's availability. Reviewed by hand (audit
 2026-11-20: every platform call in `iosMain` and the sample's Swift shell is
-iOS ≤ 12 API; none needs a guard) and executed by `sample-oldest-ios`.
+iOS ≤ 12 API; none needs a guard) and executed by `sample-oldest-ios` where an
+iOS 17 runtime is installed.
 
 **What is proven where.** Compose Multiplatform 1.12.2 itself supports iOS 14
 and later. `checkIosFloor` + `checkIosBinaries` prove the build targets 15.0 by
-inspecting what was declared and linked. The oldest iOS that is **executed** is
-17: Xcode 27 supports simulators and devices from iOS 17
+inspecting what was declared and linked. The oldest iOS that can be **executed** is
+17, and it is executed only where an iOS 17 runtime is installed; elsewhere the
+step is skipped, and the receipt and the trailer (`skipped=<n>`) say so: Xcode 27
+supports simulators and devices from iOS 17
 ([developer.apple.com/support/xcode](https://developer.apple.com/support/xcode/)).
 `sample-oldest-ios` in `ios-gate.sh` runs the sample's launch smoke, deep link,
 the sign-in walk and the XCUITest suite on an installed iOS 17.x runtime, and is

@@ -32,7 +32,11 @@ never a moved tag.
    `scripts/ios-gate.sh --trailer` prints to its message, push it to `main`; wait
    for a green `ci-ok` and `apple-gate`. `ci-ok`
    does not cover the Apple targets and the release workflow does not run their
-   tests: the receipt is what does.
+   tests. Neither the tag hook nor the workflow checks a receipt: the Apple gate
+   judges the pushed range of a push to `main` only, so running it on the version
+   commit is the releaser's step. The pre-push hook works only after
+   `scripts/setup-hooks.sh` (once per clone), and a receipt is a record, not
+   proof against forgery.
 3. Annotated tag on that commit, pushed by name:
    `git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`. The pre-push hook
    refuses a tag whose tree, `VERSION_NAME` or `.changes/` does not match, or

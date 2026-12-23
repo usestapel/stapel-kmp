@@ -8,8 +8,8 @@
 #   scripts/ios-gate.sh --list             the steps
 #   scripts/ios-gate.sh --trailer          the Apple-Gate commit-message line, from the receipt of HEAD's tree
 #
-# A receipt, .gates/ios/<tree hash>.txt, is written only when every step ran on a clean working tree that
-# did not move during the run. A push to main needs it and the line --trailer prints in the pushed commit
+# A receipt, .gates/ios/<tree hash>.txt, is written only when every step ran and the working tree was clean,
+# at the same commit, both at the start and at the end of the run. A push to main needs it and the line --trailer prints in the pushed commit
 # (scripts/apple-proof.sh, docs/gates.md). A skipped step is named in the receipt and counted in that line.
 #
 # Steps run one after another with one Gradle invocation at a time; the gate does not start while another
@@ -23,12 +23,15 @@
 #   K7_PYTHON, K15_PYTHON        Python 3.12 for the two backend stands (default python3.12)
 # A step that hits a limit is killed with its processes and run once more; a second time is
 # `FAIL (timeout: network or hang)`, the remaining steps still run, and no receipt is written.
+# Only sample-oldest-ios may skip. The sample steps start their own backend stands: the gate does not start
+# while one of those is already running.
 # Exit: 0 passed, 1 a step failed or the tree changed, 2 the gate did not start.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SAMPLE="$ROOT/samples/shop-mobile"
 STEPS="publish-staging ios-tests ios-floor consumer-ios ios-bridges sample-ios sample-oldest-ios screenshots"
+SKIPPABLE="sample-oldest-ios"
 SKIPPED=3
 STAND_URL="http://127.0.0.1:${K7_STAND_PORT:-18731}/"
 PROFILES_STAND_URL="http://127.0.0.1:${PROFILES_STAND_PORT:-18761}/"
@@ -83,8 +86,18 @@ KILL_SECONDS="${STAPEL_GATE_KILL_SECONDS:-20}"
 QUERY_SECONDS=120
 NOTE="$(mktemp)"
 LOG="$(mktemp)"
+SKIP_MARK="$NOTE.skip"
+DONE_MARK="$NOTE.done"
 STEP_PID=""
-trap 'rm -f "$NOTE" "$LOG"' EXIT
+# bash 3.2 can leave an aborted script (an unbound variable) with status 0: only FINISHED=1 may exit 0.
+FINISHED=0
+on_exit() {
+    local status=$?
+    rm -f "$NOTE" "$LOG" "$SKIP_MARK" "$DONE_MARK"
+    if [ "$status" -eq 0 ] && [ "$FINISHED" -ne 1 ]; then status=1; fi
+    exit "$status"
+}
+trap on_exit EXIT
 trap '[ -z "$STEP_PID" ] || kill_step "$STEP_PID"; exit 130' INT TERM HUP
 
 hard_seconds() {
@@ -193,13 +206,57 @@ esac
 
 runtimes="$(supervised "$QUERY_SECONDS" "$QUERY_SECONDS" xcrun simctl list runtimes | sed -n 's/^\(iOS [0-9.]*\) .*/\1/p' | tr '\n' ';' || true)"
 
+# The stands a step starts, by script path; none for the other steps.
+stands_of() { # step
+    case "$1" in
+        sample-ios) echo "bricks/auth/e2e/stand/stand.sh bricks/profiles/e2e/stand/stand.sh" ;;
+        sample-oldest-ios) echo "bricks/auth/e2e/stand/stand.sh" ;;
+    esac
+}
+
+stand_is_running() { # script
+    local state
+    state="$("$1" status)" || { echo "ios-gate: $1 status failed" >&2; return 2; }
+    case "$state" in *'running pid'*) return 0 ;; esac
+    return 1
+}
+
+# A stand the gate did not start could be serving anything, so it is never used.
+for step in $STEPS; do
+    if [ -n "$only" ]; then
+        case " $only " in *" $step "*) ;; *) continue ;; esac
+    fi
+    for stand in $(stands_of "$step"); do
+        state=0
+        stand_is_running "$ROOT/$stand" || state=$?
+        case "$state" in
+            0)
+                echo "ios-gate: a backend stand is already running; the gate only tests against stands it starts." >&2
+                echo "Stop it first: $stand down" >&2
+                exit 2 ;;
+            1) ;;
+            *) exit 2 ;;
+        esac
+    done
+done
+
+# Empty on a clean tree. Independent of the user's git configuration: untracked files are listed from the
+# repository's own .gitignore files alone, so no status.* setting or personal exclude list hides one.
+tree_dirt() {
+    local quiet="-c core.fsmonitor=false -c core.untrackedCache=false -c core.fileMode=true -c core.quotePath=true"
+    # shellcheck disable=SC2086
+    git $quiet status --porcelain --untracked-files=no --ignore-submodules=none &&
+        git $quiet ls-files --others --exclude-per-directory=.gitignore | sed 's/^/?? /'
+}
+
 head_sha="$(git rev-parse HEAD)"
 tree_sha="$(git rev-parse 'HEAD^{tree}')"
 receipt="$ROOT/.gates/ios/$tree_sha.txt"
 if [ -z "$only" ]; then
-    if [ -n "$(git status --porcelain)" ]; then
+    dirt="$(tree_dirt)"
+    if [ -n "$dirt" ]; then
         echo "ios-gate: the working tree is not clean, so no receipt could be written:" >&2
-        git status --porcelain >&2
+        echo "$dirt" >&2
         echo "Commit first, or run single steps with --only." >&2
         exit 2
     fi
@@ -222,15 +279,17 @@ need_staging() {
     [ -d "$ROOT/build/staging-repo" ] || { echo "ios-gate: no build/staging-repo; run the publish-staging step first" >&2; return 1; }
 }
 
-# Starts a backend stand and records it for stands_down, unless it was already running.
+# Starts a backend stand and records it for stands_down; a stand that is running already fails the step.
 stand_up() { # script
-    if "$1" status | grep -q 'running pid'; then
-        "$1" up
-    else
-        STARTED_STANDS="$STARTED_STANDS $1"
-        "$1" up
-    fi
+    local state=0
+    stand_is_running "$1" || state=$?
+    [ "$state" -eq 1 ] || { echo "ios-gate: $1 is already running or does not answer; not using it" >&2; return 1; }
+    STARTED_STANDS="$STARTED_STANDS $1"
+    "$1" up
 }
+
+# The only way a step skips: the marker and the status together.
+skip() { : >"$SKIP_MARK"; return "$SKIPPED"; }
 
 stands_down() {
     local stand
@@ -308,7 +367,7 @@ step_sample_oldest_ios() {
         echo "ios-gate: no iPhone simulator on iOS 17 or older. Install the iOS 17 runtime:"
         echo "  DEVELOPER_DIR=$DEVELOPER_DIR xcodebuild -downloadPlatform iOS -buildVersion 17.5 -architectureVariant universal"
         echo "If it is installed already, create an iPhone simulator on it (Xcode > Window > Devices and Simulators)."
-        return "$SKIPPED"
+        skip
     fi
     need_staging
     sample_train_matches
@@ -343,9 +402,10 @@ for step in $STEPS; do
     stalled=""
     for attempt in 1 2; do
         : >"$NOTE"
+        rm -f "$SKIP_MARK" "$DONE_MARK"
         # Outside any condition, so errexit stays on inside the step.
         set +e
-        supervised "$limit" "$SILENT_SECONDS" eval "set -e; $body"
+        supervised "$limit" "$SILENT_SECONDS" eval "set -e; $body; : >\"\$DONE_MARK\""
         status=$?
         set -e
         [ -n "$WATCHDOG" ] || break
@@ -359,11 +419,16 @@ for step in $STEPS; do
         # A half-published repository must not feed the later steps.
         [ "$step" != publish-staging ] || rm -rf "$ROOT/build/staging-repo"
     else
-        case "$status" in
-            0) verdict=PASS ;;
-            "$SKIPPED") verdict=SKIP; skipped=$((skipped + 1)) ;;
-            *) verdict=FAIL; failed=1; halted=1 ;;
-        esac
+        may_skip=0
+        case " $SKIPPABLE " in *" $step "*) may_skip=1 ;; esac
+        # PASS needs the body to have reached its end; SKIP needs the marker, the status and a skippable step.
+        if [ "$status" -eq 0 ] && [ -f "$DONE_MARK" ] && [ ! -f "$SKIP_MARK" ]; then
+            verdict=PASS
+        elif [ "$status" -eq "$SKIPPED" ] && [ -f "$SKIP_MARK" ] && [ "$may_skip" -eq 1 ]; then
+            verdict=SKIP; skipped=$((skipped + 1))
+        else
+            verdict=FAIL; failed=1; halted=1
+        fi
         [ -z "$stalled" ] || echo "$(cat "$NOTE") second attempt, the first was killed: $stalled" >"$NOTE"
     fi
     detail="$(cat "$NOTE")"
@@ -379,11 +444,13 @@ if [ "$failed" -ne 0 ]; then
 fi
 if [ -n "$only" ]; then
     echo "ios-gate: PASS with $skipped skipped, requested steps only; a partial run writes no receipt"
+    FINISHED=1
     exit 0
 fi
-if [ "$(git rev-parse HEAD)" != "$head_sha" ] || [ -n "$(git status --porcelain)" ]; then
+dirt="$(tree_dirt)"
+if [ "$(git rev-parse HEAD)" != "$head_sha" ] || [ -n "$dirt" ]; then
     echo "ios-gate: every step passed, but HEAD moved or the working tree changed during the run; no receipt:"
-    git status --porcelain
+    echo "$dirt"
     exit 1
 fi
 mkdir -p "$ROOT/.gates/ios"
@@ -404,3 +471,4 @@ mkdir -p "$ROOT/.gates/ios"
 mv "$receipt.tmp" "$receipt"
 echo "ios-gate: PASS with $skipped skipped, receipt $receipt"
 echo "A push to main also needs this line in the commit message: $("$0" --trailer)"
+FINISHED=1
