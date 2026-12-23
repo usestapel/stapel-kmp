@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import stapel.chat.ConversationFilter
 import stapel.chat.StapelChat
+import stapel.chat.api.model.ChatCapabilitiesResponseChatKindsItem
 import stapel.chat.api.model.ConversationResponse
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
@@ -25,6 +26,8 @@ import stapel.result.state.Resource
  * @property filter the server-side narrowing in force ([ConversationFilter.None] = the whole list).
  * @property hasMore the server has more rows after the ones held (ask [ConversationListIntent.LoadMore]).
  * @property loadingMore the next page is being loaded.
+ * @property canStartDirect the server has direct conversations: a screen with a people directory offers to
+ *   start one. False until that is known.
  */
 public data class ConversationListState(
     val conversations: List<ConversationResponse> = emptyList(),
@@ -35,6 +38,7 @@ public data class ConversationListState(
     val filter: ConversationFilter = ConversationFilter.None,
     val hasMore: Boolean = false,
     val loadingMore: Boolean = false,
+    val canStartDirect: Boolean = false,
 )
 
 /** What the conversation list screen can ask. */
@@ -47,6 +51,9 @@ public sealed interface ConversationListIntent {
         /** The conversation id. */
         val conversationId: String,
     ) : ConversationListIntent
+
+    /** "New message" was asked for: choose a person to write to. */
+    public data object ChoosePerson : ConversationListIntent
 
     /** The end of the held rows is near: append the next page when there is one. */
     public data object LoadMore : ConversationListIntent
@@ -68,6 +75,9 @@ public sealed interface ConversationListEffect {
         /** The conversation id. */
         val conversationId: String,
     ) : ConversationListEffect
+
+    /** Show the people picker. */
+    public data object ShowPeople : ConversationListEffect
 }
 
 /**
@@ -103,6 +113,14 @@ public class ConversationListPresenter(
                 if (running) filter.flatMapLatest { chat.inbox.paging(it) } else emptyFlow()
             }.collect { paging -> reduce { copy(hasMore = paging.hasMore, loadingMore = paging.loading) } }
         }
+        launch {
+            chat.inbox.running.flatMapLatest { running -> if (running) chat.capabilities else flowOf(null) }.collect { resource ->
+                val kinds = (resource as? Resource.Ready)?.data?.chatKinds
+                if (kinds != null || resource == null) {
+                    reduce { copy(canStartDirect = kinds?.contains(ChatCapabilitiesResponseChatKindsItem.Direct) == true) }
+                }
+            }
+        }
         launch { chat.realtimeState.collect { realtime -> reduce { copy(realtime = realtime) } } }
     }
 
@@ -113,6 +131,7 @@ public class ConversationListPresenter(
                 chat.inbox.refresh()
             }
             is ConversationListIntent.Open -> emit(ConversationListEffect.OpenConversation(intent.conversationId))
+            ConversationListIntent.ChoosePerson -> emit(ConversationListEffect.ShowPeople)
             ConversationListIntent.Reconnect -> {
                 chat.inbox.start()
                 chat.reconnect()

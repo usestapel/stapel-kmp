@@ -6,7 +6,7 @@
   `ThreadScreen(ThreadViewState, onIntent, onBack)` take the domain presenters' state
   (`stapel.chat.presentation`) and emit their intents. Local UI state is only what the server must not
   know: the open menu, the swipe offset, the quote flash, the composer's measured height.
-- **Screen table:** `ChatScreens` (`ConversationList`, `Thread`), `DefaultChatScreens`,
+- **Screen table:** `ChatScreens` (`ConversationList`, `Thread`, `PeoplePicker`, `DirectOpen`; the last two have default bodies), `DefaultChatScreens`,
   `LocalChatScreens`; replaced by delegation.
 - **Chat skin extension** (`ChatSkinKey` → `ChatSkin`): `palette()` (the bubble pair and the chat's own
   colours), `Backdrop` (the message area floating chrome lies over: a glass skin captures it) and
@@ -24,6 +24,23 @@
   a semantics custom action "Reply" (event `via=accessibility`), so a screen reader replies without the gesture;
   where reply is off (read-only, hidden message) there is no box and no action (`ScreensTest`; the swipe tests
   drive the tag).
+- **People picker** (`PeoplePickerScreen`): behind "New message" in the list's top bar, in the list's place. The
+  button is there only when the server has direct conversations and the app gives a directory
+  (`ChatBrick(directoryOf = …)` / `LocalChatPeopleDirectory`). A refusal shows one neutral line, never a reason
+  (`DirectChatTest`).
+- **Links:** `/app/chat?c=<conversation id>`, `/app/chat?u=<user id>` (opens the direct conversation, whose thread
+  replaces the entry) and `/chat/<conversation id>` (the alias a message push carries), each with an optional
+  `message=<id>` that is scrolled to and flashed. Signed out, the same link is opened after sign-in.
+- **Viewed:** a thread reports `ThreadIntent.OnScreen(true)` only as the topmost screen of a focused window; one
+  covered, leaving or in a hidden tab reports false.
+- **Header actions** (`ChatThreadSlots.headerActions`): the app's `IconButtonSpec`s at the end of the thread's
+  header, from the conversation (null until known); empty by default.
+
+  ```kotlin
+  ChatThreadSlots(headerActions = { conversation ->
+      if (conversation?.kind == ConversationResponseKind.Direct) listOf(IconButtonSpec(icon, label, onClick, event = AppEvents.Search)) else emptyList()
+  })
+  ```
 - **Message actions** (`ChatThreadSlots.messageActions`, `ChatMessageAction`): the app adds its own items
   (a "Report", a "Forward") to every message's menu, after the built-in ones, in the same menu under every
   skin. Each action has an `id` (analytics `chat.message.action_chosen`, test tag

@@ -1,5 +1,6 @@
 package stapel.chat.ui
 
+import stapel.chat.api.model.ConversationResponseKind
 import androidx.compose.runtime.Composable
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -78,7 +79,7 @@ internal fun conversationTitle(conversation: ConversationResponse?, viewer: Stri
 
 /** The counterpart of a direct conversation (the one other participant), or null. */
 internal fun ConversationResponse.counterpart(viewer: String?): ParticipantResponse? =
-    others(viewer).singleOrNull()?.takeIf { kind == "direct" || participants.orEmpty().size == 2 }
+    others(viewer).singleOrNull()?.takeIf { kind == ConversationResponseKind.Direct || participants.orEmpty().size == 2 }
 
 /** The presence line of a direct conversation: online, last seen, offline; null for a group. */
 @Composable

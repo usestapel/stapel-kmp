@@ -2,6 +2,7 @@ package stapel.chat.presentation
 
 import kotlinx.coroutines.awaitCancellation
 import stapel.audio.RecordedAudio
+import stapel.chat.ChatDraft
 import stapel.chat.StapelChat
 import stapel.chat.api.error.ChatApiError
 import stapel.chat.model.ChatMessage
@@ -21,6 +22,7 @@ import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.realtime.RealtimeState
 import stapel.result.StapelResult
+import stapel.result.state.Resource
 
 /** One row of a thread, in display order: committed messages by `seq`, then the pending sends. */
 public sealed interface ThreadItem {
@@ -46,7 +48,8 @@ public sealed interface ThreadItem {
  *
  * @property thread everything the thread holds (messages, pending, activity, presence, stream status).
  * @property items the rows to draw, in order.
- * @property composer the compose box text (client state only: the backend has no drafts).
+ * @property composer the compose box text. The backend has no drafts: what is being written, and the reply
+ *   target with it, stays on this device and in memory, and a thread opened again starts with it.
  * @property replyTo the id of the message the next send answers (`reply_to`), or null.
  * @property editing the id of the own message the composer is editing, or null; [ThreadIntent.Send] then
  *   saves the edit instead of sending a new message.
@@ -74,6 +77,9 @@ public sealed interface ThreadItem {
  *   ([ThreadIntent.AttachAndSend]): it goes, with the composer's text at that moment, once every staged
  *   picture is stored. A failed upload, a removed picture, an edit or a manual send drops the wait (the
  *   draft stays).
+ * @property savingEdit the edit in the composer is being saved: it stays there until the server has it, so
+ *   a failed one keeps its text and is saved again with [ThreadIntent.Send].
+ * @property focus a message to scroll to and flash ([ThreadIntent.ShowMessage]), or null.
  */
 public data class ThreadViewState(
     val thread: ThreadState,
@@ -91,14 +97,17 @@ public data class ThreadViewState(
     val voiceDraft: RecordedAudio? = null,
     val localVoices: Map<String, OutboxVoice> = emptyMap(),
     val sendQueued: Boolean = false,
+    val savingEdit: Boolean = false,
+    val focus: String? = null,
 ) {
     /**
      * Whether [ThreadIntent.Send] does something: never while the thread is not writable
      * ([ThreadState.access]); an edit needs text; a new message needs text or staged pictures, and every
      * staged picture stored (a preparing, uploading or failed one holds the send and keeps the draft).
+     * Nothing while an edit is being saved.
      */
     val canSend: Boolean
-        get() = thread.access.canWrite &&
+        get() = thread.access.canWrite && !savingEdit &&
             if (editing != null) composer.isNotBlank() else (composer.isNotBlank() || staged.isNotEmpty()) && staged.isSettled
 }
 
@@ -235,6 +244,27 @@ public sealed interface ThreadIntent {
     /** The "reconnect" action beside a refused or degraded line. */
     public data object Reconnect : ThreadIntent
 
+    /**
+     * The thread is on the person's screen, or no longer (covered, leaving, the window lost focus): see
+     * [ChatThread.setViewing]. The app's own foreground is followed without it.
+     */
+    public data class OnScreen(
+        /** Whether it is. */
+        val shown: Boolean,
+    ) : ThreadIntent
+
+    /**
+     * Bring [messageId] into view (a link or a notification names it): [ThreadViewState.focus] holds it
+     * until the screen has looked for it and says [MessageShown].
+     */
+    public data class ShowMessage(
+        /** The message id. */
+        val messageId: String,
+    ) : ThreadIntent
+
+    /** The screen has dealt with [ThreadViewState.focus]: scrolled to it, or found no such message. */
+    public data object MessageShown : ThreadIntent
+
     /** Messages up to this `seq` are on screen: delivered and read. */
     public data class Viewed(
         /** The highest visible message `seq`. */
@@ -262,11 +292,25 @@ public class ThreadPresenter(
     conversationId: String,
     context: PresenterContext,
     uploads: ChatUploadsFactory? = null,
-) : Presenter<ThreadViewState, ThreadIntent, ThreadEffect>(ThreadViewState(ThreadState(conversationId), canAttach = uploads != null, canRecord = chat.canSendVoice), context) {
+) : Presenter<ThreadViewState, ThreadIntent, ThreadEffect>(
+    ThreadViewState(
+        ThreadState(conversationId),
+        composer = chat.drafts[conversationId]?.text.orEmpty(),
+        replyTo = chat.drafts[conversationId]?.replyTo,
+        canAttach = uploads != null,
+        canRecord = chat.canSendVoice,
+    ),
+    context,
+) {
     private val thread: ChatThread = chat.thread(conversationId)
     private val queue: ChatUploads? = uploads?.create(context.scope)
     private var draftBeforeEdit: String = ""
     private var readAtOpen: Long? = null
+
+    /** The server takes attachments (capability `attachments`); assumed until it says otherwise. */
+    private var attachments = true
+    private val attachable: Boolean get() = queue != null && attachments
+    private val recordable: Boolean get() = chat.canSendVoice && attachments
 
     init {
         launch {
@@ -287,6 +331,13 @@ public class ThreadPresenter(
                 dropUnreachableTargets(held)
             }
         }
+        launch {
+            chat.capabilities.collect { resource ->
+                val axes = (resource as? Resource.Ready)?.data ?: return@collect
+                attachments = axes.attachments
+                reduce { if (editing == null) copy(canAttach = attachable, canRecord = recordable) else this }
+            }
+        }
         launch { chat.realtimeState.collect { realtime -> reduce { copy(realtime = realtime) } } }
         queue?.let { q ->
             launch {
@@ -299,6 +350,19 @@ public class ThreadPresenter(
     }
 
     override suspend fun handle(intent: ThreadIntent) {
+        act(intent)
+        keepDraft()
+    }
+
+    /** What is being written stays with the conversation ([StapelChat.drafts]); under an edit, what it covers. */
+    private fun keepDraft() {
+        val current = state.value
+        if (current.thread.access is ThreadAccess.Ended) return
+        chat.drafts[thread.conversationId] =
+            if (current.editing != null) ChatDraft(draftBeforeEdit) else ChatDraft(current.composer, current.replyTo)
+    }
+
+    private suspend fun act(intent: ThreadIntent) {
         when (intent) {
             is ThreadIntent.ComposerChanged -> {
                 reduce { copy(composer = intent.text) }
@@ -354,21 +418,20 @@ public class ThreadPresenter(
             is ThreadIntent.ReplyTo -> {
                 val target = intent.messageId
                 if (target != null && !isReachable(state.value.thread, target)) return
-                if (state.value.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null, canRecord = chat.canSendVoice) }
+                if (state.value.editing != null) endEdit()
                 reduce { copy(replyTo = intent.messageId) }
             }
             is ThreadIntent.StartEdit -> {
                 val id = intent.messageId
                 val current = state.value
                 if (id == null) {
-                    if (current.editing != null) reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null, canRecord = chat.canSendVoice) }
-                    draftBeforeEdit = ""
+                    if (current.editing != null) endEdit()
                     return
                 }
                 if (!current.thread.access.canWrite) return
                 val message = current.thread.messages.firstOrNull { it.id == id && it.senderId == chat.viewer && it.replyable } ?: return
                 if (current.editing == null) draftBeforeEdit = current.composer
-                reduce { copy(composer = message.body, editing = id, replyTo = null, canAttach = false, canRecord = false, sendQueued = false) }
+                reduce { copy(composer = message.body, editing = id, replyTo = null, canAttach = false, canRecord = false, sendQueued = false, savingEdit = false) }
             }
             ThreadIntent.LoadOlder -> launch("older") { thread.loadOlder().report() }
             is ThreadIntent.Retry -> launch { thread.retry(intent.clientMsgId) }
@@ -376,6 +439,9 @@ public class ThreadPresenter(
             is ThreadIntent.Edit -> launch { thread.edit(intent.messageId, intent.body).report() }
             is ThreadIntent.Delete -> launch { thread.delete(intent.messageId).report() }
             ThreadIntent.Reconnect -> chat.reconnect()
+            is ThreadIntent.OnScreen -> thread.setViewing(intent.shown)
+            is ThreadIntent.ShowMessage -> reduce { copy(focus = intent.messageId) }
+            ThreadIntent.MessageShown -> reduce { copy(focus = null) }
             is ThreadIntent.Viewed -> launch("viewed") {
                 thread.markDelivered(intent.uptoSeq)
                 thread.markRead(intent.uptoSeq)
@@ -391,8 +457,7 @@ public class ThreadPresenter(
         val current = state.value
         val editing = current.editing
         if (editing != null && (!isReachable(held, editing) || !held.access.canWrite)) {
-            reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null, canRecord = chat.canSendVoice) }
-            draftBeforeEdit = ""
+            endEdit()
         }
         val reply = state.value.replyTo
         if (reply != null && !isReachable(held, reply)) reduce { copy(replyTo = null) }
@@ -405,9 +470,8 @@ public class ThreadPresenter(
         val text = current.composer.trim()
         val editing = current.editing
         if (editing != null) {
-            reduce { copy(composer = draftBeforeEdit, editing = null, canAttach = queue != null, canRecord = chat.canSendVoice, sendQueued = false) }
-            draftBeforeEdit = ""
-            launch { thread.edit(editing, text).report() }
+            reduce { copy(savingEdit = true, sendQueued = false) }
+            launch { saveEdit(editing, current.composer, text) }
             return
         }
         val replyTo = current.replyTo
@@ -419,6 +483,26 @@ public class ThreadPresenter(
         launch { thread.send(text, replyTo = replyTo, attachments = attachments) }
     }
 
+    /**
+     * Saves [text] as [messageId]'s: the composer keeps the edit until the server has it. Text typed
+     * meanwhile stays in the edit; an edit the person left meanwhile is not brought back.
+     */
+    private suspend fun saveEdit(messageId: String, shown: String, text: String) {
+        val result = thread.edit(messageId, text)
+        if (state.value.editing == messageId) {
+            if (result is StapelResult.Ok && state.value.composer == shown) endEdit() else reduce { copy(savingEdit = false) }
+            keepDraft()
+        }
+        result.report()
+    }
+
+    /** Leaves the edit: the composer gives back the draft it covered. */
+    private fun endEdit() {
+        val draft = draftBeforeEdit
+        draftBeforeEdit = ""
+        reduce { copy(composer = draft, editing = null, savingEdit = false, canAttach = attachable, canRecord = recordable) }
+    }
+
     /** A queued send goes once everything staged is stored; a failure or an empty composer drops it. */
     private fun settleQueuedSend() {
         val current = state.value
@@ -426,7 +510,10 @@ public class ThreadPresenter(
             !current.sendQueued -> Unit
             current.staged.any { it.phase is StagePhase.Failed } -> reduce { copy(sendQueued = false) }
             current.staged.isEmpty() && current.composer.isBlank() -> reduce { copy(sendQueued = false) }
-            current.canSend -> send()
+            current.canSend -> {
+                send()
+                keepDraft()
+            }
         }
     }
 

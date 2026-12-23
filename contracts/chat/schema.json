@@ -6,6 +6,35 @@
     "x-stapel-contract": 2
   },
   "paths": {
+    "/chat/api/v1/capabilities": {
+      "get": {
+        "operationId": "chat_api_v1_capabilities_retrieve",
+        "description": "The client-facing axes of this deployment: conversation kinds, attachment switches, the attachment-type and activity-state registries, and the limits a composer enforces before sending.\n\n**Permissions:** `IsAuthenticated`",
+        "tags": [
+          "Chat"
+        ],
+        "security": [
+          {
+            "JWTCookieAuth": []
+          },
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCapabilitiesResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/chat/api/v1/conversations": {
       "get": {
         "operationId": "chat_api_v1_conversations_list",
@@ -211,6 +240,7 @@
               "error.400.chat_invalid_kind",
               "error.400.chat_invalid_membership",
               "error.400.chat_kind_disabled",
+              "error.400.chat_too_many_participants",
               "error.400.chat_unknown_subject_type"
             ]
           },
@@ -702,7 +732,7 @@
             "name": "anchor",
             "required": false,
             "in": "query",
-            "description": "Anchor value to paginate from (exclusive)",
+            "description": "A message `seq` (exclusive for `next`/`prev`). To open the history around one message, pass its `seq` with `direction=center`: the page holds that message (when this reader may see it) and up to `limit/2` on each side. The `seq` of any message id comes from `GET …/messages/{message_id}`, and a reply carries its original's in `reply_preview.seq`.",
             "schema": {
               "type": "string"
             }
@@ -721,7 +751,7 @@
             "name": "direction",
             "required": false,
             "in": "query",
-            "description": "Pagination direction",
+            "description": "`next` (default) walks older messages, `prev` newer, `center` a window around `anchor`.",
             "schema": {
               "type": "string",
               "enum": [
@@ -936,9 +966,98 @@
       }
     },
     "/chat/api/v1/conversations/{conversation_id}/messages/{message_id}": {
+      "get": {
+        "operationId": "chat_api_v1_conversations_messages_retrieve",
+        "description": "Read one message by id; edit or delete it (author only).\n\n``GET`` answers exactly what the history would list for this message, to\nexactly the callers the history admits: the conversation's read gate\n(participant; scope membership and the access policy for a room; hidden\nand closed rooms stay readable), the caller's own ``cleared_at`` (a\ncleared message is ``404``, as the history does not list it), a hidden\nmessage whole only for its author and the scope's moderators, a tombstone\nas a tombstone. An id from another conversation is ``404\nchat_message_not_found``, the answer for one that does not exist. Its\n``seq`` opens the history around it:\n``GET …/messages?anchor=<seq>&direction=center``.\n\n``PATCH`` / ``DELETE`` are the HTTP twin of the socket's ``edit`` / ``delete`` frames — same service\ncalls, same emits, same fan-out. It exists so a client that has just\nrehydrated over REST is not obliged to open a socket to correct a typo,\nnot because REST is the intended path: the socket is.\n\n``DELETE`` leaves a **tombstone** and answers ``200`` with the stripped\nmessage, not ``204``. The body is the point — the caller (and every other\nsubscriber, over the socket) is handed the exact row shape that says \"this\nid is now empty\", which is what a local cache purges against.\n\n**Permissions:** `IsAuthenticated`",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The conversation's `id`. Resolved inside the caller's scope and through the same read gate as the conversation itself: a conversation the caller may not read answers 404 `error.404.chat_conversation_not_found` or 403 `error.403.chat_not_participant`, never its content. A hidden or closed room stays readable by id for its readers.",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The message's `id`. Looked up inside `conversation_id` only, after that conversation's read gate; an id from another conversation answers 404 `error.404.chat_message_not_found`, and so does a message the caller cleared from their own history (the moderation routes excepted).",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Chat"
+        ],
+        "security": [
+          {
+            "JWTCookieAuth": []
+          },
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "x-stapel-errors": [
+              "error.403.chat_not_participant"
+            ]
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Not Found",
+            "x-stapel-errors": [
+              "error.404.chat_conversation_not_found",
+              "error.404.chat_message_not_found"
+            ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "x-stapel-errors": [
+              "error.503.chat_access_unavailable"
+            ]
+          }
+        }
+      },
       "patch": {
         "operationId": "chat_api_v1_conversations_messages_partial_update",
-        "description": "Edit or delete one message. Author only.\n\nThe HTTP twin of the socket's ``edit`` / ``delete`` frames — same service\ncalls, same emits, same fan-out. It exists so a client that has just\nrehydrated over REST is not obliged to open a socket to correct a typo,\nnot because REST is the intended path: the socket is.\n\n``DELETE`` leaves a **tombstone** and answers ``200`` with the stripped\nmessage, not ``204``. The body is the point — the caller (and every other\nsubscriber, over the socket) is handed the exact row shape that says \"this\nid is now empty\", which is what a local cache purges against.\n\n**Permissions:** `IsAuthenticated`",
+        "description": "Read one message by id; edit or delete it (author only).\n\n``GET`` answers exactly what the history would list for this message, to\nexactly the callers the history admits: the conversation's read gate\n(participant; scope membership and the access policy for a room; hidden\nand closed rooms stay readable), the caller's own ``cleared_at`` (a\ncleared message is ``404``, as the history does not list it), a hidden\nmessage whole only for its author and the scope's moderators, a tombstone\nas a tombstone. An id from another conversation is ``404\nchat_message_not_found``, the answer for one that does not exist. Its\n``seq`` opens the history around it:\n``GET …/messages?anchor=<seq>&direction=center``.\n\n``PATCH`` / ``DELETE`` are the HTTP twin of the socket's ``edit`` / ``delete`` frames — same service\ncalls, same emits, same fan-out. It exists so a client that has just\nrehydrated over REST is not obliged to open a socket to correct a typo,\nnot because REST is the intended path: the socket is.\n\n``DELETE`` leaves a **tombstone** and answers ``200`` with the stripped\nmessage, not ``204``. The body is the point — the caller (and every other\nsubscriber, over the socket) is handed the exact row shape that says \"this\nid is now empty\", which is what a local cache purges against.\n\n**Permissions:** `IsAuthenticated`",
         "parameters": [
           {
             "in": "path",
@@ -1032,6 +1151,7 @@
               "error.403.chat_not_author",
               "error.403.chat_not_participant",
               "error.403.chat_room_closed",
+              "error.403.chat_send_refused",
               "error.403.chat_write_forbidden"
             ]
           },
@@ -1059,14 +1179,15 @@
             },
             "description": "Service Unavailable",
             "x-stapel-errors": [
-              "error.503.chat_access_unavailable"
+              "error.503.chat_access_unavailable",
+              "error.503.chat_blocks_unavailable"
             ]
           }
         }
       },
       "delete": {
         "operationId": "chat_api_v1_conversations_messages_destroy",
-        "description": "Edit or delete one message. Author only.\n\nThe HTTP twin of the socket's ``edit`` / ``delete`` frames — same service\ncalls, same emits, same fan-out. It exists so a client that has just\nrehydrated over REST is not obliged to open a socket to correct a typo,\nnot because REST is the intended path: the socket is.\n\n``DELETE`` leaves a **tombstone** and answers ``200`` with the stripped\nmessage, not ``204``. The body is the point — the caller (and every other\nsubscriber, over the socket) is handed the exact row shape that says \"this\nid is now empty\", which is what a local cache purges against.\n\n**Permissions:** `IsAuthenticated`",
+        "description": "Read one message by id; edit or delete it (author only).\n\n``GET`` answers exactly what the history would list for this message, to\nexactly the callers the history admits: the conversation's read gate\n(participant; scope membership and the access policy for a room; hidden\nand closed rooms stay readable), the caller's own ``cleared_at`` (a\ncleared message is ``404``, as the history does not list it), a hidden\nmessage whole only for its author and the scope's moderators, a tombstone\nas a tombstone. An id from another conversation is ``404\nchat_message_not_found``, the answer for one that does not exist. Its\n``seq`` opens the history around it:\n``GET …/messages?anchor=<seq>&direction=center``.\n\n``PATCH`` / ``DELETE`` are the HTTP twin of the socket's ``edit`` / ``delete`` frames — same service\ncalls, same emits, same fan-out. It exists so a client that has just\nrehydrated over REST is not obliged to open a socket to correct a typo,\nnot because REST is the intended path: the socket is.\n\n``DELETE`` leaves a **tombstone** and answers ``200`` with the stripped\nmessage, not ``204``. The body is the point — the caller (and every other\nsubscriber, over the socket) is handed the exact row shape that says \"this\nid is now empty\", which is what a local cache purges against.\n\n**Permissions:** `IsAuthenticated`",
         "parameters": [
           {
             "in": "path",
@@ -1159,7 +1280,7 @@
     "/chat/api/v1/conversations/{conversation_id}/messages/{message_id}/attachments/{index}": {
       "get": {
         "operationId": "chat_api_v1_conversations_messages_attachments_retrieve",
-        "description": "Open one attachment: a redirect to a URL resolved for this request.\n\nThe link that does not expire. A private CDN object is served by a signed\nURL that lives minutes, so anything kept longer than a page view — a\ndownload button, an e-mail, a push notification, a bus event — carries\nthis route instead (``href`` on every attachment). Each request repeats\nthe history's own checks (participant, the caller's cleared mark, not a\ntombstone) before anything is resolved, and answers ``302`` to the fresh\nURL with ``Cache-Control: private, no-store``.\n\n**Permissions:** `IsAuthenticated`",
+        "description": "Open one attachment: a redirect to a URL resolved for this request.\n\nThe link that does not expire. A private CDN object is served by a signed\nURL that lives minutes, so anything kept longer than a page view — a\ndownload button, an e-mail, a push notification, a bus event — carries\nthis route instead (``href`` on every attachment). Each request repeats\nthe history's own checks (participant, the caller's cleared mark, not a\ntombstone) before anything is resolved, and answers ``302`` to the fresh\nURL with ``Cache-Control: private, no-store``.\n\nThe conversation is found by id, not through the request's scope: a\nbrowser opens this link without the active-scope header, so a reader of a\nconversation in any scope they belong to is admitted by the same read\ngate as everywhere else. Outside the request's scope an explicit thread\nalso requires the caller to still be a member of its scope (the scope\nprovider's ``is_scope_member``), and every refusal there, a provider that\ncould not answer included, is ``404``, as for a conversation that does not\nexist.\n\n**Permissions:** `IsAuthenticated`",
         "parameters": [
           {
             "in": "path",
@@ -2178,17 +2299,36 @@
           "ttl_s"
         ]
       },
+      "ActivityStateInfo": {
+        "type": "object",
+        "description": "One activity state a client may announce (the open registry).",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The state, as ``POST …/activity`` and the socket's ``activity`` frame take it"
+          },
+          "ttl_s": {
+            "type": "integer",
+            "description": "The receiver's expiry hint in seconds; re-announce no faster than this"
+          }
+        },
+        "required": [
+          "name",
+          "ttl_s"
+        ]
+      },
       "AttachmentResponse": {
         "type": "object",
         "description": "One attachment, carrying everything a bubble needs to paint on first\nframe — no second round trip, and no reflow when the asset lands.\n\nEvery field is present on every attachment, ``null`` where it does not\napply or the CDN has not produced it yet; which of them a given ``type``\nis expected to populate is declared by the attachment-type registry\n(:mod:`stapel_chat.attachments`), which is open — a sticker is a settings\nline, not a release.\n\nThe names are **stapel-cdn's** (`cdn.describe`), because they name the\nsame things and two vocabularies for one thing is how a seam rots.",
         "properties": {
           "key": {
             "type": "string",
-            "description": "Opaque CDN ref (``<type>/<hash>``) — the only field this module stores by itself; the bytes are never here"
+            "nullable": true,
+            "description": "Opaque CDN ref (``<type>/<hash>``) — the only field this module stores by itself; the bytes are never here; ``null`` for a ``location``, which is not a CDN object"
           },
           "type": {
             "type": "string",
-            "description": "Registry type, and the CDN's media ``kind``: ``image`` / ``gif`` / ``video`` / ``audio`` / ``file`` out of the box, plus whatever the host registered in both (an open set, not an enum)"
+            "description": "Registry type, and the CDN's media ``kind``: ``image`` / ``gif`` / ``video`` / ``audio`` / ``file`` out of the box, ``location`` when ``LOCATION_ATTACHMENTS`` is on, plus whatever the host registered (an open set, not an enum)"
           },
           "mime": {
             "type": "string",
@@ -2277,11 +2417,186 @@
             "type": "string",
             "nullable": true,
             "description": "This module's stable link to the attachment (``…/messages/<id>/attachments/<index>``), which does not expire: every request re-checks the caller's access and redirects to a freshly resolved URL; ``null`` for a non-media type or when no CDN metadata is configured"
+          },
+          "lat": {
+            "type": "number",
+            "format": "double",
+            "nullable": true,
+            "description": "Latitude of a ``location`` in degrees, -90..90 (stapel-geo's name); ``null`` on every other type"
+          },
+          "lon": {
+            "type": "number",
+            "format": "double",
+            "nullable": true,
+            "description": "Longitude of a ``location`` in degrees, -180..180; ``null`` on every other type"
+          },
+          "accuracy_radius_m": {
+            "type": "number",
+            "format": "double",
+            "nullable": true,
+            "description": "How far from the point the sender may be, in metres, as the device reported it; ``null`` when not reported or not a ``location``"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "A short label for the point (a place or address, at most 200 characters); ``null`` when none was given or not a ``location``"
           }
         },
         "required": [
           "key",
           "type"
+        ]
+      },
+      "AttachmentTypeInfo": {
+        "type": "object",
+        "description": "One attachment type this deployment accepts (the open registry).",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The type, as ``AttachmentResponse.type`` and a send's ``attachments[].type`` spell it"
+          },
+          "preview_kind": {
+            "type": "string",
+            "nullable": true,
+            "description": "What its ``preview_b64`` depicts (``blur`` / ``poster`` / ``waveform``), or null for none — known from the type, so a client reserves the right placeholder before any preview exists"
+          },
+          "media": {
+            "type": "boolean",
+            "description": "Whether it is a CDN object (sent with a ``key``)"
+          },
+          "point": {
+            "type": "boolean",
+            "description": "Whether it is a map point (``lat`` / ``lon``, no ``key``)"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The fields a client may expect populated for it — a rendering contract, not a validation rule"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "ChatCapabilitiesResponse": {
+        "type": "object",
+        "description": "What this deployment's chat accepts, read at request time.\n\nThe runtime half of ``docs/capabilities.json``: the axes a client shapes\nits UI by (a location button, an attachment picker, a length counter, an\nedit affordance), with this deployment's values. Server-only settings —\nproviders, timeouts, caches, function names — are not here.",
+        "properties": {
+          "attachment_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttachmentTypeInfo"
+            },
+            "description": "Every type a send may name (``ATTACHMENT_TYPES`` merged over the builtins), in registry order"
+          },
+          "activity_states": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityStateInfo"
+            },
+            "description": "Every activity state a client may announce (``ACTIVITY_STATES`` merged over the builtins), by name"
+          },
+          "chat_kinds": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "direct",
+                    "group",
+                    "support"
+                  ],
+                  "description": "A conversation kind"
+                }
+              ]
+            },
+            "description": "Conversation kinds that may be created (``CHAT_KINDS``)"
+          },
+          "attachments": {
+            "type": "boolean",
+            "description": "Whether a message may carry attachments at all (``ATTACHMENTS``); when false every type below is refused"
+          },
+          "location_attachments": {
+            "type": "boolean",
+            "description": "Whether the builtin ``location`` type is on (``LOCATION_ATTACHMENTS``)"
+          },
+          "attachment_metadata": {
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cdn",
+                  "client"
+                ],
+                "description": "``cdn`` (the server describes every media attachment) or ``client`` (the server stores what the client sends: send ``aspect``, ``preview_b64`` and the rest yourself) (``ATTACHMENT_METADATA``)"
+              }
+            ],
+            "description": "``cdn`` (the server describes every media attachment) or ``client`` (the server stores what the client sends: send ``aspect``, ``preview_b64`` and the rest yourself) (``ATTACHMENT_METADATA``)"
+          },
+          "max_attachments": {
+            "type": "integer",
+            "description": "Attachments per message (``MAX_ATTACHMENTS``)"
+          },
+          "max_group_participants": {
+            "type": "integer",
+            "description": "Other people one group may be created with (``MAX_GROUP_PARTICIPANTS``)"
+          },
+          "blocks_enforced": {
+            "type": "boolean",
+            "description": "Whether a block closes direct threads in this deployment (``BLOCK_ENFORCEMENT`` and a provider that can serve it). Says nothing about any person"
+          },
+          "max_preview_b64_bytes": {
+            "type": "integer",
+            "description": "Ceiling on an inline ``preview_b64`` data URI a client sends (``MAX_PREVIEW_B64_BYTES``)"
+          },
+          "max_body_length": {
+            "type": "integer",
+            "description": "Characters in one message body (``MAX_BODY_LENGTH``)"
+          },
+          "edit_window_s": {
+            "type": "integer",
+            "description": "Seconds after posting an author may still edit; ``0`` = no deadline (``EDIT_WINDOW_S``)"
+          },
+          "subject_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Subject types a conversation may be about (``SUBJECT_TYPES``), names only"
+          },
+          "moderation_target_type": {
+            "type": "string",
+            "description": "The stapel-moderation target type a report about a message names (``MODERATION_TARGET_TYPE``); empty when messages are not reportable here"
+          },
+          "direct_message_push": {
+            "type": "boolean",
+            "description": "Whether a message in a direct thread notifies the other person (``DIRECT_MESSAGE_PUSH`` with a notification type named)"
+          },
+          "viewing_lease_s": {
+            "type": "integer",
+            "description": "Seconds one socket ``viewing`` frame holds back the caller's own direct-message notification for that thread (``VIEWING_LEASE_S``): repeat it every ~4 seconds while the thread is on screen and send ``active: false`` when it no longer is; ``0`` = the frame changes nothing here"
+          }
+        },
+        "required": [
+          "activity_states",
+          "attachment_metadata",
+          "attachment_types",
+          "attachments",
+          "blocks_enforced",
+          "chat_kinds",
+          "direct_message_push",
+          "edit_window_s",
+          "location_attachments",
+          "max_attachments",
+          "max_body_length",
+          "max_group_participants",
+          "max_preview_b64_bytes",
+          "moderation_target_type",
+          "subject_types",
+          "viewing_lease_s"
         ]
       },
       "ConversationResponse": {
@@ -2293,7 +2608,17 @@
             "description": "Conversation id (UUID)"
           },
           "kind": {
-            "type": "string",
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "direct",
+                  "group",
+                  "support"
+                ],
+                "description": "``direct`` / ``group`` / ``support``"
+              }
+            ],
             "description": "``direct`` / ``group`` / ``support``"
           },
           "scope_key": {
@@ -2373,7 +2698,16 @@
             "description": "Where the REQUESTING user's history of this thread starts, or ``null`` until they clear it (``POST /conversations/{id}/clear``); everything created at or before it is gone from what this caller is served — the message list, ``unread_count``, ``last_message`` and ``?search=``"
           },
           "membership": {
-            "type": "string",
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "scope"
+                ],
+                "description": "``explicit`` (the participants are the membership) or ``scope`` (a ROOM: every member of ``scope_key`` reads and writes, and ``participants`` lists only those who have opened it)"
+              }
+            ],
             "description": "``explicit`` (the participants are the membership) or ``scope`` (a ROOM: every member of ``scope_key`` reads and writes, and ``participants`` lists only those who have opened it)"
           },
           "title": {
@@ -2441,7 +2775,17 @@
         "description": "Create a conversation.",
         "properties": {
           "kind": {
-            "type": "string",
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "direct",
+                  "group",
+                  "support"
+                ],
+                "description": "``direct`` / ``group`` / ``support``; ``direct`` takes exactly one other participant, and ``support`` opens a thread for the requesting user with no other participants"
+              }
+            ],
             "description": "``direct`` / ``group`` / ``support``; ``direct`` takes exactly one other participant, and ``support`` opens a thread for the requesting user with no other participants"
           },
           "participant_ids": {
@@ -2449,7 +2793,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Other participants to add (the requesting user is always a participant)"
+            "description": "Other participants to add (the requesting user is always a participant). A group takes at most ``max_group_participants`` of them (capabilities), repeats and the requesting user not counted"
           },
           "subject_type": {
             "type": "string",
@@ -2464,7 +2808,16 @@
             "description": "Ignored — the scope is resolved server-side from the SCOPE_PROVIDER seam; present for symmetry only"
           },
           "membership": {
-            "type": "string",
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "scope"
+                ],
+                "description": "``explicit`` (default — the participants are the membership) or ``scope`` (a ROOM every member of the caller's scope reads and writes: ``kind=group``, no ``participant_ids``, and the scope provider's ``can_manage_rooms`` to create it)"
+              }
+            ],
             "description": "``explicit`` (default — the participants are the membership) or ``scope`` (a ROOM every member of the caller's scope reads and writes: ``kind=group``, no ``participant_ids``, and the scope provider's ``can_manage_rooms`` to create it)"
           },
           "title": {
@@ -2496,7 +2849,16 @@
             "description": "That message's position in the thread — the newest one in it — so a client can tell whether the line it holds is still the row's current one; it is NOT always equal to the conversation's ``last_seq``"
           },
           "kind": {
-            "type": "string",
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "system"
+                ],
+                "description": "``text`` or ``system``"
+              }
+            ],
             "description": "``text`` or ``system``"
           },
           "created_at": {
@@ -2560,7 +2922,7 @@
           },
           "delivered_upto_seq": {
             "type": "integer",
-            "description": "seq of the newest message the client holds; omit it (or send 0) to leave the delivery marker alone. Both markers only ever move forward"
+            "description": "seq of the newest message the client holds; omit it (or send 0) to leave the delivery marker alone. A number below the stored marker is ignored"
           }
         },
         "required": [
@@ -2569,7 +2931,7 @@
       },
       "MarkReadResponse": {
         "type": "object",
-        "description": "Whether each marker moved (a marker never goes backwards).",
+        "description": "Whether each marker moved (a number below the stored one does not).",
         "properties": {
           "updated": {
             "type": "boolean",
@@ -2606,7 +2968,16 @@
             "description": "Position in the conversation's revision journal, changing on every edit, delete, hide and unhide — the realtime resume cursor, never a sort key"
           },
           "kind": {
-            "type": "string",
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "system"
+                ],
+                "description": "``text`` or ``system``"
+              }
+            ],
             "description": "``text`` or ``system``"
           },
           "body": {
@@ -2627,6 +2998,15 @@
             "type": "string",
             "nullable": true,
             "description": "Quoted message id, if any"
+          },
+          "reply_preview": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplyPreviewResponse"
+              }
+            ],
+            "nullable": true,
+            "description": "What the reply quotes, as it is now (see :class:`ReplyPreviewResponse`); null when ``reply_to`` is null, when this message is itself a tombstone or hidden from this reader, and, over REST and on a socket replay, when the original is at or before this reader's ``cleared_at`` (a live frame is shared by every subscriber and carries the thread's view)"
           },
           "attachments": {
             "type": "array",
@@ -2831,16 +3211,25 @@
             "description": "The participant's user id"
           },
           "role": {
-            "type": "string",
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "member",
+                  "operator"
+                ],
+                "description": "``member`` or ``operator``"
+              }
+            ],
             "description": "``member`` or ``operator``"
           },
           "last_read_seq": {
             "type": "integer",
-            "description": "seq of the newest message this participant has read"
+            "description": "seq of the newest message this participant has read; while a block separates the two people of a direct thread (either way round), the other person's is the seq of their own last message there. Not guaranteed to be monotonic: clients MUST keep the highest value they have seen (a block, a repaired marker or an erased last message can show a lower one)"
           },
           "last_delivered_seq": {
             "type": "integer",
-            "description": "seq of the newest message their client acknowledged receiving — a weaker fact than read, so a UI that draws one tick and two ticks needs both"
+            "description": "seq of the newest message their client acknowledged receiving — a weaker fact than read, so a UI that draws one tick and two ticks needs both; held behind a block, and not guaranteed to be monotonic, like ``last_read_seq``"
           },
           "online": {
             "type": "boolean",
@@ -2923,6 +3312,83 @@
           }
         }
       },
+      "ReplyPreviewResponse": {
+        "type": "object",
+        "description": "What a reply quotes: enough to draw the quote without loading the\noriginal, and its ``seq`` to open the history around it.\n\nComputed from the original's row at every read, so a quote of a message\ndeleted, hidden or moved since says so. Identical over REST, on the socket\nand in the ``chat.message`` / ``chat.message.edited`` Actions.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The original's id (the same value as the reply's ``reply_to``)"
+          },
+          "seq": {
+            "type": "integer",
+            "description": "The original's place in the thread: ``GET …/messages?anchor=<seq>&direction=center`` opens the history around it"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "system"
+                ],
+                "description": "The original's kind, ``text`` or ``system``"
+              }
+            ],
+            "description": "The original's kind, ``text`` or ``system``"
+          },
+          "state": {
+            "allOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "live",
+                  "deleted",
+                  "hidden",
+                  "moved"
+                ],
+                "description": "``live``, ``deleted``, ``hidden`` or ``moved``. Only ``live`` carries text, attachment marks and a thumbnail"
+              }
+            ],
+            "description": "``live``, ``deleted``, ``hidden`` or ``moved``. Only ``live`` carries text, attachment marks and a thumbnail"
+          },
+          "text": {
+            "type": "string",
+            "description": "The text the quote draws: plain, one line, at most 140 characters; empty for every state but ``live``, for an attachment-only original and for a system line without a label"
+          },
+          "sender_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The original's author; null for a system line and for an erased author"
+          },
+          "attachment_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The original's DISTINCT attachment types in order of appearance (an open set, as on the inbox row's ``last_message``); empty unless ``live``"
+          },
+          "attachment_count": {
+            "type": "integer",
+            "description": "How many attachments the original carries; ``0`` unless ``live``"
+          },
+          "thumbnail": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttachmentResponse"
+              }
+            ],
+            "nullable": true,
+            "description": "The original's first visual attachment (an image, GIF or video by its ``preview_kind``) in the ``AttachmentResponse`` shape, reference form: ``preview_b64``, ``aspect`` and ``href`` are set, ``variants`` is empty and ``poster_url`` null (no signed URL is issued for a quote); null when there is none or the original is not ``live``"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "seq",
+          "state"
+        ]
+      },
       "SendMessageRequest": {
         "type": "object",
         "description": "Post a message.\n\nThere is deliberately **no draft**. A compose box is client state; the\nserver has one verb, and it is \"send\". A server-side draft concept would\nput a save round trip between the Enter key and the message, which is\nprecisely the thing that must not exist.",
@@ -2937,20 +3403,77 @@
               "oneOf": [
                 {
                   "type": "object",
+                  "title": "KeyedAttachmentInput",
                   "required": [
                     "key",
                     "type"
                   ],
                   "properties": {
                     "key": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Opaque CDN ref (<type>/<hash>)."
                     },
                     "type": {
                       "type": "string",
                       "description": "Attachment type from the OPEN registry — image / gif / video / audio / file out of the box, plus whatever STAPEL_CHAT['ATTACHMENT_TYPES'] adds."
                     }
                   },
+                  "not": {
+                    "required": [
+                      "type"
+                    ],
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "location"
+                        ]
+                      }
+                    }
+                  },
                   "additionalProperties": true
+                },
+                {
+                  "type": "object",
+                  "title": "LocationAttachmentInput",
+                  "description": "A map point, accepted when STAPEL_CHAT['LOCATION_ATTACHMENTS'] is on. Not a CDN object: no key.",
+                  "required": [
+                    "type",
+                    "lat",
+                    "lon"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "location"
+                      ]
+                    },
+                    "lat": {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 90,
+                      "description": "Latitude in degrees (stapel-geo's name)."
+                    },
+                    "lon": {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180,
+                      "description": "Longitude in degrees (stapel-geo's name)."
+                    },
+                    "accuracy_radius_m": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Reported accuracy, metres.",
+                      "nullable": true
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "Short label (a place or address); trimmed.",
+                      "nullable": true
+                    }
+                  },
+                  "additionalProperties": false
                 },
                 {
                   "type": "string",
@@ -2958,7 +3481,7 @@
                 }
               ]
             },
-            "description": "Render descriptors, or bare CDN ref strings for the pre-0.3 form"
+            "description": "Render descriptors, or bare CDN ref strings for the pre-0.3 form; a ``location`` carries ``lat``/``lon`` (and optionally ``accuracy_radius_m``, ``title``) and no ``key``"
           },
           "reply_to": {
             "type": "string",

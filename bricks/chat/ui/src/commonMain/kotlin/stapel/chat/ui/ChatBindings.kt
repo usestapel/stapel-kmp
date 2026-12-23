@@ -10,13 +10,23 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalWindowInfo
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import stapel.chat.StapelChat
+import stapel.chat.model.SendRefusal
+import stapel.chat.people.ChatPeopleDirectory
 import stapel.chat.presentation.ConversationListEffect
 import stapel.chat.presentation.ConversationListPresenter
+import stapel.chat.presentation.DirectOpenEffect
+import stapel.chat.presentation.DirectOpenPresenter
+import stapel.chat.presentation.PeoplePickerEffect
+import stapel.chat.presentation.PeoplePickerIntent
+import stapel.chat.presentation.PeoplePickerPresenter
 import stapel.chat.presentation.ThreadEffect
+import stapel.chat.presentation.ThreadIntent
 import stapel.chat.presentation.ThreadPresenter
 import stapel.chat.upload.ChatUploadsFactory
 import stapel.result.text.LocaleTag
@@ -29,8 +39,10 @@ import stapel.mvi.compose.collectState
 import stapel.mvi.compose.rememberPresenter
 import stapel.navigation.Navigator
 import stapel.navigation.PaneLayout
+import stapel.navigation.StackEntry
 import stapel.navigation.compose.DisableSwipeBack
 import stapel.navigation.compose.LocalPaneLayout
+import stapel.navigation.compose.NavBackInterceptor
 import stapel.navigation.compose.ScreenScope
 import stapel.runtime.TimeZoneProvider
 import stapel.ui.LocalStapelErrorText
@@ -45,7 +57,8 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * Creates this library's presenters for `rememberPresenter` from one [StapelChat]; other types go to
  * [next]. [ThreadPresenter] takes the conversation id as its one argument and [uploads] as the
- * composer's picture queue (null = pictures cannot be attached).
+ * composer's picture queue (null = pictures cannot be attached); [DirectOpenPresenter] takes the person's id
+ * and [PeoplePickerPresenter] the [ChatPeopleDirectory].
  */
 public class ChatPresenterFactory(
     private val chat: StapelChat,
@@ -57,6 +70,8 @@ public class ChatPresenterFactory(
     override fun <P : Presenter<*, *, *>> create(type: KClass<P>, context: PresenterContext, args: List<Any?>): P = when (type) {
         ConversationListPresenter::class -> ConversationListPresenter(chat, context)
         ThreadPresenter::class -> ThreadPresenter(chat, args[0] as String, context, uploads)
+        DirectOpenPresenter::class -> DirectOpenPresenter(chat, args[0] as String, context)
+        PeoplePickerPresenter::class -> PeoplePickerPresenter(chat, args[0] as ChatPeopleDirectory, context)
         else -> next?.create(type, context, args) ?: error("ChatPresenterFactory cannot create ${type.simpleName}")
     } as P
 }
@@ -97,7 +112,10 @@ public fun ProvideChatClock(clock: Clock, zones: TimeZoneProvider, content: @Com
 }
 
 /**
- * `chat.conversations` bound to [chat]: the list, or the thread of [route]'s conversation. A tapped row
+ * `chat.conversations` bound to [chat]: the list, the thread of [route]'s conversation, or the direct
+ * conversation with [route]'s person, which is opened first and then replaces the entry. "New message" (with a
+ * [LocalChatPeopleDirectory]) shows the people picker in the list's place. A thread is announced as viewed
+ * ([ThreadIntent.OnScreen]) only while it is the topmost screen of a focused window. A tapped row
  * opens its thread as a new entry drilled from the list, so the host's two-pane split puts it in the
  * detail pane beside the list (tablet and up) or over the list (phone); opening another conversation
  * beside the list replaces the open thread instead of stacking it. The list highlights the thread open
@@ -114,7 +132,16 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
         val panes = LocalPaneLayout.current
         val currentPanes by rememberUpdatedState(panes)
         val id = route.conversationId
-        if (id == null) {
+        val person = route.userId
+        if (id == null && person != null) {
+            key(person) { DirectOpening(person, route.messageId) }
+        } else if (id == null) {
+            val directory = LocalChatPeopleDirectory.current
+            var choosing by rememberSaveable { mutableStateOf(false) }
+            if (choosing && directory != null) {
+                PeoplePicking(directory) { choosing = false }
+                return@ProvideChatPresenters
+            }
             val presenter = rememberPresenter<ConversationListPresenter>()
             // A presenter kept in its store across a stopped inbox (a session or membership that ended) loads
             // again once the list is shown: showing the list starts the inbox (idempotent).
@@ -123,6 +150,7 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
             presenter.CollectEffects { effect ->
                 when (effect) {
                     is ConversationListEffect.OpenConversation -> openThread(navigator, currentPanes, effect.conversationId)
+                    ConversationListEffect.ShowPeople -> choosing = true
                 }
             }
             screens.ConversationList(state, presenter::dispatch, openBeside(panes))
@@ -130,6 +158,12 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
             key(id) {
                 val presenter = rememberPresenter<ThreadPresenter>(id)
                 val state by presenter.collectState()
+                AnnounceOnScreen(presenter, panes)
+                var linked by rememberSaveable { mutableStateOf(route.messageId) }
+                LaunchedEffect(presenter) {
+                    linked?.let { presenter.dispatch(ThreadIntent.ShowMessage(it)) }
+                    linked = null
+                }
                 val snackbars = remember { StapelSnackbarHostState() }
                 val strings = LocalStapelStrings.current
                 val errors = LocalStapelErrorText.current
@@ -145,7 +179,12 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
                 presenter.CollectEffects { effect ->
                     when (effect) {
                         is ThreadEffect.Failed -> {
-                            val text = errors.describe(effect.error, LocaleTag(strings.locale.value)).message
+                            // The one refusal that names no reason has the brick's neutral words.
+                            val text = if (effect.error.code.value == SendRefusal.REST_SEND_REFUSED) {
+                                strings.t(ChatUiStrings.EditRefused)
+                            } else {
+                                errors.describe(effect.error, LocaleTag(strings.locale.value)).message
+                            }
                             snackbars.show(SnackbarSpec(text, StapelTone.Error))
                         }
                     }
@@ -157,6 +196,64 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
             }
         }
     }
+}
+
+/** The people picker in the list's place; back (the button or the platform's) returns to the list. */
+@Composable
+private fun ScreenScope.PeoplePicking(directory: ChatPeopleDirectory, onDone: () -> Unit) {
+    val panes by rememberUpdatedState(LocalPaneLayout.current)
+    val presenter = rememberPresenter<PeoplePickerPresenter>(directory)
+    // The presenter outlives the picker in the entry's store: opened again, it starts from the beginning.
+    val close = {
+        presenter.dispatch(PeoplePickerIntent.QueryChanged(""))
+        onDone()
+    }
+    val state by presenter.collectState()
+    NavBackInterceptor(enabled = true, onBack = close)
+    DisableSwipeBack(true)
+    presenter.CollectEffects { effect ->
+        when (effect) {
+            is PeoplePickerEffect.Opened -> {
+                close()
+                openThread(navigator, panes, effect.conversationId)
+            }
+        }
+    }
+    LocalChatScreens.current.PeoplePicker(state, presenter::dispatch, close)
+}
+
+/** A link to [userId]: opens the direct conversation, whose thread then takes this entry's place. */
+@Composable
+private fun ScreenScope.DirectOpening(userId: String, messageId: String?) {
+    val panes = LocalPaneLayout.current
+    val presenter = rememberPresenter<DirectOpenPresenter>(userId)
+    val state by presenter.collectState()
+    val twoPane by rememberUpdatedState(panes.twoPane)
+    presenter.CollectEffects { effect ->
+        when (effect) {
+            is DirectOpenEffect.Opened -> navigator.replace(ChatRoute(effect.conversationId, messageId = messageId), twoPane)
+        }
+    }
+    val onBack: (() -> Unit)? = if (panes.showsBack) ({ navigator.back() }) else null
+    LocalChatScreens.current.DirectOpen(state, presenter::dispatch, onBack)
+}
+
+/**
+ * Tells [presenter] whether its thread is what the person sees: this entry is on top of its pane with
+ * nothing over it (a screen still leaving is not), and the window has the focus. Leaving the composition
+ * (another tab, a screen above) counts as off screen.
+ */
+@Composable
+private fun ScreenScope.AnnounceOnScreen(presenter: ThreadPresenter, panes: PaneLayout) {
+    val shown = panes.shows(entry) && LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(presenter, shown) { presenter.dispatch(ThreadIntent.OnScreen(shown)) }
+    DisposableEffect(presenter) { onDispose { presenter.dispatch(ThreadIntent.OnScreen(false)) } }
+}
+
+/** Whether [entry] is the topmost screen of the layout (true outside a navigation host, where nothing can cover it). */
+internal fun PaneLayout.shows(entry: StackEntry): Boolean {
+    val top = above.lastOrNull() ?: detail.lastOrNull() ?: list.lastOrNull() ?: return true
+    return top.uid == entry.uid
 }
 
 /** The conversation open in the detail pane beside the list, or null (a phone, or nothing open). */

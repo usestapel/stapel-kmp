@@ -9,12 +9,13 @@ public final class stapel/chat/ChatConfig {
 }
 
 public final class stapel/chat/ChatDependencies {
-	public fun <init> (Lstapel/chat/api/ChatApi;Lstapel/cache/StapelCache;Lstapel/realtime/RealtimeClient;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/wire/MediaUploader;Lstapel/audio/AudioStorage;)V
-	public synthetic fun <init> (Lstapel/chat/api/ChatApi;Lstapel/cache/StapelCache;Lstapel/realtime/RealtimeClient;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/wire/MediaUploader;Lstapel/audio/AudioStorage;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/chat/api/ChatApi;Lstapel/cache/StapelCache;Lstapel/realtime/RealtimeClient;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/wire/MediaUploader;Lstapel/audio/AudioStorage;Lstapel/runtime/AppLifecycle;)V
+	public synthetic fun <init> (Lstapel/chat/api/ChatApi;Lstapel/cache/StapelCache;Lstapel/realtime/RealtimeClient;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/IdGenerator;Lstapel/wire/MediaUploader;Lstapel/audio/AudioStorage;Lstapel/runtime/AppLifecycle;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getApi ()Lstapel/chat/api/ChatApi;
 	public final fun getCache ()Lstapel/cache/StapelCache;
 	public final fun getClock ()Lkotlin/time/Clock;
 	public final fun getIds ()Lstapel/runtime/IdGenerator;
+	public final fun getLifecycle ()Lstapel/runtime/AppLifecycle;
 	public final fun getMedia ()Lstapel/wire/MediaUploader;
 	public final fun getRealtime ()Lstapel/realtime/RealtimeClient;
 	public final fun getRecordings ()Lstapel/audio/AudioStorage;
@@ -79,9 +80,11 @@ public final class stapel/chat/InboxPaging {
 public final class stapel/chat/StapelChat {
 	public fun <init> (Lstapel/chat/ChatDependencies;Lstapel/chat/ChatConfig;)V
 	public final fun getCanSendVoice ()Z
+	public final fun getCapabilities ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getInbox ()Lstapel/chat/ChatInbox;
 	public final fun getRealtimeState ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getViewer ()Ljava/lang/String;
+	public final fun openDirect (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun reconnect ()V
 	public final fun thread (Ljava/lang/String;)Lstapel/chat/thread/ChatThread;
 }
@@ -101,7 +104,9 @@ public abstract interface class stapel/chat/api/ChatApi {
 	public static synthetic fun createConversationsMessages$default (Lstapel/chat/api/ChatApi;Ljava/lang/String;Lstapel/chat/api/model/SendMessageRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun deleteConversations (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deleteConversationsMessages (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getCapabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getConversations (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getConversationsMessages (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun listConversations (Ljava/lang/String;Lstapel/chat/api/model/ListConversationsDirection;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Lstapel/chat/api/model/ListConversationsMembership;Ljava/lang/Boolean;Ljava/lang/String;Lstapel/chat/api/model/ListConversationsSubject;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun listConversations$default (Lstapel/chat/api/ChatApi;Ljava/lang/String;Lstapel/chat/api/model/ListConversationsDirection;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Lstapel/chat/api/model/ListConversationsMembership;Ljava/lang/Boolean;Ljava/lang/String;Lstapel/chat/api/model/ListConversationsSubject;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun listConversationsMessages (Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/ListConversationsMessagesDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -141,7 +146,9 @@ public final class stapel/chat/api/ChatApiClient : stapel/chat/api/ChatApi {
 	public fun createConversationsMessages (Ljava/lang/String;Lstapel/chat/api/model/SendMessageRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun deleteConversations (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun deleteConversationsMessages (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getCapabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getConversations (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getConversationsMessages (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun listConversations (Ljava/lang/String;Lstapel/chat/api/model/ListConversationsDirection;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Lstapel/chat/api/model/ListConversationsMembership;Ljava/lang/Boolean;Ljava/lang/String;Lstapel/chat/api/model/ListConversationsSubject;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun listConversationsMessages (Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/ListConversationsMessagesDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun listSupportQueue (Ljava/lang/String;Lstapel/chat/api/model/ListSupportQueueDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -171,7 +178,9 @@ public final class stapel/chat/api/ChatInvalidation {
 public final class stapel/chat/api/ChatKeys {
 	public static final field INSTANCE Lstapel/chat/api/ChatKeys;
 	public final fun getAll ()Lstapel/wire/KeyPattern;
+	public final fun getCapabilities ()Lstapel/wire/CacheKey;
 	public final fun getConversations (Ljava/lang/String;)Lstapel/wire/CacheKey;
+	public final fun getConversationsMessages (Ljava/lang/String;Ljava/lang/String;)Lstapel/wire/CacheKey;
 	public final fun getHints ()Ljava/util/Map;
 	public final fun listConversations (Ljava/lang/String;Lstapel/chat/api/model/ListConversationsDirection;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Lstapel/chat/api/model/ListConversationsMembership;Ljava/lang/Boolean;Ljava/lang/String;Lstapel/chat/api/model/ListConversationsSubject;Ljava/lang/String;Ljava/lang/Boolean;)Lstapel/wire/CacheKey;
 	public static synthetic fun listConversations$default (Lstapel/chat/api/ChatKeys;Ljava/lang/String;Lstapel/chat/api/model/ListConversationsDirection;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Lstapel/chat/api/model/ListConversationsMembership;Ljava/lang/Boolean;Ljava/lang/String;Lstapel/chat/api/model/ListConversationsSubject;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/wire/CacheKey;
@@ -259,7 +268,7 @@ public final class stapel/chat/api/error/ChatApiError$CaptchaRequired : stapel/c
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/chat/api/error/ChatApiError$ChatAccessUnavailable : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/ConversationsActivityError, stapel/chat/api/error/ConversationsClearError, stapel/chat/api/error/ConversationsMessagesHideError, stapel/chat/api/error/ConversationsMessagesMoveError, stapel/chat/api/error/ConversationsMessagesUnhideError, stapel/chat/api/error/ConversationsReadError, stapel/chat/api/error/ConversationsRejoinError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/chat/api/error/DeleteConversationsError, stapel/chat/api/error/DeleteConversationsMessagesError, stapel/chat/api/error/GetConversationsError, stapel/chat/api/error/GetConversationsMessagesAttachmentsError, stapel/chat/api/error/ListConversationsMessagesError, stapel/chat/api/error/PatchConversationsError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/chat/api/error/SupportConversationsAssignError, stapel/chat/api/error/SupportConversationsReopenError, stapel/chat/api/error/SupportConversationsResolveError, stapel/result/DomainError {
+public final class stapel/chat/api/error/ChatApiError$ChatAccessUnavailable : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/ConversationsActivityError, stapel/chat/api/error/ConversationsClearError, stapel/chat/api/error/ConversationsMessagesHideError, stapel/chat/api/error/ConversationsMessagesMoveError, stapel/chat/api/error/ConversationsMessagesUnhideError, stapel/chat/api/error/ConversationsReadError, stapel/chat/api/error/ConversationsRejoinError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/chat/api/error/DeleteConversationsError, stapel/chat/api/error/DeleteConversationsMessagesError, stapel/chat/api/error/GetConversationsError, stapel/chat/api/error/GetConversationsMessagesAttachmentsError, stapel/chat/api/error/GetConversationsMessagesError, stapel/chat/api/error/ListConversationsMessagesError, stapel/chat/api/error/PatchConversationsError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/chat/api/error/SupportConversationsAssignError, stapel/chat/api/error/SupportConversationsReopenError, stapel/chat/api/error/SupportConversationsResolveError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/chat/api/error/ChatApiError$ChatAccessUnavailable;
@@ -350,7 +359,7 @@ public final class stapel/chat/api/error/ChatApiError$ChatAttachmentsDisabled : 
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/chat/api/error/ChatApiError$ChatBlocksUnavailable : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/CreateConversationsError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/result/DomainError {
+public final class stapel/chat/api/error/ChatApiError$ChatBlocksUnavailable : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/CreateConversationsError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/chat/api/error/ChatApiError$ChatBlocksUnavailable;
@@ -380,7 +389,7 @@ public final class stapel/chat/api/error/ChatApiError$ChatBodyTooLong : stapel/c
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/chat/api/error/ChatApiError$ChatConversationNotFound : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/ConversationsActivityError, stapel/chat/api/error/ConversationsClearError, stapel/chat/api/error/ConversationsMessagesHideError, stapel/chat/api/error/ConversationsMessagesMoveError, stapel/chat/api/error/ConversationsMessagesUnhideError, stapel/chat/api/error/ConversationsReadError, stapel/chat/api/error/ConversationsRejoinError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/chat/api/error/DeleteConversationsError, stapel/chat/api/error/DeleteConversationsMessagesError, stapel/chat/api/error/GetConversationsError, stapel/chat/api/error/GetConversationsMessagesAttachmentsError, stapel/chat/api/error/ListConversationsMessagesError, stapel/chat/api/error/PatchConversationsError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/chat/api/error/SupportConversationsAssignError, stapel/chat/api/error/SupportConversationsReopenError, stapel/chat/api/error/SupportConversationsResolveError, stapel/result/DomainError {
+public final class stapel/chat/api/error/ChatApiError$ChatConversationNotFound : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/ConversationsActivityError, stapel/chat/api/error/ConversationsClearError, stapel/chat/api/error/ConversationsMessagesHideError, stapel/chat/api/error/ConversationsMessagesMoveError, stapel/chat/api/error/ConversationsMessagesUnhideError, stapel/chat/api/error/ConversationsReadError, stapel/chat/api/error/ConversationsRejoinError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/chat/api/error/DeleteConversationsError, stapel/chat/api/error/DeleteConversationsMessagesError, stapel/chat/api/error/GetConversationsError, stapel/chat/api/error/GetConversationsMessagesAttachmentsError, stapel/chat/api/error/GetConversationsMessagesError, stapel/chat/api/error/ListConversationsMessagesError, stapel/chat/api/error/PatchConversationsError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/chat/api/error/SupportConversationsAssignError, stapel/chat/api/error/SupportConversationsReopenError, stapel/chat/api/error/SupportConversationsResolveError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/chat/api/error/ChatApiError$ChatConversationNotFound;
@@ -560,7 +569,7 @@ public final class stapel/chat/api/error/ChatApiError$ChatMessageHidden : stapel
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/chat/api/error/ChatApiError$ChatMessageNotFound : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/ConversationsMessagesHideError, stapel/chat/api/error/ConversationsMessagesMoveError, stapel/chat/api/error/ConversationsMessagesUnhideError, stapel/chat/api/error/DeleteConversationsMessagesError, stapel/chat/api/error/GetConversationsMessagesAttachmentsError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/result/DomainError {
+public final class stapel/chat/api/error/ChatApiError$ChatMessageNotFound : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/ConversationsMessagesHideError, stapel/chat/api/error/ConversationsMessagesMoveError, stapel/chat/api/error/ConversationsMessagesUnhideError, stapel/chat/api/error/DeleteConversationsMessagesError, stapel/chat/api/error/GetConversationsMessagesAttachmentsError, stapel/chat/api/error/GetConversationsMessagesError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/chat/api/error/ChatApiError$ChatMessageNotFound;
@@ -665,7 +674,7 @@ public final class stapel/chat/api/error/ChatApiError$ChatNotOperator : stapel/c
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/chat/api/error/ChatApiError$ChatNotParticipant : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/ConversationsActivityError, stapel/chat/api/error/ConversationsClearError, stapel/chat/api/error/ConversationsMessagesHideError, stapel/chat/api/error/ConversationsMessagesMoveError, stapel/chat/api/error/ConversationsMessagesUnhideError, stapel/chat/api/error/ConversationsReadError, stapel/chat/api/error/ConversationsRejoinError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/chat/api/error/DeleteConversationsError, stapel/chat/api/error/DeleteConversationsMessagesError, stapel/chat/api/error/GetConversationsError, stapel/chat/api/error/GetConversationsMessagesAttachmentsError, stapel/chat/api/error/ListConversationsMessagesError, stapel/chat/api/error/PatchConversationsError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/result/DomainError {
+public final class stapel/chat/api/error/ChatApiError$ChatNotParticipant : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/ConversationsActivityError, stapel/chat/api/error/ConversationsClearError, stapel/chat/api/error/ConversationsMessagesHideError, stapel/chat/api/error/ConversationsMessagesMoveError, stapel/chat/api/error/ConversationsMessagesUnhideError, stapel/chat/api/error/ConversationsReadError, stapel/chat/api/error/ConversationsRejoinError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/chat/api/error/DeleteConversationsError, stapel/chat/api/error/DeleteConversationsMessagesError, stapel/chat/api/error/GetConversationsError, stapel/chat/api/error/GetConversationsMessagesAttachmentsError, stapel/chat/api/error/GetConversationsMessagesError, stapel/chat/api/error/ListConversationsMessagesError, stapel/chat/api/error/PatchConversationsError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/chat/api/error/ChatApiError$ChatNotParticipant;
@@ -725,7 +734,7 @@ public final class stapel/chat/api/error/ChatApiError$ChatRoomsForbidden : stape
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/chat/api/error/ChatApiError$ChatSendRefused : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/CreateConversationsError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/result/DomainError {
+public final class stapel/chat/api/error/ChatApiError$ChatSendRefused : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/CreateConversationsError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/chat/api/error/ChatApiError$ChatSendRefused;
@@ -733,6 +742,22 @@ public final class stapel/chat/api/error/ChatApiError$ChatSendRefused : stapel/c
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCode-KSB7eyA ()Ljava/lang/String;
 	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/error/ChatApiError$ChatTooManyParticipants : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/CreateConversationsError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/chat/api/error/ChatApiError$ChatTooManyParticipants;
+	public static synthetic fun copy$default (Lstapel/chat/api/error/ChatApiError$ChatTooManyParticipants;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/chat/api/error/ChatApiError$ChatTooManyParticipants;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getMax ()Ljava/lang/String;
 	public fun getParams ()Lstapel/result/ErrorParams;
 	public fun getRemediation ()Lstapel/result/Remediation;
 	public fun getStatus ()Ljava/lang/Integer;
@@ -1274,7 +1299,7 @@ public final class stapel/chat/api/error/ChatApiError$TooManyRequests : stapel/c
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/chat/api/error/ChatApiError$Transport : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/ConversationsActivityError, stapel/chat/api/error/ConversationsClearError, stapel/chat/api/error/ConversationsMessagesHideError, stapel/chat/api/error/ConversationsMessagesMoveError, stapel/chat/api/error/ConversationsMessagesUnhideError, stapel/chat/api/error/ConversationsReadError, stapel/chat/api/error/ConversationsRejoinError, stapel/chat/api/error/CreateConversationsError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/chat/api/error/DeleteConversationsError, stapel/chat/api/error/DeleteConversationsMessagesError, stapel/chat/api/error/GetConversationsError, stapel/chat/api/error/GetConversationsMessagesAttachmentsError, stapel/chat/api/error/ListConversationsMessagesError, stapel/chat/api/error/ListSupportQueueError, stapel/chat/api/error/PatchConversationsError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/chat/api/error/SupportConversationsAssignError, stapel/chat/api/error/SupportConversationsReopenError, stapel/chat/api/error/SupportConversationsResolveError, stapel/result/TransportCarrier {
+public final class stapel/chat/api/error/ChatApiError$Transport : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/ConversationsActivityError, stapel/chat/api/error/ConversationsClearError, stapel/chat/api/error/ConversationsMessagesHideError, stapel/chat/api/error/ConversationsMessagesMoveError, stapel/chat/api/error/ConversationsMessagesUnhideError, stapel/chat/api/error/ConversationsReadError, stapel/chat/api/error/ConversationsRejoinError, stapel/chat/api/error/CreateConversationsError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/chat/api/error/DeleteConversationsError, stapel/chat/api/error/DeleteConversationsMessagesError, stapel/chat/api/error/GetConversationsError, stapel/chat/api/error/GetConversationsMessagesAttachmentsError, stapel/chat/api/error/GetConversationsMessagesError, stapel/chat/api/error/ListConversationsMessagesError, stapel/chat/api/error/ListSupportQueueError, stapel/chat/api/error/PatchConversationsError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/chat/api/error/SupportConversationsAssignError, stapel/chat/api/error/SupportConversationsReopenError, stapel/chat/api/error/SupportConversationsResolveError, stapel/result/TransportCarrier {
 	public fun <init> (Lstapel/result/TransportFailure;)V
 	public final fun component1 ()Lstapel/result/TransportFailure;
 	public final fun copy (Lstapel/result/TransportFailure;)Lstapel/chat/api/error/ChatApiError$Transport;
@@ -1305,7 +1330,7 @@ public final class stapel/chat/api/error/ChatApiError$Unauthorized : stapel/chat
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/chat/api/error/ChatApiError$Unknown : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/ConversationsActivityError, stapel/chat/api/error/ConversationsClearError, stapel/chat/api/error/ConversationsMessagesHideError, stapel/chat/api/error/ConversationsMessagesMoveError, stapel/chat/api/error/ConversationsMessagesUnhideError, stapel/chat/api/error/ConversationsReadError, stapel/chat/api/error/ConversationsRejoinError, stapel/chat/api/error/CreateConversationsError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/chat/api/error/DeleteConversationsError, stapel/chat/api/error/DeleteConversationsMessagesError, stapel/chat/api/error/GetConversationsError, stapel/chat/api/error/GetConversationsMessagesAttachmentsError, stapel/chat/api/error/ListConversationsMessagesError, stapel/chat/api/error/ListSupportQueueError, stapel/chat/api/error/PatchConversationsError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/chat/api/error/SupportConversationsAssignError, stapel/chat/api/error/SupportConversationsReopenError, stapel/chat/api/error/SupportConversationsResolveError, stapel/result/DomainError {
+public final class stapel/chat/api/error/ChatApiError$Unknown : stapel/chat/api/error/ChatApiError, stapel/chat/api/error/ConversationsActivityError, stapel/chat/api/error/ConversationsClearError, stapel/chat/api/error/ConversationsMessagesHideError, stapel/chat/api/error/ConversationsMessagesMoveError, stapel/chat/api/error/ConversationsMessagesUnhideError, stapel/chat/api/error/ConversationsReadError, stapel/chat/api/error/ConversationsRejoinError, stapel/chat/api/error/CreateConversationsError, stapel/chat/api/error/CreateConversationsMessagesError, stapel/chat/api/error/DeleteConversationsError, stapel/chat/api/error/DeleteConversationsMessagesError, stapel/chat/api/error/GetConversationsError, stapel/chat/api/error/GetConversationsMessagesAttachmentsError, stapel/chat/api/error/GetConversationsMessagesError, stapel/chat/api/error/ListConversationsMessagesError, stapel/chat/api/error/ListSupportQueueError, stapel/chat/api/error/PatchConversationsError, stapel/chat/api/error/PatchConversationsMessagesError, stapel/chat/api/error/SupportConversationsAssignError, stapel/chat/api/error/SupportConversationsReopenError, stapel/chat/api/error/SupportConversationsResolveError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/chat/api/error/ChatApiError$Unknown;
@@ -1501,6 +1526,9 @@ public abstract interface class stapel/chat/api/error/GetConversationsError : st
 public abstract interface class stapel/chat/api/error/GetConversationsMessagesAttachmentsError : stapel/chat/api/error/ChatApiError {
 }
 
+public abstract interface class stapel/chat/api/error/GetConversationsMessagesError : stapel/chat/api/error/ChatApiError {
+}
+
 public abstract interface class stapel/chat/api/error/ListConversationsMessagesError : stapel/chat/api/error/ChatApiError {
 }
 
@@ -1578,10 +1606,39 @@ public final class stapel/chat/api/model/ActivityResponse$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class stapel/chat/api/model/ActivityStateInfo {
+	public static final field Companion Lstapel/chat/api/model/ActivityStateInfo$Companion;
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Lstapel/chat/api/model/ActivityStateInfo;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/ActivityStateInfo;Ljava/lang/String;IILjava/lang/Object;)Lstapel/chat/api/model/ActivityStateInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getTtlS ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/model/ActivityStateInfo$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/model/ActivityStateInfo$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/model/ActivityStateInfo;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/model/ActivityStateInfo;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/ActivityStateInfo$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class stapel/chat/api/model/AttachmentResponse {
 	public static final field Companion Lstapel/chat/api/model/AttachmentResponse$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/lang/Boolean;
 	public final fun component11 ()Ljava/lang/Boolean;
@@ -1594,6 +1651,10 @@ public final class stapel/chat/api/model/AttachmentResponse {
 	public final fun component18 ()Ljava/util/List;
 	public final fun component19 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Ljava/lang/Double;
+	public final fun component21 ()Ljava/lang/Double;
+	public final fun component22 ()Ljava/lang/Double;
+	public final fun component23 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/Integer;
 	public final fun component5 ()Ljava/lang/String;
@@ -1601,9 +1662,10 @@ public final class stapel/chat/api/model/AttachmentResponse {
 	public final fun component7 ()Ljava/lang/Integer;
 	public final fun component8 ()Ljava/lang/Integer;
 	public final fun component9 ()Ljava/lang/Double;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)Lstapel/chat/api/model/AttachmentResponse;
-	public static synthetic fun copy$default (Lstapel/chat/api/model/AttachmentResponse;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/AttachmentResponse;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;)Lstapel/chat/api/model/AttachmentResponse;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/AttachmentResponse;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/AttachmentResponse;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccuracyRadiusM ()Ljava/lang/Double;
 	public final fun getAnimated ()Ljava/lang/Boolean;
 	public final fun getAspect ()Ljava/lang/Double;
 	public final fun getBytes ()Ljava/lang/Integer;
@@ -1612,6 +1674,8 @@ public final class stapel/chat/api/model/AttachmentResponse {
 	public final fun getHeight ()Ljava/lang/Integer;
 	public final fun getHref ()Ljava/lang/String;
 	public final fun getKey ()Ljava/lang/String;
+	public final fun getLat ()Ljava/lang/Double;
+	public final fun getLon ()Ljava/lang/Double;
 	public final fun getMetaReason ()Ljava/lang/String;
 	public final fun getMetaStatus ()Ljava/lang/String;
 	public final fun getMime ()Ljava/lang/String;
@@ -1620,6 +1684,7 @@ public final class stapel/chat/api/model/AttachmentResponse {
 	public final fun getPreviewB64 ()Ljava/lang/String;
 	public final fun getPreviewKind ()Ljava/lang/String;
 	public final fun getSquare ()Ljava/lang/Boolean;
+	public final fun getTitle ()Ljava/lang/String;
 	public final fun getType ()Ljava/lang/String;
 	public final fun getVariants ()Ljava/util/List;
 	public final fun getWidth ()Ljava/lang/Integer;
@@ -1642,10 +1707,185 @@ public final class stapel/chat/api/model/AttachmentResponse$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class stapel/chat/api/model/AttachmentTypeInfo {
+	public static final field Companion Lstapel/chat/api/model/AttachmentTypeInfo$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Boolean;
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;)Lstapel/chat/api/model/AttachmentTypeInfo;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/AttachmentTypeInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;ILjava/lang/Object;)Lstapel/chat/api/model/AttachmentTypeInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFields ()Ljava/util/List;
+	public final fun getMedia ()Ljava/lang/Boolean;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPoint ()Ljava/lang/Boolean;
+	public final fun getPreviewKind ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/model/AttachmentTypeInfo$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/model/AttachmentTypeInfo$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/model/AttachmentTypeInfo;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/model/AttachmentTypeInfo;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/AttachmentTypeInfo$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/ChatCapabilitiesResponse {
+	public static final field Companion Lstapel/chat/api/model/ChatCapabilitiesResponse$Companion;
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZLstapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata;IIZIIILjava/util/List;Ljava/lang/String;ZI)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component10 ()I
+	public final fun component11 ()I
+	public final fun component12 ()I
+	public final fun component13 ()Ljava/util/List;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Z
+	public final fun component16 ()I
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Lstapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata;
+	public final fun component7 ()I
+	public final fun component8 ()I
+	public final fun component9 ()Z
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZLstapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata;IIZIIILjava/util/List;Ljava/lang/String;ZI)Lstapel/chat/api/model/ChatCapabilitiesResponse;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/ChatCapabilitiesResponse;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZLstapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata;IIZIIILjava/util/List;Ljava/lang/String;ZIILjava/lang/Object;)Lstapel/chat/api/model/ChatCapabilitiesResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActivityStates ()Ljava/util/List;
+	public final fun getAttachmentMetadata ()Lstapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata;
+	public final fun getAttachmentTypes ()Ljava/util/List;
+	public final fun getAttachments ()Z
+	public final fun getBlocksEnforced ()Z
+	public final fun getChatKinds ()Ljava/util/List;
+	public final fun getDirectMessagePush ()Z
+	public final fun getEditWindowS ()I
+	public final fun getLocationAttachments ()Z
+	public final fun getMaxAttachments ()I
+	public final fun getMaxBodyLength ()I
+	public final fun getMaxGroupParticipants ()I
+	public final fun getMaxPreviewB64Bytes ()I
+	public final fun getModerationTargetType ()Ljava/lang/String;
+	public final fun getSubjectTypes ()Ljava/util/List;
+	public final fun getViewingLeaseS ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/model/ChatCapabilitiesResponse$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/model/ChatCapabilitiesResponse$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/model/ChatCapabilitiesResponse;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/model/ChatCapabilitiesResponse;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/ChatCapabilitiesResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata$Companion;
+}
+
+public final class stapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata$Cdn : stapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata {
+	public static final field INSTANCE Lstapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata$Cdn;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata$Client : stapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata {
+	public static final field INSTANCE Lstapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata$Client;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata$Unknown : stapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata$Unknown;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/ChatCapabilitiesResponseAttachmentMetadata$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem$Companion;
+}
+
+public final class stapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem$Direct : stapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem {
+	public static final field INSTANCE Lstapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem$Direct;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem$Group : stapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem {
+	public static final field INSTANCE Lstapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem$Group;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem$Support : stapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem {
+	public static final field INSTANCE Lstapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem$Support;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem$Unknown : stapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem$Unknown;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/ChatCapabilitiesResponseChatKindsItem$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/chat/api/model/ConversationResponse {
 	public static final field Companion Lstapel/chat/api/model/ConversationResponse$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/SubjectResponse;Lstapel/chat/api/model/LastMessageResponse;Ljava/util/List;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseAccessMode;Ljava/lang/Boolean;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseState;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/SubjectResponse;Lstapel/chat/api/model/LastMessageResponse;Ljava/util/List;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseAccessMode;Ljava/lang/Boolean;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseState;Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseKind;Ljava/lang/String;Ljava/lang/String;IILkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/SubjectResponse;Lstapel/chat/api/model/LastMessageResponse;Ljava/util/List;Lkotlin/time/Instant;Lkotlin/time/Instant;Lstapel/chat/api/model/ConversationResponseMembership;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseAccessMode;Ljava/lang/Boolean;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseState;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseKind;Ljava/lang/String;Ljava/lang/String;IILkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/SubjectResponse;Lstapel/chat/api/model/LastMessageResponse;Ljava/util/List;Lkotlin/time/Instant;Lkotlin/time/Instant;Lstapel/chat/api/model/ConversationResponseMembership;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseAccessMode;Ljava/lang/Boolean;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseState;Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()Ljava/lang/String;
@@ -1654,10 +1894,10 @@ public final class stapel/chat/api/model/ConversationResponse {
 	public final fun component14 ()Ljava/util/List;
 	public final fun component15 ()Lkotlin/time/Instant;
 	public final fun component16 ()Lkotlin/time/Instant;
-	public final fun component17 ()Ljava/lang/String;
+	public final fun component17 ()Lstapel/chat/api/model/ConversationResponseMembership;
 	public final fun component18 ()Ljava/lang/String;
 	public final fun component19 ()Lstapel/chat/api/model/ConversationResponseAccessMode;
-	public final fun component2 ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/chat/api/model/ConversationResponseKind;
 	public final fun component20 ()Ljava/lang/Boolean;
 	public final fun component21 ()Ljava/lang/String;
 	public final fun component22 ()Lstapel/chat/api/model/ConversationResponseState;
@@ -1670,8 +1910,8 @@ public final class stapel/chat/api/model/ConversationResponse {
 	public final fun component7 ()Lkotlin/time/Instant;
 	public final fun component8 ()Lkotlin/time/Instant;
 	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/SubjectResponse;Lstapel/chat/api/model/LastMessageResponse;Ljava/util/List;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseAccessMode;Ljava/lang/Boolean;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseState;Ljava/lang/Boolean;Ljava/lang/Boolean;)Lstapel/chat/api/model/ConversationResponse;
-	public static synthetic fun copy$default (Lstapel/chat/api/model/ConversationResponse;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/SubjectResponse;Lstapel/chat/api/model/LastMessageResponse;Ljava/util/List;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseAccessMode;Ljava/lang/Boolean;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseState;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/chat/api/model/ConversationResponse;
+	public final fun copy (Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseKind;Ljava/lang/String;Ljava/lang/String;IILkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/SubjectResponse;Lstapel/chat/api/model/LastMessageResponse;Ljava/util/List;Lkotlin/time/Instant;Lkotlin/time/Instant;Lstapel/chat/api/model/ConversationResponseMembership;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseAccessMode;Ljava/lang/Boolean;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseState;Ljava/lang/Boolean;Ljava/lang/Boolean;)Lstapel/chat/api/model/ConversationResponse;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/ConversationResponse;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseKind;Ljava/lang/String;Ljava/lang/String;IILkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/SubjectResponse;Lstapel/chat/api/model/LastMessageResponse;Ljava/util/List;Lkotlin/time/Instant;Lkotlin/time/Instant;Lstapel/chat/api/model/ConversationResponseMembership;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseAccessMode;Ljava/lang/Boolean;Ljava/lang/String;Lstapel/chat/api/model/ConversationResponseState;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/chat/api/model/ConversationResponse;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAccessMode ()Lstapel/chat/api/model/ConversationResponseAccessMode;
 	public final fun getAssignedOperatorId ()Ljava/lang/String;
@@ -1681,11 +1921,11 @@ public final class stapel/chat/api/model/ConversationResponse {
 	public final fun getDescription ()Ljava/lang/String;
 	public final fun getHidden ()Ljava/lang/Boolean;
 	public final fun getId ()Ljava/lang/String;
-	public final fun getKind ()Ljava/lang/String;
+	public final fun getKind ()Lstapel/chat/api/model/ConversationResponseKind;
 	public final fun getLastMessage ()Lstapel/chat/api/model/LastMessageResponse;
 	public final fun getLastSeq ()I
 	public final fun getLeftAt ()Lkotlin/time/Instant;
-	public final fun getMembership ()Ljava/lang/String;
+	public final fun getMembership ()Lstapel/chat/api/model/ConversationResponseMembership;
 	public final fun getParticipants ()Ljava/util/List;
 	public final fun getPinned ()Ljava/lang/Boolean;
 	public final fun getScopeKey ()Ljava/lang/String;
@@ -1769,6 +2009,88 @@ public final class stapel/chat/api/model/ConversationResponseAccessMode$Unknown 
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class stapel/chat/api/model/ConversationResponseKind : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/chat/api/model/ConversationResponseKind$Companion;
+}
+
+public final class stapel/chat/api/model/ConversationResponseKind$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/chat/api/model/ConversationResponseKind;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/ConversationResponseKind$Direct : stapel/chat/api/model/ConversationResponseKind {
+	public static final field INSTANCE Lstapel/chat/api/model/ConversationResponseKind$Direct;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ConversationResponseKind$Group : stapel/chat/api/model/ConversationResponseKind {
+	public static final field INSTANCE Lstapel/chat/api/model/ConversationResponseKind$Group;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ConversationResponseKind$Support : stapel/chat/api/model/ConversationResponseKind {
+	public static final field INSTANCE Lstapel/chat/api/model/ConversationResponseKind$Support;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ConversationResponseKind$Unknown : stapel/chat/api/model/ConversationResponseKind {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/model/ConversationResponseKind$Unknown;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/ConversationResponseKind$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/ConversationResponseKind$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/chat/api/model/ConversationResponseMembership : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/chat/api/model/ConversationResponseMembership$Companion;
+}
+
+public final class stapel/chat/api/model/ConversationResponseMembership$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/chat/api/model/ConversationResponseMembership;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/ConversationResponseMembership$Explicit : stapel/chat/api/model/ConversationResponseMembership {
+	public static final field INSTANCE Lstapel/chat/api/model/ConversationResponseMembership$Explicit;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ConversationResponseMembership$Scope : stapel/chat/api/model/ConversationResponseMembership {
+	public static final field INSTANCE Lstapel/chat/api/model/ConversationResponseMembership$Scope;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ConversationResponseMembership$Unknown : stapel/chat/api/model/ConversationResponseMembership {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/model/ConversationResponseMembership$Unknown;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/ConversationResponseMembership$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/ConversationResponseMembership$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class stapel/chat/api/model/ConversationResponseState : stapel/wire/WireEnum {
 	public static final field Companion Lstapel/chat/api/model/ConversationResponseState$Companion;
 }
@@ -1809,22 +2131,22 @@ public final class stapel/chat/api/model/ConversationResponseState$Unknown : sta
 public final class stapel/chat/api/model/CreateConversationRequest {
 	public static final field Companion Lstapel/chat/api/model/CreateConversationRequest$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
+	public fun <init> (Lstapel/chat/api/model/CreateConversationRequestKind;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/CreateConversationRequestMembership;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Lstapel/chat/api/model/CreateConversationRequestKind;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/CreateConversationRequestMembership;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/chat/api/model/CreateConversationRequestKind;
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Ljava/lang/String;
-	public final fun component6 ()Ljava/lang/String;
+	public final fun component6 ()Lstapel/chat/api/model/CreateConversationRequestMembership;
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/chat/api/model/CreateConversationRequest;
-	public static synthetic fun copy$default (Lstapel/chat/api/model/CreateConversationRequest;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/CreateConversationRequest;
+	public final fun copy (Lstapel/chat/api/model/CreateConversationRequestKind;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/CreateConversationRequestMembership;Ljava/lang/String;Ljava/lang/String;)Lstapel/chat/api/model/CreateConversationRequest;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/CreateConversationRequest;Lstapel/chat/api/model/CreateConversationRequestKind;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/CreateConversationRequestMembership;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/CreateConversationRequest;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDescription ()Ljava/lang/String;
-	public final fun getKind ()Ljava/lang/String;
-	public final fun getMembership ()Ljava/lang/String;
+	public final fun getKind ()Lstapel/chat/api/model/CreateConversationRequestKind;
+	public final fun getMembership ()Lstapel/chat/api/model/CreateConversationRequestMembership;
 	public final fun getParticipantIds ()Ljava/util/List;
 	public final fun getScopeKey ()Ljava/lang/String;
 	public final fun getSubjectKey ()Ljava/lang/String;
@@ -1847,6 +2169,88 @@ public final synthetic class stapel/chat/api/model/CreateConversationRequest$$se
 
 public final class stapel/chat/api/model/CreateConversationRequest$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/chat/api/model/CreateConversationRequestKind : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/chat/api/model/CreateConversationRequestKind$Companion;
+}
+
+public final class stapel/chat/api/model/CreateConversationRequestKind$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/chat/api/model/CreateConversationRequestKind;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/CreateConversationRequestKind$Direct : stapel/chat/api/model/CreateConversationRequestKind {
+	public static final field INSTANCE Lstapel/chat/api/model/CreateConversationRequestKind$Direct;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/CreateConversationRequestKind$Group : stapel/chat/api/model/CreateConversationRequestKind {
+	public static final field INSTANCE Lstapel/chat/api/model/CreateConversationRequestKind$Group;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/CreateConversationRequestKind$Support : stapel/chat/api/model/CreateConversationRequestKind {
+	public static final field INSTANCE Lstapel/chat/api/model/CreateConversationRequestKind$Support;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/CreateConversationRequestKind$Unknown : stapel/chat/api/model/CreateConversationRequestKind {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/model/CreateConversationRequestKind$Unknown;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/CreateConversationRequestKind$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/CreateConversationRequestKind$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/chat/api/model/CreateConversationRequestMembership : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/chat/api/model/CreateConversationRequestMembership$Companion;
+}
+
+public final class stapel/chat/api/model/CreateConversationRequestMembership$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/chat/api/model/CreateConversationRequestMembership;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/CreateConversationRequestMembership$Explicit : stapel/chat/api/model/CreateConversationRequestMembership {
+	public static final field INSTANCE Lstapel/chat/api/model/CreateConversationRequestMembership$Explicit;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/CreateConversationRequestMembership$Scope : stapel/chat/api/model/CreateConversationRequestMembership {
+	public static final field INSTANCE Lstapel/chat/api/model/CreateConversationRequestMembership$Scope;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/CreateConversationRequestMembership$Unknown : stapel/chat/api/model/CreateConversationRequestMembership {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/model/CreateConversationRequestMembership$Unknown;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/CreateConversationRequestMembership$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/CreateConversationRequestMembership$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class stapel/chat/api/model/HideMessageRequest {
@@ -1880,24 +2284,24 @@ public final class stapel/chat/api/model/HideMessageRequest$Companion {
 
 public final class stapel/chat/api/model/LastMessageResponse {
 	public static final field Companion Lstapel/chat/api/model/LastMessageResponse$Companion;
-	public fun <init> (ILjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/LastMessageResponsePreviewReason;Ljava/util/List;Ljava/lang/Integer;)V
-	public synthetic fun <init> (ILjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/LastMessageResponsePreviewReason;Ljava/util/List;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILstapel/chat/api/model/LastMessageResponseKind;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/LastMessageResponsePreviewReason;Ljava/util/List;Ljava/lang/Integer;)V
+	public synthetic fun <init> (ILstapel/chat/api/model/LastMessageResponseKind;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/LastMessageResponsePreviewReason;Ljava/util/List;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
-	public final fun component2 ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/chat/api/model/LastMessageResponseKind;
 	public final fun component3 ()Lkotlin/time/Instant;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Lstapel/chat/api/model/LastMessageResponsePreviewReason;
 	public final fun component7 ()Ljava/util/List;
 	public final fun component8 ()Ljava/lang/Integer;
-	public final fun copy (ILjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/LastMessageResponsePreviewReason;Ljava/util/List;Ljava/lang/Integer;)Lstapel/chat/api/model/LastMessageResponse;
-	public static synthetic fun copy$default (Lstapel/chat/api/model/LastMessageResponse;ILjava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/LastMessageResponsePreviewReason;Ljava/util/List;Ljava/lang/Integer;ILjava/lang/Object;)Lstapel/chat/api/model/LastMessageResponse;
+	public final fun copy (ILstapel/chat/api/model/LastMessageResponseKind;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/LastMessageResponsePreviewReason;Ljava/util/List;Ljava/lang/Integer;)Lstapel/chat/api/model/LastMessageResponse;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/LastMessageResponse;ILstapel/chat/api/model/LastMessageResponseKind;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/LastMessageResponsePreviewReason;Ljava/util/List;Ljava/lang/Integer;ILjava/lang/Object;)Lstapel/chat/api/model/LastMessageResponse;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAttachmentCount ()Ljava/lang/Integer;
 	public final fun getAttachmentTypes ()Ljava/util/List;
 	public final fun getBodyPreview ()Ljava/lang/String;
 	public final fun getCreatedAt ()Lkotlin/time/Instant;
-	public final fun getKind ()Ljava/lang/String;
+	public final fun getKind ()Lstapel/chat/api/model/LastMessageResponseKind;
 	public final fun getPreviewReason ()Lstapel/chat/api/model/LastMessageResponsePreviewReason;
 	public final fun getSenderId ()Ljava/lang/String;
 	public final fun getSeq ()I
@@ -1918,6 +2322,43 @@ public final synthetic class stapel/chat/api/model/LastMessageResponse$$serializ
 
 public final class stapel/chat/api/model/LastMessageResponse$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/chat/api/model/LastMessageResponseKind : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/chat/api/model/LastMessageResponseKind$Companion;
+}
+
+public final class stapel/chat/api/model/LastMessageResponseKind$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/chat/api/model/LastMessageResponseKind;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/LastMessageResponseKind$System : stapel/chat/api/model/LastMessageResponseKind {
+	public static final field INSTANCE Lstapel/chat/api/model/LastMessageResponseKind$System;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/LastMessageResponseKind$Text : stapel/chat/api/model/LastMessageResponseKind {
+	public static final field INSTANCE Lstapel/chat/api/model/LastMessageResponseKind$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/LastMessageResponseKind$Unknown : stapel/chat/api/model/LastMessageResponseKind {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/model/LastMessageResponseKind$Unknown;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/LastMessageResponseKind$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/LastMessageResponseKind$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class stapel/chat/api/model/LastMessageResponsePreviewReason : stapel/wire/WireEnum {
@@ -2243,31 +2684,32 @@ public final class stapel/chat/api/model/MarkReadResponse$Companion {
 
 public final class stapel/chat/api/model/MessageResponse {
 	public static final field Companion Lstapel/chat/api/model/MessageResponse$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;IILstapel/chat/api/model/MessageResponseKind;Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/ReplyPreviewResponse;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IILstapel/chat/api/model/MessageResponseKind;Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/ReplyPreviewResponse;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component10 ()Ljava/util/List;
-	public final fun component11 ()Ljava/lang/String;
-	public final fun component12 ()Ljava/lang/Boolean;
-	public final fun component13 ()Lkotlin/time/Instant;
-	public final fun component14 ()Ljava/lang/Boolean;
-	public final fun component15 ()Lkotlin/time/Instant;
-	public final fun component16 ()Ljava/lang/Boolean;
-	public final fun component17 ()Lkotlin/time/Instant;
-	public final fun component18 ()Ljava/lang/String;
+	public final fun component10 ()Lstapel/chat/api/model/ReplyPreviewResponse;
+	public final fun component11 ()Ljava/util/List;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/Boolean;
+	public final fun component14 ()Lkotlin/time/Instant;
+	public final fun component15 ()Ljava/lang/Boolean;
+	public final fun component16 ()Lkotlin/time/Instant;
+	public final fun component17 ()Ljava/lang/Boolean;
+	public final fun component18 ()Lkotlin/time/Instant;
 	public final fun component19 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component20 ()Ljava/lang/String;
 	public final fun component21 ()Ljava/lang/String;
+	public final fun component22 ()Ljava/lang/String;
 	public final fun component3 ()I
 	public final fun component4 ()I
-	public final fun component5 ()Ljava/lang/String;
+	public final fun component5 ()Lstapel/chat/api/model/MessageResponseKind;
 	public final fun component6 ()Ljava/lang/String;
 	public final fun component7 ()Lkotlin/time/Instant;
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/chat/api/model/MessageResponse;
-	public static synthetic fun copy$default (Lstapel/chat/api/model/MessageResponse;Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/MessageResponse;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;IILstapel/chat/api/model/MessageResponseKind;Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/ReplyPreviewResponse;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/chat/api/model/MessageResponse;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/MessageResponse;Ljava/lang/String;Ljava/lang/String;IILstapel/chat/api/model/MessageResponseKind;Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/model/ReplyPreviewResponse;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/Boolean;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/MessageResponse;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAttachments ()Ljava/util/List;
 	public final fun getBody ()Ljava/lang/String;
@@ -2283,9 +2725,10 @@ public final class stapel/chat/api/model/MessageResponse {
 	public final fun getHiddenBy ()Ljava/lang/String;
 	public final fun getHideReason ()Ljava/lang/String;
 	public final fun getId ()Ljava/lang/String;
-	public final fun getKind ()Ljava/lang/String;
+	public final fun getKind ()Lstapel/chat/api/model/MessageResponseKind;
 	public final fun getMovedFrom ()Ljava/lang/String;
 	public final fun getMovedTo ()Ljava/lang/String;
+	public final fun getReplyPreview ()Lstapel/chat/api/model/ReplyPreviewResponse;
 	public final fun getReplyTo ()Ljava/lang/String;
 	public final fun getRevSeq ()I
 	public final fun getSenderId ()Ljava/lang/String;
@@ -2307,6 +2750,43 @@ public final synthetic class stapel/chat/api/model/MessageResponse$$serializer :
 
 public final class stapel/chat/api/model/MessageResponse$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/chat/api/model/MessageResponseKind : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/chat/api/model/MessageResponseKind$Companion;
+}
+
+public final class stapel/chat/api/model/MessageResponseKind$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/chat/api/model/MessageResponseKind;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/MessageResponseKind$System : stapel/chat/api/model/MessageResponseKind {
+	public static final field INSTANCE Lstapel/chat/api/model/MessageResponseKind$System;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/MessageResponseKind$Text : stapel/chat/api/model/MessageResponseKind {
+	public static final field INSTANCE Lstapel/chat/api/model/MessageResponseKind$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/MessageResponseKind$Unknown : stapel/chat/api/model/MessageResponseKind {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/model/MessageResponseKind$Unknown;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/MessageResponseKind$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/MessageResponseKind$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class stapel/chat/api/model/MoveMessageRequest {
@@ -2420,18 +2900,18 @@ public final class stapel/chat/api/model/PaginatedMessageResponseList$Companion 
 
 public final class stapel/chat/api/model/ParticipantResponse {
 	public static final field Companion Lstapel/chat/api/model/ParticipantResponse$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/Boolean;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Instant;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/Boolean;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lstapel/chat/api/model/ParticipantResponseRole;ILjava/lang/Integer;Ljava/lang/Boolean;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Instant;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/chat/api/model/ParticipantResponseRole;ILjava/lang/Integer;Ljava/lang/Boolean;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/chat/api/model/ParticipantResponseRole;
 	public final fun component3 ()I
 	public final fun component4 ()Ljava/lang/Integer;
 	public final fun component5 ()Ljava/lang/Boolean;
 	public final fun component6 ()Lkotlin/time/Instant;
 	public final fun component7 ()Lkotlin/time/Instant;
 	public final fun component8 ()Lkotlin/time/Instant;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/Boolean;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Instant;)Lstapel/chat/api/model/ParticipantResponse;
-	public static synthetic fun copy$default (Lstapel/chat/api/model/ParticipantResponse;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/Boolean;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Instant;ILjava/lang/Object;)Lstapel/chat/api/model/ParticipantResponse;
+	public final fun copy (Ljava/lang/String;Lstapel/chat/api/model/ParticipantResponseRole;ILjava/lang/Integer;Ljava/lang/Boolean;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Instant;)Lstapel/chat/api/model/ParticipantResponse;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/ParticipantResponse;Ljava/lang/String;Lstapel/chat/api/model/ParticipantResponseRole;ILjava/lang/Integer;Ljava/lang/Boolean;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Instant;ILjava/lang/Object;)Lstapel/chat/api/model/ParticipantResponse;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getLastDeliveredSeq ()Ljava/lang/Integer;
 	public final fun getLastReadSeq ()I
@@ -2439,7 +2919,7 @@ public final class stapel/chat/api/model/ParticipantResponse {
 	public final fun getLeftAt ()Lkotlin/time/Instant;
 	public final fun getOnline ()Ljava/lang/Boolean;
 	public final fun getOnlineUntil ()Lkotlin/time/Instant;
-	public final fun getRole ()Ljava/lang/String;
+	public final fun getRole ()Lstapel/chat/api/model/ParticipantResponseRole;
 	public final fun getUserId ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -2458,6 +2938,43 @@ public final synthetic class stapel/chat/api/model/ParticipantResponse$$serializ
 
 public final class stapel/chat/api/model/ParticipantResponse$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/chat/api/model/ParticipantResponseRole : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/chat/api/model/ParticipantResponseRole$Companion;
+}
+
+public final class stapel/chat/api/model/ParticipantResponseRole$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/chat/api/model/ParticipantResponseRole;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/ParticipantResponseRole$Member : stapel/chat/api/model/ParticipantResponseRole {
+	public static final field INSTANCE Lstapel/chat/api/model/ParticipantResponseRole$Member;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ParticipantResponseRole$Operator : stapel/chat/api/model/ParticipantResponseRole {
+	public static final field INSTANCE Lstapel/chat/api/model/ParticipantResponseRole$Operator;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ParticipantResponseRole$Unknown : stapel/chat/api/model/ParticipantResponseRole {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/model/ParticipantResponseRole$Unknown;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/ParticipantResponseRole$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/ParticipantResponseRole$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class stapel/chat/api/model/PatchedEditMessageRequest {
@@ -2557,6 +3074,140 @@ public final class stapel/chat/api/model/PatchedUpdateRoomRequestState$Unknown :
 	public final fun component1 ()Ljava/lang/String;
 	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/model/PatchedUpdateRoomRequestState$Unknown;
 	public static synthetic fun copy$default (Lstapel/chat/api/model/PatchedUpdateRoomRequestState$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/PatchedUpdateRoomRequestState$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ReplyPreviewResponse {
+	public static final field Companion Lstapel/chat/api/model/ReplyPreviewResponse$Companion;
+	public fun <init> (Ljava/lang/String;ILstapel/chat/api/model/ReplyPreviewResponseKind;Lstapel/chat/api/model/ReplyPreviewResponseState;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Lstapel/chat/api/model/AttachmentResponse;)V
+	public synthetic fun <init> (Ljava/lang/String;ILstapel/chat/api/model/ReplyPreviewResponseKind;Lstapel/chat/api/model/ReplyPreviewResponseState;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Lstapel/chat/api/model/AttachmentResponse;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Lstapel/chat/api/model/ReplyPreviewResponseKind;
+	public final fun component4 ()Lstapel/chat/api/model/ReplyPreviewResponseState;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/lang/Integer;
+	public final fun component9 ()Lstapel/chat/api/model/AttachmentResponse;
+	public final fun copy (Ljava/lang/String;ILstapel/chat/api/model/ReplyPreviewResponseKind;Lstapel/chat/api/model/ReplyPreviewResponseState;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Lstapel/chat/api/model/AttachmentResponse;)Lstapel/chat/api/model/ReplyPreviewResponse;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/ReplyPreviewResponse;Ljava/lang/String;ILstapel/chat/api/model/ReplyPreviewResponseKind;Lstapel/chat/api/model/ReplyPreviewResponseState;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Lstapel/chat/api/model/AttachmentResponse;ILjava/lang/Object;)Lstapel/chat/api/model/ReplyPreviewResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttachmentCount ()Ljava/lang/Integer;
+	public final fun getAttachmentTypes ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Lstapel/chat/api/model/ReplyPreviewResponseKind;
+	public final fun getSenderId ()Ljava/lang/String;
+	public final fun getSeq ()I
+	public final fun getState ()Lstapel/chat/api/model/ReplyPreviewResponseState;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getThumbnail ()Lstapel/chat/api/model/AttachmentResponse;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/model/ReplyPreviewResponse$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/model/ReplyPreviewResponse$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/model/ReplyPreviewResponse;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/model/ReplyPreviewResponse;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/ReplyPreviewResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/chat/api/model/ReplyPreviewResponseKind : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/chat/api/model/ReplyPreviewResponseKind$Companion;
+}
+
+public final class stapel/chat/api/model/ReplyPreviewResponseKind$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/chat/api/model/ReplyPreviewResponseKind;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/ReplyPreviewResponseKind$System : stapel/chat/api/model/ReplyPreviewResponseKind {
+	public static final field INSTANCE Lstapel/chat/api/model/ReplyPreviewResponseKind$System;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ReplyPreviewResponseKind$Text : stapel/chat/api/model/ReplyPreviewResponseKind {
+	public static final field INSTANCE Lstapel/chat/api/model/ReplyPreviewResponseKind$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ReplyPreviewResponseKind$Unknown : stapel/chat/api/model/ReplyPreviewResponseKind {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/model/ReplyPreviewResponseKind$Unknown;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/ReplyPreviewResponseKind$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/ReplyPreviewResponseKind$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/chat/api/model/ReplyPreviewResponseState : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/chat/api/model/ReplyPreviewResponseState$Companion;
+}
+
+public final class stapel/chat/api/model/ReplyPreviewResponseState$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/chat/api/model/ReplyPreviewResponseState;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/model/ReplyPreviewResponseState$Deleted : stapel/chat/api/model/ReplyPreviewResponseState {
+	public static final field INSTANCE Lstapel/chat/api/model/ReplyPreviewResponseState$Deleted;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ReplyPreviewResponseState$Hidden : stapel/chat/api/model/ReplyPreviewResponseState {
+	public static final field INSTANCE Lstapel/chat/api/model/ReplyPreviewResponseState$Hidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ReplyPreviewResponseState$Live : stapel/chat/api/model/ReplyPreviewResponseState {
+	public static final field INSTANCE Lstapel/chat/api/model/ReplyPreviewResponseState$Live;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ReplyPreviewResponseState$Moved : stapel/chat/api/model/ReplyPreviewResponseState {
+	public static final field INSTANCE Lstapel/chat/api/model/ReplyPreviewResponseState$Moved;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/api/model/ReplyPreviewResponseState$Unknown : stapel/chat/api/model/ReplyPreviewResponseState {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/api/model/ReplyPreviewResponseState$Unknown;
+	public static synthetic fun copy$default (Lstapel/chat/api/model/ReplyPreviewResponseState$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/model/ReplyPreviewResponseState$Unknown;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getWire ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -2928,6 +3579,7 @@ public final class stapel/chat/api/wire/ChatWire$ClientFrames {
 	public static final field PONG Ljava/lang/String;
 	public static final field READ Ljava/lang/String;
 	public static final field SEND Ljava/lang/String;
+	public static final field VIEWING Ljava/lang/String;
 	public final fun getAll ()Ljava/util/Set;
 }
 
@@ -3188,6 +3840,33 @@ public final class stapel/chat/api/wire/ClientSendPayload$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class stapel/chat/api/wire/ClientViewingPayload {
+	public static final field Companion Lstapel/chat/api/wire/ClientViewingPayload$Companion;
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Lstapel/chat/api/wire/ClientViewingPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ClientViewingPayload;ZILjava/lang/Object;)Lstapel/chat/api/wire/ClientViewingPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActive ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ClientViewingPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ClientViewingPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ClientViewingPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ClientViewingPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ClientViewingPayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class stapel/chat/api/wire/ErrorPayload {
 	public static final field Companion Lstapel/chat/api/wire/ErrorPayload$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
@@ -3251,31 +3930,32 @@ public final class stapel/chat/api/wire/ErrorSendPayload$Companion {
 
 public final class stapel/chat/api/wire/MessagePayload {
 	public static final field Companion Lstapel/chat/api/wire/MessagePayload$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLkotlin/time/Instant;ZLkotlin/time/Instant;Lkotlin/time/Instant;ZLkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLkotlin/time/Instant;ZLkotlin/time/Instant;Lkotlin/time/Instant;ZLkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/wire/ReplyPreviewPayload;Ljava/util/List;Ljava/lang/String;ZLkotlin/time/Instant;ZLkotlin/time/Instant;Lkotlin/time/Instant;ZLkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/wire/ReplyPreviewPayload;Ljava/util/List;Ljava/lang/String;ZLkotlin/time/Instant;ZLkotlin/time/Instant;Lkotlin/time/Instant;ZLkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component10 ()Ljava/lang/String;
-	public final fun component11 ()Z
-	public final fun component12 ()Lkotlin/time/Instant;
-	public final fun component13 ()Z
-	public final fun component14 ()Lkotlin/time/Instant;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Z
+	public final fun component13 ()Lkotlin/time/Instant;
+	public final fun component14 ()Z
 	public final fun component15 ()Lkotlin/time/Instant;
-	public final fun component16 ()Z
-	public final fun component17 ()Lkotlin/time/Instant;
-	public final fun component18 ()Ljava/lang/String;
+	public final fun component16 ()Lkotlin/time/Instant;
+	public final fun component17 ()Z
+	public final fun component18 ()Lkotlin/time/Instant;
 	public final fun component19 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component20 ()Ljava/lang/String;
 	public final fun component21 ()Ljava/lang/String;
+	public final fun component22 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()J
 	public final fun component5 ()J
 	public final fun component6 ()Ljava/lang/String;
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/String;
-	public final fun component9 ()Ljava/util/List;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLkotlin/time/Instant;ZLkotlin/time/Instant;Lkotlin/time/Instant;ZLkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/chat/api/wire/MessagePayload;
-	public static synthetic fun copy$default (Lstapel/chat/api/wire/MessagePayload;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLkotlin/time/Instant;ZLkotlin/time/Instant;Lkotlin/time/Instant;ZLkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/wire/MessagePayload;
+	public final fun component9 ()Lstapel/chat/api/wire/ReplyPreviewPayload;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/wire/ReplyPreviewPayload;Ljava/util/List;Ljava/lang/String;ZLkotlin/time/Instant;ZLkotlin/time/Instant;Lkotlin/time/Instant;ZLkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/chat/api/wire/MessagePayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/MessagePayload;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/chat/api/wire/ReplyPreviewPayload;Ljava/util/List;Ljava/lang/String;ZLkotlin/time/Instant;ZLkotlin/time/Instant;Lkotlin/time/Instant;ZLkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/api/wire/MessagePayload;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAttachments ()Ljava/util/List;
 	public final fun getBody ()Ljava/lang/String;
@@ -3294,6 +3974,7 @@ public final class stapel/chat/api/wire/MessagePayload {
 	public final fun getMessageId ()Ljava/lang/String;
 	public final fun getMovedFrom ()Ljava/lang/String;
 	public final fun getMovedTo ()Ljava/lang/String;
+	public final fun getReplyPreview ()Lstapel/chat/api/wire/ReplyPreviewPayload;
 	public final fun getReplyTo ()Ljava/lang/String;
 	public final fun getRevSeq ()J
 	public final fun getSenderId ()Ljava/lang/String;
@@ -3314,6 +3995,50 @@ public final synthetic class stapel/chat/api/wire/MessagePayload$$serializer : k
 }
 
 public final class stapel/chat/api/wire/MessagePayload$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ReplyPreviewPayload {
+	public static final field Companion Lstapel/chat/api/wire/ReplyPreviewPayload$Companion;
+	public fun <init> (Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JLkotlinx/serialization/json/JsonObject;)V
+	public synthetic fun <init> (Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JLkotlinx/serialization/json/JsonObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()J
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()J
+	public final fun component9 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun copy (Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JLkotlinx/serialization/json/JsonObject;)Lstapel/chat/api/wire/ReplyPreviewPayload;
+	public static synthetic fun copy$default (Lstapel/chat/api/wire/ReplyPreviewPayload;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JLkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Lstapel/chat/api/wire/ReplyPreviewPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttachmentCount ()J
+	public final fun getAttachmentTypes ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getSenderId ()Ljava/lang/String;
+	public final fun getSeq ()J
+	public final fun getState ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getThumbnail ()Lkotlinx/serialization/json/JsonObject;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/chat/api/wire/ReplyPreviewPayload$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/chat/api/wire/ReplyPreviewPayload$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/chat/api/wire/ReplyPreviewPayload;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/chat/api/wire/ReplyPreviewPayload;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/chat/api/wire/ReplyPreviewPayload$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -3554,12 +4279,14 @@ public final class stapel/chat/model/OutboxVoice$Companion {
 public abstract interface class stapel/chat/model/SendRefusal {
 	public static final field Companion Lstapel/chat/model/SendRefusal$Companion;
 	public static final field REST_ROOM_CLOSED Ljava/lang/String;
+	public static final field REST_SEND_REFUSED Ljava/lang/String;
 	public static final field REST_WRITE_FORBIDDEN Ljava/lang/String;
 	public abstract fun getCode ()Ljava/lang/String;
 }
 
 public final class stapel/chat/model/SendRefusal$Companion {
 	public static final field REST_ROOM_CLOSED Ljava/lang/String;
+	public static final field REST_SEND_REFUSED Ljava/lang/String;
 	public static final field REST_WRITE_FORBIDDEN Ljava/lang/String;
 	public final fun of (Ljava/lang/String;)Lstapel/chat/model/SendRefusal;
 }
@@ -3569,6 +4296,17 @@ public final class stapel/chat/model/SendRefusal$Other : stapel/chat/model/SendR
 	public final fun component1 ()Ljava/lang/String;
 	public final fun copy (Ljava/lang/String;)Lstapel/chat/model/SendRefusal$Other;
 	public static synthetic fun copy$default (Lstapel/chat/model/SendRefusal$Other;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/model/SendRefusal$Other;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/model/SendRefusal$Refused : stapel/chat/model/SendRefusal {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/model/SendRefusal$Refused;
+	public static synthetic fun copy$default (Lstapel/chat/model/SendRefusal$Refused;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/model/SendRefusal$Refused;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCode ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -3646,6 +4384,63 @@ public final class stapel/chat/model/ThreadAccess$WriteForbidden : stapel/chat/m
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/chat/people/ChatContact {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/image/StapelImage;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/image/StapelImage;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lstapel/image/StapelImage;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/image/StapelImage;)Lstapel/chat/people/ChatContact;
+	public static synthetic fun copy$default (Lstapel/chat/people/ChatContact;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/image/StapelImage;ILjava/lang/Object;)Lstapel/chat/people/ChatContact;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAvatar ()Lstapel/image/StapelImage;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getUserId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/chat/people/ChatPeopleAnswer {
+}
+
+public final class stapel/chat/people/ChatPeopleAnswer$Failed : stapel/chat/people/ChatPeopleAnswer {
+	public fun <init> (Lstapel/result/StapelError;)V
+	public final fun component1 ()Lstapel/result/StapelError;
+	public final fun copy (Lstapel/result/StapelError;)Lstapel/chat/people/ChatPeopleAnswer$Failed;
+	public static synthetic fun copy$default (Lstapel/chat/people/ChatPeopleAnswer$Failed;Lstapel/result/StapelError;ILjava/lang/Object;)Lstapel/chat/people/ChatPeopleAnswer$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lstapel/result/StapelError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/people/ChatPeopleAnswer$NoPermission : stapel/chat/people/ChatPeopleAnswer {
+	public static final field INSTANCE Lstapel/chat/people/ChatPeopleAnswer$NoPermission;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/people/ChatPeopleAnswer$Page : stapel/chat/people/ChatPeopleAnswer {
+	public fun <init> (Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;)Lstapel/chat/people/ChatPeopleAnswer$Page;
+	public static synthetic fun copy$default (Lstapel/chat/people/ChatPeopleAnswer$Page;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/people/ChatPeopleAnswer$Page;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNext ()Ljava/lang/String;
+	public final fun getPeople ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/chat/people/ChatPeopleDirectory {
+	public abstract fun find (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public abstract interface class stapel/chat/presentation/ConversationListEffect {
 }
 
@@ -3660,7 +4455,21 @@ public final class stapel/chat/presentation/ConversationListEffect$OpenConversat
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/chat/presentation/ConversationListEffect$ShowPeople : stapel/chat/presentation/ConversationListEffect {
+	public static final field INSTANCE Lstapel/chat/presentation/ConversationListEffect$ShowPeople;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class stapel/chat/presentation/ConversationListIntent {
+}
+
+public final class stapel/chat/presentation/ConversationListIntent$ChoosePerson : stapel/chat/presentation/ConversationListIntent {
+	public static final field INSTANCE Lstapel/chat/presentation/ConversationListIntent$ChoosePerson;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class stapel/chat/presentation/ConversationListIntent$LoadMore : stapel/chat/presentation/ConversationListIntent {
@@ -3713,8 +4522,8 @@ public final class stapel/chat/presentation/ConversationListPresenter : stapel/m
 
 public final class stapel/chat/presentation/ConversationListState {
 	public fun <init> ()V
-	public fun <init> (Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;Lstapel/chat/ConversationFilter;ZZ)V
-	public synthetic fun <init> (Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;Lstapel/chat/ConversationFilter;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;Lstapel/chat/ConversationFilter;ZZZ)V
+	public synthetic fun <init> (Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;Lstapel/chat/ConversationFilter;ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()Z
 	public final fun component3 ()Lstapel/result/StapelError;
@@ -3723,9 +4532,11 @@ public final class stapel/chat/presentation/ConversationListState {
 	public final fun component6 ()Lstapel/chat/ConversationFilter;
 	public final fun component7 ()Z
 	public final fun component8 ()Z
-	public final fun copy (Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;Lstapel/chat/ConversationFilter;ZZ)Lstapel/chat/presentation/ConversationListState;
-	public static synthetic fun copy$default (Lstapel/chat/presentation/ConversationListState;Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;Lstapel/chat/ConversationFilter;ZZILjava/lang/Object;)Lstapel/chat/presentation/ConversationListState;
+	public final fun component9 ()Z
+	public final fun copy (Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;Lstapel/chat/ConversationFilter;ZZZ)Lstapel/chat/presentation/ConversationListState;
+	public static synthetic fun copy$default (Lstapel/chat/presentation/ConversationListState;Ljava/util/List;ZLstapel/result/StapelError;Lstapel/realtime/RealtimeState;Ljava/lang/String;Lstapel/chat/ConversationFilter;ZZZILjava/lang/Object;)Lstapel/chat/presentation/ConversationListState;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCanStartDirect ()Z
 	public final fun getConversations ()Ljava/util/List;
 	public final fun getError ()Lstapel/result/StapelError;
 	public final fun getFilter ()Lstapel/chat/ConversationFilter;
@@ -3734,6 +4545,141 @@ public final class stapel/chat/presentation/ConversationListState {
 	public final fun getLoadingMore ()Z
 	public final fun getRealtime ()Lstapel/realtime/RealtimeState;
 	public final fun getViewer ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/chat/presentation/DirectOpenEffect {
+}
+
+public final class stapel/chat/presentation/DirectOpenEffect$Opened : stapel/chat/presentation/DirectOpenEffect {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/presentation/DirectOpenEffect$Opened;
+	public static synthetic fun copy$default (Lstapel/chat/presentation/DirectOpenEffect$Opened;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/presentation/DirectOpenEffect$Opened;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/chat/presentation/DirectOpenIntent {
+}
+
+public final class stapel/chat/presentation/DirectOpenIntent$Retry : stapel/chat/presentation/DirectOpenIntent {
+	public static final field INSTANCE Lstapel/chat/presentation/DirectOpenIntent$Retry;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/presentation/DirectOpenPresenter : stapel/mvi/Presenter {
+	public fun <init> (Lstapel/chat/StapelChat;Ljava/lang/String;Lstapel/mvi/PresenterContext;)V
+	public synthetic fun handle (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/chat/presentation/DirectOpenPresenterKt {
+	public static final fun isDirectRefusal (Lstapel/chat/api/error/ChatApiError;)Z
+}
+
+public final class stapel/chat/presentation/DirectOpenState {
+	public fun <init> (Ljava/lang/String;Lstapel/chat/api/error/ChatApiError;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/chat/api/error/ChatApiError;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/chat/api/error/ChatApiError;
+	public final fun copy (Ljava/lang/String;Lstapel/chat/api/error/ChatApiError;)Lstapel/chat/presentation/DirectOpenState;
+	public static synthetic fun copy$default (Lstapel/chat/presentation/DirectOpenState;Ljava/lang/String;Lstapel/chat/api/error/ChatApiError;ILjava/lang/Object;)Lstapel/chat/presentation/DirectOpenState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCanRetry ()Z
+	public final fun getError ()Lstapel/chat/api/error/ChatApiError;
+	public final fun getUserId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/chat/presentation/PeoplePickerEffect {
+}
+
+public final class stapel/chat/presentation/PeoplePickerEffect$Opened : stapel/chat/presentation/PeoplePickerEffect {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/presentation/PeoplePickerEffect$Opened;
+	public static synthetic fun copy$default (Lstapel/chat/presentation/PeoplePickerEffect$Opened;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/presentation/PeoplePickerEffect$Opened;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/chat/presentation/PeoplePickerIntent {
+}
+
+public final class stapel/chat/presentation/PeoplePickerIntent$LoadMore : stapel/chat/presentation/PeoplePickerIntent {
+	public static final field INSTANCE Lstapel/chat/presentation/PeoplePickerIntent$LoadMore;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/presentation/PeoplePickerIntent$Pick : stapel/chat/presentation/PeoplePickerIntent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/presentation/PeoplePickerIntent$Pick;
+	public static synthetic fun copy$default (Lstapel/chat/presentation/PeoplePickerIntent$Pick;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/presentation/PeoplePickerIntent$Pick;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUserId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/presentation/PeoplePickerIntent$QueryChanged : stapel/chat/presentation/PeoplePickerIntent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/presentation/PeoplePickerIntent$QueryChanged;
+	public static synthetic fun copy$default (Lstapel/chat/presentation/PeoplePickerIntent$QueryChanged;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/presentation/PeoplePickerIntent$QueryChanged;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getQuery ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/presentation/PeoplePickerIntent$Retry : stapel/chat/presentation/PeoplePickerIntent {
+	public static final field INSTANCE Lstapel/chat/presentation/PeoplePickerIntent$Retry;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/presentation/PeoplePickerPresenter : stapel/mvi/Presenter {
+	public fun <init> (Lstapel/chat/StapelChat;Lstapel/chat/people/ChatPeopleDirectory;Lstapel/mvi/PresenterContext;)V
+	public synthetic fun handle (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/chat/presentation/PeoplePickerState {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;ZZZZLstapel/result/StapelError;Ljava/lang/String;Lstapel/chat/api/error/ChatApiError;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ZZZZLstapel/result/StapelError;Ljava/lang/String;Lstapel/chat/api/error/ChatApiError;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Lstapel/result/StapelError;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Lstapel/chat/api/error/ChatApiError;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;ZZZZLstapel/result/StapelError;Ljava/lang/String;Lstapel/chat/api/error/ChatApiError;)Lstapel/chat/presentation/PeoplePickerState;
+	public static synthetic fun copy$default (Lstapel/chat/presentation/PeoplePickerState;Ljava/lang/String;Ljava/util/List;ZZZZLstapel/result/StapelError;Ljava/lang/String;Lstapel/chat/api/error/ChatApiError;ILjava/lang/Object;)Lstapel/chat/presentation/PeoplePickerState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lstapel/result/StapelError;
+	public final fun getHasMore ()Z
+	public final fun getLoading ()Z
+	public final fun getLoadingMore ()Z
+	public final fun getNoPermission ()Z
+	public final fun getOpenError ()Lstapel/chat/api/error/ChatApiError;
+	public final fun getOpening ()Ljava/lang/String;
+	public final fun getPeople ()Ljava/util/List;
+	public final fun getQuery ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -3832,6 +4778,24 @@ public final class stapel/chat/presentation/ThreadIntent$LoadOlder : stapel/chat
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/chat/presentation/ThreadIntent$MessageShown : stapel/chat/presentation/ThreadIntent {
+	public static final field INSTANCE Lstapel/chat/presentation/ThreadIntent$MessageShown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/chat/presentation/ThreadIntent$OnScreen : stapel/chat/presentation/ThreadIntent {
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Lstapel/chat/presentation/ThreadIntent$OnScreen;
+	public static synthetic fun copy$default (Lstapel/chat/presentation/ThreadIntent$OnScreen;ZILjava/lang/Object;)Lstapel/chat/presentation/ThreadIntent$OnScreen;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShown ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/chat/presentation/ThreadIntent$Reconnect : stapel/chat/presentation/ThreadIntent {
 	public static final field INSTANCE Lstapel/chat/presentation/ThreadIntent$Reconnect;
 	public fun equals (Ljava/lang/Object;)Z
@@ -3910,6 +4874,17 @@ public final class stapel/chat/presentation/ThreadIntent$SendVoiceDraft : stapel
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/chat/presentation/ThreadIntent$ShowMessage : stapel/chat/presentation/ThreadIntent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/chat/presentation/ThreadIntent$ShowMessage;
+	public static synthetic fun copy$default (Lstapel/chat/presentation/ThreadIntent$ShowMessage;Ljava/lang/String;ILjava/lang/Object;)Lstapel/chat/presentation/ThreadIntent$ShowMessage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessageId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/chat/presentation/ThreadIntent$StageVoice : stapel/chat/presentation/ThreadIntent {
 	public fun <init> (Lstapel/audio/RecordedAudio;)V
 	public final fun getAudio ()Lstapel/audio/RecordedAudio;
@@ -3974,8 +4949,8 @@ public final class stapel/chat/presentation/ThreadPresenter : stapel/mvi/Present
 }
 
 public final class stapel/chat/presentation/ThreadViewState {
-	public fun <init> (Lstapel/chat/thread/ThreadState;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/realtime/RealtimeState;ZLjava/util/List;Ljava/util/Map;Ljava/lang/Long;ZLstapel/audio/RecordedAudio;Ljava/util/Map;Z)V
-	public synthetic fun <init> (Lstapel/chat/thread/ThreadState;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/realtime/RealtimeState;ZLjava/util/List;Ljava/util/Map;Ljava/lang/Long;ZLstapel/audio/RecordedAudio;Ljava/util/Map;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/chat/thread/ThreadState;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/realtime/RealtimeState;ZLjava/util/List;Ljava/util/Map;Ljava/lang/Long;ZLstapel/audio/RecordedAudio;Ljava/util/Map;ZZLjava/lang/String;)V
+	public synthetic fun <init> (Lstapel/chat/thread/ThreadState;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/realtime/RealtimeState;ZLjava/util/List;Ljava/util/Map;Ljava/lang/Long;ZLstapel/audio/RecordedAudio;Ljava/util/Map;ZZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/chat/thread/ThreadState;
 	public final fun component10 ()Ljava/util/Map;
 	public final fun component11 ()Ljava/lang/Long;
@@ -3983,6 +4958,8 @@ public final class stapel/chat/presentation/ThreadViewState {
 	public final fun component13 ()Lstapel/audio/RecordedAudio;
 	public final fun component14 ()Ljava/util/Map;
 	public final fun component15 ()Z
+	public final fun component16 ()Z
+	public final fun component17 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
@@ -3991,8 +4968,8 @@ public final class stapel/chat/presentation/ThreadViewState {
 	public final fun component7 ()Lstapel/realtime/RealtimeState;
 	public final fun component8 ()Z
 	public final fun component9 ()Ljava/util/List;
-	public final fun copy (Lstapel/chat/thread/ThreadState;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/realtime/RealtimeState;ZLjava/util/List;Ljava/util/Map;Ljava/lang/Long;ZLstapel/audio/RecordedAudio;Ljava/util/Map;Z)Lstapel/chat/presentation/ThreadViewState;
-	public static synthetic fun copy$default (Lstapel/chat/presentation/ThreadViewState;Lstapel/chat/thread/ThreadState;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/realtime/RealtimeState;ZLjava/util/List;Ljava/util/Map;Ljava/lang/Long;ZLstapel/audio/RecordedAudio;Ljava/util/Map;ZILjava/lang/Object;)Lstapel/chat/presentation/ThreadViewState;
+	public final fun copy (Lstapel/chat/thread/ThreadState;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/realtime/RealtimeState;ZLjava/util/List;Ljava/util/Map;Ljava/lang/Long;ZLstapel/audio/RecordedAudio;Ljava/util/Map;ZZLjava/lang/String;)Lstapel/chat/presentation/ThreadViewState;
+	public static synthetic fun copy$default (Lstapel/chat/presentation/ThreadViewState;Lstapel/chat/thread/ThreadState;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/realtime/RealtimeState;ZLjava/util/List;Ljava/util/Map;Ljava/lang/Long;ZLstapel/audio/RecordedAudio;Ljava/util/Map;ZZLjava/lang/String;ILjava/lang/Object;)Lstapel/chat/presentation/ThreadViewState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCanAttach ()Z
 	public final fun getCanRecord ()Z
@@ -4000,11 +4977,13 @@ public final class stapel/chat/presentation/ThreadViewState {
 	public final fun getComposer ()Ljava/lang/String;
 	public final fun getEditing ()Ljava/lang/String;
 	public final fun getFirstUnreadSeq ()Ljava/lang/Long;
+	public final fun getFocus ()Ljava/lang/String;
 	public final fun getItems ()Ljava/util/List;
 	public final fun getLocalPictures ()Ljava/util/Map;
 	public final fun getLocalVoices ()Ljava/util/Map;
 	public final fun getRealtime ()Lstapel/realtime/RealtimeState;
 	public final fun getReplyTo ()Ljava/lang/String;
+	public final fun getSavingEdit ()Z
 	public final fun getSendQueued ()Z
 	public final fun getStaged ()Ljava/util/List;
 	public final fun getThread ()Lstapel/chat/thread/ThreadState;
@@ -4015,6 +4994,7 @@ public final class stapel/chat/presentation/ThreadViewState {
 }
 
 public final class stapel/chat/thread/ChatThread {
+	public static final field Companion Lstapel/chat/thread/ChatThread$Companion;
 	public final fun close ()V
 	public final fun delete (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun discard (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -4033,6 +5013,11 @@ public final class stapel/chat/thread/ChatThread {
 	public static synthetic fun sendVoice$default (Lstapel/chat/thread/ChatThread;Lstapel/audio/RecordedAudio;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun setActivity (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun setActivity$default (Lstapel/chat/thread/ChatThread;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun setViewing (Z)V
+}
+
+public final class stapel/chat/thread/ChatThread$Companion {
+	public final fun getVIEWING_PERIOD-UwyO8pc ()J
 }
 
 public final class stapel/chat/thread/ThreadSnapshot {
@@ -4063,6 +5048,7 @@ public final class stapel/chat/thread/ThreadSnapshot {
 	public final fun upsert (Lstapel/chat/model/ChatMessage;Ljava/lang/Long;)Lstapel/chat/thread/ThreadSnapshot;
 	public static synthetic fun upsert$default (Lstapel/chat/thread/ThreadSnapshot;Lstapel/chat/model/ChatMessage;Ljava/lang/Long;ILjava/lang/Object;)Lstapel/chat/thread/ThreadSnapshot;
 	public final fun upsertAll (Ljava/util/List;)Lstapel/chat/thread/ThreadSnapshot;
+	public final fun withConversation (Lstapel/chat/api/model/ConversationResponse;)Lstapel/chat/thread/ThreadSnapshot;
 	public final fun withDelivered (Ljava/lang/String;J)Lstapel/chat/thread/ThreadSnapshot;
 	public final fun withPresence (Ljava/lang/String;ZLkotlin/time/Instant;Lkotlin/time/Instant;)Lstapel/chat/thread/ThreadSnapshot;
 	public final fun withRead (Ljava/lang/String;J)Lstapel/chat/thread/ThreadSnapshot;

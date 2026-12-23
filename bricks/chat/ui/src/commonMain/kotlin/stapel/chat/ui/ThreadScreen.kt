@@ -1,5 +1,6 @@
 package stapel.chat.ui
 
+import stapel.chat.api.model.ConversationResponseKind
 import stapel.ui.skin.SkinChromeKey
 import stapel.ui.skin.LocalStapelTopChromeInset
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -114,7 +115,8 @@ private const val QUOTE_JUMP_MAX_PAGES = 30
  * the floating composer with its reply / edit strip and the scroll-to-latest button. Stateless: the
  * state is [ThreadViewState], every action an intent; [onBack] null draws no back button (the first
  * screen of a detail pane). The header is the skin's top bar (`StapelPage`): back, the conversation's
- * avatar ([ChatPeople], the fallback ladder), the title and the status line; under an app chrome that
+ * avatar ([ChatPeople], the fallback ladder), the title and the status line, then the app's own buttons
+ * ([ChatThreadSlots.headerActions]); under an app chrome that
  * names screens (the shell's top bar) the title, the status line and the avatar go to that chrome. A
  * tapped picture opens `StapelMediaViewer`, which covers the whole window under a window overlay host
  * (the shell), else this screen.
@@ -123,7 +125,8 @@ private const val QUOTE_JUMP_MAX_PAGES = 30
  * visible near the top, else on the newest message, once per screen; follows new ones only while at
  * the bottom (a deliberate scroll up is never yanked down; an own send always scrolls down); reports the newest visible `seq` as
  * [ThreadIntent.Viewed]; asks [ThreadIntent.LoadOlder] near the top; a tapped quote scrolls to its
- * message (paging older history up to 30 pages) and flashes it.
+ * message (paging older history up to 30 pages) and flashes it, and so does the message a link names
+ * ([ThreadViewState.focus]), in place of the unread landing.
  *
  * Pictures: with the app's picker ([LocalStapelImagePicker]) and an upload queue the attach button
  * opens the picker. With an [ImageEditRenderer][stapel.image.edit.ImageEditRenderer]
@@ -178,6 +181,7 @@ public fun ThreadScreen(
             subtitle = subtitle,
             avatar = avatar,
             navigation = navigation,
+            actions = LocalChatThreadSlots.current.headerActions?.invoke(conversation).orEmpty(),
             scrollable = false,
             edgeToEdge = true,
             snackbars = snackbars,
@@ -276,34 +280,47 @@ private fun ThreadContent(
     var highlighted by remember { mutableStateOf<String?>(null) }
     val flash = remember { Animatable(0f) }
     var seen by remember { mutableLongStateOf(0L) }
-    val group = state.thread.conversation?.let { it.kind == "group" || it.others(state.viewer).size > 1 } == true
+    val group = state.thread.conversation?.let { it.kind == ConversationResponseKind.Group || it.others(state.viewer).size > 1 } == true
     val latestRows by rememberUpdatedState(newestFirst)
     val latestState by rememberUpdatedState(state)
     val still = LocalStapelReduceMotion.current
 
     fun indexOf(messageId: String): Int = latestRows.indexOfFirst { it is ThreadRow.Bubble && it.message?.id == messageId }
 
-    fun jumpTo(messageId: String) {
-        scope.launch {
-            var index = indexOf(messageId)
-            var pages = 0
-            while (index < 0 && pages < QUOTE_JUMP_MAX_PAGES && latestState.thread.hasOlder) {
-                val before = latestRows.size
-                onIntent(ThreadIntent.LoadOlder)
-                pages++
-                withTimeoutOrNull(8_000) {
-                    snapshotFlow { latestState.thread.loadingOlder to latestRows.size }.first { (loading, size) -> !loading && size != before }
-                } ?: break
-                index = indexOf(messageId)
-            }
-            if (index < 0) return@launch
-            if (still) listState.scrollToItem(index) else listState.animateScrollToItem(index)
-            highlighted = messageId
-            flash.snapTo(1f)
-            kotlinx.coroutines.delay(700)
-            flash.animateTo(0f, tween(500))
-            highlighted = null
+    /** Scrolls to [messageId], paging older history until it is there, and flashes it; nothing when it is not found. */
+    suspend fun reveal(messageId: String) {
+        var index = indexOf(messageId)
+        var pages = 0
+        while (index < 0 && pages < QUOTE_JUMP_MAX_PAGES && latestState.thread.hasOlder) {
+            val before = latestRows.size
+            onIntent(ThreadIntent.LoadOlder)
+            pages++
+            withTimeoutOrNull(8_000) {
+                snapshotFlow { latestState.thread.loadingOlder to latestRows.size }.first { (loading, size) -> !loading && size != before }
+            } ?: break
+            index = indexOf(messageId)
         }
+        if (index < 0) return
+        if (still) listState.scrollToItem(index) else listState.animateScrollToItem(index)
+        highlighted = messageId
+        flash.snapTo(1f)
+        kotlinx.coroutines.delay(700)
+        flash.animateTo(0f, tween(500))
+        highlighted = null
+    }
+
+    fun jumpTo(messageId: String) {
+        scope.launch { reveal(messageId) }
+    }
+
+    // A message a link names: looked for once the list is laid out (its first layout may still scroll).
+    val focus = state.focus
+    LaunchedEffect(focus) {
+        if (focus == null) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
+        repeat(2) { withFrameNanos { } }
+        reveal(focus)
+        onIntent(ThreadIntent.MessageShown)
     }
 
     // Follow the newest row only from the bottom; an own send always goes down. "At the bottom" is the
@@ -338,7 +355,7 @@ private fun ThreadContent(
     val landed = rememberSaveable { mutableStateOf(false) }
     val landing = remember { UnreadLanding() }
     val margin = with(density) { UNREAD_LANDING_MARGIN.toPx() }
-    val landingTarget by rememberUpdatedState(state.firstUnreadSeq)
+    val landingTarget by rememberUpdatedState(state.firstUnreadSeq.takeIf { state.focus == null })
     val landOnUnread = Modifier.layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
         Snapshot.withoutReadObservation {

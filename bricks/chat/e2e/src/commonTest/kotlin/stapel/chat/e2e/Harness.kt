@@ -1,5 +1,6 @@
 package stapel.chat.e2e
 
+import stapel.chat.api.model.CreateConversationRequestKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -291,7 +292,7 @@ internal class Device(
 
     /** A direct conversation with [other] (get-or-create on the server). */
     suspend fun directWith(other: Device): ConversationResponse =
-        api.createConversations(CreateConversationRequest(kind = "direct", participantIds = listOf(checkNotNull(other.userId))))
+        api.createConversations(CreateConversationRequest(kind = CreateConversationRequestKind.Direct, participantIds = listOf(checkNotNull(other.userId))))
             .ok("$name: create direct conversation")
 
     override fun close() {

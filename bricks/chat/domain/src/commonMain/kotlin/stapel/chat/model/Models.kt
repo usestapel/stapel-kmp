@@ -75,7 +75,7 @@ public fun MessageResponse.toChatMessage(): ChatMessage {
         senderId = senderId,
         seq = seq.toLong(),
         revSeq = revSeq.toLong(),
-        kind = kind,
+        kind = kind.wire,
         body = if (isHidden) "" else body,
         replyTo = replyTo,
         attachments = if (isHidden) emptyList() else attachments.orEmpty(),

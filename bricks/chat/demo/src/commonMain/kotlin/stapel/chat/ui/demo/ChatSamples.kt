@@ -1,5 +1,8 @@
 package stapel.chat.ui.demo
 
+import stapel.chat.api.model.LastMessageResponseKind
+import stapel.chat.api.model.ConversationResponseKind
+import stapel.chat.api.model.ParticipantResponseRole
 import androidx.compose.runtime.Composable
 import kotlinx.datetime.TimeZone
 import stapel.chat.api.model.AttachmentResponse
@@ -20,6 +23,12 @@ import kotlinx.serialization.json.JsonPrimitive
 import stapel.chat.ui.ChatClock
 import stapel.chat.ui.ChatPeople
 import stapel.chat.ui.ChatPerson
+import stapel.chat.api.error.ChatApiError
+import stapel.chat.model.SendRefusal
+import stapel.chat.people.ChatContact
+import stapel.result.ErrorCode
+import stapel.result.ErrorEnvelope
+import stapel.result.ErrorParams
 import stapel.realtime.StreamState
 import stapel.realtime.StreamStatus
 import kotlin.time.Duration.Companion.hours
@@ -47,32 +56,43 @@ object ChatSamples {
         }
     }
 
+    /** People for the picker; one has no name to show, one nothing under it. */
+    val contacts: List<ChatContact> = listOf(
+        ChatContact(ANA, "Ana Lima", "Lisbon"), ChatContact(BEN, "Ben Okafor"), ChatContact("u-unknown", ""),
+        ChatContact("u-cleo", "Cleo Marchetti-Vandenberghe of the Harbour Rowing Club", "Usually answers within a day, except at weekends and holidays"),
+    )
+
+    /** The server's one refusal of a direct conversation. */
+    val refused: ChatApiError = ChatApiError.ChatSendRefused(
+        ErrorEnvelope(ErrorCode(SendRefusal.REST_SEND_REFUSED), 403, ErrorParams(emptyMap()), serverText = "refused"),
+    )
+
     /** A small inline preview (a data URI) for the picture story. */
     const val PREVIEW: String = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAADo0lEQVR42mXMX2f7XAAA4H2SH2OMMfbb/1U7XbZVOl2UyZiMyZjenZuUSMJxNIkTkTp0UiK9OIRz0bR0ESK5SJWW0u/xfoj36s3ly3iun7062HJgzYOVAEoRFBLIZJD2wAKAeR9MdcAQiDCgQzD5BkEAxhSMGCAz4CXAyYG9BIMNgDtg7NWVLaeseWUlKKWoFJKSyUraUxZAmfeVqa4wpERYoUNl8q0EgTKmyogpZKZ4ieLkir1UBhsF7pQq0ractua1laCVolZIWiZraU9bAG3e16a6xpAWYY0Otcm3FgTamGojppGZ5iWak2v2UhtsNLjTqghuObjm4UqApQgLCWYyTHtwAeC8D6c6ZAhGGNJ//xn/3wx6CXRyaC/hYAPhDlaRteWsNW+tBKsUrUKyMtlKe9YCWPO+NdUthqwIW78iy0ssJ7fspTXYWHBnVZG75dw1764EtxTdQnIz2U177gK487471V2G3Ai7vyLXS1wnd+2lO9i4cOdWEdlyZM2TlUBKkRQSyWSS9sgCkHmfTHXCEIkw+RURLyFOTuwlGWwI3JEq8recv+b9leCXol9Ifib7ac9fAH/e96e6z5AfYf9X5HuJ7+S+vfQHGx/u/CoKt1y45sOVEJZiWEhhJodpL1yAcN4Pp3rIUBjhkA7DyXcYBOGYhiMWklnoJaGTh/YyHGxCuAuriG45uubpSqClSAuJZjJNe3QB6LxPpzpliEaY0iGdfNMgoGNKR4ySGfUS6uTUXtLBhsIdrSK25diaZyuBlSIrJJbJLO2xBWDzPpvqjCEWYUaHbPLNgoCNKRsxRmbMS5iTM3vJBhsGd8zY+6N291XhQH0W4lKMCynO5Dg9U1tX6mNNfdBjhuIIx3QYT9pqo6PWu2qNxWQWe0ns5LH9oZ5/qqdf6t+9P0Z33xAOjOdDo3NkPB0bbfknPTNaV8ZjzXhoGFzTuLs3msOfSdtodIx616i9GDevxvWbcZn/2B/G+adx+mVUEeruI+EAPR+izhF6OkbtE8SfodYVeqyhhwbimujuHjVb6LaNGh1U76LaC7p5Rddv6PIdXXyg8090+oWqyOzum8KB+Xxodo7Mp2OzfWLyZ2brynysmQ8Nk2uad/dms2Xets1Gx6x3zdqLefNqXr+Zl+/mxYd5/mmefplVhLv7WDjAz4e4c4SfjnH7BPNnuHWFH2v4oYG5Jr67x80Wvm3jRgfXu7j2gm9e8fUbvnzHFx/4/BOffuG//wEz0lPDDzEQegAAAABJRU5ErkJggg=="
 
     private fun participant(id: String, read: Int, online: Boolean = false, lastSeen: Instant? = null) =
-        ParticipantResponse(userId = id, role = "member", lastReadSeq = read, online = online, lastSeenAt = lastSeen)
+        ParticipantResponse(userId = id, role = ParticipantResponseRole.Member, lastReadSeq = read, online = online, lastSeenAt = lastSeen)
 
     fun direct(id: String = "c-ana", peerRead: Int = 9, online: Boolean = false, unread: Int = 0, last: LastMessageResponse? = null, peer: String = ANA) =
         ConversationResponse(
-            id = id, kind = "direct", scopeKey = "demo", supportStatus = "", lastSeq = 12, unreadCount = unread,
+            id = id, kind = ConversationResponseKind.Direct, scopeKey = "demo", supportStatus = "", lastSeq = 12, unreadCount = unread,
             createdAt = now - 72.hours, updatedAt = last?.createdAt ?: now,
             lastMessage = last,
             participants = listOf(participant(ME, 12), participant(peer, peerRead, online, now - 25.minutes)),
         )
 
     val group: ConversationResponse = ConversationResponse(
-        id = "c-trip", kind = "group", scopeKey = "demo", supportStatus = "", lastSeq = 20, unreadCount = 3,
+        id = "c-trip", kind = ConversationResponseKind.Group, scopeKey = "demo", supportStatus = "", lastSeq = 20, unreadCount = 3,
         createdAt = now - 200.hours, updatedAt = now - 5.minutes, title = "Weekend trip",
-        lastMessage = LastMessageResponse(seq = 20, kind = "text", createdAt = now - 5.minutes, senderId = BEN, bodyPreview = "I'll bring the tent"),
+        lastMessage = LastMessageResponse(seq = 20, kind = LastMessageResponseKind.Text, createdAt = now - 5.minutes, senderId = BEN, bodyPreview = "I'll bring the tent"),
         participants = listOf(participant(ME, 18), participant(ANA, 20, online = true), participant(BEN, 20)),
     )
 
     val conversations: List<ConversationResponse> = listOf(
-        direct(unread = 2, online = true, last = LastMessageResponse(seq = 12, kind = "text", createdAt = now - 3.minutes, senderId = ANA, bodyPreview = "Perfect, see you at the station at nine")),
+        direct(unread = 2, online = true, last = LastMessageResponse(seq = 12, kind = LastMessageResponseKind.Text, createdAt = now - 3.minutes, senderId = ANA, bodyPreview = "Perfect, see you at the station at nine")),
         group,
-        direct("c-ben", peer = BEN, last = LastMessageResponse(seq = 4, kind = "text", createdAt = now - 26.hours, senderId = ME, bodyPreview = "Thanks, the invoice is attached")),
-        direct("c-shop", peer = "u-unknown", last = LastMessageResponse(seq = 2, kind = "text", createdAt = now - 300.hours, senderId = "u-unknown", bodyPreview = null, attachmentTypes = listOf("image"), attachmentCount = 1)),
+        direct("c-ben", peer = BEN, last = LastMessageResponse(seq = 4, kind = LastMessageResponseKind.Text, createdAt = now - 26.hours, senderId = ME, bodyPreview = "Thanks, the invoice is attached")),
+        direct("c-shop", peer = "u-unknown", last = LastMessageResponse(seq = 2, kind = LastMessageResponseKind.Text, createdAt = now - 300.hours, senderId = "u-unknown", bodyPreview = null, attachmentTypes = listOf("image"), attachmentCount = 1)),
     )
 
     fun message(seq: Long, sender: String?, body: String, at: Instant, replyTo: String? = null, edited: Boolean = false, kind: String = "text", attachments: List<AttachmentResponse> = emptyList(), conversation: String = "c-ana") =

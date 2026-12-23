@@ -1,5 +1,11 @@
 package stapel.chat
 
+import stapel.chat.api.model.ChatCapabilitiesResponseAttachmentMetadata
+import stapel.chat.api.model.ChatCapabilitiesResponseChatKindsItem
+import stapel.chat.api.model.ChatCapabilitiesResponse
+import stapel.chat.api.model.MessageResponseKind
+import stapel.chat.api.model.ConversationResponseKind
+import stapel.chat.api.model.ParticipantResponseRole
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.TestScope
@@ -36,6 +42,7 @@ import stapel.result.ErrorParams
 import stapel.runtime.IdGenerator
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
+import stapel.testing.FakeAppLifecycle
 import stapel.testing.virtualTimeClock
 import stapel.wire.PageCursor
 import stapel.wire.WireJson
@@ -50,6 +57,8 @@ internal object Ops {
     const val EDIT = "chat_api_v1_conversations_messages_partial_update"
     const val DELETE = "chat_api_v1_conversations_messages_destroy"
     const val READ = "chat_api_v1_conversations_read_create"
+    const val CREATE = "chat_api_v1_conversations_create"
+    const val CAPABILITIES = "chat_api_v1_capabilities_retrieve"
     const val ACTIVITY = "chat_api_v1_conversations_activity_create"
 }
 
@@ -60,17 +69,29 @@ internal const val STREAM = "chat:conv:c1"
 internal val T0: Instant = Instant.parse("2026-08-24T10:00:00Z")
 
 internal fun participant(userId: String, read: Int = 0, online: Boolean = false): ParticipantResponse =
-    ParticipantResponse(userId = userId, role = "member", lastReadSeq = read, lastDeliveredSeq = read, online = online)
+    ParticipantResponse(userId = userId, role = ParticipantResponseRole.Member, lastReadSeq = read, lastDeliveredSeq = read, online = online)
 
 internal fun conversation(lastSeq: Int = 0, myRead: Int = 0, peerRead: Int = 0): ConversationResponse = ConversationResponse(
-    id = CONV, kind = "direct", scopeKey = "s", supportStatus = "", lastSeq = lastSeq, unreadCount = 0,
+    id = CONV, kind = ConversationResponseKind.Direct, scopeKey = "s", supportStatus = "", lastSeq = lastSeq, unreadCount = 0,
     createdAt = T0, updatedAt = T0, streamKey = STREAM, socketPath = "/ws/chat/$CONV",
     participants = listOf(participant(ME, myRead), participant(PEER, peerRead)),
 )
 
+/** What a deployment answers; [lease] 0 = the `viewing` frame is not wanted, which keeps it out of tests about anything else. */
+internal fun capabilities(
+    lease: Int = 0,
+    kinds: List<ChatCapabilitiesResponseChatKindsItem> = ChatCapabilitiesResponseChatKindsItem.known,
+    attachments: Boolean = true,
+) = ChatCapabilitiesResponse(
+    attachmentTypes = emptyList(), activityStates = emptyList(), chatKinds = kinds, attachments = attachments, locationAttachments = false,
+    attachmentMetadata = ChatCapabilitiesResponseAttachmentMetadata.Cdn, maxAttachments = 10, maxGroupParticipants = 50, blocksEnforced = true,
+    maxPreviewB64Bytes = 1024, maxBodyLength = 4000, editWindowS = 0, subjectTypes = emptyList(), moderationTargetType = "",
+    directMessagePush = lease > 0, viewingLeaseS = lease,
+)
+
 internal fun rest(seq: Int, revSeq: Int = seq, sender: String = PEER, body: String = "m$seq", clientMsgId: String? = null, deleted: Boolean = false) =
     MessageResponse(
-        id = "m$seq", conversationId = CONV, seq = seq, revSeq = revSeq, kind = "text", body = if (deleted) "" else body,
+        id = "m$seq", conversationId = CONV, seq = seq, revSeq = revSeq, kind = MessageResponseKind.Text, body = if (deleted) "" else body,
         createdAt = T0, senderId = sender, clientMsgId = clientMsgId, deleted = deleted, attachments = emptyList(),
     )
 
@@ -121,8 +142,9 @@ internal class Fixture(
     val viewer: String? = ME,
     media: stapel.wire.MediaUploader? = null,
     stores: CacheStoreFactory = MemoryCacheStoreFactory(),
+    val lifecycle: FakeAppLifecycle = FakeAppLifecycle(),
 ) {
-    val api = FakeApiTransport()
+    val api = FakeApiTransport().apply { on(Ops.CAPABILITIES) { FakeAnswer.Value(capabilities()) } }
     private val holds = mutableMapOf<String, ArrayDeque<CompletableDeferred<Unit>>>()
 
     /**
@@ -151,7 +173,7 @@ internal class Fixture(
     /** The selected workspace (stapel-network's `ActiveWorkspace`), read by the chat on every use. */
     var workspace: String? = null
     val chat = StapelChat(
-        ChatDependencies(ChatApiClient(HeldTransport(api, holds)), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media),
+        ChatDependencies(ChatApiClient(HeldTransport(api, holds)), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media, lifecycle = lifecycle),
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }, workspace = { workspace }),
     )
 

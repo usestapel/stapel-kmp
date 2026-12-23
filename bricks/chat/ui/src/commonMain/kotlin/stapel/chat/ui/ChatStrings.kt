@@ -310,6 +310,33 @@ public object ChatUiStrings {
     /** Under a send refused because the viewer may not post here. */
     public val FailedWriteForbidden: StringKey = StringKey("chat.ui.pending.write_forbidden")
 
+    /** Under a send refused without a reason; it names none. */
+    public val FailedRefused: StringKey = StringKey("chat.ui.pending.refused")
+
+    /** An edit refused without a reason; it names none. */
+    public val EditRefused: StringKey = StringKey("chat.ui.edit.refused")
+
+    /** "New message" — the people picker's title and the list's button that opens it. */
+    public val PeopleTitle: StringKey = StringKey("chat.ui.people.title")
+
+    /** "Search people" — the picker's field. */
+    public val PeopleSearch: StringKey = StringKey("chat.ui.people.search")
+
+    /** The directory has nobody to show before anything is typed. */
+    public val PeopleEmpty: StringKey = StringKey("chat.ui.people.empty")
+
+    /** Nobody matches what was typed. */
+    public val PeopleNothingFound: StringKey = StringKey("chat.ui.people.nothing_found")
+
+    /** The viewer may not look people up. */
+    public val PeopleNoPermission: StringKey = StringKey("chat.ui.people.no_permission")
+
+    /** "Opening the conversation…", spoken and under the indicator. */
+    public val DirectOpening: StringKey = StringKey("chat.ui.direct.opening")
+
+    /** The server refused to open a conversation with someone; it names no reason. */
+    public val DirectRefused: StringKey = StringKey("chat.ui.direct.refused")
+
     /** The thread ended: the viewer left the conversation. */
     public val EndedLeft: StringKey = StringKey("chat.ui.ended.left")
 
@@ -456,6 +483,15 @@ private val MOBILE_EN: Map<String, String> = mapOf(
     "chat.ui.read_only.forbidden" to "You can read this conversation but cannot write in it.",
     "chat.ui.pending.room_closed" to "Not sent: the topic is closed.",
     "chat.ui.pending.write_forbidden" to "Not sent: you cannot write in this conversation.",
+    "chat.ui.pending.refused" to "Not sent: the message was not accepted.",
+    "chat.ui.edit.refused" to "Not saved: the change was not accepted.",
+    "chat.ui.people.title" to "New message",
+    "chat.ui.people.search" to "Search people",
+    "chat.ui.people.empty" to "No people to show yet.",
+    "chat.ui.people.nothing_found" to "Nobody found.",
+    "chat.ui.people.no_permission" to "You can't look people up here.",
+    "chat.ui.direct.opening" to "Opening the conversation…",
+    "chat.ui.direct.refused" to "This conversation can't be started.",
     "chat.ui.ended.left" to "You left this conversation.",
     "chat.ui.ended.removed" to "You were removed from this conversation.",
     "chat.ui.ended.other" to "This conversation is no longer available to you.",
@@ -530,6 +566,15 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.read_only.forbidden" to "Вы можете читать этот разговор, но не можете в нём писать.",
     "chat.ui.pending.room_closed" to "Не отправлено: тема закрыта.",
     "chat.ui.pending.write_forbidden" to "Не отправлено: вы не можете писать в этом разговоре.",
+    "chat.ui.pending.refused" to "Не отправлено: сообщение не принято.",
+    "chat.ui.edit.refused" to "Не сохранено: изменение не принято.",
+    "chat.ui.people.title" to "Новое сообщение",
+    "chat.ui.people.search" to "Поиск людей",
+    "chat.ui.people.empty" to "Пока некого показать.",
+    "chat.ui.people.nothing_found" to "Никого не нашли.",
+    "chat.ui.people.no_permission" to "Здесь нельзя искать людей.",
+    "chat.ui.direct.opening" to "Открываем разговор…",
+    "chat.ui.direct.refused" to "Этот разговор нельзя начать.",
     "chat.ui.ended.left" to "Вы покинули этот разговор.",
     "chat.ui.ended.removed" to "Вас удалили из этого разговора.",
     "chat.ui.ended.other" to "Этот разговор вам больше недоступен.",

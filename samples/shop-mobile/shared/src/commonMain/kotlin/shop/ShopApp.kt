@@ -127,7 +127,7 @@ internal object ShopText {
  * the build picked ([SHOP_SKIN]), the permissions layer with its host at the root.
  *
  * Chat wiring, as a generated app has it: `ChatBrick` (its realtime client included) with the profiles
- * brick naming the people; `cdnModule()` uploads pictures and voice messages (and the avatar);
+ * brick naming the people and filling the people picker (following and followers); `cdnModule()` uploads pictures and voice messages (and the avatar);
  * `imageCodecModule()` downscales pictures before upload and renders the picture editor's edits;
  * `audioModule()` records and plays voice messages (bearer only to the app's media host); the platform
  * picture picker is the app's ([ShopApp]'s `picker`).
@@ -157,7 +157,7 @@ fun createShopApp(
     val permissions by lazy { graph?.koin?.getOrNull<Permissions>() }
     return stapelApp(platform) {
     environment(environment)
-    bricks(AuthBrick(), ProfilesBrick(picker = avatarPicker), ChatBrick(peopleOf = ::profilesChatPeople))
+    bricks(AuthBrick(), ProfilesBrick(picker = avatarPicker), ChatBrick(peopleOf = ::profilesChatPeople, directoryOf = ::profilesChatDirectory))
     screens(::shopScreens)
     // stapel-cdn as the app's media uploader: the profiles avatar, the chat's pictures and voice messages.
     modules(cdnModule(), module { single<OrdersApi> { OrdersApiClient(get<ApiTransport>()) } })

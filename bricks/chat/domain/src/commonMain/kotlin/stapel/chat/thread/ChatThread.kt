@@ -1,6 +1,7 @@
 package stapel.chat.thread
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -10,6 +11,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -20,6 +25,7 @@ import stapel.chat.StapelChat
 import stapel.chat.api.error.ChatApiError
 import stapel.chat.api.model.ActivityRequest
 import stapel.chat.api.model.ConversationResponse
+import stapel.chat.api.model.ConversationResponseKind
 import stapel.chat.api.model.ListConversationsMessagesDirection
 import stapel.chat.api.model.MarkReadRequest
 import stapel.chat.api.model.PatchedEditMessageRequest
@@ -32,6 +38,7 @@ import stapel.chat.api.wire.ChatWire
 import stapel.chat.api.wire.ClientActivityPayload
 import stapel.chat.api.wire.ClientDeliveredPayload
 import stapel.chat.api.wire.ClientReadPayload
+import stapel.chat.api.wire.ClientViewingPayload
 import stapel.chat.internal.ChatSocket
 import stapel.chat.internal.ChatSpecs
 import stapel.chat.model.Activity
@@ -51,6 +58,7 @@ import stapel.realtime.StreamState
 import stapel.realtime.StreamStatus
 import stapel.realtime.socketUrl
 import stapel.result.StapelResult
+import stapel.runtime.AppPhase
 import stapel.wire.KeyPattern
 import stapel.wire.Maybe
 import kotlin.time.Duration
@@ -119,6 +127,7 @@ public class ChatThread internal constructor(
 ) {
     private var opened = false
     private var closed = false
+    private var viewing = false
 
     /** The conversation id. */
     public val conversationId: String get() = core.conversationId
@@ -141,6 +150,7 @@ public class ChatThread internal constructor(
     /** Lets go of the thread; the socket and every job stop when no other handle holds it. Not reopenable. */
     public fun close() {
         if (closed) return
+        setViewing(false)
         closed = true
         core.release()
     }
@@ -196,6 +206,26 @@ public class ChatThread internal constructor(
      * …). The same state is re-sent no faster than its `ttl_s`; there is no "stopped" call, it lapses.
      */
     public suspend fun setActivity(state: String = "typing"): Unit = core.setActivity(state)
+
+    /**
+     * Says whether this handle's thread is on the person's screen. While it is, the app is in the
+     * foreground and the socket is up, a direct conversation announces it to the server every
+     * [VIEWING_PERIOD], which holds back this person's own notifications for it; the announcement is taken
+     * back at once when any of that ends, and before the socket closes. The server decides whether it wants
+     * the announcement (capability `viewing_lease_s`, 0 = nothing is sent). Handles of one conversation
+     * count together; [close] ends this one's.
+     */
+    public fun setViewing(active: Boolean) {
+        if (closed || active == viewing) return
+        viewing = active
+        core.viewing(active)
+    }
+
+    /** How often a thread on screen is announced. */
+    public companion object {
+        /** The repeat the backend asks for (its lease holds for at least two of them). */
+        public val VIEWING_PERIOD: Duration = 4.seconds
+    }
 }
 
 /**
@@ -222,6 +252,10 @@ internal class ThreadCore(
     private var startup: Deferred<StapelResult<Unit, ChatApiError>>? = null
     private var listening = false
     private var startFailed = false
+    private val viewers = MutableStateFlow(0)
+
+    /** The server was last told that the thread is on screen. */
+    private var announced = false
     private var localRead = 0L
     private var localDelivered = 0L
     private var lastActivity: Pair<String, Instant>? = null
@@ -276,8 +310,11 @@ internal class ThreadCore(
     fun shutdown() {
         closed.value = true
         chat.outbox.listeners -= outboxListener
-        subscriptionRef.getAndUpdate { null }?.close()
         scope.cancel()
+        val sub = subscriptionRef.getAndUpdate { null } ?: return
+        // Queued on the socket ahead of its close.
+        if (announced) deps.scope.launch(start = CoroutineStart.UNDISPATCHED) { sendViewing(sub, false) }
+        sub.close()
     }
 
     private fun subscribe() {
@@ -297,11 +334,12 @@ internal class ThreadCore(
             subscriptionRef.getAndUpdate { null }?.close()
             return
         }
+        scope.launch { announceViewing(sub) }
         scope.launch {
             var wasUp = false
             sub.status.collect { status ->
                 _state.update { it.copy(stream = status) }
-                val up = status.state == StreamState.Replaying || status.state == StreamState.Live
+                val up = status.isUp()
                 if (up && !wasUp) flush()
                 wasUp = up
                 if (status.state == StreamState.Resync) {
@@ -330,7 +368,7 @@ internal class ThreadCore(
                 cursor = maxOf(held.cursor, row.lastSeq.toLong()),
                 olderAnchor = page.nextCursor?.text,
                 hasOlder = page.hasNext,
-                conversation = row,
+                conversation = held.withConversation(row).conversation,
                 purged = held.purged,
             ).upsertAll(page.items.map { it.toChatMessage() })
         }
@@ -342,7 +380,7 @@ internal class ThreadCore(
     private suspend fun refreshConversation(): StapelResult<Unit, ChatApiError> =
         when (val r = api.getConversations(conversationId)) {
             is StapelResult.Ok -> {
-                mutate { it.copy(conversation = r.value) }
+                mutate { it.withConversation(r.value) }
                 localRead = maxOf(localRead, viewer()?.let(snapshot::readMarker) ?: 0L)
                 StapelResult.Ok(Unit)
             }
@@ -475,6 +513,41 @@ internal class ThreadCore(
         }
     }
 
+    /** One handle's thread came on screen, or went. */
+    fun viewing(active: Boolean) {
+        viewers.update { if (active) it + 1 else it - 1 }
+    }
+
+    /**
+     * Announces the thread as viewed on [sub] while a handle shows it, the app is in the foreground, [sub]
+     * is up and the conversation is direct (only a direct message's notification is held back by it).
+     */
+    private suspend fun announceViewing(sub: RealtimeSubscription) {
+        val phase = deps.lifecycle?.phase ?: flowOf(AppPhase.Foreground)
+        combine(viewers, phase, _state) { count, app, held ->
+            count > 0 && app == AppPhase.Foreground && held.conversation?.kind == ConversationResponseKind.Direct && held.stream.isUp()
+        }.distinctUntilChanged().collectLatest { shown ->
+            if (!shown) {
+                if (announced) sendViewing(sub, false)
+                return@collectLatest
+            }
+            var lease = chat.currentCapabilities()?.viewingLeaseS
+            while (lease == null) {
+                delay(CAPABILITIES_RETRY)
+                lease = chat.currentCapabilities()?.viewingLeaseS
+            }
+            while (lease > 0) {
+                sendViewing(sub, true)
+                delay(ChatThread.VIEWING_PERIOD)
+            }
+        }
+    }
+
+    private suspend fun sendViewing(sub: RealtimeSubscription, active: Boolean) {
+        announced = active
+        sub.send(ChatWire.ClientFrames.VIEWING, ChatSocket.encode(ClientViewingPayload.serializer(), ClientViewingPayload(active)))
+    }
+
     // ---- the socket ------------------------------------------------------------------------------------
 
     private suspend fun onFrame(frame: RealtimeFrame) {
@@ -516,7 +589,10 @@ internal class ThreadCore(
 
     /** A send refused because of the room (closed, or not the viewer's to post in): re-read the row. */
     private suspend fun onSendRefused(code: String) {
-        if (SendRefusal.of(code) !is SendRefusal.Other) refreshConversation()
+        when (SendRefusal.of(code)) {
+            is SendRefusal.RoomClosed, is SendRefusal.WriteForbidden -> refreshConversation()
+            is SendRefusal.Refused, is SendRefusal.Other -> Unit
+        }
     }
 
     /**
@@ -535,6 +611,7 @@ internal class ThreadCore(
             deps.cache.remove(KeyPattern.exact(spec.key))
             chat.inbox.drop(conversationId)
             chat.outbox.dropConversation(conversationId)
+            chat.drafts.drop(conversationId)
         }
         publish()
     }
@@ -588,6 +665,9 @@ internal class ThreadCore(
     private companion object {
         val DEFAULT_ACTIVITY_TTL: Duration = 5.seconds
 
+        /** Between two tries to learn whether the server wants the viewing announcement. */
+        val CAPABILITIES_RETRY: Duration = 30.seconds
+
         /**
          * Socket refusals of a send that a retry can cure (the backend: "a client may retry this one"):
          * the entry keeps waiting instead of being marked failed, like a 5xx over REST.
@@ -595,3 +675,6 @@ internal class ThreadCore(
         val RETRYABLE_SEND_ERRORS: Set<String> = setOf(ChatWire.Errors.UNAVAILABLE)
     }
 }
+
+/** The stream's server is listening (it answered the hello). */
+private fun StreamStatus?.isUp(): Boolean = this != null && (state == StreamState.Replaying || state == StreamState.Live)

@@ -56,5 +56,21 @@ class ChatBrickTest {
         val thread = nav.addressOf(ChatRoute("c1"))
         assertEquals(emptyMap(), list?.query)
         assertEquals(mapOf("c" to listOf("c1")), thread?.query)
+        assertEquals(mapOf("u" to listOf("u2")), nav.addressOf(ChatRoute(userId = "u2"))?.query)
+        assertEquals(mapOf("c" to listOf("c1"), "message" to listOf("m7")), nav.addressOf(ChatRoute("c1", messageId = "m7"))?.query)
+    }
+
+    @Test
+    fun everyFormOfALinkOpensTheSameDestination() {
+        val nav = stapel.navigation.resolveNav(listOf(chatNavContribution("0") {}.manifest))
+        val links = stapel.navigation.DeepLinkResolver(nav, stapel.navigation.DeepLinkConfig(setOf("demo"), setOf("demo.example")))
+        fun stack(uri: String) = links.resolve(uri)?.stack
+        assertEquals<Any?>(listOf(ChatRoute()), stack("demo://app/chat"))
+        assertEquals(stack("demo://app/chat?c=c1"), stack("/chat/c1"), "the path of a push")
+        assertEquals(stack("https://demo.example/app/chat?c=c1&message=m7"), stack("/chat/c1?message=m7"))
+        assertEquals<Any?>(ChatRoute("c1", messageId = "m7"), stack("/chat/c1?message=m7")?.last())
+        assertEquals<Any?>(ChatRoute(userId = "u2"), stack("demo://app/chat?u=u2")?.last())
+        assertEquals<Any?>(ChatRoute("c1"), stack("demo://app/chat?c=c1&u=u2")?.last(), "a conversation wins over a person")
+        assertEquals<Any?>(ChatRoute(), stack("demo://app/chat?message=m7")?.last(), "a message of no conversation is nothing")
     }
 }

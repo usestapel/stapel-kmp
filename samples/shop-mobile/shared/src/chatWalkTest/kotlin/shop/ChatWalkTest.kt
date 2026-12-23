@@ -57,7 +57,6 @@ import stapel.auth.testing.awaitTag
 import stapel.auth.testing.signInWithMockOtp
 import stapel.chat.StapelChat
 import stapel.chat.api.ChatApi
-import stapel.chat.api.model.CreateConversationRequest
 import stapel.chat.ui.ChatTestTags
 import stapel.di.StapelQualifiers
 import stapel.image.ImageSource
@@ -120,9 +119,11 @@ class ChatWalkTest {
             rename(a, nameA)
             rename(b, nameB)
             val idB = checkNotNull(b.koin.get<StapelChat>().viewer) { "B has no account id" }
+            val idA = checkNotNull(a.koin.get<StapelChat>().viewer) { "A has no account id" }
             val conversation = call(a) {
-                a.koin.get<ChatApi>().createConversations(CreateConversationRequest(kind = "direct", participantIds = listOf(idB)))
+                a.koin.get<StapelChat>().openDirect(idB)
             }
+            assertEquals(conversation.id, call(b) { b.koin.get<StapelChat>().openDirect(idA) }.id, "one conversation for the two of them")
 
             // Both open the chat tab; the row is named by the profiles brick, never an id.
             openChatTab(A, a)
@@ -175,7 +176,7 @@ class ChatWalkTest {
             val stored = message.attachments.orEmpty().first { it.type == "image" }
             val longEdge = maxOf(stored.width ?: 0, stored.height ?: 0)
             assertTrue(longEdge in 1..1920, "downscaled to Full HD before upload: ${stored.width}x${stored.height} from ${SOURCE_W}x$SOURCE_H")
-            assertTrue(stored.href != null || stored.key.isNotEmpty(), "stored on the cdn: $stored")
+            assertTrue(stored.href != null || !stored.key.isNullOrEmpty(), "stored on the cdn: $stored")
             val pictureTag = ChatTestTags.picture(message.id)
             waitUntil(timeoutMillis = 30_000) { exists(hasTestTag(pictureTag) and inSide(B)) }
             shot("05-thread-picture-$SHOP_SKIN")

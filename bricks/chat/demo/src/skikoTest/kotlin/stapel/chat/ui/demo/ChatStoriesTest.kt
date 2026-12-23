@@ -33,7 +33,7 @@ class ChatStoriesTest {
     fun theCatalogueCoversTheScreenTable() {
         assertEquals("chat", storyCatalog.id)
         val covered = storyCatalog.stories.flatMap { it.covers }.filterIsInstance<StoryTarget.Screen>().map { it.name }.toSet()
-        assertEquals(setOf("ConversationList", "Thread"), covered)
+        assertEquals(setOf("ConversationList", "Thread", "PeoplePicker", "DirectOpen"), covered)
         assertTrue(storyCatalog.environment.locales.containsAll(listOf("en", "ru")))
     }
 

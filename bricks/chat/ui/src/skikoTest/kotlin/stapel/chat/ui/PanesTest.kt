@@ -1,5 +1,9 @@
 package stapel.chat.ui
 
+import stapel.chat.api.model.ParticipantResponseRole
+import stapel.chat.api.model.MessageResponseKind
+import stapel.chat.api.model.LastMessageResponseKind
+import stapel.chat.api.model.ConversationResponseKind
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
@@ -56,6 +60,17 @@ import stapel.chat.api.model.MessageResponse
 import stapel.chat.api.model.PaginatedConversationResponseList
 import stapel.chat.api.model.PaginatedMessageResponseList
 import stapel.chat.api.model.ParticipantResponse
+import stapel.chat.api.model.ChatCapabilitiesResponse
+import stapel.chat.api.model.ChatCapabilitiesResponseAttachmentMetadata
+import stapel.chat.api.model.ChatCapabilitiesResponseChatKindsItem
+import stapel.chat.people.ChatPeopleDirectory
+import stapel.navigation.DestinationId
+import stapel.navigation.NavIcons
+import stapel.navigation.PathCodec
+import stapel.navigation.Route
+import stapel.navigation.Surface
+import stapel.navigation.compose.navContribution
+import kotlinx.serialization.Serializable
 import stapel.i18n.CoreUiBundle
 import stapel.i18n.StapelStrings
 import stapel.image.ImageRequest
@@ -104,12 +119,12 @@ private const val READ_AT = 15
 private const val VOICE_SEQ = LONG - 1
 
 private fun participants(peer: String, myRead: Int) =
-    listOf(ParticipantResponse(ME, "member", myRead), ParticipantResponse(peer, "member", LONG))
+    listOf(ParticipantResponse(ME, ParticipantResponseRole.Member, myRead), ParticipantResponse(peer, ParticipantResponseRole.Member, LONG))
 
 private fun row(id: String, peer: String, unread: Int = 0, myRead: Int = LONG) = ConversationResponse(
-    id = id, kind = "direct", scopeKey = "t", supportStatus = "", lastSeq = LONG, unreadCount = unread,
+    id = id, kind = ConversationResponseKind.Direct, scopeKey = "t", supportStatus = "", lastSeq = LONG, unreadCount = unread,
     createdAt = NOW - 90.minutes, updatedAt = NOW - 5.minutes, streamKey = "chat:conv:$id", socketPath = "/ws/chat/$id",
-    lastMessage = LastMessageResponse(seq = LONG, kind = "text", createdAt = NOW - 5.minutes, senderId = peer, bodyPreview = "line $LONG"),
+    lastMessage = LastMessageResponse(seq = LONG, kind = LastMessageResponseKind.Text, createdAt = NOW - 5.minutes, senderId = peer, bodyPreview = "line $LONG"),
     participants = participants(peer, myRead),
 )
 
@@ -122,7 +137,7 @@ private fun picture(n: Int) =
 private fun history(conversation: String): List<MessageResponse> = (1..LONG).map { seq ->
     val sender = if ((seq - 1) / 5 % 2 == 0) ME else conversations.first { it.id == conversation }.participants.orEmpty()[1].userId
     MessageResponse(
-        id = "$conversation-m$seq", conversationId = conversation, seq = seq, revSeq = seq, kind = "text",
+        id = "$conversation-m$seq", conversationId = conversation, seq = seq, revSeq = seq, kind = MessageResponseKind.Text,
         body = "$conversation line $seq", createdAt = NOW - (LONG - seq).minutes, senderId = sender,
         attachments = when {
             conversation == "c3" && seq == LONG -> listOf(picture(1), picture(2))
@@ -142,6 +157,17 @@ private object Gray : StapelImages {
     override fun load(request: ImageRequest): StapelImageState = StapelImageState.Ready(painter)
 }
 
+@Serializable
+internal data object TestLoginRoute : Route
+
+/** What the scripted server supports: direct threads, and the `viewing` frame with a ten second lease. */
+internal fun capabilities() = ChatCapabilitiesResponse(
+    attachmentTypes = emptyList(), activityStates = emptyList(), chatKinds = ChatCapabilitiesResponseChatKindsItem.known, attachments = true,
+    locationAttachments = false, attachmentMetadata = ChatCapabilitiesResponseAttachmentMetadata.Cdn, maxAttachments = 10,
+    maxGroupParticipants = 50, blocksEnforced = true, maxPreviewB64Bytes = 1024, maxBodyLength = 4000, editWindowS = 0,
+    subjectTypes = emptyList(), moderationTargetType = "", directMessagePush = true, viewingLeaseS = 10,
+)
+
 private class StoreOwner : ViewModelStoreOwner {
     override val viewModelStore: ViewModelStore = ViewModelStore()
 }
@@ -152,7 +178,7 @@ private class StoreOwner : ViewModelStoreOwner {
  * answers (the threads stay "connecting", which is fine here).
  */
 /** A media service that stores every file at once, as `image/<name>`. */
-private class InstantUploader : stapel.wire.MediaUploader {
+internal class InstantUploader : stapel.wire.MediaUploader {
     val files = mutableListOf<String>()
 
     override suspend fun upload(
@@ -175,17 +201,33 @@ private object OnePick : stapel.ui.StapelImagePicker {
 }
 
 @OptIn(ExperimentalTestApi::class)
-private class ChatHost(private val test: ComposeUiTest, private val pictures: Boolean = false, private val overlayHost: Boolean = false) {
+internal class ChatHost(
+    private val test: ComposeUiTest,
+    private val pictures: Boolean = false,
+    private val overlayHost: Boolean = false,
+    /** What the picker looks people up in; null = the app gives none. */
+    private val directory: ChatPeopleDirectory? = null,
+    private val slots: ChatThreadSlots = ChatThreadSlots(),
+    /** Adds a sign-in screen, for links opened without a session. */
+    private val signIn: Boolean = false,
+) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     val api = FakeApiTransport()
     private val cache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope, clock = Clock.System))
-    private val realtime = RealtimeClient(RealtimeDependencies(FakeRealtimeServer(), RequestAuthenticator.None, scope, Clock.System, Random(1)))
+    val server = FakeRealtimeServer()
+    private val realtime = RealtimeClient(RealtimeDependencies(server, RequestAuthenticator.None, scope, Clock.System, Random(1)))
     private var ids = 0
     val chat = StapelChat(
         ChatDependencies(ChatApiClient(api), cache, realtime, scope, Clock.System, IdGenerator { "cid-${++ids}" }),
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { ME }),
     )
     var width by mutableStateOf(WidthClass.Phone)
+
+    /** Whether the window has the focus (a test's own window never does). */
+    var focused by mutableStateOf(true)
+    private val windowInfo = object : androidx.compose.ui.platform.WindowInfo {
+        override val isWindowFocused: Boolean get() = focused
+    }
     val players = FakePlayers()
     val uploader = InstantUploader()
     val renderer = FakeRenderer()
@@ -195,11 +237,20 @@ private class ChatHost(private val test: ComposeUiTest, private val pictures: Bo
     private var back: DirectNavigationEventInput? = null
     private val strings = StapelStrings { initialLocale = "en"; register(CoreUiBundle); register(ChatUiBundle) }
     private val store = StoreOwner()
-    private val policy = NavPolicy(signIn = null, home = ChatNavIds.Conversations)
-    private val member = MutableStateFlow(NavAuthState.Member)
+    private val login = navContribution("test:login", "0") {
+        destination<TestLoginRoute>(
+            id = "test.login", path = "/login", labelKey = "login", icon = NavIcons.Login, codec = PathCodec.constant(TestLoginRoute),
+            surface = Surface.Public,
+        ) { BasicText("sign in", Modifier.testTag("login")) }
+    }
+    private val contributions = if (signIn) listOf(contribution, login) else listOf(contribution)
+    private val policy = NavPolicy(signIn = if (signIn) DestinationId("test.login") else null, home = ChatNavIds.Conversations)
+    val member = MutableStateFlow(NavAuthState.Member)
     private val auth = NavAuthSource { member }
 
     init {
+        api.on("chat_api_v1_capabilities_retrieve") { FakeAnswer.Value(capabilities()) }
+        api.on("chat_api_v1_conversations_create") { FakeAnswer.Value(conversations.first { it.id == "c2" }) }
         api.on("chat_api_v1_conversations_list") { FakeAnswer.Value(PaginatedConversationResponseList(conversations, hasNext = false, hasPrev = false, count = 3)) }
         api.on("chat_api_v1_conversations_retrieve") { call -> FakeAnswer.Value(conversations.first { it.id == call.pathParams.first() }) }
         api.on("chat_api_v1_conversations_messages_list") { call ->
@@ -211,7 +262,7 @@ private class ChatHost(private val test: ComposeUiTest, private val pictures: Bo
         scope.launch { cache.setAccount(ME) }
     }
 
-    suspend fun start(deepLinks: DeepLinkConfig? = null) {
+    suspend fun start(deepLinks: DeepLinkConfig? = null, awaitTag: String = ChatTestTags.row("c1")) {
         test.setContent {
             val layout = stapelLayout(StapelDefaultTokens, 1000.dp, platformTouchFloor = 48.dp)
             CompositionLocalProvider(
@@ -222,10 +273,13 @@ private class ChatHost(private val test: ComposeUiTest, private val pictures: Bo
                 LocalStapelImages provides Gray,
                 LocalChatAudio provides ChatAudio(players = players),
                 LocalChatImageEditRenderer provides renderer.takeIf { pictures },
+                LocalChatPeopleDirectory provides directory,
+                androidx.compose.ui.platform.LocalWindowInfo provides windowInfo,
+                LocalChatThreadSlots provides slots,
                 stapel.ui.LocalStapelImagePicker provides if (pictures) OnePick else stapel.ui.StapelImagePicker.None,
             ) {
                 StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = layout) {
-                    val n = rememberStapelNavigator(listOf(contribution), policy, auth, deepLinks)
+                    val n = rememberStapelNavigator(contributions, policy, auth, deepLinks)
                     navigator = n
                     val dispatcher = LocalNavigationEventDispatcherOwner.current!!.navigationEventDispatcher
                     if (back == null) back = DirectNavigationEventInput().also { dispatcher.addInput(it) }
@@ -236,7 +290,7 @@ private class ChatHost(private val test: ComposeUiTest, private val pictures: Bo
                     Box(Modifier.size(if (width == WidthClass.Phone) 390.dp else 1000.dp, 760.dp)) {
                         StapelNavHost(
                             navigator = n,
-                            contributions = listOf(contribution),
+                            contributions = contributions,
                             unavailable = { _, _ -> BasicText("unavailable") },
                             waiting = { BasicText("waiting") },
                             width = width,
@@ -248,7 +302,7 @@ private class ChatHost(private val test: ComposeUiTest, private val pictures: Bo
                 }
             }
         }
-        test.awaitUntil(5_000) { test.onAllNodes(hasTestTag(ChatTestTags.row("c1")), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        test.awaitUntil(5_000) { test.onAllNodes(hasTestTag(awaitTag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     fun close() = scope.cancel()

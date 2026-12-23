@@ -100,6 +100,12 @@ public sealed interface SendRefusal {
     /** The viewer may read but not post here (`error.403.chat_write_forbidden`, socket `write_forbidden`). */
     public data class WriteForbidden(override val code: String) : SendRefusal
 
+    /**
+     * The message was not accepted, without a reason (`error.403.chat_send_refused`, socket `send_refused`):
+     * a block in either direction or a rule of the app. The server says no more, and neither may a screen.
+     */
+    public data class Refused(override val code: String) : SendRefusal
+
     /** Any other refusal; its text comes from the error catalog by [code]. */
     public data class Other(override val code: String) : SendRefusal
 
@@ -111,10 +117,14 @@ public sealed interface SendRefusal {
         /** REST code of a send the access policy forbids. */
         public const val REST_WRITE_FORBIDDEN: String = "error.403.chat_write_forbidden"
 
+        /** REST code of a send (or of opening a direct conversation) refused without a reason. */
+        public const val REST_SEND_REFUSED: String = "error.403.chat_send_refused"
+
         /** The case of [code]. */
         public fun of(code: String): SendRefusal = when (code) {
             REST_ROOM_CLOSED, ChatWire.Errors.ROOM_CLOSED -> RoomClosed(code)
             REST_WRITE_FORBIDDEN, ChatWire.Errors.WRITE_FORBIDDEN -> WriteForbidden(code)
+            REST_SEND_REFUSED, ChatWire.Errors.SEND_REFUSED -> Refused(code)
             else -> Other(code)
         }
     }

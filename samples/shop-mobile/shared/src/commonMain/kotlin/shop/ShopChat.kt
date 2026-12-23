@@ -18,6 +18,9 @@ import stapel.app.di.BrickContext
 import stapel.app.di.StapelApp
 import stapel.chat.ui.ChatPeople
 import stapel.chat.ui.ChatPerson
+import stapel.chat.people.ChatContact
+import stapel.chat.people.ChatPeopleAnswer
+import stapel.chat.people.ChatPeopleDirectory
 import stapel.di.StapelQualifiers
 import stapel.permissions.PermissionKind
 import stapel.permissions.PermissionScenario
@@ -29,6 +32,9 @@ import stapel.permissions.platform.PhotosPick
 import stapel.permissions.platform.di.permissionsModule
 import stapel.permissions.ui.StapelPermissionsHost
 import stapel.profiles.StapelProfiles
+import stapel.profiles.model.ConnectionKind
+import stapel.profiles.model.Person
+import stapel.result.StapelResult
 import stapel.result.state.Resource
 import stapel.runtime.StapelLogger
 import stapel.runtime.info
@@ -118,3 +124,28 @@ internal class ProfilesChatPeople(private val koin: Koin) : ChatPeople {
 
 /** [ProfilesChatPeople] over the brick context's graph (the chat brick's `peopleOf`). */
 internal fun profilesChatPeople(context: BrickContext): ChatPeople = ProfilesChatPeople(context.koin)
+
+/**
+ * The people picker's directory from the profiles brick: whom the viewer follows, then their followers.
+ * The profiles service has no search over people, so the two lists are loaded whole (through the profiles
+ * cache) and filtered here; an app with its own directory asks its server instead.
+ */
+internal fun profilesChatDirectory(context: BrickContext): ChatPeopleDirectory = ChatPeopleDirectory { query, _ ->
+    val connections = context.koin.getOrNull<StapelProfiles>()?.connections ?: return@ChatPeopleDirectory ChatPeopleAnswer.NoPermission
+    val people = mutableListOf<Person>()
+    for (kind in listOf(ConnectionKind.Following, ConnectionKind.Followers)) {
+        when (val r = connections.load(kind)) {
+            is StapelResult.Ok -> people += r.value
+            is StapelResult.Err -> return@ChatPeopleDirectory ChatPeopleAnswer.Failed(r.error)
+        }
+    }
+    ChatPeopleAnswer.Page(contactsMatching(people, query))
+}
+
+/** [people] as contacts, each once, those whose name contains every word of [query]. */
+internal fun contactsMatching(people: List<Person>, query: String): List<ChatContact> {
+    val words = query.split(' ').filter { it.isNotBlank() }
+    return people.distinctBy { it.userId }
+        .map { ChatContact(it.userId, it.profile?.displayName.orEmpty(), avatar = it.profile?.avatar) }
+        .filter { contact -> words.all { contact.name.contains(it, ignoreCase = true) } }
+}

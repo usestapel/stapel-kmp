@@ -1,6 +1,6 @@
 # stapel-chat — MODULE.md
 
-The KMP client of the backend `stapel-chat` (pinned 0.15.2: REST schema and socket `wire.json`). Read the backend's `MODULE.md` for the
+The KMP client of the backend `stapel-chat` (pinned 0.19.1: REST schema and socket `wire.json`). Read the backend's `MODULE.md` for the
 protocol; this file says how the client half keeps it.
 
 ## Layout
@@ -12,7 +12,8 @@ protocol; this file says how the client half keeps it.
 | `stapel.chat` | `StapelChat` (entry), `ChatInbox` (list + inbox stream), the outbox | hand-written |
 | `stapel.chat.thread` | `ChatThread` (one conversation), `ThreadSnapshot` (the rules), `ThreadState` | hand-written |
 | `stapel.chat.model` | `ChatMessage` (REST and socket shapes in one type), `OutboxEntry`, `Activity` | hand-written |
-| `stapel.chat.presentation` | `ConversationListPresenter`, `ThreadPresenter` | hand-written |
+| `stapel.chat.presentation` | `ConversationListPresenter`, `ThreadPresenter`, `PeoplePickerPresenter`, `DirectOpenPresenter` | hand-written |
+| `stapel.chat.people` | `ChatPeopleDirectory` (where the people picker finds people), `ChatContact`, `ChatPeopleAnswer` | hand-written |
 | `stapel.chat.upload` | `ChatUploads` (the composer's upload queue seam), `ChatUploadsFactory`, `MediaUploaderQueue`, `StagedPicture`, `StagePhase`, `PictureToSend`, `LocalPicture` | hand-written |
 | `stapel.chat.di` | `chatModule()` | hand-written |
 
@@ -31,6 +32,28 @@ protocol; this file says how the client half keeps it.
   checkpointed `UploadQueue` (a retry resumes from its last finished step) binds a `ChatUploadsFactory`
   adapting it; `UploadPhase` maps to `StagePhase` (Queued/Preparing/Hashing/Checking/Settling → Preparing,
   Uploading → Uploading, Done → Done(ref), Failed → Failed(error, retryable), Cancelled → Failed retryable).
+
+- **People** (`ChatPeopleDirectory`): neither the chat nor the profiles service lists or searches people, so
+  the app supplies the lookup: `find(query, cursor)` answers a `Page` with the next cursor, `NoPermission` or
+  `Failed`. An empty query asks whom to show before anything is typed; a new query cancels the running call.
+  `StapelChat.openDirect(userId)` needs no directory.
+- `ChatDependencies.lifecycle`: the app's foreground state, for `viewing` (invariant 13); null = always in front.
+
+## Direct conversations (each has a test)
+
+- **Opening** (`StapelChat.openDirect`, `OpenDirectTest`): a thread the inbox already holds is answered at once;
+  otherwise the server's get-or-create runs, one request per person however many callers wait, and repeated or
+  racing calls end in the same conversation. `error.403.chat_send_refused` covers a block either way, the
+  app's rules and an unknown id without saying which (`isDirectRefusal`): never show a guess.
+- **`viewing`** (`ChatThread.setViewing`, `ThreadIntent.OnScreen`, `ViewingTest`): while a handle says its direct
+  thread is on screen, the app is in front and the stream is up, the frame `viewing {active: true}` goes out at
+  once and every 4 s; `active: false` goes out when any of the three ends, and before the socket is closed. A
+  server with `viewing_lease_s` 0 gets none.
+- **Drafts** (`DirectThreadTest`): the composer's text and quote are kept per conversation in memory for the
+  signed-in account, beyond the life of a presenter; a staged picture is not. An edit stays in the composer
+  until the server took it, so a refused one can be corrected or sent again.
+- **Capabilities** (`StapelChat.capabilities`): `chat_kinds` without `direct` offers no new direct conversation,
+  `attachments` false offers no pictures and no voice.
 
 ## Invariants (each has a test)
 
@@ -57,7 +80,7 @@ protocol; this file says how the client half keeps it.
    pending and sends nothing until it does, then shows and sends the stored entries; another account
    never sees them (`ThreadTest.aStoredOutboxReadBeforeTheAccountIsKnownIsShownAndSentOnceItIs`,
    `anotherAccountNeverSeesTheOutboxOfThePreviousOne`).
-6. **Markers** move forward only; over the socket (`read`/`delivered`) when it is open, REST otherwise.
+6. **Markers** move forward only, the other person's too: a conversation row read late never takes one back; over the socket (`read`/`delivered`) when it is open, REST otherwise.
 7. **Activity**: others' states are shown until their `ttl_s` lapses (no "stopped" event); the viewer's
    own are ignored; the viewer's same state is re-sent no faster than its ttl.
 8. **Presence** comes from `participants[].online/last_seen_at` and `chat.presence.changed` — the other

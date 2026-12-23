@@ -1,6 +1,6 @@
 {
   "module": "stapel-chat",
-  "version": "0.15.2",
+  "version": "0.19.1",
   "provides": "Conversations and messaging over WebSocket: direct (1:1, idempotent by participant pair), group and support threads on one model; realtime send/edit/delete with a monotonic per-conversation seq for order and a separate revision sequence for resume, so an edit or a deletion made while a client was offline reaches it on reconnect; deletion is a tombstone the id keeps arriving under, so client caches and offline databases learn what to purge; attachments carry the render metadata a bubble needs on first paint (aspect, byte size, a 16px base64 thumbnail, voice duration and waveform, document mime and extension) behind an OPEN type registry; typing and activity states, read and delivery receipts as ephemeral signals; a live inbox stream so the conversation list does not poll either; anchor-paginated history and lists; leaving a thread, which hides it for the person who left and takes nothing away from anybody else (their messages, the other party's copy and their own history by id all stay), un-hides on the next message written there, and is undoable (the left threads are listed by ?left=true and put back by POST /conversations/{id}/rejoin, which clears the departure and nothing else); and a support layer (queue, first-come assignment, open/pending/resolved with reopen).",
   "axes": [
     {
@@ -60,11 +60,26 @@
       "gates": {
         "operations": [],
         "co_gates": [],
-        "behavior": "Merged over the builtins; a value of None removes a builtin. A message naming an unregistered type is rejected (400)."
+        "behavior": "Merged over the builtins (and over location when LOCATION_ATTACHMENTS is on); a value of None removes one. A message naming an unregistered type is rejected (400); an attachment without a file key is rejected (400) unless its type is a map point."
       },
       "curated": {
-        "summary": "The catalogue of attachment kinds this deployment accepts. Out of the box: photos, animated GIFs, video, voice/audio and documents — named exactly as stapel-cdn names them, so the two never drift into two vocabularies for one thing. It is an open list: a product that wants stickers, locations or contact cards adds them in configuration and the API accepts them the same day.",
+        "summary": "The catalogue of attachment kinds this deployment accepts. Out of the box: photos, animated GIFs, video, voice/audio and documents — named exactly as stapel-cdn names them, so the two never drift into two vocabularies for one thing. It is an open list for files: a product that wants stickers registers the kind here and in stapel-cdn, and the API accepts them the same day. A shared location is built in and switched on by LOCATION_ATTACHMENTS. A kind that is not a stored file and carries fields of its own (a contact card) needs a release: every other attachment must name a file, and the REST answer carries only the fields it declares.",
         "business_label": "Which kinds of attachment exist"
+      }
+    },
+    {
+      "key": "LOCATION_ATTACHMENTS",
+      "kind": "bool",
+      "default": false,
+      "group": "chat.attachments",
+      "gates": {
+        "operations": [],
+        "co_gates": [],
+        "behavior": "off: a location attachment is rejected (400, unknown attachment type). on: lat must be a finite number in -90..90 and lon in -180..180, accuracy_radius_m a non-negative number, title a string of at most 200 characters, and no key may be given; anything else is rejected (400, invalid attachment). Other keys the sender adds are dropped."
+      },
+      "curated": {
+        "summary": "When on, a message may carry a map point: type \"location\" with lat and lon in degrees, and optionally how accurate the device said it was (accuracy_radius_m, metres) and a short title such as a place name. It is not a file, so nothing is uploaded and no download link exists. Off by default.",
+        "business_label": "Allow sharing a location"
       }
     },
     {
@@ -158,6 +173,66 @@
       }
     },
     {
+      "key": "DIRECT_MESSAGE_PUSH",
+      "kind": "bool",
+      "default": false,
+      "group": "chat.notifications",
+      "gates": {
+        "operations": [],
+        "co_gates": [],
+        "behavior": "A mention or reply replaces it; groups, rooms and support are unaffected."
+      },
+      "curated": {
+        "summary": "A 1:1 message notifies the other person unless they have the thread on screen. Needs NOTIFICATION_TYPES[\"direct_message\"]. Off by default.",
+        "business_label": "Notify on every direct message"
+      }
+    },
+    {
+      "key": "VIEWING_LEASE_S",
+      "kind": "enum",
+      "default": 10,
+      "group": "chat.notifications",
+      "gates": {
+        "operations": [],
+        "co_gates": [],
+        "behavior": "Set by the socket's `viewing` frame only. A lapsed lease, an old client or a cache not shared between processes delivers the notification."
+      },
+      "curated": {
+        "summary": "Seconds one socket `viewing` frame (\"on screen\") holds back that person's direct-message notification. 0 = never.",
+        "business_label": "How long \"I am looking at this chat\" counts"
+      }
+    },
+    {
+      "key": "DIRECT_MESSAGE_AUTHORIZER",
+      "kind": "enum",
+      "default": "stapel_chat.authorize.allow_any",
+      "group": "chat.direct",
+      "gates": {
+        "operations": [],
+        "co_gates": [],
+        "behavior": "A dotted path to a plain function (initiator, target_id, context) -> bool. Only True allows; the refusal is the one a block gives, and an unknown user gives it too."
+      },
+      "curated": {
+        "summary": "Who may open a direct thread with whom, write into one, or add whom to a group. Everybody by default.",
+        "business_label": "Who may write to whom"
+      }
+    },
+    {
+      "key": "MAX_GROUP_PARTICIPANTS",
+      "kind": "enum",
+      "default": 50,
+      "group": "chat.conversations",
+      "gates": {
+        "operations": [],
+        "co_gates": [],
+        "behavior": "Repeats and the creator are not counted. Clients read it from capabilities as max_group_participants."
+      },
+      "curated": {
+        "summary": "Other people a group may be created with (50 by default). More is a 400 before anybody is looked up.",
+        "business_label": "Largest group one request creates"
+      }
+    },
+    {
       "key": "SUBJECT_TYPES",
       "kind": "enum",
       "default": {},
@@ -238,6 +313,16 @@
       "name": "SCOPE_PROVIDER",
       "kind": "dotted_path",
       "summary": "Swap how the opaque scope_key (workspace/org/tenant) is resolved from the request and enforced on querysets — the default is a single global scope; a host may return the active workspace_id so conversations are partitioned per tenant."
+    },
+    {
+      "name": "PUSH_URL_BUILDER",
+      "kind": "dotted_path",
+      "summary": "The route a chat notification opens (data.url). Default /chat/<conversation id>[?message=<id>]; empty = the type's own link."
+    },
+    {
+      "name": "DIRECT_MESSAGE_AUTHORIZER",
+      "kind": "dotted_path",
+      "summary": "(initiator, target_id, context) -> bool; context.action is \"open\", \"send\" or \"add\". Only True allows."
     },
     {
       "name": "chat.message",
@@ -489,7 +574,7 @@
       "name": "mark_delivered",
       "kind": "gate_function",
       "path": "stapel_chat.services.mark_delivered",
-      "intent": "Advance the DELIVERY marker (never backwards) and fan out its receipt. Delivered is a weaker fact than read and a real one, and only the client knows the difference — which is why it is an explicit call, not something inferred from an open socket.",
+      "intent": "Advance the DELIVERY marker (a lower number is ignored) and fan out its receipt. Delivered is a weaker fact than read and a real one, and only the client knows the difference — which is why it is an explicit call, not something inferred from an open socket.",
       "instead_of": [
         "stapel_chat.models.ConversationParticipant.objects.update"
       ]
@@ -498,7 +583,7 @@
       "name": "mark_read",
       "kind": "gate_function",
       "path": "stapel_chat.services.mark_read",
-      "intent": "Advance a read marker to upto_seq and never backwards, and fan out the receipt when it moves. Assigning last_read_seq yourself lets an out-of-order client rewind the marker, resurrect read messages as unread, and tells nobody's screen anything.",
+      "intent": "Advance a read marker to upto_seq (a lower number is ignored), and fan out the receipt when it moves. Assigning last_read_seq yourself lets an out-of-order client rewind the marker, resurrect read messages as unread, and tells nobody's screen anything.",
       "instead_of": [
         "stapel_chat.models.ConversationParticipant.objects.update"
       ]
@@ -699,7 +784,7 @@
       ]
     }
   ],
-  "operations_total": 21,
+  "operations_total": 23,
   "requires": [
     {
       "module": "stapel-core",

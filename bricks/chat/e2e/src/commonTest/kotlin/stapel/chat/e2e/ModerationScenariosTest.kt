@@ -1,5 +1,7 @@
 package stapel.chat.e2e
 
+import stapel.chat.api.model.CreateConversationRequestMembership
+import stapel.chat.api.model.CreateConversationRequestKind
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonPrimitive
 import stapel.chat.api.model.ConversationResponse
@@ -42,7 +44,7 @@ class ModerationScenariosTest {
     }
 
     private suspend fun Device.room(title: String): ConversationResponse =
-        api.createConversations(CreateConversationRequest(kind = "group", membership = "scope", title = title)).ok("$name: create room")
+        api.createConversations(CreateConversationRequest(kind = CreateConversationRequestKind.Group, membership = CreateConversationRequestMembership.Scope, title = title)).ok("$name: create room")
 
     private suspend fun Device.post(conversationId: String, body: String) =
         api.createConversationsMessages(conversationId, SendMessageRequest(body = body, clientMsgId = Uuid.random().toString())).ok("$name: send '$body'")

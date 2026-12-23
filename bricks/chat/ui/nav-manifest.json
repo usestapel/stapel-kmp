@@ -13,7 +13,10 @@
             "surface": "member",
             "order": 25,
             "presentation": "screen",
-            "requires": []
+            "requires": [],
+            "aliases": [
+                "/chat/:conversationId"
+            ]
         }
     ],
     "embeds": []

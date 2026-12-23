@@ -66,4 +66,14 @@ class ThreadSnapshotTest {
         assertEquals("c-7", fromSocket.clientMsgId)
         assertEquals(rest(12, revSeq = 19, clientMsgId = "c-7").toChatMessage().copy(edited = true), fromSocket)
     }
+
+    @Test
+    fun aConversationRowReadLateNeverMovesAMarkerBack() {
+        val held = ThreadSnapshot(CONV, conversation = conversation(lastSeq = 9, myRead = 8, peerRead = 7)).withDelivered(PEER, 9)
+        val merged = held.withConversation(conversation(lastSeq = 9, myRead = 3, peerRead = 5))
+        assertEquals(8L, merged.readMarker(ME))
+        assertEquals(7L, merged.readMarker(PEER))
+        assertEquals(9, merged.conversation?.participants?.single { it.userId == PEER }?.lastDeliveredSeq)
+        assertEquals(9L, held.withConversation(conversation(peerRead = 9)).readMarker(PEER), "a newer row moves it forward")
+    }
 }

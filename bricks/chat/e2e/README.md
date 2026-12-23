@@ -7,9 +7,9 @@ Never published.
 
 ```sh
 bricks/chat/e2e/stand/stand.sh up        # stapel-tools 0.89.1 from PyPI, --type minimal --modules auth chat,
-                                         # prototype posture; stapel-chat 0.15.2 / stapel-realtime 0.2.4 /
-                                         # stapel-core 0.100.0 (chat's floors) / stapel-auth 0.54.1 (the
-                                         # pinned auth contract; it admits core 0.100), served by daphne
+                                         # prototype posture; stapel-chat 0.19.1 / stapel-realtime 0.2.4 /
+                                         # stapel-core 0.105.0 (chat's floors) / stapel-auth 0.54.1 (the
+                                         # pinned auth contract; it admits core 0.105), served by daphne
 ./gradlew :stapel-chat-e2e:jvmTest :stapel-chat-e2e:iosSimulatorArm64Test :stapel-chat-e2e:wasmJsBrowserTest \
     -Pstapel.e2e.baseUrl=http://127.0.0.1:18781/ \
     -Pstapel.e2e.shortBaseUrl=http://127.0.0.1:18782/

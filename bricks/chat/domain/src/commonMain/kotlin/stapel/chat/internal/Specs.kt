@@ -6,12 +6,14 @@ import stapel.cache.QuerySpec
 import stapel.cache.ReadPolicy
 import stapel.chat.api.ChatContract
 import stapel.chat.ConversationFilter
+import stapel.chat.api.model.ChatCapabilitiesResponse
 import stapel.chat.api.model.ConversationResponse
 import stapel.chat.model.OutboxEntry
 import stapel.chat.thread.ThreadSnapshot
 import stapel.wire.CacheKey
 import stapel.wire.KeyPattern
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /** Bumped whenever a stored shape below changes; the cache then drops old entries on read. */
@@ -43,6 +45,15 @@ internal object ChatSpecs {
         )
 
     val conversationsPattern: KeyPattern = KeyPattern.of("chat", "conversations")
+
+    /** What the deployment's chat accepts; it changes with a deploy, not with a person. */
+    val capabilities: QuerySpec<ChatCapabilitiesResponse> = QuerySpec(
+        CacheKey.of("chat", "capabilities"),
+        ChatCapabilitiesResponse.serializer(),
+        HASH,
+        ReadPolicy.StaleWhileRevalidate(freshFor = 10.minutes, retainFor = Duration.INFINITE),
+        Persistence.Durable,
+    )
 
     fun thread(conversationId: String): QuerySpec<ThreadSnapshot> = QuerySpec(
         CacheKey.of("chat", "thread", conversationId),

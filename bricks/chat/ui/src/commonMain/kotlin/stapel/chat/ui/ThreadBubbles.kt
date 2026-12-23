@@ -327,6 +327,7 @@ internal fun PendingBubble(
     val reason = when (entry.refusal) {
         is SendRefusal.RoomClosed -> ChatUiStrings.FailedRoomClosed
         is SendRefusal.WriteForbidden -> ChatUiStrings.FailedWriteForbidden
+        is SendRefusal.Refused -> ChatUiStrings.FailedRefused
         else -> null
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {

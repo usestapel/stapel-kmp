@@ -10,6 +10,8 @@ import stapel.audio.AudioStorage
 import stapel.cache.StapelCache
 import stapel.chat.api.ChatApi
 import stapel.chat.api.error.ChatApiError
+import stapel.chat.api.model.ChatCapabilitiesResponse
+import stapel.chat.api.model.ConversationResponse
 import stapel.chat.api.model.SendMessageRequest
 import stapel.chat.api.wire.ChatWire
 import stapel.chat.internal.ChatSpecs
@@ -19,6 +21,7 @@ import stapel.chat.model.OutboxVoice
 import stapel.chat.model.toChatMessage
 import stapel.chat.thread.ChatThread
 import stapel.chat.thread.ThreadCore
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
@@ -30,6 +33,7 @@ import stapel.result.state.Resource
 import stapel.result.TransportCarrier
 import stapel.result.TransportFailure
 import stapel.result.StapelError
+import stapel.runtime.AppLifecycle
 import stapel.runtime.IdGenerator
 import stapel.wire.FilePart
 import stapel.wire.MediaPurpose
@@ -69,6 +73,8 @@ public class ChatConfig(
  * @property recordings where the outbox's voice recordings are read for upload and deleted: the recorder's
  *   own storage (stapel-audio-platform's `audioModule()` binds it). Null = files, a handle being the
  *   recording's absolute path (Android, iOS, the desktop JVM).
+ * @property lifecycle whether the app is in front of the person: a thread on screen is announced as being
+ *   viewed ([ChatThread.setViewing]) only in the foreground. Null = always in the foreground.
  */
 public class ChatDependencies(
     public val api: ChatApi,
@@ -79,6 +85,7 @@ public class ChatDependencies(
     public val ids: IdGenerator,
     public val media: MediaUploader? = null,
     public val recordings: AudioStorage? = null,
+    public val lifecycle: AppLifecycle? = null,
 )
 
 /**
@@ -108,6 +115,34 @@ public class StapelChat(
     public fun reconnect(): Unit = deps.realtime.reconnect()
 
     internal val threads: ThreadRegistry = ThreadRegistry(this)
+
+    internal val drafts: ChatDrafts = ChatDrafts { config.viewer() }
+
+    private val direct = DirectConversations(this)
+
+    /**
+     * What this deployment's chat accepts, through the cache: which conversation kinds can be created,
+     * whether messages carry attachments, how long a [ChatThread.setViewing] announcement holds. A client
+     * hides what an axis turns off; while the answer is not known (loading, failed) nothing that needs an
+     * axis is offered.
+     */
+    public val capabilities: Flow<Resource<ChatCapabilitiesResponse>>
+        get() = deps.cache.observe(ChatSpecs.capabilities) { deps.api.getCapabilities() }
+
+    /** The capabilities held or fetched now; null when they cannot be read. */
+    internal suspend fun currentCapabilities(): ChatCapabilitiesResponse? =
+        (deps.cache.get(ChatSpecs.capabilities) { deps.api.getCapabilities() } as? StapelResult.Ok)?.value
+
+    /**
+     * Opens the direct conversation with [userId]: the one the two already have, else a new one. Idempotent:
+     * repeated and simultaneous calls end in the same conversation, and a caller that goes away does not
+     * undo it for the others. A conversation held in [inbox] is answered without a request.
+     *
+     * A refusal is `ChatSendRefused` whatever its reason (a block, a rule of the app, an id that names
+     * nobody); show a neutral line, never a guess ([stapel.chat.presentation.isDirectRefusal]). An existing
+     * conversation is still returned to someone who may no longer write in it.
+     */
+    public suspend fun openDirect(userId: String): StapelResult<ConversationResponse, ChatApiError> = direct.open(userId)
 
     /**
      * A handle on one conversation; call [ChatThread.open] to start it and [ChatThread.close] when done
@@ -276,7 +311,9 @@ internal class Outbox(private val deps: ChatDependencies) {
         onCommitted: suspend (ChatMessage) -> Unit,
     ) {
         flushing.withLock {
-            for (waiting in entries().filter { it.conversationId == conversationId && it.failure == null }) {
+            for (queued in entries().filter { it.conversationId == conversationId && it.failure == null }) {
+                // Read again: it may have been discarded or confirmed while an earlier entry was being sent.
+                val waiting = entries().firstOrNull { it.clientMsgId == queued.clientMsgId && it.failure == null } ?: continue
                 val entry = when (val voice = uploadVoice(waiting)) {
                     VoiceStep.Wait -> return
                     VoiceStep.Refused -> continue
