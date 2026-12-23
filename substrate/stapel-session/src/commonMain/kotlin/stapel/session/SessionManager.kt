@@ -7,6 +7,7 @@ import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionCredential
 import stapel.network.SessionMode
+import stapel.runtime.AppLifecycle
 import stapel.runtime.Connectivity
 import stapel.runtime.NoopLogger
 import stapel.runtime.StapelLogger
@@ -47,9 +48,18 @@ import kotlin.time.Duration.Companion.seconds
  *    httpOnly cookies carry the session and the manager holds no token: [adopt] and a rotation read the
  *    account, kind and expiry from the pair the answer's body held and drop it; [accessToken] and
  *    [currentTokens] answer null, the authenticator's credential is [SessionCredential.Cookies] (its rotation
- *    count is rule 3's "current token"); [restore] probes the refresh endpoint per [SessionConfig.cookieProbe]
- *    (a probe that finds nothing settles signed out quietly, without [SessionEvent.Ended]); rules 2–7 hold as
+ *    count is rule 3's "current token"); [restore] asks the server per [SessionConfig.cookieProbe]
+ *    (a definite "nobody" settles signed out quietly, without [SessionEvent.Ended]); rules 2–7 hold as
  *    above (rule 5's marker is the browser's: the cookie is stored before the answer reaches the app).
+ * 11. A cookie probe without a verdict settles [SessionState.Undetermined] and is repeated after 2, 5, 15, 30 and
+ *    then every 60 seconds, at once when the network returns or the app comes to the foreground.
+ * 12. A refused cookie refresh ends the session only when [TokenRefresher.cookieStatus] does not say that the
+ *    access cookie is still valid; while it is, the session goes on without refreshing and is re-checked when
+ *    that cookie expires.
+ * 13. A cookie answer that names another account ends this account's session ([SessionEnd.AccountChanged], the
+ *    logout hooks included) and adopts the other one under a new generation.
+ * 14. A pair in [SessionDependencies.legacyVault] is deleted at the first cookie start with a verdict: unsent when
+ *    a cookie session exists, else after its refresh token was sent once (the answer sets the cookies).
  */
 public interface SessionManager {
     /** Current state; starts at [SessionState.Initializing]. */
@@ -61,7 +71,17 @@ public interface SessionManager {
     /** Reads the vault and settles [SessionState.Initializing]. Idempotent; called once by the app at start. */
     public suspend fun restore()
 
-    /** Suspends until the state is no longer [SessionState.Initializing]. */
+    /** Where this session's credential lives. */
+    public val mode: SessionMode get() = SessionMode.BearerTokens
+
+    /**
+     * Asks the server now whose session the browser's cookies carry, adopts what it finds and returns the
+     * state: a session unknown to this manager starts, another account replaces the current one (rule 13), and
+     * an answer without a verdict changes nothing. With [SessionMode.BearerTokens] nothing is asked.
+     */
+    public suspend fun recheck(): SessionState = awaitReady()
+
+    /** Suspends until the state is no longer [SessionState.Initializing] (it may be [SessionState.Undetermined]). */
     public suspend fun awaitReady(): SessionState
 
     /** Adopts a freshly issued pair (sign-in, guest, QR, deep link): persists, then publishes a new generation. */
@@ -79,7 +99,8 @@ public interface SessionManager {
     /**
      * Explicit sign-out: the farewell hooks unless [farewell] already ran for this session (rule
      * 6a), then local teardown (rule 6). The server-side revoke is the caller's, best effort, and
-     * must read [currentTokens] before calling this.
+     * must read [currentTokens] before calling this. With cookies it also settles a state that had no
+     * session ([SessionState.Undetermined]) as signed out.
      */
     public suspend fun logout()
 
@@ -122,8 +143,15 @@ public class SessionDependencies(
     public val logger: StapelLogger = NoopLogger,
     /** Session telemetry (`rotation_interrupted`, …). */
     public val telemetry: StapelTelemetry = StapelTelemetry.Noop,
-    /** Whether a cookie session may exist ([SessionMode.HttpOnlyCookies] with [CookieProbe.WhenHinted]). */
+    /** Whether a cookie session may exist ([SessionMode.HttpOnlyCookies], see [CookieProbe]). */
     public val hint: SessionHint = SessionHint.Absent,
+    /** When present, an undetermined cookie session is asked about as soon as the app is in front again. */
+    public val lifecycle: AppLifecycle? = null,
+    /**
+     * Where an earlier build of a cookie app kept a token pair: read and emptied by rule 14, never written.
+     * Null when there was none (this library never stored a pair in a browser).
+     */
+    public val legacyVault: TokenVault? = null,
 )
 
 /** Tunables. */
@@ -159,7 +187,7 @@ public data class SessionConfig(
      */
     val mode: SessionMode? = null,
     /** When a cookie session looks for its cookies at start ([SessionMode.HttpOnlyCookies] only). */
-    val cookieProbe: CookieProbe = CookieProbe.WhenHinted,
+    val cookieProbe: CookieProbe = CookieProbe.HintThenStatus,
 )
 
 /** Creates the session manager. Plain function: usable without a DI container. */

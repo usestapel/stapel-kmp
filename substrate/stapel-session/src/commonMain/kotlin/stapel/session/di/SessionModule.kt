@@ -3,6 +3,8 @@ package stapel.session.di
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.map
 import org.koin.core.module.Module
+import org.koin.core.qualifier.Qualifier
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import stapel.di.GraphCheck
 import stapel.di.SessionScopeHandle
@@ -13,6 +15,7 @@ import stapel.config.StapelEnvironment
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionMode
 import stapel.network.SessionSupport
+import stapel.runtime.AppLifecycle
 import stapel.runtime.Connectivity
 import stapel.runtime.NoopLogger
 import stapel.runtime.StapelLogger
@@ -29,6 +32,15 @@ import stapel.session.vault.TokenVault
 import stapel.session.vault.TokenVaultConfig
 import stapel.session.vault.platformTokenVault
 import kotlin.time.Clock
+
+/** Qualifiers of [sessionModule]. */
+public object SessionQualifiers {
+    /**
+     * An app that kept a token pair in the browser before it lived on cookies binds that [TokenVault] here; the
+     * first cookie start reads and empties it ([SessionDependencies.legacyVault]).
+     */
+    public val LegacyVault: Qualifier = named("stapel.session.legacyVault")
+}
 
 /**
  * Binds the graph's [SessionMode] ([SessionConfig.mode], else the platform's: [SessionMode.HttpOnlyCookies]
@@ -55,6 +67,8 @@ public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVa
                 logger = getOrNull<StapelLogger>() ?: NoopLogger,
                 telemetry = getOrNull<StapelTelemetry>() ?: StapelTelemetry.Noop,
                 hint = get(),
+                lifecycle = getOrNull<AppLifecycle>(),
+                legacyVault = getOrNull<TokenVault>(SessionQualifiers.LegacyVault),
             ),
             refresher = getOrNull<TokenRefresher>() ?: error(NO_REFRESHER),
             config = config.copy(mode = get<SessionMode>()),
@@ -70,7 +84,7 @@ public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVa
             when (state) {
                 is SessionState.Authenticated -> state.generation
                 is SessionState.Anonymous -> state.generation
-                is SessionState.Unauthenticated, SessionState.Initializing -> null
+                is SessionState.Unauthenticated, SessionState.Initializing, SessionState.Undetermined -> null
             }
         }
         getKoin().bindSessionScope(generations, get(StapelQualifiers.AppScope))

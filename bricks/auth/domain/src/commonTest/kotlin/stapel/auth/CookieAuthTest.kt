@@ -1,0 +1,249 @@
+package stapel.auth
+
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import stapel.auth.api.AuthApiClient
+import stapel.auth.api.model.AuthResponseStatus
+import stapel.auth.api.model.JWTStatus
+import stapel.auth.api.model.JWTStatusTokens
+import stapel.auth.api.model.LogoutResponse
+import stapel.auth.api.model.TokenPairResponse
+import stapel.auth.model.OtpChannel
+import stapel.auth.presentation.AuthEffect
+import stapel.auth.presentation.OtpSignInIntent
+import stapel.auth.presentation.OtpSignInPresenter
+import stapel.auth.presentation.OtpSignInState
+import stapel.auth.session.AuthState
+import stapel.auth.session.AuthTokenRefresher
+import stapel.auth.session.LogoutResult
+import stapel.auth.session.SessionChange
+import stapel.auth.session.SignOutReason
+import stapel.cache.StapelCache
+import stapel.cache.StapelCacheConfig
+import stapel.mvi.PresenterContext
+import stapel.mvi.record
+import stapel.network.SessionMode
+import stapel.result.StapelResult
+import stapel.result.TransportFailure
+import stapel.session.CookieStatus
+import stapel.session.SessionConfig
+import stapel.session.SessionDependencies
+import stapel.session.SessionKind
+import stapel.session.SessionManager
+import stapel.session.vault.InMemoryTokenVault
+import stapel.testing.FakeAnswer
+import stapel.testing.FakeApiTransport
+import stapel.testing.virtualTimeClock
+import stapel.wire.WireJson
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+private const val STATUS = "jwt_status"
+private val DOWN = FakeAnswer.Failure(TransportFailure.Offline("down"))
+private val NOBODY = FakeAnswer.Value(JWTStatus(authenticated = false, message = "No tokens found"))
+
+/** The library over the browser's cookies: the real refresher and session manager on a scripted transport. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class CookieAuthTest {
+    private class Web(scope: TestScope) {
+        val clock = scope.virtualTimeClock()
+        val transport = FakeApiTransport()
+        val api = AuthApiClient(transport)
+        val sessions = SessionManager(
+            SessionDependencies(InMemoryTokenVault(), scope.backgroundScope, clock),
+            AuthTokenRefresher(api),
+            SessionConfig(mode = SessionMode.HttpOnlyCookies),
+        )
+        val auth = StapelAuth(
+            api, sessions, StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock)),
+            scope.backgroundScope, clock = clock,
+        )
+        val context = PresenterContext(scope.backgroundScope)
+
+        init {
+            transport.on(Ops.CAPABILITIES) { FakeAnswer.Value(capabilities()) }
+            transport.on(STATUS) { NOBODY }
+            transport.on(Ops.REFRESH) { refusal("error.401.refresh_not_provided", 401) }
+            transport.on(Ops.LOGOUT) { FakeAnswer.Value(LogoutResponse("ok")) }
+        }
+
+        fun cookiesOf(id: String) {
+            transport.on(STATUS) { live(id, access = true) }
+            transport.on(Ops.REFRESH) { FakeAnswer.Value(TokenPairResponse(refresh = "r-$id", access = jwt(id))) }
+            transport.on(Ops.ME) { FakeAnswer.Value(user(id)) }
+        }
+
+        fun live(id: String, access: Boolean) = FakeAnswer.Value(
+            JWTStatus(
+                authenticated = true,
+                profile = JsonObject(mapOf("id" to JsonPrimitive(id))),
+                tokens = JWTStatusTokens(access, !access, if (access) 1_900_000_000 else null, null),
+            ),
+        )
+
+        fun calls(operationId: String): Int = transport.calls.count { it.first == operationId }
+    }
+
+    @Test
+    fun theStatusEndpointIsReadAsAVerdictOrAsNone() = runTest {
+        val w = Web(this)
+        val refresher = AuthTokenRefresher(w.api)
+        assertEquals<CookieStatus>(CookieStatus.SignedOut, refresher.cookieStatus())
+        w.transport.on(STATUS) { w.live("u1", access = true) }
+        assertEquals<CookieStatus>(
+            CookieStatus.Live("u1", SessionKind.Authenticated, accessValid = true, accessExpiresAt = Instant.fromEpochSeconds(1_900_000_000)),
+            refresher.cookieStatus(),
+        )
+        // A revoked pair: the tokens still verify, nobody is authenticated.
+        w.transport.on(STATUS) { FakeAnswer.Value(JWTStatus(false, null, JWTStatusTokens(true, true, 1_900_000_000, 1_900_000_000))) }
+        assertEquals<CookieStatus>(CookieStatus.SignedOut, refresher.cookieStatus())
+        for (answer in listOf(DOWN, refusal("error.500.internal", 500), refusal("error.429.rate_limit", 429))) {
+            w.transport.on(STATUS) { answer }
+            assertIs<CookieStatus.Unknown>(refresher.cookieStatus())
+        }
+    }
+
+    @Test
+    fun anUndeterminedStartIsNotSignedOutMintsNoGuestAndLoadsTheUserOnceFound() = runTest {
+        val w = Web(this)
+        w.transport.on(STATUS) { DOWN }
+        w.auth.session.restore()
+        runCurrent()
+        assertEquals<AuthState>(AuthState.Undetermined, w.auth.session.state.value)
+        assertIs<StapelResult.Err<*>>(w.auth.session.ensureGuest())
+        assertEquals(0, w.calls(Ops.ANONYMOUS), "a guest would replace the member's cookies")
+        w.cookiesOf("u1")
+        advanceTimeBy(3.seconds)
+        val state = assertIs<AuthState.SignedIn>(w.auth.session.state.value)
+        assertEquals("u1", state.user?.id)
+        assertEquals(1, w.calls(Ops.ME))
+    }
+
+    @Test
+    fun aRefusalMeantForASignedInUserAdoptsTheSessionTheBrowserHolds() = runTest {
+        for ((channel, op, code, status) in listOf(
+            Refused(OtpChannel.Email, Ops.EMAIL_REQUEST, "error.409.email_taken", 409),
+            Refused(OtpChannel.Email, Ops.EMAIL_REQUEST, "error.403.change_requires_current", 403),
+            Refused(OtpChannel.Phone, Ops.PHONE_REQUEST, "error.409.phone_taken", 409),
+        )) {
+            val w = Web(this)
+            w.auth.session.restore()
+            w.transport.on(op) { refusal(code, status) }
+            w.cookiesOf("u1")
+            val p = OtpSignInPresenter(w.auth, w.context)
+            val rec = p.record(backgroundScope)
+            p.dispatch(OtpSignInIntent.RequestCode(channel, "a"))
+            runCurrent()
+            assertEquals("u1", assertIs<OtpSignInState.Done>(p.state.value, code).outcome.user.id)
+            assertEquals(1, rec.effects.filterIsInstance<AuthEffect.SignedIn>().size)
+            assertIs<AuthState.SignedIn>(w.auth.session.state.value)
+        }
+    }
+
+    private data class Refused(val channel: OtpChannel, val op: String, val code: String, val status: Int)
+
+    @Test
+    fun theSameRefusalAtTheCodeStepAdoptsTheSessionToo() = runTest {
+        val w = Web(this)
+        w.auth.session.restore()
+        w.transport.on(Ops.EMAIL_REQUEST) { FakeAnswer.Value(sent) }
+        w.transport.on(Ops.EMAIL_VERIFY) { refusal("error.403.change_requires_current", 403) }
+        val p = OtpSignInPresenter(w.auth, w.context)
+        p.dispatch(OtpSignInIntent.RequestCode(OtpChannel.Email, "a@example.com"))
+        runCurrent()
+        w.cookiesOf("u1")
+        p.dispatch(OtpSignInIntent.SubmitCode("0000"))
+        runCurrent()
+        assertIs<OtpSignInState.Done>(p.state.value)
+    }
+
+    @Test
+    fun withoutASessionTheRefusalIsShownAsTheServerSaidIt() = runTest {
+        val w = Web(this)
+        w.auth.session.restore()
+        w.transport.on(Ops.EMAIL_REQUEST) { refusal("error.409.email_taken", 409) }
+        val p = OtpSignInPresenter(w.auth, w.context)
+        p.dispatch(OtpSignInIntent.RequestCode(OtpChannel.Email, "a@example.com"))
+        runCurrent()
+        assertEquals("error.409.email_taken", assertIs<OtpSignInState.RequestFailed>(p.state.value).error.code.value)
+        assertEquals<AuthState>(AuthState.SignedOut(null), w.auth.session.state.value)
+    }
+
+    @Test
+    fun signOutReachesTheServerWithoutALocalSessionAndIsRepeatedOnce() = runTest {
+        val w = Web(this)
+        w.auth.session.restore()
+        assertEquals(LogoutResult.RevokedOnServer, w.auth.session.logout())
+        assertEquals(1, w.calls(Ops.LOGOUT))
+        assertNull(w.transport.calls.last { it.first == Ops.LOGOUT }.second.body, "the cookies carry the session")
+
+        w.transport.on(Ops.LOGOUT) { DOWN }
+        assertEquals(LogoutResult.LocalOnly, w.auth.session.logout())
+        assertEquals(3, w.calls(Ops.LOGOUT), "one repeat")
+
+        w.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
+        assertEquals(LogoutResult.LocalOnly, w.auth.session.logout())
+        runCurrent()
+        assertEquals<AuthState>(AuthState.SignedOut(SignOutReason.UserRequested), w.auth.session.state.value, "cleared whatever the server said")
+    }
+
+    @Test
+    fun anotherAccountInTheCookiesReplacesTheOldOneAndNothingOfItStaysReachable() = runTest {
+        val w = Web(this)
+        w.cookiesOf("old")
+        w.auth.session.restore()
+        runCurrent()
+        assertEquals("old", assertIs<AuthState.SignedIn>(w.auth.session.state.value).user?.id)
+        val states = mutableListOf<AuthState>()
+        val changes = mutableListOf<SessionChange>()
+        backgroundScope.launch { w.auth.session.state.toList(states) }
+        backgroundScope.launch { w.auth.session.changes.toList(changes) }
+        runCurrent()
+
+        w.cookiesOf("new")
+        w.transport.on(Ops.ME) { DOWN }
+        w.auth.session.recheck()
+        runCurrent()
+        val switched = assertIs<AuthState.SignedIn>(w.auth.session.state.value)
+        assertEquals("new", switched.accountId)
+        assertNull(switched.user, "the new profile could not be read, and the old one is gone")
+        w.cookiesOf("new")
+        w.auth.session.refreshUser()
+        runCurrent()
+        assertEquals("new", assertIs<AuthState.SignedIn>(w.auth.session.state.value).user?.id)
+
+        assertEquals(
+            listOf(SessionChange.SignedOut("old", SignOutReason.AccountChanged), SessionChange.Switched("old", "new")),
+            changes,
+        )
+        for (s in states.filterIsInstance<AuthState.SignedIn>()) {
+            assertTrue(s.user == null || s.user.id == s.accountId, "a state mixed two accounts: $s")
+        }
+    }
+
+    @Test
+    fun aProfileOfAnotherAccountIsNeverPublishedUnderTheCurrentOne() = runTest {
+        val w = Web(this)
+        w.cookiesOf("old")
+        w.auth.session.restore()
+        w.cookiesOf("new")
+        w.auth.session.refreshUser()
+        advanceTimeBy(1.minutes)
+        val state = assertIs<AuthState.SignedIn>(w.auth.session.state.value)
+        assertEquals("new", state.accountId)
+        assertEquals("new", state.user?.id)
+    }
+}

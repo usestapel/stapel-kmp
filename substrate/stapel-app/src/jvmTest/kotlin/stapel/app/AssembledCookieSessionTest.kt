@@ -100,11 +100,27 @@ class AssembledCookieSessionTest {
         val hold = mutableMapOf<String, Pair<CompletableDeferred<Unit>, CompletableDeferred<Unit>>>()
         var logoutCsrf: String? = null
 
+        /** Whether `GET /jwt/status/` answers; the tests of the hinted start leave it unmounted. */
+        var statusServed = false
+        var statuses = 0
+
         suspend fun answer(request: WireRequest, cookies: Map<String, String>): Pair<WireOutcome, List<String>> {
             assertNull(request.header("Authorization"), "a cookie session sends no bearer: ${request.url}")
             val path = "/" + request.url.substringAfter("://").substringAfter('/').substringBefore('?')
             when (path) {
                 "/auth/api/v1/token/refresh/" -> return refresh(request, cookies)
+                "/auth/api/v1/jwt/status/" -> if (statusServed) {
+                    statuses++
+                    val live = cookies["stapel_jwt"] != null || cookies["stapel_refresh_jwt"] != null
+                    return ok(
+                        if (live) {
+                            """{"authenticated":true,"profile":{"id":"u1","email":null,"display_name":"u"},"tokens":""" +
+                                """{"access_token_valid":true,"refresh_token_valid":true,"access_token_exp":1900000000,"refresh_token_exp":1900000000}}"""
+                        } else {
+                            """{"authenticated":false,"message":"No tokens found"}"""
+                        },
+                    ) to emptyList()
+                }
                 "/auth/api/v1/logout/" -> {
                     logoutCsrf = request.header(CSRF_HEADER)
                     return ok("""{"message":"ok"}""") to listOf("stapel_jwt=; Max-Age=0; HttpOnly", "stapel_refresh_jwt=; Max-Age=0; HttpOnly")
@@ -332,6 +348,30 @@ class AssembledCookieSessionTest {
             app.koin.get<StapelAuth>().session.restore()
             assertEquals(0, empty.refreshes, "no hint, no request")
             assertEquals(SessionState.Unauthenticated(null), app.koin.get<SessionManager>().state.value)
+        }
+    }
+
+    @Test
+    fun theDefaultProbeFindsTheSessionOfAPageThatCannotReadTheHint() = test {
+        val byDefault: StapelAppBuilder.() -> Unit = { session(SessionConfig(mode = SessionMode.HttpOnlyCookies)) }
+        val server = Server().apply { statusServed = true }
+        val browser = Browser(server).apply {
+            jar["stapel_jwt"] = "access-1"
+            jar["stapel_refresh_jwt"] = "refresh-1"
+        }
+        app(server, browser, configure = byDefault).use { app ->
+            app.koin.get<StapelAuth>().session.restore()
+            assertEquals(1, server.statuses)
+            assertEquals(SessionState.Authenticated(1, "u1"), app.koin.get<SessionManager>().state.value)
+        }
+        val visitor = Server().apply { statusServed = true }
+        app(visitor, Browser(visitor), configure = byDefault).use { app ->
+            val session = app.koin.get<StapelAuth>().session
+            session.restore()
+            assertEquals(1 to 0, visitor.statuses to visitor.refreshes, "one status call, nothing else")
+            assertEquals(SessionState.Unauthenticated(null), app.koin.get<SessionManager>().state.value)
+            assertEquals(LogoutResult.RevokedOnServer, session.logout())
+            assertEquals(CSRF_HEADER_VALUE, visitor.logoutCsrf, "a sign-out without a local session carries the CSRF header")
         }
     }
 

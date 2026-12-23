@@ -6,7 +6,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import stapel.network.RefreshVerdict
@@ -88,14 +87,17 @@ class CookieSessionTest {
 
     @Test
     fun aProbeThatFindsNothingSettlesQuietly() = runTest {
-        for (outcome in listOf(RefreshOutcome.Rejected(SessionEnd.Expired), RefreshOutcome.Transient("down"))) {
+        for ((outcome, settled) in listOf(
+            RefreshOutcome.Rejected(SessionEnd.Expired) to SessionState.Unauthenticated(null),
+            RefreshOutcome.Transient("down") to SessionState.Undetermined,
+        )) {
             val h = Harness(this, probe = CookieProbe.Always) { outcome }
             val events = mutableListOf<SessionEvent>()
             val collector = launch { h.manager.events.collect { events += it } }
             runCurrent()
             h.manager.restore()
-            advanceUntilIdle()
-            assertEquals(SessionState.Unauthenticated(null), h.manager.state.value, "$outcome")
+            runCurrent()
+            assertEquals(settled, h.manager.state.value, "$outcome")
             assertTrue(events.none { it is SessionEvent.Ended }, "a search that found nothing is no loss: $events")
             collector.cancel()
         }

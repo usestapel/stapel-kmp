@@ -14,7 +14,7 @@ import stapel.session.SessionState
 /**
  * Binds the cache's partitions to the session (one binding per app, created in the composition root):
  *
- * - `Initializing`: nothing happens, so user-scoped reads wait in `Loading` (the session-ready gate);
+ * - `Initializing`, `Undetermined`: nothing happens, so user-scoped reads wait in `Loading` (the session-ready gate);
  * - a session (signed in or guest): the account's partition opens — at cold start from the stored
  *   tokens, before any request, so the last known values paint first;
  * - a new sign-in as another account: that account's partition opens; the previous one is kept;
@@ -43,7 +43,7 @@ public class CacheSessionBinding(
 
     private suspend fun follow(state: SessionState) = lock.withLock {
         val account = when (state) {
-            SessionState.Initializing -> return@withLock
+            SessionState.Initializing, SessionState.Undetermined -> return@withLock
             is SessionState.Authenticated -> state.accountId
             is SessionState.Anonymous -> state.accountId
             is SessionState.Unauthenticated -> null

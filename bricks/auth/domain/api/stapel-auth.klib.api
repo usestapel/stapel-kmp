@@ -173,6 +173,7 @@ final enum class stapel.auth.session/LogoutResult : kotlin/Enum<stapel.auth.sess
 }
 
 final enum class stapel.auth.session/SignOutReason : kotlin/Enum<stapel.auth.session/SignOutReason> { // stapel.auth.session/SignOutReason|null[0]
+    enum entry AccountChanged // stapel.auth.session/SignOutReason.AccountChanged|null[0]
     enum entry AccountDisabled // stapel.auth.session/SignOutReason.AccountDisabled|null[0]
     enum entry Expired // stapel.auth.session/SignOutReason.Expired|null[0]
     enum entry Other // stapel.auth.session/SignOutReason.Other|null[0]
@@ -343,6 +344,7 @@ abstract interface stapel.auth.session/AuthSession { // stapel.auth.session/Auth
     abstract suspend fun logoutEverywhere(): stapel.auth.session/SignOutEverywhereResult // stapel.auth.session/AuthSession.logoutEverywhere|logoutEverywhere(){}[0]
     abstract suspend fun refreshUser(): stapel.result/StapelResult<stapel.auth.model/AuthUser, stapel.auth.error/AuthError> // stapel.auth.session/AuthSession.refreshUser|refreshUser(){}[0]
     abstract suspend fun restore() // stapel.auth.session/AuthSession.restore|restore(){}[0]
+    open suspend fun recheck(): stapel.auth.session/AuthState // stapel.auth.session/AuthSession.recheck|recheck(){}[0]
 }
 
 sealed interface stapel.auth.api.error/AdminUsersError : stapel.auth.api.error/AuthApiError // stapel.auth.api.error/AdminUsersError|null[0]
@@ -5571,6 +5573,12 @@ sealed interface stapel.auth.session/AuthState { // stapel.auth.session/AuthStat
         final fun hashCode(): kotlin/Int // stapel.auth.session/AuthState.Restoring.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.auth.session/AuthState.Restoring.toString|toString(){}[0]
     }
+
+    final object Undetermined : stapel.auth.session/AuthState { // stapel.auth.session/AuthState.Undetermined|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.session/AuthState.Undetermined.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.auth.session/AuthState.Undetermined.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.auth.session/AuthState.Undetermined.toString|toString(){}[0]
+    }
 }
 
 sealed interface stapel.auth.session/SessionChange { // stapel.auth.session/SessionChange|null[0]
@@ -5633,6 +5641,22 @@ sealed interface stapel.auth.session/SessionChange { // stapel.auth.session/Sess
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.session/SessionChange.SignedOut.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.auth.session/SessionChange.SignedOut.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.auth.session/SessionChange.SignedOut.toString|toString(){}[0]
+    }
+
+    final class Switched : stapel.auth.session/SessionChange { // stapel.auth.session/SessionChange.Switched|null[0]
+        constructor <init>(kotlin/String, kotlin/String) // stapel.auth.session/SessionChange.Switched.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+        final val fromUserId // stapel.auth.session/SessionChange.Switched.fromUserId|{}fromUserId[0]
+            final fun <get-fromUserId>(): kotlin/String // stapel.auth.session/SessionChange.Switched.fromUserId.<get-fromUserId>|<get-fromUserId>(){}[0]
+        final val toUserId // stapel.auth.session/SessionChange.Switched.toUserId|{}toUserId[0]
+            final fun <get-toUserId>(): kotlin/String // stapel.auth.session/SessionChange.Switched.toUserId.<get-toUserId>|<get-toUserId>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.auth.session/SessionChange.Switched.component1|component1(){}[0]
+        final fun component2(): kotlin/String // stapel.auth.session/SessionChange.Switched.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String = ...): stapel.auth.session/SessionChange.Switched // stapel.auth.session/SessionChange.Switched.copy|copy(kotlin.String;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.session/SessionChange.Switched.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.auth.session/SessionChange.Switched.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.auth.session/SessionChange.Switched.toString|toString(){}[0]
     }
 }
 
@@ -10940,6 +10964,7 @@ final class stapel.auth.repo/SessionsRepository { // stapel.auth.repo/SessionsRe
 final class stapel.auth.session/AuthTokenRefresher : stapel.session/TokenRefresher { // stapel.auth.session/AuthTokenRefresher|null[0]
     constructor <init>(stapel.auth.api/AuthApi) // stapel.auth.session/AuthTokenRefresher.<init>|<init>(stapel.auth.api.AuthApi){}[0]
 
+    final suspend fun cookieStatus(): stapel.session/CookieStatus // stapel.auth.session/AuthTokenRefresher.cookieStatus|cookieStatus(){}[0]
     final suspend fun refresh(stapel.session/TokenPair): stapel.session/RefreshOutcome // stapel.auth.session/AuthTokenRefresher.refresh|refresh(stapel.session.TokenPair){}[0]
     final suspend fun refreshCookies(): stapel.session/RefreshOutcome // stapel.auth.session/AuthTokenRefresher.refreshCookies|refreshCookies(){}[0]
 }

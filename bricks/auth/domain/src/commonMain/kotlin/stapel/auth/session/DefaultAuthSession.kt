@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -29,7 +30,10 @@ import stapel.auth.internal.toStep
 import stapel.auth.model.AuthUser
 import stapel.auth.model.SignInKind
 import stapel.auth.model.SignInOutcome
+import stapel.network.SessionMode
+import stapel.result.StapelError
 import stapel.result.StapelResult
+import stapel.result.TransportFailure
 import stapel.session.SessionEnd
 import stapel.session.SessionEvent
 import stapel.session.SessionKind
@@ -60,13 +64,16 @@ internal class DefaultAuthSession(
     private val user = MutableStateFlow<AuthUser?>(null)
     private val changeFlow = MutableSharedFlow<SessionChange>(extraBufferCapacity = 64)
     private val adoptLock = Mutex()
+    private val userLock = Mutex()
     private var actingUserId: String? = null
+    private val cookies: Boolean get() = sessions.mode == SessionMode.HttpOnlyCookies
 
     override val changes: SharedFlow<SessionChange> = changeFlow.asSharedFlow()
 
     override val state: StateFlow<AuthState> = combine(sessions.state, user) { session, known ->
         when (session) {
             SessionState.Initializing -> AuthState.Restoring
+            SessionState.Undetermined -> AuthState.Undetermined
             is SessionState.Authenticated -> AuthState.SignedIn(known?.takeUnless { it.isGuest }, session.accountId)
             is SessionState.Anonymous -> AuthState.Guest(known?.takeIf { it.isGuest }, session.accountId)
             is SessionState.Unauthenticated -> AuthState.SignedOut(session.cause?.toReason())
@@ -74,6 +81,8 @@ internal class DefaultAuthSession(
     }.stateIn(scope, SharingStarted.Eagerly, AuthState.Restoring)
 
     init {
+        // Before the next account's session is published: its state never carries the previous account's user.
+        if (cookies) sessions.registerLogoutHook { cause -> if (cause == SessionEnd.AccountChanged) user.value = null }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             sessions.events.collect { event ->
                 if (event is SessionEvent.Ended) {
@@ -85,6 +94,11 @@ internal class DefaultAuthSession(
                     }
                     changeFlow.emit(SessionChange.SignedOut(ended, event.cause.toReason()))
                 }
+                if (event is SessionEvent.AccountSwitched) {
+                    changeFlow.emit(SessionChange.Switched(event.previousAccountId, event.accountId))
+                    scope.launch { currentUser() }
+                }
+                if (event is SessionEvent.Discovered) scope.launch { currentUser() }
             }
         }
     }
@@ -106,10 +120,14 @@ internal class DefaultAuthSession(
         // blacklists the access token. Bounded by SessionConfig.farewellTimeout; failures are logged.
         sessions.farewell()
         // Read after the farewell: a hook's call may have rotated the pair. A cookie session holds no pair: the
-        // call carries the refresh cookie and the answer clears the cookies.
-        val live = sessions.state.value.isLive()
-        val tokens = sessions.currentTokens()
-        val revoked = live && api.logout(tokens?.let { LogoutRequest(refreshToken = it.refreshToken) }) is StapelResult.Ok
+        // call carries the refresh cookie and the answer clears the cookies, whether or not this app knew of them.
+        val revoked = if (cookies) {
+            api.logout(null) is StapelResult.Ok || api.logout(null) is StapelResult.Ok
+        } else {
+            val live = sessions.state.value.isLive()
+            val tokens = sessions.currentTokens()
+            live && api.logout(tokens?.let { LogoutRequest(refreshToken = it.refreshToken) }) is StapelResult.Ok
+        }
         sessions.logout()
         return if (revoked) LogoutResult.RevokedOnServer else LogoutResult.LocalOnly
     }
@@ -122,7 +140,11 @@ internal class DefaultAuthSession(
     override suspend fun refreshUser(): StapelResult<AuthUser, AuthError> = when (val me = api.getMe()) {
         is StapelResult.Ok -> {
             val mapped = me.value.toDomain()
-            if (sessions.state.value.isLive()) {
+            val current = sessions.state.value
+            if (cookies && current.isLive() && current.accountId().let { it != null && it != mapped.id }) {
+                // The cookies and this session name different accounts: the session follows the cookies.
+                sessions.recheck()
+            } else if (current.isLive()) {
                 user.value = mapped
                 actingUserId = mapped.id
             }
@@ -131,8 +153,36 @@ internal class DefaultAuthSession(
         is StapelResult.Err -> StapelResult.Err(AuthError.of(me.error))
     }
 
+    override suspend fun recheck(): AuthState {
+        val current = sessions.recheck()
+        if (current.isLive()) currentUser()
+        return state.first { it.matches(sessions.state.value) }
+    }
+
+    /** The acting user, read from the server unless already known for the current account. */
+    private suspend fun currentUser(): StapelResult<AuthUser, AuthError> = userLock.withLock {
+        val account = sessions.state.value.accountId()
+        user.value?.takeIf { account == null || it.id == account }?.let { StapelResult.Ok(it) } ?: refreshUser()
+    }
+
+    /**
+     * What a first-factor request refused with [error] means when the browser may already hold a session: the
+     * server reads the request as a signed-in user changing a contact. Asks whose session it is; null when there
+     * is none (the refusal stands) or [error] is not such an answer.
+     */
+    internal suspend fun existingSession(error: StapelError): SignInOutcome.Session? {
+        if (!cookies || error.code.value !in SIGNED_IN_REFUSALS) return null
+        // A member this app already knows is changing a contact, and the refusal is about that.
+        if (sessions.state.value is SessionState.Authenticated && user.value != null) return null
+        if (sessions.recheck() !is SessionState.Authenticated) return null
+        val found = (currentUser() as? StapelResult.Ok)?.value ?: return null
+        return SignInOutcome.Session(found, SignInKind.LoggedIn)
+    }
+
     override suspend fun ensureGuest(): StapelResult<AuthUser, AuthError> {
-        val current = sessions.awaitReady()
+        val settled = sessions.awaitReady()
+        val current = if (settled == SessionState.Undetermined) sessions.recheck() else settled
+        if (current == SessionState.Undetermined) return StapelResult.Err(AuthError.of(TransportFailure.ConnectionFailed("the session is undetermined")))
         if (current is SessionState.Authenticated || current is SessionState.Anonymous) {
             return user.value?.let { StapelResult.Ok(it) } ?: refreshUser()
         }
@@ -181,6 +231,21 @@ internal class DefaultAuthSession(
     }
 }
 
+/**
+ * What the server answers to a first-factor request that carries a member's session: the address belongs to another
+ * account, or would replace a verified one.
+ */
+private val SIGNED_IN_REFUSALS = setOf("error.409.email_taken", "error.409.phone_taken", "error.403.change_requires_current")
+
+/** Whether this is the image of [session] (the published state follows the session's a moment later). */
+private fun AuthState.matches(session: SessionState): Boolean = when (session) {
+    SessionState.Initializing -> this == AuthState.Restoring
+    SessionState.Undetermined -> this == AuthState.Undetermined
+    is SessionState.Authenticated -> this is AuthState.SignedIn && accountId == session.accountId
+    is SessionState.Anonymous -> this is AuthState.Guest && accountId == session.accountId
+    is SessionState.Unauthenticated -> this is AuthState.SignedOut
+}
+
 private fun SessionState.isLive(): Boolean = this is SessionState.Authenticated || this is SessionState.Anonymous
 
 private fun SessionState.accountId(): String? = when (this) {
@@ -195,6 +260,7 @@ internal fun SessionEnd.toReason(): SignOutReason = when (this) {
     SessionEnd.Revoked -> SignOutReason.Revoked
     SessionEnd.AccountDisabled -> SignOutReason.AccountDisabled
     SessionEnd.StorageLost -> SignOutReason.StorageLost
+    SessionEnd.AccountChanged -> SignOutReason.AccountChanged
     SessionEnd.Unknown -> SignOutReason.Other
 }
 

@@ -8,6 +8,7 @@
 // Library unique name: <io.github.usestapel:stapel-session>
 final enum class stapel.session/CookieProbe : kotlin/Enum<stapel.session/CookieProbe> { // stapel.session/CookieProbe|null[0]
     enum entry Always // stapel.session/CookieProbe.Always|null[0]
+    enum entry HintThenStatus // stapel.session/CookieProbe.HintThenStatus|null[0]
     enum entry Never // stapel.session/CookieProbe.Never|null[0]
     enum entry WhenHinted // stapel.session/CookieProbe.WhenHinted|null[0]
 
@@ -19,6 +20,7 @@ final enum class stapel.session/CookieProbe : kotlin/Enum<stapel.session/CookieP
 }
 
 final enum class stapel.session/SessionEnd : kotlin/Enum<stapel.session/SessionEnd> { // stapel.session/SessionEnd|null[0]
+    enum entry AccountChanged // stapel.session/SessionEnd.AccountChanged|null[0]
     enum entry AccountDisabled // stapel.session/SessionEnd.AccountDisabled|null[0]
     enum entry Expired // stapel.session/SessionEnd.Expired|null[0]
     enum entry Logout // stapel.session/SessionEnd.Logout|null[0]
@@ -63,6 +65,7 @@ abstract fun interface stapel.session/SessionHint { // stapel.session/SessionHin
 
 abstract fun interface stapel.session/TokenRefresher { // stapel.session/TokenRefresher|null[0]
     abstract suspend fun refresh(stapel.session/TokenPair): stapel.session/RefreshOutcome // stapel.session/TokenRefresher.refresh|refresh(stapel.session.TokenPair){}[0]
+    open suspend fun cookieStatus(): stapel.session/CookieStatus? // stapel.session/TokenRefresher.cookieStatus|cookieStatus(){}[0]
     open suspend fun refreshCookies(): stapel.session/RefreshOutcome // stapel.session/TokenRefresher.refreshCookies|refreshCookies(){}[0]
 }
 
@@ -83,6 +86,8 @@ abstract interface stapel.session/SessionManager { // stapel.session/SessionMana
         abstract fun <get-events>(): kotlinx.coroutines.flow/SharedFlow<stapel.session/SessionEvent> // stapel.session/SessionManager.events.<get-events>|<get-events>(){}[0]
     abstract val state // stapel.session/SessionManager.state|{}state[0]
         abstract fun <get-state>(): kotlinx.coroutines.flow/StateFlow<stapel.session/SessionState> // stapel.session/SessionManager.state.<get-state>|<get-state>(){}[0]
+    open val mode // stapel.session/SessionManager.mode|{}mode[0]
+        open fun <get-mode>(): stapel.network/SessionMode // stapel.session/SessionManager.mode.<get-mode>|<get-mode>(){}[0]
 
     abstract fun registerFarewellHook(stapel.session/FarewellHook): kotlin/AutoCloseable // stapel.session/SessionManager.registerFarewellHook|registerFarewellHook(stapel.session.FarewellHook){}[0]
     abstract fun registerLogoutHook(stapel.session/LogoutHook): kotlin/AutoCloseable // stapel.session/SessionManager.registerLogoutHook|registerLogoutHook(stapel.session.LogoutHook){}[0]
@@ -95,6 +100,7 @@ abstract interface stapel.session/SessionManager { // stapel.session/SessionMana
     abstract suspend fun refresh(kotlin/String? = ...): stapel.network/RefreshVerdict // stapel.session/SessionManager.refresh|refresh(kotlin.String?){}[0]
     abstract suspend fun restore() // stapel.session/SessionManager.restore|restore(){}[0]
     abstract suspend fun sessionLost(stapel.session/SessionEnd): kotlin/Boolean // stapel.session/SessionManager.sessionLost|sessionLost(stapel.session.SessionEnd){}[0]
+    open suspend fun recheck(): stapel.session/SessionState // stapel.session/SessionManager.recheck|recheck(){}[0]
 }
 
 sealed interface stapel.session.vault/VaultRead { // stapel.session.vault/VaultRead|null[0]
@@ -116,6 +122,49 @@ sealed interface stapel.session.vault/VaultRead { // stapel.session.vault/VaultR
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session.vault/VaultRead.Empty.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.session.vault/VaultRead.Empty.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.session.vault/VaultRead.Empty.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.session/CookieStatus { // stapel.session/CookieStatus|null[0]
+    final class Live : stapel.session/CookieStatus { // stapel.session/CookieStatus.Live|null[0]
+        constructor <init>(kotlin/String?, stapel.session/SessionKind, kotlin/Boolean, kotlin.time/Instant?) // stapel.session/CookieStatus.Live.<init>|<init>(kotlin.String?;stapel.session.SessionKind;kotlin.Boolean;kotlin.time.Instant?){}[0]
+
+        final val accessExpiresAt // stapel.session/CookieStatus.Live.accessExpiresAt|{}accessExpiresAt[0]
+            final fun <get-accessExpiresAt>(): kotlin.time/Instant? // stapel.session/CookieStatus.Live.accessExpiresAt.<get-accessExpiresAt>|<get-accessExpiresAt>(){}[0]
+        final val accessValid // stapel.session/CookieStatus.Live.accessValid|{}accessValid[0]
+            final fun <get-accessValid>(): kotlin/Boolean // stapel.session/CookieStatus.Live.accessValid.<get-accessValid>|<get-accessValid>(){}[0]
+        final val accountId // stapel.session/CookieStatus.Live.accountId|{}accountId[0]
+            final fun <get-accountId>(): kotlin/String? // stapel.session/CookieStatus.Live.accountId.<get-accountId>|<get-accountId>(){}[0]
+        final val kind // stapel.session/CookieStatus.Live.kind|{}kind[0]
+            final fun <get-kind>(): stapel.session/SessionKind // stapel.session/CookieStatus.Live.kind.<get-kind>|<get-kind>(){}[0]
+
+        final fun component1(): kotlin/String? // stapel.session/CookieStatus.Live.component1|component1(){}[0]
+        final fun component2(): stapel.session/SessionKind // stapel.session/CookieStatus.Live.component2|component2(){}[0]
+        final fun component3(): kotlin/Boolean // stapel.session/CookieStatus.Live.component3|component3(){}[0]
+        final fun component4(): kotlin.time/Instant? // stapel.session/CookieStatus.Live.component4|component4(){}[0]
+        final fun copy(kotlin/String? = ..., stapel.session/SessionKind = ..., kotlin/Boolean = ..., kotlin.time/Instant? = ...): stapel.session/CookieStatus.Live // stapel.session/CookieStatus.Live.copy|copy(kotlin.String?;stapel.session.SessionKind;kotlin.Boolean;kotlin.time.Instant?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/CookieStatus.Live.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.session/CookieStatus.Live.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.session/CookieStatus.Live.toString|toString(){}[0]
+    }
+
+    final class Unknown : stapel.session/CookieStatus { // stapel.session/CookieStatus.Unknown|null[0]
+        constructor <init>(kotlin/String? = ...) // stapel.session/CookieStatus.Unknown.<init>|<init>(kotlin.String?){}[0]
+
+        final val detail // stapel.session/CookieStatus.Unknown.detail|{}detail[0]
+            final fun <get-detail>(): kotlin/String? // stapel.session/CookieStatus.Unknown.detail.<get-detail>|<get-detail>(){}[0]
+
+        final fun component1(): kotlin/String? // stapel.session/CookieStatus.Unknown.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): stapel.session/CookieStatus.Unknown // stapel.session/CookieStatus.Unknown.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/CookieStatus.Unknown.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.session/CookieStatus.Unknown.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.session/CookieStatus.Unknown.toString|toString(){}[0]
+    }
+
+    final object SignedOut : stapel.session/CookieStatus { // stapel.session/CookieStatus.SignedOut|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/CookieStatus.SignedOut.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.session/CookieStatus.SignedOut.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.session/CookieStatus.SignedOut.toString|toString(){}[0]
     }
 }
 
@@ -167,6 +216,35 @@ sealed interface stapel.session/RefreshOutcome { // stapel.session/RefreshOutcom
 }
 
 sealed interface stapel.session/SessionEvent { // stapel.session/SessionEvent|null[0]
+    final class AccountSwitched : stapel.session/SessionEvent { // stapel.session/SessionEvent.AccountSwitched|null[0]
+        constructor <init>(kotlin/String, kotlin/String) // stapel.session/SessionEvent.AccountSwitched.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+        final val accountId // stapel.session/SessionEvent.AccountSwitched.accountId|{}accountId[0]
+            final fun <get-accountId>(): kotlin/String // stapel.session/SessionEvent.AccountSwitched.accountId.<get-accountId>|<get-accountId>(){}[0]
+        final val previousAccountId // stapel.session/SessionEvent.AccountSwitched.previousAccountId|{}previousAccountId[0]
+            final fun <get-previousAccountId>(): kotlin/String // stapel.session/SessionEvent.AccountSwitched.previousAccountId.<get-previousAccountId>|<get-previousAccountId>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.session/SessionEvent.AccountSwitched.component1|component1(){}[0]
+        final fun component2(): kotlin/String // stapel.session/SessionEvent.AccountSwitched.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String = ...): stapel.session/SessionEvent.AccountSwitched // stapel.session/SessionEvent.AccountSwitched.copy|copy(kotlin.String;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/SessionEvent.AccountSwitched.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.session/SessionEvent.AccountSwitched.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.session/SessionEvent.AccountSwitched.toString|toString(){}[0]
+    }
+
+    final class Discovered : stapel.session/SessionEvent { // stapel.session/SessionEvent.Discovered|null[0]
+        constructor <init>(kotlin/String?) // stapel.session/SessionEvent.Discovered.<init>|<init>(kotlin.String?){}[0]
+
+        final val accountId // stapel.session/SessionEvent.Discovered.accountId|{}accountId[0]
+            final fun <get-accountId>(): kotlin/String? // stapel.session/SessionEvent.Discovered.accountId.<get-accountId>|<get-accountId>(){}[0]
+
+        final fun component1(): kotlin/String? // stapel.session/SessionEvent.Discovered.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): stapel.session/SessionEvent.Discovered // stapel.session/SessionEvent.Discovered.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/SessionEvent.Discovered.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.session/SessionEvent.Discovered.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.session/SessionEvent.Discovered.toString|toString(){}[0]
+    }
+
     final class Ended : stapel.session/SessionEvent { // stapel.session/SessionEvent.Ended|null[0]
         constructor <init>(stapel.session/SessionEnd) // stapel.session/SessionEvent.Ended.<init>|<init>(stapel.session.SessionEnd){}[0]
 
@@ -244,6 +322,12 @@ sealed interface stapel.session/SessionState { // stapel.session/SessionState|nu
         final fun hashCode(): kotlin/Int // stapel.session/SessionState.Initializing.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.session/SessionState.Initializing.toString|toString(){}[0]
     }
+
+    final object Undetermined : stapel.session/SessionState { // stapel.session/SessionState.Undetermined|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/SessionState.Undetermined.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.session/SessionState.Undetermined.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.session/SessionState.Undetermined.toString|toString(){}[0]
+    }
 }
 
 final class stapel.session.vault/InMemoryTokenVault : stapel.session.vault/TokenVault { // stapel.session.vault/InMemoryTokenVault|null[0]
@@ -312,7 +396,7 @@ final class stapel.session/SessionConfig { // stapel.session/SessionConfig|null[
 }
 
 final class stapel.session/SessionDependencies { // stapel.session/SessionDependencies|null[0]
-    constructor <init>(stapel.session.vault/TokenVault, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, stapel.runtime/Connectivity? = ..., stapel.runtime/StapelLogger = ..., stapel.runtime/StapelTelemetry = ..., stapel.session/SessionHint = ...) // stapel.session/SessionDependencies.<init>|<init>(stapel.session.vault.TokenVault;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;stapel.runtime.Connectivity?;stapel.runtime.StapelLogger;stapel.runtime.StapelTelemetry;stapel.session.SessionHint){}[0]
+    constructor <init>(stapel.session.vault/TokenVault, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, stapel.runtime/Connectivity? = ..., stapel.runtime/StapelLogger = ..., stapel.runtime/StapelTelemetry = ..., stapel.session/SessionHint = ..., stapel.runtime/AppLifecycle? = ..., stapel.session.vault/TokenVault? = ...) // stapel.session/SessionDependencies.<init>|<init>(stapel.session.vault.TokenVault;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;stapel.runtime.Connectivity?;stapel.runtime.StapelLogger;stapel.runtime.StapelTelemetry;stapel.session.SessionHint;stapel.runtime.AppLifecycle?;stapel.session.vault.TokenVault?){}[0]
 
     final val clock // stapel.session/SessionDependencies.clock|{}clock[0]
         final fun <get-clock>(): kotlin.time/Clock // stapel.session/SessionDependencies.clock.<get-clock>|<get-clock>(){}[0]
@@ -320,6 +404,10 @@ final class stapel.session/SessionDependencies { // stapel.session/SessionDepend
         final fun <get-connectivity>(): stapel.runtime/Connectivity? // stapel.session/SessionDependencies.connectivity.<get-connectivity>|<get-connectivity>(){}[0]
     final val hint // stapel.session/SessionDependencies.hint|{}hint[0]
         final fun <get-hint>(): stapel.session/SessionHint // stapel.session/SessionDependencies.hint.<get-hint>|<get-hint>(){}[0]
+    final val legacyVault // stapel.session/SessionDependencies.legacyVault|{}legacyVault[0]
+        final fun <get-legacyVault>(): stapel.session.vault/TokenVault? // stapel.session/SessionDependencies.legacyVault.<get-legacyVault>|<get-legacyVault>(){}[0]
+    final val lifecycle // stapel.session/SessionDependencies.lifecycle|{}lifecycle[0]
+        final fun <get-lifecycle>(): stapel.runtime/AppLifecycle? // stapel.session/SessionDependencies.lifecycle.<get-lifecycle>|<get-lifecycle>(){}[0]
     final val logger // stapel.session/SessionDependencies.logger|{}logger[0]
         final fun <get-logger>(): stapel.runtime/StapelLogger // stapel.session/SessionDependencies.logger.<get-logger>|<get-logger>(){}[0]
     final val scope // stapel.session/SessionDependencies.scope|{}scope[0]
@@ -345,6 +433,11 @@ final class stapel.session/TokenPair { // stapel.session/TokenPair|null[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/TokenPair.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.session/TokenPair.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.session/TokenPair.toString|toString(){}[0]
+}
+
+final object stapel.session.di/SessionQualifiers { // stapel.session.di/SessionQualifiers|null[0]
+    final val LegacyVault // stapel.session.di/SessionQualifiers.LegacyVault|{}LegacyVault[0]
+        final fun <get-LegacyVault>(): org.koin.core.qualifier/Qualifier // stapel.session.di/SessionQualifiers.LegacyVault.<get-LegacyVault>|<get-LegacyVault>(){}[0]
 }
 
 final const val stapel.session/ACCOUNT_ID_CLAIM // stapel.session/ACCOUNT_ID_CLAIM|{}ACCOUNT_ID_CLAIM[0]

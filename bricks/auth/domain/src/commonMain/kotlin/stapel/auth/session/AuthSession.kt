@@ -12,6 +12,12 @@ public sealed interface AuthState {
     /** The stored session has not been read yet (cold start). Never shown as "signed out". */
     public data object Restoring : AuthState
 
+    /**
+     * The server could not say whether the browser's cookies carry a session (no network, 5xx, 429). Never shown
+     * as "signed out": the session keeps asking, and [AuthSession.recheck] asks at once.
+     */
+    public data object Undetermined : AuthState
+
     /** No session. [reason] is null when there was none in this process. */
     public data class SignedOut(
         /** Why the last session ended. */
@@ -52,6 +58,9 @@ public enum class SignOutReason {
     /** The secure store could not be read (key invalidated, keychain item lost). */
     StorageLost,
 
+    /** Another account signed in on the same browser cookies and is acting now ([SessionChange.Switched]). */
+    AccountChanged,
+
     /** Any other definitive refusal. */
     Other,
 }
@@ -78,6 +87,17 @@ public sealed interface SessionChange {
     public data class Promoted(
         /** The promoted user. */
         val user: AuthUser,
+    ) : SessionChange
+
+    /**
+     * The browser's cookies changed account outside this app (another front end signed in as someone else).
+     * [SignedOut] with [SignOutReason.AccountChanged] came first, for the previous account.
+     */
+    public data class Switched(
+        /** Id of the account whose session ended. */
+        val fromUserId: String,
+        /** Id of the account now acting; its profile follows in [AuthSession.state]. */
+        val toUserId: String,
     ) : SessionChange
 
     /** The session ended. */
@@ -124,7 +144,8 @@ public interface AuthSession {
      * Signs this device out in three steps: the session's farewell hooks (push unregister, …) while
      * the bearer is still valid, bounded by `SessionConfig.farewellTimeout`, a failing or slow hook
      * never blocking the rest; then the server-side revoke when possible; then always the local end.
-     * Never throws.
+     * A cookie session is always revoked on the server, even when this app knows of none (the browser may still
+     * hold its cookies), and a failed call is repeated once. Never throws.
      */
     public suspend fun logout(): LogoutResult
 
@@ -134,6 +155,16 @@ public interface AuthSession {
     /** Re-reads `GET /me/` and publishes the user. */
     public suspend fun refreshUser(): StapelResult<AuthUser, AuthError>
 
-    /** Returns the current guest or user, or mints a guest session when there is none. */
+    /**
+     * Asks the server now whose session the browser's cookies carry ("try again" in [AuthState.Undetermined]) and
+     * returns the state. A bearer session asks nothing.
+     */
+    public suspend fun recheck(): AuthState = state.value
+
+    /**
+     * Returns the current guest or user, or mints a guest session when there is none. While the session is
+     * [AuthState.Undetermined] it asks once more and fails as a connection problem: a guest never replaces a session
+     * that may exist.
+     */
     public suspend fun ensureGuest(): StapelResult<AuthUser, AuthError>
 }

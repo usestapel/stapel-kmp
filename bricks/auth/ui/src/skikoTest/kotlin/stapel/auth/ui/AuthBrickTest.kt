@@ -1,8 +1,12 @@
 package stapel.auth.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,13 +18,18 @@ import stapel.app.di.StapelBrick
 import stapel.app.di.StapelAppContent
 import stapel.app.di.stapelApp
 import stapel.auth.StapelAuth
+import stapel.auth.api.model.AuthCapabilities
+import stapel.auth.api.model.JWTStatus
 import stapel.auth.session.AuthState
 import stapel.auth.ui.di.AuthBrick
 import stapel.cache.session.CacheSessionBinding
 import stapel.navigation.DestinationId
 import stapel.navigation.NavAuthState
 import stapel.navigation.compose.NavContribution
+import stapel.network.SessionMode
+import stapel.network.di.NetworkQualifiers
 import stapel.runtime.PlatformContext
+import stapel.session.SessionConfig
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.StoredSession
 import stapel.session.vault.TokenVaultConfig
@@ -36,6 +45,7 @@ import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import stapel.testing.testEnvironment
 import stapel.wire.ApiTransport
+import stapel.wire.WireJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -50,6 +60,15 @@ private class OfflineTransport(private val fake: FakeApiTransport = FakeApiTrans
         }
     }
 }
+
+private const val CAPABILITIES = """
+{"registration":{"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"anonymous":false,"email_mock":true,"phone_mock":true},
+ "login":{"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"qr":false,"passkey":false,"magic_link":false,"email_mock":true,"phone_mock":true},
+ "mfa":{"totp":false,"passkey":false},
+ "methods":[{"id":"email","enabled":true,"placement":"main","order":0,"interaction":"inline","icon_svg":"","mock":true,"can_login":true,"can_register":true}],
+ "otp":{"email_code_length":4,"phone_code_length":4,"totp_code_length":6,"ttl_seconds":600,"resend_cooldown_seconds":30},
+ "posture":{"preset":"public_space","stage":"prototype"}}
+"""
 
 /** `AuthBrick()` is the whole auth wiring of an app: nothing else is installed for auth here. */
 @OptIn(ExperimentalTestApi::class)
@@ -142,6 +161,51 @@ class AuthBrickTest {
             awaitUntil(5_000) { onAllNodes(hasTestTag(ShellTags.Title) and hasText(title)).fetchSemanticsNodes().isNotEmpty() }
             assertEquals(0, onAllNodes(hasTestTag(AuthTestTags.TITLE)).fetchSemanticsNodes().size)
             assertEquals(1, onAllNodes(hasText(title)).fetchSemanticsNodes().size, "the sign-in title is drawn once")
+        } finally {
+            app.close()
+        }
+    }
+
+    @Test
+    fun anUndeterminedCookieSessionWaitsAndOffersARetryButNeverTheSignInForm() = runComposeUiTest {
+        val status = FakeApiTransport().apply { on("jwt_status") { FakeAnswer.Failure(TransportFailure.Offline("test")) } }
+        // The methods load: only the session's state keeps the form away.
+        val api = FakeApiTransport().apply {
+            on("auth_api_v1_capabilities_retrieve") { FakeAnswer.Value(WireJson.decodeFromString(AuthCapabilities.serializer(), CAPABILITIES)) }
+        }
+        val app = stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            bricks(AuthBrick())
+            session(SessionConfig(mode = SessionMode.HttpOnlyCookies))
+            overrides(
+                offline { InMemoryTokenVault() },
+                module {
+                    single<ApiTransport> { api }
+                    single<ApiTransport>(NetworkQualifiers.Bare) { status }
+                },
+            )
+            global(false)
+        }
+        try {
+            var bare by mutableStateOf(false)
+            val h = Harness()
+            setContent { if (bare) h.Render() else StapelAppContent(app) }
+            val auth = app.koin.get<StapelAuth>()
+            awaitUntil(10_000) { auth.session.state.value == AuthState.Undetermined }
+            waitForIdle()
+            assertEquals(1, onAllNodes(hasTestTag(ShellTags.Waiting)).fetchSemanticsNodes().size)
+            assertEquals(0, onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().size)
+
+            // A host that shows the screen itself gets the retry surface in place of the form.
+            h.content = { AuthSignIn(auth, onSignedIn = {}) }
+            bare = true
+            val retry = hasText("Try again") or hasText("Retry")
+            awaitUntil(5_000) { onAllNodes(retry).fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(0, onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().size)
+            status.on("jwt_status") { FakeAnswer.Value(JWTStatus(authenticated = false)) }
+            onNode(retry).performClick()
+            awaitUntil(5_000) { auth.session.state.value == AuthState.SignedOut(null) }
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().isNotEmpty() }
         } finally {
             app.close()
         }

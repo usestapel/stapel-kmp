@@ -17,7 +17,7 @@ import stapel.navigation.StapelNavigator
 
 /** The navigation image of an auth state. */
 public fun AuthState.toNavAuthState(): NavAuthState = when (this) {
-    AuthState.Restoring -> NavAuthState.Unresolved
+    AuthState.Restoring, AuthState.Undetermined -> NavAuthState.Unresolved
     is AuthState.SignedOut -> NavAuthState.Anonymous
     is AuthState.Guest -> NavAuthState.Guest
     is AuthState.SignedIn -> NavAuthState.Member
@@ -64,12 +64,14 @@ public class AuthNavBridge(private val auth: StapelAuth, private val scope: Coro
                         pendingOwner = null
                     }
                 }
+                val before = acting.takeIf { nav.value == NavAuthState.Member }
                 acting = when (s) {
                     is AuthState.SignedIn -> s.accountId ?: s.user?.id
                     is AuthState.Guest -> s.accountId ?: s.user?.id
                     else -> null
                 }
                 nav.value = s.toNavAuthState()
+                if (s is AuthState.SignedIn && before != null && acting != null && acting != before) startClean()
                 restorePending()
             }
         }
@@ -99,6 +101,13 @@ public class AuthNavBridge(private val auth: StapelAuth, private val scope: Coro
         val owner = pendingOwner
         pendingOwner = null
         if (owner != null && owner == account) navigator.dispatch(NavCommand.OpenStack(routes))
+    }
+
+    /** One member replaced another without a signed-out state in between: the previous one's screens are closed. */
+    private fun startClean() {
+        val navigator = navigator ?: return
+        navigator.dispatch(NavCommand.AuthChanged(NavAuthState.Anonymous))
+        navigator.dispatch(NavCommand.AuthChanged(NavAuthState.Member))
     }
 
     private fun openScreens(): List<Route>? {

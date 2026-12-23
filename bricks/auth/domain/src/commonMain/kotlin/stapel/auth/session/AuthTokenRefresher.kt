@@ -1,5 +1,8 @@
 package stapel.auth.session
 
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import stapel.auth.api.AuthApi
 import stapel.auth.api.model.TokenRefreshRequest
 import stapel.result.StapelError
@@ -7,10 +10,13 @@ import stapel.result.StapelResult
 import stapel.result.TransportCarrier
 import stapel.result.TransportFailure
 import stapel.result.classifyFailure
+import stapel.session.CookieStatus
 import stapel.session.RefreshOutcome
 import stapel.session.SessionEnd
+import stapel.session.SessionKind
 import stapel.session.TokenPair
 import stapel.session.TokenRefresher
+import kotlin.time.Instant
 
 /**
  * The `stapel-session` refresh seam: `POST /token/refresh/ {"refresh": …}` (a bearer session) or
@@ -45,6 +51,28 @@ public class AuthTokenRefresher(private val refreshApi: AuthApi) : TokenRefreshe
     override suspend fun refreshCookies(): RefreshOutcome = when (val answer = refreshApi.createTokenRefresh(null)) {
         is StapelResult.Ok -> RefreshOutcome.Rotated(TokenPair(answer.value.access, answer.value.refresh))
         is StapelResult.Err -> classifyRefreshFailure(answer.error)
+    }
+
+    /**
+     * Whose session the request's cookies carry: `GET /jwt/status/`, the only place that knows which endpoint
+     * answers it. A 200 is a verdict (`authenticated`, never the `*_valid` flags alone: they stay true for a
+     * revoked pair); anything else is [CookieStatus.Unknown]. The account comes from the profile's `id`, and a
+     * guest is recognised only when the deployment's profile carries `is_anonymous`.
+     */
+    override suspend fun cookieStatus(): CookieStatus = when (val answer = refreshApi.jwtStatus()) {
+        is StapelResult.Err -> CookieStatus.Unknown(answer.error.code.value)
+        is StapelResult.Ok -> if (!answer.value.authenticated) {
+            CookieStatus.SignedOut
+        } else {
+            val profile = answer.value.profile
+            val tokens = answer.value.tokens
+            CookieStatus.Live(
+                accountId = (profile?.get("id") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() },
+                kind = if ((profile?.get("is_anonymous") as? JsonPrimitive)?.booleanOrNull == true) SessionKind.Anonymous else SessionKind.Authenticated,
+                accessValid = tokens?.accessTokenValid == true,
+                accessExpiresAt = tokens?.takeIf { it.accessTokenValid }?.accessTokenExp?.let { Instant.fromEpochSeconds(it.toLong()) },
+            )
+        }
     }
 }
 

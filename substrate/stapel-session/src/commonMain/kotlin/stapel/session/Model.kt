@@ -8,6 +8,13 @@ public sealed interface SessionState {
     /** The vault has not been read yet. Nothing that depends on "is there a session" may act. */
     public data object Initializing : SessionState
 
+    /**
+     * A cookie session was asked for and no verdict came back (no network, a timeout, 5xx, 429): a session may
+     * exist. Never shown as signed out, and no sign-in or guest session starts from it. The manager keeps asking
+     * ([SessionManager.recheck] asks at once). Only in [stapel.network.SessionMode.HttpOnlyCookies].
+     */
+    public data object Undetermined : SessionState
+
     /** A signed-in session. [generation] changes on every sign-in (adopt), never on a refresh. */
     public data class Authenticated(
         /** Id of this session within the process; keys session-scoped objects and caches. */
@@ -50,6 +57,12 @@ public enum class SessionEnd {
 
     /** The vault could not be read (Keystore key invalidated, Keychain item unreadable). */
     StorageLost,
+
+    /**
+     * The browser's cookies now belong to another account (another front end signed in as someone else): this
+     * account's local state ended and the other account's session starts ([SessionEvent.AccountSwitched]).
+     */
+    AccountChanged,
 
     /** Any other definitive refusal. */
     Unknown,
@@ -101,6 +114,23 @@ public sealed interface SessionEvent {
 
     /** A refresh reached no verdict; the session is untouched. Show "reconnecting", never "signed out". */
     public data object RefreshUnavailable : SessionEvent
+
+    /** A cookie session was found after the start had settled: a retried probe or [SessionManager.recheck]. */
+    public data class Discovered(
+        /** The account it belongs to, when known. */
+        val accountId: String?,
+    ) : SessionEvent
+
+    /**
+     * The cookies changed account. The previous account's session has ended ([Ended] with
+     * [SessionEnd.AccountChanged] came first) and [accountId]'s is the current one, under a new generation.
+     */
+    public data class AccountSwitched(
+        /** The account whose session ended. */
+        val previousAccountId: String,
+        /** The account now acting. */
+        val accountId: String,
+    ) : SessionEvent
 }
 
 /**
@@ -120,6 +150,36 @@ public fun interface TokenRefresher {
      * that has no cookie refresh never signs anybody out.
      */
     public suspend fun refreshCookies(): RefreshOutcome = RefreshOutcome.Transient(NO_COOKIE_REFRESH)
+
+    /**
+     * Asks the server about the browser's cookies without rotating them. Null, the default, means this refresher
+     * has no such call: a start without a hint then asks nothing, and a refused refresh is the final word.
+     */
+    public suspend fun cookieStatus(): CookieStatus? = null
+}
+
+/** What the server says about the session cookies of the request, see [TokenRefresher.cookieStatus]. */
+public sealed interface CookieStatus {
+    /** The cookies authenticate an account. */
+    public data class Live(
+        /** The account, when the answer names it. */
+        val accountId: String?,
+        /** What kind of principal it is. */
+        val kind: SessionKind,
+        /** Whether the access cookie itself is valid; false when only the refresh cookie is. */
+        val accessValid: Boolean,
+        /** When the access cookie expires, when it is valid. */
+        val accessExpiresAt: Instant?,
+    ) : CookieStatus
+
+    /** The definite negative: the cookies authenticate nobody. */
+    public data object SignedOut : CookieStatus
+
+    /** No verdict: nothing answered, or the answer was an error. */
+    public data class Unknown(
+        /** Diagnostic text. */
+        val detail: String? = null,
+    ) : CookieStatus
 }
 
 /** The detail of the default [TokenRefresher.refreshCookies]. */
@@ -127,15 +187,21 @@ public const val NO_COOKIE_REFRESH: String = "this TokenRefresher has no cookie 
 
 /**
  * When a session in [stapel.network.SessionMode.HttpOnlyCookies] looks for its cookies at start. The cookies are
- * httpOnly, so the only way to learn "am I signed in" is to ask the refresh endpoint; [WhenHinted] asks only
- * when the backend's readable hint cookie (`stapel_auth_hint`, set beside every refresh cookie) says one may
- * exist, so a visitor who never signed in costs no request.
+ * httpOnly, so the only way to learn "am I signed in" is to ask the server. The backend's readable hint cookie
+ * (`stapel_auth_hint`, set beside every refresh cookie) says one may exist, but only to a page on the host and
+ * path the cookie was set for.
  */
 public enum class CookieProbe {
-    /** Probe when the [SessionHint] is present (the default). */
+    /**
+     * The default. With the [SessionHint]: refresh. Without it: one [TokenRefresher.cookieStatus] call, so a
+     * page on another host than the API finds its session and a visitor who never signed in costs that one call.
+     */
+    HintThenStatus,
+
+    /** Ask only when the [SessionHint] is present: no request without it, for a page on the API's own host. */
     WhenHinted,
 
-    /** Probe on every start (a backend that sets no hint). */
+    /** Refresh on every start (a backend that sets no hint, or narrows the refresh cookie's path). */
     Always,
 
     /** Never probe: a cookie session minted outside the app (QR, magic link, SSO) is not discovered. */
