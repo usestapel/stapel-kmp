@@ -15,6 +15,7 @@ import platform.Foundation.NSError
 import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLRequest
 import platform.Foundation.NSURLResponse
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSURLSessionConfiguration
@@ -79,6 +80,17 @@ private class SocketDelegate : NSObject(), NSURLSessionWebSocketDelegateProtocol
         events(webSocketTask)?.finished?.complete(null)
     }
 
+    /** Refused: a redirected handshake would carry the credential along; the 3xx answers as a refused upgrade. */
+    override fun URLSession(
+        session: NSURLSession,
+        task: NSURLSessionTask,
+        willPerformHTTPRedirection: NSHTTPURLResponse,
+        newRequest: NSURLRequest,
+        completionHandler: (NSURLRequest?) -> Unit,
+    ) {
+        completionHandler(null)
+    }
+
     override fun URLSession(session: NSURLSession, task: NSURLSessionTask, didCompleteWithError: NSError?) {
         events(task)?.finished?.complete(didCompleteWithError)
         tasks.update { it - task.taskIdentifier }
@@ -99,7 +111,7 @@ private class DarwinRealtimeTransport : RealtimeTransport {
     override suspend fun open(request: SocketRequest): SocketOpen {
         val url = NSURL.URLWithString(request.url) ?: return SocketOpen.Failed("invalid url")
         val urlRequest = NSMutableURLRequest(uRL = url)
-        request.bearer?.let { urlRequest.setValue("Bearer $it", forHTTPHeaderField = "Authorization") }
+        request.authorization?.let { (name, value) -> urlRequest.setValue(value, forHTTPHeaderField = name) }
         val task = session.webSocketTaskWithRequest(urlRequest)
         val events = delegate.register(task)
         task.resume()

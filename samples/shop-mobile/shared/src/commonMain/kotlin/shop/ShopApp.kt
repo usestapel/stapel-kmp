@@ -57,6 +57,7 @@ import stapel.ui.stapelString
 import androidx.compose.runtime.CompositionLocalProvider
 import stapel.chat.ui.di.ChatBrick
 import stapel.image.codec.di.imageCodecModule
+import stapel.network.di.apiOrigins
 import stapel.permissions.Permissions
 import stapel.ui.LocalStapelImagePicker
 import stapel.ui.StapelImagePicker
@@ -129,7 +130,7 @@ internal object ShopText {
  * Chat wiring, as a generated app has it: `ChatBrick` (its realtime client included) with the profiles
  * brick naming the people; `cdnModule()` uploads pictures and voice messages (and the avatar);
  * `imageCodecModule()` downscales pictures before upload and renders the picture editor's edits;
- * `audioModule()` records and plays voice messages (bearer only to the app's media host); the platform
+ * `audioModule()` records and plays voice messages (bearer only to the app's own origins); the platform
  * picture picker is the app's ([ShopApp]'s `picker`).
  *
  * @param target `android` | `ios` | `desktop` | `web`: picks the base URL of the environment.
@@ -162,13 +163,11 @@ fun createShopApp(
     // stapel-cdn as the app's media uploader: the profiles avatar, the chat's pictures and voice messages.
     modules(cdnModule(), module { single<OrdersApi> { OrdersApiClient(get<ApiTransport>()) } })
     // Pictures: Full HD downscale before upload and the editor's renderer; voice: the recorder and players
-    // (downloads carry the bearer only to the media host; a voice message's `href` is the chat module's
+    // (downloads carry the bearer only to the environment's endpoints; a voice message's `href` is the chat module's
     // host-relative link, resolved against its endpoint); the permissions layer with the app's kinds.
-    val mediaHost = environment.endpoint("cdn").host
     val chat = environment.endpoint("chat")
     modules(imageCodecModule(), shopPermissionsModule())
-    val authHosts = setOfNotNull(mediaHost, chat.host, environment.defaultEndpoint?.host)
-    modules(audioModule(authHosts = authHosts, baseUrl = chat.baseUrl))
+    modules(audioModule(authOrigins = apiOrigins(environment), baseUrl = chat.baseUrl))
     modules(*deviceModules(pushProvider).toTypedArray())
     modules(*shopAnalyticsModules().toTypedArray())
     // Images: one Coil loader through stapel-image-compose, bearer only for the app's host, caches go with the session.

@@ -630,32 +630,6 @@ final class stapel.auth.ui/SessionsState { // stapel.auth.ui/SessionsState|null[
     final fun toString(): kotlin/String // stapel.auth.ui/SessionsState.toString|toString(){}[0]
 }
 
-final class stapel.auth.ui/SignInRoute : stapel.navigation/Route { // stapel.auth.ui/SignInRoute|null[0]
-    constructor <init>(kotlin/String? = ...) // stapel.auth.ui/SignInRoute.<init>|<init>(kotlin.String?){}[0]
-
-    final val next // stapel.auth.ui/SignInRoute.next|{}next[0]
-        final fun <get-next>(): kotlin/String? // stapel.auth.ui/SignInRoute.next.<get-next>|<get-next>(){}[0]
-
-    final fun component1(): kotlin/String? // stapel.auth.ui/SignInRoute.component1|component1(){}[0]
-    final fun copy(kotlin/String? = ...): stapel.auth.ui/SignInRoute // stapel.auth.ui/SignInRoute.copy|copy(kotlin.String?){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.ui/SignInRoute.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // stapel.auth.ui/SignInRoute.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // stapel.auth.ui/SignInRoute.toString|toString(){}[0]
-
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.auth.ui/SignInRoute> { // stapel.auth.ui/SignInRoute.$serializer|null[0]
-        final val descriptor // stapel.auth.ui/SignInRoute.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.auth.ui/SignInRoute.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.auth.ui/SignInRoute.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.auth.ui/SignInRoute // stapel.auth.ui/SignInRoute.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.auth.ui/SignInRoute) // stapel.auth.ui/SignInRoute.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.auth.ui.SignInRoute){}[0]
-    }
-
-    final object Companion { // stapel.auth.ui/SignInRoute.Companion|null[0]
-        final fun serializer(): kotlinx.serialization/KSerializer<stapel.auth.ui/SignInRoute> // stapel.auth.ui/SignInRoute.Companion.serializer|serializer(){}[0]
-    }
-}
-
 final class stapel.auth.ui/SignInState { // stapel.auth.ui/SignInState|null[0]
     constructor <init>(stapel.auth.ui/MethodZones, stapel.auth.ui/SignInMethod? = ..., stapel.auth.ui/SignInVariant = ..., kotlin/Boolean = ..., stapel.auth.ui/GuestEntry? = ..., stapel.auth.ui/AuthNotice? = ..., kotlin/Boolean = ..., stapel.result/StapelError? = ..., stapel.auth.ui/SignInStep = ...) // stapel.auth.ui/SignInState.<init>|<init>(stapel.auth.ui.MethodZones;stapel.auth.ui.SignInMethod?;stapel.auth.ui.SignInVariant;kotlin.Boolean;stapel.auth.ui.GuestEntry?;stapel.auth.ui.AuthNotice?;kotlin.Boolean;stapel.result.StapelError?;stapel.auth.ui.SignInStep){}[0]
 
@@ -1073,6 +1047,14 @@ final object stapel.auth.ui/SecurityRoute : kotlinx.serialization.internal/Seria
     final fun toString(): kotlin/String // stapel.auth.ui/SecurityRoute.toString|toString(){}[0]
 }
 
+final object stapel.auth.ui/SignInRoute : kotlinx.serialization.internal/SerializerFactory, stapel.navigation/Route { // stapel.auth.ui/SignInRoute|null[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.ui/SignInRoute.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.auth.ui/SignInRoute.hashCode|hashCode(){}[0]
+    final fun serializer(): kotlinx.serialization/KSerializer<stapel.auth.ui/SignInRoute> // stapel.auth.ui/SignInRoute.serializer|serializer(){}[0]
+    final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // stapel.auth.ui/SignInRoute.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    final fun toString(): kotlin/String // stapel.auth.ui/SignInRoute.toString|toString(){}[0]
+}
+
 final const val stapel.auth.ui/AUTH_UI_ARTIFACT // stapel.auth.ui/AUTH_UI_ARTIFACT|{}AUTH_UI_ARTIFACT[0]
     final fun <get-AUTH_UI_ARTIFACT>(): kotlin/String // stapel.auth.ui/AUTH_UI_ARTIFACT.<get-AUTH_UI_ARTIFACT>|<get-AUTH_UI_ARTIFACT>(){}[0]
 
@@ -1129,7 +1111,6 @@ final val stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitNewPassword$stableprop
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitTotp$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitTotp$stableprop|#static{}stapel_auth_ui_SignInEvent_SubmitTotp$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_SwitchVariant$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_SwitchVariant$stableprop|#static{}stapel_auth_ui_SignInEvent_SwitchVariant$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInRoute$stableprop // stapel.auth.ui/stapel_auth_ui_SignInRoute$stableprop|#static{}stapel_auth_ui_SignInRoute$stableprop[0]
-final val stapel.auth.ui/stapel_auth_ui_SignInRoute_$serializer$stableprop // stapel.auth.ui/stapel_auth_ui_SignInRoute_$serializer$stableprop|#static{}stapel_auth_ui_SignInRoute_$serializer$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInState$stableprop // stapel.auth.ui/stapel_auth_ui_SignInState$stableprop|#static{}stapel_auth_ui_SignInState$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInStep_Code$stableprop // stapel.auth.ui/stapel_auth_ui_SignInStep_Code$stableprop|#static{}stapel_auth_ui_SignInStep_Code$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInStep_Done$stableprop // stapel.auth.ui/stapel_auth_ui_SignInStep_Done$stableprop|#static{}stapel_auth_ui_SignInStep_Done$stableprop[0]
@@ -1204,7 +1185,6 @@ final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitNewPassword$stableprop
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitTotp$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitTotp$stableprop_getter|stapel_auth_ui_SignInEvent_SubmitTotp$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_SwitchVariant$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_SwitchVariant$stableprop_getter|stapel_auth_ui_SignInEvent_SwitchVariant$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInRoute$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInRoute$stableprop_getter|stapel_auth_ui_SignInRoute$stableprop_getter(){}[0]
-final fun stapel.auth.ui/stapel_auth_ui_SignInRoute_$serializer$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInRoute_$serializer$stableprop_getter|stapel_auth_ui_SignInRoute_$serializer$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInState$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInState$stableprop_getter|stapel_auth_ui_SignInState$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInStep_Code$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInStep_Code$stableprop_getter|stapel_auth_ui_SignInStep_Code$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInStep_Done$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInStep_Done$stableprop_getter|stapel_auth_ui_SignInStep_Done$stableprop_getter(){}[0]

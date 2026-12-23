@@ -7,10 +7,10 @@ public final class stapel/image/compose/CoilStapelImages : stapel/ui/StapelImage
 
 public final class stapel/image/compose/ImageAuth {
 	public static final field $stable I
-	public fun <init> (Lstapel/network/RequestAuthenticator;Ljava/util/Set;)V
+	public fun <init> (Lstapel/network/RequestAuthenticator;Lstapel/network/CredentialOrigins;)V
 	public final fun authorizes (Ljava/lang/String;)Z
 	public final fun getAuthenticator ()Lstapel/network/RequestAuthenticator;
-	public final fun getHosts ()Ljava/util/Set;
+	public final fun getOrigins ()Lstapel/network/CredentialOrigins;
 	public fun toString ()Ljava/lang/String;
 }
 

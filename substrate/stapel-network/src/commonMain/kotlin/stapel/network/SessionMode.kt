@@ -79,9 +79,3 @@ public sealed interface SessionCredential {
 
 /** The prefix of a [SessionCredential.Cookies] stamp. */
 public const val COOKIE_STAMP_PREFIX: String = "cookies#"
-
-/** `X-Requested-With`: the header a cookie-authenticated mutation carries (the backend's CSRF rule). */
-public const val CSRF_HEADER: String = "X-Requested-With"
-
-/** The value of [CSRF_HEADER]. */
-public const val CSRF_HEADER_VALUE: String = "XMLHttpRequest"

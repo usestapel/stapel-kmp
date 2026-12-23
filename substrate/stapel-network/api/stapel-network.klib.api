@@ -359,6 +359,32 @@ final class stapel.network/CertificatePins { // stapel.network/CertificatePins|n
     }
 }
 
+final class stapel.network/CredentialOrigins { // stapel.network/CredentialOrigins|null[0]
+    constructor <init>(kotlin.collections/Set<kotlin/String>, kotlin/Boolean = ...) // stapel.network/CredentialOrigins.<init>|<init>(kotlin.collections.Set<kotlin.String>;kotlin.Boolean){}[0]
+
+    final val isEmpty // stapel.network/CredentialOrigins.isEmpty|{}isEmpty[0]
+        final fun <get-isEmpty>(): kotlin/Boolean // stapel.network/CredentialOrigins.isEmpty.<get-isEmpty>|<get-isEmpty>(){}[0]
+
+    final fun target(kotlin/String): stapel.network/CredentialTarget? // stapel.network/CredentialOrigins.target|target(kotlin.String){}[0]
+    final fun toString(): kotlin/String // stapel.network/CredentialOrigins.toString|toString(){}[0]
+
+    final object Companion { // stapel.network/CredentialOrigins.Companion|null[0]
+        final val None // stapel.network/CredentialOrigins.Companion.None|{}None[0]
+            final fun <get-None>(): stapel.network/CredentialOrigins // stapel.network/CredentialOrigins.Companion.None.<get-None>|<get-None>(){}[0]
+    }
+}
+
+final class stapel.network/CredentialTarget { // stapel.network/CredentialTarget|null[0]
+    final val isSocket // stapel.network/CredentialTarget.isSocket|{}isSocket[0]
+        final fun <get-isSocket>(): kotlin/Boolean // stapel.network/CredentialTarget.isSocket.<get-isSocket>|<get-isSocket>(){}[0]
+    final val url // stapel.network/CredentialTarget.url|{}url[0]
+        final fun <get-url>(): kotlin/String // stapel.network/CredentialTarget.url.<get-url>|<get-url>(){}[0]
+
+    final fun authorization(kotlin/String): kotlin/Pair<kotlin/String, kotlin/String> // stapel.network/CredentialTarget.authorization|authorization(kotlin.String){}[0]
+    final fun redirectedTo(kotlin/String): stapel.network/CredentialTarget? // stapel.network/CredentialTarget.redirectedTo|redirectedTo(kotlin.String){}[0]
+    final fun toString(): kotlin/String // stapel.network/CredentialTarget.toString|toString(){}[0]
+}
+
 final class stapel.network/NetworkConfig { // stapel.network/NetworkConfig|null[0]
     constructor <init>(stapel.network/TimeoutPolicy = ..., stapel.network/RetryPolicy = ..., stapel.network/CertificatePins = ...) // stapel.network/NetworkConfig.<init>|<init>(stapel.network.TimeoutPolicy;stapel.network.RetryPolicy;stapel.network.CertificatePins){}[0]
 
@@ -466,7 +492,7 @@ final class stapel.network/WireRequest { // stapel.network/WireRequest|null[0]
 }
 
 final class stapel.network/WorkspaceHeaderPlugin : stapel.network/NetworkPlugin { // stapel.network/WorkspaceHeaderPlugin|null[0]
-    constructor <init>(stapel.network/ActiveWorkspace, kotlin/String = ..., kotlin.collections/Set<kotlin/String>? = ...) // stapel.network/WorkspaceHeaderPlugin.<init>|<init>(stapel.network.ActiveWorkspace;kotlin.String;kotlin.collections.Set<kotlin.String>?){}[0]
+    constructor <init>(stapel.network/ActiveWorkspace, stapel.network/CredentialOrigins, kotlin/String = ...) // stapel.network/WorkspaceHeaderPlugin.<init>|<init>(stapel.network.ActiveWorkspace;stapel.network.CredentialOrigins;kotlin.String){}[0]
 
     final val id // stapel.network/WorkspaceHeaderPlugin.id|{}id[0]
         final fun <get-id>(): kotlin/String // stapel.network/WorkspaceHeaderPlugin.id.<get-id>|<get-id>(){}[0]
@@ -494,10 +520,12 @@ final const val stapel.network/CSRF_HEADER_VALUE // stapel.network/CSRF_HEADER_V
     final fun <get-CSRF_HEADER_VALUE>(): kotlin/String // stapel.network/CSRF_HEADER_VALUE.<get-CSRF_HEADER_VALUE>|<get-CSRF_HEADER_VALUE>(){}[0]
 
 final fun (org.koin.core.scope/Scope).stapel.network.di/sessionAuthenticator(kotlin/String): stapel.network/RequestAuthenticator // stapel.network.di/sessionAuthenticator|sessionAuthenticator@org.koin.core.scope.Scope(kotlin.String){}[0]
-final fun stapel.network.di/apiOrigins(stapel.config/StapelEnvironment): kotlin.collections/Set<kotlin/String> // stapel.network.di/apiOrigins|apiOrigins(stapel.config.StapelEnvironment){}[0]
+final fun stapel.network.di/apiOrigins(stapel.config/StapelEnvironment, kotlin.collections/Set<kotlin/String>? = ..., kotlin.collections/Set<kotlin/String> = ...): stapel.network/CredentialOrigins // stapel.network.di/apiOrigins|apiOrigins(stapel.config.StapelEnvironment;kotlin.collections.Set<kotlin.String>?;kotlin.collections.Set<kotlin.String>){}[0]
 final fun stapel.network.di/networkModule(stapel.config/StapelEnvironment, stapel.network/NetworkConfig = ...): org.koin.core.module/Module // stapel.network.di/networkModule|networkModule(stapel.config.StapelEnvironment;stapel.network.NetworkConfig){}[0]
 final fun stapel.network.di/noSessionsModule(): org.koin.core.module/Module // stapel.network.di/noSessionsModule|noSessionsModule(){}[0]
 final fun stapel.network.di/workspaceHeaderModule(kotlin/String = ..., kotlin.collections/Set<kotlin/String> = ...): org.koin.core.module/Module // stapel.network.di/workspaceHeaderModule|workspaceHeaderModule(kotlin.String;kotlin.collections.Set<kotlin.String>){}[0]
 final fun stapel.network/StapelTransport(stapel.network/NetworkDependencies, stapel.network/NetworkConfig = ..., stapel.network/RequestAuthenticator = ..., stapel.network/VerificationHandler? = ..., kotlin.collections/List<stapel.network/NetworkPlugin> = ..., stapel.network/HttpTransport = ...): stapel.wire/ApiTransport // stapel.network/StapelTransport|StapelTransport(stapel.network.NetworkDependencies;stapel.network.NetworkConfig;stapel.network.RequestAuthenticator;stapel.network.VerificationHandler?;kotlin.collections.List<stapel.network.NetworkPlugin>;stapel.network.HttpTransport){}[0]
-final fun stapel.network/cookieScopedTransport(kotlin.collections/Set<kotlin/String>, stapel.network/HttpTransport, stapel.network/HttpTransport): stapel.network/HttpTransport // stapel.network/cookieScopedTransport|cookieScopedTransport(kotlin.collections.Set<kotlin.String>;stapel.network.HttpTransport;stapel.network.HttpTransport){}[0]
-final fun stapel.network/platformTransport(stapel.network/CertificatePins = ..., kotlin.collections/Set<kotlin/String> = ...): stapel.network/HttpTransport // stapel.network/platformTransport|platformTransport(stapel.network.CertificatePins;kotlin.collections.Set<kotlin.String>){}[0]
+final fun stapel.network/cookieScopedTransport(stapel.network/CredentialOrigins, stapel.network/HttpTransport, stapel.network/HttpTransport): stapel.network/HttpTransport // stapel.network/cookieScopedTransport|cookieScopedTransport(stapel.network.CredentialOrigins;stapel.network.HttpTransport;stapel.network.HttpTransport){}[0]
+final fun stapel.network/isCredentialHeader(kotlin/String): kotlin/Boolean // stapel.network/isCredentialHeader|isCredentialHeader(kotlin.String){}[0]
+final fun stapel.network/platformTransport(stapel.network/CertificatePins = ..., stapel.network/CredentialOrigins = ...): stapel.network/HttpTransport // stapel.network/platformTransport|platformTransport(stapel.network.CertificatePins;stapel.network.CredentialOrigins){}[0]
+final fun stapel.network/resolveUrl(kotlin/String, kotlin/String): kotlin/String? // stapel.network/resolveUrl|resolveUrl(kotlin.String;kotlin.String){}[0]

@@ -62,7 +62,35 @@ public final class stapel/network/CertificatePins$Companion {
 }
 
 public final class stapel/network/CookieScopedTransportKt {
-	public static final fun cookieScopedTransport (Ljava/util/Set;Lstapel/network/HttpTransport;Lstapel/network/HttpTransport;)Lstapel/network/HttpTransport;
+	public static final fun cookieScopedTransport (Lstapel/network/CredentialOrigins;Lstapel/network/HttpTransport;Lstapel/network/HttpTransport;)Lstapel/network/HttpTransport;
+}
+
+public final class stapel/network/CredentialOrigins {
+	public static final field Companion Lstapel/network/CredentialOrigins$Companion;
+	public fun <init> (Ljava/util/Set;Z)V
+	public synthetic fun <init> (Ljava/util/Set;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun isEmpty ()Z
+	public final fun target (Ljava/lang/String;)Lstapel/network/CredentialTarget;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/network/CredentialOrigins$Companion {
+	public final fun getNone ()Lstapel/network/CredentialOrigins;
+}
+
+public final class stapel/network/CredentialOriginsKt {
+	public static final field CSRF_HEADER Ljava/lang/String;
+	public static final field CSRF_HEADER_VALUE Ljava/lang/String;
+	public static final fun isCredentialHeader (Ljava/lang/String;)Z
+	public static final fun resolveUrl (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class stapel/network/CredentialTarget {
+	public final fun authorization (Ljava/lang/String;)Lkotlin/Pair;
+	public final fun getUrl ()Ljava/lang/String;
+	public final fun isSocket ()Z
+	public final fun redirectedTo (Ljava/lang/String;)Lstapel/network/CredentialTarget;
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class stapel/network/HttpTransport : java/lang/AutoCloseable {
@@ -115,8 +143,8 @@ public final class stapel/network/NetworkPlugin$DefaultImpls {
 }
 
 public final class stapel/network/PlatformTransport_okhttpKt {
-	public static final fun platformTransport (Lstapel/network/CertificatePins;Ljava/util/Set;)Lstapel/network/HttpTransport;
-	public static synthetic fun platformTransport$default (Lstapel/network/CertificatePins;Ljava/util/Set;ILjava/lang/Object;)Lstapel/network/HttpTransport;
+	public static final fun platformTransport (Lstapel/network/CertificatePins;Lstapel/network/CredentialOrigins;)Lstapel/network/HttpTransport;
+	public static synthetic fun platformTransport$default (Lstapel/network/CertificatePins;Lstapel/network/CredentialOrigins;ILjava/lang/Object;)Lstapel/network/HttpTransport;
 }
 
 public abstract interface class stapel/network/Recovery {
@@ -277,8 +305,6 @@ public final class stapel/network/SessionMode$Companion {
 
 public final class stapel/network/SessionModeKt {
 	public static final field COOKIE_STAMP_PREFIX Ljava/lang/String;
-	public static final field CSRF_HEADER Ljava/lang/String;
-	public static final field CSRF_HEADER_VALUE Ljava/lang/String;
 }
 
 public final class stapel/network/SessionSupport : java/lang/Enum {
@@ -411,8 +437,8 @@ public final class stapel/network/WireRequest {
 public final class stapel/network/WorkspaceHeaderPlugin : stapel/network/NetworkPlugin {
 	public static final field Companion Lstapel/network/WorkspaceHeaderPlugin$Companion;
 	public static final field DEFAULT_HEADER Ljava/lang/String;
-	public fun <init> (Lstapel/network/ActiveWorkspace;Ljava/lang/String;Ljava/util/Set;)V
-	public synthetic fun <init> (Lstapel/network/ActiveWorkspace;Ljava/lang/String;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/network/ActiveWorkspace;Lstapel/network/CredentialOrigins;Ljava/lang/String;)V
+	public synthetic fun <init> (Lstapel/network/ActiveWorkspace;Lstapel/network/CredentialOrigins;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun decorate (Lstapel/network/RequestContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getId ()Ljava/lang/String;
 	public fun getOrder ()I
@@ -424,7 +450,8 @@ public final class stapel/network/WorkspaceHeaderPlugin$Companion {
 }
 
 public final class stapel/network/di/NetworkModuleKt {
-	public static final fun apiOrigins (Lstapel/config/StapelEnvironment;)Ljava/util/Set;
+	public static final fun apiOrigins (Lstapel/config/StapelEnvironment;Ljava/util/Set;Ljava/util/Set;)Lstapel/network/CredentialOrigins;
+	public static synthetic fun apiOrigins$default (Lstapel/config/StapelEnvironment;Ljava/util/Set;Ljava/util/Set;ILjava/lang/Object;)Lstapel/network/CredentialOrigins;
 	public static final fun networkModule (Lstapel/config/StapelEnvironment;Lstapel/network/NetworkConfig;)Lorg/koin/core/module/Module;
 	public static synthetic fun networkModule$default (Lstapel/config/StapelEnvironment;Lstapel/network/NetworkConfig;ILjava/lang/Object;)Lorg/koin/core/module/Module;
 	public static final fun noSessionsModule ()Lorg/koin/core/module/Module;

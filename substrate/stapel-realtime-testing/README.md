@@ -9,7 +9,7 @@ Coordinates: `io.github.usestapel:stapel-realtime-testing` (provisional group). 
 
 ```kotlin
 val server = FakeRealtimeServer()
-val client = RealtimeClient(RealtimeDependencies(server, auth, backgroundScope, virtualTimeClock(), Random(1)))
+val client = RealtimeClient(RealtimeDependencies(server, auth, CredentialOrigins(setOf("https://host")), backgroundScope, virtualTimeClock(), Random(1)))
 client.subscribe("chat:conv:7", "wss://host.test/ws/chat/7") { frames += it }
 val c = server.nextConnection().accept()
 assertEquals(0, c.awaitHello())

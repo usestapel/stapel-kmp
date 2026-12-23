@@ -3,7 +3,9 @@ package stapel.realtime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
+import stapel.network.CredentialOrigins
 import stapel.network.RequestAuthenticator
+import stapel.network.resolveUrl
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -55,7 +57,8 @@ public interface RealtimeClient {
     public val state: StateFlow<RealtimeState>
 
     /**
-     * Subscribes to [stream] at [url] (absolute `ws://`/`wss://`). Nothing connects before this call.
+     * Subscribes to [stream] at [url] (absolute `ws://`/`wss://`, within [RealtimeDependencies.origins]; any other
+     * URL is [RealtimeRefusal.ForeignOrigin] and no handshake is sent). Nothing connects before this call.
      *
      * @param lastSeq the highest envelope seq the subscriber holds, asked at every connect (never a
      *   payload seq).
@@ -165,6 +168,9 @@ public enum class RealtimeRefusal {
 
     /** Rights withdrawn mid-socket (`kick`, 4410). */
     Revoked,
+
+    /** The URL is not a socket URL of the app's own origins ([RealtimeDependencies.origins]); nothing was sent. */
+    ForeignOrigin,
 }
 
 /**
@@ -269,6 +275,8 @@ public data class RealtimeConfig(
  * @property transport opens sockets ([platformRealtimeTransport] in an app).
  * @property authenticator the session's authenticator: the bearer for the handshake and the single-flight
  *   refresh for 4401 (`SessionManager.authenticator`; [RequestAuthenticator.None] without sessions).
+ * @property origins where a socket may open and carry the session (`apiOrigins(environment)`, stapel-network); a
+ *   realtime host of its own is named there (`extraOrigins`).
  * @property scope the application scope; the client's work runs confined to one thread of its dispatcher.
  * @property clock time source for the degradation timestamps.
  * @property random jitter source for the backoff.
@@ -278,6 +286,7 @@ public data class RealtimeConfig(
 public class RealtimeDependencies(
     public val transport: RealtimeTransport,
     public val authenticator: RequestAuthenticator,
+    public val origins: CredentialOrigins,
     public val scope: CoroutineScope,
     public val clock: Clock,
     public val random: Random,
@@ -290,18 +299,19 @@ public fun RealtimeClient(deps: RealtimeDependencies, config: RealtimeConfig = R
 
 /**
  * The socket URL beside an HTTP base URL: `https://host/api` + `/ws/chat/7` → `wss://host/ws/chat/7`.
- * [path] is the module's (chat rows carry `socket_path`); an absolute `ws(s)://` [path] is returned as is.
+ *
+ * @param path the module's path on that host; for one a server sent (`socket_path`) use [socketUrlOrNull].
+ * @throws IllegalArgumentException when [httpBaseUrl] is not an absolute http(s) URL or [path] is not a path.
  */
-public fun socketUrl(httpBaseUrl: String, path: String): String {
-    if (path.startsWith("ws://") || path.startsWith("wss://")) return path
-    val schemeEnd = httpBaseUrl.indexOf("://")
-    require(schemeEnd > 0) { "not an absolute URL: $httpBaseUrl" }
-    val scheme = when (httpBaseUrl.substring(0, schemeEnd).lowercase()) {
-        "http" -> "ws"
-        "https" -> "wss"
-        else -> throw IllegalArgumentException("not an http(s) URL: $httpBaseUrl")
-    }
-    val rest = httpBaseUrl.substring(schemeEnd + 3)
-    val authority = rest.substringBefore('/').substringBefore('?').substringBefore('#')
-    return "$scheme://$authority/${path.trimStart('/')}"
+public fun socketUrl(httpBaseUrl: String, path: String): String =
+    requireNotNull(socketUrlOrNull(httpBaseUrl, path)) { "socketUrl needs an http(s) base URL and a path on it, got '$path' for $httpBaseUrl" }
+
+/**
+ * [socketUrl] for a [path] that is server data: null when it is not a path (an absolute URL of any scheme and any
+ * host, the base's own included, `//host/…`, a backslash). Report it; do not fall back to another path.
+ */
+public fun socketUrlOrNull(httpBaseUrl: String, path: String): String? {
+    if (path.startsWith("//") || '\\' in path || resolveUrl(httpBaseUrl, path) == path) return null
+    val http = resolveUrl(httpBaseUrl, "/" + path.trimStart('/')) ?: return null
+    return if (http.startsWith("http")) "ws" + http.removePrefix("http") else null
 }

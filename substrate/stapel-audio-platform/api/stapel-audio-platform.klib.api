@@ -7,12 +7,12 @@
 
 // Library unique name: <io.github.usestapel:stapel-audio-platform>
 final class stapel.audio.platform/AudioAuth { // stapel.audio.platform/AudioAuth|null[0]
-    constructor <init>(stapel.network/RequestAuthenticator, kotlin.collections/Set<kotlin/String>) // stapel.audio.platform/AudioAuth.<init>|<init>(stapel.network.RequestAuthenticator;kotlin.collections.Set<kotlin.String>){}[0]
+    constructor <init>(stapel.network/RequestAuthenticator, stapel.network/CredentialOrigins) // stapel.audio.platform/AudioAuth.<init>|<init>(stapel.network.RequestAuthenticator;stapel.network.CredentialOrigins){}[0]
 
     final val authenticator // stapel.audio.platform/AudioAuth.authenticator|{}authenticator[0]
         final fun <get-authenticator>(): stapel.network/RequestAuthenticator // stapel.audio.platform/AudioAuth.authenticator.<get-authenticator>|<get-authenticator>(){}[0]
-    final val hosts // stapel.audio.platform/AudioAuth.hosts|{}hosts[0]
-        final fun <get-hosts>(): kotlin.collections/Set<kotlin/String> // stapel.audio.platform/AudioAuth.hosts.<get-hosts>|<get-hosts>(){}[0]
+    final val origins // stapel.audio.platform/AudioAuth.origins|{}origins[0]
+        final fun <get-origins>(): stapel.network/CredentialOrigins // stapel.audio.platform/AudioAuth.origins.<get-origins>|<get-origins>(){}[0]
 
     final fun authorizes(kotlin/String): kotlin/Boolean // stapel.audio.platform/AudioAuth.authorizes|authorizes(kotlin.String){}[0]
     final fun toString(): kotlin/String // stapel.audio.platform/AudioAuth.toString|toString(){}[0]
@@ -62,6 +62,6 @@ final class stapel.audio.platform/PlatformAudio : kotlin/AutoCloseable { // stap
     final fun close() // stapel.audio.platform/PlatformAudio.close|close(){}[0]
 }
 
-final fun stapel.audio.platform.di/audioModule(kotlin.collections/Set<kotlin/String> = ..., stapel.audio/RecorderConfig = ..., kotlin/String? = ...): org.koin.core.module/Module // stapel.audio.platform.di/audioModule|audioModule(kotlin.collections.Set<kotlin.String>;stapel.audio.RecorderConfig;kotlin.String?){}[0]
+final fun stapel.audio.platform.di/audioModule(stapel.network/CredentialOrigins = ..., stapel.audio/RecorderConfig = ..., kotlin/String? = ...): org.koin.core.module/Module // stapel.audio.platform.di/audioModule|audioModule(stapel.network.CredentialOrigins;stapel.audio.RecorderConfig;kotlin.String?){}[0]
 final fun stapel.audio.platform.di/environmentAudioModule(kotlin.collections/Set<kotlin/String>? = ..., kotlin/String? = ..., stapel.audio/RecorderConfig = ...): org.koin.core.module/Module // stapel.audio.platform.di/environmentAudioModule|environmentAudioModule(kotlin.collections.Set<kotlin.String>?;kotlin.String?;stapel.audio.RecorderConfig){}[0]
 final fun stapel.audio.platform/audioStorages(stapel.runtime/PlatformContext): stapel.audio.platform/AudioStorages // stapel.audio.platform/audioStorages|audioStorages(stapel.runtime.PlatformContext){}[0]

@@ -63,7 +63,7 @@ class AuthNavBridgeTest {
             // A guest on the home screen opens the multi-screen sign-in to upgrade: login, then the code step.
             stack.sessions.adopt(TokenPair(access(), "r-guest"), SessionKind.Anonymous)
             navigator.await { it.auth == NavAuthState.Guest }
-            navigator.navigate(stapel.auth.ui.SignInRoute())
+            navigator.navigate(stapel.auth.ui.SignInRoute)
             navigator.navigate(CodeStepRoute)
             assertEquals(CodeStepRoute, navigator.state.value.top?.route, "code step open: ${navigator.state.value}")
 

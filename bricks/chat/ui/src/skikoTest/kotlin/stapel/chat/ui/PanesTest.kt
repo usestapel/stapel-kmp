@@ -68,6 +68,7 @@ import stapel.navigation.StapelNavigator
 import stapel.navigation.WidthClass
 import stapel.navigation.compose.StapelNavHost
 import stapel.navigation.compose.rememberStapelNavigator
+import stapel.network.CredentialOrigins
 import stapel.network.RequestAuthenticator
 import stapel.realtime.RealtimeClient
 import stapel.realtime.RealtimeDependencies
@@ -179,7 +180,7 @@ private class ChatHost(private val test: ComposeUiTest, private val pictures: Bo
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     val api = FakeApiTransport()
     private val cache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope, clock = Clock.System))
-    private val realtime = RealtimeClient(RealtimeDependencies(FakeRealtimeServer(), RequestAuthenticator.None, scope, Clock.System, Random(1)))
+    private val realtime = RealtimeClient(RealtimeDependencies(FakeRealtimeServer(), RequestAuthenticator.None, CredentialOrigins(setOf("https://api.test")), scope, Clock.System, Random(1)))
     private var ids = 0
     val chat = StapelChat(
         ChatDependencies(ChatApiClient(api), cache, realtime, scope, Clock.System, IdGenerator { "cid-${++ids}" }),

@@ -258,6 +258,7 @@ internal class Device(
         RealtimeDependencies(
             sockets,
             socketAuth,
+            apiOrigins(environment),
             scope,
             Clock.System,
             Random(Clock.System.now().toEpochMilliseconds()),

@@ -787,6 +787,7 @@ public final class stapel/navigation/StapelNavigator : stapel/navigation/Navigat
 	public final fun getPolicy ()Lstapel/navigation/NavPolicy;
 	public fun getState ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getTwoPane ()Z
+	public final fun linkTarget-QkqdHiI (Ljava/lang/String;)Ljava/lang/String;
 	public fun navigate (Lstapel/navigation/Route;Z)V
 	public fun open (Ljava/lang/String;)Z
 	public fun replace (Lstapel/navigation/Route;Z)V

@@ -107,7 +107,7 @@ class BrowserTransportTest {
 
     @Test
     fun cookieModeSendsAndKeepsTheSessionCookiesOnlyForTheApiOrigin() = runTest {
-        val transport = platformTransport(cookieOrigins = setOf(origin()))
+        val transport = platformTransport(cookieOrigins = CredentialOrigins(setOf(origin()), allowCleartext = true))
         // The fake backend sets an httpOnly session cookie and a readable hint.
         val login = transport.send(WireRequest("POST", origin() + "/stapel-test/session/login", emptyList()))
         assertIs<WireOutcome.Response>(login)
@@ -134,7 +134,7 @@ class BrowserTransportTest {
     @Test
     fun cookieModeOmitsCredentialsForEveryOtherOrigin() = runTest {
         val other = secondOrigin()
-        val transport = platformTransport(cookieOrigins = setOf(origin()))
+        val transport = platformTransport(cookieOrigins = CredentialOrigins(setOf(origin()), allowCleartext = true))
         val headers = requestHeaders(transport.send(WireRequest("POST", "$other/echo", emptyList())))
         assertNull(headers["cookie"], "another origin gets no cookie although its CORS admits credentials ($headers)")
         assertNull(headers["x-requested-with"], "nor the CSRF header ($headers)")

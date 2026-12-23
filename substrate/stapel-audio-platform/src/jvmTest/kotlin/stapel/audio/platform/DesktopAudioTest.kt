@@ -23,13 +23,15 @@ import stapel.audio.engine.AudioFetcher
 import stapel.audio.engine.PlayerEngineEvents
 import stapel.audio.engine.PlayerEngineOpen
 import org.koin.dsl.module
-import stapel.audio.platform.di.audioHostsOf
 import stapel.audio.platform.di.audioModule
 import stapel.audio.platform.di.environmentAudioModule
 import stapel.config.ServiceEndpoint
 import stapel.config.StapelEnvironment
 import stapel.testing.testEnvironment
 import stapel.di.stapelKoin
+import stapel.network.CredentialOrigins
+import stapel.network.RefreshVerdict
+import stapel.network.RequestAuthenticator
 import stapel.network.di.noSessionsModule
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
@@ -171,7 +173,7 @@ class DesktopAudioTest {
     @Test
     fun theKoinGraphResolves() = runTest {
         val app = stapelKoin(
-            modules = listOf(runtimeModule(object : PlatformContext {}), noSessionsModule(), audioModule(authHosts = setOf("api.example.test"))),
+            modules = listOf(runtimeModule(object : PlatformContext {}), noSessionsModule(), audioModule(authOrigins = CredentialOrigins(setOf("https://api.example.test")))),
             overrides = listOf(
                 testOverridesModule(
                     appScope = backgroundScope,
@@ -196,16 +198,16 @@ class DesktopAudioTest {
     }
 
     @Test
-    fun authHostsWithoutADeclaredSessionWiringFailNamingTheFix() = runTest {
+    fun authOriginsWithoutADeclaredSessionWiringFailNamingTheFix() = runTest {
         val app = stapelKoin(
-            modules = listOf(runtimeModule(object : PlatformContext {}), audioModule(authHosts = setOf("api.example.test"))),
+            modules = listOf(runtimeModule(object : PlatformContext {}), audioModule(authOrigins = CredentialOrigins(setOf("https://api.example.test")))),
             overrides = listOf(testOverridesModule(backgroundScope, TestDispatchers(StandardTestDispatcher(testScheduler)), transport = FakeTransport())),
             global = false,
         )
         try {
             val e = assertFailsWith<Exception> { app.koin.get<AudioFetcher>() }
             val messages = generateSequence<Throwable>(e) { it.cause }.mapNotNull { it.message }.joinToString(" | ")
-            assertTrue("audioModule(authHosts): no RequestAuthenticator is bound" in messages && "sessionModule()" in messages, messages)
+            assertTrue("audioModule(authOrigins): no RequestAuthenticator is bound" in messages && "sessionModule()" in messages, messages)
         } finally {
             app.close()
         }
@@ -217,11 +219,36 @@ class DesktopAudioTest {
     )
 
     @Test
-    fun theEnvironmentNamesTheAuthenticatedHostsLowerCased() {
-        assertEquals(setOf("api.example.test", "media.example.test", "chat.example.test"), audioHostsOf(environment, null))
-        assertEquals(setOf("media.example.test"), audioHostsOf(environment, setOf("cdn")))
-        assertEquals(emptySet(), audioHostsOf(environment, emptySet()))
-        assertFailsWith<IllegalStateException> { audioHostsOf(StapelEnvironment("bare", stapel.config.Posture.Live, client = stapel.testing.testClientInfo()), setOf("nope")) }
+    fun theEnvironmentNamesTheAuthenticatedOrigins() = runTest {
+        suspend fun tokenAt(modules: Set<String>?, url: String): String? {
+            val transport = FakeTransport()
+            val session = object : RequestAuthenticator {
+                override suspend fun accessToken(): String = "t1"
+
+                override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.NoSession
+            }
+            val app = stapelKoin(
+                modules = listOf(
+                    runtimeModule(object : PlatformContext {}),
+                    module {
+                        single<StapelEnvironment> { environment }
+                        single<RequestAuthenticator> { session }
+                    },
+                    environmentAudioModule(authModules = modules),
+                ),
+                overrides = listOf(testOverridesModule(backgroundScope, TestDispatchers(StandardTestDispatcher(testScheduler)), transport = transport)),
+                global = false,
+            )
+            transport.enqueue(404)
+            app.koin.get<AudioFetcher>().fetch(url)
+            app.close()
+            return transport.requests.single().header("Authorization")
+        }
+        for (own in listOf("https://api.example.test/a", "https://media.example.test/a", "https://chat.example.test/a")) assertEquals("Bearer t1", tokenAt(null, own), own)
+        assertEquals(null, tokenAt(null, "https://cdn.example.test/a"))
+        assertEquals("Bearer t1", tokenAt(setOf("cdn"), "https://media.example.test/a"))
+        assertEquals(null, tokenAt(setOf("cdn"), "https://api.example.test/a"))
+        assertEquals(null, tokenAt(emptySet(), "https://api.example.test/a"))
     }
 
     @Test

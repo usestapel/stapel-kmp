@@ -21,6 +21,7 @@ import coil3.size.Size
 import io.ktor.client.HttpClient
 import stapel.image.ImageError
 import stapel.image.ImageRequest
+import stapel.network.resolveUrl
 import stapel.session.LogoutHook
 import stapel.session.SessionManager
 import stapel.ui.LocalStapelImages
@@ -29,14 +30,14 @@ import stapel.ui.StapelImages
 
 /**
  * The app's image loader, built once (a library never sets Coil's singleton): network fetches go
- * through [httpClient] (the app's Ktor client — no second HTTP stack); with [auth] the requests for
- * its hosts carry the session's bearer token through a copy of the client that does not follow
+ * through [httpClient] (the app's Ktor client — no second HTTP stack); with [auth] the requests
+ * within its origins carry the session's bearer token through a copy of the client that does not follow
  * redirects, and no other request ever carries one. Coil's own memory and disk caches keep images
  * available offline (independent of `stapel-cache`): wire them to the session once with
  * [ImageLoader.clearCachesOnSessionEnd] so that a sign-out clears them. Service-loaded Coil components
  * are off, so no default client is created behind the app's back.
  *
- * @param auth the bearer rule: `ImageAuth(sessions.authenticator, hosts)` for an app with sessions;
+ * @param auth the bearer rule: `ImageAuth(sessions.authenticator, apiOrigins(environment))` for an app with sessions;
  *   null only for an app without sessions (no request carries a token). No default: forgetting it
  *   would load every protected picture as a 401.
  * @param baseUrl the app's backend (`StapelEnvironment.baseUrl`): a host-relative image URL
@@ -63,7 +64,7 @@ public fun stapelImageLoader(
             if (auth != null) {
                 val authenticated = KtorNetworkFetcherFactory(httpClient.config { followRedirects = false })
                 add(BearerInterceptor(auth))
-                add(HostRoutedFetcherFactory(auth, authenticated, bare), Uri::class)
+                add(OriginRoutedFetcherFactory(auth, authenticated, bare), Uri::class)
             } else {
                 add(bare, Uri::class)
             }
@@ -73,22 +74,16 @@ public fun stapelImageLoader(
 }
 
 /** Resolves a host-relative URL (`/path`, not `//host/path`) against the app's [baseUrl]; anything else passes. */
-internal class HostRelativeUrls(baseUrl: String) : Interceptor {
-    private val origin: String = originOf(baseUrl)
+internal class HostRelativeUrls(private val baseUrl: String) : Interceptor {
+    init {
+        require(resolveUrl(baseUrl, "/") != null) { "baseUrl must be absolute: $baseUrl" }
+    }
 
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
         val data = chain.request.data as? String
         if (data == null || !data.startsWith("/") || data.startsWith("//")) return chain.proceed()
-        return chain.withRequest(chain.request.newBuilder().data(origin + data).build()).proceed()
+        return chain.withRequest(chain.request.newBuilder().data(resolveUrl(baseUrl, data) ?: data).build()).proceed()
     }
-}
-
-/** `scheme://host[:port]` of [url]. */
-internal fun originOf(url: String): String {
-    val scheme = url.substringBefore("://", missingDelimiterValue = "")
-    require(scheme.isNotEmpty()) { "baseUrl must be absolute: $url" }
-    val rest = url.substringAfter("://")
-    return "$scheme://" + rest.substringBefore('/').substringBefore('?').substringBefore('#')
 }
 
 /** Clears the loader's memory and disk caches (after a logout or an account wipe). */

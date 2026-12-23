@@ -9,7 +9,6 @@ import stapel.navigation.NavIcons
 import stapel.navigation.PathCodec
 import stapel.navigation.Placement
 import stapel.navigation.Route
-import stapel.navigation.RouteAddress
 import stapel.navigation.SlotId
 import stapel.navigation.compose.EmbedScope
 import stapel.navigation.compose.NavContribution
@@ -41,12 +40,11 @@ public object AuthNavIds {
 }
 
 /**
- * Route of `auth.login`.
- *
- * @property next where to go after sign-in (web `?next=`); null = the policy's home or the pending return.
+ * Route of `auth.login`. It names no destination: after sign-in the navigator returns to the screen its guard kept,
+ * else to the policy's home. An address query (`?next=`) is ignored.
  */
 @Serializable
-public data class SignInRoute(val next: String? = null) : Route
+public data object SignInRoute : Route
 
 /** Route of `auth.security`. */
 @Serializable
@@ -54,11 +52,6 @@ public data object SecurityRoute : Route
 
 /** Maven coordinates of this library without version (the manifest's `package`). */
 public const val AUTH_UI_ARTIFACT: String = "io.github.usestapel:stapel-auth-ui"
-
-private val SignInCodec: PathCodec<SignInRoute> = PathCodec(
-    parse = { _, query -> SignInRoute(query["next"]?.firstOrNull()) },
-    format = { r -> RouteAddress(query = r.next?.let { mapOf("next" to listOf(it)) }.orEmpty()) },
-)
 
 /**
  * This library's navigation contribution: `auth.login` (`/login`, public, not in menus),
@@ -84,7 +77,7 @@ public fun authNavContribution(
         path = "/login",
         labelKey = AuthUiStrings.NavLogin.key,
         icon = NavIcons.Login,
-        codec = SignInCodec,
+        codec = PathCodec.constant(SignInRoute),
         placement = Placement.Top,
         menuVisibleDefault = false,
         requiresAuth = false,

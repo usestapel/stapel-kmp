@@ -97,6 +97,7 @@ loader's own `HttpClient`: `stapelImageLoader` takes the client as a parameter).
 | `StapelRawNetwork` | `no-raw-fetch` | 0 |
 | `StapelRawStorage` | `no-raw-storage` | 0 |
 | `StapelRawSocket` | `no-adhoc-socket` | 0 |
+| `StapelCredentialHeader` | none | 0 |
 | `StapelSuppressionReason` | `require-disable-description` | 0 |
 | `StapelDirectSkinSlot` | — (stapel-ui MODULE.md) | 2 / 5 → 0 |
 
@@ -217,6 +218,17 @@ be); streams are `stapel-realtime` (backoff, close codes, resume cursor, ping/po
 this repository the owners (`stapel-network`, `stapel-realtime`, `stapel-image-compose`'s image fetcher;
 `stapel-runtime`, `stapel-session`, `stapel-push`, `stapel-permissions-platform` stores; the e2e suites,
 which talk to a real backend). **Cannot see** a client reached through another library's API.
+
+### `StapelCredentialHeader`
+
+**Why.** The bearer, the session cookies, the CSRF and the workspace header go to the app's own origins only.
+`CredentialOrigins` (stapel-network) is the one comparison (scheme, host, port of the parsed URL), and only the
+`CredentialTarget` it returns builds a credential header. **Reports** a string literal that is a credential header's
+name or starts with `Bearer `, `HttpHeaders.Authorization` / `.Cookie` / `.ProxyAuthorization`, Ktor's `bearerAuth(` /
+`basicAuth(`, and the browser's `RequestCredentials.INCLUDE`; all data. **Fix.** `origins.target(url)`, then
+`target.authorization(token)`. **Exempt.** Tests; `CredentialOrigins.kt`, the browser transport's engine and the e2e
+suites (overlay). **Cannot see** a header name assembled at run time, or JavaScript inside `@JsFun` and Swift (the
+browser socket's `["bearer", …]` pair takes its token from a `SocketRequest`, which needs a `CredentialTarget`).
 
 ### `StapelSuppressionReason`
 

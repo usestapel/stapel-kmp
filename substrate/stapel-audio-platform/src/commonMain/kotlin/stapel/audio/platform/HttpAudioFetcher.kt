@@ -7,50 +7,44 @@ import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
 import stapel.audio.engine.AudioFetcher
 import stapel.audio.engine.FetchResult
+import stapel.network.CredentialOrigins
+import stapel.network.CredentialTarget
 import stapel.network.HttpTransport
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionCredential
 import stapel.network.WireOutcome
 import stapel.network.WireRequest
+import stapel.network.resolveUrl
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Which audio hosts receive the session's bearer token: exactly [hosts] (the app's API and media hosts,
- * from the environment), compared case-insensitively, over `http`/`https` only. Every other host — a CDN,
- * a redirect target elsewhere — gets no `Authorization` header. The same rule as `ImageAuth` in
- * stapel-image-compose.
+ * Which audio URLs receive the session's bearer token: those of [origins] (`apiOrigins(environment)`; scheme, host
+ * and port), over `http`/`https`. Any other URL (a CDN, a redirect target elsewhere) is fetched without
+ * credentials. The same rule as `ImageAuth` in stapel-image-compose.
  *
  * @property authenticator the session (`stapel-session` implements it): the token, and one refresh on a 401.
+ * @property origins where the token may go.
  */
 public class AudioAuth(
     public val authenticator: RequestAuthenticator,
-    hosts: Set<String>,
+    public val origins: CredentialOrigins,
 ) {
-    /** The authenticated host names, lower-cased. */
-    public val hosts: Set<String> = hosts.map { it.lowercase() }.toSet()
-
-    init {
-        require(this.hosts.none { it.isBlank() || '/' in it || ':' in it }) { "AudioAuth: hosts are bare host names, got $hosts" }
-    }
-
     /** True when a request to [url] may carry the bearer token. */
-    public fun authorizes(url: String): Boolean {
-        val scheme = url.substringBefore("://", missingDelimiterValue = "").lowercase()
-        if (scheme != "http" && scheme != "https") return false
-        return hostOf(url) in hosts
-    }
+    public fun authorizes(url: String): Boolean = target(url) != null
+
+    internal fun target(url: String): CredentialTarget? = origins.target(url)?.takeIf { !it.isSocket }
 
     /** Debug form (no token). */
-    override fun toString(): String = "AudioAuth(hosts=$hosts)"
+    override fun toString(): String = "AudioAuth($origins)"
 }
 
 /**
  * Downloads audio URLs into [storage] once and answers the cached item afterwards (the name is a hash of
  * the URL, the extension from the response's media type or the URL). One GET through
  * [transport] (stapel-network's wire: no cookies, no automatic redirects); the bearer token only for
- * [auth]'s hosts, one refresh and retry on a 401; up to [maxRedirects] redirects followed by hand,
- * each target judged by [auth] again. Bodies over [maxBytes] are refused. A host-relative URL (`/path`, the
+ * [auth]'s origins, one refresh and retry on a 401; up to [maxRedirects] redirects followed by hand: the token
+ * goes along while every hop stays on the first URL's origin, and never again once one left it. Bodies over [maxBytes] are refused. A host-relative URL (`/path`, the
  * `href` a backend renders for an attachment) is resolved against [baseUrl], the same rule as the image
  * loader's; without a [baseUrl] it fails as a network error.
  *
@@ -68,27 +62,27 @@ public class HttpAudioFetcher(
     private val maxRedirects: Int = 3,
     private val baseUrl: String? = null,
 ) : AudioFetcher {
-    private val origin: String? = baseUrl?.let { base ->
-        val scheme = base.substringBefore("://", missingDelimiterValue = "")
-        require(scheme.isNotEmpty()) { "HttpAudioFetcher: baseUrl must be absolute, got $base" }
-        "$scheme://" + base.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
+    init {
+        require(baseUrl == null || resolveUrl(baseUrl, "/") != null) { "HttpAudioFetcher: baseUrl must be absolute, got $baseUrl" }
     }
 
     /** The cached item for [url], or downloads it (see the class description). */
     override suspend fun fetch(url: String): FetchResult {
         val key = cacheKey(url)
         cached(key)?.let { return FetchResult.Fetched(it) }
-        var current = if (origin != null && url.startsWith("/") && !url.startsWith("//")) origin + url else url
+        var current = if (baseUrl != null && url.startsWith("/") && !url.startsWith("//")) resolveUrl(baseUrl, url) ?: url else url
+        var target = auth?.target(current)
         var redirects = 0
         while (true) {
-            val response = when (val outcome = send(current)) {
+            val response = when (val outcome = send(current, target)) {
                 is WireOutcome.Failure -> return FetchResult.Failed(AudioFailure.Network(outcome.error))
                 is WireOutcome.Response -> outcome
             }
             val location = response.header("Location")
             if (response.status in 300..399 && location != null && redirects < maxRedirects) {
                 redirects++
-                current = resolveLocation(current, location)
+                target = target?.redirectedTo(location)
+                current = resolveUrl(current, location) ?: return FetchResult.Failed(AudioFailure.Http(response.status))
                 continue
             }
             if (response.status !in 200..299) return FetchResult.Failed(AudioFailure.Http(response.status))
@@ -103,26 +97,27 @@ public class HttpAudioFetcher(
         withContext(ioContext) { storage.clear() }
     }
 
-    private suspend fun send(url: String): WireOutcome {
-        val authenticator = auth?.takeIf { it.authorizes(url) }?.authenticator
-            ?: return transport.send(request(url, null))
+    /** One GET: with the session's token to [target], or without credentials to [url] when there is none. */
+    private suspend fun send(url: String, target: CredentialTarget?): WireOutcome {
+        val authenticator = auth?.authenticator
+        if (authenticator == null || target == null) return transport.send(request(url, null))
         val credential = authenticator.credential()
         val token = (credential as? SessionCredential.Bearer)?.token
-        val first = transport.send(request(url, token))
+        val first = transport.send(request(target.url, token?.let(target::authorization)))
         if (first !is WireOutcome.Response || first.status != 401) return first
         // Bound to the session the first request went out under: another account's session never retries it.
         val verdict = if (credential != null) authenticator.refresh(credential) else authenticator.refresh(token)
-        return if (verdict is RefreshVerdict.Refreshed) transport.send(request(url, verdict.accessToken)) else first
+        return if (verdict is RefreshVerdict.Refreshed) transport.send(request(target.url, target.authorization(verdict.accessToken))) else first
     }
 
-    private fun request(url: String, token: String?): WireRequest = WireRequest(
+    private fun request(url: String, authorization: Pair<String, String>?): WireRequest = WireRequest(
         method = "GET",
         url = url,
         headers = buildList {
             // Audio first, anything else accepted: a link route that only redirects (a backend's attachment
             // `href`) negotiates as JSON and answers 406 to `audio/*` alone.
             add("Accept" to ACCEPT)
-            if (token != null) add("Authorization" to "Bearer $token")
+            authorization?.let(::add)
         },
     )
 
@@ -152,25 +147,6 @@ public class HttpAudioFetcher(
 
         private const val ACCEPT = "audio/*, */*;q=0.1"
     }
-}
-
-/** The host of an absolute URL, lower-cased: userinfo, port, path, query and IPv6 brackets stripped. */
-internal fun hostOf(url: String): String {
-    val authority = url.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
-    val hostPort = authority.substringAfterLast('@')
-    val host = if (hostPort.startsWith("[")) hostPort.substringBefore(']').removePrefix("[") else hostPort.substringBefore(':')
-    return host.lowercase()
-}
-
-/** A redirect [location] resolved against [base]: absolute, scheme-relative or host-relative. */
-internal fun resolveLocation(base: String, location: String): String {
-    if ("://" in location) return location
-    val scheme = base.substringBefore("://")
-    if (location.startsWith("//")) return "$scheme:$location"
-    val origin = scheme + "://" + base.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
-    if (location.startsWith("/")) return origin + location
-    val dir = base.substringBefore('?').substringBefore('#').substringBeforeLast('/', missingDelimiterValue = origin)
-    return "$dir/$location"
 }
 
 /** A 64-bit FNV-1a hash of [url] in hex: the cache file name. */

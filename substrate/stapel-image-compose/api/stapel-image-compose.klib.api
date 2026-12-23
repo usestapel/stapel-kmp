@@ -14,12 +14,12 @@ final class stapel.image.compose/CoilStapelImages : stapel.ui/StapelImages { // 
 }
 
 final class stapel.image.compose/ImageAuth { // stapel.image.compose/ImageAuth|null[0]
-    constructor <init>(stapel.network/RequestAuthenticator, kotlin.collections/Set<kotlin/String>) // stapel.image.compose/ImageAuth.<init>|<init>(stapel.network.RequestAuthenticator;kotlin.collections.Set<kotlin.String>){}[0]
+    constructor <init>(stapel.network/RequestAuthenticator, stapel.network/CredentialOrigins) // stapel.image.compose/ImageAuth.<init>|<init>(stapel.network.RequestAuthenticator;stapel.network.CredentialOrigins){}[0]
 
     final val authenticator // stapel.image.compose/ImageAuth.authenticator|{}authenticator[0]
         final fun <get-authenticator>(): stapel.network/RequestAuthenticator // stapel.image.compose/ImageAuth.authenticator.<get-authenticator>|<get-authenticator>(){}[0]
-    final val hosts // stapel.image.compose/ImageAuth.hosts|{}hosts[0]
-        final fun <get-hosts>(): kotlin.collections/Set<kotlin/String> // stapel.image.compose/ImageAuth.hosts.<get-hosts>|<get-hosts>(){}[0]
+    final val origins // stapel.image.compose/ImageAuth.origins|{}origins[0]
+        final fun <get-origins>(): stapel.network/CredentialOrigins // stapel.image.compose/ImageAuth.origins.<get-origins>|<get-origins>(){}[0]
 
     final fun authorizes(kotlin/String): kotlin/Boolean // stapel.image.compose/ImageAuth.authorizes|authorizes(kotlin.String){}[0]
     final fun toString(): kotlin/String // stapel.image.compose/ImageAuth.toString|toString(){}[0]

@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import stapel.network.CredentialOrigins
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionCredential
@@ -49,6 +50,10 @@ private suspend fun wsOrigin(): String {
     return "ws://localhost:$port"
 }
 
+private fun originOf(ws: String) = CredentialOrigins(setOf("http://" + ws.removePrefix("ws://").substringBefore('/')), allowCleartext = true)
+
+private fun request(url: String, bearer: String? = null) = SocketRequest(originOf(url).target(url)!!, bearer)
+
 class BrowserTransportTest {
     @BeforeTest
     fun pageHasACookie() = setCookie("stapel_ws_page=present; Path=/; SameSite=Lax")
@@ -63,7 +68,7 @@ class BrowserTransportTest {
 
     @Test
     fun withoutABearerTheHandshakeCarriesThePageCookiesAndNoSubprotocol() = runTest {
-        val open = platformRealtimeTransport().open(SocketRequest(wsOrigin() + "/ws/echo?protocol=1"))
+        val open = platformRealtimeTransport().open(request(wsOrigin() + "/ws/echo?protocol=1"))
         val socket = assertIs<SocketOpen.Opened>(open, "$open").socket
         val handshake = handshakeOf(socket)
         assertTrue(handshake["cookie"]?.jsonPrimitive?.content.orEmpty().contains("stapel_ws_page=present"), "$handshake")
@@ -76,7 +81,7 @@ class BrowserTransportTest {
 
     @Test
     fun aBearerTravelsAsTheBearerSubprotocolPair() = runTest {
-        val open = platformRealtimeTransport().open(SocketRequest(wsOrigin() + "/ws/echo?protocol=1", bearer = "t0ken"))
+        val open = platformRealtimeTransport().open(request(wsOrigin() + "/ws/echo?protocol=1", bearer = "t0ken"))
         val socket = assertIs<SocketOpen.Opened>(open, "$open").socket
         assertEquals("bearer, t0ken", handshakeOf(socket)["protocol"]?.jsonPrimitive?.content)
         socket.close()
@@ -86,15 +91,15 @@ class BrowserTransportTest {
     fun aServerThatSelectsNoProtocolFailsABearerHandshakeInTheBrowser() = runTest {
         // The browser fails a handshake that offered protocols and got none back: a backend that accepts without
         // selecting `bearer` cannot take the subprotocol channel from a page.
-        val open = platformRealtimeTransport().open(SocketRequest(wsOrigin() + "/ws/echo?protocol=0", bearer = "t0ken"))
+        val open = platformRealtimeTransport().open(request(wsOrigin() + "/ws/echo?protocol=0", bearer = "t0ken"))
         assertIs<SocketOpen.Failed>(open, "$open")
-        val plain = platformRealtimeTransport().open(SocketRequest(wsOrigin() + "/ws/echo?protocol=0"))
+        val plain = platformRealtimeTransport().open(request(wsOrigin() + "/ws/echo?protocol=0"))
         assertIs<SocketOpen.Opened>(plain, "without a bearer the same server is reachable: $plain").socket.close()
     }
 
     @Test
     fun theServersCloseCodeAndReasonReachTheClient() = runTest {
-        val socket = assertIs<SocketOpen.Opened>(platformRealtimeTransport().open(SocketRequest(wsOrigin() + "/ws/echo"))).socket
+        val socket = assertIs<SocketOpen.Opened>(platformRealtimeTransport().open(request(wsOrigin() + "/ws/echo"))).socket
         handshakeOf(socket)
         assertTrue(socket.send("close:4401:token expired"))
         assertEquals(SocketEvent.Closed(4401, "token expired"), socket.receive())
@@ -104,18 +109,13 @@ class BrowserTransportTest {
 
     @Test
     fun aRefusedUpgradeIsAFailure() = runTest {
-        val refused = platformRealtimeTransport().open(SocketRequest(wsOrigin() + "/ws/refuse"))
+        val refused = platformRealtimeTransport().open(request(wsOrigin() + "/ws/refuse"))
         assertIs<SocketOpen.Failed>(refused, "a page is not told the HTTP status of a refused upgrade: $refused")
     }
 
     @Test
     fun anUnreachableServerIsAFailure() = runTest {
-        assertIs<SocketOpen.Failed>(platformRealtimeTransport().open(SocketRequest("ws://127.0.0.1:9/")))
-    }
-
-    @Test
-    fun aMalformedUrlIsAFailure() = runTest {
-        assertIs<SocketOpen.Failed>(platformRealtimeTransport().open(SocketRequest("not a url")))
+        assertIs<SocketOpen.Failed>(platformRealtimeTransport().open(request("ws://127.0.0.1:9/")))
     }
 
     // The realtime client over the browser socket: the close-code dispositions as on the other platforms.
@@ -139,7 +139,7 @@ class BrowserTransportTest {
         withContext(Dispatchers.Default) {
             val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
             val client = RealtimeClient(
-                RealtimeDependencies(platformRealtimeTransport(), auth, scope, Clock.System, Random(1)),
+                RealtimeDependencies(platformRealtimeTransport(), auth, originOf(wsOrigin()), scope, Clock.System, Random(1)),
                 RealtimeConfig(backoff = BackoffPolicy(base = 10.milliseconds, max = 50.milliseconds)),
             )
             try {

@@ -119,7 +119,7 @@ internal fun degradationKey(stream: StreamStatus?, realtime: RealtimeState): sta
     if (refusal != null) {
         return when (refusal) {
             RealtimeRefusal.Session, RealtimeRefusal.HandshakeRefused -> ChatStrings.TransportSignInRequired
-            RealtimeRefusal.Forbidden, RealtimeRefusal.StreamUnknown -> ChatStrings.TransportForbidden
+            RealtimeRefusal.Forbidden, RealtimeRefusal.StreamUnknown, RealtimeRefusal.ForeignOrigin -> ChatStrings.TransportForbidden
             RealtimeRefusal.Revoked -> ChatStrings.TransportRevoked
         }
     }

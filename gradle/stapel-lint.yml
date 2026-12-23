@@ -54,6 +54,15 @@ stapel:
       # The realtime fake server: the seam's own test double.
       - '**/substrate/stapel-realtime-testing/**'
       - '**/tools/**'
+  StapelCredentialHeader:
+    extraExemptPaths:
+      # The one place that builds a credential header, after comparing the URL's origin.
+      - '**/substrate/stapel-network/src/commonMain/kotlin/stapel/network/CredentialOrigins.kt'
+      # The browser's cookie mode: the engine reached only through SessionCookieTransport's origin check.
+      - '**/substrate/stapel-network/src/wasmJsMain/kotlin/stapel/network/PlatformTransport.wasmJs.kt'
+      # End-to-end suites talk to a real backend.
+      - '**/bricks/*/e2e/**'
+      - '**/tools/**'
   StapelDirectSkinSlot:
     extraExemptPaths:
       # The wrappers and the skins themselves; the skin contract and stories exercise slots directly.

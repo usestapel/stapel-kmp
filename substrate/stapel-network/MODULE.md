@@ -8,8 +8,18 @@
   (+ `RequestContext`, `Recovery`, `CallEvent`; optional capabilities such as `stapel-captcha`).
 - The wire: `HttpTransport`, `WireRequest`, `WireBody`, `WirePart`, `WireOutcome`;
   `platformTransport(pins, cookieOrigins)`.
+- **Credential origins:** `CredentialOrigins(origins, allowCleartext = false)` is the set of origins that receive the
+  session's credentials; `di.apiOrigins(environment, modules, extraOrigins)` builds the default, the environment's own
+  endpoints, and `extraOrigins` names a media or realtime host the environment has no module for. `target(url)` is the
+  one decision (exact scheme, host and port of the parsed URL; userinfo, backslashes, control characters, trailing
+  dots, percent-escaped or non-ASCII hosts are never a target; an `http://` origin needs `allowCleartext`, which
+  `apiOrigins` sets for `Posture.Prototype` only, and a local host), and the `CredentialTarget` it returns is the only
+  thing that builds a credential header (lint `StapelCredentialHeader`). Its `url` is what is sent;
+  `redirectedTo(location)` keeps the credentials on the same origin only. `resolveUrl(base, reference)` resolves a
+  relative link first (`CredentialOriginsTest`). The pipeline, the cookie transport, the workspace header, `ImageAuth`,
+  `AudioAuth` and the realtime client all ask it.
 - `ActiveWorkspace` + `WorkspaceHeaderPlugin` (order 300) and the opt-in `di.workspaceHeaderModule(headerName = "X-Workspace-Id")`:
-  the app binds `ActiveWorkspace` (null = no selection); the header goes only to the environment's own endpoints (`WorkspaceHeaderPlugin(allowedOrigins)`, `extraOrigins` adds more; a call to any other host never carries it) and is set per attempt from it, read on every request
+  the app binds `ActiveWorkspace` (null = no selection); the header goes only to the environment's own endpoints (`WorkspaceHeaderPlugin(workspace, origins, headerName)`, `extraOrigins` adds more; a call to any other host never carries it) and is set per attempt from it, read on every request
   (a switch applies to the next call), never over a header the call set itself (`RequestContext.header` also reports the call's own header parameters) (`PipelineTest`). Off unless installed.
 - `di.networkModule(environment, config)`; `di.NetworkQualifiers.Bare`; `di.noSessionsModule()`;
   `di.sessionAuthenticator(requiredBy)` (the bound authenticator or a named failure); `SessionSupport`.

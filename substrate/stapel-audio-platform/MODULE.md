@@ -4,16 +4,16 @@
   (one `AudioCoordinator` shared by its `recorder: AudioRecorder` and `players: AudioPlayers`; `storage` is
   where its recordings live), `HttpAudioFetcher` + `AudioAuth`, `AudioStorages(recordings, downloads)` /
   `audioStorages(platform)`, and
-  `stapel.audio.platform.di.audioModule(authHosts, config, baseUrl)` (binds `PlatformAudio` — closed with the
+  `stapel.audio.platform.di.audioModule(authOrigins, config, baseUrl)` (binds `PlatformAudio` — closed with the
   application — `AudioRecorder`, `AudioPlayers`, the recordings `AudioStorage` (the chat outbox reads and
   deletes voice through it), and `HttpAudioFetcher` as `AudioFetcher` when an
-  `HttpTransport` is bound; needs `runtimeModule()`, uses `networkModule()` / `sessionModule()` when present; with `authHosts` it needs a declared session wiring — `sessionModule()` or `noSessionsModule()` — and fails naming the fix without one).
+  `HttpTransport` is bound; needs `runtimeModule()`, uses `networkModule()` / `sessionModule()` when present; with `authOrigins` it needs a declared session wiring — `sessionModule()` or `noSessionsModule()` — and fails naming the fix without one).
   A host-relative audio URL (`/path`: the `href` a backend renders for an attachment) is resolved against
   `baseUrl` (the app's backend; the same rule as the image loader's), so a voice message from the server
   plays; without `baseUrl` such a URL fails as a network error (`HttpAudioFetcherTest`).
   **From the environment:** `environmentAudioModule(authModules, baseUrlModule, config)` is the same graph with
-  the hosts and the base URL read from the bound `StapelEnvironment` (`networkModule(environment)`) when the
-  audio is first injected: `authModules` names the environment modules whose hosts get the bearer (null =
+  the origins and the base URL read from the bound `StapelEnvironment` (`networkModule(environment)`) when the
+  audio is first injected: `authModules` names the environment modules whose origins get the bearer (null =
   every endpoint the environment names, an empty set = no token), `baseUrlModule` the module whose endpoint
   resolves host-relative URLs (null = the default endpoint). No environment bound fails at injection naming
   `networkModule(environment)`; a module the environment lacks fails naming it (`DesktopAudioTest`).
@@ -88,9 +88,11 @@
   `setActive:withOptions:error:`) exists since iOS 10 or earlier; the test binary's AVFAudio imports were
   listed with `nm -m` and contain nothing newer. AVFAudio as its own framework exists from iOS 14.5.
 - **Downloads (`HttpAudioFetcher`):** one GET through stapel-network's `HttpTransport` (no cookies, no
-  automatic redirects); `Authorization: Bearer` only for `AudioAuth.hosts` (exact host, http/https), one
-  refresh and retry on a 401; up to 3 redirects followed by hand, each target judged again (a CDN
-  redirect gets no token); bodies over 25 MiB refused (`TooLarge`); stored atomically as
+  automatic redirects); `Authorization: Bearer` only for `AudioAuth.origins` (`CredentialOrigins`: exact
+  scheme, host and port), one
+  refresh and retry on a 401; up to 3 redirects followed by hand, the token going along only while
+  every hop stays on the first URL's origin (a CDN redirect gets none, and none after it;
+  `AudioCredentialOriginTest`); bodies over 25 MiB refused (`TooLarge`); stored atomically as
   `<fnv1a64(url)>.<ext>` (extension from the media type, else the URL) and served from the cache after.
   `clear()` deletes the cache — call it when the session ends (downloads may be private).
 - **Files:** recordings — Android `noBackupFilesDir/stapel-audio`, iOS `Library/Application Support/stapel-audio`,

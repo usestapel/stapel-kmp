@@ -46,3 +46,30 @@ class StapelRawSocketTest {
         assertEquals(emptyList(), StapelRawSocket(config()).lintAt("val r = realtime.subscribe(topic)"))
     }
 }
+
+class StapelCredentialHeaderTest {
+    @Test
+    fun `reports a credential attached outside the origin check, not elsewhere`() {
+        val code = """
+            import org.w3c.fetch.INCLUDE
+            val a = "Authorization" to token
+            val b = "x-workspace-id" to id
+            fun c(t: String) = "Bearer ${'$'}t"
+            fun d() { headers.append(HttpHeaders.Authorization, v); bearerAuth(t) }
+        """
+        assertEquals(
+            listOf("org.w3c.fetch.INCLUDE", "\"Authorization\"", "\"x-workspace-id\"", "\"Bearer \$t\"", "HttpHeaders.Authorization", "bearerAuth("),
+            subjects(StapelCredentialHeader(config()).lintAt(code)),
+        )
+        val overlay = StapelCredentialHeader(config("extraExemptPaths" to listOf("**/stapel/network/CredentialOrigins.kt")))
+        assertTrue(overlay.lintAt(code, "/repo/substrate/stapel-network/src/commonMain/kotlin/stapel/network/CredentialOrigins.kt").isEmpty())
+        assertTrue(overlay.lintAt(code, "/repo/substrate/stapel-network/src/commonMain/kotlin/stapel/network/Other.kt").isNotEmpty())
+        val fine = """
+            val a = target.authorization(token)
+            val b = "Bearer(***)"
+            val c = "Authorization of the camera"
+            val d = "Accept" to "*/*"
+        """
+        assertEquals(emptyList(), StapelCredentialHeader(config()).lintAt(fine))
+    }
+}

@@ -225,7 +225,7 @@ class StapelAppTest {
         val brick = DemoBrick()
         val app = app(brick, logger = logger)
         try {
-            app.openUrl("elsewhere://nowhere/login")
+            app.openUrl("elsewhere://nowhere/login?token=secret")
             setContent { StapelAppContent(app) }
             awaitUntil(10_000) { onAllNodes(hasTestTag("demo.login")).fetchSemanticsNodes().isNotEmpty() }
             assertEquals(1, brick.restored)
@@ -236,8 +236,9 @@ class StapelAppTest {
             assertTrue("stapel.nav demo.login" in messages && "stapel.nav demo.home" in messages, "$messages")
             assertNotNull(app.navigator.value)
             // A link received before the navigator exists is queued, then handed to it (and refused: no deep-link config).
-            assertTrue("stapel.link elsewhere://nowhere/login queued" in messages, "$messages")
-            assertTrue("stapel.link elsewhere://nowhere/login refused" in messages, "$messages")
+            assertTrue("stapel.link queued" in messages, "$messages")
+            assertTrue("stapel.link refused" in messages, "$messages")
+            assertTrue(messages.none { "secret" in it || "elsewhere" in it }, "a link's address is never logged: $messages")
         } finally {
             app.close()
         }

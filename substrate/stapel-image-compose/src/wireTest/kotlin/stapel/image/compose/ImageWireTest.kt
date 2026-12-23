@@ -21,6 +21,7 @@ import io.ktor.server.routing.routing
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.runTest
+import stapel.network.CredentialOrigins
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import kotlin.io.encoding.Base64
@@ -108,6 +109,9 @@ class ImageWireTest {
         diskCachePolicy(CachePolicy.DISABLED)
     }
 
+    private fun auth(session: RequestAuthenticator, vararg origins: String) =
+        ImageAuth(session, CredentialOrigins(origins.toSet(), allowCleartext = true))
+
     private fun request(url: String, authorization: String? = null) = ImageRequest.Builder(PlatformContext.INSTANCE)
         .data(url)
         .apply { if (authorization != null) httpHeaders(NetworkHeaders.Builder().set("Authorization", authorization).build()) }
@@ -116,7 +120,7 @@ class ImageWireTest {
     @Test
     fun theTokenGoesToTheApiHostAndNowhereElse() = runTest(timeout = 60.seconds) {
         withServer { server ->
-            val images = loader(ImageAuth(Session("t1"), setOf("localhost")))
+            val images = loader(auth(Session("t1"), server.api))
             assertIs<SuccessResult>(images.execute(request("${server.api}/img.png")))
             assertIs<SuccessResult>(images.execute(request("${server.foreign}/img.png")))
             val seen = server.seen()
@@ -130,7 +134,7 @@ class ImageWireTest {
     @Test
     fun harnessSeesTheTokenWhenBothHostsAreAuthorized() = runTest(timeout = 60.seconds) {
         withServer { server ->
-            val images = loader(ImageAuth(Session("t1"), setOf("localhost", "127.0.0.1")))
+            val images = loader(auth(Session("t1"), server.api, server.foreign))
             images.execute(request("${server.foreign}/img.png"))
             assertEquals("Bearer t1", server.seen().single().authorization)
         }
@@ -139,7 +143,7 @@ class ImageWireTest {
     @Test
     fun anAuthorizationACallerSetIsStrippedForAForeignHost() = runTest(timeout = 60.seconds) {
         withServer { server ->
-            val images = loader(ImageAuth(Session("t1"), setOf("localhost")))
+            val images = loader(auth(Session("t1"), server.api))
             assertIs<SuccessResult>(images.execute(request("${server.foreign}/img.png", authorization = "Bearer leaked")))
             assertNull(server.seen().single().authorization)
         }
@@ -157,7 +161,7 @@ class ImageWireTest {
     @Test
     fun aRedirectFromTheApiHostIsNotFollowedSoTheTokenStaysHome() = runTest(timeout = 60.seconds) {
         withServer { server ->
-            val images = loader(ImageAuth(Session("t1"), setOf("localhost")))
+            val images = loader(auth(Session("t1"), server.api))
             assertIs<ErrorResult>(images.execute(request("${server.api}/redirect-out.png")))
             assertEquals(listOf("/redirect-out.png"), server.seen().map { it.path }, "$engineName followed the redirect")
         }
@@ -167,7 +171,7 @@ class ImageWireTest {
     fun a401RefreshesOnceAndRetriesWithTheNewToken() = runTest(timeout = 60.seconds) {
         withServer { server ->
             val session = Session("stale")
-            val images = loader(ImageAuth(session, setOf("localhost")))
+            val images = loader(auth(session, server.api))
             assertIs<SuccessResult>(images.execute(request("${server.api}/private.png")))
             assertEquals(listOf("Bearer stale", "Bearer fresh"), server.seen().map { it.authorization })
             assertEquals(1, session.refreshes)
@@ -177,7 +181,7 @@ class ImageWireTest {
     @Test
     fun aHostRelativeUrlIsFetchedFromTheAppsHostWithTheToken() = runTest(timeout = 60.seconds) {
         withServer { server ->
-            val images = loader(ImageAuth(Session("t1"), setOf("localhost")), baseUrl = "${server.api}/api/")
+            val images = loader(auth(Session("t1"), server.api), baseUrl = "${server.api}/api/")
             assertIs<SuccessResult>(images.execute(request("/img.png")))
             val seen = server.seen().single()
             assertEquals("localhost" to "/img.png", seen.host to seen.path, engineName)
@@ -188,8 +192,21 @@ class ImageWireTest {
     @Test
     fun withoutABaseUrlAHostRelativeUrlFails() = runTest(timeout = 60.seconds) {
         withServer { server ->
-            assertIs<ErrorResult>(loader(ImageAuth(Session("t1"), setOf("localhost"))).execute(request("/img.png")))
+            assertIs<ErrorResult>(loader(auth(Session("t1"), server.api)).execute(request("/img.png")))
             assertTrue(server.seen().isEmpty())
+        }
+    }
+
+    @Test
+    fun theSameHostOnAnotherPortGetsThePictureRequestWithoutTheToken() = runTest(timeout = 60.seconds) {
+        withServer { api ->
+            withServer { other ->
+                val images = loader(auth(Session("t1"), api.api), baseUrl = api.api)
+                assertIs<SuccessResult>(images.execute(request("/img.png")))
+                assertIs<SuccessResult>(images.execute(request("${other.api}/img.png", authorization = "Bearer leaked")))
+                assertEquals("Bearer t1", api.seen().single().authorization)
+                assertNull(other.seen().single().authorization, "$engineName: another port of the host got the token")
+            }
         }
     }
 }

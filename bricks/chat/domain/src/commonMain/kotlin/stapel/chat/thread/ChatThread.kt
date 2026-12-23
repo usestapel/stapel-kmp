@@ -49,7 +49,7 @@ import stapel.realtime.RealtimeRefusal
 import stapel.realtime.RealtimeSubscription
 import stapel.realtime.StreamState
 import stapel.realtime.StreamStatus
-import stapel.realtime.socketUrl
+import stapel.realtime.socketUrlOrNull
 import stapel.result.StapelResult
 import stapel.wire.KeyPattern
 import stapel.wire.Maybe
@@ -285,9 +285,15 @@ internal class ThreadCore(
         val row = snapshot.conversation
         val path = row?.socketPath ?: ChatWire.Sockets.conversationPath(conversationId)
         val stream = row?.streamKey ?: ChatWire.Sockets.conversationStream(conversationId)
+        val url = socketUrlOrNull(chat.config.socketBaseUrl(), path)
+        if (url == null) {
+            // `socket_path` is a path on the chat's own host; an address of any other form opens no socket.
+            val refused = StreamStatus(stream, StreamState.Refused, RealtimeRefusal.ForeignOrigin, "socket_path is not a path")
+            return _state.update { it.copy(stream = refused) }
+        }
         val sub = deps.realtime.subscribe(
             stream = stream,
-            url = socketUrl(chat.config.socketBaseUrl(), path),
+            url = url,
             lastSeq = { snapshot.cursor },
             onFrame = ::onFrame,
         )

@@ -41,5 +41,20 @@ kotlin {
                 implementation(libs.ktor.client.okhttp)
             }
         }
+        // Per-engine handshake tests: a real in-process server on a loopback socket (jvm + iOS simulator).
+        jvmTest {
+            kotlin.srcDir("src/engineTest/kotlin")
+            dependencies {
+                implementation(libs.ktor.server.core)
+                implementation(libs.ktor.server.cio)
+            }
+        }
+        iosTest {
+            kotlin.srcDir("src/engineTest/kotlin")
+            dependencies {
+                implementation(libs.ktor.server.core)
+                implementation(libs.ktor.server.cio)
+            }
+        }
     }
 }

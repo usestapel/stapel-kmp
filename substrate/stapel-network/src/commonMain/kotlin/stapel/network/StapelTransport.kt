@@ -1,6 +1,7 @@
 package stapel.network
 
 import stapel.config.StapelEnvironment
+import stapel.network.di.apiOrigins
 import stapel.network.internal.Pipeline
 import stapel.network.internal.PipelineEnvironment
 import stapel.runtime.Connectivity
@@ -66,6 +67,7 @@ public fun StapelTransport(
     val client = environment.client
     val pipelineEnvironment = PipelineEnvironment(
         resolve = environment::url,
+        origins = apiOrigins(environment),
         defaultHeaders = {
             buildList {
                 add("User-Agent" to client.userAgent)

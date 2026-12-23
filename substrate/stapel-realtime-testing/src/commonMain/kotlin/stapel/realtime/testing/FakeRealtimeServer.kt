@@ -19,7 +19,7 @@ import stapel.realtime.SocketRequest
  *
  * ```kotlin
  * val server = FakeRealtimeServer()
- * val client = RealtimeClient(RealtimeDependencies(server, auth, backgroundScope, clock, Random(1)))
+ * val client = RealtimeClient(RealtimeDependencies(server, auth, CredentialOrigins(setOf("https://host")), backgroundScope, clock, Random(1)))
  * client.subscribe("chat:conv:7", "wss://host/ws/chat/7") { frames += it }
  * val c = server.nextConnection().accept()
  * assertEquals(0, c.awaitHello())
