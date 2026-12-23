@@ -10,6 +10,8 @@ permissions:
   contents: read
 
 env:
+  # The two network.retry properties are undocumented Gradle internals: they may have no effect, and nothing may
+  # rely on them. Gradle itself retries a throttled (HTTP 429) or failed (5xx) repository download.
   GRADLE_OPTS: >-
     -Dorg.gradle.daemon=false
     -Dorg.gradle.internal.network.retry.max.attempts=7

@@ -15,12 +15,43 @@ rule and must fail) in `build-logic/convention/src/functionalTest`.
    about these checks.
 
 The gate writes a receipt, `.gates/ios/<tree hash>.txt` (git-ignored), only when
-every step ran on a clean tree that did not move; its summary at the end of the
-output goes into the push note. `.githooks/pre-push` refuses a push to `main`
-that changes Apple-relevant paths without the receipt of the pushed tree, in the
-checkout you push from. There is no override. The hook does not see a merge made
-on GitHub: there the rule is on the person merging (a branch that contains
-`main` has the same tree as its merge commit, so its receipt covers it).
+every step ran on a clean tree that did not move. It names each skipped step with
+the reason and counts them (`skipped: <n>`), and the summary says
+`PASS with <n> skipped`: a receipt does not by itself say that every check ran.
+The summary goes into the push note.
+
+**The proof a push carries.** CI cannot see a receipt, so a push to `main` that
+changes Apple-relevant paths carries one line in a commit message:
+
+```
+Apple-Gate: <tree hash> pass skipped=<n>
+```
+
+`scripts/ios-gate.sh --trailer` prints it from the receipt of `HEAD`'s tree. A
+commit message is not part of the tree, so adding it does not move the hash:
+
+```sh
+git commit --allow-empty -m 'chore: Apple-target gate passed' --trailer "$(scripts/ios-gate.sh --trailer)"
+```
+
+It counts when the hash is the tree of the pushed tip and the line is on the tip
+or on one of its parents, so a line left over from another tree proves nothing,
+and in a push of several commits only the tip matters. A pull request merged on
+GitHub is covered when its head commit carries the line and the branch contains
+`main` (the merge commit then has the head's tree); otherwise put the line for
+the merged tree in the merge message, after running the gate on that tree. The
+line is the committer's statement, not a signature.
+
+Two places check it, both through `scripts/apple-proof.sh`:
+
+- `.githooks/pre-push`, on a push to `main`: the line and the receipt of the
+  pushed tree. There is no override.
+- CI job `apple-gate`, on a push to `main`: the line. It is what sees a merge made
+  on GitHub. It turns that commit's run red after the fact, it cannot stop the
+  merge. It is not part of `ci-ok`, the required pull request check, so pull
+  requests (forks included) are not asked for a proof. It judges the pushed range
+  only: a later push that changes nothing Apple-relevant is green even when the
+  red one was never proven.
 
 Apple-relevant is every path **except**: `*.md`, `docs/`, `.changes/`,
 `LICENSE`, `.editorconfig`, `.gitignore`, `.github/`, `.githooks/`, `scripts/`
@@ -30,7 +61,7 @@ Apple-relevant is every path **except**: `*.md`, `docs/`, `.changes/`,
 `kotlin-js-store/`; `gradle/karma.config.d/`, `gradle/wasm-opt-out.properties`,
 `gradle/wasm-ready.txt`. So common and Apple source sets, `ios-bridges/`,
 `build-logic/`, Gradle files, the sample's `iosApp` and the screenshot baselines
-all count. The list is `apple_relevant` in `.githooks/pre-push`.
+all count. The list is `relevant` in `scripts/apple-proof.sh`.
 
 | `ios-gate.sh` step | Runs |
 |---|---|
@@ -324,6 +355,15 @@ installed (`ios-gate.sh`, below iOS 26) or on iOS 18.5 (manual `ios.yml`,
 macos-15, Xcode 26.3). Execution on iOS 15/16 is not proven by
 either; it needs a device (or an iOS 15 runtime image) on that version.
 
+**The oldest runtime that can be run with Xcode 27** is iOS 17: Apple lists
+Xcode 27.x simulator support as iOS 17 or later
+([developer.apple.com/support/xcode](https://developer.apple.com/support/xcode/)),
+and the 15.x and 16.x runtimes in Apple's download index are limited to macOS and
+Xcode 26. A 17.x runtime is about 7.5 GB; `-downloadPlatform` did not offer it
+(see above), so it is a disk image from developer.apple.com added with
+`xcrun simctl runtime add <dmg>` (not tried). iOS 15 and 16 need a device, or a
+Mac on macOS 26 with Xcode 26.
+
 Known note: Skiko's ICU data object (`libicu.icudtl_dat.o`, a 6 MB table, no
 instructions, no imports) is tagged minimum iOS 18.5; the app link prints
 `ld: warning: object file … was built for newer 'iOS-simulator' version (18.5)
@@ -339,14 +379,13 @@ documented iOS minimum is 14; raising it to 15 is CMP-10511 (target 1.14.0-alpha
 ## CI jobs and the `ci-ok` verdict
 
 Every automatic job runs on Linux: `build-logic`, `fast`, `fast-web`, `docs`,
-`publish-smoke`, `sample`, `sample-web`, each for every commit. No job waits for
+`publish-smoke`, `sample`, `sample-web`, each for every commit, and `apple-gate`
+for pushes to `main`. No job waits for
 a macOS runner; the jobs that need Xcode are in `ios.yml`, started by hand.
-`ci-ok` needs exactly the other jobs of `ci.yml` and runs
+`ci-ok` needs exactly the other jobs of `ci.yml` but `apple-gate` and runs
 `scripts/ci-verdict.sh` over them: `GREEN`; `SUPERSEDED by <sha>` (no job
 failed, a job was cancelled before it got a runner and the branch moved on; red,
-the commit is unverified); or `FAILED`. A Maven Central 429 is retried by
-Gradle (`GRADLE_OPTS` in the workflow: 7 attempts, 2 s first backoff, doubled).
-Rules and inversions: `CiWorkflowTest`.
+the commit is unverified); or `FAILED`. Rules and inversions: `CiWorkflowTest`.
 
 ## ABI dumps
 

@@ -14,23 +14,6 @@ default_branch=''
 default_sha=''
 default_fetched=0
 
-# Whether a changed path can affect what only the Apple-target gate proves (scripts/ios-gate.sh). Every
-# path does, except the ones listed: documentation and change notes, repository tooling other than the gate
-# itself, JVM-only, Android-only and wasmJs-only source sets and ABI dumps, and the web tooling.
-apple_relevant() {
-    case "$1" in
-        scripts/ios-gate.sh) return 0 ;;
-        *.md|docs/*|.changes/*|LICENSE|.editorconfig|.gitignore) return 1 ;;
-        .github/*|.githooks/*|scripts/*) return 1 ;;
-        */src/jvm*/*|*/src/android*/*|*/src/wasmJs*/*) return 1 ;;
-        */api/jvm/*|*/api/android/*) return 1 ;;
-        samples/shop-mobile/androidApp/*|samples/shop-mobile/desktopApp/*|samples/shop-mobile/webApp/*) return 1 ;;
-        templates/web-app/*|showcase/web/*|tools/web/*|kotlin-js-store/*|*/kotlin-js-store/*) return 1 ;;
-        gradle/karma.config.d/*|gradle/wasm-opt-out.properties|gradle/wasm-ready.txt) return 1 ;;
-        *) return 0 ;;
-    esac
-}
-
 while read -r local_ref local_sha remote_ref remote_sha; do
     # nothing to push, or a deletion: no tree to judge
     if [ -z "$local_sha" ] || [ "$local_sha" = "$zero" ]; then
@@ -187,38 +170,39 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             ;;
     esac
 
-    # ── Apple-target receipt ─────────────────────────────────────────────
+    # ── Apple-target gate ────────────────────────────────────────────────
     # CI runs no Xcode job, so a push to main that touches Apple-relevant
-    # paths needs the receipt scripts/ios-gate.sh wrote for the pushed tree.
+    # paths needs two things for the pushed tree: the receipt
+    # scripts/ios-gate.sh wrote here, and the Apple-Gate line in the pushed
+    # commit, which is what CI can see. The path rule and the line's check
+    # are scripts/apple-proof.sh, shared with CI.
     # There is no environment-variable escape hatch, by design.
     if [ "$remote_ref" = "refs/heads/main" ]; then
-        # An unknown or new remote head: the pushed range cannot be read, so the receipt is required.
-        apple_path=''
-        if [ -n "$remote_sha" ] && [ "$remote_sha" != "$zero" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
-            changed="$(git -c core.quotePath=false diff --name-only --no-renames "$remote_sha" "$local_sha")"
-            while IFS= read -r path; do
-                if [ -n "$path" ] && apple_relevant "$path"; then
-                    apple_path="$path"
-                    break
-                fi
-            done <<<"$changed"
-        else
-            apple_path='(the pushed range cannot be read)'
-        fi
+        top="$(git rev-parse --show-toplevel)"
+        apple_path="$("$top/scripts/apple-proof.sh" first "$remote_sha" "$local_sha")"
         if [ -n "$apple_path" ]; then
             tree="$(git rev-parse "$local_sha^{tree}")"
-            receipt="$(git rev-parse --show-toplevel)/.gates/ios/$tree.txt"
-            if ! grep -qx "tree: $tree" "$receipt" 2>/dev/null || ! grep -qx 'result: PASS' "$receipt"; then
+            receipt="$top/.gates/ios/$tree.txt"
+            missing=''
+            if ! grep -qx "tree: $tree" "$receipt" 2>/dev/null || ! grep -qE '^result: PASS with [0-9]+ skipped$' "$receipt"; then
+                missing='receipt'
+            elif ! "$top/scripts/apple-proof.sh" proof "$local_sha" >/dev/null; then
+                missing='Apple-Gate line'
+            fi
+            if [ -n "$missing" ]; then
                 echo ""
-                echo "REFUSING to push $local_ref to main: no Apple-target receipt for the pushed tree."
+                echo "REFUSING to push $local_ref to main: no Apple-target $missing for the pushed tree."
                 echo "The push changes Apple-relevant paths, for example: $apple_path"
                 echo "CI does not run the Xcode checks. In this checkout, on a Mac, with ${local_sha:0:12} as HEAD"
                 echo "and a clean working tree:"
-                echo "  scripts/ios-gate.sh        # writes .gates/ios/$tree.txt"
+                if [ "$missing" = receipt ]; then
+                    echo "  scripts/ios-gate.sh        # writes .gates/ios/$tree.txt"
+                fi
+                echo "  git commit --allow-empty -m 'chore: Apple-target gate passed' --trailer \"\$(scripts/ios-gate.sh --trailer)\""
                 echo "then push again."
                 exit 1
             fi
-            echo "Apple-target receipt found for tree ${tree:0:12}."
+            echo "Apple-target gate proven for tree ${tree:0:12}: $(grep '^result:' "$receipt")."
         fi
     fi
 done

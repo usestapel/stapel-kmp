@@ -29,7 +29,10 @@ compatibility table lists the new AGP/Gradle pair.
 The automatic CI runs on Linux. The manual `ios.yml` jobs use `macos-26` with
 `DEVELOPER_DIR=/Applications/Xcode_26.4.app/Contents/Developer` (the tested
 Xcode); local runs, `scripts/ios-gate.sh` among them, use whatever
-`scripts/env.sh` selects.
+`scripts/env.sh` selects. On the
+maintainer's Mac that is Xcode 27.3 (27C47, 2026-12-23): newer than `ios.yml`'s
+26.4 and than the 26.4 Kotlin 2.4.21 is tested with, so a local pass is a pass
+for 27.3, not for the tested Xcode.
 
 ## iOS floor and simulator runtimes (measured 2026-11-20)
 

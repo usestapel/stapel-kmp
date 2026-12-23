@@ -114,5 +114,6 @@ tasks.withType<Test>().configureEach {
         rootDir.parentFile.resolve(".github/workflows/ci.yml"),
         rootDir.parentFile.resolve(".github/workflows/ios.yml"),
         rootDir.parentFile.resolve("scripts/ci-verdict.sh"),
+        rootDir.parentFile.resolve("scripts/apple-proof.sh"),
     ).withPropertyName("ciWorkflow").withPathSensitivity(PathSensitivity.RELATIVE)
 }

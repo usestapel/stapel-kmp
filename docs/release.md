@@ -28,8 +28,9 @@ never a moved tag.
 2. Version commit (alone): bump `VERSION_NAME`, prepend the CHANGELOG section,
    delete the consumed notes, `./gradlew exportKmpRegistry` (the registry
    carries the train; the brick `nav-manifest.json` files carry no version and
-   do not change). Run `scripts/ios-gate.sh` on that commit, push it to `main`
-   (the pre-push hook asks for the receipt); wait for a green `ci-ok`. `ci-ok`
+   do not change). Run `scripts/ios-gate.sh` on that commit, add the line
+   `scripts/ios-gate.sh --trailer` prints to its message, push it to `main`; wait
+   for a green `ci-ok` and `apple-gate`. `ci-ok`
    does not cover the Apple targets and the release workflow does not run their
    tests: the receipt is what does.
 3. Annotated tag on that commit, pushed by name:

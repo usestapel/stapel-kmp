@@ -1,6 +1,7 @@
 package stapel.conventions
 
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
@@ -15,7 +16,8 @@ import kotlin.test.assertTrue
  * - every job of `ci.yml` runs on Linux, has a timeout and no job-level group: nothing automatic waits
  *   for a macOS runner, and every job runs for every commit;
  * - `ios.yml`, which holds the jobs that need Xcode, is started by `workflow_dispatch` only;
- * - `ci-ok` needs exactly the other jobs of `ci.yml`;
+ * - `ci-ok` needs exactly the other jobs of `ci.yml`, bar `apple-gate`, which runs for pushes to main only
+ *   and fails a range that changes Apple-relevant paths without the proof of scripts/apple-proof.sh;
  * - `ci-ok` (scripts/ci-verdict.sh) is green only when every needed job succeeded, and tells a
  *   superseded commit (a job cancelled before it started, the branch moved on) from a failed one.
  * Each rule is also run against the shape it replaced, which must be caught.
@@ -133,6 +135,64 @@ class CiWorkflowTest {
         assertTrue(needsViolations(phantom).any { "ios" in it })
     }
 
+    @Test
+    fun `apple-gate runs for pushes to main only, over the pushed range, outside ci-ok`() {
+        val gate = jobs(ci).getValue("apple-gate")
+        assertTrue("if: github.event_name == 'push' && github.ref == 'refs/heads/main'" in gate, gate)
+        assertTrue("fetch-depth: 0" in gate && "github.event.before" in gate, gate)
+        assertTrue("scripts/apple-proof.sh check \"\$BEFORE\" \"\$GITHUB_SHA\"" in gate, gate)
+        val needed = ci.replace(", sample, sample-web]", ", sample, sample-web, apple-gate]")
+        assertTrue(needsViolations(needed).any { "apple-gate" in it })
+    }
+
+    @Test
+    fun `the path rule asks for the Apple gate for common and Apple sources, not for the rest`() {
+        for (path in listOf("substrate/a/src/commonMain/A.kt", "substrate/a/src/iosMain/A.kt", "ios-bridges/core/A.swift", "gradle/libs.versions.toml", "scripts/ios-gate.sh")) {
+            assertEquals(0, appleProof(repoRoot, "relevant", path).second, path)
+        }
+        for (path in listOf("docs/gates.md", "substrate/a/src/jvmMain/A.kt", "substrate/a/src/wasmJsTest/A.kt", ".github/workflows/ci.yml")) {
+            assertEquals(1, appleProof(repoRoot, "relevant", path).second, path)
+        }
+    }
+
+    @Test
+    fun `a range passes with a proof for the tip's tree only`(@TempDir dir: File) {
+        fun git(vararg args: String): String {
+            val command = listOf("git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null")
+            val p = ProcessBuilder(command + args).directory(dir).redirectErrorStream(true).start()
+            val out = p.inputStream.bufferedReader().readText().trim()
+            check(p.waitFor(30, TimeUnit.SECONDS) && p.exitValue() == 0) { out }
+            return out
+        }
+        fun commit(message: String): String {
+            git("add", "-A")
+            git("commit", "--allow-empty", "-m", message)
+            return git("rev-parse", "HEAD")
+        }
+        git("init", "-q")
+        val base = commit("base")
+        File(dir, "a.kt").writeText("one")
+        val unproven = commit("change")
+        assertEquals(1, appleProof(dir, "check", base, unproven).second, "no proof")
+        val proof = "Apple-Gate: ${git("rev-parse", "HEAD^{tree}")} pass skipped=1"
+        val proven = commit("gate\n\n$proof")
+        assertEquals(0, appleProof(dir, "check", base, proven).second, "proof on the tip")
+        File(dir, "a.kt").writeText("two")
+        val stale = commit("later change\n\n$proof")
+        assertEquals(1, appleProof(dir, "check", base, stale).second, "a proof for another tree")
+        assertEquals(1, appleProof(dir, "check", "0".repeat(40), stale).second, "an unreadable range")
+    }
+
+    private val repoRoot = File(System.getProperty("stapel.repoRoot"))
+
+    private fun appleProof(dir: File, vararg args: String): Pair<String, Int> {
+        val p = ProcessBuilder(listOf("bash", File(repoRoot, "scripts/apple-proof.sh").path) + args)
+            .directory(dir).redirectErrorStream(true).start()
+        val out = p.inputStream.bufferedReader().readText().trim()
+        check(p.waitFor(30, TimeUnit.SECONDS))
+        return out to p.exitValue()
+    }
+
     /** The jobs of a workflow, id to body. */
     private fun jobs(text: String): Map<String, String> {
         val jobsText = text.substringAfter("\njobs:\n")
@@ -163,9 +223,9 @@ class CiWorkflowTest {
     private fun needsViolations(text: String): List<String> {
         val all = jobs(text)
         val needs = Regex("""needs: \[(.*)]""").find(all["ci-ok"].orEmpty())?.groupValues?.get(1)?.split(',')?.map { it.trim() }.orEmpty()
-        val others = all.keys - "ci-ok"
+        val others = all.keys - "ci-ok" - "apple-gate"
         return (others - needs.toSet()).map { "ci-ok does not need $it" } +
-            (needs.toSet() - others).map { "ci-ok needs $it, which is not a job of this workflow" }
+            (needs.toSet() - others).map { "ci-ok needs $it, which is not an automatic job of every commit" }
     }
 
     @Test

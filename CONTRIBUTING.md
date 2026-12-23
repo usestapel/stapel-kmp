@@ -15,9 +15,10 @@ Thanks for helping. The short version:
    CI (Linux jobs, `ci-ok`) is the automatic gate and runs nothing that needs
    Xcode. The Apple-target gate is local: `scripts/ios-gate.sh` on a Mac, before
    every push to `main` that touches Apple-relevant paths, before merging a pull
-   request that does, and before every release. Its receipt is required (the
-   pre-push hook asks for it) and the summary at the end of its output goes into
-   the push note. Screenshot baselines are canonical on the maintainer's machine
+   request that does, and before every release. Such a push carries the line
+   `scripts/ios-gate.sh --trailer` prints (the pre-push hook and the CI job
+   `apple-gate` ask for it), and the gate's summary, skipped steps included,
+   goes into the push note. Screenshot baselines are canonical on the maintainer's machine
    ([docs/gates.md](docs/gates.md#two-gates)). Without a Mac, say so in the pull
    request; a maintainer runs the gate.
 5. A change to a published module adds a change note under `.changes/`

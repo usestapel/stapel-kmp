@@ -6,12 +6,15 @@
 #   scripts/ios-gate.sh --keep-going       every step, run past failures and report all of them
 #   scripts/ios-gate.sh --only <step>      one step (repeatable); never writes a receipt
 #   scripts/ios-gate.sh --list             the steps
+#   scripts/ios-gate.sh --trailer          the Apple-Gate commit-message line, from the receipt of HEAD's tree
 #
 # A receipt, .gates/ios/<tree hash>.txt, is written only when every step ran on a clean working tree that
-# did not move during the run. .githooks/pre-push asks for it before a push to main (docs/gates.md).
+# did not move during the run. A push to main needs it and the line --trailer prints in the pushed commit
+# (scripts/apple-proof.sh, docs/gates.md). A skipped step is named in the receipt and counted in that line.
 #
 # Steps run one after another with one Gradle invocation at a time; the gate does not start while another
-# Gradle client runs. Toolchain: scripts/env.sh. Environment:
+# Gradle client runs. Toolchain: scripts/env.sh. Xcode is DEVELOPER_DIR, else /Applications/Xcode.app;
+# `xcode-select` is not consulted. Environment:
 #   STAPEL_GATE_HEAP             Gradle heap of the repository build (default 6g)
 #   STAPEL_OLDEST_DEVELOPER_DIR  Xcode used by sample-oldest-ios (default: DEVELOPER_DIR)
 #   K7_PYTHON, K15_PYTHON        Python 3.12 for the two backend stands (default python3.12)
@@ -47,6 +50,12 @@ while [ $# -gt 0 ]; do
         --list)
             for s in $STEPS; do printf '%-18s %s\n' "$s" "$(describe "$s")"; done
             exit 0 ;;
+        --trailer)
+            tree="$(git -C "$ROOT" rev-parse 'HEAD^{tree}')"
+            skipped="$(sed -n 's/^skipped: \([0-9][0-9]*\)$/\1/p' "$ROOT/.gates/ios/$tree.txt" 2>/dev/null || true)"
+            [ -n "$skipped" ] || { echo "ios-gate: no receipt for HEAD's tree $tree; run scripts/ios-gate.sh" >&2; exit 1; }
+            echo "Apple-Gate: $tree pass skipped=$skipped"
+            exit 0 ;;
         --only)
             [ $# -ge 2 ] || { echo "ios-gate: --only needs a step (--list)" >&2; exit 2; }
             case " $STEPS " in
@@ -70,6 +79,11 @@ if [ -n "$others" ]; then
 fi
 
 [ "$(uname -s)" = "Darwin" ] || { echo "ios-gate: the Apple-target gate needs macOS with Xcode" >&2; exit 2; }
+if [ -z "${DEVELOPER_DIR:-}" ]; then
+    DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+    [ -d "$DEVELOPER_DIR" ] || { echo "ios-gate: no Xcode at $DEVELOPER_DIR; export DEVELOPER_DIR=<Xcode.app>/Contents/Developer" >&2; exit 2; }
+fi
+export DEVELOPER_DIR
 # shellcheck source=scripts/env.sh
 . "$ROOT/scripts/env.sh"
 xcode_version="$(xcodebuild -version 2>/dev/null | tr '\n' ' ' || true)"
@@ -79,6 +93,8 @@ case "$jdk_version" in
     *'"21'*) ;;
     *) echo "ios-gate: JDK 21 not found (scripts/doctor.sh)" >&2; exit 2 ;;
 esac
+
+runtimes="$(xcrun simctl list runtimes 2>/dev/null | sed -n 's/^\(iOS [0-9.]*\) .*/\1/p' | tr '\n' ';' || true)"
 
 head_sha="$(git rev-parse HEAD)"
 tree_sha="$(git rev-parse 'HEAD^{tree}')"
@@ -94,11 +110,18 @@ if [ -z "$only" ]; then
     rm -f "$receipt"
 fi
 
-# No daemon stays behind a step; a throttled (429) repository download is retried by Gradle itself.
+# No daemon stays behind a step. The retry properties are undocumented Gradle internals and may have no effect;
+# nothing may rely on them.
 export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.daemon=false -Dorg.gradle.internal.network.retry.max.attempts=7 -Dorg.gradle.internal.network.retry.initial.backOff=2000"
 HEAP="-Dorg.gradle.jvmargs=-Xmx${STAPEL_GATE_HEAP:-6g} -XX:+UseParallelGC -Dfile.encoding=UTF-8"
 
 root_gradle() { ./gradlew "$HEAP" "$@"; }
+
+# What a step adds to its line in the summary and the receipt (steps run in subshells, hence a file).
+NOTE="$(mktemp)"
+trap 'rm -f "$NOTE"' EXIT
+note() { echo "$*" >"$NOTE"; }
+note_simulator() { note "simulator $(cat "$SAMPLE/build/ios-smoke/runtime.txt" 2>/dev/null || echo unknown)"; }
 
 need_staging() {
     [ -d "$ROOT/build/staging-repo" ] || { echo "ios-gate: no build/staging-repo; run the publish-staging step first" >&2; return 1; }
@@ -163,6 +186,7 @@ step_sample_ios() {
         "-Pstapel.walk.baseUrl=$STAND_URL" "-Pstapel.walk.profilesBaseUrl=$PROFILES_STAND_URL"
     SHOP_STAND_URL="$STAND_URL" scripts/ios-smoke.sh --uitest
     SHOP_STAND_URL="$STAND_URL" scripts/ios-smoke.sh --push
+    note_simulator
     cd "$ROOT"
     root_gradle checkIosBinaries \
         -Pstapel.ios.binaries=samples/shop-mobile/shared/build/xcode-frameworks,samples/shop-mobile/build/ios-smoke/derived/Build/Products/Debug-iphonesimulator/ShopMobile.app
@@ -185,7 +209,8 @@ step_sample_oldest_ios() {
     local udid
     udid="$(oldest_iphone)"
     if [ -z "$udid" ]; then
-        echo "ios-gate: no iPhone simulator on an iOS runtime below 26; install an iOS 18 runtime (docs/gates.md, the iOS floor)"
+        note "no iOS runtime below 26 installed"
+        echo "ios-gate: no iPhone simulator on an iOS runtime below 26; the oldest one Xcode 27 runs is iOS 17 (docs/gates.md, the iOS floor)"
         return "$SKIPPED"
     fi
     need_staging
@@ -197,33 +222,37 @@ step_sample_oldest_ios() {
     cd "$SAMPLE"
     ./gradlew :shared:iosSimulatorArm64Test "-Pstapel.walk.baseUrl=$STAND_URL" "-Pstapel.ios.simulator=$udid"
     SHOP_STAND_URL="$STAND_URL" scripts/ios-smoke.sh --uitest "$udid"
+    note_simulator
 }
 
 step_screenshots() { root_gradle :showcase:gallery:verifyScreenshots; }
 
 results=""
 failed=0
+skipped=0
 for step in $STEPS; do
     if [ -n "$only" ]; then
         case " $only " in *" $step "*) ;; *) continue ;; esac
     fi
     if [ "$failed" -ne 0 ] && [ "$keep_going" -eq 0 ]; then
-        results="$results  NOT-RUN $step
+        results="$results  $step: NOT-RUN
 "
         continue
     fi
     printf '\n=== ios-gate: %s: %s ===\n' "$step" "$(describe "$step")"
     # A subshell outside any condition keeps errexit on inside the step.
+    : >"$NOTE"
     set +e
     ( set -e; "step_$(echo "$step" | tr - _)" )
     status=$?
     set -e
     case "$status" in
         0) verdict=PASS ;;
-        "$SKIPPED") verdict=SKIP ;;
+        "$SKIPPED") verdict=SKIP; skipped=$((skipped + 1)) ;;
         *) verdict=FAIL; failed=1 ;;
     esac
-    results="$results  $verdict $step
+    detail="$(cat "$NOTE")"
+    results="$results  $step: $verdict${detail:+ — $detail}
 "
 done
 
@@ -234,7 +263,7 @@ if [ "$failed" -ne 0 ]; then
     exit 1
 fi
 if [ -n "$only" ]; then
-    echo "ios-gate: passed the requested steps; a partial run writes no receipt"
+    echo "ios-gate: PASS with $skipped skipped, requested steps only; a partial run writes no receipt"
     exit 0
 fi
 if [ "$(git rev-parse HEAD)" != "$head_sha" ] || [ -n "$(git status --porcelain)" ]; then
@@ -245,15 +274,18 @@ fi
 mkdir -p "$ROOT/.gates/ios"
 {
     echo "stapel-kmp ios-gate receipt"
-    echo "result: PASS"
+    echo "result: PASS with $skipped skipped"
+    echo "skipped: $skipped"
     echo "commit: $head_sha"
     echo "tree: $tree_sha"
     echo "clean: yes"
     echo "date: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
     echo "xcode: $xcode_version"
+    echo "simulator-runtimes: $runtimes"
     echo "jdk: $jdk_version"
     echo "steps:"
     printf '%s' "$results"
 } >"$receipt.tmp"
 mv "$receipt.tmp" "$receipt"
-echo "ios-gate: PASSED, receipt $receipt"
+echo "ios-gate: PASS with $skipped skipped, receipt $receipt"
+echo "A push to main also needs this line in the commit message: $("$0" --trailer)"

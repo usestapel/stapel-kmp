@@ -17,8 +17,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Gradle retries a throttled (HTTP 429) or failed (5xx) repository download itself; more attempts and a longer
-  # first backoff (doubled each time) than its default of 3 and 1 s ride out Maven Central's rate limit.
+  # The two network.retry properties are undocumented Gradle internals: they may have no effect, and nothing may
+  # rely on them. Gradle itself retries a throttled (HTTP 429) or failed (5xx) repository download.
   GRADLE_OPTS: >-
     -Dorg.gradle.daemon=false
     -Dorg.gradle.internal.network.retry.max.attempts=7
@@ -258,10 +258,28 @@ jobs:
           path: samples/shop-mobile/webApp/build/reports/web-smoke
           retention-days: 14
 
-  # The ONE required check for branch protection. Green only when every job of this workflow succeeded; a run
+  # CI runs no Xcode job, so a push to main that changes Apple-relevant paths must carry the proof that
+  # scripts/ios-gate.sh passed on its tree (rule: scripts/apple-proof.sh, shared with .githooks/pre-push). This
+  # is what sees a merge made on GitHub, which no hook sees. It is not in ci-ok: ci-ok is the pull request check,
+  # and this job runs for pushes to main only. Rule tested by build-logic CiWorkflowTest.
+  apple-gate:
+    name: apple-gate (proof of the Apple-target gate)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'usestapel/stapel-kmp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: The pushed range needs no Apple-target gate, or its tip proves it
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: scripts/apple-proof.sh check "$BEFORE" "$GITHUB_SHA"
+
+  # The ONE required check for branch protection. Green only when every job it needs succeeded; a run
   # whose jobs were cancelled before they started because the branch moved on is reported SUPERSEDED (red,
   # never green); anything else red is FAILED. The Apple-target checks are not part of this verdict (ios.yml,
-  # scripts/ios-gate.sh). Verdict rules: scripts/ci-verdict.sh, tested by build-logic CiWorkflowTest.
+  # scripts/ios-gate.sh, apple-gate). Verdict rules: scripts/ci-verdict.sh, tested by build-logic CiWorkflowTest.
   ci-ok:
     name: ci-ok
     if: always()
