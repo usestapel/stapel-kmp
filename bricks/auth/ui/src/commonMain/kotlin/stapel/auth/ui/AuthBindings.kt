@@ -53,6 +53,7 @@ import stapel.mvi.compose.LocalPresenterFactory
 import stapel.mvi.compose.PresenterFactory
 import stapel.mvi.compose.collectState
 import stapel.mvi.compose.rememberPresenter
+import stapel.result.TransportFailure
 import stapel.result.state.map
 import kotlin.reflect.KClass
 import kotlin.time.Clock
@@ -89,7 +90,7 @@ public fun ProvideAuthPresenters(auth: StapelAuth, content: @Composable () -> Un
 /** The notice the sign-in screen shows for how the last session ended. */
 public fun SignOutReason.toNotice(): AuthNotice = when (this) {
     SignOutReason.UserRequested -> AuthNotice.SignedOut
-    SignOutReason.Revoked -> AuthNotice.SignedOutElsewhere
+    SignOutReason.Revoked, SignOutReason.AccountChanged -> AuthNotice.SignedOutElsewhere
     SignOutReason.AccountDisabled -> AuthNotice.AccountDisabled
     SignOutReason.Expired, SignOutReason.StorageLost, SignOutReason.Other -> AuthNotice.SessionExpired
 }
@@ -170,6 +171,7 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
     val authState by auth.session.state.collectAsState()
     var selected by rememberSaveable { mutableStateOf<SignInMethod?>(null) }
     var variant by rememberSaveable { mutableStateOf(SignInVariant.Login) }
+    val scope = rememberCoroutineScope()
     var noticeDismissed by rememberSaveable { mutableStateOf(false) }
 
     val signedIn: suspend (AuthEffect) -> Unit = { effect -> if (effect is AuthEffect.SignedIn) onSignedIn() }
@@ -210,7 +212,9 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
             .takeIf { ready?.zones?.guestAvailable == true && authState !is AuthState.Guest },
         notice = notice,
         loading = chooserState == MethodChooserState.Loading,
-        loadError = (chooserState as? MethodChooserState.Failed)?.error,
+        // No verdict on the session yet: "try again", never the form of a visitor.
+        loadError = (chooserState as? MethodChooserState.Failed)?.error
+            ?: AuthError.of(TransportFailure.ConnectionFailed()).takeIf { authState == AuthState.Undetermined },
         step = step,
     )
     val onEvent: (SignInEvent) -> Unit = { event ->
@@ -239,7 +243,10 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
                 if (active == SignInMethod.Password) password.dispatch(PasswordSignInIntent.Reset) else otp.dispatch(OtpSignInIntent.EditIdentifier)
             SignInEvent.ContinueAsGuest -> guest.dispatch(GuestIntent.ContinueAsGuest)
             SignInEvent.DismissNotice -> noticeDismissed = true
-            SignInEvent.Retry -> chooser.dispatch(MethodChooserIntent.Refresh)
+            SignInEvent.Retry -> {
+                chooser.dispatch(MethodChooserIntent.Refresh)
+                if (authState == AuthState.Undetermined) scope.launch { auth.session.recheck() }
+            }
         }
     }
     LocalAuthScreens.current.SignIn(state, onEvent, slots)

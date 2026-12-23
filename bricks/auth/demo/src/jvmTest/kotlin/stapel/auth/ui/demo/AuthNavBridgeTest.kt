@@ -109,4 +109,21 @@ class AuthNavBridgeTest {
             assertTrue(landed.allRoutes().none { it == SettingsRoute }, "account u2 landed in u1's route: ${landed.allRoutes()}")
         }
     }
+
+    @Test
+    fun oneMemberReplacingAnotherWithoutASignedOutStateClosesTheOpenScreens(): Unit = runBlocking {
+        DemoStack("http://127.0.0.1:9/", "bridge-switch").use { stack ->
+            val nav = resolveNav(listOf(boundAuthContribution(stack.auth), demoContribution(stack.auth)).map { it.manifest })
+            val navigator = StapelNavigator(nav, NavPolicy(signIn = AuthNavIds.Login, home = DestinationId("demo.home")), stack.navBridge, stack.scope)
+            stack.navBridge.attach(navigator)
+            stack.auth.session.restore()
+            stack.sessions.adopt(TokenPair(access(user = "u1"), "r-1"), SessionKind.Authenticated)
+            navigator.await { it.auth == NavAuthState.Member }
+            navigator.navigate(SettingsRoute)
+            navigator.await { s -> s.allRoutes().any { it == SettingsRoute } }
+            stack.sessions.adopt(TokenPair(access(user = "u2"), "r-2"), SessionKind.Authenticated)
+            val landed = navigator.await { s -> s.auth == NavAuthState.Member && s.allRoutes().none { it == SettingsRoute } }
+            assertTrue(HomeRoute in landed.allRoutes(), "u2 starts on the home screen: ${landed.allRoutes()}")
+        }
+    }
 }
