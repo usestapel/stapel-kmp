@@ -167,6 +167,17 @@ the gallery, the screenshot baselines and the docs export.
   `macos-26` runner moved ~400 baselines of three catalogues), so the manual
   `screenshots` job in `ios.yml` can fail on baselines that pass the local gate;
   its `screenshot-report-<sha>` artifact holds the runner's `actual.png`.
+- Comparing on any other machine: the byte-exact `verifyScreenshots` is
+  authoritative only where the baselines were recorded, so use
+  `scripts/screenshots-compare.sh`:
+  - `render <base-rev> <head-rev>` is the main diagnostic. It renders both
+    revisions on this machine from `git archive` copies and compares the PNGs
+    byte for byte (unchanged / changed / added / removed), so only what the
+    change itself moved shows up. It costs two full renders.
+  - `tolerant <expected-dir> <actual-dir>` is for reference only. A pixel counts
+    when its delta exceeds 0.65 × the local contrast, which hides edge
+    antialiasing noise and can hide a colour change in thin strokes. It passes
+    no gate.
 - `./gradlew :showcase:gallery:exportCatalog` writes
   `showcase/gallery/build/showcase/catalog/` — `catalog.json` (catalogues,
   stories, states with image paths, knobs, coverage, anatomy, snippets) and
