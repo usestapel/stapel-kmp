@@ -67,6 +67,9 @@ public class NavContributionBuilder internal constructor() {
     /**
      * Declares a destination for route type [R] (a `@Serializable` class) and the composable that
      * draws it. Parameters mirror the web manifest entry; see `DestinationSpec` for each field.
+     *
+     * @param aliases absolute paths (`/chat/:id`) that open this destination from a link beside its own; the
+     *   same [codec] reads their parameters.
      */
     public inline fun <reified R : Route> destination(
         id: String,
@@ -85,11 +88,12 @@ public class NavContributionBuilder internal constructor() {
         flow: FlowId? = null,
         pageSlots: Set<SlotId> = emptySet(),
         requires: Set<CapabilityKey> = emptySet(),
+        aliases: List<String> = emptyList(),
         noinline content: @Composable ScreenScope.(route: R) -> Unit,
     ) {
         destination(
             R::class, serializer<R>(), id, path, labelKey, icon, codec, placement, menuVisibleDefault, requiresAuth,
-            surface, order, shortLabelKey, presentation, pane, flow, pageSlots, requires, content,
+            surface, order, shortLabelKey, presentation, pane, flow, pageSlots, requires, aliases, content,
         )
     }
 
@@ -113,6 +117,7 @@ public class NavContributionBuilder internal constructor() {
         flow: FlowId?,
         pageSlots: Set<SlotId>,
         requires: Set<CapabilityKey>,
+        aliases: List<String>,
         content: @Composable ScreenScope.(route: R) -> Unit,
     ) {
         val destinationId = DestinationId(id)
@@ -122,6 +127,7 @@ public class NavContributionBuilder internal constructor() {
             labelKey = labelKey, icon = icon, placement = placement, menuVisibleDefault = menuVisibleDefault,
             requiresAuth = requiresAuth, order = order, surface = surface, shortLabelKey = shortLabelKey,
             presentation = presentation, pane = pane, flow = flow, pageSlots = pageSlots, requires = requires,
+            aliases = aliases.map(::PathPattern),
         )
         @Suppress("UNCHECKED_CAST")
         screens[destinationId] = { route -> content(route as R) }

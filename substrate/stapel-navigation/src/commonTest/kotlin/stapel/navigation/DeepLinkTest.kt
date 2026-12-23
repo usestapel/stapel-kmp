@@ -33,6 +33,18 @@ class DeepLinkTest {
     }
 
     @Test
+    fun anAbsolutePathWithoutAHostIsThisAppsOwn() {
+        val canonical = links.resolve("https://demo.example/app/chat/t/42?x=1")
+        assertEquals(canonical, links.resolve("/app/chat/t/42?x=1#frag"))
+        val prefixed = DeepLinkResolver(testNav, DeepLinkConfig(setOf("demoapp"), setOf("demo.example"), basePath = "/kmp"))
+        assertEquals(listOf<Route>(FeedRoute), prefixed.resolve("/feed")?.stack, "the path is the app's, not a web page's")
+        assertNull(links.resolve("//evil.example/app/chat"), "a host after two slashes is a foreign address")
+        assertNull(links.resolve("//app/chat/t/42"))
+        assertNull(links.resolve("app/chat/t/42"), "a relative path names nothing")
+        assertNull(links.resolve("/nowhere"))
+    }
+
+    @Test
     fun basePathIsStrippedFromHttpsLinksOnly() {
         val prefixed = DeepLinkResolver(testNav, DeepLinkConfig(setOf("demoapp"), setOf("demo.example"), basePath = "/kmp"))
         assertEquals(listOf<Route>(FeedRoute), prefixed.resolve("https://demo.example/kmp/feed")?.stack)

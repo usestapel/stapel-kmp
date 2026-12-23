@@ -28,6 +28,8 @@ public data class DeepLinkMatch(public val target: DestinationId, public val sta
 
 /**
  * Turns URIs into stacks and routes into URIs, using the same absolute paths as the web routes.
+ * An absolute path without a scheme and host (`/chat/42?message=7`, the form a backend puts into a
+ * notification) is a path of the app itself.
  * A destination's aliases (`DestinationSpec.aliases`) are matched too, so a short or older link opens
  * the same stack through the same guard; links made by [uriFor] always use the canonical path.
  * When several patterns match, the one with more literal segments wins, then a canonical path over
@@ -81,13 +83,15 @@ public class DeepLinkResolver(private val nav: ResolvedNav, private val config: 
     private class Parsed(val segments: List<String>, val query: Map<String, List<String>>)
 
     private fun parse(uri: String): Parsed? {
+        val ownPath = uri.startsWith("/") && !uri.startsWith("//")
         val schemeEnd = uri.indexOf("://")
-        if (schemeEnd <= 0) return null
-        val scheme = uri.substring(0, schemeEnd).lowercase()
-        var rest = uri.substring(schemeEnd + 3).substringBefore('#')
+        if (!ownPath && schemeEnd <= 0) return null
+        val scheme = if (ownPath) null else uri.substring(0, schemeEnd).lowercase()
+        var rest = (if (ownPath) uri.substring(1) else uri.substring(schemeEnd + 3)).substringBefore('#')
         val query = rest.substringAfter('?', "")
         rest = rest.substringBefore('?')
         val path: String = when (scheme) {
+            null -> "/$rest"
             "https", "http" -> {
                 val authority = rest.substringBefore('/')
                 val host = authority.substringAfterLast('@').substringBefore(':').lowercase()
