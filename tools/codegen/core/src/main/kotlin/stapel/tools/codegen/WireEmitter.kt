@@ -33,9 +33,11 @@ import stapel.tools.codegen.RuntimeNames as R
  *
  * Payload properties map as JSON Schema says: `string` → `String` (`date-time` → `Instant`), `integer` →
  * `Long`, `number` → `Double`, `boolean` → `Boolean`, `array` → `List`, an `object` without declared
- * properties → `JsonObject`, a local `$ref` → that payload's class. A property that is required and not
- * nullable has no default; a nullable or optional one is `T? = null`. Anything else (an inline object with
- * properties, a union of two types, an external `$ref` on a property) is `E-WIRE-UNSUPPORTED`; a local
+ * properties or an open one (`additionalProperties: true`) → `JsonObject`, a local `$ref` → that payload's
+ * class, a union of one schema and `null` → that schema's type, nullable; the items of an array may be a
+ * union of several schemas → `JsonElement`. A property that is required and not nullable has no default; a
+ * nullable or optional one is `T? = null`. Anything else (a closed inline object with properties, a union
+ * of two types on a property, an external `$ref` on a property) is `E-WIRE-UNSUPPORTED`; a local
  * `$ref` or a socket's frame that names nothing declared is `E-WIRE-REF`.
  */
 class WireEmitter(private val brick: String, private val wire: JsonObject, private val pkg: String) {
@@ -105,7 +107,12 @@ class WireEmitter(private val brick: String, private val wire: JsonObject, priva
             val def = localDef(ref, at) ?: return null
             return ClassName(pkg, payloadName(def)) to false
         }
-        if (p["anyOf"] != null || p["oneOf"] != null || p["allOf"] != null) {
+        val union = p.arr("anyOf") ?: p.arr("oneOf")
+        if (union != null || p["allOf"] != null) {
+            val arms = union.orEmpty().filterIsInstance<JsonObject>()
+            val concrete = arms.filter { it.str("type") != "null" }
+            if (concrete.size == 1 && arms.size > 1) return typeOf(concrete.single(), at)?.let { it.first to true }
+            if (concrete.size > 1 && at.endsWith("/items")) return R.JsonElement to (concrete.size < arms.size)
             problems += "E-WIRE-UNSUPPORTED $at: a union on a property"
             return null
         }
@@ -134,7 +141,7 @@ class WireEmitter(private val brick: String, private val wire: JsonObject, priva
                 LIST.parameterizedBy(typeOf(items, "$at/items")?.first ?: return null)
             }
             "object" -> {
-                if (p.obj("properties").orEmptyObj().isNotEmpty()) {
+                if (p.obj("properties").orEmptyObj().isNotEmpty() && !p.bool("additionalProperties")) {
                     problems += "E-WIRE-UNSUPPORTED $at: an inline object with properties (declare it in \$defs)"
                     return null
                 }

@@ -44,7 +44,9 @@ A brick that pins a `wire.json` also gets `<pkg>.api.wire` (`WireEmitter`): one 
 (a route or stream key without placeholders is a constant, one with placeholders a function:
 `ws/chat/<uuid:conversation_id>` → `conversationPath(conversationId)`) and `restRenamed`. Property types:
 `string` → `String` (`date-time` → `Instant`), `integer` → `Long`, `number` → `Double`, `boolean`,
-`array` → `List`, an `object` without properties → `JsonObject`, a local `$ref` → its payload class;
+`array` → `List`, an `object` without properties or with `additionalProperties: true` → `JsonObject`, a
+local `$ref` → its payload class, a union of one schema and `null` → that type, nullable, array items that
+are a union of several schemas → `JsonElement`;
 required and not nullable has no default, nullable or optional is `T? = null`. The envelope and the
 protocol frames' own payloads are referenced, not emitted (they are `stapel-realtime`'s). A brick without
 `wire.json` gets nothing, and its output is byte-identical.
@@ -62,7 +64,7 @@ protocol frames' own payloads are referenced, not emitted (they are `stapel-real
 Hard errors (`E-*`) stop generation: `E-UNION-AMBIGUOUS`, `E-MONEY-AS-DOUBLE`, `E-NAME-COLLISION`,
 `E-ERR-UNKNOWN-CODE`, `E-ERR-PARAM-TYPE`, `E-UNSUPPORTED-KEYWORD`, `E-OVERLAY-STALE`, `E-OVERLAY-REDUNDANT`, `E-CACHE-PLAN`,
 `E-PIN-DIGEST`, `E-NAME-LOCK`, `E-WIRE-UNSUPPORTED` (a `wire.json` shape the mapping above does not cover:
-a union on a property, an inline object with properties, an external `$ref` on a property), `E-WIRE-REF`
+a union of two types on a property, a closed inline object with properties, an external `$ref` on a property), `E-WIRE-REF`
 (a local `$ref` or a socket's frame that names nothing declared). Warnings (`W-*`, including the undocumented-element codes
 `W-DOC-OPERATION|PARAM|TYPE|PROPERTY`) are counted in `codegen-report.json` and held by the ratchet:
 no count above its baseline, a lower count must be committed as the new baseline, and an undocumented
