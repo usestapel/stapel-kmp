@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlin.reflect.KClass
+import kotlinx.coroutines.CancellationException
 import stapel.listings.ui.DefaultListingsScreens
 import stapel.listings.ui.ListingsImages
 import stapel.listings.ui.ListingsScreens
@@ -48,9 +49,11 @@ private fun brickSeams(): BrickSeams {
     val factory = LocalPresenterFactory.current
     val scope = rememberCoroutineScope()
     return remember(factory) {
-        @Suppress("TooGenericExceptionCaught") // How a factory says it does not know a type is its own business.
+        // How a factory says it does not know a type is its own business.
         try {
             factory.create(BrickSeamsPresenter::class, PresenterContext(scope), emptyList()).seams
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             BrickSeams()
         }
