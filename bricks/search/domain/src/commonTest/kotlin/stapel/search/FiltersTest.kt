@@ -1,0 +1,133 @@
+package stapel.search
+
+import stapel.search.facet.ActiveFilter
+import stapel.search.facet.FilterItem
+import stapel.search.facet.active
+import stapel.search.facet.choose
+import stapel.search.facet.narrow
+import stapel.search.facet.panel
+import stapel.search.facet.remove
+import stapel.search.facet.toggle
+import stapel.search.model.FacetGroup
+import stapel.search.model.RangeAxis
+import stapel.search.model.SearchArea
+import stapel.search.model.SearchFacets
+import stapel.search.model.SearchQuery
+import stapel.search.model.SearchRange
+import stapel.search.model.SearchText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+private fun words(text: String) = SearchText(text, isKey = false)
+
+class FiltersTest {
+    private val make = FacetGroup("make_ref_select", "make", words("Make"), mapOf("a" to 5, "b" to 0, "c" to 9), mapOf("a" to words("Acme")), order = 2)
+    private val model = FacetGroup("model", label = words("Model"), dependsOn = "make_ref_select", gated = true, order = 3)
+    private val trim = FacetGroup("trim", label = words("Trim"), counts = mapOf("x" to 1), dependsOn = "model", order = 4)
+    private val price = RangeAxis("price", words("Price"), 1.0, 9.0, core = true, order = 1)
+    private val facets = SearchFacets(listOf(make, model, trim), listOf(price))
+
+    private fun SearchFacets.options(query: SearchQuery, slug: String) = assertIs<FilterItem.Choice>(panel(query).single { it.slug == slug }).options
+
+    @Test
+    fun nothingIsPickedForThePersonEvenALoneValue() {
+        val options = facets.panel(SearchQuery()).filterIsInstance<FilterItem.Choice>().flatMap { it.options }
+        assertTrue(options.isNotEmpty())
+        assertEquals(emptyList(), options.filter { it.selected })
+        assertEquals(1, facets.options(SearchQuery(), "trim").size)
+    }
+
+    @Test
+    fun theServersOrderHoldsAcrossValuesAndRanges() {
+        assertEquals(listOf("price", "make_ref_select", "model", "trim"), facets.panel(SearchQuery()).map { it.slug })
+        val unplaced = SearchFacets(
+            listOf(FacetGroup("size", label = words("Size"), counts = mapOf("s" to 1))),
+            listOf(RangeAxis("weight", words("Weight")), price.copy(order = null)),
+        )
+        assertEquals(listOf("price", "size", "weight"), unplaced.panel(SearchQuery()).map { it.slug })
+    }
+
+    @Test
+    fun namedValuesComeFirstThenTheCommonest() {
+        val group = FacetGroup("g", label = words("G"), counts = mapOf("p" to 1, "q" to 8, "named" to 2), captions = mapOf("named" to words("Named")))
+        assertEquals(listOf("named", "q", "p"), SearchFacets(listOf(group)).options(SearchQuery(), "g").map { it.value })
+    }
+
+    @Test
+    fun aValueNobodyHasStaysOnlyWhilePicked() {
+        assertEquals(listOf("a", "c"), facets.options(SearchQuery(), "make_ref_select").map { it.value })
+        val picked = SearchQuery(filters = mapOf("make" to listOf("b", "gone")))
+        assertEquals(listOf("b", "gone"), facets.options(picked, "make_ref_select").filter { it.selected }.map { it.value })
+    }
+
+    @Test
+    fun aDependentFilterWaitsForItsParent() {
+        val waiting = assertIs<FilterItem.Choice>(facets.panel(SearchQuery()).single { it.slug == "model" })
+        assertEquals(words("Make"), waiting.waitsFor)
+        val linked = assertIs<FilterItem.Choice>(facets.panel(SearchQuery(filters = mapOf("model" to listOf("m")))).single { it.slug == "model" })
+        assertEquals(null, linked.waitsFor)
+        assertEquals(listOf("m"), linked.options.map { it.value })
+    }
+
+    @Test
+    fun aFilterTheAnswerDoesNotKnowKeepsAControlThatTakesItOff() {
+        val query = SearchQuery(filters = mapOf("odd" to listOf("1")), ranges = mapOf("depth" to SearchRange("1", null)))
+        val panel = facets.panel(query)
+        assertTrue(panel.any { it is FilterItem.Choice && it.slug == "odd" })
+        assertTrue(panel.any { it is FilterItem.Between && it.slug == "depth" })
+    }
+
+    @Test
+    fun aFeatureNobodyNamedIsNotOffered() {
+        val nameless = SearchFacets(listOf(FacetGroup("raw_slug", counts = mapOf("1" to 3))))
+        assertEquals(emptyList(), nameless.panel(SearchQuery()))
+        assertEquals(1, nameless.panel(SearchQuery(filters = mapOf("raw_slug" to listOf("1")))).size)
+    }
+
+    @Test
+    fun aCountedNumberHasOneControl() {
+        val year = FacetGroup("year", label = words("Year"), counts = mapOf("2020" to 1))
+        val both = SearchFacets(listOf(year), listOf(RangeAxis("year", words("Year"))))
+        assertEquals(1, both.panel(SearchQuery()).size)
+        assertEquals(2, both.panel(SearchQuery(ranges = mapOf("year" to SearchRange("2010")))).size)
+    }
+
+    @Test
+    fun aShortNameFromAnAddressMeansItsFeature() {
+        val query = SearchQuery(filters = mapOf("make" to listOf("a")))
+        assertTrue(facets.options(query, "make_ref_select").single { it.value == "a" }.selected)
+        assertEquals(mapOf("make_ref_select" to listOf("a", "c")), facets.toggle(query, "make_ref_select", "c").filters)
+        assertEquals(emptyMap(), facets.toggle(query, "make_ref_select", "a").filters)
+        val clash = SearchFacets(listOf(FacetGroup("size_int", "size"), FacetGroup("size_select", "size"), FacetGroup("w", "size_int")))
+        assertEquals("size", clash.slugOf("size"))
+        assertEquals("size_int", clash.slugOf("size_int"))
+    }
+
+    @Test
+    fun changingAParentDropsWhatHungOnItAtAnyDepth() {
+        val query = SearchQuery(filters = mapOf("make" to listOf("a"), "model" to listOf("m"), "trim" to listOf("x"), "colour" to listOf("red")))
+        assertEquals(mapOf("make_ref_select" to listOf("a", "c"), "colour" to listOf("red")), facets.toggle(query, "make", "c").filters.toSortedOrder())
+        assertEquals(setOf("model", "trim", "colour", "make_ref_select"), facets.choose(query, "make", listOf("a")).filters.keys)
+    }
+
+    private fun Map<String, List<String>>.toSortedOrder() = entries.sortedByDescending { it.key }.associate { it.key to it.value }
+
+    @Test
+    fun everyNarrowingIsListedAndTakenOffAlone() {
+        val query = SearchQuery(
+            text = "t",
+            filters = mapOf("make" to listOf("a", "c")),
+            ranges = mapOf("price" to SearchRange("1", "5")),
+            area = SearchArea.Around(1.0, 2.0),
+        )
+        val active = facets.active(query)
+        assertEquals(4, active.size)
+        assertEquals(words("Acme"), active.filterIsInstance<ActiveFilter.Value>().first().label)
+        assertEquals(words("Price"), active.filterIsInstance<ActiveFilter.Between>().single().label)
+        assertEquals(listOf("c"), facets.remove(query, active[1]).filters["make_ref_select"])
+        assertEquals(SearchQuery(text = "t"), active.fold(query) { left, filter -> facets.remove(left, filter) })
+        assertEquals(mapOf("price" to SearchRange("2", "7")), facets.narrow(query, "price", SearchRange("7", "2")).ranges)
+    }
+}
