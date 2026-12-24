@@ -4,7 +4,8 @@
 - **Stateless screens:** `BoardsScreen`, `BoardScreen`, `TaskSheet` take the domain presenters' states and emit
   their intents; navigation leaves through callbacks. `TasksScreens` is the override table.
 - **Navigation:** `tasksNavContribution`, equal to the web manifest (`WebParityTest`). `BoardRoute.taskId`
-  (`?task=`) opens a card over the board, once.
+  (`?task=`) opens a card over the board, once. The open card is opened again with a new presenter (the system ended the
+  process), however it was opened; one that was closed is not.
 - **Descriptor:** `stapel.tasks.ui.di.TasksBrick(permission, slots, callbacks, cardsPollEvery,
   isPollPaused, screens)`.
 
@@ -31,6 +32,9 @@
   replaced by a read. An empty title and an unfinished date are not saved.
 - **A due date** is a calendar day (midnight UTC), typed as `YYYY-MM-DD`: the SDK has no date picker. A card is
   overdue from the day after, by the person's calendar.
+- **Another workspace or account** closes the forms and questions of the one before and drops what was typed: screens are
+  keyed by both, and the bindings drop an intent from a screen that still shows the one before. A project's own screen
+  keeps its state under `key(state.workspace, state.viewer)`.
 - **Enter** sends a comment (`Modifier.composerKeys`).
 - **Events and test tags:** `TasksUiEvents` records what the server confirmed, not presses; `TasksTestTags`.
 - **Strings:** `TasksUiBundle` (en, ru), the web pair's key names and texts; `TasksUiStrings` are this library's own.

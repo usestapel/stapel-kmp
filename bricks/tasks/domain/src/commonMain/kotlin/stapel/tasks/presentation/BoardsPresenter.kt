@@ -11,11 +11,14 @@ import stapel.tasks.api.model.BoardPresetResponse
 import stapel.tasks.api.model.BoardResponse
 import stapel.tasks.board.ColumnDraft
 import stapel.tasks.error.TasksError
+import stapel.tasks.internal.Place
 
 /**
  * State of [BoardsPresenter].
  *
  * @property workspace the workspace the list belongs to.
+ * @property viewer the account the list was read by, null while it is not known. A screen keeps nothing typed for
+ *   one [workspace] and account when either changes.
  * @property permission what the person may do.
  * @property boards the boards; empty also while [loading] or after an [error].
  * @property loading true until the first read settled.
@@ -31,6 +34,7 @@ import stapel.tasks.error.TasksError
  */
 public data class BoardsState(
     val workspace: String? = null,
+    val viewer: String? = null,
     val permission: TasksPermission = TasksPermission.View,
     val boards: List<BoardResponse> = emptyList(),
     val loading: Boolean = true,
@@ -95,12 +99,12 @@ public class BoardsPresenter(
     private val tasks: StapelTasks,
     context: PresenterContext,
 ) : Presenter<BoardsState, BoardsIntent, BoardsEffect>(
-    BoardsState(workspace = tasks.boards.workspace, permission = tasks.config.permission.value),
+    tasks.boards.place.let { BoardsState(it.workspace, it.viewer, tasks.config.permission.value) },
     context,
 ) {
     init {
         launch { tasks.config.permission.collect { reduce { copy(permission = it) } } }
-        launch { tasks.boards.workspaces.collect { follow() } }
+        launch { tasks.boards.places.collect { follow() } }
         launch {
             tasks.boards.vocabulary().collect { r ->
                 reduce {
@@ -126,11 +130,13 @@ public class BoardsPresenter(
         }
     }
 
-    /** Starts over when another workspace is selected; true when it is. */
+    private val place: Place get() = state.value.let { Place(it.workspace, it.viewer) }
+
+    /** Starts over when another workspace is selected or another account is signed in; true when one is. */
     private fun follow(): Boolean {
-        val now = tasks.boards.workspace
-        if (now == state.value.workspace) return false
-        reduce { BoardsState(workspace = now, permission = permission, presets = presets, presetsError = presetsError) }
+        val now = tasks.boards.place
+        if (now == place) return false
+        reduce { BoardsState(now.workspace, now.viewer, permission, presets = presets, presetsError = presetsError) }
         observe()
         return true
     }
@@ -169,14 +175,15 @@ public class BoardsPresenter(
     private fun create(intent: BoardsIntent.Create) {
         val columns = intent.columns.filter { it.name.isNotBlank() && it.effectiveKey.isNotEmpty() }
         if (intent.name.isBlank() || intent.preset == null && columns.isEmpty()) return
-        val workspace = state.value.workspace
+        val from = place
+        val workspace = from.workspace
         reduce { copy(creating = true, createError = null) }
         launch {
             val answer = when (val preset = intent.preset) {
                 null -> tasks.boards.createBoard(workspace, intent.name, columns)
                 else -> tasks.boards.createBoard(workspace, intent.name, preset)
             }
-            if (state.value.workspace != workspace) return@launch
+            if (place != from) return@launch
             when (answer) {
                 is StapelResult.Ok -> {
                     reduce { copy(creating = false, created = created + 1) }
@@ -192,7 +199,7 @@ public class BoardsPresenter(
         reduce { copy(archiving = boardId, archiveError = null) }
         launch {
             val answer = tasks.boards.archiveBoard(board)
-            if (state.value.workspace != board.workspace) return@launch
+            if (place != board.ref.place) return@launch
             when (answer) {
                 is StapelResult.Ok -> {
                     reduce { copy(archiving = null) }

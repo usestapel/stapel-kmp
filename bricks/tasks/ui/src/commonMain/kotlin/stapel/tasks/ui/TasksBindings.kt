@@ -118,7 +118,7 @@ public fun ScreenScope.Boards(tasks: StapelTasks, callbacks: TasksCallbacks = Ta
             }
         }
         WhileStarted(presenter) { if (it) presenter.dispatch(BoardsIntent.Shown) }
-        LocalTasksScreens.current.Boards(state, presenter::dispatch) { navigator.navigate(BoardRoute(it)) }
+        LocalTasksScreens.current.Boards(state, presenter.dispatchFrom(state) { it.workspace to it.viewer }) { navigator.navigate(BoardRoute(it)) }
     }
 }
 
@@ -129,9 +129,15 @@ public fun ScreenScope.Board(tasks: StapelTasks, route: BoardRoute, callbacks: T
         val presenter = rememberPresenter<BoardPresenter>(route.boardId)
         val state by presenter.collectState()
         val track = rememberTrack()
+        // The open card outlives the presenter: a new one (the system ended the app's process) opens it again.
+        var shown by rememberSaveable(route.boardId) { mutableStateOf<String?>(null) }
+        LaunchedEffect(presenter) { shown?.let { presenter.dispatch(BoardIntent.OpenTask(it)) } }
         presenter.CollectEffects { effect ->
             when (effect) {
-                is BoardEffect.OpenTaskChanged -> callbacks.onOpenTaskChange(route.boardId, effect.taskId)
+                is BoardEffect.OpenTaskChanged -> if (effect.taskId != shown) {
+                    shown = effect.taskId
+                    callbacks.onOpenTaskChange(route.boardId, effect.taskId)
+                }
                 is BoardEffect.OpenTaskRefused -> callbacks.onOpenTaskRefused(effect.error)
                 is BoardEffect.TaskCreated -> track(TasksUiEvents.TaskCreated)
                 is BoardEffect.Moved -> track(TasksUiEvents.TaskMoved.with("outcome" to effect.outcome.name.lowercase()))
@@ -139,14 +145,15 @@ public fun ScreenScope.Board(tasks: StapelTasks, route: BoardRoute, callbacks: T
             }
         }
         WhileStarted(presenter) { presenter.dispatch(BoardIntent.Visible(it)) }
-        // The address opens its card once: closing the card or turning the device must not open it again.
+        // The address opens its card once: a card that was closed is not opened again by turning the device.
         var opened by rememberSaveable { mutableStateOf<String?>(null) }
         LaunchedEffect(route.taskId) {
             if (route.taskId != null && route.taskId != opened) presenter.dispatch(BoardIntent.OpenTask(route.taskId))
             opened = route.taskId
         }
         val back = { if (!navigator.back()) navigator.replace(BoardsRoute) }
-        LocalTasksScreens.current.Board(state, presenter::dispatch, back) { taskId -> OpenTask(route.boardId, taskId, state, presenter::dispatch) }
+        val dispatch = presenter.dispatchFrom(state) { it.workspace to it.viewer }
+        LocalTasksScreens.current.Board(state, dispatch, back) { taskId -> OpenTask(route.boardId, taskId, state, dispatch) }
     }
 }
 
@@ -176,11 +183,18 @@ private fun OpenTask(boardId: String, taskId: String, board: BoardState, onBoard
         priorityScale = board.priorityScale, featureDefinitions = board.board?.featureDefs.orEmpty(),
     )
     LocalTasksScreens.current.Task(
-        state, place, presenter::dispatch,
+        state, place, presenter.dispatchFrom(state) { it.workspace to it.viewer },
         onMove = { to, index -> onBoard(BoardIntent.Move(taskId, to, index)) },
         onClose = { onBoard(BoardIntent.OpenTask(null)) },
     )
 }
+
+/**
+ * Sends what is done on a screen that shows [shown], unless the presenter has moved to another workspace or account
+ * ([place]) since: a text saved by leaving its field is not another account's to write.
+ */
+private fun <S : Any, I : Any> Presenter<S, I, *>.dispatchFrom(shown: S, place: (S) -> Any): (I) -> Unit =
+    { intent -> if (place(state.value) == place(shown)) dispatch(intent) }
 
 /** Tells [onChange] when the screen comes to the front and when it leaves it. */
 @Composable

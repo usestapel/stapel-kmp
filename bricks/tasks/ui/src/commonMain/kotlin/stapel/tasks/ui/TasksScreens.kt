@@ -104,6 +104,9 @@ public object TasksTestTags {
     /** The shape choice of the form. */
     public const val CREATE_PRESET: String = "tasks.board.create.preset"
 
+    /** Adds a column of its own to the new board. */
+    public const val CREATE_COLUMN_ADD: String = "tasks.board.create.column.add"
+
     /** Creates the board. */
     public const val CREATE_SUBMIT: String = "tasks.board.create.submit"
 
@@ -137,6 +140,12 @@ public object TasksTestTags {
     /** The title filter. */
     public const val FILTER_TEXT: String = "tasks.board.filters.text"
 
+    /** The category filter. */
+    public const val FILTER_CATEGORY: String = "tasks.board.filters.category"
+
+    /** The assignee filter. */
+    public const val FILTER_ASSIGNEE: String = "tasks.board.filters.assignee"
+
     /** Takes the filters away. */
     public const val FILTERS_CLEAR: String = "tasks.board.filters.clear"
 
@@ -145,6 +154,12 @@ public object TasksTestTags {
 
     /** The name field of a new column. */
     public const val COLUMN_NAME: String = "tasks.columns.name"
+
+    /** The category of a new column. */
+    public const val COLUMN_CATEGORY: String = "tasks.columns.category"
+
+    /** The card limit of a new column. */
+    public const val COLUMN_LIMIT: String = "tasks.columns.limit"
 
     /** Adds the column. */
     public const val COLUMN_ADD: String = "tasks.columns.add"
@@ -170,6 +185,9 @@ public object TasksTestTags {
     /** Puts the card one place lower. */
     public const val TASK_MOVE_DOWN: String = "tasks.task.move_down"
 
+    /** Takes the due date away. */
+    public const val TASK_DUE_CLEAR: String = "tasks.task.field.due.clear"
+
     /** The new step field. */
     public const val STEP_TEXT: String = "tasks.checklist.text"
 
@@ -194,6 +212,18 @@ public object TasksTestTags {
     /** Archives a board. */
     public fun boardArchive(id: String): String = "tasks.boards.archive.$id"
 
+    /** The name field of a new board's own column; [number] counts from 0 and is not used again after a removal. */
+    public fun createColumnName(number: Int): String = "tasks.board.create.column.$number.name"
+
+    /** Takes that column away. */
+    public fun createColumnRemove(number: Int): String = "tasks.board.create.column.$number.remove"
+
+    /** The category of that column. */
+    public fun createColumnCategory(number: Int): String = "tasks.board.create.column.$number.category"
+
+    /** The card limit of that column. */
+    public fun createColumnLimit(number: Int): String = "tasks.board.create.column.$number.limit"
+
     /** A column of the board. */
     public fun column(key: String): String = "tasks.column.$key"
 
@@ -209,11 +239,17 @@ public object TasksTestTags {
     /** A column in the column manager, moved up. */
     public fun columnUp(key: String): String = "tasks.columns.up.$key"
 
+    /** A column in the column manager, moved down. */
+    public fun columnDown(key: String): String = "tasks.columns.down.$key"
+
     /** A card on the board. */
     public fun card(id: String): String = "tasks.card.$id"
 
     /** A field of the card sheet. */
     public fun field(field: TaskField): String = "tasks.task.field.${field.name.lowercase()}"
+
+    /** Saves a text field. */
+    public fun fieldSave(field: TaskField): String = "tasks.task.field.${field.name.lowercase()}.save"
 
     /** Why a field was not saved. */
     public fun fieldError(field: TaskField): String = "tasks.task.field.${field.name.lowercase()}.error"

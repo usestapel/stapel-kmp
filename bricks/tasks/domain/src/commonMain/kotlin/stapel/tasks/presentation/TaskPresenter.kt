@@ -50,6 +50,7 @@ public enum class ReadOnlyReason {
  *
  * @property taskId the card.
  * @property workspace the workspace it is read in.
+ * @property viewer the account it is read by, null while it is not known.
  * @property permission what the person may do.
  * @property task the card, once read; a priority or date being saved is already in it.
  * @property error why there is no card.
@@ -73,6 +74,7 @@ public enum class ReadOnlyReason {
 public data class TaskState(
     val taskId: String,
     val workspace: String? = null,
+    val viewer: String? = null,
     val permission: TasksPermission = TasksPermission.View,
     val task: TaskResponse? = null,
     val error: TasksError? = null,
@@ -212,7 +214,7 @@ public class TaskPresenter(
     boardId: String,
     taskId: String,
 ) : Presenter<TaskState, TaskIntent, TaskEffect>(
-    TaskState(taskId, tasks.boards.workspace, tasks.config.permission.value),
+    tasks.boards.place.let { TaskState(taskId, it.workspace, it.viewer, tasks.config.permission.value) },
     context,
 ) {
     private var address: BoardAddress = tasks.boards.board(boardId)
@@ -232,7 +234,7 @@ public class TaskPresenter(
 
     init {
         launch { tasks.config.permission.collect { reduce { copy(permission = it) } } }
-        launch { tasks.boards.workspaces.collect { follow() } }
+        launch { tasks.boards.places.collect { follow() } }
         observe()
     }
 
@@ -261,21 +263,22 @@ public class TaskPresenter(
         }
     }
 
+    /** Starts over when another workspace is selected or another account is signed in; true when one is. */
     private fun follow(): Boolean {
         val now = tasks.boards.board(address.boardId)
-        if (now.workspace == address.workspace) return false
+        if (now == address) return false
         address = now
         served = null
         pending = emptyList()
         sent.clear()
-        reduce { TaskState(taskId, now.workspace, permission) }
+        reduce { TaskState(taskId, now.workspace, now.ref.viewer, permission) }
         observe()
         return true
     }
 
     private suspend fun refresh() {
         if (state.value.error != null) {
-            reduce { TaskState(taskId, workspace, permission) }
+            reduce { TaskState(taskId, workspace, viewer, permission) }
             observe()
         } else {
             tasks.boards.refreshTask(address, state.value.taskId)
@@ -325,7 +328,7 @@ public class TaskPresenter(
         pending = emptyList()
         launch(OBSERVE_CHECKLIST) {}
         launch(OBSERVE_COMMENTS) {}
-        reduce { TaskState(taskId, workspace, permission, error = error, checklistLoading = false, commentsLoading = false) }
+        reduce { TaskState(taskId, workspace, viewer, permission, error = error, checklistLoading = false, commentsLoading = false) }
     }
 
     private fun project() {

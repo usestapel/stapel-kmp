@@ -1,6 +1,7 @@
 package stapel.tasks.repo
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -47,6 +48,7 @@ import stapel.tasks.board.ColumnDraft
 import stapel.tasks.error.TasksError
 import stapel.tasks.internal.BoardLedger
 import stapel.tasks.internal.BoardRef
+import stapel.tasks.internal.Place
 import stapel.tasks.internal.StartedWrite
 import stapel.tasks.internal.boardPattern
 import stapel.tasks.internal.canonicalId
@@ -58,7 +60,7 @@ import stapel.wire.CallWorkspace
 import stapel.wire.KeyPattern
 
 /**
- * A board in the workspace it is read in. Made by [TasksRepository.board]; every call takes one, so an
+ * A board in the workspace and by the account it is read in. Made by [TasksRepository.board]; every call takes one, so an
  * answer can never be filed under another workspace.
  */
 public class BoardAddress internal constructor(internal val ref: BoardRef) {
@@ -68,10 +70,10 @@ public class BoardAddress internal constructor(internal val ref: BoardRef) {
     /** The workspace the board was addressed in, null for no selection. */
     public val workspace: String? get() = ref.workspace
 
-    /** Equal when the board and the workspace are. */
+    /** Equal when the board, the workspace and the account are. */
     override fun equals(other: Any?): Boolean = other is BoardAddress && other.ref == ref
 
-    /** Hash of the board and the workspace. */
+    /** Consistent with [equals]. */
     override fun hashCode(): Int = ref.hashCode()
 
     /** Debug form. */
@@ -107,8 +109,8 @@ public sealed interface MoveAnswer {
  *
  * Every cache key but the vocabulary's starts with the workspace. A read is made in the selected workspace only,
  * and its answer is dropped when the workspace changed meanwhile. A write is sent as the workspace it was made
- * in, whichever is selected by then, and never by another account. A 403 or 404 on a board or its cards drops everything held about that board
- * in that workspace ([refusal]); its reads are not sent again until [reread]. Any other failure keeps what
+ * in, whichever is selected by then, and never by another account or while the account is not known. A 403 or 404 on
+ * a board or its cards drops everything held about that board in that workspace ([refusal]); its reads are not sent again until [reread]. Any other failure keeps what
  * is held. A read of a board never answers with a state older than a write made through this class.
  */
 public class TasksRepository internal constructor(
@@ -122,14 +124,20 @@ public class TasksRepository internal constructor(
     /** The selected workspace now; null for no selection. */
     public val workspace: String? get() = config.workspace()?.takeIf { it.isNotBlank() }
 
+    /** [workspace] and the account now. */
+    internal val place: Place get() = Place(workspace, config.viewer())
+
+    /** [place] now and after each move of the cache to another workspace or account. */
+    internal val places: Flow<Place> =
+        cache.observe(selectedWorkspaceSpec) { StapelResult.Ok(workspace.orEmpty()) as StapelResult<String, TasksError> }
+            .map { place }.distinctUntilChanged()
+
     /**
      * [workspace] now and after each move the cache makes with it (`stapel-workspaces` moves it). An app that
      * selects the workspace without moving the cache is asked again when it comes to the foreground; a board on
      * screen also asks on its timer, and every screen at the next intent.
      */
-    public val workspaces: Flow<String?> =
-        cache.observe(selectedWorkspaceSpec) { StapelResult.Ok(workspace.orEmpty()) as StapelResult<String, TasksError> }
-            .map { workspace }.distinctUntilChanged()
+    public val workspaces: Flow<String?> = places.map { it.workspace }.distinctUntilChanged()
 
     /** The address of [boardId] in the selected workspace. */
     public fun board(boardId: String): BoardAddress = BoardAddress(BoardRef(workspace, canonicalId(boardId.trim()), config.viewer()))
@@ -163,21 +171,23 @@ public class TasksRepository internal constructor(
     public fun task(board: BoardAddress, taskId: String): Flow<Resource<TaskResponse>> =
         cache.observe(taskSpec(board.ref, taskId)) { taskRead(board.ref, taskId) { api.getTasks(taskId) } }
 
-    /** The card's checklist. */
-    public fun checklist(board: BoardAddress, taskId: String): Flow<Resource<List<ChecklistItemResponse>>> = cache.observe(
-        planned(
+    /** The card's checklist. A 403 or 404 drops the checklist only: what is held about the card is the card's own read to refuse. */
+    public fun checklist(board: BoardAddress, taskId: String): Flow<Resource<List<ChecklistItemResponse>>> {
+        val spec = planned(
             TasksOperations.listTasksChecklist.id, scoped(TasksKeys.listTasksChecklist(taskId), board.ref),
             ListSerializer(ChecklistItemResponse.serializer()),
-        ),
-    ) { taskRead(board.ref, taskId) { api.listTasksChecklist(taskId) } }
+        )
+        return cache.observe(spec) { partRead(board.ref, spec) { api.listTasksChecklist(taskId) } }
+    }
 
-    /** The card's comments, oldest first. */
-    public fun comments(board: BoardAddress, taskId: String): Flow<Resource<List<CommentResponse>>> = cache.observe(
-        planned(
+    /** The card's comments, oldest first; refused as [checklist] is. */
+    public fun comments(board: BoardAddress, taskId: String): Flow<Resource<List<CommentResponse>>> {
+        val spec = planned(
             TasksOperations.listTasksComments.id, scoped(TasksKeys.listTasksComments(taskId), board.ref),
             ListSerializer(CommentResponse.serializer()),
-        ),
-    ) { taskRead(board.ref, taskId) { api.listTasksComments(taskId) } }
+        )
+        return cache.observe(spec) { partRead(board.ref, spec) { api.listTasksComments(taskId) } }
+    }
 
     /** Reads the boards of [workspace] again where they are observed. */
     public suspend fun refreshBoards(workspace: String?) {
@@ -301,9 +311,10 @@ public class TasksRepository internal constructor(
         operationId: String,
         send: suspend () -> StapelResult<TaskResponse, StapelError>,
     ): StapelResult<TaskResponse, TasksError> = detached(board.workspace, board.ref.viewer) { write ->
-        val held = cache.bind(taskSpec(board.ref, taskId))
         settle(board, operationId) {
-            ledger.inOrder(board.ref, taskId) { write.sent(send) }.also { if (it is StapelResult.Ok) held.write(it.value) }
+            ledger.inOrder(board.ref, taskId, prepare = { cache.bind(taskSpec(board.ref, taskId)) }) { held ->
+                write.sent(send).also { if (it is StapelResult.Ok) held.write(it.value) }
+            }
         }
     }
 
@@ -362,18 +373,20 @@ public class TasksRepository internal constructor(
 
     /**
      * Sends this write as the workspace it was made in, also when another one is selected by now. Not sent for
-     * another account, nor when it was made before a workspace was selected: a call without the header is the
-     * server's guess.
+     * another account, nor while either account is not known (it could be another one), nor when it was made before
+     * a workspace was selected: a call without the header is the server's guess.
      */
     private suspend fun <T> StartedWrite.sent(send: suspend () -> StapelResult<T, StapelError>): StapelResult<T, TasksError> {
-        if (!isBy(viewer) || workspaceId == null && workspace != null) return StapelResult.Err(TasksError.workspaceChanged())
+        val now = config.viewer()
+        if (viewer == null || now == null) return StapelResult.Err(TasksError.accountUnknown())
+        if (viewer != now || workspaceId == null && workspace != null) return StapelResult.Err(TasksError.workspaceChanged())
         val answer = deliver(send)
         return if (isBy(viewer)) answer.typed() else StapelResult.Err(TasksError.workspaceChanged())
     }
 
     private fun isCurrent(workspace: String?, viewer: String?): Boolean = this.workspace == workspace && isBy(viewer)
 
-    /** An account id that is not known yet does not count as another account. */
+    /** For reads: an account id that is not known yet does not count as another account. */
     private fun isBy(viewer: String?): Boolean {
         val now = config.viewer()
         return viewer == null || now == null || viewer == now
@@ -389,12 +402,21 @@ public class TasksRepository internal constructor(
         return answer
     }
 
-    private suspend fun <T> taskRead(ref: BoardRef, taskId: String, send: suspend () -> StapelResult<T, StapelError>): StapelResult<T, TasksError> {
+    private suspend fun taskRead(ref: BoardRef, taskId: String, send: suspend () -> StapelResult<TaskResponse, StapelError>): StapelResult<TaskResponse, TasksError> =
+        readOnBoard(ref, send).also { answer ->
+            if (answer.isRefusal() && cache.peek(taskSpec(ref, taskId)) != null) scope.launch { dropTask(ref, taskId) }
+        }
+
+    /** A read of a part of a card. Its refusal removes its own entry: removing the card's would have all of them read again, and refused again. */
+    private suspend fun <T> partRead(ref: BoardRef, spec: QuerySpec<T>, send: suspend () -> StapelResult<T, StapelError>): StapelResult<T, TasksError> =
+        readOnBoard(ref, send).also { answer ->
+            if (answer.isRefusal() && cache.peek(spec) != null) scope.launch { cache.remove(KeyPattern.exact(spec.key)) }
+        }
+
+    private suspend fun <T> readOnBoard(ref: BoardRef, send: suspend () -> StapelResult<T, StapelError>): StapelResult<T, TasksError> {
         ledger.refusals.value[ref]?.let { return StapelResult.Err(it) }
         val answer = ledger.settled(ref) { inWorkspace(ref.workspace, ref.viewer, send) }
-        ledger.refusals.value[ref]?.let { return StapelResult.Err(it) }
-        if (answer.isRefusal() && cache.peek(taskSpec(ref, taskId)) != null) scope.launch { dropTask(ref, taskId) }
-        return answer
+        return ledger.refusals.value[ref]?.let { StapelResult.Err(it) } ?: answer
     }
 
     /** The refusal first, so that a read started by the removal is answered here and not sent. */
@@ -436,10 +458,13 @@ public class TasksRepository internal constructor(
         return answer
     }
 
-    /** Runs a write made in [workspace] now by [viewer] in the app's scope. */
+    /**
+     * Runs a write made in [workspace] now by [viewer] in the app's scope. It starts before this returns to its caller's
+     * dispatcher, so two writes of one card queue in the order they were made, not in the order a pool runs them.
+     */
     private suspend fun <T> detached(workspace: String?, viewer: String? = config.viewer(), block: suspend (StartedWrite) -> T): T {
         val write = StartedWrite(workspace, viewer)
-        return scope.async { block(write) }.await()
+        return scope.async(start = CoroutineStart.UNDISPATCHED) { block(write) }.await()
     }
 
     private fun boardsSpec(workspace: String?): QuerySpec<List<BoardResponse>> =

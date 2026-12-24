@@ -93,7 +93,7 @@ class WorkspacesLibraryTest {
             global = false,
         )
         try {
-            app.koin.get<SessionManager>().apply { restore(); adopt(TokenPair("access", "refresh"), SessionKind.Authenticated) }
+            app.koin.get<SessionManager>().apply { restore(); adopt(TokenPair(accessTokenOf("me"), "refresh"), SessionKind.Authenticated) }
             val workspaces = app.koin.get<StapelWorkspaces>()
             workspaces.active.first { it is ActiveWorkspaceState.Active }
             val ctx = PresenterContext(backgroundScope)

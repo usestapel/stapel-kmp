@@ -77,6 +77,12 @@ private val ColumnWidth = 300.dp
  */
 @Composable
 public fun BoardScreen(state: BoardState, onIntent: (BoardIntent) -> Unit, onBack: (() -> Unit)?, task: @Composable (String) -> Unit) {
+    // A title typed for one workspace and account is never sent by another.
+    key(state.workspace, state.viewer) { Board(state, onIntent, onBack, task) }
+}
+
+@Composable
+private fun Board(state: BoardState, onIntent: (BoardIntent) -> Unit, onBack: (() -> Unit)?, task: @Composable (String) -> Unit) {
     var managing by rememberSaveable { mutableStateOf(false) }
     val phone = StapelTheme.layout.sizeClass == StapelSizeClass.Phone
     val back = LocalTasksSlots.current.back
@@ -238,13 +244,13 @@ private fun Filters(state: BoardState, onIntent: (BoardIntent) -> Unit, collapsi
         StapelSelect(
             stapelString(TasksStrings.BoardFiltersCategory), listOf("") + categories.keys, filter.server.category.orEmpty(),
             { onIntent(BoardIntent.Filter(filter.copy(server = filter.server.copy(category = it.ifEmpty { null })))) }, { categories[it] ?: any },
-            event = narrow, modifier = modifier,
+            event = narrow, modifier = modifier, testTag = TasksTestTags.FILTER_CATEGORY,
         )
         if (people.isNotEmpty()) {
             StapelSelect(
                 stapelString(TasksStrings.BoardFiltersAssignee), listOf("") + people.keys, filter.server.assigneeId.orEmpty(),
                 { onIntent(BoardIntent.Filter(filter.copy(server = filter.server.copy(assigneeId = it.ifEmpty { null })))) }, { people[it] ?: any },
-                event = narrow, modifier = modifier,
+                event = narrow, modifier = modifier, testTag = TasksTestTags.FILTER_ASSIGNEE,
             )
         }
         if (filter.isActive) {

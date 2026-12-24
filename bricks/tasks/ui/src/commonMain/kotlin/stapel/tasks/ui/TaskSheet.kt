@@ -79,7 +79,7 @@ public fun TaskSheet(state: TaskState, place: TaskPlace, onIntent: (TaskIntent) 
             when {
                 error != null -> ReadFailed(error, "task") { onIntent(TaskIntent.Refresh) }
                 task == null -> Loading()
-                else -> key(task.id) { TaskBody(task, state, place, onIntent, onMove) }
+                else -> key(task.id, state.workspace, state.viewer) { TaskBody(task, state, place, onIntent, onMove) }
             }
         }
     }
@@ -161,7 +161,8 @@ private fun SavedText(
         )
         if (dirty && state.editable) {
             StapelButton(
-                stapelString(TasksStrings.TaskSave), save, variant = ButtonVariant.Secondary, size = ControlSize.Small, loading = field in state.saving, event = FieldEdit,
+                stapelString(TasksStrings.TaskSave), save, variant = ButtonVariant.Secondary, size = ControlSize.Small, loading = field in state.saving,
+                testTag = TasksTestTags.fieldSave(field), event = FieldEdit,
             )
         }
         FieldError(field, state)
@@ -246,7 +247,7 @@ private fun Due(task: TaskResponse, state: TaskState, onIntent: (TaskIntent) -> 
                         draft.edit { replace(0, length, "") }
                         if (served.isNotEmpty()) onIntent(TaskIntent.SetDue(null))
                     },
-                    event = FieldEdit,
+                    testTag = TasksTestTags.TASK_DUE_CLEAR, event = FieldEdit,
                 )
             } else {
                 null

@@ -39,6 +39,7 @@ public enum class TasksPermission {
  *   `ActiveWorkspace` sends in the header. Null or blank = no selection.
  *   `stapel-workspaces` binds one. See [TasksRepository.workspaces] for how a switch is noticed.
  * @property viewer the signed-in account id; a refusal or a queued write of one account never reaches another.
+ *   Null = not known: boards are read, but nothing is written ([stapel.tasks.error.TasksErrorReason.SignedOut]).
  * @property permission what the person may do.
  * @property cardsPollEvery how often a visible board reads its cards again; null = never.
  * @property isPollPaused true skips a tick (the app is showing something over the board).

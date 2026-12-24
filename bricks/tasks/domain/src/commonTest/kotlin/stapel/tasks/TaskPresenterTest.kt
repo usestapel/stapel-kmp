@@ -2,9 +2,13 @@
 
 package stapel.tasks
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import stapel.mvi.record
+import stapel.result.StapelResult
 import stapel.tasks.api.model.ChecklistItemCreateRequest
 import stapel.tasks.api.model.ChecklistItemResponse
 import stapel.tasks.api.model.ChecklistItemStateRequest
@@ -13,6 +17,8 @@ import stapel.tasks.api.model.CommentResponse
 import stapel.tasks.api.model.PatchedTaskUpdateRequest
 import stapel.tasks.api.model.TaskAssignRequest
 import stapel.tasks.board.ChecklistState
+import stapel.tasks.error.TasksError
+import stapel.tasks.error.TasksErrorReason
 import stapel.tasks.presentation.ReadOnlyReason
 import stapel.tasks.presentation.TaskEffect
 import stapel.tasks.presentation.TaskField
@@ -20,8 +26,10 @@ import stapel.tasks.presentation.TaskIntent
 import stapel.tasks.presentation.TaskPresenter
 import stapel.wire.Maybe
 import stapel.wire.getOrNull
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -150,6 +158,91 @@ class TaskPresenterTest {
         first.complete(Unit)
         f.settle()
         assertEquals(1, f.count(Ops.PATCH_TASK))
+    }
+
+    @Test
+    fun anotherAccountReadsTheCardAsItself() = runTest {
+        val f = Fixture(this)
+        val task = open(f)
+        f.cards = listOf(card("1", title = "Theirs"))
+        f.signInAs("other")
+        val s = task.state.value
+        assertEquals("other", s.viewer)
+        assertNull(s.error)
+        assertNull(s.staleError)
+        assertEquals("Theirs", s.task?.title)
+    }
+
+    @Test
+    fun nothingIsWrittenWhileTheAccountIsNotKnown() = runTest {
+        val f = Fixture(this)
+        val task = open(f)
+        // Made before the account is known, waiting for an earlier save when one is: it could be anybody's.
+        val mine = f.tasks.boards.board(BOARD_ID)
+        f.viewer = null
+        val nobodys = f.tasks.boards.board(BOARD_ID)
+        val change = PatchedTaskUpdateRequest(title = Maybe.Present("X"))
+        val made = assertIs<StapelResult.Err<TasksError>>(f.tasks.boards.updateTask(nobodys, "1", change))
+        assertEquals(TasksErrorReason.SignedOut, made.error.reason)
+        assertIs<StapelResult.Err<TasksError>>(f.tasks.boards.updateTask(mine, "1", change), "nor one of a known account while nobody is known")
+        assertIs<StapelResult.Err<TasksError>>(f.tasks.boards.createBoard("ws-a", "B", "simple"))
+        f.viewer = "other"
+        assertIs<StapelResult.Err<TasksError>>(f.tasks.boards.updateTask(nobodys, "1", change))
+        assertEquals(0, f.count(Ops.PATCH_TASK) + f.count(Ops.CREATE_BOARD))
+        f.viewer = "me"
+        f.act(task, TaskIntent.SaveTitle("X"))
+        assertEquals(1, f.count(Ops.PATCH_TASK))
+    }
+
+    /** Runs the newest work first: a pool promises no order. */
+    private class LastInFirstOut : CoroutineDispatcher() {
+        private val waiting = ArrayDeque<Runnable>()
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            waiting.addLast(block)
+        }
+
+        fun drain() {
+            while (waiting.isNotEmpty()) waiting.removeLast().run()
+        }
+    }
+
+    @Test
+    fun twoSavesInARowKeepTheirOrderOnAnyDispatcher() = runTest {
+        val pool = LastInFirstOut()
+        val f = Fixture(this, appScope = CoroutineScope(backgroundScope.coroutineContext + pool))
+        val task = open(f)
+        repeat(4) { round ->
+            f.act(task, TaskIntent.SetPriority(round * 2 + 1), TaskIntent.SetPriority(round * 2 + 2))
+            repeat(4) {
+                pool.drain()
+                f.settle()
+            }
+        }
+        assertEquals((1..8).toList<Int?>(), f.bodies(Ops.PATCH_TASK).map { (it as PatchedTaskUpdateRequest).priority.getOrNull() })
+        assertEquals(8, task.state.value.task?.priority)
+    }
+
+    @Test
+    fun aRefusedPartOfACardLeavesTheCardAndIsNotAskedForInALoop() = runTest {
+        for (part in listOf(Ops.COMMENTS, Ops.CHECKLIST)) for (answer in listOf(forbidden, taskGone)) {
+            val f = Fixture(this)
+            f.transport.on(Ops.COMMENTS) { value(listOf(CommentResponse("c", "1", "me", "Hello", Instant.fromEpochSeconds(1)))) }
+            f.transport.on(Ops.CHECKLIST) { value(listOf(ChecklistItemResponse("s", "Step", "pending", 0))) }
+            val task = open(f)
+            assertEquals(1 to 1, task.state.value.comments.size to task.state.value.checklist.size)
+            var refused = 0
+            // A loop would never let the test go on, so it is cut off.
+            f.transport.on(part) { if (++refused <= 30) answer else value(emptyList<Any>()) }
+            f.act(task, TaskIntent.Refresh)
+            assertTrue(refused <= 3, "$part was asked for $refused times")
+            assertTrue(f.count(Ops.TASK) <= 3, "the card was read ${f.count(Ops.TASK)} times")
+            val s = task.state.value
+            assertEquals("Card 1", s.task?.title)
+            assertNull(s.error)
+            assertEquals(if (part == Ops.COMMENTS) 0 to 1 else 1 to 0, s.comments.size to s.checklist.size, "what is refused leaves the screen")
+            assertTrue((if (part == Ops.COMMENTS) s.commentsError else s.checklistError)?.isAccessRefusal == true)
+        }
     }
 
     @Test

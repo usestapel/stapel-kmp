@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import stapel.cache.ManagedStapelCache
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
 import stapel.i18n.StapelStrings
@@ -53,6 +55,7 @@ import stapel.tasks.api.model.BoardResponse
 import stapel.tasks.api.model.BoardVocabularyResponse
 import stapel.tasks.api.model.ColumnResponse
 import stapel.tasks.api.model.TaskResponse
+import stapel.tasks.presentation.TaskField
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import stapel.tokens.StapelDefaultTokens
@@ -65,6 +68,7 @@ import stapel.ui.stapelLayout
 import stapel.wire.WireJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 
@@ -135,16 +139,22 @@ class BindingsTest {
         value("tasks_comments_list", emptyList<Any>())
     }
 
+    private var viewer = "me"
+    private lateinit var cache: ManagedStapelCache
+
+    /** Presenters live here; another store is a process the system ended and started again. */
+    private var store by mutableStateOf(ViewModelStore())
+
     private fun ComposeUiTest.show(content: @Composable ScreenScope.(StapelTasks) -> Unit) = setContent {
         val app = rememberCoroutineScope()
         val tasks = remember {
-            val cache = StapelCache(StapelCacheConfig(json = WireJson, scope = app, clock = Clock.System))
+            cache = StapelCache(StapelCacheConfig(json = WireJson, scope = app, clock = Clock.System))
             app.launch { cache.setAccount("me") }
-            StapelTasks(TasksApiClient(transport), cache, TasksConfig(viewer = { "me" }, permission = MutableStateFlow(TasksPermission.Manage), cardsPollEvery = null), app)
+            StapelTasks(TasksApiClient(transport), cache, TasksConfig(viewer = { viewer }, permission = MutableStateFlow(TasksPermission.Manage), cardsPollEvery = null), app)
         }
-        val store = remember { object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() } }
+        val owner = remember(store) { val current = store; object : ViewModelStoreOwner { override val viewModelStore = current } }
         val strings = remember { StapelStrings { register(CoreUiBundle); register(TasksUiBundle) } }
-        CompositionLocalProvider(LocalViewModelStoreOwner provides store, LocalStapelAnalytics provides analytics) {
+        CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalStapelAnalytics provides analytics) {
             StapelTheme(
                 skin = FoundationSkin, mode = ThemeMode.Light, strings = strings,
                 layout = stapelLayout(StapelDefaultTokens, 390.dp, input = StapelInput.Touch, platformTouchFloor = 44.dp),
@@ -165,6 +175,49 @@ class BindingsTest {
         route = BoardRoute("b")
         waitForIdle()
         assertEquals(2, told.size)
+    }
+
+    @Test
+    fun theOpenCardOutlivesItsPresenterAndAClosedOneStaysClosed() = runComposeUiTest {
+        var route by mutableStateOf(BoardRoute("b"))
+        show { Board(it, route, callbacks) }
+        awaitUntil { exists(TasksTestTags.card("1")) }
+        onNodeWithTag(TasksTestTags.card("1")).performClick()
+        awaitUntil { exists(TasksTestTags.TASK) && told.isNotEmpty() }
+        store = ViewModelStore()
+        awaitUntil { exists(TasksTestTags.TASK) }
+        assertEquals(listOf("open b 1"), told, "the app is not told what it knows")
+        onNodeWithTag(TasksTestTags.TASK_CLOSE).performClick()
+        awaitUntil { told.size == 2 }
+
+        // The card of the address: opened again with its presenter, but not once it was closed.
+        route = BoardRoute("b", "1")
+        awaitUntil { exists(TasksTestTags.TASK) && told.size == 3 }
+        store = ViewModelStore()
+        awaitUntil { exists(TasksTestTags.TASK) }
+        onNodeWithTag(TasksTestTags.TASK_CLOSE).performClick()
+        awaitUntil { told.size == 4 }
+        store = ViewModelStore()
+        awaitUntil { exists(TasksTestTags.card("1")) }
+        assertFalse(exists(TasksTestTags.TASK))
+        assertEquals(listOf("open b 1", "open b null", "open b 1", "open b null"), told)
+    }
+
+    @Test
+    fun aTextTypedByOneAccountIsNotSavedByTheNext() = runComposeUiTest {
+        show { Board(it, BoardRoute("b", "1"), callbacks) }
+        awaitUntil { exists(TasksTestTags.field(TaskField.Title)) }
+        onNodeWithTag(TasksTestTags.field(TaskField.Title)).performTextReplacement("Mine")
+        waitForIdle()
+        // Everything between two frames: the next account's card is there before the old sheet has left.
+        mainClock.autoAdvance = false
+        viewer = "other"
+        cache.setAccount("other")
+        repeat(20) { turnMainLoop(); kotlinx.coroutines.delay(10) }
+        mainClock.autoAdvance = true
+        awaitUntil { exists(TasksTestTags.card("1")) }
+        waitForIdle()
+        assertEquals(emptyList(), transport.calls.filter { it.first == "tasks_api_v1_tasks_partial_update" })
     }
 
     @Test

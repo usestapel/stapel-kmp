@@ -3,6 +3,7 @@
 package stapel.tasks
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -46,6 +47,7 @@ import stapel.wire.CallWorkspace
 import stapel.wire.OperationCall
 import stapel.wire.OperationSpec
 import stapel.wire.WireJson
+import kotlin.io.encoding.Base64
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -107,6 +109,10 @@ internal val taskGone: FakeAnswer = refusal("error.404.tasks_task_not_found", 40
 internal val offline: FakeAnswer = FakeAnswer.Failure(TransportFailure.Offline("test"))
 internal val signedOut: FakeAnswer = FakeAnswer.Failure(TransportFailure.Unauthenticated())
 
+/** A token that names [account], as the backend's do: without one nothing is written. */
+internal fun accessTokenOf(account: String): String =
+    "e30." + Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode("{\"user_id\":\"$account\"}".encodeToByteArray()) + ".sig"
+
 /** Holds the answers of an operation until its gate opens; the answer is decided when it is released. */
 internal class HeldTransport(private val inner: FakeApiTransport) : ApiTransport by inner {
     private val gates = mutableMapOf<String, CompletableDeferred<Unit>>()
@@ -129,12 +135,14 @@ internal class HeldTransport(private val inner: FakeApiTransport) : ApiTransport
  * The library over a scripted transport and a memory cache. The board has three columns; [cards] may change between reads.
  *
  * @param partitions the cache keeps workspaces apart and [moveTo] moves it, as `stapel-workspaces` does.
+ * @param appScope where writes run.
  */
 internal class Fixture(
     private val scope: TestScope,
     pollEvery: Duration? = 15.seconds,
     permission: TasksPermission = TasksPermission.Manage,
     private val partitions: Boolean = false,
+    appScope: CoroutineScope = scope.backgroundScope,
 ) {
     var workspace: String? = "ws-a"
     var viewer: String? = "me"
@@ -149,7 +157,7 @@ internal class Fixture(
     val tasks = StapelTasks(
         TasksApiClient(held), cache,
         TasksConfig({ workspace }, { viewer }, this.permission, pollEvery) { pollPaused },
-        scope.backgroundScope,
+        appScope,
     )
     val context = PresenterContext(scope.backgroundScope)
 
@@ -200,6 +208,13 @@ internal class Fixture(
         cache.setWorkspace("me", WorkspaceScope.Of(to))
     }
 
+    /** Another account takes over: the session names it, then its data opens. */
+    suspend fun signInAs(account: String?) {
+        viewer = account
+        cache.setAccount(account)
+        settle()
+    }
+
     fun settle() = scope.runCurrent()
 
     fun pass(time: Duration) {
@@ -219,11 +234,11 @@ internal fun Fixture.boardsSpecOf(workspace: String = "ws-a"): QuerySpec<List<Bo
 )
 
 internal fun Fixture.cardsSpecOf(workspace: String): QuerySpec<BoardCardsResponse> = QuerySpec(
-    CacheKey.of("tasks", "ws=$workspace", "b=$BOARD_ID", "cards", BOARD_ID),
+    CacheKey.of("tasks", "ws=$workspace", "b=$BOARD_ID", "u=me", "cards", BOARD_ID),
     BoardCardsResponse.serializer(), TasksContract.SCHEMA_SHA256,
 )
 
 internal fun Fixture.taskSpecOf(workspace: String, taskId: String): QuerySpec<TaskResponse> = QuerySpec(
-    TasksKeys.getTasks(taskId).let { CacheKey.of("tasks", "ws=$workspace", "b=$BOARD_ID", *it.path.toTypedArray()) },
+    TasksKeys.getTasks(taskId).let { CacheKey.of("tasks", "ws=$workspace", "b=$BOARD_ID", "u=me", *it.path.toTypedArray()) },
     TaskResponse.serializer(), TasksContract.SCHEMA_SHA256,
 )

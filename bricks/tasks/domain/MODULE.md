@@ -28,6 +28,10 @@
 - A write is sent as the workspace it was made in (`StartedWrite`, a `DeferredWrite`), also when it waited for an earlier
   save and another workspace is selected by then; it is never sent by another account. What it answers is written through
   an entry bound before the request: into the data of its own workspace or nowhere.
+- Nothing is written while the account is not known (`TasksConfig.viewer` is null), nor later as whoever signs in: the
+  write is refused as `SignedOut` and can be made again. A session whose token names no account can only read.
+- Another account in the same workspace starts every screen over, as another workspace does (`Place`). A card opened
+  before the workspace or the account is known stays open when they are.
 - An unsent write is held in memory only, so no cache entry here is `local`: a failed save is shown on its field.
 - 403 and 404 refuse a board: its cached data is removed, every screen of it is emptied, the open card is closed
   and reported (`BoardEffect.OpenTaskRefused`), the timer stops. It comes back when both of its reads answer.
@@ -37,7 +41,9 @@
   way the timer rests, and a read that started before it never puts the card back.
 - `canReorderCards` only when no filter hides cards and none were left out: elsewhere a place on the screen is not
   the place on the server.
-- Saves of one card are sent one at a time in order, and outlive the screen that made them.
+- Saves of one card are sent one at a time in the order they were made, whatever the app's dispatcher, and outlive the
+  screen that made them.
+- A refused checklist or comment list (403, 404) leaves the card: only its own entry is removed.
 - Positions are compared as decimals of any length, never as `Double`.
 - `View` changes nothing; `Edit` changes cards; `Manage` also boards and columns. An archived card is read-only
   for everyone.
@@ -46,8 +52,11 @@
 
 - `tasksModule(permission, cardsPollEvery, isPollPaused)`.
 - The workspace: with `workspacesModule()` a move is followed at once (`TasksRepository.workspaces` observes an entry the
-  cache asks for again in the partition it moved to). An app that binds its own `ActiveWorkspace` and has no workspace
-  partitions, or lists `tasks` as account-wide, is followed at the next tick, intent or return to the screen.
+  cache asks for again in the partition it moved to). Without workspace partitions, which is the cache's default, nothing
+  moves and this does not fire: an app that binds its own `ActiveWorkspace`, or lists `tasks` as account-wide, is followed
+  at the next tick, intent or return to the screen. Until then the list, the board and the open card still show the
+  workspace that was left (the list and the card have no timer of their own). Nothing is written across: an intent made
+  meanwhile is dropped, a read under way too, and a write under way keeps its workspace.
 - Another base path: `StapelEnvironment.endpoints["tasks"]`, as for every module.
 - Without Koin: `StapelTasks(api, cache, config, scope)`, then the presenters by constructor.
 
@@ -57,6 +66,15 @@
 - There is no filter by column: the server answers an unknown column with 404, which reads as a refused board.
 - The reason of a denied move (`reason_key` of the 409) is not known: the pipeline decodes only error envelopes of
   a refused call, so `MoveAnswer.Denied.reasonKey` is null for it.
+
+## Known limits
+
+- No version or etag in the contract: two people who change one field of a card overwrite each other, the last write
+  wins and nobody is told.
+- No idempotency key in the contract: a card, a comment, a step, a column or a board whose answer was lost (a timeout) may
+  exist already, and making it again makes a second one.
+- A move is not in the queue of its card's saves: it may reach the server before a save made earlier. They change
+  different fields; the card is read again after both.
 
 ## Not here (v0)
 

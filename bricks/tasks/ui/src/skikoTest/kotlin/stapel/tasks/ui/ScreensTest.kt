@@ -232,6 +232,96 @@ class ScreensTest {
         assertEquals(BoardsIntent.Create("Next", null, listOf(ColumnDraft("Review"))), intents.last())
     }
 
+    @Test
+    fun aFormOrAQuestionOfOneWorkspaceOrAccountIsNotAnsweredInAnother() = runComposeUiTest {
+        val here = BoardsState("ws-a", "me", TasksPermission.Manage, boards = listOf(board), loading = false, presetsError = offline)
+        for (elsewhere in listOf(here.copy(workspace = "ws-b"), here.copy(viewer = "other"))) {
+            var state by mutableStateOf(here)
+            val intents = mutableListOf<BoardsIntent>()
+            page = { BoardsScreen(state, { intents += it }, {}) }
+            if (!started) show { page() }
+            started = true
+            waitForIdle()
+            tap(TasksTestTags.BOARDS_CREATE)
+            onNodeWithTag(TasksTestTags.CREATE_NAME).performTextInput("Theirs")
+            onNodeWithTag(TasksTestTags.createColumnName(0)).performTextInput("Secret")
+            waitForIdle()
+            state = elsewhere
+            waitForIdle()
+            assertFalse(exists(TasksTestTags.CREATE_SUBMIT), "the form is closed")
+            tap(TasksTestTags.BOARDS_CREATE)
+            assertFalse(shows("Theirs") || shows("Secret"), "a new form is empty")
+            onNodeWithTag(TasksTestTags.CREATE_SUBMIT).assertIsNotEnabled()
+
+            state = here
+            waitForIdle()
+            assertFalse(exists(TasksTestTags.CREATE_SUBMIT))
+            tap(TasksTestTags.boardArchive("b"))
+            assertTrue(shows("Archive this board?"))
+            state = elsewhere
+            waitForIdle()
+            assertFalse(shows("Archive this board?"), "the question is taken back")
+            assertEquals(emptyList(), intents.filter { it is BoardsIntent.Create || it is BoardsIntent.Archive })
+        }
+    }
+
+    private var page: @Composable () -> Unit by mutableStateOf({})
+    private var started = false
+
+    @Test
+    fun aTypedCardTitleStaysWithItsWorkspaceAndAccount() = runComposeUiTest {
+        val here = boardState().copy(workspace = "ws-a", viewer = "me")
+        var state by mutableStateOf(here)
+        show { BoardScreen(state, {}, {}, {}) }
+        for (elsewhere in listOf(here.copy(workspace = "ws-b"), here.copy(viewer = "other"))) for (w in listOf(360.dp, 1200.dp)) {
+            width = w
+            state = here
+            waitForIdle()
+            onNodeWithTag(TasksTestTags.newCard("todo")).performTextInput("Secret")
+            waitForIdle()
+            assertTrue(shows("Secret"))
+            state = elsewhere
+            waitForIdle()
+            assertFalse(shows("Secret"), "$w")
+        }
+    }
+
+    @Test
+    fun everyControlOfTheFormsCarriesItsTag() = runComposeUiTest {
+        val filtered = boardState().copy(cards = mapOf("todo" to listOf(card("1").copy(assigneeIds = listOf("u1")))))
+        page = { BoardScreen(filtered, {}, {}, {}) }
+        show { page() }
+        width = 1200.dp
+        waitForIdle()
+        assertTrue(exists(TasksTestTags.FILTER_CATEGORY) && exists(TasksTestTags.FILTER_ASSIGNEE))
+        tap(TasksTestTags.MANAGE_COLUMNS)
+        assertTrue(columns.all { exists(TasksTestTags.columnDown(it.key)) })
+        assertTrue(exists(TasksTestTags.COLUMN_CATEGORY) && exists(TasksTestTags.COLUMN_LIMIT))
+        page = { BoardsScreen(BoardsState(permission = TasksPermission.Manage, loading = false, presetsError = offline), {}, {}) }
+        waitForIdle()
+        tap(TasksTestTags.BOARDS_CREATE)
+        onNodeWithTag(TasksTestTags.CREATE_COLUMN_ADD).performScrollTo()
+        tap(TasksTestTags.CREATE_COLUMN_ADD)
+        for (n in 0..1) {
+            val tags = listOf(TasksTestTags.createColumnName(n), TasksTestTags.createColumnCategory(n), TasksTestTags.createColumnLimit(n), TasksTestTags.createColumnRemove(n))
+            assertTrue(tags.all { exists(it) }, "$n")
+        }
+        onNodeWithTag(TasksTestTags.createColumnRemove(0)).performScrollTo()
+        tap(TasksTestTags.createColumnRemove(0))
+        assertFalse(exists(TasksTestTags.createColumnName(0)))
+        val saved = mutableListOf<TaskIntent>()
+        page = { TaskSheet(taskState(task = card("1").copy(dueAt = Instant.parse("2026-02-01T00:00:00Z"))), place, { saved += it }, { _, _ -> }, {}) }
+        waitForIdle()
+        onNodeWithTag(TasksTestTags.field(TaskField.Title)).performTextReplacement("Better")
+        waitForIdle()
+        onNodeWithTag(TasksTestTags.fieldSave(TaskField.Title)).performScrollTo()
+        tap(TasksTestTags.fieldSave(TaskField.Title))
+        assertTrue(TaskIntent.SaveTitle("Better") in saved)
+        onNodeWithTag(TasksTestTags.TASK_DUE_CLEAR).performScrollTo()
+        tap(TasksTestTags.TASK_DUE_CLEAR)
+        assertTrue(TaskIntent.SetDue(null) in saved)
+    }
+
     // ---- the board
 
     @Test

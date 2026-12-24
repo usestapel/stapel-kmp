@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import stapel.tasks.presentation.BoardsState
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
+import stapel.cache.WorkspaceScope
 import stapel.mvi.record
 import stapel.tasks.api.model.ArchivedResponse
 import stapel.tasks.api.model.BoardCreateRequest
@@ -148,6 +149,24 @@ class BoardsPresenterTest {
         assertEquals(listOf("Theirs"), boards.state.value.boards.map { it.name })
         assertTrue(states.none { it.error != null || it.staleError != null }, "a move is not an error")
         assertTrue(states.none { it.workspace == "ws-b" && it.boards.any { b -> b.name != "Theirs" } })
+    }
+
+    @Test
+    fun anotherAccountStartsOverInTheSameWorkspace() = runTest {
+        for (partitions in listOf(true, false)) {
+            val f = Fixture(this, partitions = partitions)
+            val boards = open(f)
+            val gate = f.held.hold(Ops.BOARDS)
+            f.boards = listOf(board(OTHER_BOARD_ID, "Theirs"))
+            if (partitions) f.cache.setWorkspace("other", WorkspaceScope.Of("ws-a"))
+            f.signInAs("other")
+            assertEquals("other", boards.state.value.viewer)
+            assertEquals(emptyList(), boards.state.value.boards, "nothing of the other account while loading")
+            assertTrue(boards.state.value.loading)
+            gate.complete(Unit)
+            f.settle()
+            assertEquals(listOf("Theirs"), boards.state.value.boards.map { it.name })
+        }
     }
 
     @Test

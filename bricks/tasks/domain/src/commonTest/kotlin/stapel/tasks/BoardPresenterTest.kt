@@ -467,6 +467,57 @@ class BoardPresenterTest {
     }
 
     @Test
+    fun anotherAccountStartsOverAndReadsAsItself() = runTest {
+        val f = Fixture(this, pollEvery = null)
+        val board = open(f)
+        f.act(board, BoardIntent.OpenTask("1"), BoardIntent.Filter(BoardFilter(text = "x")))
+        f.cards = listOf(card("theirs"))
+        f.signInAs("other")
+        val s = board.state.value
+        assertEquals("ws-a" to "other", s.workspace to s.viewer)
+        assertNull(s.error)
+        assertNull(s.staleError)
+        assertNull(s.openTaskId)
+        assertEquals(BoardFilter(), s.filter)
+        assertEquals(listOf("theirs"), s.cards.getValue("todo").map { it.id })
+        f.act(board, BoardIntent.Move("theirs", "done"))
+        assertEquals(MoveOutcome.Applied, board.state.value.move?.outcome, "it writes as the account that is signed in")
+    }
+
+    @Test
+    fun aWriteOfTheAccountBeforeDoesNotHoldBackTheNextOne() = runTest {
+        val f = Fixture(this, pollEvery = null)
+        val board = open(f)
+        val gate = f.held.hold(Ops.MOVE)
+        f.act(board, BoardIntent.Move("1", "done"))
+        // Reads of the account before wait for its move; the next account's must not join them.
+        f.signInAs("other")
+        assertEquals("other", board.state.value.viewer)
+        assertTrue(board.state.value.loaded, "${board.state.value}")
+        gate.complete(Unit)
+        f.settle()
+        assertNull(board.state.value.error)
+        assertNull(board.state.value.staleError)
+    }
+
+    @Test
+    fun aCardOpenedBeforeTheAccountIsKnownStaysOpen() = runTest {
+        val f = Fixture(this, pollEvery = null)
+        f.viewer = null
+        val board = BoardPresenter(f.tasks, f.context, BOARD_ID)
+        val effects = board.record(backgroundScope)
+        f.act(board, BoardIntent.OpenTask("1"))
+        f.signInAs("me")
+        assertEquals("me", board.state.value.viewer)
+        assertTrue(board.state.value.loaded)
+        assertEquals("1", board.state.value.openTaskId)
+        assertEquals(listOf<BoardEffect>(BoardEffect.OpenTaskChanged("1")), effects.effects)
+        f.transport.on(Ops.TASK) { taskGone }
+        f.act(board, BoardIntent.Refresh)
+        assertNull(board.state.value.openTaskId, "and is still watched")
+    }
+
+    @Test
     fun aSwitchNobodyReportedIsSeenAtTheNextTickAndIntent() = runTest {
         val f = Fixture(this)
         val board = open(f)

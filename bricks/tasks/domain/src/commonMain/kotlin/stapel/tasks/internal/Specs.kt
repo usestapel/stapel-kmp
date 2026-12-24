@@ -21,9 +21,24 @@ import kotlin.time.Duration.Companion.seconds
  *
  * @property workspace the selected workspace, null for no selection.
  * @property boardId the board, a UUID in lower case.
- * @property viewer the account; not part of the cache key (the cache keeps accounts apart itself).
+ * @property viewer the account, null while it is not known. The cache keeps accounts apart itself; it is part of the
+ *   key so that a read still asked for by the account before cannot answer the one that took over.
  */
-internal data class BoardRef(val workspace: String?, val boardId: String, val viewer: String? = null)
+internal data class BoardRef(val workspace: String?, val boardId: String, val viewer: String? = null) {
+    /** Where the board is read. */
+    val place: Place get() = Place(workspace, viewer)
+}
+
+/**
+ * Whose data is on screen.
+ *
+ * @property workspace the selected workspace, null for no selection.
+ * @property viewer the account, null while it is not known.
+ */
+internal data class Place(val workspace: String?, val viewer: String?) {
+    /** True when [now] only names what was not known here: nothing was read as somebody else. */
+    fun isLearnedAs(now: Place): Boolean = (workspace == null || workspace == now.workspace) && (viewer == null || viewer == now.viewer)
+}
 
 /** A UUID in the server's spelling, so an id typed into an address names the same entry; other text as it is. */
 internal fun canonicalId(id: String): String = if (Uuid.matches(id)) id.lowercase() else id
@@ -66,7 +81,7 @@ private fun under(key: CacheKey, prefix: Array<String>): CacheKey {
 
 private fun workspaceSegment(workspace: String?): String = "ws=" + workspace.orEmpty()
 
-private fun boardPath(ref: BoardRef): Array<String> = arrayOf(workspaceSegment(ref.workspace), "b=" + ref.boardId)
+private fun boardPath(ref: BoardRef): Array<String> = arrayOf(workspaceSegment(ref.workspace), "b=" + ref.boardId, "u=" + ref.viewer.orEmpty())
 
 private const val NAMESPACE = "tasks"
 private const val BOARDS = "boards"

@@ -92,7 +92,7 @@ class WorkspaceHeaderTest {
             global = false,
         )
         try {
-            app.koin.get<SessionManager>().apply { restore(); adopt(TokenPair("access", "refresh"), SessionKind.Authenticated) }
+            app.koin.get<SessionManager>().apply { restore(); adopt(TokenPair(accessTokenOf("me"), "refresh"), SessionKind.Authenticated) }
             app.koin.get<stapel.cache.ManagedStapelCache>().setAccount("me")
             val tasks = app.koin.get<StapelTasks>().boards
             val address = tasks.board(BOARD_ID)

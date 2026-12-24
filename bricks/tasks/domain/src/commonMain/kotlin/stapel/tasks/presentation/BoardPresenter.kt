@@ -81,6 +81,7 @@ public data class CardMove(
  *
  * @property boardId the board.
  * @property workspace the workspace it is read in.
+ * @property viewer the account it is read by, null while it is not known.
  * @property permission what the person may do.
  * @property board the board itself, once read.
  * @property columns the columns in display order.
@@ -106,6 +107,7 @@ public data class CardMove(
 public data class BoardState(
     val boardId: String,
     val workspace: String? = null,
+    val viewer: String? = null,
     val permission: TasksPermission = TasksPermission.View,
     val board: BoardResponse? = null,
     val columns: List<ColumnResponse> = emptyList(),
@@ -252,7 +254,7 @@ public class BoardPresenter(
     context: PresenterContext,
     boardId: String,
 ) : Presenter<BoardState, BoardIntent, BoardEffect>(
-    tasks.boards.board(boardId).let { BoardState(it.boardId, it.workspace, tasks.config.permission.value) },
+    tasks.boards.board(boardId).let { BoardState(it.boardId, it.workspace, it.ref.viewer, tasks.config.permission.value) },
     context,
 ) {
     private class Placement(val base: BoardCardsResponse, val cards: BoardCards)
@@ -265,7 +267,7 @@ public class BoardPresenter(
 
     init {
         launch { tasks.config.permission.collect { reduce { copy(permission = it) } } }
-        launch { tasks.boards.workspaces.collect { follow() } }
+        launch { tasks.boards.places.collect { follow() } }
         launch {
             tasks.boards.vocabulary().collect { r -> r.dataOrNull()?.let { reduce { copy(priorityScale = it.priorityScale.orEmpty()) } } }
         }
@@ -292,16 +294,21 @@ public class BoardPresenter(
         }
     }
 
-    /** Starts over when another workspace is selected: no card, filter or error of the old one stays. */
+    /**
+     * Starts over when another workspace is selected or another account is signed in: no card, filter or error of the
+     * old one stays. A card asked for before either was known (the address opens it at once) stays open.
+     */
     private fun follow(): Boolean {
         val now = tasks.boards.board(address.boardId)
-        if (now.workspace == address.workspace) return false
+        if (now == address) return false
+        val asked = state.value.openTaskId.takeIf { address.ref.place.isLearnedAs(now.ref.place) }
         address = now
         served = null
         placement = null
-        closeTask()
-        reduce { BoardState(boardId, now.workspace, permission, priorityScale = priorityScale) }
+        if (asked == null) closeTask()
+        reduce { BoardState(boardId, now.workspace, now.ref.viewer, permission, openTaskId = asked, priorityScale = priorityScale) }
         observe()
+        asked?.let(::watch)
         return true
     }
 
@@ -365,7 +372,7 @@ public class BoardPresenter(
         placement = null
         val open = state.value.openTaskId
         closeTask()
-        reduce { BoardState(boardId, workspace, permission, error = error, filter = filter, priorityScale = priorityScale) }
+        reduce { BoardState(boardId, workspace, viewer, permission, error = error, filter = filter, priorityScale = priorityScale) }
         if (open != null) emit(BoardEffect.OpenTaskRefused(error))
     }
 
@@ -406,9 +413,14 @@ public class BoardPresenter(
         if (taskId == state.value.openTaskId) return
         if (taskId == null) return closeTask()
         if (state.value.error?.isAccessRefusal == true) return
-        val board = address
         reduce { copy(openTaskId = taskId) }
         emit(BoardEffect.OpenTaskChanged(taskId))
+        watch(taskId)
+    }
+
+    /** Closes the open card when it is refused or is not on this board. */
+    private fun watch(taskId: String) {
+        val board = address
         launch(OPEN) {
             tasks.boards.task(board, taskId).collect { r ->
                 val refusal = r.problem()?.takeIf { it.isAccessRefusal }
@@ -518,7 +530,7 @@ public class BoardPresenter(
     }
 }
 
-/** The read was refused here because its workspace is not the selected one: start over instead of showing an error. */
+/** The read was refused here because its workspace or account is not the current one: start over instead of showing an error. */
 internal val TasksError?.isAboutAnotherWorkspace: Boolean get() = this?.reason == TasksErrorReason.WorkspaceChanged
 
 /** Why the last read failed, whether or not older data is held. */

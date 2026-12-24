@@ -57,6 +57,12 @@ import stapel.ui.stapelString
 /** The boards of the workspace; a manager also creates and archives them. */
 @Composable
 public fun BoardsScreen(state: BoardsState, onIntent: (BoardsIntent) -> Unit, onOpen: (String) -> Unit) {
+    // A form or a question of one workspace and account is never answered in another.
+    key(state.workspace, state.viewer) { Boards(state, onIntent, onOpen) }
+}
+
+@Composable
+private fun Boards(state: BoardsState, onIntent: (BoardsIntent) -> Unit, onOpen: (String) -> Unit) {
     var creating by rememberSaveable { mutableStateOf(false) }
     var archiving by rememberSaveable { mutableStateOf<String?>(null) }
     val spacing = StapelTheme.spacing
@@ -213,7 +219,7 @@ private fun CreateBoard(state: BoardsState, onIntent: (BoardsIntent) -> Unit, on
                 for (column in columns) key(column.id) { ColumnFields(column) { columns.remove(column) } }
                 StapelButton(
                     stapelString(TasksStrings.BoardCreateAddColumn), { columns += DraftColumn(nextId++) },
-                    variant = ButtonVariant.Secondary, event = DraftEdit,
+                    variant = ButtonVariant.Secondary, testTag = TasksTestTags.CREATE_COLUMN_ADD, event = DraftEdit,
                 )
             }
         }
@@ -227,22 +233,26 @@ private fun presetLabel(preset: BoardPresetResponse): String = preset.columns.or
 private fun ColumnFields(column: DraftColumn, onRemove: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
-            StapelTextField(column.name, stapelString(TasksStrings.BoardCreateColumnName), Modifier.weight(1f))
+            StapelTextField(column.name, stapelString(TasksStrings.BoardCreateColumnName), Modifier.weight(1f), testTag = TasksTestTags.createColumnName(column.id))
             StapelIconButton(
-                StapelIconIds.Close, stapelString(TasksStrings.BoardCreateRemoveColumn, "name" to column.name.value), onRemove, event = DraftEdit,
+                StapelIconIds.Close, stapelString(TasksStrings.BoardCreateRemoveColumn, "name" to column.name.value), onRemove,
+                testTag = TasksTestTags.createColumnRemove(column.id), event = DraftEdit,
             )
         }
-        ColumnOptions(column.category, { column.category = it }, column.limit)
+        ColumnOptions(
+            column.category, { column.category = it }, column.limit,
+            TasksTestTags.createColumnCategory(column.id), TasksTestTags.createColumnLimit(column.id),
+        )
     }
 }
 
 /** The category and card limit of a new column. */
 @Composable
-internal fun ColumnOptions(category: String, onCategory: (String) -> Unit, limit: TextFieldState) {
+internal fun ColumnOptions(category: String, onCategory: (String) -> Unit, limit: TextFieldState, categoryTag: String, limitTag: String) {
     val labels = ColumnCategories.associateWith { categoryLabel(it) }
     StapelSelect(
         stapelString(TasksStrings.BoardCreateCategory), ColumnCategories, category, onCategory, { labels.getValue(it) },
-        event = DraftEdit, modifier = Modifier.fillMaxWidth(),
+        event = DraftEdit, modifier = Modifier.fillMaxWidth(), testTag = categoryTag,
     )
-    StapelTextField(limit, stapelString(TasksStrings.BoardCreateWipLimit), Modifier.fillMaxWidth(), kind = TextFieldKind.Number)
+    StapelTextField(limit, stapelString(TasksStrings.BoardCreateWipLimit), Modifier.fillMaxWidth(), kind = TextFieldKind.Number, testTag = limitTag)
 }

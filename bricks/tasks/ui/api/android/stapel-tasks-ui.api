@@ -320,10 +320,13 @@ public final class stapel/tasks/ui/TasksTestTags {
 	public static final field COLUMNS_ERROR Ljava/lang/String;
 	public static final field COLUMNS_SAVE Ljava/lang/String;
 	public static final field COLUMN_ADD Ljava/lang/String;
+	public static final field COLUMN_CATEGORY Ljava/lang/String;
+	public static final field COLUMN_LIMIT Ljava/lang/String;
 	public static final field COLUMN_NAME Ljava/lang/String;
 	public static final field COLUMN_SWITCHER Ljava/lang/String;
 	public static final field COMMENT_SEND Ljava/lang/String;
 	public static final field COMMENT_TEXT Ljava/lang/String;
+	public static final field CREATE_COLUMN_ADD Ljava/lang/String;
 	public static final field CREATE_ERROR Ljava/lang/String;
 	public static final field CREATE_NAME Ljava/lang/String;
 	public static final field CREATE_PRESET Ljava/lang/String;
@@ -331,6 +334,8 @@ public final class stapel/tasks/ui/TasksTestTags {
 	public static final field ERROR Ljava/lang/String;
 	public static final field FILTERS_CLEAR Ljava/lang/String;
 	public static final field FILTERS_TOGGLE Ljava/lang/String;
+	public static final field FILTER_ASSIGNEE Ljava/lang/String;
+	public static final field FILTER_CATEGORY Ljava/lang/String;
 	public static final field FILTER_TEXT Ljava/lang/String;
 	public static final field INSTANCE Lstapel/tasks/ui/TasksTestTags;
 	public static final field MANAGE_COLUMNS Ljava/lang/String;
@@ -342,6 +347,7 @@ public final class stapel/tasks/ui/TasksTestTags {
 	public static final field TASK_ARCHIVE Ljava/lang/String;
 	public static final field TASK_CLOSE Ljava/lang/String;
 	public static final field TASK_COLUMN Ljava/lang/String;
+	public static final field TASK_DUE_CLEAR Ljava/lang/String;
 	public static final field TASK_MOVE_DOWN Ljava/lang/String;
 	public static final field TASK_MOVE_UP Ljava/lang/String;
 	public static final field TASK_READ_ONLY Ljava/lang/String;
@@ -350,9 +356,15 @@ public final class stapel/tasks/ui/TasksTestTags {
 	public final fun boardArchive (Ljava/lang/String;)Ljava/lang/String;
 	public final fun card (Ljava/lang/String;)Ljava/lang/String;
 	public final fun column (Ljava/lang/String;)Ljava/lang/String;
+	public final fun columnDown (Ljava/lang/String;)Ljava/lang/String;
 	public final fun columnUp (Ljava/lang/String;)Ljava/lang/String;
+	public final fun createColumnCategory (I)Ljava/lang/String;
+	public final fun createColumnLimit (I)Ljava/lang/String;
+	public final fun createColumnName (I)Ljava/lang/String;
+	public final fun createColumnRemove (I)Ljava/lang/String;
 	public final fun field (Lstapel/tasks/presentation/TaskField;)Ljava/lang/String;
 	public final fun fieldError (Lstapel/tasks/presentation/TaskField;)Ljava/lang/String;
+	public final fun fieldSave (Lstapel/tasks/presentation/TaskField;)Ljava/lang/String;
 	public final fun newCard (Ljava/lang/String;)Ljava/lang/String;
 	public final fun newCardSubmit (Ljava/lang/String;)Ljava/lang/String;
 	public final fun step (Ljava/lang/String;)Ljava/lang/String;

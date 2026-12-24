@@ -57,7 +57,7 @@ internal fun ColumnsDialog(state: BoardState, onIntent: (BoardIntent) -> Unit, o
                         )
                         StapelIconButton(
                             StapelIconIds.ChevronDown, stapelString(TasksUiStrings.MoveDownNamed, "name" to label), { order = order.swapped(i, i + 1) },
-                            enabled = i < order.lastIndex, event = DraftEdit,
+                            enabled = i < order.lastIndex, testTag = TasksTestTags.columnDown(key), event = DraftEdit,
                         )
                     }
                 }
@@ -97,7 +97,7 @@ private fun NewColumn(state: BoardState, onIntent: (BoardIntent) -> Unit) {
         supportingText = draft.effectiveKey.takeIf { it.isNotEmpty() }?.let { "${stapelString(TasksStrings.BoardCreateColumnKey)}: $it" },
         testTag = TasksTestTags.COLUMN_NAME,
     )
-    ColumnOptions(category, { category = it }, limit)
+    ColumnOptions(category, { category = it }, limit, TasksTestTags.COLUMN_CATEGORY, TasksTestTags.COLUMN_LIMIT)
     val gate = if (draft.effectiveKey.isEmpty()) stapelString(TasksUiStrings.ColumnNameRequired) else null
     StapelButton(
         stapelString(TasksStrings.BoardCreateAddColumn), { onIntent(BoardIntent.AddColumn(draft)) }, variant = ButtonVariant.Secondary,

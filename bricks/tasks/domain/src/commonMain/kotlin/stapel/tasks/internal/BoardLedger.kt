@@ -1,12 +1,10 @@
 package stapel.tasks.internal
 
-import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import stapel.tasks.error.TasksError
 import stapel.wire.DeferredWrite
 
@@ -21,10 +19,9 @@ internal class BoardLedger {
     private class Writes(val running: Int, val version: Int)
 
     private val writes = MutableStateFlow<Map<BoardRef, Writes>>(emptyMap())
-    private val lanes = mutableMapOf<Pair<BoardRef, String>, Lane>()
-    private val lanesLock = Mutex()
 
-    private class Lane(val mutex: Mutex = Mutex(), var users: Int = 0)
+    /** The last write of each card that has not ended. */
+    private val lanes = MutableStateFlow<Map<Pair<BoardRef, String>, Job>>(emptyMap())
 
     /** Runs [block] as a write to the board of [ref]: reads wait for it ([settled]). */
     suspend fun <T> writing(ref: BoardRef, block: suspend () -> T): T {
@@ -49,16 +46,23 @@ internal class BoardLedger {
         }
     }
 
-    /** Runs [block] after every earlier write of the card [taskId]: each answers the whole card, so order matters. */
-    suspend fun <T> inOrder(ref: BoardRef, taskId: String, block: suspend () -> T): T {
+    /**
+     * Runs [block] after every earlier write of the card [taskId]: each answers the whole card, so order matters.
+     * The place in the queue is taken before anything suspends: writes go out in the order this was called.
+     *
+     * @param prepare runs before the wait; [block] gets what it returns.
+     */
+    suspend fun <P, T> inOrder(ref: BoardRef, taskId: String, prepare: suspend () -> P, block: suspend (P) -> T): T {
         val key = ref to taskId
-        val lane = lanesLock.withLock { lanes.getOrPut(key) { Lane() }.also { it.users++ } }
+        val mine = Job()
+        val earlier = lanes.getAndUpdate { it + (key to mine) }[key]
         try {
-            return lane.mutex.withLock { block() }
+            val prepared = prepare()
+            earlier?.join()
+            return block(prepared)
         } finally {
-            withContext(NonCancellable) {
-                lanesLock.withLock { if (--lane.users == 0) lanes.remove(key) }
-            }
+            mine.complete()
+            lanes.update { if (it[key] === mine) it - key else it }
         }
     }
 
