@@ -225,10 +225,13 @@ class GalleryTest {
             scroll(200f, ScrollWheel.Horizontal)
         }
         awaitIdle()
+        assertFalse(stage.shows("1 of 4"))
+        // Back a little, away from where the strip ends by itself.
+        onNodeWithTag(ListingsTestTags.GALLERY).performMouseInput { moveTo(center); scroll(-7f, ScrollWheel.Horizontal) }
+        awaitIdle()
         // A photo far from the strip is not composed.
         val drawn = (0..3).filter { onAllNodesWithTag(ListingsTestTags.photo(it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(drawn.any { abs(left(it) - stripLeft()) < 0.5f }, "at rest between two photos")
-        assertFalse(stage.shows("1 of 4"))
     }
 
     @Test
