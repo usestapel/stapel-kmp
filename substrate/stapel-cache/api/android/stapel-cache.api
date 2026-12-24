@@ -1,3 +1,10 @@
+public abstract interface class stapel/cache/BoundEntry {
+	public abstract fun isOpen ()Z
+	public abstract fun peek (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun update (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun write (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class stapel/cache/CacheCapabilities {
 	public fun <init> (ZZ)V
 	public final fun getDurable ()Z
@@ -145,7 +152,12 @@ public abstract interface class stapel/cache/ManagedStapelCache : stapel/cache/S
 	public abstract fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun onForeground ()V
 	public abstract fun setAccount (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setWorkspace (Ljava/lang/String;Lstapel/cache/WorkspaceScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun wipe (Lstapel/cache/WipeTarget;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/cache/ManagedStapelCache$DefaultImpls {
+	public static fun setWorkspace (Lstapel/cache/ManagedStapelCache;Ljava/lang/String;Lstapel/cache/WorkspaceScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/cache/MemoryCacheStoreFactory : stapel/cache/CacheStoreFactory {
@@ -180,6 +192,7 @@ public final class stapel/cache/PartitionId {
 	public final fun getName ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun isAccount ()Z
+	public final fun isWorkspace ()Z
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -187,6 +200,7 @@ public final class stapel/cache/PartitionId$Companion {
 	public final fun account (Ljava/lang/String;)Lstapel/cache/PartitionId;
 	public final fun getApp ()Lstapel/cache/PartitionId;
 	public final fun parse (Ljava/lang/String;)Lstapel/cache/PartitionId;
+	public final fun workspace (Ljava/lang/String;Ljava/lang/String;)Lstapel/cache/PartitionId;
 }
 
 public final class stapel/cache/PartitionStores {
@@ -206,9 +220,10 @@ public final class stapel/cache/Persistence : java/lang/Enum {
 }
 
 public final class stapel/cache/QuerySpec {
-	public fun <init> (Lstapel/wire/CacheKey;Lkotlinx/serialization/KSerializer;Ljava/lang/String;Lstapel/cache/ReadPolicy;Lstapel/cache/Persistence;)V
-	public synthetic fun <init> (Lstapel/wire/CacheKey;Lkotlinx/serialization/KSerializer;Ljava/lang/String;Lstapel/cache/ReadPolicy;Lstapel/cache/Persistence;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/wire/CacheKey;Lkotlinx/serialization/KSerializer;Ljava/lang/String;Lstapel/cache/ReadPolicy;Lstapel/cache/Persistence;Z)V
+	public synthetic fun <init> (Lstapel/wire/CacheKey;Lkotlinx/serialization/KSerializer;Ljava/lang/String;Lstapel/cache/ReadPolicy;Lstapel/cache/Persistence;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getKey ()Lstapel/wire/CacheKey;
+	public final fun getLocal ()Z
 	public final fun getPersistence ()Lstapel/cache/Persistence;
 	public final fun getPolicy ()Lstapel/cache/ReadPolicy;
 	public final fun getSchemaHash ()Ljava/lang/String;
@@ -335,6 +350,7 @@ public final class stapel/cache/RevisionSpec {
 }
 
 public abstract interface class stapel/cache/StapelCache {
+	public abstract fun bind (Lstapel/cache/QuerySpec;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun get (Lstapel/cache/QuerySpec;Lstapel/cache/ReadOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun get$default (Lstapel/cache/StapelCache;Lstapel/cache/QuerySpec;Lstapel/cache/ReadOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun getCapabilities ()Lstapel/cache/CacheCapabilities;
@@ -356,8 +372,8 @@ public final class stapel/cache/StapelCache$DefaultImpls {
 }
 
 public final class stapel/cache/StapelCacheConfig {
-	public fun <init> (Lkotlinx/serialization/json/Json;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/cache/CacheStoreFactory;Lstapel/cache/CacheObserver;JLstapel/runtime/Connectivity;)V
-	public synthetic fun <init> (Lkotlinx/serialization/json/Json;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/cache/CacheStoreFactory;Lstapel/cache/CacheObserver;JLstapel/runtime/Connectivity;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlinx/serialization/json/Json;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/cache/CacheStoreFactory;Lstapel/cache/CacheObserver;JLstapel/runtime/Connectivity;Lstapel/cache/WorkspacePartitions;)V
+	public synthetic fun <init> (Lkotlinx/serialization/json/Json;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/cache/CacheStoreFactory;Lstapel/cache/CacheObserver;JLstapel/runtime/Connectivity;Lstapel/cache/WorkspacePartitions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getClock ()Lkotlin/time/Clock;
 	public final fun getConnectivity ()Lstapel/runtime/Connectivity;
 	public final fun getJson ()Lkotlinx/serialization/json/Json;
@@ -365,6 +381,7 @@ public final class stapel/cache/StapelCacheConfig {
 	public final fun getObserver ()Lstapel/cache/CacheObserver;
 	public final fun getScope ()Lkotlinx/coroutines/CoroutineScope;
 	public final fun getStoreFactory ()Lstapel/cache/CacheStoreFactory;
+	public final fun getWorkspaces ()Lstapel/cache/WorkspacePartitions;
 }
 
 public final class stapel/cache/StapelCacheKt {
@@ -474,6 +491,55 @@ public final class stapel/cache/WipeTarget$AllAccountsExcept : stapel/cache/Wipe
 
 public final class stapel/cache/WipeTarget$Everything : stapel/cache/WipeTarget {
 	public static final field INSTANCE Lstapel/cache/WipeTarget$Everything;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cache/WipeTarget$Workspaces : stapel/cache/WipeTarget {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/cache/WipeTarget$Workspaces;
+	public static synthetic fun copy$default (Lstapel/cache/WipeTarget$Workspaces;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/cache/WipeTarget$Workspaces;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccountId ()Ljava/lang/String;
+	public final fun getExcept ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cache/WorkspacePartitions {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAccountWide ()Ljava/util/Set;
+}
+
+public abstract interface class stapel/cache/WorkspaceScope {
+}
+
+public final class stapel/cache/WorkspaceScope$None : stapel/cache/WorkspaceScope {
+	public static final field INSTANCE Lstapel/cache/WorkspaceScope$None;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cache/WorkspaceScope$Of : stapel/cache/WorkspaceScope {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/cache/WorkspaceScope$Of;
+	public static synthetic fun copy$default (Lstapel/cache/WorkspaceScope$Of;Ljava/lang/String;ILjava/lang/Object;)Lstapel/cache/WorkspaceScope$Of;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getWorkspaceId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/cache/WorkspaceScope$Pending : stapel/cache/WorkspaceScope {
+	public static final field INSTANCE Lstapel/cache/WorkspaceScope$Pending;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

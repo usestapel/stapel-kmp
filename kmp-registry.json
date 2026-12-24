@@ -555,6 +555,18 @@
       "family": "substrate",
       "released": false,
       "wasmJs": true
+    },
+    "stapel-workspaces": {
+      "version": "0.0.1",
+      "family": "brick-domain",
+      "released": false,
+      "wasmJs": true
+    },
+    "stapel-workspaces-ui": {
+      "version": "0.0.1",
+      "family": "brick-ui",
+      "released": false,
+      "wasmJs": true
     }
   },
   "bricks": {
@@ -684,6 +696,29 @@
       },
       "requires": {
         "search.results": []
+      }
+    },
+    "workspaces": {
+      "brick": "workspaces",
+      "domain": "stapel-workspaces",
+      "ui": "stapel-workspaces-ui",
+      "testing": null,
+      "descriptor": {
+        "class": "stapel.workspaces.ui.di.WorkspacesBrick",
+        "call": "stapel.workspaces.ui.di.WorkspacesBrick()",
+        "present": true
+      },
+      "entries": [
+        "workspaces.list"
+      ],
+      "embeds": [
+        "workspaces.switcher"
+      ],
+      "presentation": {
+        "workspaces.list": "screen"
+      },
+      "requires": {
+        "workspaces.list": []
       }
     }
   }

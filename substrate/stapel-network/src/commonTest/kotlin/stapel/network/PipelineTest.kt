@@ -1,6 +1,12 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package stapel.network
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import stapel.result.ErrorCode
 import stapel.result.StapelResult
 import stapel.result.TimeoutPhase
@@ -10,6 +16,8 @@ import stapel.runtime.Connectivity
 import stapel.runtime.NetworkStatus
 import stapel.testing.FakeTransport
 import stapel.wire.AuthRequirement
+import stapel.wire.CallWorkspace
+import stapel.wire.DeferredWrite
 import stapel.wire.OperationCall
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -306,6 +314,7 @@ class PipelineTest {
             override val operation get() = getMe
             override val callId = "c"
             override val attempt = 1
+            override val attributes = mutableMapOf<String, Any>()
             override val url = url
             override fun header(name: String) = headers[name]
             override fun setHeader(name: String, value: String) { headers[name] = value }
@@ -314,12 +323,12 @@ class PipelineTest {
         }
         for (foreign in listOf("https://evil.example.org/me", "https://api.example.com.evil.org/me", "http://api.example.com/me", "https://api.example.com@evil.org/me", "https://api.example.com:8443/me", "https://evil.example\\@api.example.com/me")) {
             val c = context(foreign)
-            plugin.decorate(c)
+            plugin.begin(c)
             assertNull(c.header("X-Workspace-Id"), "the header went to $foreign")
         }
         for (own in listOf("https://api.example.com/auth/api/v1/me/", "HTTPS://API.EXAMPLE.COM/x?y=1")) {
             val c = context(own)
-            plugin.decorate(c)
+            plugin.begin(c)
             assertEquals("w-1", c.header("X-Workspace-Id"), "the header is missing for $own")
         }
     }
@@ -332,6 +341,78 @@ class PipelineTest {
         t.execute(getMe, OperationCall())
         assertEquals("w-1", wire.requests.single().header("X-Workspace-Id"))
     }
+
+    /** The workspace selected when the call is made is the call's, whatever is selected while it runs. */
+    @Test
+    fun aSwitchWhileTheCredentialIsWaitedForDoesNotReachTheCall() = runTest {
+        for ((before, after) in listOf("a" to "b", null to "b", "a" to null)) {
+            var selected: String? = before
+            val gate = CompletableDeferred<Unit>()
+            val inner = FakeAuthenticator()
+            val slow = object : RequestAuthenticator by inner {
+                override suspend fun credential(): SessionCredential? {
+                    gate.await()
+                    return inner.credential()
+                }
+            }
+            wire.enqueue(200, """{"id":"u1","name":"Ann"}""")
+            val call = async { transport(slow, plugins = listOf(workspaceHeader { selected })).execute(getMe, OperationCall()) }
+            runCurrent()
+            selected = after
+            gate.complete(Unit)
+            call.await()
+            assertEquals(before, wire.requests.last().header("X-Workspace-Id"), "made in $before, sent while in $after")
+        }
+    }
+
+    @Test
+    fun aReplayAfterARefreshKeepsTheWorkspaceOfTheCall() = runTest {
+        for (before in listOf("a", null)) {
+            var selected: String? = before
+            val inner = FakeAuthenticator()
+            val refreshing = object : RequestAuthenticator by inner {
+                override suspend fun refresh(failed: SessionCredential): RefreshVerdict = inner.refresh(failed).also { selected = "b" }
+            }
+            wire.enqueue(401, "{}")
+            wire.enqueue(200, """{"id":"u1","name":"Ann"}""")
+            assertIs<StapelResult.Ok<*>>(transport(refreshing, plugins = listOf(workspaceHeader { selected })).execute(getMe, OperationCall()))
+            assertEquals(listOf<String?>(before, before), wire.requests.takeLast(2).map { it.header("X-Workspace-Id") })
+            assertEquals("b", selected)
+        }
+    }
+
+    @Test
+    fun aRetryOfACallMadeWithoutASelectionStillCarriesNone() = runTest {
+        var selected: String? = null
+        val retrying = object : NetworkPlugin {
+            override val id = "test.retry"
+
+            override suspend fun recover(context: RequestContext, error: stapel.result.StapelError): Recovery {
+                selected = "b"
+                return Recovery.Retry()
+            }
+        }
+        wire.enqueue(400, "{}")
+        wire.enqueue(200, """{"id":"u1","name":"Ann"}""")
+        transport(plugins = listOf(workspaceHeader { selected }, retrying)).execute(getMe, OperationCall())
+        assertEquals(listOf<String?>(null, null), wire.requests.map { it.header("X-Workspace-Id") })
+    }
+
+    @Test
+    fun aDeferredWriteIsSentAsTheWorkspaceItWasMadeIn() = runTest {
+        val t = transport(plugins = listOf(workspaceHeader { "b" }))
+        repeat(3) { wire.enqueue(200, """{"id":"u1","name":"Ann"}""") }
+        for (made in listOf("a", null)) {
+            val write = object : DeferredWrite {
+                override val workspaceId = made
+            }
+            write.deliver { t.execute(getMe, OperationCall()) }
+        }
+        withContext(CallWorkspace("a")) { t.execute(getMe, OperationCall(headers = listOf("X-Workspace-Id" to "explicit"))) }
+        assertEquals(listOf("a", null, "explicit"), wire.requests.map { it.header("X-Workspace-Id") })
+    }
+
+    private fun workspaceHeader(selected: () -> String?) = WorkspaceHeaderPlugin(ActiveWorkspace { selected() }, apiOrigins(testEnvironment()))
 
     // Envelope decoding ----------------------------------------------------------------------
 

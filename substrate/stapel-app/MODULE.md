@@ -6,7 +6,8 @@
   `<Brick>Brick` in its `di` package with a no-argument constructor (all parameters defaulted). It
   carries the brick's Koin modules, navigation, strings, error catalogs, required capabilities, the
   sign-in owner (`BrickSession`) and presenter creation. The scaffold and `kmp-registry.json` name the
-  descriptor; the emitter's job is a list of them.
+  descriptor; the emitter's job is a list of them. A `NavigatingBrick` is also
+  handed the app's navigator (`attach`), for a brick that moves the app by itself.
 - `stapelApp { }`: `environment` (required), `logger`, `network`, `session`, `offline(storage module)`,
   `withoutSessions()`, `bricks`, `screens` (the app's own contributions), `modules` (capabilities, own clients),
   `overrides`, `capabilities`, `navigation` (`publicStart = true`: a signed-out user starts in the app,

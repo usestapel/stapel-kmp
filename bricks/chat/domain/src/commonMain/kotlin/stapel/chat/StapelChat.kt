@@ -52,6 +52,7 @@ import stapel.realtime.RealtimeState
 import kotlinx.coroutines.flow.StateFlow
 import stapel.result.StapelResult
 import stapel.result.state.Resource
+import stapel.network.deliver
 import stapel.result.TransportCarrier
 import stapel.result.TransportFailure
 import stapel.result.transportFailureOrNull
@@ -59,6 +60,7 @@ import stapel.result.StapelError
 import stapel.runtime.AppLifecycle
 import stapel.runtime.IdGenerator
 import stapel.runtime.NetworkStatus
+import stapel.wire.DeferredWrite
 import stapel.wire.FilePart
 import stapel.wire.MediaPurpose
 import stapel.wire.MediaUploader
@@ -316,6 +318,11 @@ internal class ThreadRegistry(private val chat: StapelChat) {
  * walk and waits like a transient send failure; any other refusal marks the entry failed with the media service's
  * code. The recording's file is deleted when the entry leaves the outbox (committed or discarded).
  *
+ * The outbox is the account's, not a workspace's: a move between workspaces keeps it. An entry carries the
+ * workspace it was written in and its upload and its post name that one ([DeferredWrite]), whichever is
+ * active by then. Nothing holds an entry back because another workspace is active; as above, only a live
+ * thread sends, so what a move interrupted goes out when its conversation is opened again.
+ *
  * A discarded entry is never sent: its running upload is stopped, an upload result that still comes is
  * dropped, and the walk goes on with the next entry. Only a post already on its way cannot be called back.
  */
@@ -421,9 +428,11 @@ internal class Outbox(private val deps: ChatDependencies) {
     }
 
     private suspend fun change(transform: (List<OutboxEntry>) -> List<OutboxEntry>) {
+        // Waits for the account; a change that began under one account is never stored under the next.
+        val stored = deps.cache.bind(ChatSpecs.outbox)
         val next = mutex.withLock {
-            val updated = transform(load())
-            deps.cache.write(ChatSpecs.outbox, updated)
+            val updated = transform(stored.peek()?.data ?: emptyList())
+            if (!stored.write(updated)) return
             remember(updated)
             updated
         }
@@ -566,7 +575,7 @@ internal class Outbox(private val deps: ChatDependencies) {
                     replyTo = entry.replyTo,
                     clientMsgId = entry.clientMsgId,
                 )
-                when (val result = deps.api.createConversationsMessages(conversationId, request)) {
+                when (val result = entry.deliver { deps.api.createConversationsMessages(conversationId, request) }) {
                     is StapelResult.Ok -> {
                         onCommitted(result.value.toChatMessage())
                         remove(entry.clientMsgId)
@@ -639,7 +648,7 @@ private suspend fun Outbox.uploadVoice(entry: OutboxEntry): VoiceStep {
         return VoiceStep.Refused
     }
     val file = FilePart(voice.fileName, voice.contentType, voice.sizeBytes, open)
-    return when (val stored = whileHeld(entry.clientMsgId) { media.upload(MediaPurpose.Audio, file, null) }) {
+    return when (val stored = whileHeld(entry.clientMsgId) { entry.deliver { media.upload(MediaPurpose.Audio, file, null) } }) {
         null -> if (holds(entry.clientMsgId)) VoiceStep.Wait() else VoiceStep.Gone
         is StapelResult.Ok -> {
             val key = stored.value.ref

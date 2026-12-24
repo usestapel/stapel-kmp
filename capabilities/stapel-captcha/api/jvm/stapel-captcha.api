@@ -7,6 +7,7 @@ public final class stapel/captcha/CaptchaCodes {
 public final class stapel/captcha/CaptchaPlugin : stapel/network/NetworkPlugin {
 	public fun <init> (Lstapel/captcha/CaptchaSolver;Z)V
 	public synthetic fun <init> (Lstapel/captcha/CaptchaSolver;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun begin (Lstapel/network/RequestContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun decorate (Lstapel/network/RequestContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getId ()Ljava/lang/String;
 	public fun getOrder ()I

@@ -58,12 +58,24 @@ class DurableMemoryFactory : CacheStoreFactory {
 
     override val durable: Boolean get() = true
 
+    /** Runs before a partition is read from, opened, deleted or listed: throw to fail, suspend to hold. */
+    var onGet: suspend () -> Unit = {}
+    var onOpen: suspend (PartitionId) -> Unit = {}
+    var onDestroy: suspend (PartitionId) -> Unit = {}
+    var onList: suspend () -> Unit = {}
+
     override suspend fun open(partition: PartitionId): PartitionStores {
+        onOpen(partition)
         val stores = handles.getOrPut(partition) {
             val opened = inner.open(partition)
             val raw = opened.entries
             PartitionStores(
                 object : CacheStore by raw {
+                    override suspend fun get(storageKey: String): StoredEntry? {
+                        onGet()
+                        return raw.get(storageKey)
+                    }
+
                     override suspend fun put(entry: StoredEntry) {
                         if (raw in destroyed) lateWrites++
                         raw.put(entry)
@@ -79,11 +91,15 @@ class DurableMemoryFactory : CacheStoreFactory {
     private val rawOf = mutableMapOf<CacheStore, CacheStore>()
 
     override suspend fun destroy(partition: PartitionId) {
+        onDestroy(partition)
         handles.remove(partition)?.let { destroyed += rawOf.getValue(it.entries) }
         inner.destroy(partition)
     }
 
-    override suspend fun listPartitions(): List<PartitionId> = inner.listPartitions()
+    override suspend fun listPartitions(): List<PartitionId> {
+        onList()
+        return inner.listPartitions()
+    }
 }
 
 val testJson: Json = Json { ignoreUnknownKeys = true }
@@ -94,12 +110,14 @@ fun spec(
     scope: CacheScope = CacheScope.User,
     hash: String = "h1",
     persistence: Persistence = Persistence.Durable,
+    local: Boolean = false,
 ): QuerySpec<String> = QuerySpec(
     key = CacheKey.of(path.first(), *path.drop(1).toTypedArray(), scope = scope),
     serializer = String.serializer(),
     schemaHash = hash,
     policy = policy,
     persistence = persistence,
+    local = local,
 )
 
 /** `chat/conv` with a `{"page": n}` argument. */
@@ -116,6 +134,7 @@ fun newCache(
     observer: CacheObserver = CacheObserver.None,
     maxEntryBytes: Long = 1024 * 1024,
     connectivity: stapel.runtime.Connectivity? = null,
+    workspaces: WorkspacePartitions? = null,
 ): ManagedStapelCache = StapelCache(
     StapelCacheConfig(
         json = testJson,
@@ -125,6 +144,7 @@ fun newCache(
         observer = observer,
         maxEntryBytes = maxEntryBytes,
         connectivity = connectivity,
+        workspaces = workspaces,
     ),
 )
 

@@ -1,0 +1,25 @@
+{
+    "files": {
+        "capabilities.json": {
+            "sha256": "59b648a49d0bc4d34eac4cd343f157656e2c38f44d70ae8423cf91b2f90626ea",
+            "source": "docs/capabilities.json"
+        },
+        "errors.json": {
+            "sha256": "4bacb69bd103bfc5c9151276b8c643b98359be0df7249311ab50eef06f4008b3",
+            "source": "docs/errors.json"
+        },
+        "flows.json": {
+            "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "source": "docs/flows.json"
+        },
+        "schema.json": {
+            "sha256": "57b3b8e9c1f4a2d7c130b2e08d3b3f78a4306616844ab7ab6ea8dcad17abbf34",
+            "source": "docs/schema.v2.json"
+        }
+    },
+    "module": "stapel-workspaces",
+    "ref": "740ea53a094995e661ce0c7cecac874eebbbbcc8",
+    "repo": "https://github.com/usestapel/stapel-workspaces",
+    "tag": "v0.44.1",
+    "version": "0.44.1"
+}

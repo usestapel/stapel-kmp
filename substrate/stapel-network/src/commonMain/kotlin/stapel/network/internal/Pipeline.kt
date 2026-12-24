@@ -151,6 +151,7 @@ internal class Pipeline(
         val callId = env.ids.uuid()
         val started = env.clock.now()
         val context = CallContext(spec, callId, url(spec, call), call.headers, encodeBody(spec, call), call.onProgress)
+        for (plugin in plugins) plugin.begin(context)
         val target = env.origins.target(context.url)
         val used = mutableSetOf<String>()
         var transportAttempts = 0
@@ -414,6 +415,7 @@ internal class Pipeline(
         private val onUpload: ((sent: Long, total: Long?) -> Unit)?,
     ) : RequestContext {
         override var attempt: Int = 0
+        override val attributes: MutableMap<String, Any> = mutableMapOf()
         private val headers = linkedMapOf<String, Pair<String, String>>()
 
         override fun header(name: String): String? =

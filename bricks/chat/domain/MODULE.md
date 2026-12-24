@@ -95,6 +95,12 @@ protocol; this file says how the client half keeps it.
    pending and sends nothing until it does, then shows and sends the stored entries; another account
    never sees them (`ThreadTest.aStoredOutboxReadBeforeTheAccountIsKnownIsShownAndSentOnceItIs`,
    `anotherAccountNeverSeesTheOutboxOfThePreviousOne`).
+   In an app with workspaces the outbox is still one per account (a `local` cache entry), so a move between
+   workspaces keeps what is unsent and its recordings. An entry carries the workspace it was written in
+   (`OutboxEntry.workspaceId`) and is uploaded and posted as that one, whichever is active: nothing waits for its
+   workspace to come back, but only an open conversation sends, so an entry left behind by a move goes out when its
+   conversation is opened again. A thread that is still open after a move keeps what it learns in memory
+   only (`WorkspaceMoveTest`).
    **Waiting and retries** (`OutboxRetryTest`). A transient failure sets `OutboxEntry.retryAt` (and
    counts `attempts`) on the conversation's queued entries: `waitingToRetry` is true until the next send
    starts. One timer per outbox sends them again, same `client_msg_id`: after 5, 10, 20, 40 and then every

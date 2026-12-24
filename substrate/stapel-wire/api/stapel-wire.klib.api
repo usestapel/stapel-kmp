@@ -116,6 +116,11 @@ abstract interface stapel.wire/BinaryBody { // stapel.wire/BinaryBody|null[0]
     abstract suspend fun writeTo(kotlinx.io/RawSink) // stapel.wire/BinaryBody.writeTo|writeTo(kotlinx.io.RawSink){}[0]
 }
 
+abstract interface stapel.wire/DeferredWrite { // stapel.wire/DeferredWrite|null[0]
+    abstract val workspaceId // stapel.wire/DeferredWrite.workspaceId|{}workspaceId[0]
+        abstract fun <get-workspaceId>(): kotlin/String? // stapel.wire/DeferredWrite.workspaceId.<get-workspaceId>|<get-workspaceId>(){}[0]
+}
+
 abstract interface stapel.wire/WireEnum { // stapel.wire/WireEnum|null[0]
     abstract val wire // stapel.wire/WireEnum.wire|{}wire[0]
         abstract fun <get-wire>(): kotlin/String // stapel.wire/WireEnum.wire.<get-wire>|<get-wire>(){}[0]
@@ -317,6 +322,17 @@ final class stapel.wire/CacheKey { // stapel.wire/CacheKey|null[0]
         final fun fromStorageKey(kotlin/String, stapel.wire/CacheScope = ...): stapel.wire/CacheKey? // stapel.wire/CacheKey.Companion.fromStorageKey|fromStorageKey(kotlin.String;stapel.wire.CacheScope){}[0]
         final fun of(kotlin/String, kotlin/Array<out kotlin/String>..., kotlinx.serialization.json/JsonElement? = ..., stapel.wire/CacheScope = ...): stapel.wire/CacheKey // stapel.wire/CacheKey.Companion.of|of(kotlin.String;kotlin.Array<out|kotlin.String>...;kotlinx.serialization.json.JsonElement?;stapel.wire.CacheScope){}[0]
     }
+}
+
+final class stapel.wire/CallWorkspace : kotlin.coroutines/AbstractCoroutineContextElement { // stapel.wire/CallWorkspace|null[0]
+    constructor <init>(kotlin/String?) // stapel.wire/CallWorkspace.<init>|<init>(kotlin.String?){}[0]
+
+    final val id // stapel.wire/CallWorkspace.id|{}id[0]
+        final fun <get-id>(): kotlin/String? // stapel.wire/CallWorkspace.id.<get-id>|<get-id>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.wire/CallWorkspace.toString|toString(){}[0]
+
+    final object Key : kotlin.coroutines/CoroutineContext.Key<stapel.wire/CallWorkspace> // stapel.wire/CallWorkspace.Key|null[0]
 }
 
 final class stapel.wire/CaptchaRequirement { // stapel.wire/CaptchaRequirement|null[0]

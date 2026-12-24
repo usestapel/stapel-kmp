@@ -8,12 +8,15 @@ import stapel.chat.api.model.ConversationResponseKind
 import stapel.chat.api.model.ParticipantResponseRole
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.withContext
 import stapel.result.StapelError
 import stapel.result.StapelResult
+import stapel.audio.AudioStorage
 import stapel.wire.ApiTransport
+import stapel.wire.CallWorkspace
 import stapel.wire.OperationCall
 import stapel.wire.OperationSpec
 import kotlinx.serialization.json.JsonArray
@@ -27,6 +30,7 @@ import stapel.cache.PartitionId
 import stapel.cache.PartitionStores
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
+import stapel.cache.WorkspacePartitions
 import stapel.chat.api.ChatApiClient
 import stapel.chat.api.model.ConversationResponse
 import stapel.chat.api.model.MessageResponse
@@ -149,7 +153,12 @@ internal class Fixture(
     stores: CacheStoreFactory = MemoryCacheStoreFactory(),
     val lifecycle: FakeAppLifecycle = FakeAppLifecycle(),
     val connectivity: FakeConnectivity = FakeConnectivity(),
+    workspaces: WorkspacePartitions? = null,
+    recordings: AudioStorage? = null,
 ) {
+    /** Every call in order: the operation and the workspace it names, by itself or as the one selected. */
+    val sentAs = mutableListOf<Pair<String, String?>>()
+
     val api = FakeApiTransport().apply { on(Ops.CAPABILITIES) { FakeAnswer.Value(capabilities()) } }
     private val holds = mutableMapOf<String, ArrayDeque<CompletableDeferred<Unit>>>()
 
@@ -174,14 +183,14 @@ internal class Fixture(
     fun clockLag(by: kotlin.time.Duration) {
         lag = by
     }
-    val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock, storeFactory = stores))
+    val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock, storeFactory = stores, workspaces = workspaces))
     val realtime = RealtimeClient(RealtimeDependencies(server, Auth, CredentialOrigins(setOf("https://api.test")), scope.backgroundScope, clock, Random(3)))
     private var nextId = 0
 
     /** The selected workspace (stapel-network's `ActiveWorkspace`), read by the chat on every use. */
     var workspace: String? = null
     val chat = StapelChat(
-        ChatDependencies(ChatApiClient(HeldTransport(api, holds, stalled)), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media, lifecycle = lifecycle, connectivity = connectivity),
+        ChatDependencies(ChatApiClient(HeldTransport(api, holds, stalled) { op, named -> sentAs += op to (if (named != null) named.id else workspace) }), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media, recordings, lifecycle = lifecycle, connectivity = connectivity),
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }, workspace = { workspace }),
     )
 
@@ -197,8 +206,10 @@ private class HeldTransport(
     private val inner: FakeApiTransport,
     private val holds: MutableMap<String, ArrayDeque<CompletableDeferred<Unit>>>,
     private val stalled: Set<String>,
+    private val called: (String, CallWorkspace?) -> Unit,
 ) : ApiTransport by inner {
     override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+        called(spec.id, currentCoroutineContext()[CallWorkspace])
         if (spec.id in stalled) awaitCancellation()
         val gate = holds[spec.id]?.removeFirstOrNull()
         if (gate != null) withContext(NonCancellable) { gate.await() }

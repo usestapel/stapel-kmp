@@ -123,7 +123,7 @@ internal class RevisionCollectionImpl<T, E : StapelError>(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    override val state: Flow<Resource<List<T>>> = engine.targetFlow(key.scope).flatMapLatest { target ->
+    override val state: Flow<Resource<List<T>>> = engine.targetFlow(key).flatMapLatest { target ->
         when (target) {
             Target.Waiting -> flowOf(Resource.Loading)
             is Target.Live -> observeIn(target.runtime)
@@ -144,7 +144,7 @@ internal class RevisionCollectionImpl<T, E : StapelError>(
     }
 
     override suspend fun sync(): StapelResult<SyncReport, StapelError> {
-        val runtime = engine.awaitRuntime(key.scope)
+        val runtime = engine.awaitRuntime(key)
         val holder = holder(runtime)
         holder.load(runtime, spec)
         return runSync(runtime, holder)

@@ -16,6 +16,13 @@ public interface NetworkPlugin {
     /** Lower runs first. Built-ins: authentication 100, verification 200; plug-ins from 300. */
     public val order: Int get() = 500
 
+    /**
+     * Called once per logical call, on entry: before connectivity, the credential or anything else is waited
+     * for. What a call must keep from the moment it was made is read here and set on [context], where every
+     * attempt finds it. Must not wait itself; it suspends only to read the caller's coroutine context.
+     */
+    public suspend fun begin(context: RequestContext) {}
+
     /** Called before every attempt, after the default and auth headers are set. */
     public suspend fun decorate(context: RequestContext) {}
 
@@ -43,6 +50,9 @@ public interface RequestContext {
 
     /** Absolute URL. */
     public val url: String
+
+    /** What plug-ins keep about this call for its later attempts, under their own ids. Never sent. */
+    public val attributes: MutableMap<String, Any>
 
     /** Current value of header [name], or null. */
     public fun header(name: String): String?
