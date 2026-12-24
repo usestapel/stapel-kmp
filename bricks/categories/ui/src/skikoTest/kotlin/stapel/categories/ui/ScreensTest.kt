@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
@@ -196,5 +197,16 @@ class ScreensTest {
         waitForIdle()
         assertEquals(1, returned)
         assertEquals(listOf("categories.catalog.returned"), recorder.tracked.map { it.first })
+    }
+
+    @Test
+    fun theTilesOfARowAreEquallyTall() = runComposeUiTest {
+        val rows = listOf(category(1, "Books"), category(2, "Tools and materials for repair, building and the garden"), category(3, "Tea"))
+        show { CategoryTileGrid(rows.map { CategoryEntry.Row(it) }, {}) }
+        eachVariant { variant ->
+            val tiles = rows.map { onNodeWithTag(CategoriesTestTags.entry(it.slug)).getUnclippedBoundsInRoot() }
+            for (row in tiles.groupBy { it.top }.values) assertEquals(1, row.map { it.bottom }.toSet().size, "$variant: $tiles")
+            assertTrue(tiles[0].top == tiles[1].top, "$variant: the long name stands beside a short one")
+        }
     }
 }

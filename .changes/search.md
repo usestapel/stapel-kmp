@@ -26,3 +26,4 @@ The search brick: a search with its results, filters and suggestions.
   category on its chip.
 - search, search-ui: `SearchBox`, a search field with suggestions for a host's own page; it opens the search page and
   never moves what is under it (`SearchBoxPresenter`).
+- search-ui: a row of chips fades out at an edge with more behind it.

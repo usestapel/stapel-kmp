@@ -1,13 +1,11 @@
 package stapel.search.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +34,7 @@ import stapel.search.presentation.SearchIntent
 import stapel.search.presentation.SearchState
 import stapel.search.ui.internal.PagedGrid
 import stapel.search.ui.internal.caption
+import stapel.search.ui.internal.scrollsSideways
 import stapel.search.ui.internal.sortName
 import stapel.ui.EmptyState
 import stapel.ui.ErrorState
@@ -138,7 +137,7 @@ private fun Waiting() {
 private fun Controls(state: SearchState, onIntent: (SearchIntent) -> Unit, onDraft: (FilterDraftIntent) -> Unit) {
     var sorting by remember { mutableStateOf(false) }
     val filters = state.query?.filterCount ?: 0
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
+    Row(Modifier.fillMaxWidth().scrollsSideways(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
         StapelChip(
             if (filters == 0) stapelString(SearchStrings.Filters) else stapelString(SearchStrings.FiltersCounted, "count" to filters),
             kind = ChipKind.Choice,
@@ -186,7 +185,7 @@ private fun Applied(state: SearchState, active: List<ActiveFilter>, onIntent: (S
     if (active.isEmpty()) return
     val name = stapelString(SearchStrings.FiltersApplied)
     Row(
-        Modifier.fillMaxWidth().semantics { contentDescription = name }.horizontalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth().semantics { contentDescription = name }.scrollsSideways(),
         horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
     ) {
         for (filter in active) {
