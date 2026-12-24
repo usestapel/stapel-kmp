@@ -16,6 +16,8 @@ import kotlin.test.assertEquals
 class WebParityTest {
     private fun fixture(name: String) = File("src/jvmTest/resources/web/$name").readText()
 
+    private val icons = mapOf("ProfileOutlined" to "profile", "AppstoreOutlined" to "apps")
+
     private val contribution = tasksNavContribution("0.0.0-test", {}, {})
 
     @Test
@@ -29,6 +31,9 @@ class WebParityTest {
             for (field in listOf("labelKey", "route", "placement", "menuVisibleDefault", "requiresAuth", "order", "surface")) {
                 assertEquals(web.getValue(id).jsonObject[field], entry.jsonObject[field], "$id.$field")
             }
+            // The web manifest names a component; the shared vocabulary has its own names.
+            val icon = icons.getValue(web.getValue(id).jsonObject.getValue("icon").jsonPrimitive.content)
+            assertEquals(icon, entry.jsonObject.getValue("icon").jsonPrimitive.content, "$id.icon")
         }
     }
 

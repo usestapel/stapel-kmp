@@ -4,7 +4,9 @@
   `stapel.tasks.api.model`, `stapel.tasks.api.error`. Inputs: `contracts/tasks/` (pin to stapel-tasks 0.5.1,
   contract profile 2, cache plan, ratchet; no overlay). Regenerate with `./gradlew :stapel-tasks:stapelGenerate`;
   `stapelGenerateCheck` fails on any drift.
-- **Seams:** the wire only through `TasksApi`. Ports the headless half of `@stapel/tasks-react` 0.4.0.
+- **Seams:** the wire only through `TasksApi`; the workspace only through `stapel-network`'s `ActiveWorkspace`, `CallWorkspace`
+  and `DeferredWrite.deliver`, and `stapel-cache`'s partitions. A brick never depends on another: `stapel-workspaces` is
+  behind those seams, and only the tests know it (`WorkspacesLibraryTest`). Ports the headless half of `@stapel/tasks-react` 0.4.0.
 
 ## Hand-written (`src/commonMain/kotlin`)
 
@@ -20,9 +22,13 @@
 
 ## Invariants (each has a test)
 
-- The workspace is the app's: `TasksConfig.workspace`, the value the bound `ActiveWorkspace` sends in the header.
-  It is part of every cache key. A switch empties the screen before anything of the new workspace is read; an
-  answer or a queued write of the old one is dropped (`WorkspaceChanged`).
+- The workspace is not chosen here: `TasksConfig.workspace` is the bound `ActiveWorkspace`, the value in the header.
+  It is part of every cache key. A switch empties the screen before anything of the new workspace is read, and shows no
+  error; a read of the old one is not sent any more, or its answer is dropped (`WorkspaceChanged`).
+- A write is sent as the workspace it was made in (`StartedWrite`, a `DeferredWrite`), also when it waited for an earlier
+  save and another workspace is selected by then; it is never sent by another account. What it answers is written through
+  an entry bound before the request: into the data of its own workspace or nowhere.
+- An unsent write is held in memory only, so no cache entry here is `local`: a failed save is shown on its field.
 - 403 and 404 refuse a board: its cached data is removed, every screen of it is emptied, the open card is closed
   and reported (`BoardEffect.OpenTaskRefused`), the timer stops. It comes back when both of its reads answer.
 - 401, no connection, 429 and 5xx keep what was read and set `staleError`.
@@ -38,8 +44,10 @@
 
 ## What the host overrides
 
-- `tasksModule(permission, workspaceChanges, cardsPollEvery, isPollPaused)`. `ActiveWorkspace` can only be asked,
-  so without `workspaceChanges` a switch is noticed at the next tick, intent or return to the screen.
+- `tasksModule(permission, cardsPollEvery, isPollPaused)`.
+- The workspace: with `workspacesModule()` a move is followed at once (`TasksRepository.workspaces` observes an entry the
+  cache asks for again in the partition it moved to). An app that binds its own `ActiveWorkspace` and has no workspace
+  partitions, or lists `tasks` as account-wide, is followed at the next tick, intent or return to the screen.
 - Another base path: `StapelEnvironment.endpoints["tasks"]`, as for every module.
 - Without Koin: `StapelTasks(api, cache, config, scope)`, then the presenters by constructor.
 

@@ -3,9 +3,7 @@ package stapel.tasks.ui.di
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import org.koin.core.module.Module
 import stapel.app.di.BrickContext
 import stapel.app.di.StapelBrick
@@ -37,11 +35,10 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * The tasks brick, for `stapelApp { bricks(TasksBrick(permission = …)) }`: the boards list and the board
- * over the app's [StapelTasks]. The workspace is the bound `ActiveWorkspace`; install
- * `workspaceHeaderModule()` next to it so that every call names it.
+ * over the app's [StapelTasks]. The workspace is the bound `ActiveWorkspace`: `WorkspacesBrick()` next to this
+ * one binds it, or the app binds its own and installs `workspaceHeaderModule()`.
  *
  * @param permission what the person may do; null = manage, the server still decides.
- * @param workspaceChanges emits when the bound `ActiveWorkspace` may answer differently.
  * @param slots names, people picker, back slot, failure view and board fields of the app.
  * @param callbacks what the screens tell the app.
  * @param cardsPollEvery how often a visible board reads its cards again; null = never.
@@ -50,7 +47,6 @@ import kotlin.time.Duration.Companion.seconds
  */
 public class TasksBrick(
     private val permission: StateFlow<TasksPermission>? = null,
-    private val workspaceChanges: Flow<Unit> = emptyFlow(),
     private val slots: TasksSlots = TasksSlots.None,
     private val callbacks: TasksCallbacks = TasksCallbacks(),
     private val cardsPollEvery: Duration? = 15.seconds,
@@ -67,7 +63,7 @@ public class TasksBrick(
     override val errorCatalogs: List<ErrorCatalog> = tasksErrorCatalogs()
 
     /** `tasksModule(…)`. */
-    override fun modules(): List<Module> = listOf(tasksModule(permission, workspaceChanges, cardsPollEvery, isPollPaused))
+    override fun modules(): List<Module> = listOf(tasksModule(permission, cardsPollEvery, isPollPaused))
 
     /** The two destinations over the app's [StapelTasks]. */
     override fun navigation(context: BrickContext): NavContribution {

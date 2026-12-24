@@ -23,6 +23,7 @@ import stapel.tasks.board.columnOf
 import stapel.tasks.board.filterByText
 import stapel.tasks.board.orderedColumns
 import stapel.tasks.error.TasksError
+import stapel.tasks.error.TasksErrorReason
 import stapel.tasks.repo.BoardAddress
 import stapel.tasks.repo.CardsFilter
 import stapel.tasks.repo.MoveAnswer
@@ -335,7 +336,7 @@ public class BoardPresenter(
     private fun show(details: Resource<BoardResponse>, cards: Resource<BoardCardsResponse>) {
         val failure = details.problem() ?: cards.problem()
         // The refusal itself arrives through `refusal`; showing it here would keep the old cards for a frame.
-        if (failure?.isAccessRefusal == true) return
+        if (failure?.isAccessRefusal == true || failure.isAboutAnotherWorkspace && follow()) return
         if (cards is Resource.Ready) served = cards.data
         reduce {
             copy(
@@ -516,6 +517,9 @@ public class BoardPresenter(
         const val REREAD = "reread"
     }
 }
+
+/** The read was refused here because its workspace is not the selected one: start over instead of showing an error. */
+internal val TasksError?.isAboutAnotherWorkspace: Boolean get() = this?.reason == TasksErrorReason.WorkspaceChanged
 
 /** Why the last read failed, whether or not older data is held. */
 internal fun Resource<*>.problem(): TasksError? {

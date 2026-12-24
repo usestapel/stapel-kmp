@@ -3,6 +3,9 @@
 package stapel.tasks
 
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.launch
+import stapel.tasks.presentation.BoardsState
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import stapel.mvi.record
@@ -130,6 +133,21 @@ class BoardsPresenterTest {
         f.settle()
         assertEquals(listOf("Theirs"), boards.state.value.boards.map { it.name })
         assertEquals(2, f.cache.peek(f.boardsSpecOf("ws-a"))?.data?.size, "kept apart, not overwritten")
+    }
+
+    @Test
+    fun aMoveIsNoticedWithoutAnIntent() = runTest {
+        val f = Fixture(this, partitions = true)
+        val boards = open(f)
+        f.boards = listOf(board(OTHER_BOARD_ID, "Theirs"))
+        val states = mutableListOf<BoardsState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { boards.state.collect { states += it } }
+        f.moveTo("ws-b")
+        f.settle()
+        assertEquals("ws-b", boards.state.value.workspace)
+        assertEquals(listOf("Theirs"), boards.state.value.boards.map { it.name })
+        assertTrue(states.none { it.error != null || it.staleError != null }, "a move is not an error")
+        assertTrue(states.none { it.workspace == "ws-b" && it.boards.any { b -> b.name != "Theirs" } })
     }
 
     @Test

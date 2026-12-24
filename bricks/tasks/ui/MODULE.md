@@ -5,7 +5,7 @@
   their intents; navigation leaves through callbacks. `TasksScreens` is the override table.
 - **Navigation:** `tasksNavContribution`, equal to the web manifest (`WebParityTest`). `BoardRoute.taskId`
   (`?task=`) opens a card over the board, once.
-- **Descriptor:** `stapel.tasks.ui.di.TasksBrick(permission, workspaceChanges, slots, callbacks, cardsPollEvery,
+- **Descriptor:** `stapel.tasks.ui.di.TasksBrick(permission, slots, callbacks, cardsPollEvery,
   isPollPaused, screens)`.
 
 ## What the host overrides
@@ -13,7 +13,6 @@
 | Seam | What |
 |---|---|
 | `permission` | `StateFlow<TasksPermission>`: `View`, `Edit`, `Manage`; controls the person may not use are not drawn |
-| `workspaceChanges` | emits when the bound `ActiveWorkspace` may answer differently |
 | `TasksSlots.people` | `TasksPeople`: a name, and how a person is drawn; by default the first characters of the id |
 | `TasksSlots.assignees` | `TasksAssigneePicker`; without it assignees are only read, and the sheet says so |
 | `TasksSlots.back` | drawn before the board in place of the back button |

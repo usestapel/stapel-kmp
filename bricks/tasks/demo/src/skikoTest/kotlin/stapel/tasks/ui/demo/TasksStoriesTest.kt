@@ -80,14 +80,14 @@ class TasksStoriesTest {
                 storyCatalog.environment.provide { StoryCanvas(storyCatalog.stories.first { it.id == "live" }) }
             }
         }
-        waitUntil { onAllNodes(hasText("Pick a colour for the cover")).fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil { onAllNodes(hasText("Pick a colour for the cover")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag(TasksTestTags.card("t1")).performClick()
-        waitUntil { onAllNodes(hasTestTag(TasksTestTags.TASK_COLUMN)).fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil { onAllNodes(hasTestTag(TasksTestTags.TASK_COLUMN)).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag(TasksTestTags.TASK_COLUMN).performScrollTo().performClick()
         onNodeWithText("Done").performClick()
         waitForIdle()
         onNodeWithTag(TasksTestTags.TASK_CLOSE).performClick()
-        waitUntil { onAllNodes(hasText("Moved to Done.")).fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil { onAllNodes(hasText("Moved to Done.")).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(onAllNodes(hasTestTag(TasksTestTags.card("t1"))).fetchSemanticsNodes().isEmpty())
     }
 }

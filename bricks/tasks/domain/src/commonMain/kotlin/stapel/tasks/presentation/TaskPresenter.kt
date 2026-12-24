@@ -301,6 +301,7 @@ public class TaskPresenter(
             tasks.boards.task(board, taskId).collectLatest { r ->
                 val problem = r.problem()
                 if (problem?.isAccessRefusal == true) return@collectLatest refused(problem)
+                if (problem.isAboutAnotherWorkspace && follow()) return@collectLatest
                 served = r.dataOrNull() ?: served.takeIf { r is Resource.Loading }
                 reduce { copy(error = problem.takeIf { r is Resource.Failed }, staleError = problem.takeIf { r is Resource.Ready }) }
                 project()

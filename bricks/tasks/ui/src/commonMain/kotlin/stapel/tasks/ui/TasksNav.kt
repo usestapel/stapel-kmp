@@ -58,7 +58,7 @@ public fun tasksNavContribution(
         id = TasksNavIds.Boards.value,
         path = "tasks",
         labelKey = TasksStrings.NavBoards.key,
-        icon = NavIcons.ListOrdered,
+        icon = NavIcons.Profile,
         codec = PathCodec.constant(BoardsRoute),
         placement = Placement.Top,
         menuVisibleDefault = true,

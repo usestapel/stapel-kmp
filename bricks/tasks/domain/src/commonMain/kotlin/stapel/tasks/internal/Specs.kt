@@ -1,6 +1,7 @@
 package stapel.tasks.internal
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import stapel.cache.Persistence
 import stapel.cache.QuerySpec
@@ -10,6 +11,7 @@ import stapel.tasks.api.TasksKeys
 import stapel.wire.CacheKey
 import stapel.wire.CacheScope
 import stapel.wire.KeyPattern
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
@@ -27,6 +29,16 @@ internal data class BoardRef(val workspace: String?, val boardId: String, val vi
 internal fun canonicalId(id: String): String = if (Uuid.matches(id)) id.lowercase() else id
 
 private val Uuid = Regex("(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+
+/**
+ * The selected workspace ("" for none), kept as an entry of the cache and answered by the app, not the server: a
+ * cache with workspace partitions asks every observed entry again in the partition it moved to, so whoever
+ * observes this one learns of the move.
+ */
+internal val selectedWorkspaceSpec: QuerySpec<String> = QuerySpec(
+    CacheKey.of(NAMESPACE, "selected-workspace"), String.serializer(), TasksContract.SCHEMA_SHA256,
+    ReadPolicy.StaleWhileRevalidate(freshFor = Duration.ZERO, retainFor = 1.days), Persistence.Never,
+)
 
 /** Every entry of [workspace]; each key starts with this segment, so one pattern reaches the whole workspace. */
 internal fun workspacePattern(workspace: String?): KeyPattern = KeyPattern.of(NAMESPACE, workspaceSegment(workspace))

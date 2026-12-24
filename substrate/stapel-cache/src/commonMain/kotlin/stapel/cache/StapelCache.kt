@@ -43,8 +43,19 @@ public interface StapelCache {
     /** What is held now (memory or store) within the policy's retention, with no request. */
     public suspend fun <T> peek(spec: QuerySpec<T>): Resource.Ready<T>?
 
-    /** Store a server value obtained elsewhere (a mutation response, a realtime frame). */
+    /**
+     * Store a server value obtained elsewhere (a mutation response, a realtime frame), in the partition open
+     * at this moment. A value that took time to get belongs to the partition open when it was asked for:
+     * take it with [bind] before the request and write through that.
+     */
     public suspend fun <T> write(spec: QuerySpec<T>, value: T)
+
+    /**
+     * The entry of [spec] in the partition open now. What is written through it lands there or, once another
+     * account or workspace took over, nowhere. With no partition open yet the handle holds nothing and
+     * writes nothing; for a `local` [spec] the call waits for the account.
+     */
+    public suspend fun <T> bind(spec: QuerySpec<T>): BoundEntry<T>
 
     /** Transform the held value; `false` when nothing is held (a signal never seeds an entry). */
     public suspend fun <T> update(spec: QuerySpec<T>, transform: (T) -> T): Boolean
@@ -70,6 +81,21 @@ public interface StapelCache {
     ): RevisionCollection<T>
 }
 
+/** One entry in the partition it was taken from ([StapelCache.bind]). */
+public interface BoundEntry<T> {
+    /** Whether that partition is open: false once another account or workspace took over, or the data was wiped. */
+    public val isOpen: Boolean
+
+    /** What is held there now, as [StapelCache.peek]; null once it is closed. */
+    public suspend fun peek(): Resource.Ready<T>?
+
+    /** Stores [value]; false when nothing was written because the partition is closed. */
+    public suspend fun write(value: T): Boolean
+
+    /** Transforms the held value; false when nothing is held or the partition is closed. */
+    public suspend fun update(transform: (T) -> T): Boolean
+}
+
 /**
  * The composition root's handle: partitions, wipe and lifecycle on top of [StapelCache]. The
  * session binding (`stapel-cache-session`) drives [setAccount] and [wipe].
@@ -81,6 +107,20 @@ public interface ManagedStapelCache : StapelCache {
      * Until the first call, user-scoped reads wait in `Loading`.
      */
     public suspend fun setAccount(accountId: String?)
+
+    /**
+     * In an app with [WorkspacePartitions]: where the workspace data of [accountId] is read from now on.
+     * [WorkspaceScope.Of] opens that workspace's partition (closing the previous one's, which keeps its
+     * files: [wipe] with [WipeTarget.Workspaces] drops them); every observed key moves to it and refetches.
+     * Remembered until the account's partition is open, so the order of this call and [setAccount] does not
+     * matter; it says nothing about any other account, whose workspace data waits until it is told.
+     *
+     * @param accountId the account as given to [setAccount] (null: a session that names no account).
+     * @param scope null forgets the last call (signed out).
+     * @throws IllegalStateException when the cache was built without [StapelCacheConfig.workspaces].
+     */
+    public suspend fun setWorkspace(accountId: String?, scope: WorkspaceScope?): Unit =
+        error("this cache has no workspace partitions")
 
     /** Delete the targeted partitions physically, cancel their in-flight fetches, run wipe hooks. */
     public suspend fun wipe(target: WipeTarget): WipeReport
@@ -110,10 +150,36 @@ public class CacheCapabilities(
     override fun toString(): String = "CacheCapabilities(durable=$durable, offlineQueue=$offlineQueue)"
 }
 
+/**
+ * An app whose data lives in workspaces: every user-scoped key is kept per workspace, in the partition
+ * [ManagedStapelCache.setWorkspace] names, so nothing read in one workspace is ever shown in another.
+ *
+ * @property accountWide namespaces (brick keys, the first element of a [CacheKey]) whose data belongs to the
+ *   account whatever the workspace: they stay in the account's partition and survive a switch. So does every
+ *   `local` entry ([QuerySpec.local]), whatever its namespace.
+ */
+public class WorkspacePartitions(public val accountWide: Set<String> = emptySet())
+
+/** Where an account's workspace data is read from ([ManagedStapelCache.setWorkspace]). */
+public sealed interface WorkspaceScope {
+    /** Not known yet: reads wait in `Loading`. */
+    public data object Pending : WorkspaceScope
+
+    /** The account acts in no workspace: reads go to the network and are not kept. */
+    public data object None : WorkspaceScope
+
+    /**
+     * One workspace.
+     *
+     * @property workspaceId its id.
+     */
+    public data class Of(val workspaceId: String) : WorkspaceScope
+}
+
 /** Which partitions a wipe deletes. */
 public sealed interface WipeTarget {
     /**
-     * One account's partition (logout, session revoked or expired).
+     * One account's partition and its workspaces' (logout, session revoked or expired).
      *
      * @property accountId the account whose data goes.
      */
@@ -129,6 +195,16 @@ public sealed interface WipeTarget {
      * @property accountId the account whose partition stays.
      */
     public data class AllAccountsExcept(val accountId: String) : WipeTarget
+
+    /**
+     * The partitions of one account's workspaces, not the account's own. Wiping the open one leaves
+     * workspace data waiting until the next [ManagedStapelCache.setWorkspace]. Wipe hooks run only when
+     * something was deleted.
+     *
+     * @property accountId the account.
+     * @property except the workspace whose partition stays; null for none.
+     */
+    public data class Workspaces(val accountId: String, val except: String? = null) : WipeTarget
 
     /** Everything, the app partition included (erasure, "reset app"). */
     public data object Everything : WipeTarget
@@ -163,6 +239,8 @@ public fun interface WipeHook {
  * @property connectivity when present, coming back online after `Offline` refetches every observed
  *   key that is stale, missing or whose last refresh failed (the same as [ManagedStapelCache.onForeground]
  *   plus the failed ones).
+ * @property workspaces when present, user-scoped data is kept per workspace ([ManagedStapelCache.setWorkspace]
+ *   names it, and reads wait until it does); null (default): per account.
  */
 public class StapelCacheConfig(
     public val json: Json,
@@ -172,6 +250,7 @@ public class StapelCacheConfig(
     public val observer: CacheObserver = CacheObserver.None,
     public val maxEntryBytes: Long = 1L * 1024 * 1024,
     public val connectivity: Connectivity? = null,
+    public val workspaces: WorkspacePartitions? = null,
 )
 
 /** Builds the app's cache from [config]. Emits [CacheEvent.Degraded] once when storage is not durable. */

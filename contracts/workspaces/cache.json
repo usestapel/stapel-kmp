@@ -1,0 +1,40 @@
+{
+    "module": "workspaces",
+    "note": "Reads and writes the switcher uses, joined to operationIds; namespace \"workspaces\" is implicit. The list carries the preferred workspace, so both stay in the account's partition whatever the workspace. Access to one workspace is asked afresh every time and never kept on disk. Administration (members, invitations, audit, join requests) is left to the derived plan.",
+    "operations": {
+        "workspaces_api_v1_retrieve": {
+            "key": ["list"],
+            "policy": "stale_while_revalidate"
+        },
+        "workspaces_api_v1_retrieve_2": {
+            "key": ["detail", "{workspace_id}"],
+            "policy": "stale_while_revalidate"
+        },
+        "workspaces_api_v1_me_access_retrieve": {
+            "key": ["access", "{workspace_id}"],
+            "persistence": "memory_only",
+            "policy": "stale_while_revalidate"
+        },
+        "workspaces_api_v1_create": {
+            "invalidates": [["list"]]
+        },
+        "workspaces_api_v1_partial_update": {
+            "invalidates": [["list"], ["detail"]]
+        },
+        "workspaces_api_v1_destroy": {
+            "invalidates": [["list"], ["detail"], ["access"]]
+        },
+        "workspaces_api_v1_me_preferred_workspace_update": {
+            "invalidates": [["list"]]
+        },
+        "workspaces_api_v1_me_preferred_workspace_destroy": {
+            "invalidates": [["list"]]
+        },
+        "workspaces_api_v1_invitations_accept_create": {
+            "invalidates": [["list"], ["access"]]
+        },
+        "workspaces_api_v1_me_invitations_accept_create": {
+            "invalidates": [["list"], ["access"]]
+        }
+    }
+}

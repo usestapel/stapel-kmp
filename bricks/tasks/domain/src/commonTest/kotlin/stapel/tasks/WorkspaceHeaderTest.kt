@@ -10,6 +10,7 @@ import stapel.cache.di.cacheModule
 import stapel.di.stapelKoin
 import stapel.network.ActiveWorkspace
 import stapel.network.WireOutcome
+import stapel.network.WireRequest
 import stapel.network.di.networkModule
 import stapel.network.di.workspaceHeaderModule
 import stapel.result.StapelResult
@@ -63,6 +64,8 @@ class WorkspaceHeaderTest {
         else -> task
     }
 
+    private fun WireRequest.namedWorkspaces(): List<String> = headers.filter { it.first.equals("X-Workspace-Id", ignoreCase = true) }.map { it.second }
+
     @Test
     fun everyCallNamesTheSelectedWorkspace() = runTest {
         var selected: String? = "ws-a"
@@ -112,21 +115,29 @@ class WorkspaceHeaderTest {
             writes.forEach { assertIs<StapelResult.Ok<*>>(it, "$it") }
             assertTrue(wire.requests.size >= 20, "${wire.requests.size}")
             for (request in wire.requests) {
-                val names = request.headers.filter { it.first.equals("X-Workspace-Id", ignoreCase = true) }.map { it.second }
-                assertEquals(listOf("ws-a"), names, "${request.method} ${request.url}")
+                assertEquals(listOf("ws-a"), request.namedWorkspaces(), "${request.method} ${request.url}")
             }
 
-            // The address belongs to a workspace: after a switch nothing is sent for it.
+            // The address belongs to a workspace: after a switch what is written to it still goes there, and it is not read.
             selected = "ws-b"
+            assertIs<StapelResult.Ok<*>>(tasks.move(address, "1", "todo", 0))
+            assertEquals(listOf("ws-a"), wire.requests.last().namedWorkspaces())
             val before = wire.requests.size
-            val late = assertIs<StapelResult.Err<stapel.tasks.error.TasksError>>(tasks.move(address, "1", "todo", 0))
+            val late = assertIs<StapelResult.Err<stapel.tasks.error.TasksError>>(tasks.reread(address))
             assertEquals(TasksErrorReason.WorkspaceChanged, late.error.reason)
+            assertEquals(before, wire.requests.size)
+
+            // Written before a workspace was selected: the server would have to guess whose it is.
+            selected = null
+            val nobodys = tasks.board(BOARD_ID)
+            selected = "ws-b"
+            assertIs<StapelResult.Err<*>>(tasks.move(nobodys, "1", "todo", 0))
             assertEquals(before, wire.requests.size)
 
             // A denied move is a 409 whose body is not an error envelope.
             wire.enqueueJson(409, """{"result":"denied","reason_key":"tasks.reason.locked"}""")
             assertIs<MoveAnswer.Denied>(assertIs<StapelResult.Ok<MoveAnswer>>(tasks.move(tasks.board(BOARD_ID), "1", "todo", 0)).value)
-            assertEquals(listOf("ws-b"), wire.requests.last { it.url.endsWith("/move") }.headers.filter { it.first.equals("X-Workspace-Id", ignoreCase = true) }.map { it.second })
+            assertEquals(listOf("ws-b"), wire.requests.last { it.url.endsWith("/move") }.namedWorkspaces())
         } finally {
             app.close()
         }

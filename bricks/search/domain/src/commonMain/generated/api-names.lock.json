@@ -1,0 +1,35 @@
+{
+    "operations": {
+        "search_api_v1_health_retrieve": "getHealth",
+        "search_api_v1_query_retrieve": "getQuery",
+        "search_api_v1_ranking_retrieve": "getRanking",
+        "search_api_v1_reindex_create": "reindex",
+        "search_api_v1_suggest_retrieve": "getSuggest"
+    },
+    "types": {
+        "AxisEnum": "Axis",
+        "BandSummary": "BandSummary",
+        "CategoryResolved": "CategoryResolved",
+        "CategorySuggestion": "CategorySuggestion",
+        "CountScopeEnum": "CountScope",
+        "ExtractedFilter": "ExtractedFilter",
+        "FacetLabels": "FacetLabels",
+        "FacetMeta": "FacetMeta",
+        "HealthResponse": "HealthResponse",
+        "IdEnum": "Id",
+        "MatchEnum": "Match",
+        "MethodEnum": "Method",
+        "QueryUnderstanding": "QueryUnderstanding",
+        "RangeAxis": "RangeAxis",
+        "RankingResponse": "RankingResponse",
+        "ReasonEnum": "Reason",
+        "ReindexRequest": "ReindexRequest",
+        "ReindexResponse": "ReindexResponse",
+        "Scorer": "Scorer",
+        "SearchItem": "SearchItem",
+        "SearchResponse": "SearchResponse",
+        "SuggestResponse": "SuggestResponse",
+        "VocabularyAddress": "VocabularyAddress",
+        "WithheldAxis": "WithheldAxis"
+    }
+}

@@ -4,7 +4,7 @@
         {
             "id": "tasks.boards",
             "labelKey": "tasks.nav.boards",
-            "icon": "list-ordered",
+            "icon": "profile",
             "path": "tasks",
             "level": "top",
             "parentId": null,

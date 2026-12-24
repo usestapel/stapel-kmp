@@ -1,0 +1,284 @@
+{
+    "brick": "workspaces",
+    "contract": {
+        "module": "stapel-workspaces",
+        "profile": 2,
+        "ref": "740ea53a094995e661ce0c7cecac874eebbbbcc8",
+        "schema_sha256": "57b3b8e9c1f4a2d7c130b2e08d3b3f78a4306616844ab7ab6ea8dcad17abbf34",
+        "version": "0.44.1"
+    },
+    "counts": {
+        "W-DOC-PARAM": 37,
+        "W-DOC-PROPERTY": 9,
+        "W-DOC-TYPE": 7
+    },
+    "diagnostics": [
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter token of workspaces_api_v1_invitations_retrieve has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1invitations~1{token}/get/parameters/token"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter token of workspaces_api_v1_invitations_claim_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1invitations~1{token}~1claim/post/parameters/token"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter token of workspaces_api_v1_invitations_decline_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1invitations~1{token}~1decline/post/parameters/token"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter code of workspaces_api_v1_join_codes_retrieve has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1join-codes~1{code}/get/parameters/code"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter invitation_id of workspaces_api_v1_me_invitations_accept_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1me~1invitations~1{invitation_id}~1accept/post/parameters/invitation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter join_request_id of workspaces_api_v1_me_join_requests_retrieve has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1me~1join-requests~1{join_request_id}/get/parameters/join_request_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter join_request_id of workspaces_api_v1_me_join_requests_cancel_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1me~1join-requests~1{join_request_id}~1cancel/post/parameters/join_request_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_destroy has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}/delete/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_retrieve_2 has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}/get/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_partial_update has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}/patch/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_audit_list has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1audit/get/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_invitations_list has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1invitations/get/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter invitation_id of workspaces_api_v1_invitations_name_partial_update has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1invitations~1{invitation_id}~1name/patch/parameters/invitation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_invitations_name_partial_update has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1invitations~1{invitation_id}~1name/patch/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter invitation_id of workspaces_api_v1_invitations_resend_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1invitations~1{invitation_id}~1resend/post/parameters/invitation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_invitations_resend_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1invitations~1{invitation_id}~1resend/post/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter invitation_id of workspaces_api_v1_invitations_revoke_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1invitations~1{invitation_id}~1revoke/post/parameters/invitation_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_invitations_revoke_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1invitations~1{invitation_id}~1revoke/post/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_join_code_destroy has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1join-code/delete/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_join_code_retrieve has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1join-code/get/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_join_code_rotate_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1join-code~1rotate/post/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_join_requests_list has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1join-requests/get/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter join_request_id of workspaces_api_v1_join_requests_approve_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1join-requests~1{join_request_id}~1approve/post/parameters/join_request_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_join_requests_approve_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1join-requests~1{join_request_id}~1approve/post/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter join_request_id of workspaces_api_v1_join_requests_decline_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1join-requests~1{join_request_id}~1decline/post/parameters/join_request_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_join_requests_decline_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1join-requests~1{join_request_id}~1decline/post/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_members_list has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1members/get/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_members_invite_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1members~1invite/post/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_members_provision_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1members~1provision/post/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter user_id of workspaces_api_v1_members_destroy has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1members~1{user_id}/delete/parameters/user_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_members_destroy has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1members~1{user_id}/delete/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter user_id of workspaces_api_v1_members_partial_update has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1members~1{user_id}/patch/parameters/user_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_members_partial_update has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1members~1{user_id}/patch/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter user_id of workspaces_api_v1_members_name_partial_update has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1members~1{user_id}~1name/patch/parameters/user_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_members_name_partial_update has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1members~1{user_id}~1name/patch/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter user_id of workspaces_api_v1_members_password_reset_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1members~1{user_id}~1password~1reset/post/parameters/user_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter workspace_id of workspaces_api_v1_members_password_reset_create has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1members~1{user_id}~1password~1reset/post/parameters/workspace_id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MemberInviteResponse.invitations has no description",
+            "pointer": "#/components/schemas/MemberInviteResponse/properties/invitations"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedAuditEventResponseList.items has no description",
+            "pointer": "#/components/schemas/PaginatedAuditEventResponseList/properties/items"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedInvitationResponseList.items has no description",
+            "pointer": "#/components/schemas/PaginatedInvitationResponseList/properties/items"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedJoinRequestResponseList.items has no description",
+            "pointer": "#/components/schemas/PaginatedJoinRequestResponseList/properties/items"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedMemberResponseList.items has no description",
+            "pointer": "#/components/schemas/PaginatedMemberResponseList/properties/items"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedMemberUpdateRequest.role has no description",
+            "pointer": "#/components/schemas/PatchedMemberUpdateRequest/properties/role"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedWorkspaceUpdateRequest.name has no description",
+            "pointer": "#/components/schemas/PatchedWorkspaceUpdateRequest/properties/name"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedWorkspaceUpdateRequest.settings has no description",
+            "pointer": "#/components/schemas/PatchedWorkspaceUpdateRequest/properties/settings"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedWorkspaceUpdateRequest.slug has no description",
+            "pointer": "#/components/schemas/PatchedWorkspaceUpdateRequest/properties/slug"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type CreatePolicy has no description",
+            "pointer": "#/components/schemas/CreatePolicyEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListAuditDirection has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1audit/get/parameters/direction"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListInvitationsDirection has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1invitations/get/parameters/direction"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListInvitationsStatus has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1invitations/get/parameters/status"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListJoinRequestsDirection has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1join-requests/get/parameters/direction"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListJoinRequestsStatus has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1join-requests/get/parameters/status"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListMembersDirection has no description",
+            "pointer": "#/paths/~1workspaces~1api~1v1~1{workspace_id}~1members/get/parameters/direction"
+        }
+    ],
+    "operations": 40,
+    "types": 47
+}

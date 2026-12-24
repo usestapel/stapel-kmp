@@ -35,7 +35,7 @@ abstract interface stapel.tasks.ui/TasksScreens { // stapel.tasks.ui/TasksScreen
 }
 
 final class stapel.tasks.ui.di/TasksBrick : stapel.app.di/StapelBrick { // stapel.tasks.ui.di/TasksBrick|null[0]
-    constructor <init>(kotlinx.coroutines.flow/StateFlow<stapel.tasks/TasksPermission>? = ..., kotlinx.coroutines.flow/Flow<kotlin/Unit> = ..., stapel.tasks.ui/TasksSlots = ..., stapel.tasks.ui/TasksCallbacks = ..., kotlin.time/Duration? = ..., kotlin/Function0<kotlin/Boolean> = ..., stapel.tasks.ui/TasksScreens = ...) // stapel.tasks.ui.di/TasksBrick.<init>|<init>(kotlinx.coroutines.flow.StateFlow<stapel.tasks.TasksPermission>?;kotlinx.coroutines.flow.Flow<kotlin.Unit>;stapel.tasks.ui.TasksSlots;stapel.tasks.ui.TasksCallbacks;kotlin.time.Duration?;kotlin.Function0<kotlin.Boolean>;stapel.tasks.ui.TasksScreens){}[0]
+    constructor <init>(kotlinx.coroutines.flow/StateFlow<stapel.tasks/TasksPermission>? = ..., stapel.tasks.ui/TasksSlots = ..., stapel.tasks.ui/TasksCallbacks = ..., kotlin.time/Duration? = ..., kotlin/Function0<kotlin/Boolean> = ..., stapel.tasks.ui/TasksScreens = ...) // stapel.tasks.ui.di/TasksBrick.<init>|<init>(kotlinx.coroutines.flow.StateFlow<stapel.tasks.TasksPermission>?;stapel.tasks.ui.TasksSlots;stapel.tasks.ui.TasksCallbacks;kotlin.time.Duration?;kotlin.Function0<kotlin.Boolean>;stapel.tasks.ui.TasksScreens){}[0]
 
     final val errorCatalogs // stapel.tasks.ui.di/TasksBrick.errorCatalogs|{}errorCatalogs[0]
         final fun <get-errorCatalogs>(): kotlin.collections/List<stapel.result.text/ErrorCatalog> // stapel.tasks.ui.di/TasksBrick.errorCatalogs.<get-errorCatalogs>|<get-errorCatalogs>(){}[0]

@@ -43,6 +43,8 @@ import stapel.result.text.LocaleTag
 import stapel.result.transportFailureOrNull
 import stapel.runtime.PlatformContext
 import stapel.runtime.di.runtimeModule
+import stapel.search.api.SearchApi
+import stapel.search.ui.di.SearchBrick
 import stapel.session.SessionEnd
 import stapel.session.SessionKind
 import stapel.session.SessionManager
@@ -54,6 +56,8 @@ import stapel.tasks.api.TasksApi
 import stapel.tasks.ui.di.TasksBrick
 import stapel.testing.testEnvironment
 import stapel.wire.FilePart
+import stapel.workspaces.api.WorkspacesApi
+import stapel.workspaces.ui.di.WorkspacesBrick
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -85,7 +89,9 @@ class AssembledSessionTest {
         "chat" to BrickCase("/chat/api/v1/conversations", """{"items":[],"has_next":false,"has_prev":false,"count":0}""") { it.get<ChatApi>().listConversations() },
         "notifications" to BrickCase("/notifications/api/v1/devices/", "[]") { it.get<NotificationsApi>().listDeviceTokens() },
         "profiles" to BrickCase("/profiles/api/v1/me/blocked", "[]") { it.get<ProfilesApi>().getMyBlocked() },
+        "search" to BrickCase("/search/api/v1/health", """{"backend":"db","reachable":true,"detail":"","types":[]}""") { it.get<SearchApi>().getHealth() },
         "tasks" to BrickCase("/tasks/api/v1/boards", "[]") { it.get<TasksApi>().listBoards() },
+        "workspaces" to BrickCase("/workspaces/api/v1/roles", """{"roles":[]}""") { it.get<WorkspacesApi>().getRoles() },
     )
 
     private enum class RefreshMode { Rotate, NetworkDown, ServerDown, Throttled, Revoked }
@@ -158,7 +164,7 @@ class AssembledSessionTest {
     /** The app as the reference app and the scaffold assemble it, over [server]. */
     private fun app(server: Server, configure: StapelAppBuilder.() -> Unit = {}): StapelApp = stapelApp(PlatformContext()) {
         environment(testEnvironment())
-        bricks(AuthBrick(), ProfilesBrick(), ChatBrick(), CategoriesBrick(), TasksBrick())
+        bricks(AuthBrick(), ProfilesBrick(), ChatBrick(), CategoriesBrick(), SearchBrick(), TasksBrick(), WorkspacesBrick())
         modules(cdnModule(), notificationsPushModule())
         overrides(module {
             single<HttpTransport> { server }
@@ -205,15 +211,15 @@ class AssembledSessionTest {
     }
 
     @Test
-    fun sevenConcurrent401sShareOneRefresh() = test {
+    fun nineConcurrent401sShareOneRefresh() = test {
         val server = Server().apply { refreshDelayMs = 200 }
         app(server).use { app ->
             app.signedInWithExpiredAccess()
             val calls = PROTECTED_BRICKS.map { cases.getValue(it) }
-            assertEquals(7, calls.size)
+            assertEquals(9, calls.size)
             val results = calls.map { case -> async { case.call(app.koin) } }.awaitAll()
             results.forEach { assertIs<StapelResult.Ok<*>>(it, "$it") }
-            assertEquals(1, server.refreshes, "seven parallel 401s, one refresh")
+            assertEquals(1, server.refreshes, "nine parallel 401s, one refresh")
             for (case in calls) assertEquals(listOf("access-1", "access-2"), server.seenOn(case.path).map { it.bearer }, case.path)
         }
     }
@@ -330,7 +336,7 @@ class AssembledSessionTest {
         assertTrue("stapel-chat" in bare.message.orEmpty() && "sessionModule()" in bare.message.orEmpty(), bare.message)
 
         val declaredNone = assertFailsWith<IllegalStateException> { app(Server()) { withoutSessions() } }
-        assertTrue(listOf("stapel-auth", "stapel-chat", "stapel-profiles", "stapel-cdn", "stapel-notifications", "stapel-tasks").all { it in declaredNone.message.orEmpty() }, declaredNone.message)
+        assertTrue(listOf("stapel-auth", "stapel-chat", "stapel-profiles", "stapel-cdn", "stapel-notifications", "stapel-tasks", "stapel-workspaces").all { it in declaredNone.message.orEmpty() }, declaredNone.message)
 
         val noSignIn = assertFailsWith<IllegalStateException> {
             stapelApp(PlatformContext()) {

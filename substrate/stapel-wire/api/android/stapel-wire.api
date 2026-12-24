@@ -76,6 +76,16 @@ public final class stapel/wire/CacheScope : java/lang/Enum {
 	public static fun values ()[Lstapel/wire/CacheScope;
 }
 
+public final class stapel/wire/CallWorkspace : kotlin/coroutines/AbstractCoroutineContextElement {
+	public static final field Key Lstapel/wire/CallWorkspace$Key;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getId ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/wire/CallWorkspace$Key : kotlin/coroutines/CoroutineContext$Key {
+}
+
 public final class stapel/wire/CaptchaRequirement {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 	public final fun getAction ()Ljava/lang/String;
@@ -100,6 +110,10 @@ public final class stapel/wire/Decimal {
 
 public final class stapel/wire/Decimal$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/wire/DeferredWrite {
+	public abstract fun getWorkspaceId ()Ljava/lang/String;
 }
 
 public abstract interface class stapel/wire/ErrorDecoder {

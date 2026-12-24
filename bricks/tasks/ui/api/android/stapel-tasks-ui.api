@@ -393,8 +393,8 @@ public final class stapel/tasks/ui/TasksUiStrings {
 public final class stapel/tasks/ui/di/TasksBrick : stapel/app/di/StapelBrick {
 	public static final field $stable I
 	public fun <init> ()V
-	public synthetic fun <init> (Lkotlinx/coroutines/flow/StateFlow;Lkotlinx/coroutines/flow/Flow;Lstapel/tasks/ui/TasksSlots;Lstapel/tasks/ui/TasksCallbacks;Lkotlin/time/Duration;Lkotlin/jvm/functions/Function0;Lstapel/tasks/ui/TasksScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lkotlinx/coroutines/flow/StateFlow;Lkotlinx/coroutines/flow/Flow;Lstapel/tasks/ui/TasksSlots;Lstapel/tasks/ui/TasksCallbacks;Lkotlin/time/Duration;Lkotlin/jvm/functions/Function0;Lstapel/tasks/ui/TasksScreens;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlinx/coroutines/flow/StateFlow;Lstapel/tasks/ui/TasksSlots;Lstapel/tasks/ui/TasksCallbacks;Lkotlin/time/Duration;Lkotlin/jvm/functions/Function0;Lstapel/tasks/ui/TasksScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlinx/coroutines/flow/StateFlow;Lstapel/tasks/ui/TasksSlots;Lstapel/tasks/ui/TasksCallbacks;Lkotlin/time/Duration;Lkotlin/jvm/functions/Function0;Lstapel/tasks/ui/TasksScreens;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;
 	public fun getRequires ()Ljava/util/Set;

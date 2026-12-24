@@ -480,6 +480,18 @@
       "released": false,
       "wasmJs": true
     },
+    "stapel-search": {
+      "version": "0.0.1",
+      "family": "brick-domain",
+      "released": false,
+      "wasmJs": true
+    },
+    "stapel-search-ui": {
+      "version": "0.0.1",
+      "family": "brick-ui",
+      "released": false,
+      "wasmJs": true
+    },
     "stapel-session": {
       "version": "0.0.1",
       "family": "substrate",
@@ -553,6 +565,18 @@
     "stapel-wire": {
       "version": "0.0.1",
       "family": "substrate",
+      "released": false,
+      "wasmJs": true
+    },
+    "stapel-workspaces": {
+      "version": "0.0.1",
+      "family": "brick-domain",
+      "released": false,
+      "wasmJs": true
+    },
+    "stapel-workspaces-ui": {
+      "version": "0.0.1",
+      "family": "brick-ui",
       "released": false,
       "wasmJs": true
     }
@@ -665,6 +689,27 @@
         "profiles.settings": []
       }
     },
+    "search": {
+      "brick": "search",
+      "domain": "stapel-search",
+      "ui": "stapel-search-ui",
+      "testing": null,
+      "descriptor": {
+        "class": "stapel.search.ui.di.SearchBrick",
+        "call": "stapel.search.ui.di.SearchBrick()",
+        "present": true
+      },
+      "entries": [
+        "search.results"
+      ],
+      "embeds": [],
+      "presentation": {
+        "search.results": "screen"
+      },
+      "requires": {
+        "search.results": []
+      }
+    },
     "tasks": {
       "brick": "tasks",
       "domain": "stapel-tasks",
@@ -687,6 +732,29 @@
       "requires": {
         "tasks.board": [],
         "tasks.boards": []
+      }
+    },
+    "workspaces": {
+      "brick": "workspaces",
+      "domain": "stapel-workspaces",
+      "ui": "stapel-workspaces-ui",
+      "testing": null,
+      "descriptor": {
+        "class": "stapel.workspaces.ui.di.WorkspacesBrick",
+        "call": "stapel.workspaces.ui.di.WorkspacesBrick()",
+        "present": true
+      },
+      "entries": [
+        "workspaces.list"
+      ],
+      "embeds": [
+        "workspaces.switcher"
+      ],
+      "presentation": {
+        "workspaces.list": "screen"
+      },
+      "requires": {
+        "workspaces.list": []
       }
     }
   }

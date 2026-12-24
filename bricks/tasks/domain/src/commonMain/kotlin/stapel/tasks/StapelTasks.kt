@@ -1,11 +1,9 @@
 package stapel.tasks
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import stapel.cache.StapelCache
 import stapel.tasks.api.TasksApi
 import stapel.tasks.repo.TasksRepository
@@ -39,8 +37,7 @@ public enum class TasksPermission {
  *
  * @property workspace the selected workspace, read before every call; the same value the app's
  *   `ActiveWorkspace` sends in the header. Null or blank = no selection.
- * @property workspaceChanges emits when [workspace] may answer differently. Without it a switch is seen
- *   at the next poll tick, intent or return to the screen.
+ *   `stapel-workspaces` binds one. See [TasksRepository.workspaces] for how a switch is noticed.
  * @property viewer the signed-in account id; a refusal or a queued write of one account never reaches another.
  * @property permission what the person may do.
  * @property cardsPollEvery how often a visible board reads its cards again; null = never.
@@ -48,7 +45,6 @@ public enum class TasksPermission {
  */
 public class TasksConfig(
     public val workspace: () -> String? = { null },
-    public val workspaceChanges: Flow<Unit> = emptyFlow(),
     public val viewer: () -> String? = { null },
     public val permission: StateFlow<TasksPermission> = MutableStateFlow(TasksPermission.Manage).asStateFlow(),
     public val cardsPollEvery: Duration? = 15.seconds,

@@ -1,0 +1,45 @@
+{
+  "package": "@stapel/search-react",
+  "version": "0.52.2",
+  "entries": [
+    {
+      "id": "search.results",
+      "labelKey": "search.nav.results",
+      "icon": "SearchOutlined",
+      "route": {
+        "path": "/s"
+      },
+      "component": {
+        "export": "SearchPage",
+        "subpath": "default"
+      },
+      "placement": {
+        "level": "top"
+      },
+      "menuVisibleDefault": false,
+      "requiresAuth": false,
+      "surface": "public",
+      "order": 10
+    },
+    {
+      "id": "search.ranking",
+      "labelKey": "search.nav.ranking",
+      "shortLabelKey": "search.nav.ranking.short",
+      "icon": "OrderedListOutlined",
+      "route": {
+        "path": "/ranking-disclosure"
+      },
+      "component": {
+        "export": "RankingDisclosurePane",
+        "subpath": "default"
+      },
+      "placement": {
+        "level": "top"
+      },
+      "menuVisibleDefault": false,
+      "requiresAuth": false,
+      "surface": "public",
+      "order": 11
+    }
+  ]
+}

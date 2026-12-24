@@ -138,12 +138,13 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
             state.update { it.copy(loading = true) }
             next
         }
+        val held = deps.cache.bind(ChatSpecs.conversations(filter, workspace))
         val result = deps.api.listPage(filter, chat.config.pageSize, anchor)
         return result.fold(
             onOk = { page ->
-                deps.cache.update(ChatSpecs.conversations(filter, workspace)) { rows ->
-                    val held = rows.mapTo(HashSet()) { it.id }
-                    rows + page.items.filter { it.id !in held }
+                held.update { rows ->
+                    val known = rows.mapTo(HashSet()) { it.id }
+                    rows + page.items.filter { it.id !in known }
                 }
                 setPaging(key, page.next)
                 StapelResult.Ok(Unit)
@@ -239,9 +240,10 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
     public suspend fun refreshQuietly(filter: ConversationFilter = ConversationFilter.None): StapelResult<Unit, StapelError> {
         val workspace = chat.config.workspace()
         val key = slot(filter, workspace)
+        val held = deps.cache.bind(ChatSpecs.conversations(filter, workspace))
         return deps.api.listPage(filter, chat.config.pageSize, null).fold(
             onOk = { head ->
-                deps.cache.update(ChatSpecs.conversations(filter, workspace)) { held -> mergeHead(held, head.items, head.next == null) }
+                held.update { rows -> mergeHead(rows, head.items, head.next == null) }
                 if (head.next == null) setPaging(key, null)
                 StapelResult.Ok(Unit)
             },

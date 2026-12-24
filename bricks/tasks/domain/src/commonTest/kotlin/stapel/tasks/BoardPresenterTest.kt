@@ -3,6 +3,9 @@
 package stapel.tasks
 
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.launch
+import stapel.tasks.presentation.BoardState
 import kotlinx.coroutines.test.runTest
 import stapel.mvi.record
 import stapel.result.TransportFailure
@@ -424,15 +427,17 @@ class BoardPresenterTest {
 
     @Test
     fun anotherWorkspaceStartsOverAndReadsItsOwn() = runTest {
-        val f = Fixture(this)
+        val f = Fixture(this, pollEvery = null, partitions = true)
         val board = open(f)
         val effects = board.record(backgroundScope)
         f.act(board, BoardIntent.OpenTask("1"), BoardIntent.Filter(BoardFilter(text = "x")))
         val gate = f.held.hold(Ops.CARDS)
         f.cards = listOf(card("b1"))
-        f.workspace = "ws-b"
-        f.workspaceChanges.emit(Unit)
+        val states = mutableListOf<BoardState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { board.state.collect { states += it } }
+        f.moveTo("ws-b")
         f.settle()
+        assertTrue(states.none { it.error != null || it.staleError != null }, "a move is not an error")
         val s = board.state.value
         assertEquals("ws-b", s.workspace)
         assertEquals(emptyMap(), s.cards, "nothing of the other workspace while loading")
@@ -444,6 +449,21 @@ class BoardPresenterTest {
         gate.complete(Unit)
         f.settle()
         assertEquals(listOf("b1"), board.state.value.cards.getValue("todo").map { it.id })
+    }
+
+    @Test
+    fun aRefusedBoardNoticesAMoveToo() = runTest {
+        val f = Fixture(this, pollEvery = null, partitions = true)
+        val board = open(f)
+        f.transport.on(Ops.CARDS) { forbidden }
+        f.act(board, BoardIntent.Refresh)
+        assertNotNull(board.state.value.error)
+        f.answerCards()
+        f.moveTo("ws-b")
+        f.settle()
+        assertEquals("ws-b", board.state.value.workspace)
+        assertNull(board.state.value.error)
+        assertTrue(board.state.value.loaded)
     }
 
     @Test

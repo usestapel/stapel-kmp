@@ -95,6 +95,14 @@ public sealed interface NavCommand {
      *   that entry belongs to no flow).
      */
     public data class FinishFlow(public val flow: FlowId? = null) : NavCommand
+
+    /**
+     * Closes everything that is open, in one step: every tab is back at a new entry of its root, the shown tab
+     * stays the shown one, the stacks above the tab host are gone; without a tab host the start state for
+     * the current auth. For a change that makes every open screen another's (another workspace): the new
+     * entries have new uids, so no screen keeps what it held.
+     */
+    public data object StartOver : NavCommand
 }
 
 /**
@@ -163,6 +171,7 @@ private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: Ro
         }
         is NavCommand.AuthChanged -> authChanged(state, command.auth)
         is NavCommand.FinishFlow -> NavReduction(finishFlow(state, command.flow))
+        NavCommand.StartOver -> NavReduction(startOver(state))
     }
 
     /** Runs the guard over [checked]; on Allow applies [open], otherwise records the refusal. */
@@ -382,6 +391,12 @@ private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: Ro
         } else {
             NavReduction(base)
         }
+    }
+
+    private fun startOver(state: NavState): NavState {
+        val fresh = initialState(nav, policy, state.auth, state.nextUid).copy(pendingReturn = state.pendingReturn)
+        val shown = state.selectedTab?.takeIf { it in fresh.tabs } ?: return fresh
+        return fresh.copy(tabStacks = emptyMap(), root = emptyList()).ensureTabStack(nav, shown).copy(selectedTab = shown)
     }
 
     private fun finishFlow(state: NavState, requested: FlowId?): NavState {

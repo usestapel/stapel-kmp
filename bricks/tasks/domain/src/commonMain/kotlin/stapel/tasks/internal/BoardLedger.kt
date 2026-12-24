@@ -8,6 +8,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import stapel.tasks.error.TasksError
+import stapel.wire.DeferredWrite
+
+/** A write from the moment the person made it: it may wait for an earlier one, and is sent as [workspaceId] by [viewer] or not at all. */
+internal class StartedWrite(override val workspaceId: String?, val viewer: String?) : DeferredWrite
 
 /** What is known about boards beside their data: refusals in force and writes under way. */
 internal class BoardLedger {

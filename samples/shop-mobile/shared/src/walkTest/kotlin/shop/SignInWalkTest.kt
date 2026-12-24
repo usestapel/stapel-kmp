@@ -12,6 +12,7 @@ import stapel.auth.session.AuthState
 import stapel.auth.testing.AuthTags
 import stapel.auth.testing.awaitTag
 import stapel.auth.testing.signInWithMockOtp
+import stapel.image.compose.di.stapelImagesModule
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.TokenVault
 import stapel.shell.ShellTags
@@ -32,6 +33,7 @@ class SignInWalkTest {
         val app = createShopApp(testPlatformContext(), testTarget, WALK_BASE_URL) {
             // The token store is replaced: the walk proves the flow, not the platform vault (see the report).
             overrides(module { single<TokenVault> { InMemoryTokenVault() } })
+            overrides(stapelImagesModule { diskCache(null) })
             global(false)
         }
         try {

@@ -66,6 +66,15 @@ abstract fun interface stapel.cache/WipeHook { // stapel.cache/WipeHook|null[0]
     abstract suspend fun onWipe(stapel.cache/WipeTarget) // stapel.cache/WipeHook.onWipe|onWipe(stapel.cache.WipeTarget){}[0]
 }
 
+abstract interface <#A: kotlin/Any?> stapel.cache/BoundEntry { // stapel.cache/BoundEntry|null[0]
+    abstract val isOpen // stapel.cache/BoundEntry.isOpen|{}isOpen[0]
+        abstract fun <get-isOpen>(): kotlin/Boolean // stapel.cache/BoundEntry.isOpen.<get-isOpen>|<get-isOpen>(){}[0]
+
+    abstract suspend fun peek(): stapel.result.state/Resource.Ready<#A>? // stapel.cache/BoundEntry.peek|peek(){}[0]
+    abstract suspend fun update(kotlin/Function1<#A, #A>): kotlin/Boolean // stapel.cache/BoundEntry.update|update(kotlin.Function1<1:0,1:0>){}[0]
+    abstract suspend fun write(#A): kotlin/Boolean // stapel.cache/BoundEntry.write|write(1:0){}[0]
+}
+
 abstract interface <#A: kotlin/Any?> stapel.cache/RevisionCollection { // stapel.cache/RevisionCollection|null[0]
     abstract val state // stapel.cache/RevisionCollection.state|{}state[0]
         abstract fun <get-state>(): kotlinx.coroutines.flow/Flow<stapel.result.state/Resource<kotlin.collections/List<#A>>> // stapel.cache/RevisionCollection.state.<get-state>|<get-state>(){}[0]
@@ -113,6 +122,7 @@ abstract interface stapel.cache/ManagedStapelCache : stapel.cache/StapelCache { 
     abstract suspend fun close() // stapel.cache/ManagedStapelCache.close|close(){}[0]
     abstract suspend fun setAccount(kotlin/String?) // stapel.cache/ManagedStapelCache.setAccount|setAccount(kotlin.String?){}[0]
     abstract suspend fun wipe(stapel.cache/WipeTarget): stapel.cache/WipeReport // stapel.cache/ManagedStapelCache.wipe|wipe(stapel.cache.WipeTarget){}[0]
+    open suspend fun setWorkspace(kotlin/String?, stapel.cache/WorkspaceScope?) // stapel.cache/ManagedStapelCache.setWorkspace|setWorkspace(kotlin.String?;stapel.cache.WorkspaceScope?){}[0]
 }
 
 abstract interface stapel.cache/StapelCache { // stapel.cache/StapelCache|null[0]
@@ -122,6 +132,7 @@ abstract interface stapel.cache/StapelCache { // stapel.cache/StapelCache|null[0
     abstract fun <#A1: kotlin/Any?, #B1: stapel.result/StapelError> observe(stapel.cache/QuerySpec<#A1>, stapel.cache/ReadOptions = ..., kotlin.coroutines/SuspendFunction0<stapel.result/StapelResult<#A1, #B1>>): kotlinx.coroutines.flow/Flow<stapel.result.state/Resource<#A1>> // stapel.cache/StapelCache.observe|observe(stapel.cache.QuerySpec<0:0>;stapel.cache.ReadOptions;kotlin.coroutines.SuspendFunction0<stapel.result.StapelResult<0:0,0:1>>){0§<kotlin.Any?>;1§<stapel.result.StapelError>}[0]
     abstract fun <#A1: kotlin/Any?, #B1: stapel.result/StapelError> revisioned(stapel.cache/RevisionSpec<#A1>, kotlin.coroutines/SuspendFunction1<stapel.cache/RevisionRequest, stapel.result/StapelResult<stapel.cache/RevisionPage<#A1>, #B1>>): stapel.cache/RevisionCollection<#A1> // stapel.cache/StapelCache.revisioned|revisioned(stapel.cache.RevisionSpec<0:0>;kotlin.coroutines.SuspendFunction1<stapel.cache.RevisionRequest,stapel.result.StapelResult<stapel.cache.RevisionPage<0:0>,0:1>>){0§<kotlin.Any?>;1§<stapel.result.StapelError>}[0]
     abstract suspend fun <#A1: kotlin/Any?, #B1: stapel.result/StapelError> get(stapel.cache/QuerySpec<#A1>, stapel.cache/ReadOptions = ..., kotlin.coroutines/SuspendFunction0<stapel.result/StapelResult<#A1, #B1>>): stapel.result/StapelResult<#A1, stapel.result/StapelError> // stapel.cache/StapelCache.get|get(stapel.cache.QuerySpec<0:0>;stapel.cache.ReadOptions;kotlin.coroutines.SuspendFunction0<stapel.result.StapelResult<0:0,0:1>>){0§<kotlin.Any?>;1§<stapel.result.StapelError>}[0]
+    abstract suspend fun <#A1: kotlin/Any?> bind(stapel.cache/QuerySpec<#A1>): stapel.cache/BoundEntry<#A1> // stapel.cache/StapelCache.bind|bind(stapel.cache.QuerySpec<0:0>){0§<kotlin.Any?>}[0]
     abstract suspend fun <#A1: kotlin/Any?> peek(stapel.cache/QuerySpec<#A1>): stapel.result.state/Resource.Ready<#A1>? // stapel.cache/StapelCache.peek|peek(stapel.cache.QuerySpec<0:0>){0§<kotlin.Any?>}[0]
     abstract suspend fun <#A1: kotlin/Any?> update(stapel.cache/QuerySpec<#A1>, kotlin/Function1<#A1, #A1>): kotlin/Boolean // stapel.cache/StapelCache.update|update(stapel.cache.QuerySpec<0:0>;kotlin.Function1<0:0,0:0>){0§<kotlin.Any?>}[0]
     abstract suspend fun <#A1: kotlin/Any?> write(stapel.cache/QuerySpec<#A1>, #A1) // stapel.cache/StapelCache.write|write(stapel.cache.QuerySpec<0:0>;0:0){0§<kotlin.Any?>}[0]
@@ -330,6 +341,22 @@ sealed interface stapel.cache/WipeTarget { // stapel.cache/WipeTarget|null[0]
         final fun toString(): kotlin/String // stapel.cache/WipeTarget.AllAccountsExcept.toString|toString(){}[0]
     }
 
+    final class Workspaces : stapel.cache/WipeTarget { // stapel.cache/WipeTarget.Workspaces|null[0]
+        constructor <init>(kotlin/String, kotlin/String? = ...) // stapel.cache/WipeTarget.Workspaces.<init>|<init>(kotlin.String;kotlin.String?){}[0]
+
+        final val accountId // stapel.cache/WipeTarget.Workspaces.accountId|{}accountId[0]
+            final fun <get-accountId>(): kotlin/String // stapel.cache/WipeTarget.Workspaces.accountId.<get-accountId>|<get-accountId>(){}[0]
+        final val except // stapel.cache/WipeTarget.Workspaces.except|{}except[0]
+            final fun <get-except>(): kotlin/String? // stapel.cache/WipeTarget.Workspaces.except.<get-except>|<get-except>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.cache/WipeTarget.Workspaces.component1|component1(){}[0]
+        final fun component2(): kotlin/String? // stapel.cache/WipeTarget.Workspaces.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String? = ...): stapel.cache/WipeTarget.Workspaces // stapel.cache/WipeTarget.Workspaces.copy|copy(kotlin.String;kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cache/WipeTarget.Workspaces.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cache/WipeTarget.Workspaces.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cache/WipeTarget.Workspaces.toString|toString(){}[0]
+    }
+
     final object AllAccounts : stapel.cache/WipeTarget { // stapel.cache/WipeTarget.AllAccounts|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cache/WipeTarget.AllAccounts.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.cache/WipeTarget.AllAccounts.hashCode|hashCode(){}[0]
@@ -343,11 +370,40 @@ sealed interface stapel.cache/WipeTarget { // stapel.cache/WipeTarget|null[0]
     }
 }
 
+sealed interface stapel.cache/WorkspaceScope { // stapel.cache/WorkspaceScope|null[0]
+    final class Of : stapel.cache/WorkspaceScope { // stapel.cache/WorkspaceScope.Of|null[0]
+        constructor <init>(kotlin/String) // stapel.cache/WorkspaceScope.Of.<init>|<init>(kotlin.String){}[0]
+
+        final val workspaceId // stapel.cache/WorkspaceScope.Of.workspaceId|{}workspaceId[0]
+            final fun <get-workspaceId>(): kotlin/String // stapel.cache/WorkspaceScope.Of.workspaceId.<get-workspaceId>|<get-workspaceId>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.cache/WorkspaceScope.Of.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): stapel.cache/WorkspaceScope.Of // stapel.cache/WorkspaceScope.Of.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cache/WorkspaceScope.Of.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cache/WorkspaceScope.Of.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cache/WorkspaceScope.Of.toString|toString(){}[0]
+    }
+
+    final object None : stapel.cache/WorkspaceScope { // stapel.cache/WorkspaceScope.None|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cache/WorkspaceScope.None.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cache/WorkspaceScope.None.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cache/WorkspaceScope.None.toString|toString(){}[0]
+    }
+
+    final object Pending : stapel.cache/WorkspaceScope { // stapel.cache/WorkspaceScope.Pending|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cache/WorkspaceScope.Pending.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cache/WorkspaceScope.Pending.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cache/WorkspaceScope.Pending.toString|toString(){}[0]
+    }
+}
+
 final class <#A: kotlin/Any?> stapel.cache/QuerySpec { // stapel.cache/QuerySpec|null[0]
-    constructor <init>(stapel.wire/CacheKey, kotlinx.serialization/KSerializer<#A>, kotlin/String, stapel.cache/ReadPolicy = ..., stapel.cache/Persistence = ...) // stapel.cache/QuerySpec.<init>|<init>(stapel.wire.CacheKey;kotlinx.serialization.KSerializer<1:0>;kotlin.String;stapel.cache.ReadPolicy;stapel.cache.Persistence){}[0]
+    constructor <init>(stapel.wire/CacheKey, kotlinx.serialization/KSerializer<#A>, kotlin/String, stapel.cache/ReadPolicy = ..., stapel.cache/Persistence = ..., kotlin/Boolean = ...) // stapel.cache/QuerySpec.<init>|<init>(stapel.wire.CacheKey;kotlinx.serialization.KSerializer<1:0>;kotlin.String;stapel.cache.ReadPolicy;stapel.cache.Persistence;kotlin.Boolean){}[0]
 
     final val key // stapel.cache/QuerySpec.key|{}key[0]
         final fun <get-key>(): stapel.wire/CacheKey // stapel.cache/QuerySpec.key.<get-key>|<get-key>(){}[0]
+    final val local // stapel.cache/QuerySpec.local|{}local[0]
+        final fun <get-local>(): kotlin/Boolean // stapel.cache/QuerySpec.local.<get-local>|<get-local>(){}[0]
     final val persistence // stapel.cache/QuerySpec.persistence|{}persistence[0]
         final fun <get-persistence>(): stapel.cache/Persistence // stapel.cache/QuerySpec.persistence.<get-persistence>|<get-persistence>(){}[0]
     final val policy // stapel.cache/QuerySpec.policy|{}policy[0]
@@ -419,6 +475,8 @@ final class stapel.cache/MemoryCacheStoreFactory : stapel.cache/CacheStoreFactor
 final class stapel.cache/PartitionId { // stapel.cache/PartitionId|null[0]
     final val isAccount // stapel.cache/PartitionId.isAccount|{}isAccount[0]
         final fun <get-isAccount>(): kotlin/Boolean // stapel.cache/PartitionId.isAccount.<get-isAccount>|<get-isAccount>(){}[0]
+    final val isWorkspace // stapel.cache/PartitionId.isWorkspace|{}isWorkspace[0]
+        final fun <get-isWorkspace>(): kotlin/Boolean // stapel.cache/PartitionId.isWorkspace.<get-isWorkspace>|<get-isWorkspace>(){}[0]
     final val name // stapel.cache/PartitionId.name|{}name[0]
         final fun <get-name>(): kotlin/String // stapel.cache/PartitionId.name.<get-name>|<get-name>(){}[0]
 
@@ -432,6 +490,7 @@ final class stapel.cache/PartitionId { // stapel.cache/PartitionId|null[0]
 
         final fun account(kotlin/String): stapel.cache/PartitionId // stapel.cache/PartitionId.Companion.account|account(kotlin.String){}[0]
         final fun parse(kotlin/String): stapel.cache/PartitionId? // stapel.cache/PartitionId.Companion.parse|parse(kotlin.String){}[0]
+        final fun workspace(kotlin/String, kotlin/String): stapel.cache/PartitionId // stapel.cache/PartitionId.Companion.workspace|workspace(kotlin.String;kotlin.String){}[0]
     }
 }
 
@@ -483,7 +542,7 @@ final class stapel.cache/RevisionRequest { // stapel.cache/RevisionRequest|null[
 }
 
 final class stapel.cache/StapelCacheConfig { // stapel.cache/StapelCacheConfig|null[0]
-    constructor <init>(kotlinx.serialization.json/Json, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, stapel.cache/CacheStoreFactory = ..., stapel.cache/CacheObserver = ..., kotlin/Long = ..., stapel.runtime/Connectivity? = ...) // stapel.cache/StapelCacheConfig.<init>|<init>(kotlinx.serialization.json.Json;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;stapel.cache.CacheStoreFactory;stapel.cache.CacheObserver;kotlin.Long;stapel.runtime.Connectivity?){}[0]
+    constructor <init>(kotlinx.serialization.json/Json, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, stapel.cache/CacheStoreFactory = ..., stapel.cache/CacheObserver = ..., kotlin/Long = ..., stapel.runtime/Connectivity? = ..., stapel.cache/WorkspacePartitions? = ...) // stapel.cache/StapelCacheConfig.<init>|<init>(kotlinx.serialization.json.Json;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;stapel.cache.CacheStoreFactory;stapel.cache.CacheObserver;kotlin.Long;stapel.runtime.Connectivity?;stapel.cache.WorkspacePartitions?){}[0]
 
     final val clock // stapel.cache/StapelCacheConfig.clock|{}clock[0]
         final fun <get-clock>(): kotlin.time/Clock // stapel.cache/StapelCacheConfig.clock.<get-clock>|<get-clock>(){}[0]
@@ -499,6 +558,8 @@ final class stapel.cache/StapelCacheConfig { // stapel.cache/StapelCacheConfig|n
         final fun <get-scope>(): kotlinx.coroutines/CoroutineScope // stapel.cache/StapelCacheConfig.scope.<get-scope>|<get-scope>(){}[0]
     final val storeFactory // stapel.cache/StapelCacheConfig.storeFactory|{}storeFactory[0]
         final fun <get-storeFactory>(): stapel.cache/CacheStoreFactory // stapel.cache/StapelCacheConfig.storeFactory.<get-storeFactory>|<get-storeFactory>(){}[0]
+    final val workspaces // stapel.cache/StapelCacheConfig.workspaces|{}workspaces[0]
+        final fun <get-workspaces>(): stapel.cache/WorkspacePartitions? // stapel.cache/StapelCacheConfig.workspaces.<get-workspaces>|<get-workspaces>(){}[0]
 }
 
 final class stapel.cache/StoredEntry { // stapel.cache/StoredEntry|null[0]
@@ -595,6 +656,13 @@ final class stapel.cache/WipeReport { // stapel.cache/WipeReport|null[0]
         final fun <get-partitions>(): kotlin/Int // stapel.cache/WipeReport.partitions.<get-partitions>|<get-partitions>(){}[0]
 
     final fun toString(): kotlin/String // stapel.cache/WipeReport.toString|toString(){}[0]
+}
+
+final class stapel.cache/WorkspacePartitions { // stapel.cache/WorkspacePartitions|null[0]
+    constructor <init>(kotlin.collections/Set<kotlin/String> = ...) // stapel.cache/WorkspacePartitions.<init>|<init>(kotlin.collections.Set<kotlin.String>){}[0]
+
+    final val accountWide // stapel.cache/WorkspacePartitions.accountWide|{}accountWide[0]
+        final fun <get-accountWide>(): kotlin.collections/Set<kotlin/String> // stapel.cache/WorkspacePartitions.accountWide.<get-accountWide>|<get-accountWide>(){}[0]
 }
 
 final fun stapel.cache.di/cacheModule(kotlinx.serialization.json/Json = ..., kotlin/Long = ...): org.koin.core.module/Module // stapel.cache.di/cacheModule|cacheModule(kotlinx.serialization.json.Json;kotlin.Long){}[0]

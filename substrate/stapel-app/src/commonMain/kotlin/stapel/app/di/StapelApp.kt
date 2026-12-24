@@ -340,6 +340,7 @@ public class StapelApp internal constructor(
         if (navigatorState.value === navigator) return
         navigatorState.value = navigator
         session?.attach(navigator)
+        bricks.forEach { (it as? NavigatingBrick)?.attach(context, navigator) }
         val pending = pendingUrls.toList()
         pendingUrls.clear()
         pending.forEach { open(navigator, it) }

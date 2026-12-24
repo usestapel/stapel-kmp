@@ -1,9 +1,7 @@
 package stapel.tasks.di
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import stapel.cache.ManagedStapelCache
@@ -30,18 +28,17 @@ import kotlin.time.Duration.Companion.seconds
  * bound [ActiveWorkspace] (none = no selection), and the presenters as factories taking a
  * [PresenterContext] ([BoardPresenter] also takes the board id, [TaskPresenter] the board and card ids).
  *
- * The workspace header itself is `workspaceHeaderModule()`'s: install it with the [ActiveWorkspace].
+ * `workspacesModule()` of `stapel-workspaces` binds the [ActiveWorkspace] and sends the header. An app that selects
+ * the workspace itself binds its own and installs `workspaceHeaderModule()`.
  *
  * Needs `runtimeModule()`, `networkModule()`, `sessionModule()` and a [ManagedStapelCache] binding.
  *
  * @param permission what the person may do; a host that changes it passes its own flow.
- * @param workspaceChanges emits when the bound [ActiveWorkspace] may answer differently.
  * @param cardsPollEvery how often a visible board reads its cards again; null = never.
  * @param isPollPaused true skips a tick.
  */
 public fun tasksModule(
     permission: StateFlow<TasksPermission>? = null,
-    workspaceChanges: Flow<Unit> = emptyFlow(),
     cardsPollEvery: Duration? = 15.seconds,
     isPollPaused: () -> Boolean = { false },
 ): Module = module {
@@ -55,7 +52,6 @@ public fun tasksModule(
             get<ManagedStapelCache>(),
             TasksConfig(
                 workspace = { getOrNull<ActiveWorkspace>()?.current() },
-                workspaceChanges = workspaceChanges,
                 viewer = { sessions.value.accountId() },
                 permission = permission ?: defaults.permission,
                 cardsPollEvery = cardsPollEvery,

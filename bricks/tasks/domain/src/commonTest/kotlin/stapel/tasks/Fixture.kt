@@ -3,7 +3,7 @@
 package stapel.tasks
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -12,9 +12,12 @@ import stapel.cache.ManagedStapelCache
 import stapel.cache.QuerySpec
 import stapel.wire.CacheKey
 import stapel.tasks.api.TasksContract
+import stapel.tasks.api.TasksKeys
 import kotlinx.serialization.builtins.ListSerializer
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
+import stapel.cache.WorkspacePartitions
+import stapel.cache.WorkspaceScope
 import stapel.mvi.PresenterContext
 import stapel.result.ErrorCode
 import stapel.result.ErrorEnvelope
@@ -39,6 +42,7 @@ import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import stapel.testing.virtualTimeClock
 import stapel.wire.ApiTransport
+import stapel.wire.CallWorkspace
 import stapel.wire.OperationCall
 import stapel.wire.OperationSpec
 import stapel.wire.WireJson
@@ -107,9 +111,13 @@ internal val signedOut: FakeAnswer = FakeAnswer.Failure(TransportFailure.Unauthe
 internal class HeldTransport(private val inner: FakeApiTransport) : ApiTransport by inner {
     private val gates = mutableMapOf<String, CompletableDeferred<Unit>>()
 
+    /** Every call with the workspace it was made as; "not said" = the header would name whichever is selected. */
+    val sentAs = mutableListOf<Pair<String, String?>>()
+
     fun hold(operationId: String): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { gates[operationId] = it }
 
     override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+        sentAs += spec.id to currentCoroutineContext()[CallWorkspace].let { if (it == null) "not said" else it.id }
         // Decided when the request arrives, answered when the gate opens: what a slow server does.
         val answer = inner.execute(spec, call)
         gates.remove(spec.id)?.await()
@@ -117,26 +125,30 @@ internal class HeldTransport(private val inner: FakeApiTransport) : ApiTransport
     }
 }
 
-/** The library over a scripted transport and a memory cache. The board has three columns; [cards] may change between reads. */
+/**
+ * The library over a scripted transport and a memory cache. The board has three columns; [cards] may change between reads.
+ *
+ * @param partitions the cache keeps workspaces apart and [moveTo] moves it, as `stapel-workspaces` does.
+ */
 internal class Fixture(
     private val scope: TestScope,
     pollEvery: Duration? = 15.seconds,
     permission: TasksPermission = TasksPermission.Manage,
+    private val partitions: Boolean = false,
 ) {
     var workspace: String? = "ws-a"
     var viewer: String? = "me"
     var pollPaused: Boolean = false
-    val workspaceChanges = MutableSharedFlow<Unit>()
     val permission = MutableStateFlow(permission)
     var cards: List<TaskResponse> = listOf(card("1"), card("2", position = "2"), card("3", column = "doing"))
     var boards: List<BoardResponse> = listOf(board(), board(OTHER_BOARD_ID, "Other"))
 
     val transport = FakeApiTransport()
     val held = HeldTransport(transport)
-    val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = scope.virtualTimeClock()))
+    val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = scope.virtualTimeClock(), workspaces = WorkspacePartitions().takeIf { partitions }))
     val tasks = StapelTasks(
         TasksApiClient(held), cache,
-        TasksConfig({ workspace }, workspaceChanges, { viewer }, this.permission, pollEvery) { pollPaused },
+        TasksConfig({ workspace }, { viewer }, this.permission, pollEvery) { pollPaused },
         scope.backgroundScope,
     )
     val context = PresenterContext(scope.backgroundScope)
@@ -176,7 +188,16 @@ internal class Fixture(
 
     suspend fun signIn() {
         cache.setAccount("me")
+        if (partitions) cache.setWorkspace("me", WorkspaceScope.Of(workspace!!))
         settle()
+    }
+
+    /** Reads wait, then requests name [to], then its data opens. */
+    suspend fun moveTo(to: String) {
+        cache.setWorkspace("me", WorkspaceScope.Pending)
+        settle()
+        workspace = to
+        cache.setWorkspace("me", WorkspaceScope.Of(to))
     }
 
     fun settle() = scope.runCurrent()
@@ -200,4 +221,9 @@ internal fun Fixture.boardsSpecOf(workspace: String = "ws-a"): QuerySpec<List<Bo
 internal fun Fixture.cardsSpecOf(workspace: String): QuerySpec<BoardCardsResponse> = QuerySpec(
     CacheKey.of("tasks", "ws=$workspace", "b=$BOARD_ID", "cards", BOARD_ID),
     BoardCardsResponse.serializer(), TasksContract.SCHEMA_SHA256,
+)
+
+internal fun Fixture.taskSpecOf(workspace: String, taskId: String): QuerySpec<TaskResponse> = QuerySpec(
+    TasksKeys.getTasks(taskId).let { CacheKey.of("tasks", "ws=$workspace", "b=$BOARD_ID", *it.path.toTypedArray()) },
+    TaskResponse.serializer(), TasksContract.SCHEMA_SHA256,
 )

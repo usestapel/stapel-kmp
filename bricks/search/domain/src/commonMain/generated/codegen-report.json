@@ -1,0 +1,344 @@
+{
+    "brick": "search",
+    "contract": {
+        "module": "stapel-search",
+        "profile": 2,
+        "ref": "9b3623c1cfb5734590f39f659416b3b91065958d",
+        "schema_sha256": "2f28bb8a1a3e92f514bf59baf214480edeae38b69cf787839a0f3c107547e02e",
+        "version": "0.18.6"
+    },
+    "counts": {
+        "W-DOC-PARAM": 2,
+        "W-DOC-PROPERTY": 51,
+        "W-DOC-TYPE": 12
+    },
+    "diagnostics": [
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter limit of search_api_v1_query_retrieve has no description",
+            "pointer": "#/paths/~1search~1api~1v1~1query/get/parameters/limit"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter type of search_api_v1_ranking_retrieve has no description",
+            "pointer": "#/paths/~1search~1api~1v1~1ranking/get/parameters/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property BandSummary.id has no description",
+            "pointer": "#/components/schemas/BandSummary/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ExtractedFilter.confidence has no description",
+            "pointer": "#/components/schemas/ExtractedFilter/properties/confidence"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ExtractedFilter.label has no description",
+            "pointer": "#/components/schemas/ExtractedFilter/properties/label"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ExtractedFilter.method has no description",
+            "pointer": "#/components/schemas/ExtractedFilter/properties/method"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ExtractedFilter.slug has no description",
+            "pointer": "#/components/schemas/ExtractedFilter/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ExtractedFilter.value has no description",
+            "pointer": "#/components/schemas/ExtractedFilter/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ExtractedFilter.value_label has no description",
+            "pointer": "#/components/schemas/ExtractedFilter/properties/value_label"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FacetLabels.values has no description",
+            "pointer": "#/components/schemas/FacetLabels/properties/values"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FacetMeta.counted has no description",
+            "pointer": "#/components/schemas/FacetMeta/properties/counted"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HealthResponse.backend has no description",
+            "pointer": "#/components/schemas/HealthResponse/properties/backend"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HealthResponse.capabilities has no description",
+            "pointer": "#/components/schemas/HealthResponse/properties/capabilities"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HealthResponse.detail has no description",
+            "pointer": "#/components/schemas/HealthResponse/properties/detail"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HealthResponse.documents has no description",
+            "pointer": "#/components/schemas/HealthResponse/properties/documents"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HealthResponse.lag_seconds has no description",
+            "pointer": "#/components/schemas/HealthResponse/properties/lag_seconds"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HealthResponse.reachable has no description",
+            "pointer": "#/components/schemas/HealthResponse/properties/reachable"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HealthResponse.stale_reason has no description",
+            "pointer": "#/components/schemas/HealthResponse/properties/stale_reason"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HealthResponse.types has no description",
+            "pointer": "#/components/schemas/HealthResponse/properties/types"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property QueryUnderstanding.category_confidence has no description",
+            "pointer": "#/components/schemas/QueryUnderstanding/properties/category_confidence"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property QueryUnderstanding.category_path has no description",
+            "pointer": "#/components/schemas/QueryUnderstanding/properties/category_path"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property QueryUnderstanding.degraded has no description",
+            "pointer": "#/components/schemas/QueryUnderstanding/properties/degraded"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property QueryUnderstanding.filters has no description",
+            "pointer": "#/components/schemas/QueryUnderstanding/properties/filters"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RankingResponse.backend has no description",
+            "pointer": "#/components/schemas/RankingResponse/properties/backend"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RankingResponse.doc_type has no description",
+            "pointer": "#/components/schemas/RankingResponse/properties/doc_type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RankingResponse.notes has no description",
+            "pointer": "#/components/schemas/RankingResponse/properties/notes"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RankingResponse.scorers has no description",
+            "pointer": "#/components/schemas/RankingResponse/properties/scorers"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ReindexRequest.doc_type has no description",
+            "pointer": "#/components/schemas/ReindexRequest/properties/doc_type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ReindexResponse.doc_type has no description",
+            "pointer": "#/components/schemas/ReindexResponse/properties/doc_type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ReindexResponse.indexed has no description",
+            "pointer": "#/components/schemas/ReindexResponse/properties/indexed"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ReindexResponse.removed has no description",
+            "pointer": "#/components/schemas/ReindexResponse/properties/removed"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ReindexResponse.skipped_duplicate has no description",
+            "pointer": "#/components/schemas/ReindexResponse/properties/skipped_duplicate"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ReindexResponse.skipped_stale has no description",
+            "pointer": "#/components/schemas/ReindexResponse/properties/skipped_stale"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Scorer.applies_to_sorts has no description",
+            "pointer": "#/components/schemas/Scorer/properties/applies_to_sorts"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Scorer.description has no description",
+            "pointer": "#/components/schemas/Scorer/properties/description"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Scorer.description_key has no description",
+            "pointer": "#/components/schemas/Scorer/properties/description_key"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Scorer.inactive_reason has no description",
+            "pointer": "#/components/schemas/Scorer/properties/inactive_reason"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Scorer.params has no description",
+            "pointer": "#/components/schemas/Scorer/properties/params"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Scorer.slug has no description",
+            "pointer": "#/components/schemas/Scorer/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property Scorer.weight has no description",
+            "pointer": "#/components/schemas/Scorer/properties/weight"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SearchResponse.backend has no description",
+            "pointer": "#/components/schemas/SearchResponse/properties/backend"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SearchResponse.facet_meta has no description",
+            "pointer": "#/components/schemas/SearchResponse/properties/facet_meta"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SearchResponse.has_next has no description",
+            "pointer": "#/components/schemas/SearchResponse/properties/has_next"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SearchResponse.has_prev has no description",
+            "pointer": "#/components/schemas/SearchResponse/properties/has_prev"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SearchResponse.items has no description",
+            "pointer": "#/components/schemas/SearchResponse/properties/items"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SearchResponse.next_anchor has no description",
+            "pointer": "#/components/schemas/SearchResponse/properties/next_anchor"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SearchResponse.prev_anchor has no description",
+            "pointer": "#/components/schemas/SearchResponse/properties/prev_anchor"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SearchResponse.sort has no description",
+            "pointer": "#/components/schemas/SearchResponse/properties/sort"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SearchResponse.took_ms has no description",
+            "pointer": "#/components/schemas/SearchResponse/properties/took_ms"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SuggestResponse.backend has no description",
+            "pointer": "#/components/schemas/SuggestResponse/properties/backend"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property VocabularyAddress.level has no description",
+            "pointer": "#/components/schemas/VocabularyAddress/properties/level"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property VocabularyAddress.vocabulary has no description",
+            "pointer": "#/components/schemas/VocabularyAddress/properties/vocabulary"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property WithheldAxis.slug has no description",
+            "pointer": "#/components/schemas/WithheldAxis/properties/slug"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Axis has no description",
+            "pointer": "#/components/schemas/AxisEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type CountScope has no description",
+            "pointer": "#/components/schemas/CountScopeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type FacetMeta has no description",
+            "pointer": "#/components/schemas/FacetMeta"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type HealthResponse has no description",
+            "pointer": "#/components/schemas/HealthResponse"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Id has no description",
+            "pointer": "#/components/schemas/IdEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Match has no description",
+            "pointer": "#/components/schemas/MatchEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Method has no description",
+            "pointer": "#/components/schemas/MethodEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Reason has no description",
+            "pointer": "#/components/schemas/ReasonEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ReindexRequest has no description",
+            "pointer": "#/components/schemas/ReindexRequest"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ReindexResponse has no description",
+            "pointer": "#/components/schemas/ReindexResponse"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Scorer has no description",
+            "pointer": "#/components/schemas/Scorer"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type SuggestResponse has no description",
+            "pointer": "#/components/schemas/SuggestResponse"
+        }
+    ],
+    "operations": 5,
+    "types": 24
+}

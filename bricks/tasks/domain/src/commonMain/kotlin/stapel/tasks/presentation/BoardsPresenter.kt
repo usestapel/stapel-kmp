@@ -148,6 +148,7 @@ public class BoardsPresenter(
         val workspace = state.value.workspace
         launch(OBSERVE) {
             tasks.boards.boards(workspace).collect { r ->
+                if (r.problem().isAboutAnotherWorkspace && follow()) return@collect
                 when (r) {
                     is Resource.Loading -> Unit
                     is Resource.Ready -> {

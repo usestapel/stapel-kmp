@@ -7,8 +7,8 @@ Every call needs a session and is made in the selected workspace.
 Coordinates: `io.github.usestapel:stapel-tasks` (provisional group).
 
 ```kotlin
-// Koin: runtimeModule(platform), networkModule(env), sessionModule(), cacheModule(), workspaceHeaderModule(),
-// single<ActiveWorkspace> { … }, tasksModule(permission = myPermission).
+// Koin: runtimeModule(platform), networkModule(env), sessionModule(), cacheModule(), the cache session binding,
+// workspacesModule() (or the app's own ActiveWorkspace and workspaceHeaderModule()), tasksModule(permission = myPermission).
 val tasks: StapelTasks = koin.get()
 
 tasks.boards.boards(tasks.boards.workspace).collect { /* Resource<List<BoardResponse>> */ }

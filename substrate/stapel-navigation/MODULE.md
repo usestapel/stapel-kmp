@@ -44,6 +44,8 @@
   the detail pane's whole stack becomes `[route]` (pushed into an empty detail), so back returns to the
   list; under a cover/dialog/sheet it acts as on a phone. A tab's default route switches tab; guarded
   like `Push`.
+- **Start over** (`NavCommand.StartOver`): every tab back to a new root entry and everything above closed, in
+  one reduction; the shown tab stays shown and `pendingReturn` is kept. For a change of what all screens show.
 - **Flows.** `FinishFlow` removes every entry of a `FlowId` from every stack (plus what was opened
   above its lowest visible entry), keeps `pendingReturn` (completion, unlike `Back` out of the last
   sign-in step, which abandons it), and refills an emptied shown stack with its default route — the

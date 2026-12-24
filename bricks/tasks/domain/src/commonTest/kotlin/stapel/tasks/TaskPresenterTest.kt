@@ -123,17 +123,33 @@ class TaskPresenterTest {
     }
 
     @Test
-    fun aQueuedSaveIsNotSentIntoAnotherWorkspaceOrAccount() = runTest {
-        for (switch in listOf<(Fixture) -> Unit>({ it.workspace = "ws-b" }, { it.viewer = "other" })) {
-            val f = Fixture(this)
+    fun aQueuedSaveIsSentAsTheWorkspaceItWasMadeIn() = runTest {
+        for (partitions in listOf(true, false)) {
+            val f = Fixture(this, partitions = partitions)
             val task = open(f)
             val first = f.held.hold(Ops.PATCH_TASK)
             f.act(task, TaskIntent.SetPriority(1), TaskIntent.SetPriority(2))
-            switch(f)
+            if (partitions) f.moveTo("ws-b") else f.workspace = "ws-b"
+            f.settle()
             first.complete(Unit)
             f.settle()
-            assertEquals(1, f.count(Ops.PATCH_TASK))
+            assertEquals(listOf<Any?>(1, 2), f.bodies(Ops.PATCH_TASK).map { (it as PatchedTaskUpdateRequest).priority.getOrNull() }, "nothing is lost")
+            assertEquals(listOf<String?>("ws-a", "ws-a"), f.held.sentAs.filter { it.first == Ops.PATCH_TASK }.map { it.second })
+            // What it answered is the old workspace's: it is not kept in the data of the new one.
+            if (partitions) assertNull(f.cache.peek(f.taskSpecOf("ws-a", "1")))
         }
+    }
+
+    @Test
+    fun aQueuedSaveIsNotSentByAnotherAccount() = runTest {
+        val f = Fixture(this)
+        val task = open(f)
+        val first = f.held.hold(Ops.PATCH_TASK)
+        f.act(task, TaskIntent.SetPriority(1), TaskIntent.SetPriority(2))
+        f.viewer = "other"
+        first.complete(Unit)
+        f.settle()
+        assertEquals(1, f.count(Ops.PATCH_TASK))
     }
 
     @Test

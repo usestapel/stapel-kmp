@@ -28,6 +28,9 @@ kotlin {
         commonTest.dependencies {
             implementation(projects.stapelTesting)
             implementation(projects.stapelConfig)
+            // The tests move between workspaces with the library that does it; test classpaths are not dependency edges.
+            implementation(projects.stapelWorkspaces)
+            implementation(projects.stapelCacheSession)
         }
     }
 }

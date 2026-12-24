@@ -3261,7 +3261,7 @@ final class stapel.tasks/StapelTasks { // stapel.tasks/StapelTasks|null[0]
 }
 
 final class stapel.tasks/TasksConfig { // stapel.tasks/TasksConfig|null[0]
-    constructor <init>(kotlin/Function0<kotlin/String?> = ..., kotlinx.coroutines.flow/Flow<kotlin/Unit> = ..., kotlin/Function0<kotlin/String?> = ..., kotlinx.coroutines.flow/StateFlow<stapel.tasks/TasksPermission> = ..., kotlin.time/Duration? = ..., kotlin/Function0<kotlin/Boolean> = ...) // stapel.tasks/TasksConfig.<init>|<init>(kotlin.Function0<kotlin.String?>;kotlinx.coroutines.flow.Flow<kotlin.Unit>;kotlin.Function0<kotlin.String?>;kotlinx.coroutines.flow.StateFlow<stapel.tasks.TasksPermission>;kotlin.time.Duration?;kotlin.Function0<kotlin.Boolean>){}[0]
+    constructor <init>(kotlin/Function0<kotlin/String?> = ..., kotlin/Function0<kotlin/String?> = ..., kotlinx.coroutines.flow/StateFlow<stapel.tasks/TasksPermission> = ..., kotlin.time/Duration? = ..., kotlin/Function0<kotlin/Boolean> = ...) // stapel.tasks/TasksConfig.<init>|<init>(kotlin.Function0<kotlin.String?>;kotlin.Function0<kotlin.String?>;kotlinx.coroutines.flow.StateFlow<stapel.tasks.TasksPermission>;kotlin.time.Duration?;kotlin.Function0<kotlin.Boolean>){}[0]
 
     final val cardsPollEvery // stapel.tasks/TasksConfig.cardsPollEvery|{}cardsPollEvery[0]
         final fun <get-cardsPollEvery>(): kotlin.time/Duration? // stapel.tasks/TasksConfig.cardsPollEvery.<get-cardsPollEvery>|<get-cardsPollEvery>(){}[0]
@@ -3273,8 +3273,6 @@ final class stapel.tasks/TasksConfig { // stapel.tasks/TasksConfig|null[0]
         final fun <get-viewer>(): kotlin/Function0<kotlin/String?> // stapel.tasks/TasksConfig.viewer.<get-viewer>|<get-viewer>(){}[0]
     final val workspace // stapel.tasks/TasksConfig.workspace|{}workspace[0]
         final fun <get-workspace>(): kotlin/Function0<kotlin/String?> // stapel.tasks/TasksConfig.workspace.<get-workspace>|<get-workspace>(){}[0]
-    final val workspaceChanges // stapel.tasks/TasksConfig.workspaceChanges|{}workspaceChanges[0]
-        final fun <get-workspaceChanges>(): kotlinx.coroutines.flow/Flow<kotlin/Unit> // stapel.tasks/TasksConfig.workspaceChanges.<get-workspaceChanges>|<get-workspaceChanges>(){}[0]
 }
 
 final object stapel.tasks.api.error/TasksErrorCatalog : stapel.result.text/ErrorCatalog { // stapel.tasks.api.error/TasksErrorCatalog|null[0]
@@ -3352,4 +3350,4 @@ final fun stapel.tasks.board/columnKey(kotlin/String): kotlin/String // stapel.t
 final fun stapel.tasks.board/comparePositions(kotlin/String, kotlin/String): kotlin/Int // stapel.tasks.board/comparePositions|comparePositions(kotlin.String;kotlin.String){}[0]
 final fun stapel.tasks.board/filterByText(kotlin.collections/Map<kotlin/String, kotlin.collections/List<stapel.tasks.api.model/TaskResponse>>, kotlin/String): kotlin.collections/Map<kotlin/String, kotlin.collections/List<stapel.tasks.api.model/TaskResponse>> // stapel.tasks.board/filterByText|filterByText(kotlin.collections.Map<kotlin.String,kotlin.collections.List<stapel.tasks.api.model.TaskResponse>>;kotlin.String){}[0]
 final fun stapel.tasks.board/orderedColumns(stapel.tasks.api.model/BoardCardsResponse): kotlin.collections/List<stapel.tasks.api.model/ColumnResponse> // stapel.tasks.board/orderedColumns|orderedColumns(stapel.tasks.api.model.BoardCardsResponse){}[0]
-final fun stapel.tasks.di/tasksModule(kotlinx.coroutines.flow/StateFlow<stapel.tasks/TasksPermission>? = ..., kotlinx.coroutines.flow/Flow<kotlin/Unit> = ..., kotlin.time/Duration? = ..., kotlin/Function0<kotlin/Boolean> = ...): org.koin.core.module/Module // stapel.tasks.di/tasksModule|tasksModule(kotlinx.coroutines.flow.StateFlow<stapel.tasks.TasksPermission>?;kotlinx.coroutines.flow.Flow<kotlin.Unit>;kotlin.time.Duration?;kotlin.Function0<kotlin.Boolean>){}[0]
+final fun stapel.tasks.di/tasksModule(kotlinx.coroutines.flow/StateFlow<stapel.tasks/TasksPermission>? = ..., kotlin.time/Duration? = ..., kotlin/Function0<kotlin/Boolean> = ...): org.koin.core.module/Module // stapel.tasks.di/tasksModule|tasksModule(kotlinx.coroutines.flow.StateFlow<stapel.tasks.TasksPermission>?;kotlin.time.Duration?;kotlin.Function0<kotlin.Boolean>){}[0]
