@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import stapel.auth.api.AuthApiClient
@@ -271,8 +272,9 @@ class CookieAuthTest {
             p.dispatch(OtpSignInIntent.SubmitCode("0000"))
             runCurrent()
             for (op in listOf(request, verify)) {
-                val body = wire(w.transport.calls.single { it.first == op }.second.body)
-                assertFalse("for_current_account" in body, "$op: $body")
+                val body = Json.parseToJsonElement(wire(w.transport.calls.single { it.first == op }.second.body)) as JsonObject
+                assertTrue(body.keys.any { it == "email" || it == "phone" }, "$op: $body")
+                assertNull(body["for_current_account"], "$op: $body")
             }
         }
     }

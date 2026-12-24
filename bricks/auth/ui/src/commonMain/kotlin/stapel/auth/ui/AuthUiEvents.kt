@@ -95,6 +95,12 @@ public object AuthUiEvents : EventCatalog("auth") {
         "choice" to "continue or sign_out",
     )
 
+    /** The person read that signing in removed the password. */
+    public val PasswordRemovalAcknowledged: StapelEvent = event(
+        "auth.password_removed.acknowledged",
+        "The person read that signing in removed the account's password and went on",
+    )
+
     /** The guest wall was answered. */
     public val GuestWallAnswered: StapelEvent = event(
         "auth.guest_wall.answered",

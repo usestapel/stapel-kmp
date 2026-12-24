@@ -232,6 +232,12 @@ public object AuthUiStrings {
     /** Go on into the app with the signed-in account. */
     public val AlreadySignedInContinue: StringKey = StringKey("auth.ui.already_signed_in_continue")
 
+    /** A sign-in that proved an unconfirmed contact removed the account's password. */
+    public val PasswordRemoved: StringKey = StringKey("auth.ui.password_removed")
+
+    /** Go on after reading [PasswordRemoved]. */
+    public val PasswordRemovedContinue: StringKey = StringKey("auth.ui.password_removed_continue")
+
     /** Mobile: "Create an account to continue" — the guest wall title. */
     public val GuestTitle: StringKey = StringKey("auth.ui.guest_title")
 
@@ -298,6 +304,7 @@ public val AuthUiMobileOnlyKeys: Set<String> = setOf(
     "auth.ui.cancel", "auth.ui.sessions_refresh", "auth.ui.back", "auth.ui.time_just_now",
     "auth.ui.time_minutes_ago", "auth.ui.time_hours_ago", "auth.ui.time_days_ago",
     "auth.ui.already_signed_in", "auth.ui.already_signed_in_as", "auth.ui.already_signed_in_continue",
+    "auth.ui.password_removed", "auth.ui.password_removed_continue",
 )
 
 /**
@@ -387,6 +394,8 @@ private val AUTH_UI_EN: Map<String, String> = mapOf(
     "auth.ui.already_signed_in" to "You are already signed in",
     "auth.ui.already_signed_in_as" to "Signed in as {identity}",
     "auth.ui.already_signed_in_continue" to "Continue",
+    "auth.ui.password_removed" to "Your password was removed: you confirmed a contact that had not been confirmed before. Set a new password if you want to keep signing in with one.",
+    "auth.ui.password_removed_continue" to "Continue",
     "auth.ui.guest_title" to "Create an account to continue",
     "auth.ui.guest_body" to "You're using a guest account. Sign in or create an account to keep your data and continue.",
     "auth.ui.guest_sign_in" to "Sign in",
@@ -489,6 +498,8 @@ private val AUTH_UI_RU: Map<String, String> = mapOf(
     "auth.ui.already_signed_in" to "Вы уже вошли",
     "auth.ui.already_signed_in_as" to "Вы вошли как {identity}",
     "auth.ui.already_signed_in_continue" to "Продолжить",
+    "auth.ui.password_removed" to "Пароль удалён: вы подтвердили контакт, который раньше не был подтверждён. Задайте новый пароль, если хотите и дальше входить по паролю.",
+    "auth.ui.password_removed_continue" to "Продолжить",
     "auth.ui.guest_title" to "Создайте аккаунт, чтобы продолжить",
     "auth.ui.guest_body" to "Вы используете гостевой аккаунт. Войдите или создайте аккаунт, чтобы сохранить данные и продолжить.",
     "auth.ui.guest_sign_in" to "Войти",

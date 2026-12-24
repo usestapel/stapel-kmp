@@ -53,6 +53,19 @@
   `OtpSignInState.AlreadySignedIn(user)`, in any session mode; `user` is for showing only (the session's own, else
   `GET /me/`, else null) and nothing is adopted until `ContinueSignedIn`; `SignOut` logs out and returns to the form.
   A server that does not answer it behaves as above.
+- Proving a contact for the current account. A host's settings screen drives `OtpSignInPresenter` with
+  `RequestCode(channel, identifier, proveForCurrentAccount = true)`: the request, its resend and the check carry
+  `for_current_account: true`, refusals are shown as the server says them (none is read as "you are signed in"), and
+  `Done` carries `SignInKind.Modified`. Without a signed-in account (a guest is not one) the server answers
+  `error.401.sign_in_required` (`AuthErrorReason.Unauthenticated`). A sign-in form never sends the field: absent,
+  not false, so that an expired access is refreshed rather than read as signed out. Check
+  `AuthCapabilities.currentAccountProof` first: a server without it ignores the field. There is no screen for this.
+- What a sign-in removed. `SignInOutcome.Session.removedCredentials` (`credentials_removed`, sent once) and
+  `StapelAuth.removedCredentials`, which keeps it until `acknowledge()`, the end of the session or another account.
+  `contactReleasedFromAnotherAccount` is carried on the outcome only; nothing is shown for it.
+- **Server floor: auth 0.58.** The contract requires `user.contacts_to_confirm` and the capabilities
+  `contact_change` and `contact_proof`, and a generated model does not decode an answer without a required field, so
+  neither sign-in nor the method list works against an older server (`ContactProofTest`).
 - No auth mutation is offline-queued; the profile and the sessions list live in the account's cache
   partition, which `CacheSessionBinding` wipes on every session end (e2e D-6).
 
@@ -65,11 +78,6 @@
 - Password reset, password change, TOTP setup, MFA enrolment, contact change, account closure,
   security log: later slices. `ChallengeStep.MfaEnrollRequired` is a dead-end state ("finish on the web").
 - Step-up covers code factors only; there is no UI sheet yet.
-- `for_current_account` (auth 0.58) is not sent: the pinned contract has no such field and no flow here adds or
-  changes a contact. A host that drives `OtpSignInPresenter` from its own settings screen is answered
-  `error.409.already_signed_in` until the re-pin. Then `EmailAuthRequest`, `PhoneAuthRequest`, `EmailAuthVerify`
-  and `PhoneAuthVerify` carry it: true from a change of the current account's contact, absent from sign-in.
-
 ## Backend facts the contract does not state (found by the e2e suite)
 
 See `bricks/auth/e2e/README.md`.

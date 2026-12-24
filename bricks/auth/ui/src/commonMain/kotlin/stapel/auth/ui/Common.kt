@@ -135,6 +135,12 @@ public object AuthTestTags {
     /** "Sign out" of the signed-in account. */
     public const val ALREADY_SIGN_OUT: String = "auth.already_signed_in.sign_out"
 
+    /** The notice that signing in removed the password. */
+    public const val PASSWORD_REMOVED: String = "auth.password_removed"
+
+    /** "Continue" after that notice. */
+    public const val PASSWORD_REMOVED_CONTINUE: String = "auth.password_removed.continue"
+
     /** "Back to sign in". */
     public const val BACK_TO_FORM: String = "auth.back_to_form"
 

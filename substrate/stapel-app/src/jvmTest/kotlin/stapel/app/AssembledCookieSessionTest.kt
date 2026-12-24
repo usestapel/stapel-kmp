@@ -205,7 +205,7 @@ class AssembledCookieSessionTest {
 
     private fun user(guest: Boolean) =
         """{"id":"u1","username":"u1","auth_type":"anonymous","is_email_verified":false,"is_phone_verified":false,"is_anonymous":$guest,""" +
-            """"is_staff":false,"is_superuser":false,"oauth_provider":null,"created_at":"2026-06-19T12:00:00Z","last_login":null}"""
+            """"is_staff":false,"is_superuser":false,"oauth_provider":null,"created_at":"2026-06-19T12:00:00Z","last_login":null,"contacts_to_confirm":[]}"""
 
     private fun authResponse(access: String, refresh: String, guest: Boolean) =
         """{"status":"LOGGED_IN","tokens":{"access":"${jwt(0, guest)}","refresh":"$refresh"},"user":${user(guest)}}"""

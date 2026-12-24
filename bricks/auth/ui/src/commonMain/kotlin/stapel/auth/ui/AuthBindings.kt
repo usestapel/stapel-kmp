@@ -2,6 +2,7 @@ package stapel.auth.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,6 +18,7 @@ import stapel.auth.error.AuthError
 import stapel.auth.model.AuthMethod
 import stapel.auth.model.AuthMethodId
 import stapel.auth.model.OtpChannel
+import stapel.auth.model.RemovedCredential
 import stapel.auth.model.SessionDevice
 import stapel.auth.model.TotpProof
 import stapel.auth.model.DeviceType
@@ -145,7 +147,8 @@ private fun fieldOf(error: AuthError): Map<String, stapel.result.StapelError> = 
 /**
  * The sign-in screen bound to the domain presenters: method chooser over the capabilities, the OTP,
  * password and registration flows, guest entry, and the notice for how the last session ended.
- * [onSignedIn] runs once a session (or a guest session) exists.
+ * [onSignedIn] runs once a session (or a guest session) exists; when the sign-in removed the password, only
+ * after the person has read that it did.
  */
 @Composable
 public fun AuthSignIn(
@@ -175,7 +178,25 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
     val scope = rememberCoroutineScope()
     var noticeDismissed by rememberSaveable { mutableStateOf(false) }
 
-    val signedIn: suspend (AuthEffect) -> Unit = { effect -> if (effect is AuthEffect.SignedIn) onSignedIn() }
+    val removed by auth.removedCredentials.pending.collectAsState()
+    val passwordRemoved = RemovedCredential.Password in removed
+    DisposableEffect(auth) {
+        auth.removedCredentials.attach()
+        onDispose { auth.removedCredentials.detach() }
+    }
+    var signedInWaiting by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(signedInWaiting, passwordRemoved) {
+        if (signedInWaiting && !passwordRemoved) {
+            signedInWaiting = false
+            onSignedIn()
+        }
+    }
+    // Read at the time of the effect: the answer that removed the password posted it before the effect was emitted.
+    val signedIn: suspend (AuthEffect) -> Unit = { effect ->
+        if (effect is AuthEffect.SignedIn) {
+            if (RemovedCredential.Password in auth.removedCredentials.pending.value) signedInWaiting = true else onSignedIn()
+        }
+    }
     otp.CollectEffects(signedIn)
     password.CollectEffects(signedIn)
     register.CollectEffects(signedIn)
@@ -191,6 +212,7 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
     val base = SignInState(zones, selected = selected, variant = variant)
     val active = base.activeMethod
     val step = when {
+        passwordRemoved -> SignInStep.PasswordRemoved
         active == null -> SignInStep.Form()
         active == SignInMethod.Password && variant == SignInVariant.Register -> registerState.toStep()
         active == SignInMethod.Password -> passwordState.toStep()
@@ -246,6 +268,7 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
             SignInEvent.ContinueAsGuest -> guest.dispatch(GuestIntent.ContinueAsGuest)
             SignInEvent.ContinueSignedIn -> otp.dispatch(OtpSignInIntent.ContinueSignedIn)
             SignInEvent.SignOut -> otp.dispatch(OtpSignInIntent.SignOut)
+            SignInEvent.AcknowledgePasswordRemoved -> auth.removedCredentials.acknowledge()
             SignInEvent.DismissNotice -> noticeDismissed = true
             SignInEvent.Retry -> {
                 chooser.dispatch(MethodChooserIntent.Refresh)

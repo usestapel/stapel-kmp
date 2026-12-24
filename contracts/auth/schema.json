@@ -9,7 +9,7 @@
     "/auth/api/v1/admin-users/": {
       "post": {
         "operationId": "auth_api_v1_admin_users_create",
-        "description": "Create a user account without OTP, bypassing normal registration flow. Requires service API key or admin (staff) credentials.\n\n**Permissions:** `IsStaffOrServiceAPIKey, DenyEnrollOnly`",
+        "description": "Create a user account without OTP, bypassing normal registration flow. Requires service API key or admin (staff) credentials. `mark_verified` (default true) is the operator's assertion that the person holds the given email and phone; nothing checks it. An email or phone another account holds answers 409.\n\n**Permissions:** `IsStaffOrServiceAPIKey, DenyEnrollOnly`",
         "tags": [
           "Admin"
         ],
@@ -75,6 +75,20 @@
             "x-stapel-errors": [
               "error.403.forbidden",
               "error.403.mfa_enrollment_required"
+            ]
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.409.email_taken",
+              "error.409.phone_taken"
             ]
           }
         }
@@ -232,12 +246,14 @@
                         "created_at": "2026-06-19T12:00:00Z",
                         "last_login": "2026-06-19T12:00:00Z",
                         "onboarding_completed": false,
-                        "profile_completed": false
+                        "profile_completed": false,
+                        "contacts_to_confirm": []
                       },
                       "tokens": {
                         "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                         "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                      }
+                      },
+                      "contact_released_from_another_account": false
                     }
                   }
                 }
@@ -281,7 +297,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -323,6 +340,272 @@
             },
             "description": ""
           }
+        }
+      }
+    },
+    "/auth/api/v1/connections/": {
+      "get": {
+        "operationId": "auth_api_v1_connections_retrieve",
+        "description": "Active connections of the signed-in user. include=ended adds the ended ones still kept (RETENTION_DAYS, 30 by default). Refused (403) to a connected application itself.\n\n**Permissions:** `IsAuthenticated, DenyEnrollOnly, IsNotAnonymousUser, FirstPartyPrincipalOnly`",
+        "summary": "List the applications connected to the account",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include",
+            "schema": {
+              "enum": [
+                "ended"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "ended: also list the ended connections still kept (RETENTION_DAYS, 30 by default).\n\n* `ended` - ended"
+          }
+        ],
+        "tags": [
+          "Connected applications"
+        ],
+        "security": [
+          {
+            "JWTCookieAuth": []
+          },
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectedApplicationList"
+                },
+                "examples": {
+                  "ConnectedApplicationList": {
+                    "value": {
+                      "ended_truncated": false
+                    }
+                  }
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.403.first_party_session_required",
+              "error.403.mfa_enrollment_required"
+            ]
+          }
+        }
+      }
+    },
+    "/auth/api/v1/connections/{connection_id}/": {
+      "delete": {
+        "operationId": "auth_api_v1_connections_destroy",
+        "description": "Ends the connection at once: its refresh token, access tokens and every delegated token minted for it stop working. 204 also when it had already ended; 404 for an id the user does not hold. A delegated token the revocation store could not take yet may work for the rest of its lifetime (at most 300 s); the list says revocation_pending.\n\n**Permissions:** `IsAuthenticated, DenyEnrollOnly, IsNotAnonymousUser, FirstPartyPrincipalOnly`",
+        "summary": "Disconnect an application",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Connected applications"
+        ],
+        "security": [
+          {
+            "JWTCookieAuth": []
+          },
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.403.first_party_session_required",
+              "error.403.mfa_enrollment_required"
+            ]
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.404.not_found"
+            ]
+          }
+        }
+      }
+    },
+    "/auth/api/v1/connections/activity/": {
+      "get": {
+        "operationId": "auth_api_v1_connections_activity_retrieve",
+        "description": "What connected applications read with the account's delegated access, newest first, counted per minute, service, route, object and outcome. Recent activity, not an audit trail: a record a service could not deliver is missing, distinct reads past a per-minute limit are counted in one overflow row, the oldest rows of a connection past its row limit are removed (trimmed says how many), and nothing older than RETENTION_DAYS is listed. connection= narrows it to one connection the user holds (404 otherwise). Refused (403) to a connected application itself.\n\n**Permissions:** `IsAuthenticated, DenyEnrollOnly, IsNotAnonymousUser, FirstPartyPrincipalOnly`",
+        "summary": "Recent activity of connected applications",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "anchor",
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "minLength": 1
+            },
+            "description": "next_anchor or prev_anchor of a previous page, unchanged."
+          },
+          {
+            "in": "query",
+            "name": "connection",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only this connection's activity (one the user holds; 404 otherwise)."
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "schema": {
+              "enum": [
+                "next",
+                "prev"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "next (older, the default) or prev (newer).\n\n* `next` - next\n* `prev` - prev"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1
+            },
+            "description": "Rows per page (50 by default)."
+          }
+        ],
+        "tags": [
+          "Connected applications"
+        ],
+        "security": [
+          {
+            "JWTCookieAuth": []
+          },
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionActivityPage"
+                },
+                "examples": {
+                  "ConnectionActivityPage": {
+                    "value": {
+                      "next_anchor": null,
+                      "prev_anchor": null,
+                      "has_next": false,
+                      "has_prev": false,
+                      "count": 1
+                    }
+                  }
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.403.first_party_session_required",
+              "error.403.mfa_enrollment_required"
+            ]
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.404.not_found"
+            ]
+          }
+        },
+        "x-stapel-pagination": {
+          "style": "anchor",
+          "items": "items",
+          "params": [
+            "anchor",
+            "direction",
+            "limit"
+          ]
         }
       }
     },
@@ -762,6 +1045,7 @@
               "error.400.code_expired",
               "error.400.invalid_change_token",
               "error.400.invalid_code",
+              "error.400.new_value_proof_required",
               "error.400.no_current_value",
               "error.400.not_available"
             ]
@@ -837,7 +1121,7 @@
     "/auth/api/v1/email/change/delayed/initiate/": {
       "post": {
         "operationId": "auth_api_v1_email_change_delayed_initiate_create",
-        "description": "ViewSet for authenticator (phone/email) change flows.\n\n**Permissions:** `IsAuthenticated, DenyEnrollOnly, IsNotAnonymousUser`",
+        "description": "Schedule the change of the account's email in 14 days. `code` is the one `change/delayed/request-new/` sent to the new email; without it the answer is 400 `error.400.new_value_proof_required` and nothing is created. The current email is notified and the request can be cancelled until it is applied. If the new email belongs to another account by then, the change is not applied.\n\n**Permissions:** `IsAuthenticated, DenyEnrollOnly, IsNotAnonymousUser`",
         "tags": [
           "Email Change"
         ],
@@ -858,7 +1142,8 @@
                 "$ref": "#/components/schemas/DelayedChangeInitiate"
               }
             }
-          }
+          },
+          "required": true
         },
         "security": [
           {
@@ -890,16 +1175,6 @@
             },
             "description": ""
           },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StapelError"
-                }
-              }
-            },
-            "description": ""
-          },
           "400": {
             "content": {
               "application/json": {
@@ -908,7 +1183,7 @@
                 }
               }
             },
-            "description": "Bad Request",
+            "description": "",
             "x-stapel-errors": [
               "error.400.bad_request",
               "error.400.code_expired",
@@ -918,6 +1193,7 @@
               "error.400.invalid_code",
               "error.400.invalid_phone",
               "error.400.invalid_phone_format",
+              "error.400.new_value_proof_required",
               "error.400.no_current_value",
               "error.400.not_available",
               "error.400.phone_too_long"
@@ -931,9 +1207,46 @@
                 }
               }
             },
-            "description": "Forbidden",
+            "description": "",
             "x-stapel-errors": [
+              "error.403.delayed_change_disabled",
               "error.403.mfa_enrollment_required"
+            ]
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.422.blocked"
+            ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.503.verification_unavailable"
             ]
           },
           "404": {
@@ -947,19 +1260,6 @@
             "description": "Not Found",
             "x-stapel-errors": [
               "error.404.change_not_found"
-            ]
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StapelError"
-                }
-              }
-            },
-            "description": "Unprocessable Entity",
-            "x-stapel-errors": [
-              "error.422.blocked"
             ]
           },
           "429": {
@@ -986,6 +1286,161 @@
             "description": "Internal Server Error",
             "x-stapel-errors": [
               "error.500.send_failed"
+            ]
+          }
+        }
+      }
+    },
+    "/auth/api/v1/email/change/delayed/request-new/": {
+      "post": {
+        "operationId": "auth_api_v1_email_change_delayed_request_new_create",
+        "description": "Send a code to the NEW email. Pass it as `code` to `change/delayed/initiate/`. Creates no change request.\n\n**Permissions:** `IsAuthenticated, DenyEnrollOnly, IsNotAnonymousUser`",
+        "tags": [
+          "Email Change"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelayedChangeRequestNew"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/DelayedChangeRequestNew"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DelayedChangeRequestNew"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWTCookieAuth": []
+          },
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstantRequestNewResponse"
+                },
+                "examples": {
+                  "InstantRequestNewResponse": {
+                    "value": {
+                      "message": "Verification code sent to new address"
+                    }
+                  }
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.400.bad_request",
+              "error.400.code_expired",
+              "error.400.email_or_phone_required",
+              "error.400.email_required",
+              "error.400.invalid_change_token",
+              "error.400.invalid_code",
+              "error.400.invalid_phone",
+              "error.400.invalid_phone_format",
+              "error.400.new_value_proof_required",
+              "error.400.no_current_value",
+              "error.400.not_available",
+              "error.400.phone_too_long"
+            ]
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.403.delayed_change_disabled",
+              "error.403.mfa_enrollment_required"
+            ]
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.422.blocked"
+            ]
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.429.rate_limit"
+            ]
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.500.send_failed"
+            ]
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Not Found",
+            "x-stapel-errors": [
+              "error.404.change_not_found"
             ]
           },
           "503": {
@@ -1140,6 +1595,7 @@
               "error.400.invalid_code",
               "error.400.invalid_phone",
               "error.400.invalid_phone_format",
+              "error.400.new_value_proof_required",
               "error.400.no_current_value",
               "error.400.not_available",
               "error.400.phone_too_long"
@@ -1293,6 +1749,7 @@
               "error.400.code_expired",
               "error.400.invalid_change_token",
               "error.400.invalid_code",
+              "error.400.new_value_proof_required",
               "error.400.no_current_value",
               "error.400.not_available"
             ]
@@ -1441,12 +1898,14 @@
                         "created_at": "2026-06-19T12:00:00Z",
                         "last_login": "2026-06-19T12:00:00Z",
                         "onboarding_completed": false,
-                        "profile_completed": false
+                        "profile_completed": false,
+                        "contacts_to_confirm": []
                       },
                       "tokens": {
                         "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                         "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                      }
+                      },
+                      "contact_released_from_another_account": false
                     }
                   }
                 }
@@ -1475,6 +1934,7 @@
               "error.400.invalid_code",
               "error.400.invalid_phone",
               "error.400.invalid_phone_format",
+              "error.400.new_value_proof_required",
               "error.400.no_current_value",
               "error.400.not_available",
               "error.400.phone_too_long"
@@ -1490,7 +1950,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -1644,6 +2105,7 @@
               "error.400.code_expired",
               "error.400.invalid_change_token",
               "error.400.invalid_code",
+              "error.400.new_value_proof_required",
               "error.400.no_current_value",
               "error.400.not_available"
             ]
@@ -1808,6 +2270,20 @@
               "error.400.captcha_required"
             ]
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.401.sign_in_required",
+              "error.401.unauthorized"
+            ]
+          },
           "403": {
             "content": {
               "application/json": {
@@ -1834,6 +2310,7 @@
             },
             "description": "",
             "x-stapel-errors": [
+              "error.409.already_signed_in",
               "error.409.email_reserved",
               "error.409.email_taken"
             ]
@@ -1906,7 +2383,7 @@
     "/auth/api/v1/email/verify/": {
       "post": {
         "operationId": "auth_api_v1_email_verify_create",
-        "description": "Verify email and authenticate/register.\n\n**Authentication Flows:**\n- **Unauthenticated user + new email** → REGISTERED (new account created)\n- **Unauthenticated user + existing email** → LOGGED_IN (login to existing account)\n- **Anonymous user + new email** → REGISTERED (anonymous completes registration)\n- **Anonymous user + existing email** → MERGED (anonymous merged into existing account)\n- **Authenticated user + FIRST email** → MODIFIED (user sets an email the account did not have verified)\n- **Authenticated user + a DIFFERENT email over a verified one** → 403 `error.403.change_requires_current` (use the email change flow: it proves the current email first)\n- **Invalid/expired code** → REJECTED\n\n**Status values:**\n- `REJECTED` - Invalid code, expired code, or blocked\n- `REGISTERED` - New account created or anonymous completed registration\n- `LOGGED_IN` - Existing user logged in\n- `MERGED` - Anonymous user merged into existing account\n- `MODIFIED` - Authenticated user set an email, or re-verified the one already on the account\n- `TOTP_REQUIRED` - LOGGED_IN or MERGED into an account with TOTP enabled (`OTP_LOGIN_STEP_UP`, default on): no session yet — pass `challenge_token` to `POST /totp/challenge/verify/`\n\n**Wrong codes — 400, then 422 or 423.** Two independent limits guard this\nendpoint, and they are not interchangeable:\n\n- `400 error.400.invalid_code_attempts` (`params.attempts_remaining`) — the\n  code in the user's hands still has budget. Keep the input open.\n- `422 error.422.blocked` (`params.retry_after_minutes`) — that ONE code's own\n  budget is spent: the `OTP_MAX_ATTEMPTS`-th wrong guess (default 5) against a\n  single code destroys it and blocks the identifier for `OTP_BLOCK_DURATION`\n  (default 10 minutes). For that window every call here answers 422 — the\n  correct code included. Requesting a new code is refused too, as 429 while\n  the 30-second resend cooldown is still running and as 422 after it.\n- `423 error.423.account_locked` (`params.retry_after_minutes`) — the\n  CROSS-code failure counter crossed a tier: 5, 10 or 20 failures in a rolling\n  hour lock the identifier for 15 minutes, 1 hour and 24 hours. Only wrong\n  codes that were actually checked advance it, so this tier is reached by\n  spreading guesses over RE-REQUESTED codes; emptying one code's budget meets\n  422 first (the counter stops one short). The lock is consulted before the\n  code is, so while it stands the endpoint answers 423 without looking at the\n  code at all.\n- `503 error.503.verification_unavailable` — the store behind either limit\n  could not answer. Not a rejection: nothing was checked.\n\nA successful verification clears the cross-code counter and the lock.\n\n\n**Permissions:** `DenyEnrollOnly`",
+        "description": "Verify email and authenticate/register.\n\n**Authentication Flows:**\n- **Unauthenticated user + new email** → REGISTERED (new account created)\n- **Unauthenticated user + existing email** → LOGGED_IN (login to existing account)\n- **Anonymous user + new email** → REGISTERED (anonymous completes registration)\n- **Anonymous user + existing email** → MERGED (anonymous merged into existing account)\n- **Authenticated user + FIRST email** → MODIFIED (user sets an email the account did not have verified)\n- **Authenticated user + a DIFFERENT email over a verified one** → 403 `error.403.change_requires_current` (use the email change flow: it proves the current email first)\n- **Invalid/expired code** → REJECTED\n\n**Status values:**\n- `REJECTED` - Invalid code, expired code, or blocked\n- `REGISTERED` - New account created or anonymous completed registration\n- `LOGGED_IN` - Existing user logged in\n- `MERGED` - Anonymous user merged into existing account\n- `MODIFIED` - Authenticated user set an email with `for_current_account: true`, or re-verified the one already on the account\n- `TOTP_REQUIRED` - LOGGED_IN or MERGED into an account with TOTP enabled (`OTP_LOGIN_STEP_UP`, default on): no session yet — pass `challenge_token` to `POST /totp/challenge/verify/`\n\n**Wrong codes — 400, then 422 or 423.** Two independent limits guard this\nendpoint, and they are not interchangeable:\n\n- `400 error.400.invalid_code_attempts` (`params.attempts_remaining`) — the\n  code in the user's hands still has budget. Keep the input open.\n  `attempts_remaining` is the smaller of that code's budget and the failures\n  left before the next cross-code lockout tier, so it never promises guesses\n  a 423 would cut short.\n- `422 error.422.blocked` (`params.retry_after_minutes`) — that ONE code's own\n  budget is spent: the `OTP_MAX_ATTEMPTS`-th wrong guess (default 5) against a\n  single code destroys it and blocks the identifier for `OTP_BLOCK_DURATION`\n  (default 10 minutes). For that window every call here answers 422 — the\n  correct code included. Requesting a new code is refused too, as 429 while\n  the 30-second resend cooldown is still running and as 422 after it.\n- `423 error.423.account_locked` (`params.retry_after_minutes`) — the\n  CROSS-code failure counter crossed a tier: by default 5, 10 or 20 failures\n  within an hour lock the identifier for 15 minutes, 1 hour and 24 hours\n  (`LOCKOUT_THRESHOLDS`, `LOCKOUT_WINDOW`; empty thresholds disable it). Only wrong\n  codes that were actually checked advance it, so this tier is reached by\n  spreading guesses over RE-REQUESTED codes; emptying one code's budget meets\n  422 first (the counter stops one short). The lock is consulted before the\n  code is, so while it stands the endpoint answers 423 without looking at the\n  code at all.\n- `503 error.503.verification_unavailable` — the store behind either limit\n  could not answer. Not a rejection: nothing was checked.\n\nA successful verification clears the cross-code counter and the lock.\n\n\n**Permissions:** `DenyEnrollOnly`",
         "tags": [
           "Email Auth"
         ],
@@ -1976,7 +2453,8 @@
                         "created_at": "2026-06-19T12:00:00Z",
                         "last_login": "2026-06-19T12:00:00Z",
                         "onboarding_completed": false,
-                        "profile_completed": false
+                        "profile_completed": false,
+                        "contacts_to_confirm": []
                       },
                       "tokens": {
                         "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
@@ -2005,7 +2483,8 @@
                         "created_at": "2026-06-19T12:00:00Z",
                         "last_login": "2026-06-19T12:00:00Z",
                         "onboarding_completed": false,
-                        "profile_completed": false
+                        "profile_completed": false,
+                        "contacts_to_confirm": []
                       },
                       "tokens": {
                         "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
@@ -2046,6 +2525,22 @@
               "error.400.invalid_code_attempts"
             ]
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.401.account_disabled",
+              "error.401.invalid_credentials",
+              "error.401.sign_in_required",
+              "error.401.unauthorized"
+            ]
+          },
           "403": {
             "content": {
               "application/json": {
@@ -2072,6 +2567,7 @@
             },
             "description": "",
             "x-stapel-errors": [
+              "error.409.already_signed_in",
               "error.409.email_taken"
             ]
           },
@@ -2112,19 +2608,6 @@
             "description": "",
             "x-stapel-errors": [
               "error.503.verification_unavailable"
-            ]
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StapelError"
-                }
-              }
-            },
-            "description": "Unauthorized",
-            "x-stapel-errors": [
-              "error.401.account_disabled"
             ]
           }
         },
@@ -2537,12 +3020,14 @@
                         "created_at": "2026-06-19T12:00:00Z",
                         "last_login": "2026-06-19T12:00:00Z",
                         "onboarding_completed": false,
-                        "profile_completed": false
+                        "profile_completed": false,
+                        "contacts_to_confirm": []
                       },
                       "tokens": {
                         "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                         "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                      }
+                      },
+                      "contact_released_from_another_account": false
                     }
                   }
                 }
@@ -2589,7 +3074,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           }
         }
@@ -2927,7 +3413,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -3254,7 +3741,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -3329,7 +3817,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -3594,7 +4083,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -4052,12 +4542,14 @@
                         "created_at": "2026-06-19T12:00:00Z",
                         "last_login": "2026-06-19T12:00:00Z",
                         "onboarding_completed": false,
-                        "profile_completed": false
+                        "profile_completed": false,
+                        "contacts_to_confirm": []
                       },
                       "tokens": {
                         "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                         "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                      }
+                      },
+                      "contact_released_from_another_account": false
                     }
                   }
                 }
@@ -4089,7 +4581,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -4236,7 +4729,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -4314,6 +4808,20 @@
             "x-stapel-errors": [
               "error.400.no_password",
               "error.400.wrong_password"
+            ]
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "x-stapel-errors": [
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -4548,6 +5056,20 @@
               "error.400.no_verified_contact"
             ]
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "x-stapel-errors": [
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
+            ]
+          },
           "403": {
             "content": {
               "application/json": {
@@ -4699,7 +5221,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -4954,12 +5477,14 @@
                         "created_at": "2026-06-19T12:00:00Z",
                         "last_login": "2026-06-19T12:00:00Z",
                         "onboarding_completed": false,
-                        "profile_completed": false
+                        "profile_completed": false,
+                        "contacts_to_confirm": []
                       },
                       "tokens": {
                         "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                         "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                      }
+                      },
+                      "contact_released_from_another_account": false
                     }
                   }
                 }
@@ -5001,6 +5526,21 @@
               "error.403.password_change_required"
             ]
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.409.email_taken",
+              "error.409.phone_taken",
+              "error.409.username_taken"
+            ]
+          },
           "401": {
             "content": {
               "application/json": {
@@ -5011,22 +5551,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
-            ]
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StapelError"
-                }
-              }
-            },
-            "description": "Conflict",
-            "x-stapel-errors": [
-              "error.409.email_taken",
-              "error.409.phone_taken",
-              "error.409.username_taken"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           }
         },
@@ -5263,12 +5789,14 @@
                         "created_at": "2026-06-19T12:00:00Z",
                         "last_login": "2026-06-19T12:00:00Z",
                         "onboarding_completed": false,
-                        "profile_completed": false
+                        "profile_completed": false,
+                        "contacts_to_confirm": []
                       },
                       "tokens": {
                         "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                         "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                      }
+                      },
+                      "contact_released_from_another_account": false
                     }
                   }
                 }
@@ -5316,7 +5844,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -5616,12 +6145,14 @@
                         "created_at": "2026-06-19T12:00:00Z",
                         "last_login": "2026-06-19T12:00:00Z",
                         "onboarding_completed": false,
-                        "profile_completed": false
+                        "profile_completed": false,
+                        "contacts_to_confirm": []
                       },
                       "tokens": {
                         "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                         "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                      }
+                      },
+                      "contact_released_from_another_account": false
                     }
                   }
                 }
@@ -5672,7 +6203,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -5825,6 +6357,7 @@
               "error.400.code_expired",
               "error.400.invalid_change_token",
               "error.400.invalid_code",
+              "error.400.new_value_proof_required",
               "error.400.no_current_value",
               "error.400.not_available"
             ]
@@ -5900,7 +6433,7 @@
     "/auth/api/v1/phone/change/delayed/initiate/": {
       "post": {
         "operationId": "auth_api_v1_phone_change_delayed_initiate_create",
-        "description": "ViewSet for authenticator (phone/email) change flows.\n\n**Permissions:** `IsAuthenticated, DenyEnrollOnly, IsNotAnonymousUser`",
+        "description": "Schedule the change of the account's phone in 14 days. `code` is the one `change/delayed/request-new/` sent to the new phone; without it the answer is 400 `error.400.new_value_proof_required` and nothing is created. The current phone is notified and the request can be cancelled until it is applied. If the new phone belongs to another account by then, the change is not applied.\n\n**Permissions:** `IsAuthenticated, DenyEnrollOnly, IsNotAnonymousUser`",
         "tags": [
           "Phone Change"
         ],
@@ -5921,7 +6454,8 @@
                 "$ref": "#/components/schemas/DelayedChangeInitiate"
               }
             }
-          }
+          },
+          "required": true
         },
         "security": [
           {
@@ -5953,16 +6487,6 @@
             },
             "description": ""
           },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StapelError"
-                }
-              }
-            },
-            "description": ""
-          },
           "400": {
             "content": {
               "application/json": {
@@ -5971,7 +6495,7 @@
                 }
               }
             },
-            "description": "Bad Request",
+            "description": "",
             "x-stapel-errors": [
               "error.400.bad_request",
               "error.400.code_expired",
@@ -5980,6 +6504,7 @@
               "error.400.invalid_code",
               "error.400.invalid_phone",
               "error.400.invalid_phone_format",
+              "error.400.new_value_proof_required",
               "error.400.no_current_value",
               "error.400.not_available",
               "error.400.phone_required",
@@ -5994,9 +6519,46 @@
                 }
               }
             },
-            "description": "Forbidden",
+            "description": "",
             "x-stapel-errors": [
+              "error.403.delayed_change_disabled",
               "error.403.mfa_enrollment_required"
+            ]
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.422.blocked"
+            ]
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.503.verification_unavailable"
             ]
           },
           "404": {
@@ -6010,19 +6572,6 @@
             "description": "Not Found",
             "x-stapel-errors": [
               "error.404.change_not_found"
-            ]
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StapelError"
-                }
-              }
-            },
-            "description": "Unprocessable Entity",
-            "x-stapel-errors": [
-              "error.422.blocked"
             ]
           },
           "429": {
@@ -6049,6 +6598,161 @@
             "description": "Internal Server Error",
             "x-stapel-errors": [
               "error.500.send_failed"
+            ]
+          }
+        }
+      }
+    },
+    "/auth/api/v1/phone/change/delayed/request-new/": {
+      "post": {
+        "operationId": "auth_api_v1_phone_change_delayed_request_new_create",
+        "description": "Send a code to the NEW phone. Pass it as `code` to `change/delayed/initiate/`. Creates no change request.\n\n**Permissions:** `IsAuthenticated, DenyEnrollOnly, IsNotAnonymousUser`",
+        "tags": [
+          "Phone Change"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelayedChangeRequestNew"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/DelayedChangeRequestNew"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DelayedChangeRequestNew"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWTCookieAuth": []
+          },
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstantRequestNewResponse"
+                },
+                "examples": {
+                  "InstantRequestNewResponse": {
+                    "value": {
+                      "message": "Verification code sent to new address"
+                    }
+                  }
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.400.bad_request",
+              "error.400.code_expired",
+              "error.400.email_or_phone_required",
+              "error.400.invalid_change_token",
+              "error.400.invalid_code",
+              "error.400.invalid_phone",
+              "error.400.invalid_phone_format",
+              "error.400.new_value_proof_required",
+              "error.400.no_current_value",
+              "error.400.not_available",
+              "error.400.phone_required",
+              "error.400.phone_too_long"
+            ]
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.403.delayed_change_disabled",
+              "error.403.mfa_enrollment_required"
+            ]
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.422.blocked"
+            ]
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.429.rate_limit"
+            ]
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.500.send_failed"
+            ]
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Not Found",
+            "x-stapel-errors": [
+              "error.404.change_not_found"
             ]
           },
           "503": {
@@ -6202,6 +6906,7 @@
               "error.400.invalid_code",
               "error.400.invalid_phone",
               "error.400.invalid_phone_format",
+              "error.400.new_value_proof_required",
               "error.400.no_current_value",
               "error.400.not_available",
               "error.400.phone_required",
@@ -6356,6 +7061,7 @@
               "error.400.code_expired",
               "error.400.invalid_change_token",
               "error.400.invalid_code",
+              "error.400.new_value_proof_required",
               "error.400.no_current_value",
               "error.400.not_available"
             ]
@@ -6504,12 +7210,14 @@
                         "created_at": "2026-06-19T12:00:00Z",
                         "last_login": "2026-06-19T12:00:00Z",
                         "onboarding_completed": false,
-                        "profile_completed": false
+                        "profile_completed": false,
+                        "contacts_to_confirm": []
                       },
                       "tokens": {
                         "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                         "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                      }
+                      },
+                      "contact_released_from_another_account": false
                     }
                   }
                 }
@@ -6537,6 +7245,7 @@
               "error.400.invalid_code",
               "error.400.invalid_phone",
               "error.400.invalid_phone_format",
+              "error.400.new_value_proof_required",
               "error.400.no_current_value",
               "error.400.not_available",
               "error.400.phone_required",
@@ -6553,7 +7262,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -6707,6 +7417,7 @@
               "error.400.code_expired",
               "error.400.invalid_change_token",
               "error.400.invalid_code",
+              "error.400.new_value_proof_required",
               "error.400.no_current_value",
               "error.400.not_available"
             ]
@@ -6874,6 +7585,20 @@
               "error.400.phone_too_long"
             ]
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.401.sign_in_required",
+              "error.401.unauthorized"
+            ]
+          },
           "403": {
             "content": {
               "application/json": {
@@ -6900,6 +7625,7 @@
             },
             "description": "",
             "x-stapel-errors": [
+              "error.409.already_signed_in",
               "error.409.phone_reserved",
               "error.409.phone_taken"
             ]
@@ -6955,7 +7681,7 @@
     "/auth/api/v1/phone/verify/": {
       "post": {
         "operationId": "auth_api_v1_phone_verify_create",
-        "description": "Verify phone number and authenticate/register.\n\n**Authentication Flows:**\n- **Unauthenticated user + new phone** → REGISTERED (new account created)\n- **Unauthenticated user + existing phone** → LOGGED_IN (login to existing account)\n- **Anonymous user + new phone** → REGISTERED (anonymous completes registration)\n- **Anonymous user + existing phone** → MERGED (anonymous merged into existing account)\n- **Authenticated user + FIRST phone** → MODIFIED (user sets a phone the account did not have verified)\n- **Authenticated user + a DIFFERENT phone over a verified one** → 403 `error.403.change_requires_current` (use the phone change flow: it proves the current phone first)\n- **Invalid/expired code** → REJECTED\n\n**Status values:**\n- `REJECTED` - Invalid code, expired code, or blocked\n- `REGISTERED` - New account created or anonymous completed registration\n- `LOGGED_IN` - Existing user logged in\n- `MERGED` - Anonymous user merged into existing account\n- `MODIFIED` - Authenticated user set a phone, or re-verified the one already on the account\n- `TOTP_REQUIRED` - LOGGED_IN or MERGED into an account with TOTP enabled (`OTP_LOGIN_STEP_UP`, default on): no session yet — pass `challenge_token` to `POST /totp/challenge/verify/`\n\n**Wrong codes — 400, then 422 or 423.** Two independent limits guard this\nendpoint, and they are not interchangeable:\n\n- `400 error.400.invalid_code_attempts` (`params.attempts_remaining`) — the\n  code in the user's hands still has budget. Keep the input open.\n- `422 error.422.blocked` (`params.retry_after_minutes`) — that ONE code's own\n  budget is spent: the `OTP_MAX_ATTEMPTS`-th wrong guess (default 5) against a\n  single code destroys it and blocks the identifier for `OTP_BLOCK_DURATION`\n  (default 10 minutes). For that window every call here answers 422 — the\n  correct code included. Requesting a new code is refused too, as 429 while\n  the 30-second resend cooldown is still running and as 422 after it.\n- `423 error.423.account_locked` (`params.retry_after_minutes`) — the\n  CROSS-code failure counter crossed a tier: 5, 10 or 20 failures in a rolling\n  hour lock the identifier for 15 minutes, 1 hour and 24 hours. Only wrong\n  codes that were actually checked advance it, so this tier is reached by\n  spreading guesses over RE-REQUESTED codes; emptying one code's budget meets\n  422 first (the counter stops one short). The lock is consulted before the\n  code is, so while it stands the endpoint answers 423 without looking at the\n  code at all.\n- `503 error.503.verification_unavailable` — the store behind either limit\n  could not answer. Not a rejection: nothing was checked.\n\nA successful verification clears the cross-code counter and the lock.\n\n\n**Permissions:** `DenyEnrollOnly`",
+        "description": "Verify phone number and authenticate/register.\n\n**Authentication Flows:**\n- **Unauthenticated user + new phone** → REGISTERED (new account created)\n- **Unauthenticated user + existing phone** → LOGGED_IN (login to existing account)\n- **Anonymous user + new phone** → REGISTERED (anonymous completes registration)\n- **Anonymous user + existing phone** → MERGED (anonymous merged into existing account)\n- **Authenticated user + FIRST phone** → MODIFIED (user sets a phone the account did not have verified)\n- **Authenticated user + a DIFFERENT phone over a verified one** → 403 `error.403.change_requires_current` (use the phone change flow: it proves the current phone first)\n- **Invalid/expired code** → REJECTED\n\n**Status values:**\n- `REJECTED` - Invalid code, expired code, or blocked\n- `REGISTERED` - New account created or anonymous completed registration\n- `LOGGED_IN` - Existing user logged in\n- `MERGED` - Anonymous user merged into existing account\n- `MODIFIED` - Authenticated user set a phone with `for_current_account: true`, or re-verified the one already on the account\n- `TOTP_REQUIRED` - LOGGED_IN or MERGED into an account with TOTP enabled (`OTP_LOGIN_STEP_UP`, default on): no session yet — pass `challenge_token` to `POST /totp/challenge/verify/`\n\n**Wrong codes — 400, then 422 or 423.** Two independent limits guard this\nendpoint, and they are not interchangeable:\n\n- `400 error.400.invalid_code_attempts` (`params.attempts_remaining`) — the\n  code in the user's hands still has budget. Keep the input open.\n  `attempts_remaining` is the smaller of that code's budget and the failures\n  left before the next cross-code lockout tier, so it never promises guesses\n  a 423 would cut short.\n- `422 error.422.blocked` (`params.retry_after_minutes`) — that ONE code's own\n  budget is spent: the `OTP_MAX_ATTEMPTS`-th wrong guess (default 5) against a\n  single code destroys it and blocks the identifier for `OTP_BLOCK_DURATION`\n  (default 10 minutes). For that window every call here answers 422 — the\n  correct code included. Requesting a new code is refused too, as 429 while\n  the 30-second resend cooldown is still running and as 422 after it.\n- `423 error.423.account_locked` (`params.retry_after_minutes`) — the\n  CROSS-code failure counter crossed a tier: by default 5, 10 or 20 failures\n  within an hour lock the identifier for 15 minutes, 1 hour and 24 hours\n  (`LOCKOUT_THRESHOLDS`, `LOCKOUT_WINDOW`; empty thresholds disable it). Only wrong\n  codes that were actually checked advance it, so this tier is reached by\n  spreading guesses over RE-REQUESTED codes; emptying one code's budget meets\n  422 first (the counter stops one short). The lock is consulted before the\n  code is, so while it stands the endpoint answers 423 without looking at the\n  code at all.\n- `503 error.503.verification_unavailable` — the store behind either limit\n  could not answer. Not a rejection: nothing was checked.\n\nA successful verification clears the cross-code counter and the lock.\n\n\n**Permissions:** `DenyEnrollOnly`",
         "tags": [
           "Phone Auth"
         ],
@@ -7026,6 +7752,22 @@
               "error.400.phone_too_long"
             ]
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "",
+            "x-stapel-errors": [
+              "error.401.account_disabled",
+              "error.401.invalid_credentials",
+              "error.401.sign_in_required",
+              "error.401.unauthorized"
+            ]
+          },
           "403": {
             "content": {
               "application/json": {
@@ -7052,6 +7794,7 @@
             },
             "description": "",
             "x-stapel-errors": [
+              "error.409.already_signed_in",
               "error.409.phone_taken"
             ]
           },
@@ -7092,19 +7835,6 @@
             "description": "",
             "x-stapel-errors": [
               "error.503.verification_unavailable"
-            ]
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StapelError"
-                }
-              }
-            },
-            "description": "Unauthorized",
-            "x-stapel-errors": [
-              "error.401.account_disabled"
             ]
           }
         }
@@ -7175,7 +7905,10 @@
                 }
               }
             },
-            "description": ""
+            "description": "",
+            "x-stapel-errors": [
+              "error.401.account_disabled"
+            ]
           },
           "404": {
             "content": {
@@ -7332,7 +8065,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -7356,7 +8090,7 @@
     "/auth/api/v1/qr/{key}/status/": {
       "get": {
         "operationId": "auth_api_v1_qr_status_retrieve",
-        "description": "Poll the status of a QR auth key.\n\n**Statuses:**\n- `pending` — waiting for scan/confirm.\n- `fulfilled` — action completed; for `login_request`, tokens are included so the polling device can authenticate, AND the same session is set as httponly JWT cookies on this response (plus the non-httponly `stapel_auth_hint`), so a cookie-mode front end is signed in without touching the body.\n- `expired` — key was not found (TTL elapsed).\n- `rejected` — scanner or confirmer rejected the request; show error UI.\n\n\n**Permissions:** `AllowAny`",
+        "description": "Poll the status of a QR auth key.\n\n**Statuses:**\n- `pending` — waiting for scan/confirm.\n- `fulfilled` — action completed; for `login_request`, tokens are included so the polling device can authenticate, AND the same session is set as httponly JWT cookies on this response (plus the non-httponly `stapel_auth_hint`), so a cookie-mode front end is signed in without touching the body.\n- `expired` — key was not found (TTL elapsed), or no session could be created for the polling device: the session that approved it was signed out before the tokens were collected, or the write failed. Start again with a new key.\n- `rejected` — scanner or confirmer rejected the request; show error UI.\n\n\n**Permissions:** `AllowAny`",
         "parameters": [
           {
             "in": "path",
@@ -8472,7 +9206,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -8556,7 +9291,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -9487,6 +10223,7 @@
             },
             "description": "",
             "x-stapel-errors": [
+              "error.401.account_disabled",
               "error.401.refresh_invalid",
               "error.401.refresh_not_provided",
               "error.401.refresh_revoked"
@@ -9554,6 +10291,7 @@
             },
             "description": "",
             "x-stapel-errors": [
+              "error.401.account_disabled",
               "error.401.refresh_invalid",
               "error.401.refresh_not_provided",
               "error.401.refresh_revoked"
@@ -9633,7 +10371,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -10245,7 +10984,8 @@
             },
             "description": "Unauthorized",
             "x-stapel-errors": [
-              "error.401.account_disabled"
+              "error.401.account_disabled",
+              "error.401.invalid_credentials"
             ]
           },
           "403": {
@@ -11299,7 +12039,8 @@
                         "created_at": "2026-06-19T12:00:00Z",
                         "last_login": "2026-06-19T12:00:00Z",
                         "onboarding_completed": false,
-                        "profile_completed": false
+                        "profile_completed": false,
+                        "contacts_to_confirm": []
                       }
                     }
                   }
@@ -11318,6 +12059,7 @@
             },
             "description": "",
             "x-stapel-errors": [
+              "error.401.account_disabled",
               "error.401.token_invalid",
               "error.401.token_revoked",
               "error.401.user_not_found"
@@ -11355,6 +12097,26 @@
   },
   "components": {
     "schemas": {
+      "AdminCapabilities": {
+        "type": "object",
+        "description": "Staff surfaces mounted here. The routes still demand staff or a\nservice key; this only says whether they exist.",
+        "properties": {
+          "api": {
+            "type": "boolean",
+            "description": "admin-users/, admin/audit/ and staff-roles/ are mounted (AUTH_ADMIN_API)",
+            "example": false
+          },
+          "service_api_keys": {
+            "type": "boolean",
+            "description": "The service-keys CRUD is mounted (AUTH_SERVICE_API_KEYS)",
+            "example": false
+          }
+        },
+        "required": [
+          "api",
+          "service_api_keys"
+        ]
+      },
       "AdminUserCreateRequest": {
         "type": "object",
         "properties": {
@@ -11556,15 +12318,78 @@
               }
             ],
             "description": "The declared deployment posture and its stage (PostureInfo)"
+          },
+          "password": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PasswordCapabilities"
+              }
+            ],
+            "description": "Which password routes beside sign-in are mounted (PasswordCapabilities)"
+          },
+          "step_up": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StepUpCapabilities"
+              }
+            ],
+            "description": "Which sign-in methods are followed by a TOTP challenge (StepUpCapabilities)"
+          },
+          "admin": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminCapabilities"
+              }
+            ],
+            "description": "Which staff surfaces are mounted (AdminCapabilities)"
+          },
+          "openid": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OpenIDCapabilities"
+              }
+            ],
+            "description": "Which token-verification surfaces are mounted (OpenIDCapabilities)"
+          },
+          "oauth_server": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OAuthServerCapabilities"
+              }
+            ],
+            "description": "Whether this deployment serves third-party applications as an OAuth authorization server (OAuthServerCapabilities)"
+          },
+          "contact_change": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContactChangeCapabilities"
+              }
+            ],
+            "description": "Which ways of replacing a phone or e-mail are offered (ContactChangeCapabilities)"
+          },
+          "contact_proof": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContactProofCapabilities"
+              }
+            ],
+            "description": "What the contact request and verify routes understand (ContactProofCapabilities)"
           }
         },
         "required": [
+          "admin",
+          "contact_change",
+          "contact_proof",
           "login",
           "methods",
           "mfa",
+          "oauth_server",
+          "openid",
           "otp",
+          "password",
           "posture",
-          "registration"
+          "registration",
+          "step_up"
         ]
       },
       "AuthMethodInfo": {
@@ -11646,7 +12471,8 @@
               "created_at": "2026-06-19T12:00:00Z",
               "last_login": "2026-06-19T12:00:00Z",
               "onboarding_completed": false,
-              "profile_completed": false
+              "profile_completed": false,
+              "contacts_to_confirm": []
             }
           },
           "status": {
@@ -11669,6 +12495,19 @@
               "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
               "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
             }
+          },
+          "contact_released_from_another_account": {
+            "type": "boolean",
+            "description": "The e-mail or phone just proved had been entered on another account without confirmation, and was removed from it. If that account is the caller's, it still opens the way it did before; they sign in there and add the contact again",
+            "example": false
+          },
+          "credentials_removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "description": "Present only when this sign-in removed credentials somebody had set on the account before its contact was proved (password, passkeys, totp, oauth). They no longer open it, and its earlier sessions ended. Tell the person and offer to set a new password"
           }
         },
         "required": [
@@ -11743,6 +12582,335 @@
           "grace_ends_at",
           "status"
         ]
+      },
+      "ConnectedApplication": {
+        "type": "object",
+        "description": "One application the user connected to the account (one consent).",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Connection UUID; the path parameter of the disconnect call",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "client_name": {
+            "type": "string",
+            "description": "The application's own name, as the consent page showed it; verified only when client_verified is true",
+            "example": "Example assistant"
+          },
+          "client_host": {
+            "type": "string",
+            "description": "Verified host of the application (its client metadata document), empty for a registered application",
+            "example": "assistant.example.com"
+          },
+          "client_verified": {
+            "type": "boolean",
+            "description": "Whether the name is vouched for by the operator",
+            "example": false
+          },
+          "redirect_host": {
+            "type": "string",
+            "description": "Host the consent answer was sent to, empty when that is an application on this device",
+            "example": "app.example.org"
+          },
+          "on_this_device": {
+            "type": "boolean",
+            "description": "Whether the answer went to a loopback address (an application on the user's own device)",
+            "example": false
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectionScope"
+            },
+            "description": "Granted scopes with their descriptions"
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectionResource"
+            },
+            "description": "Resources the connection may be used at"
+          },
+          "read_only": {
+            "type": "boolean",
+            "description": "Whether every granted scope only reads",
+            "example": true
+          },
+          "consented_at": {
+            "type": "string",
+            "description": "When the user allowed it",
+            "example": "2026-12-01T10:00:00Z"
+          },
+          "last_used_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last refresh or token exchange",
+            "example": "2026-12-02T08:30:00Z"
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "Absolute end, never moved",
+            "example": "2027-03-01T10:00:00Z"
+          },
+          "idle_expires_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "When it ends unless used again (never past expires_at)",
+            "example": "2027-01-01T08:30:00Z"
+          },
+          "approved_ip": {
+            "type": "string",
+            "nullable": true,
+            "description": "Address of the browser that allowed it; null once ended",
+            "example": "203.0.113.7"
+          },
+          "approved_user_agent": {
+            "type": "string",
+            "description": "Browser that allowed it; empty once ended",
+            "example": "Mozilla/5.0"
+          },
+          "status": {
+            "type": "string",
+            "description": "active or ended",
+            "example": "active"
+          },
+          "ended_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "When it ended; null while active"
+          },
+          "end_reason": {
+            "type": "string",
+            "description": "Why it ended (user_revoked, revoke_all, session_compromised, account_deactivated, token_replay, client_revoked, absolute_expired, idle_expired, principal_refused); empty while active",
+            "example": ""
+          },
+          "revocation_pending": {
+            "type": "boolean",
+            "description": "Ended, but a delegated token minted for it could not yet be revoked everywhere (the revocation store refused); retried until written or expired, at most 300 seconds",
+            "example": false
+          }
+        },
+        "required": [
+          "client_host",
+          "client_name",
+          "client_verified",
+          "id"
+        ]
+      },
+      "ConnectedApplicationList": {
+        "type": "object",
+        "description": "The signed-in user's connected applications.",
+        "properties": {
+          "connections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectedApplication"
+            },
+            "description": "Active connections, newest first; with include=ended, then the ended ones still kept (RETENTION_DAYS, 30 by default), newest end first"
+          },
+          "ended_truncated": {
+            "type": "boolean",
+            "description": "True when more ended connections are kept than the list carries",
+            "example": false
+          }
+        }
+      },
+      "ConnectionActivityItem": {
+        "type": "object",
+        "description": "Reads of one connected application in one minute, counted: one service, route, object and outcome.",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "description": "The connection that read",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "service": {
+            "type": "string",
+            "description": "The service that answered (its service name); empty for an overflow row",
+            "example": "recordings"
+          },
+          "route": {
+            "type": "string",
+            "description": "The service's name for what was read (a route name, never a path or a query); the screen maps it to a label, an unknown one reads as \"read data\"; empty for an overflow row",
+            "example": "recording-transcript"
+          },
+          "object_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The object read (the first identifier of the request's path), null for a list and for an overflow row",
+            "example": "7d1f3c2e-8a4b-4c6d-9e0f-1a2b3c4d5e6f"
+          },
+          "workspace_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The workspace the request named, null when it named none"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "ok (answered), refused (outside the granted access), error, or overflow (more distinct reads in this minute than are kept one by one, counted together)",
+            "example": "ok"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Reads of this kind in this minute",
+            "example": 3
+          },
+          "first_at": {
+            "type": "string",
+            "description": "The first of them",
+            "example": "2026-12-02T08:30:04Z"
+          },
+          "last_at": {
+            "type": "string",
+            "description": "The last of them",
+            "example": "2026-12-02T08:30:41Z"
+          }
+        },
+        "required": [
+          "connection_id",
+          "route",
+          "service"
+        ]
+      },
+      "ConnectionActivityPage": {
+        "type": "object",
+        "description": "One page of the activity log, newest first.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectionActivityItem"
+            },
+            "description": "Activity rows of this page"
+          },
+          "next_anchor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass back as anchor for the next (older) page; null on the last one"
+          },
+          "prev_anchor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass back as anchor with direction=prev for the previous (newer) page; null on the first one"
+          },
+          "has_next": {
+            "type": "boolean",
+            "description": "Whether older rows exist",
+            "example": false
+          },
+          "has_prev": {
+            "type": "boolean",
+            "description": "Whether newer rows exist",
+            "example": false
+          },
+          "count": {
+            "type": "integer",
+            "description": "Rows in this page",
+            "example": 1
+          },
+          "trimmed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectionActivityTrimmed"
+            },
+            "description": "For each connection in scope that reached its row limit, how many older rows were removed and the latest time they recorded; empty when none was, or when that time is past RETENTION_DAYS"
+          }
+        },
+        "x-stapel-pagination": {
+          "style": "anchor",
+          "items": "items"
+        }
+      },
+      "ConnectionActivityTrimmed": {
+        "type": "object",
+        "description": "Activity of one connection that is no longer kept because the connection reached its row limit.",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "description": "The connection",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "rows": {
+            "type": "integer",
+            "description": "Rows removed, oldest written first",
+            "example": 12
+          },
+          "last_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "The latest time any removed row recorded",
+            "example": "2026-12-02T08:30:41Z"
+          }
+        },
+        "required": [
+          "connection_id",
+          "rows"
+        ]
+      },
+      "ConnectionResource": {
+        "type": "object",
+        "description": "One resource the connection may be used at.",
+        "properties": {
+          "uri": {
+            "type": "string",
+            "description": "Resource indicator (RFC 8707) as granted",
+            "example": "https://mcp.example.com/mcp"
+          },
+          "label": {
+            "type": "string",
+            "description": "Human label for it (the operator's, else its host)",
+            "example": "mcp.example.com"
+          }
+        },
+        "required": [
+          "label",
+          "uri"
+        ]
+      },
+      "ConnectionScope": {
+        "type": "object",
+        "description": "One granted scope.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Scope name as granted",
+            "example": "read"
+          },
+          "description": {
+            "type": "string",
+            "description": "What the scope allows, in the request's language",
+            "example": "Read your data"
+          }
+        },
+        "required": [
+          "description",
+          "name"
+        ]
+      },
+      "ContactChangeCapabilities": {
+        "type": "object",
+        "description": "How a signed-in account may replace its phone or e-mail here.",
+        "properties": {
+          "delayed": {
+            "type": "boolean",
+            "description": "True when the delayed (14-day) change is offered, for an account that cannot receive a code at its current contact (AUTH_DELAYED_CONTACT_CHANGE); starting it needs the code sent to the new value. A client that finds no such key treats it as false",
+            "example": false
+          }
+        },
+        "required": [
+          "delayed"
+        ]
+      },
+      "ContactProofCapabilities": {
+        "type": "object",
+        "description": "How the contact request and verify routes tell whose account they serve.",
+        "properties": {
+          "current_account": {
+            "type": "boolean",
+            "description": "The routes read for_current_account. Always true here; an older server has no such key and ignores the field",
+            "example": true
+          }
+        }
       },
       "DataOwnerHealthDTO": {
         "type": "object",
@@ -11833,6 +13001,31 @@
       "DelayedChangeInitiate": {
         "type": "object",
         "description": "Initiate a delayed (14-day) authenticator change.",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "code": {
+            "type": "string",
+            "description": "The code sent to the new value by change/delayed/request-new/. Without it: 400 error.400.new_value_proof_required, nothing is created.",
+            "maxLength": 8
+          },
+          "device_id": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "DelayedChangeRequestNew": {
+        "type": "object",
+        "description": "Request the code that proves the new value of a delayed change.",
         "properties": {
           "phone": {
             "type": "string"
@@ -12027,6 +13220,10 @@
         "type": "object",
         "description": "Serializer for email authentication request (OTP)",
         "properties": {
+          "for_current_account": {
+            "type": "boolean",
+            "description": "`true`: confirm the contact for the account that is signed in, never sign in to another one. Without a signed-in account (a guest is not one) the answer is 401 `error.401.sign_in_required`. Set it on every confirmation started from a settings screen. `false`: this is a sign-in. Without `true`, an account that is signed in gets 409 `error.409.already_signed_in` and nothing is added to it. Absent: a caller whose access has expired and whose refresh cookie is of a live session gets 401 `error.401.unauthorized`: refresh and retry. Neither refusal sends or uses a code."
+          },
           "email": {
             "type": "string",
             "format": "email"
@@ -12047,6 +13244,10 @@
         "type": "object",
         "description": "Serializer for email verification (OTP)",
         "properties": {
+          "for_current_account": {
+            "type": "boolean",
+            "description": "`true`: confirm the contact for the account that is signed in, never sign in to another one. Without a signed-in account (a guest is not one) the answer is 401 `error.401.sign_in_required`. Set it on every confirmation started from a settings screen. `false`: this is a sign-in. Without `true`, an account that is signed in gets 409 `error.409.already_signed_in` and nothing is added to it. Absent: a caller whose access has expired and whose refresh cookie is of a live session gets 401 `error.401.unauthorized`: refresh and retry. Neither refusal sends or uses a code."
+          },
           "email": {
             "type": "string",
             "format": "email"
@@ -12188,7 +13389,7 @@
           },
           "outcome": {
             "type": "string",
-            "description": "What the report may say — pending, complete, or incomplete. Never complete while an owner is unanswered or completeness was waived",
+            "description": "What the report may say — pending, complete, or incomplete. Never complete while an owner is unanswered or completeness was waived; incomplete also when an account closure completed while the issuer was not confirmed",
             "example": "incomplete"
           },
           "completed_at": {
@@ -12764,6 +13965,21 @@
             "description": "Magic link login enabled",
             "example": true
           },
+          "grant": {
+            "type": "boolean",
+            "description": "POST /grant/exchange/ is mounted (AUTH_LOGIN_GRANT)",
+            "example": false
+          },
+          "grant_existing_accounts": {
+            "type": "string",
+            "description": "What a login grant does to an address that already has a full account: login, refuse or step_up (AUTH_LOGIN_GRANT_EXISTING_ACCOUNTS)",
+            "example": "login"
+          },
+          "legacy_token": {
+            "type": "boolean",
+            "description": "The deprecated POST /token/ signs in: mounted (AUTH_LEGACY_TOKEN_LOGIN) and password login on",
+            "example": false
+          },
           "email_mock": {
             "type": "boolean",
             "description": "Email OTP delivery is mocked in this environment (the"
@@ -12775,6 +13991,9 @@
         },
         "required": [
           "email",
+          "grant",
+          "grant_existing_accounts",
+          "legacy_token",
           "magic_link",
           "oauth",
           "passkey",
@@ -13048,6 +14267,40 @@
           "name"
         ]
       },
+      "OAuthServerCapabilities": {
+        "type": "object",
+        "description": "This deployment as an OAuth authorization server for third-party\napplications.",
+        "properties": {
+          "connections": {
+            "type": "boolean",
+            "description": "The authorization server's axis is on (AUTH_OAUTH_SERVER) and its apps are installed, which is when this library's URL factory mounts connections/ and connections/activity/ (get_oauth_connections_urls()); it does not probe the host's URLconf",
+            "example": false
+          }
+        },
+        "required": [
+          "connections"
+        ]
+      },
+      "OpenIDCapabilities": {
+        "type": "object",
+        "description": "Token verification surfaces for neighbouring services.",
+        "properties": {
+          "discovery": {
+            "type": "boolean",
+            "description": ".well-known/jwks.json and openid-configuration are mounted (AUTH_OPENID_DISCOVERY)",
+            "example": false
+          },
+          "introspection": {
+            "type": "boolean",
+            "description": "POST oauth2/introspect/ is mounted (AUTH_TOKEN_INTROSPECTION)",
+            "example": false
+          }
+        },
+        "required": [
+          "discovery",
+          "introspection"
+        ]
+      },
       "OtpMeta": {
         "type": "object",
         "description": "Server-authoritative OTP parameters — the frontend must read these\ninstead of guessing (e.g. hardcoding a 6-box code input when the backend\nactually issues 4-digit codes).\n\nEvery value here is sourced from the exact same function/constant the\nbackend issues by: the code lengths come from\n``otp/services.py.issued_code_length(channel)`` — the SAME function\n``generate_code`` derives its width from, so a mocked channel reports the\nwidth of MOCK_OTP_CODE and not OTP_LENGTH — and the rest from\nmfa/services.py.TOTPService.CODE_LENGTH, AUTH_OTP_TTL,\nAUTH_OTP_RESEND_COOLDOWN. A guard test asserts the DB/serializer field\nwidths agree with the same constants, so this can't silently drift from\nwhat the server actually accepts.",
@@ -13187,6 +14440,26 @@
           "id",
           "last_used_at",
           "transports"
+        ]
+      },
+      "PasswordCapabilities": {
+        "type": "object",
+        "description": "What a client may offer around a password, as mounted here.",
+        "properties": {
+          "management": {
+            "type": "boolean",
+            "description": "True when the account's own password routes are mounted (methods, change, change/otp/*; AUTH_PASSWORD_MANAGEMENT)",
+            "example": true
+          },
+          "reset": {
+            "type": "boolean",
+            "description": "True when the forgot-password routes are mounted (reset/*; mounted while password sign-in or password registration is on)",
+            "example": false
+          }
+        },
+        "required": [
+          "management",
+          "reset"
         ]
       },
       "PasswordChangeDirect": {
@@ -13706,6 +14979,10 @@
         "type": "object",
         "description": "Serializer for phone authentication request",
         "properties": {
+          "for_current_account": {
+            "type": "boolean",
+            "description": "`true`: confirm the contact for the account that is signed in, never sign in to another one. Without a signed-in account (a guest is not one) the answer is 401 `error.401.sign_in_required`. Set it on every confirmation started from a settings screen. `false`: this is a sign-in. Without `true`, an account that is signed in gets 409 `error.409.already_signed_in` and nothing is added to it. Absent: a caller whose access has expired and whose refresh cookie is of a live session gets 401 `error.401.unauthorized`: refresh and retry. Neither refusal sends or uses a code."
+          },
           "phone": {
             "type": "string"
           },
@@ -13725,6 +15002,10 @@
         "type": "object",
         "description": "Serializer for phone verification",
         "properties": {
+          "for_current_account": {
+            "type": "boolean",
+            "description": "`true`: confirm the contact for the account that is signed in, never sign in to another one. Without a signed-in account (a guest is not one) the answer is 401 `error.401.sign_in_required`. Set it on every confirmation started from a settings screen. `false`: this is a sign-in. Without `true`, an account that is signed in gets 409 `error.409.already_signed_in` and nothing is added to it. Absent: a caller whose access has expired and whose refresh cookie is of a live session gets 401 `error.401.unauthorized`: refresh and retry. Neither refusal sends or uses a code."
+          },
           "phone": {
             "type": "string"
           },
@@ -13958,6 +15239,21 @@
             "description": "Guest sessions may be minted (POST /anonymous/, AUTH_ANONYMOUS); a guest is not an account until promoted",
             "example": true
           },
+          "password_deanonymizes": {
+            "type": "boolean",
+            "description": "Setting a password on a guest session registers it as a full account (AUTH_PASSWORD_DEANONYMIZES)",
+            "example": false
+          },
+          "closed_behavior": {
+            "type": "string",
+            "description": "What a stranger sees on the OTP doors when their method's registration is off: silent, request or verify (AUTH_REGISTRATION_CLOSED_BEHAVIOR)",
+            "example": "silent"
+          },
+          "attribution": {
+            "type": "boolean",
+            "description": "A registration stores the attribution object the client sends (AUTH_SIGNUP_ATTRIBUTION)",
+            "example": true
+          },
           "email_mock": {
             "type": "boolean",
             "description": "Email OTP delivery is mocked in this environment (the"
@@ -13969,9 +15265,12 @@
         },
         "required": [
           "anonymous",
+          "attribution",
+          "closed_behavior",
           "email",
           "oauth",
           "password",
+          "password_deanonymizes",
           "phone",
           "sso"
         ]
@@ -14570,6 +15869,32 @@
         "type": "string",
         "description": "* `received` - received\n* `acknowledged` - acknowledged\n* `in_progress` - in_progress\n* `resolved` - resolved\n* `rejected` - rejected"
       },
+      "StepUpCapabilities": {
+        "type": "object",
+        "description": "Which first factors are followed by a TOTP challenge for an account\nwith an active device.",
+        "properties": {
+          "oauth": {
+            "type": "boolean",
+            "description": "OAuth sign-in answers TOTP_REQUIRED (OAUTH_STEP_UP)",
+            "example": false
+          },
+          "password": {
+            "type": "boolean",
+            "description": "Password sign-in answers TOTP_REQUIRED (PASSWORD_LOGIN_STEP_UP)",
+            "example": true
+          },
+          "otp": {
+            "type": "boolean",
+            "description": "Email/SMS code sign-in answers TOTP_REQUIRED (OTP_LOGIN_STEP_UP)",
+            "example": true
+          }
+        },
+        "required": [
+          "oauth",
+          "otp",
+          "password"
+        ]
+      },
       "SubprocessorObligationDTO": {
         "type": "object",
         "description": "One processor's contractual deletion window for an erasure.",
@@ -14912,7 +16237,8 @@
               "created_at": "2026-06-19T12:00:00Z",
               "last_login": "2026-06-19T12:00:00Z",
               "onboarding_completed": false,
-              "profile_completed": false
+              "profile_completed": false,
+              "contacts_to_confirm": []
             }
           },
           "valid": {
@@ -14937,7 +16263,7 @@
           "username": {
             "type": "string",
             "description": "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ characters, with at most one '/' as an organization separator.",
-            "pattern": "^[\\w.@+-]+(?:/[\\w.@+-]+)?$",
+            "pattern": "^(?![sS][hH][aA][dD][oO][wW]_[0-9a-fA-F]{32}$)[\\w.@+-]+(?:/[\\w.@+-]+)?$",
             "maxLength": 150
           },
           "email": {
@@ -15031,10 +16357,19 @@
           },
           "profile_completed": {
             "type": "boolean"
+          },
+          "contacts_to_confirm": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PasswordOtpMethodEnum"
+            },
+            "readOnly": true,
+            "description": "Contacts removed from this account because somebody else confirmed them and this account never had. A kind leaves the list once the account has a contact of that kind again. Offer to add it, not to confirm it: one proved elsewhere answers 409."
           }
         },
         "required": [
           "auth_type",
+          "contacts_to_confirm",
           "created_at",
           "id",
           "is_anonymous",

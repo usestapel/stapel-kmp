@@ -163,6 +163,12 @@ public sealed interface SignInStep {
         val state: LockedState,
     ) : SignInStep
 
+    /**
+     * Signed in, and the sign-in removed the account's password: say so once, before going on
+     * ([SignInEvent.AcknowledgePasswordRemoved]).
+     */
+    public data object PasswordRemoved : SignInStep
+
     /** Signed in; the host navigates away. */
     public data object Done : SignInStep
 }
@@ -234,6 +240,9 @@ public sealed interface SignInEvent {
 
     /** Sign that account out and stay on the sign-in form. */
     public data object SignOut : SignInEvent
+
+    /** The person has read that the password was removed. */
+    public data object AcknowledgePasswordRemoved : SignInEvent
 
     /** Show [method]'s form. */
     public data class SelectMethod(

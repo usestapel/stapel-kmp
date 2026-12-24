@@ -18,6 +18,10 @@
 - **Already signed in:** `SignInStep.AlreadySignedIn` names the account and offers "Continue" and "Sign out". The
   navigation policy leaves sign-in when a session appears; `AuthBrick` goes back for a member who was on the screen
   already. A host that places `AuthSignIn` itself does that in `onSignedIn`.
+- **Password removed:** `SignInStep.PasswordRemoved` says once that the sign-in removed the password; `AuthSignIn`
+  calls `onSignedIn` after "Continue". While `AuthSignIn` is composed and the notice is unread, `AuthNavBridge` does
+  not publish the new session, so navigation keeps sign-in open. A host that drops `AuthSignIn` as soon as a session
+  appears reads `StapelAuth.removedCredentials` and tells the person itself.
 - **One visible refresh:** `SessionsScreen` draws its "Refresh" button under touch only; under a pointer
   `StapelPullToRefresh` draws the control itself.
 - **Override table:** `AuthScreens` / `DefaultAuthScreens` / `LocalAuthScreens`. The sign-in screen
