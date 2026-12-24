@@ -13,6 +13,7 @@ import androidx.compose.ui.test.ScrollWheel
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -216,13 +217,17 @@ class GalleryTest {
 
     @Test
     fun aSidewaysWheelMovesTheStripAndItComesToRestOnAPhoto() = runComposeUiTest {
+        // The strip waits in real time for the wheel to stop, so the test waits without blocking the browser's only thread.
         val stage = gallery(input = StapelInput.Pointer)
         onNodeWithTag(ListingsTestTags.GALLERY).performMouseInput {
             moveTo(center)
-            repeat(6) { scroll(1f, ScrollWheel.Horizontal) }
+            // Lines on a desktop, pixels in a browser: more than half a photo either way.
+            scroll(200f, ScrollWheel.Horizontal)
         }
-        waitForIdle()
-        assertTrue((0..3).any { abs(left(it) - stripLeft()) < 0.5f }, "at rest between two photos")
+        awaitIdle()
+        // A photo far from the strip is not composed.
+        val drawn = (0..3).filter { onAllNodesWithTag(ListingsTestTags.photo(it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(drawn.any { abs(left(it) - stripLeft()) < 0.5f }, "at rest between two photos")
         assertFalse(stage.shows("1 of 4"))
     }
 
@@ -230,7 +235,7 @@ class GalleryTest {
     fun anUprightWheelScrollsThePageAndTurnsOnePhotoARollFullSize() = runComposeUiTest {
         val stage = gallery(input = StapelInput.Pointer)
         onNodeWithTag(ListingsTestTags.GALLERY).performMouseInput { moveTo(center); scroll(1f) }
-        waitForIdle()
+        awaitIdle()
         stage.at(1)
         stage.tap(ListingsTestTags.GALLERY)
         val viewer = onNodeWithTag(ListingsTestTags.VIEWER)
