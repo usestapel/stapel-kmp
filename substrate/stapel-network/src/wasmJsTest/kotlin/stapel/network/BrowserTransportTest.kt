@@ -1,5 +1,7 @@
 package stapel.network
 
+import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -166,5 +168,21 @@ class BrowserTransportTest {
         assertFailsWith<IllegalArgumentException> {
             platformTransport(CertificatePins.Builder().pin("example.com", "sha256/AAAA", "sha256/BBBB").build())
         }
+    }
+
+    @Test
+    fun theImageClientSendsNoCookieUnlessTheSessionIsCookies() = runTest {
+        suspend fun cookieHeader(sameOriginCookies: Boolean): String? = platformImageClient(sameOriginCookies = sameOriginCookies).use { client ->
+            val answer = Json.parseToJsonElement(client.get(echo).bodyAsText()).jsonObject
+            answer["headers"]!!.jsonObject["cookie"]?.jsonPrimitive?.content
+        }
+        assertNull(cookieHeader(sameOriginCookies = false))
+        assertTrue(cookieHeader(sameOriginCookies = true)!!.contains("stapel_page=present"))
+    }
+
+    @Test
+    fun theImageClientRefusesPinsABrowserCannotKeep() {
+        val pins = CertificatePins.Builder().pin("api.example.com", "sha256/a", "sha256/b").build()
+        assertFailsWith<IllegalArgumentException> { platformImageClient(pins) }
     }
 }

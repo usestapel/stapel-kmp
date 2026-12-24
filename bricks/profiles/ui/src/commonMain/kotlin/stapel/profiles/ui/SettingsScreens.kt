@@ -44,7 +44,7 @@ import stapel.ui.stapelString
 
 /**
  * The settings container (`profiles.settings`, web `ProfileSettings`): the avatar with "Change avatar"
- * (when the app can pick a picture and upload it), the display name, the theme, then a row for every
+ * (when the app can pick a picture and upload it), the display name, the theme (unless [LocalProfilesThemeChoice] is false), then a row for every
  * section installed under this destination — this library's language, notifications and phone numbers,
  * and other libraries' (`auth.security`) — in the navigation's order.
  */
@@ -105,18 +105,20 @@ public fun ProfileSettingsScreen(
                         event = ProfilesUiEvents.DisplayNameSaved,
                     )
                     state.saveError?.let { ErrorState(it, testTag = ProfilesTestTags.ERROR) }
-                    SectionHeader(stapelString(ProfilesStrings.SettingsFieldTheme))
-                    val themes = ThemePreference.choices
-                    StapelTabs(
-                        items = themes.map { stapelString(themeLabel(it)) },
-                        selectedIndex = themes.indexOf(profile.theme).coerceAtLeast(0),
-                        onSelect = tracked(ProfilesUiEvents.ThemeChanged, { i: Int -> mapOf("theme" to themes[i].wire) }) {
-                            onIntent(ProfileSettingsIntent.SetTheme(themes[it]))
-                        },
-                        variant = TabsVariant.Segmented,
-                        event = HandlerRecords,
-                        testTag = ProfilesTestTags.THEME,
-                    )
+                    if (LocalProfilesThemeChoice.current) {
+                        SectionHeader(stapelString(ProfilesStrings.SettingsFieldTheme))
+                        val themes = ThemePreference.choices
+                        StapelTabs(
+                            items = themes.map { stapelString(themeLabel(it)) },
+                            selectedIndex = themes.indexOf(profile.theme).coerceAtLeast(0),
+                            onSelect = tracked(ProfilesUiEvents.ThemeChanged, { i: Int -> mapOf("theme" to themes[i].wire) }) {
+                                onIntent(ProfileSettingsIntent.SetTheme(themes[it]))
+                            },
+                            variant = TabsVariant.Segmented,
+                            event = HandlerRecords,
+                            testTag = ProfilesTestTags.THEME,
+                        )
+                    }
                 }
             }
             if (sections.isNotEmpty()) {

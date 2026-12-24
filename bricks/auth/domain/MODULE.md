@@ -49,6 +49,10 @@
   everybody. Another account in the cookies: `SessionChange.SignedOut(AccountChanged)`, then `SessionChange.Switched`.
   Limit: when only the access cookie is alive, a guest is recognised only if the deployment's profile presenter sends
   `is_anonymous`; otherwise it reads as a member without a user until that cookie expires (`CookieAuthTest`).
+- Already signed in (auth 0.58). `error.409.already_signed_in` on a one-time-code request or check ends the flow in
+  `OtpSignInState.AlreadySignedIn(user)`, in any session mode; `user` is for showing only (the session's own, else
+  `GET /me/`, else null) and nothing is adopted until `ContinueSignedIn`; `SignOut` logs out and returns to the form.
+  A server that does not answer it behaves as above.
 - No auth mutation is offline-queued; the profile and the sessions list live in the account's cache
   partition, which `CacheSessionBinding` wipes on every session end (e2e D-6).
 
@@ -61,6 +65,10 @@
 - Password reset, password change, TOTP setup, MFA enrolment, contact change, account closure,
   security log: later slices. `ChallengeStep.MfaEnrollRequired` is a dead-end state ("finish on the web").
 - Step-up covers code factors only; there is no UI sheet yet.
+- `for_current_account` (auth 0.58) is not sent: the pinned contract has no such field and no flow here adds or
+  changes a contact. A host that drives `OtpSignInPresenter` from its own settings screen is answered
+  `error.409.already_signed_in` until the re-pin. Then `EmailAuthRequest`, `PhoneAuthRequest`, `EmailAuthVerify`
+  and `PhoneAuthVerify` carry it: true from a change of the current account's contact, absent from sign-in.
 
 ## Backend facts the contract does not state (found by the e2e suite)
 

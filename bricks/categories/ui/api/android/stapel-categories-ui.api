@@ -1,0 +1,169 @@
+public final class stapel/categories/ui/CatalogRoute : stapel/navigation/Route {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/categories/ui/CatalogRoute;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/categories/ui/CatalogScreensKt {
+	public static final fun CatalogScreen (Lstapel/categories/presentation/ShelfState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun CategoryScreen (Lstapel/categories/presentation/CategoryState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lstapel/categories/ui/CategoryFeedSlot;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun CategoryTileGrid (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class stapel/categories/ui/CategoriesBindingsKt {
+	public static final fun Catalog (Lstapel/navigation/compose/ScreenScope;Lstapel/categories/StapelCategories;Landroidx/compose/runtime/Composer;I)V
+	public static final fun CategoryPage (Lstapel/navigation/compose/ScreenScope;Lstapel/categories/StapelCategories;Lstapel/categories/ui/CategoryRoute;Lstapel/categories/ui/CategoryFeedSlot;Landroidx/compose/runtime/Composer;I)V
+	public static final fun FeaturedCategories (Lstapel/navigation/compose/ScreenScope;Lstapel/categories/StapelCategories;Landroidx/compose/runtime/Composer;I)V
+	public static final fun ProvideCategoriesPresenters (Lstapel/categories/StapelCategories;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/categories/ui/CategoriesNavIds {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/categories/ui/CategoriesNavIds;
+	public final fun getCatalog-x5gaQ_A ()Ljava/lang/String;
+	public final fun getCategory-x5gaQ_A ()Ljava/lang/String;
+}
+
+public final class stapel/categories/ui/CategoriesNavKt {
+	public static final field CATEGORIES_UI_ARTIFACT Ljava/lang/String;
+	public static final fun categoriesNavContribution (Ljava/lang/String;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function4;)Lstapel/navigation/compose/NavContribution;
+}
+
+public final class stapel/categories/ui/CategoriesPresenterFactory : stapel/mvi/compose/PresenterFactory {
+	public static final field $stable I
+	public fun <init> (Lstapel/categories/StapelCategories;Lstapel/mvi/compose/PresenterFactory;)V
+	public synthetic fun <init> (Lstapel/categories/StapelCategories;Lstapel/mvi/compose/PresenterFactory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun create (Lkotlin/reflect/KClass;Lstapel/mvi/PresenterContext;Ljava/util/List;)Lstapel/mvi/Presenter;
+}
+
+public abstract interface class stapel/categories/ui/CategoriesScreens {
+	public abstract fun Catalog (Lstapel/categories/presentation/ShelfState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Category (Lstapel/categories/presentation/CategoryState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lstapel/categories/ui/CategoryFeedSlot;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/categories/ui/CategoriesScreensKt {
+	public static final fun getLocalCategoriesScreens ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalCategoryImages ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class stapel/categories/ui/CategoriesStrings {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/categories/ui/CategoriesStrings;
+	public final fun getAll-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBackToCatalog-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCatalogEmpty-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCatalogTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCategoryTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNoSubcategories-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getUnknownSlug-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getUnknownSlugHint-GpgQ0-4 ()Ljava/lang/String;
+}
+
+public final class stapel/categories/ui/CategoriesStringsKt {
+	public static final fun categoriesErrorCatalogs ()Ljava/util/List;
+	public static final fun getCategoriesUiBundle ()Lstapel/i18n/I18nBundle;
+}
+
+public final class stapel/categories/ui/CategoriesTestTags {
+	public static final field $stable I
+	public static final field ALL Ljava/lang/String;
+	public static final field BACK_TO_CATALOG Ljava/lang/String;
+	public static final field CATALOG Ljava/lang/String;
+	public static final field CATEGORY Ljava/lang/String;
+	public static final field ERROR Ljava/lang/String;
+	public static final field FILTER Ljava/lang/String;
+	public static final field INSTANCE Lstapel/categories/ui/CategoriesTestTags;
+	public final fun entry (Ljava/lang/String;)Ljava/lang/String;
+	public final fun value (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class stapel/categories/ui/CategoriesUiEvents : stapel/runtime/EventCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/categories/ui/CategoriesUiEvents;
+	public final fun getCatalogReturned ()Lstapel/runtime/StapelEvent;
+	public final fun getCategoryOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getLoadRetried ()Lstapel/runtime/StapelEvent;
+	public final fun getValueSelected ()Lstapel/runtime/StapelEvent;
+}
+
+public final class stapel/categories/ui/CategoryFeed {
+	public static final field $stable I
+	public fun <init> (Lstapel/categories/model/Category;Lstapel/categories/model/CategoryEntry$Value;)V
+	public final fun component1 ()Lstapel/categories/model/Category;
+	public final fun component2 ()Lstapel/categories/model/CategoryEntry$Value;
+	public final fun copy (Lstapel/categories/model/Category;Lstapel/categories/model/CategoryEntry$Value;)Lstapel/categories/ui/CategoryFeed;
+	public static synthetic fun copy$default (Lstapel/categories/ui/CategoryFeed;Lstapel/categories/model/Category;Lstapel/categories/model/CategoryEntry$Value;ILjava/lang/Object;)Lstapel/categories/ui/CategoryFeed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Lstapel/categories/model/Category;
+	public final fun getSelected ()Lstapel/categories/model/CategoryEntry$Value;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/categories/ui/CategoryFeedSlot {
+	public abstract fun Feed (Lstapel/categories/ui/CategoryFeed;Landroidx/compose/runtime/Composer;I)V
+}
+
+public abstract interface class stapel/categories/ui/CategoryImages {
+	public static final field Companion Lstapel/categories/ui/CategoryImages$Companion;
+	public abstract fun image (Ljava/lang/String;)Lstapel/image/StapelImage;
+}
+
+public final class stapel/categories/ui/CategoryImages$Companion {
+	public final fun getAddresses ()Lstapel/categories/ui/CategoryImages;
+}
+
+public final class stapel/categories/ui/CategoryRoute : stapel/navigation/Route {
+	public static final field $stable I
+	public static final field Companion Lstapel/categories/ui/CategoryRoute$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/categories/ui/CategoryRoute;
+	public static synthetic fun copy$default (Lstapel/categories/ui/CategoryRoute;Ljava/lang/String;ILjava/lang/Object;)Lstapel/categories/ui/CategoryRoute;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSlug ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/categories/ui/CategoryRoute$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/categories/ui/CategoryRoute$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/categories/ui/CategoryRoute;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/categories/ui/CategoryRoute;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/categories/ui/CategoryRoute$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/categories/ui/DefaultCategoriesScreens : stapel/categories/ui/CategoriesScreens {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/categories/ui/DefaultCategoriesScreens;
+	public fun Catalog (Lstapel/categories/presentation/ShelfState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public fun Category (Lstapel/categories/presentation/CategoryState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lstapel/categories/ui/CategoryFeedSlot;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/categories/ui/di/CategoriesBrick : stapel/app/di/StapelBrick {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lstapel/categories/ui/CategoryFeedSlot;Lstapel/categories/ui/CategoryImages;Lstapel/categories/ui/CategoriesScreens;)V
+	public synthetic fun <init> (Lstapel/categories/ui/CategoryFeedSlot;Lstapel/categories/ui/CategoryImages;Lstapel/categories/ui/CategoriesScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getErrorCatalogs ()Ljava/util/List;
+	public fun getKey ()Ljava/lang/String;
+	public fun getRequires ()Ljava/util/Set;
+	public fun getStrings ()Ljava/util/List;
+	public fun modules ()Ljava/util/List;
+	public fun navigation (Lstapel/app/di/BrickContext;)Lstapel/navigation/compose/NavContribution;
+	public fun presenters (Lstapel/app/di/BrickContext;Lstapel/mvi/compose/PresenterFactory;)Lstapel/mvi/compose/PresenterFactory;
+	public fun session (Lstapel/app/di/BrickContext;)Lstapel/app/di/BrickSession;
+}
+

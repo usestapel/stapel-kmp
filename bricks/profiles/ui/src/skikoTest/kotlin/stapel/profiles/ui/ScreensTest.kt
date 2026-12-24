@@ -1,5 +1,12 @@
 package stapel.profiles.ui
 
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
@@ -53,6 +60,24 @@ class ScreensTest {
         waitForIdle()
         assertEquals(listOf<ProfileSettingsIntent>(ProfileSettingsIntent.SetDisplayName("Grace"), ProfileSettingsIntent.SetTheme(ThemePreference.Dark)), intents.all)
         assertEquals(listOf(DestinationId("profiles.language")), opened.all)
+    }
+
+    @Test
+    fun aSingleThemeAppHidesTheThemeChooser() = runComposeUiTest {
+        var offered by mutableStateOf<Boolean?>(null)
+        harness {
+            val screen = @Composable {
+                ProfileSettingsScreen(ProfileSettingsState(profile = ada, loading = false), emptyList(), {}, {}, onPickAvatar = null)
+            }
+            val choice = offered
+            if (choice == null) screen() else CompositionLocalProvider(LocalProfilesThemeChoice provides choice) { screen() }
+        }
+        onNodeWithTag(ProfilesTestTags.THEME).assertExists()
+        offered = false
+        waitForIdle()
+        onNodeWithTag(ProfilesTestTags.THEME).assertDoesNotExist()
+        onNodeWithText("Theme").assertDoesNotExist()
+        onNodeWithTag(ProfilesTestTags.DISPLAY_NAME).assertExists()
     }
 
     @Test

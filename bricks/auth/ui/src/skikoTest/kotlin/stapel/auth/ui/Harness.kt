@@ -48,14 +48,15 @@ class Harness {
     var locale by mutableStateOf("en")
     var fontScale by mutableStateOf(1f)
     var width by mutableStateOf(360.dp)
+    var input by mutableStateOf(StapelInput.Touch)
     var customSkin by mutableStateOf<StapelSkin?>(null)
     var content by mutableStateOf<@Composable () -> Unit>({})
 
     @Composable
     fun Render() {
-        key(skin, locale, customSkin) {
+        key(skin, locale, customSkin, input) {
             val strings = remember { StapelStrings { initialLocale = locale; register(CoreUiBundle); register(AuthUiBundle) } }
-            val layout = stapelLayout(StapelDefaultTokens, width, input = StapelInput.Touch, platformTouchFloor = 48.dp)
+            val layout = stapelLayout(StapelDefaultTokens, width, input = input, platformTouchFloor = 48.dp)
             val base = LocalDensity.current
             CompositionLocalProvider(
                 LocalStapelErrorText provides ErrorTextResolver(authErrorCatalogs()),

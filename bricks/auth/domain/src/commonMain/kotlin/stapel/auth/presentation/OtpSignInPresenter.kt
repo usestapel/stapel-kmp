@@ -8,10 +8,12 @@ import stapel.auth.api.model.PhoneAuthRequest
 import stapel.auth.api.model.PhoneAuthVerify
 import stapel.auth.error.AuthError
 import stapel.auth.error.AuthErrorReason
+import stapel.auth.model.AuthUser
 import stapel.auth.model.OtpChannel
 import stapel.auth.model.OtpParameters
 import stapel.auth.model.SignInOutcome
 import stapel.mvi.PresenterContext
+import stapel.result.StapelError
 import stapel.result.StapelResult
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -92,6 +94,22 @@ public sealed interface OtpSignInState {
         val step: ChallengeStep,
     ) : OtpSignInState
 
+    /**
+     * The server refused the form because an account is already signed in (`error.409.already_signed_in`): no
+     * code was sent or used and nothing was added to that account. The person continues into the app
+     * ([OtpSignInIntent.ContinueSignedIn]) or signs out ([OtpSignInIntent.SignOut]) and tries again.
+     */
+    public data class AlreadySignedIn(
+        /** Channel. */
+        val channel: OtpChannel,
+        /** E-mail or phone as typed. */
+        val identifier: String,
+        /** Who is signed in, as far as the session knows; null when it cannot say. */
+        val user: AuthUser?,
+        /** True while the chosen action runs. */
+        val busy: Boolean = false,
+    ) : OtpSignInState
+
     /** Signed in. */
     public data class Done(
         /** The session. */
@@ -118,6 +136,12 @@ public sealed interface OtpSignInIntent {
         val code: String,
     ) : OtpSignInIntent
 
+    /** From [OtpSignInState.AlreadySignedIn]: adopt the held session ([OtpSignInState.Done]). */
+    public data object ContinueSignedIn : OtpSignInIntent
+
+    /** From [OtpSignInState.AlreadySignedIn]: end the held session and return to the form. */
+    public data object SignOut : OtpSignInIntent
+
     /**
      * Back to [OtpSignInState.Idle] keeping the typed identifier: from the code step, a refusal, a
      * lock, or a challenge (which is abandoned; the server lets its token expire).
@@ -134,6 +158,8 @@ public sealed interface OtpSignInIntent {
  * `CodeSent(verifying) → Done | Challenge | CodeSent(error) | Locked`;
  * `Requesting | CodeSent(verifying) → Done` also when the server refuses because the browser already holds a
  * member's session: that session is adopted instead of showing the refusal.
+ * `Requesting | CodeSent(verifying) → AlreadySignedIn` on `error.409.already_signed_in`, then
+ * `AlreadySignedIn → Done` ([OtpSignInIntent.ContinueSignedIn]) or `→ Idle` ([OtpSignInIntent.SignOut]).
  * [OtpSignInIntent.EditIdentifier]: `CodeSent | RequestFailed | Locked | Challenge → Idle`.
  */
 public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
@@ -152,6 +178,7 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
                     is OtpSignInState.RequestFailed -> s.channel to s.identifier
                     is OtpSignInState.Locked -> s.channel to s.identifier
                     is OtpSignInState.Requesting -> s.channel to s.identifier
+                    is OtpSignInState.AlreadySignedIn -> s.channel to s.identifier
                     is OtpSignInState.Challenge -> lastRequest ?: (OtpChannel.Email to "")
                     else -> return
                 }
@@ -161,12 +188,41 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
                 launch(KEY_TIMER) {}
                 reduce { OtpSignInState.Idle(channel, identifier) }
             }
+            OtpSignInIntent.ContinueSignedIn -> whenSignedIn { held ->
+                val found = auth.sessionImpl.heldMember()
+                if (found != null) finish(found) else reduce { OtpSignInState.Idle(held.channel, held.identifier) }
+            }
+            OtpSignInIntent.SignOut -> whenSignedIn { held ->
+                auth.session.logout()
+                reduce { OtpSignInState.Idle(held.channel, held.identifier) }
+            }
             is ChallengeIntent -> handleChallenge(intent)
         }
     }
 
     /** The channel and identifier of the last code request, for the way back from a challenge. */
     private var lastRequest: Pair<OtpChannel, String>? = null
+
+    private fun whenSignedIn(action: suspend (OtpSignInState.AlreadySignedIn) -> Unit) {
+        val held = (state.value as? OtpSignInState.AlreadySignedIn)?.takeIf { !it.busy } ?: return
+        reduce { held.copy(busy = true) }
+        launch(KEY_WORK) { action(held) }
+    }
+
+    /**
+     * Whether [error] means the browser or the app already holds a session, and the flow left by that door: the
+     * server said so ([OtpSignInState.AlreadySignedIn]), or an older one refused the form and the session it is
+     * about turns out to exist ([OtpSignInState.Done]).
+     */
+    private suspend fun leftSignedIn(error: StapelError, channel: OtpChannel, identifier: String): Boolean {
+        if (error.code.value == ALREADY_SIGNED_IN) {
+            val user = auth.sessionImpl.signedInUser()
+            reduce { OtpSignInState.AlreadySignedIn(channel, identifier, user) }
+            return true
+        }
+        finish(auth.sessionImpl.existingSession(error) ?: return false)
+        return true
+    }
 
     private fun request(channel: OtpChannel, identifier: String) {
         lastRequest = channel to identifier
@@ -196,7 +252,7 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
                     startTimer(now + params.resendCooldown)
                 }
                 is StapelResult.Err -> {
-                    auth.sessionImpl.existingSession(answer.error)?.let { return@launch finish(it) }
+                    if (leftSignedIn(answer.error, channel, identifier)) return@launch
                     val error = AuthError.of(answer.error)
                     reduce { lockedOr(error, channel, identifier) { OtpSignInState.RequestFailed(channel, identifier, error) } }
                 }
@@ -222,7 +278,10 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
                     sent.copy(verifying = false, error = error)
                 }
                 is StapelResult.Err -> {
-                    auth.sessionImpl.existingSession(answer.error)?.let { return@launch finish(it) }
+                    if (leftSignedIn(answer.error, sent.channel, sent.identifier)) {
+                        launch(KEY_TIMER) {}
+                        return@launch
+                    }
                     val error = AuthError.of(answer.error)
                     reduce { lockedOr(error, sent.channel, sent.identifier) { sent.copy(verifying = false, error = error) } }
                 }
@@ -256,6 +315,9 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
 
     private companion object {
         const val KEY_TIMER = "resend-timer"
+
+        /** A sign-in form sent over a live account session (auth 0.58); an older server never answers it. */
+        const val ALREADY_SIGNED_IN = "error.409.already_signed_in"
 
         /** Refusals that end in [OtpSignInState.Locked]: the user can only wait (or go back). */
         val LOCKING = setOf(AuthErrorReason.Blocked, AuthErrorReason.AccountLocked, AuthErrorReason.RateLimited)

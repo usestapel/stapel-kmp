@@ -8,6 +8,12 @@
   (+ `RequestContext`, `Recovery`, `CallEvent`; optional capabilities such as `stapel-captcha`).
 - The wire: `HttpTransport`, `WireRequest`, `WireBody`, `WirePart`, `WireOutcome`;
   `platformTransport(pins, cookieOrigins)`.
+- **Picture client:** `platformImageClient(pins, sameOriginCookies = false): io.ktor.client.HttpClient`, the
+  transport's engine and pins with no session: no authenticator, no `Authorization`, no cookie store; redirects
+  followed. `networkModule()` binds it under `di.NetworkQualifiers.Images` (`config.pins`). In a browser under
+  `SessionMode.HttpOnlyCookies` it keeps `fetch`'s same-origin credentials, so the page's own pictures get the
+  session cookie; a cross-origin media host gets none (`ImageClientWireTest`, `ImageClientPinsTest`,
+  `BrowserTransportTest`).
 - **Credential origins:** `CredentialOrigins(origins, allowCleartext = false)` is the set of origins that receive the
   session's credentials; `di.apiOrigins(environment, modules, extraOrigins)` builds the default, the environment's own
   endpoints, and `extraOrigins` names a media or realtime host the environment has no module for. `target(url)` is the

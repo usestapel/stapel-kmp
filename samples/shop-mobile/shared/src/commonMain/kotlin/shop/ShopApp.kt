@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import coil3.ImageLoader
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import shop.generated.APP_BASE_URLS
@@ -33,7 +32,7 @@ import stapel.config.StapelEnvironment
 import stapel.config.platformClientInfo
 import stapel.i18n.I18nBundle
 import stapel.i18n.StringKey
-import stapel.image.compose.ProvideStapelImages
+import stapel.image.compose.di.stapelImagesModule
 import stapel.navigation.DeepLinkConfig
 import stapel.navigation.DestinationId
 import stapel.navigation.NavIcons
@@ -170,8 +169,9 @@ fun createShopApp(
     modules(audioModule(authOrigins = apiOrigins(environment), baseUrl = chat.baseUrl))
     modules(*deviceModules(pushProvider).toTypedArray())
     modules(*shopAnalyticsModules().toTypedArray())
-    // Images: one Coil loader through stapel-image-compose, bearer only for the app's host, caches go with the session.
-    modules(shopImagesModule(platform))
+    // Images: stapel-image-compose's loader over the network module's picture client; bearer only for the app's hosts,
+    // caches go with the session. StapelAppContent draws every picture through it.
+    modules(stapelImagesModule())
     navigation(
         home = DestinationId("shop.home"),
         deepLinks = DeepLinkConfig(schemes = setOf("shopmobile"), hosts = setOf("shop.example.com")),
@@ -193,15 +193,12 @@ fun createShopApp(
 const val SHOP_HOME_TITLE: String = "Shop"
 
 /**
- * The app UI, with the app's image loader behind every `StapelAvatar` / `StapelAsyncImage` and the
- * platform picture picker ([platformImagePicker]: Android Photo Picker, iOS PHPicker, a desktop file
- * dialog) behind every attach button.
+ * The app UI, with the platform picture picker ([platformImagePicker]: Android Photo Picker, iOS PHPicker, a
+ * desktop file dialog) behind every attach button.
  */
 @Composable
 fun ShopApp(app: StapelApp, picker: StapelImagePicker = platformImagePicker()) {
-    ProvideStapelImages(app.koin.get<ImageLoader>()) {
-        CompositionLocalProvider(LocalStapelImagePicker provides picker) { StapelAppContent(app) }
-    }
+    CompositionLocalProvider(LocalStapelImagePicker provides picker) { StapelAppContent(app) }
 }
 
 /** The shop's own destinations, with the web ids and paths the composition plans. */

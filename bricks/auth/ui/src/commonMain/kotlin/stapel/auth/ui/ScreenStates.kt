@@ -107,6 +107,16 @@ public data class SignInState(
 /** Where a sign-in flow stands. Each step but [Form] and [Done] has its own screen in [AuthScreens]. */
 public sealed interface SignInStep {
     /**
+     * The server refused the form because an account is already signed in: say who and offer to continue
+     * ([SignInEvent.ContinueSignedIn]) or to sign out ([SignInEvent.SignOut]).
+     *
+     * @property identity e-mail, phone or username of the signed-in account; null when the session cannot say.
+     * @property busy the chosen action is running.
+     */
+    @Immutable
+    public data class AlreadySignedIn(val identity: String?, val busy: Boolean = false) : SignInStep
+
+    /**
      * The method's form (identifier entry, password, or registration).
      *
      * @property busy a request is in flight.
@@ -219,6 +229,12 @@ public data class LockedState(
 
 /** Events of the sign-in screen and its steps. */
 public sealed interface SignInEvent {
+    /** Go on into the app with the account that is already signed in. */
+    public data object ContinueSignedIn : SignInEvent
+
+    /** Sign that account out and stay on the sign-in form. */
+    public data object SignOut : SignInEvent
+
     /** Show [method]'s form. */
     public data class SelectMethod(
         /** The method to show. */

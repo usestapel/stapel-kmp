@@ -1,5 +1,6 @@
 package stapel.network
 
+import io.ktor.client.HttpClient
 import io.ktor.client.engine.js.Js
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CancellationException
@@ -32,6 +33,15 @@ public actual fun platformTransport(pins: CertificatePins, cookieOrigins: Creden
     val omit = browserTransport(BrowserCredentials.Omit)
     if (cookieOrigins.isEmpty) return omit
     return SessionCookieTransport(cookieOrigins, browserTransport(BrowserCredentials.Include), omit)
+}
+
+public actual fun platformImageClient(pins: CertificatePins, sameOriginCookies: Boolean): HttpClient {
+    require(pins.isEmpty) { "certificate pinning is not available in a browser: TLS belongs to the browser" }
+    return HttpClient(Js) {
+        engine {
+            if (!sameOriginCookies) configureRequest { credentials = RequestCredentials.OMIT }
+        }
+    }
 }
 
 /** The `credentials` mode of one engine. [SameOrigin] is the browser's default: only for the tests' inversion. */

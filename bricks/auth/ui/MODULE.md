@@ -15,6 +15,11 @@
   navigation's reducer resets on every sign-out because it cannot see the reason.
   While the session is `AuthState.Undetermined` navigation waits, and `AuthSignIn` shown by itself draws the retry
   banner instead of the form. One member replacing another directly also closes the previous one's screens.
+- **Already signed in:** `SignInStep.AlreadySignedIn` names the account and offers "Continue" and "Sign out". The
+  navigation policy leaves sign-in when a session appears; `AuthBrick` goes back for a member who was on the screen
+  already. A host that places `AuthSignIn` itself does that in `onSignedIn`.
+- **One visible refresh:** `SessionsScreen` draws its "Refresh" button under touch only; under a pointer
+  `StapelPullToRefresh` draws the control itself.
 - **Override table:** `AuthScreens` / `DefaultAuthScreens` / `LocalAuthScreens`. The sign-in screen
   draws its steps through `LocalAuthScreens`, so replacing a step replaces it inside the default screen.
 - **Auth widgets:** `AuthSkin` through `StapelSkin.extension(AuthSkinKey)` (session row, method

@@ -5127,6 +5127,12 @@ sealed interface stapel.auth.presentation/OtpSignInIntent { // stapel.auth.prese
         final fun toString(): kotlin/String // stapel.auth.presentation/OtpSignInIntent.SubmitCode.toString|toString(){}[0]
     }
 
+    final object ContinueSignedIn : stapel.auth.presentation/OtpSignInIntent { // stapel.auth.presentation/OtpSignInIntent.ContinueSignedIn|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.presentation/OtpSignInIntent.ContinueSignedIn.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.auth.presentation/OtpSignInIntent.ContinueSignedIn.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.auth.presentation/OtpSignInIntent.ContinueSignedIn.toString|toString(){}[0]
+    }
+
     final object EditIdentifier : stapel.auth.presentation/OtpSignInIntent { // stapel.auth.presentation/OtpSignInIntent.EditIdentifier|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.presentation/OtpSignInIntent.EditIdentifier.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.auth.presentation/OtpSignInIntent.EditIdentifier.hashCode|hashCode(){}[0]
@@ -5138,9 +5144,37 @@ sealed interface stapel.auth.presentation/OtpSignInIntent { // stapel.auth.prese
         final fun hashCode(): kotlin/Int // stapel.auth.presentation/OtpSignInIntent.Resend.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.auth.presentation/OtpSignInIntent.Resend.toString|toString(){}[0]
     }
+
+    final object SignOut : stapel.auth.presentation/OtpSignInIntent { // stapel.auth.presentation/OtpSignInIntent.SignOut|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.presentation/OtpSignInIntent.SignOut.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.auth.presentation/OtpSignInIntent.SignOut.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.auth.presentation/OtpSignInIntent.SignOut.toString|toString(){}[0]
+    }
 }
 
 sealed interface stapel.auth.presentation/OtpSignInState { // stapel.auth.presentation/OtpSignInState|null[0]
+    final class AlreadySignedIn : stapel.auth.presentation/OtpSignInState { // stapel.auth.presentation/OtpSignInState.AlreadySignedIn|null[0]
+        constructor <init>(stapel.auth.model/OtpChannel, kotlin/String, stapel.auth.model/AuthUser?, kotlin/Boolean = ...) // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.<init>|<init>(stapel.auth.model.OtpChannel;kotlin.String;stapel.auth.model.AuthUser?;kotlin.Boolean){}[0]
+
+        final val busy // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.busy|{}busy[0]
+            final fun <get-busy>(): kotlin/Boolean // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.busy.<get-busy>|<get-busy>(){}[0]
+        final val channel // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.channel|{}channel[0]
+            final fun <get-channel>(): stapel.auth.model/OtpChannel // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.channel.<get-channel>|<get-channel>(){}[0]
+        final val identifier // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.identifier|{}identifier[0]
+            final fun <get-identifier>(): kotlin/String // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.identifier.<get-identifier>|<get-identifier>(){}[0]
+        final val user // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.user|{}user[0]
+            final fun <get-user>(): stapel.auth.model/AuthUser? // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.user.<get-user>|<get-user>(){}[0]
+
+        final fun component1(): stapel.auth.model/OtpChannel // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.component1|component1(){}[0]
+        final fun component2(): kotlin/String // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.component2|component2(){}[0]
+        final fun component3(): stapel.auth.model/AuthUser? // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.component3|component3(){}[0]
+        final fun component4(): kotlin/Boolean // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.component4|component4(){}[0]
+        final fun copy(stapel.auth.model/OtpChannel = ..., kotlin/String = ..., stapel.auth.model/AuthUser? = ..., kotlin/Boolean = ...): stapel.auth.presentation/OtpSignInState.AlreadySignedIn // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.copy|copy(stapel.auth.model.OtpChannel;kotlin.String;stapel.auth.model.AuthUser?;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.auth.presentation/OtpSignInState.AlreadySignedIn.toString|toString(){}[0]
+    }
+
     final class Challenge : stapel.auth.presentation/OtpSignInState { // stapel.auth.presentation/OtpSignInState.Challenge|null[0]
         constructor <init>(stapel.auth.presentation/ChallengeStep) // stapel.auth.presentation/OtpSignInState.Challenge.<init>|<init>(stapel.auth.presentation.ChallengeStep){}[0]
 

@@ -1,5 +1,6 @@
 package stapel.network
 
+import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
@@ -7,6 +8,7 @@ import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.cookies.HttpCookies
 import okhttp3.CertificatePinner
 import okhttp3.CookieJar
+import okhttp3.OkHttpClient
 import stapel.network.internal.KtorTransport
 import stapel.result.TimeoutPhase
 import stapel.result.TransportFailure
@@ -21,6 +23,24 @@ public actual fun platformTransport(pins: CertificatePins, cookieOrigins: Creden
     return okHttpTransport(pins)
 }
 
+public actual fun platformImageClient(pins: CertificatePins, sameOriginCookies: Boolean): HttpClient {
+    val hardened = OkHttpClient.Builder().apply { harden(pins) }.build()
+    return HttpClient(OkHttp) { engine { preconfigured = hardened } }
+}
+
+/** What every client of this library does on OkHttp: no redirects of its own, no cookies, no cache, [pins]. */
+private fun OkHttpClient.Builder.harden(pins: CertificatePins) {
+    followRedirects(false)
+    followSslRedirects(false)
+    cookieJar(CookieJar.NO_COOKIES)
+    cache(null)
+    if (!pins.isEmpty) {
+        val pinner = CertificatePinner.Builder()
+        for ((host, set) in pins.byHost) pinner.add(host, *set.toTypedArray())
+        certificatePinner(pinner.build())
+    }
+}
+
 /**
  * [hardened] = false keeps Ktor's engine defaults (OkHttp's `retryOnConnectionFailure(true)`), and
  * [ktorCookies] installs Ktor's cookie plug-in; both exist only so the wire tests can show their
@@ -31,15 +51,7 @@ internal fun okHttpTransport(pins: CertificatePins, hardened: Boolean = true, kt
         if (!hardened) return@create
         config {
             retryOnConnectionFailure(false)
-            followRedirects(false)
-            followSslRedirects(false)
-            cookieJar(CookieJar.NO_COOKIES)
-            cache(null)
-            if (!pins.isEmpty) {
-                val pinner = CertificatePinner.Builder()
-                for ((host, set) in pins.byHost) pinner.add(host, *set.toTypedArray())
-                certificatePinner(pinner.build())
-            }
+            harden(pins)
         }
     }
     return KtorTransport(engine, ::classifyOkHttpFailure) { if (ktorCookies) install(HttpCookies) }

@@ -21,6 +21,7 @@ import stapel.profiles.di.profilesModule
 import stapel.profiles.ui.AvatarPicker
 import stapel.profiles.ui.DefaultProfilesScreens
 import stapel.profiles.ui.LocalProfilesScreens
+import stapel.profiles.ui.LocalProfilesThemeChoice
 import stapel.profiles.ui.ProfileConnections
 import stapel.profiles.ui.ProfileContacts
 import stapel.profiles.ui.ProfileLanguage
@@ -51,11 +52,13 @@ import stapel.result.text.ErrorCatalog
  *   one its chat attaches with), and with neither no avatar change is offered. With an `ImageEditRenderer` in the graph (stapel-image-codec's
  *   `imageCodecModule()`) the picked picture is cropped square before it is uploaded.
  * @param screens the screen table (replace single screens by delegation to [DefaultProfilesScreens]).
+ * @param themeChoice false for an app with a single theme: the settings screen offers no theme chooser.
  */
 public class ProfilesBrick(
     private val avatarUpload: AvatarUpload = AvatarUpload.Media,
     private val picker: AvatarPicker? = null,
     private val screens: ProfilesScreens = DefaultProfilesScreens,
+    private val themeChoice: Boolean = true,
 ) : StapelBrick {
     /** `profiles`, the backend library key. */
     override val key: String = "profiles"
@@ -84,7 +87,7 @@ public class ProfilesBrick(
         return profilesNavContribution(
             version = StapelBuildInfo.VERSION,
             settings = {
-                CompositionLocalProvider(LocalProfilesScreens provides screens) {
+                CompositionLocalProvider(LocalProfilesScreens provides screens, LocalProfilesThemeChoice provides themeChoice) {
                     ProfileSettings(remember(context) { profiles() }, picker, remember(context) { context.koin.getOrNull<ImageEditRenderer>() }, locales)
                 }
             },

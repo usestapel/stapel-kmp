@@ -5,3 +5,5 @@ import coil3.fetch.Fetcher
 
 // No blob: URLs outside a page: pickers answer file:// and content:// previews, which Coil reads itself.
 internal actual fun platformFetchers(): List<Fetcher.Factory<Uri>> = emptyList()
+
+internal actual fun coilContext(platform: stapel.runtime.PlatformContext): coil3.PlatformContext = coil3.PlatformContext.INSTANCE

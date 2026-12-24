@@ -48,3 +48,5 @@ private external fun blobBytes(blob: JsAny): Int8Array
 
 @JsFun("(b) => b.type")
 private external fun blobType(blob: JsAny): String
+
+internal actual fun coilContext(platform: stapel.runtime.PlatformContext): coil3.PlatformContext = coil3.PlatformContext.INSTANCE

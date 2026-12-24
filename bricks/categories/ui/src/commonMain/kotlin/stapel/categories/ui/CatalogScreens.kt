@@ -1,0 +1,243 @@
+package stapel.categories.ui
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import stapel.categories.catalog.BrowseStage
+import stapel.categories.catalog.ChildControl
+import stapel.categories.model.Category
+import stapel.categories.model.CategoryEntry
+import stapel.categories.presentation.CategoryIntent
+import stapel.categories.presentation.CategoryState
+import stapel.categories.presentation.ShelfIntent
+import stapel.categories.presentation.ShelfState
+import stapel.i18n.StringKey
+import stapel.image.Fit
+import stapel.ui.AdaptiveGrid
+import stapel.ui.EmptyState
+import stapel.ui.ErrorState
+import stapel.ui.PaneMeasure
+import stapel.ui.StapelAsyncImage
+import stapel.ui.StapelChip
+import stapel.ui.StapelPage
+import stapel.ui.StapelProgress
+import stapel.ui.StapelScreenTitle
+import stapel.ui.StapelSurface
+import stapel.ui.StapelText
+import stapel.ui.StapelTheme
+import stapel.ui.TrackedAction
+import stapel.ui.skin.ButtonSpec
+import stapel.ui.skin.ChipKind
+import stapel.ui.skin.SurfaceTone
+import stapel.ui.stapelString
+
+/** Room for a caption of two words at the default type size; the grid derives its columns from it. */
+private val TileMinWidth = 104.dp
+
+/** The text of a category: its name, translated when the server sent a key. */
+@Composable
+internal fun categoryName(category: Category): String =
+    if (category.nameIsKey) stapelString(StringKey(category.name)) else category.name
+
+/** The text of an entry: its name, translated when the server sent a key. */
+@Composable
+internal fun entryName(entry: CategoryEntry): String =
+    if (entry.nameIsKey) stapelString(StringKey(entry.name)) else entry.name
+
+/** The top level of the catalogue (`categories.catalog`, `/c`): a grid of its categories. */
+@Composable
+public fun CatalogScreen(state: ShelfState, onIntent: (ShelfIntent) -> Unit, onOpen: (Category) -> Unit, modifier: Modifier = Modifier) {
+    StapelPage(modifier.testTag(CategoriesTestTags.CATALOG), measure = PaneMeasure.Reading) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
+            StapelScreenTitle(stapelString(CategoriesStrings.CatalogTitle))
+            val error = state.error
+            when {
+                state.categories.isNotEmpty() -> CategoryTileGrid(state.categories.map { CategoryEntry.Row(it) }, onOpen)
+                error != null -> ErrorState(
+                    error,
+                    retry = TrackedAction({ onIntent(ShelfIntent.Refresh) }, CategoriesUiEvents.LoadRetried.with("screen" to "catalog")),
+                    testTag = CategoriesTestTags.ERROR,
+                )
+                state.loading -> StapelProgress(modifier = Modifier.fillMaxWidth())
+                else -> EmptyState(stapelString(CategoriesStrings.CatalogEmpty))
+            }
+        }
+    }
+}
+
+/**
+ * One category (`categories.category`, `/c/:slug`). A root with children is a second grid of tiles; every
+ * other category is the host's [feed] under the path to it and a filter of its children.
+ */
+@Composable
+public fun CategoryScreen(
+    state: CategoryState,
+    onIntent: (CategoryIntent) -> Unit,
+    onOpen: (Category) -> Unit,
+    onCatalog: () -> Unit,
+    feed: CategoryFeedSlot?,
+    modifier: Modifier = Modifier,
+) {
+    val category = state.category
+    val feeding = category != null && feed != null && state.stage == BrowseStage.Feed
+    StapelPage(modifier.testTag(CategoriesTestTags.CATEGORY), measure = PaneMeasure.Reading, scrollable = !feeding) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
+            when {
+                state.notFound -> UnknownCategory(onCatalog)
+                category == null && state.error != null -> Failure(state, onIntent)
+                category == null -> StapelProgress(modifier = Modifier.fillMaxWidth())
+                else -> {
+                    StapelScreenTitle(categoryName(category))
+                    CategoryPath(state.trail.dropLast(1), onOpen)
+                    if (state.stage == BrowseStage.Tiles) {
+                        when {
+                            state.entries.isNotEmpty() -> CategoryTileGrid(state.entries, onOpen)
+                            state.entriesLoading -> StapelProgress(modifier = Modifier.fillMaxWidth())
+                            state.error == null -> EmptyState(stapelString(CategoriesStrings.NoSubcategories))
+                        }
+                    } else if (state.entries.isNotEmpty()) {
+                        CategoryFilter(state, onIntent, onOpen)
+                    }
+                    if (state.error != null) Failure(state, onIntent)
+                }
+            }
+        }
+        if (feeding) feed.Feed(CategoryFeed(category, state.selected))
+    }
+}
+
+@Composable
+private fun Failure(state: CategoryState, onIntent: (CategoryIntent) -> Unit) {
+    val error = state.error ?: return
+    ErrorState(
+        error,
+        retry = TrackedAction({ onIntent(CategoryIntent.Refresh) }, CategoriesUiEvents.LoadRetried.with("screen" to "category")),
+        testTag = CategoriesTestTags.ERROR,
+    )
+}
+
+@Composable
+private fun UnknownCategory(onCatalog: () -> Unit) {
+    EmptyState(
+        stapelString(CategoriesStrings.UnknownSlug),
+        description = stapelString(CategoriesStrings.UnknownSlugHint),
+        action = ButtonSpec(
+            stapelString(CategoriesStrings.BackToCatalog), onCatalog,
+            testTag = CategoriesTestTags.BACK_TO_CATALOG, event = CategoriesUiEvents.CatalogReturned,
+        ),
+    )
+}
+
+/** The ancestors of a category, each opening its own page; nothing for a root. */
+@Composable
+private fun CategoryPath(ancestors: List<Category>, onOpen: (Category) -> Unit) {
+    if (ancestors.isEmpty()) return
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
+        for (ancestor in ancestors) {
+            StapelChip(
+                categoryName(ancestor),
+                onClick = { onOpen(ancestor) },
+                testTag = CategoriesTestTags.entry(ancestor.slug),
+                event = CategoriesUiEvents.CategoryOpened.with("slug" to ancestor.slug, "from" to "path"),
+            )
+        }
+    }
+}
+
+/** The children of a category as a filter over its feed: a value narrows it, a subcategory opens. */
+@Composable
+private fun CategoryFilter(state: CategoryState, onIntent: (CategoryIntent) -> Unit, onOpen: (Category) -> Unit) {
+    // The axis is named only where the children are its values; the name is a translation key.
+    state.category?.axisLabel?.takeIf { state.control == ChildControl.Segmented }?.let { label ->
+        StapelText(stapelString(StringKey(label)), style = StapelTheme.type.label)
+    }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag(CategoriesTestTags.FILTER),
+        horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
+    ) {
+        if (state.entries.any { it is CategoryEntry.Value }) {
+            StapelChip(
+                stapelString(CategoriesStrings.All),
+                kind = ChipKind.Choice,
+                selected = state.selected == null,
+                onClick = { onIntent(CategoryIntent.Select(null)) },
+                testTag = CategoriesTestTags.ALL,
+                event = CategoriesUiEvents.ValueSelected.with("value" to "all"),
+            )
+        }
+        for (entry in state.entries) {
+            when (entry) {
+                is CategoryEntry.Value -> StapelChip(
+                    entryName(entry),
+                    kind = ChipKind.Choice,
+                    selected = state.selected == entry,
+                    onClick = { onIntent(CategoryIntent.Select(entry)) },
+                    testTag = CategoriesTestTags.value(entry.value),
+                    event = CategoriesUiEvents.ValueSelected.with("value" to entry.value),
+                )
+                is CategoryEntry.Row -> SubcategoryChip(entry.category, onOpen)
+                is CategoryEntry.Link -> SubcategoryChip(entry.target, onOpen)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SubcategoryChip(category: Category, onOpen: (Category) -> Unit) {
+    StapelChip(
+        categoryName(category),
+        onClick = { onOpen(category) },
+        testTag = CategoriesTestTags.entry(category.slug),
+        event = CategoriesUiEvents.CategoryOpened.with("slug" to category.slug, "from" to "filter"),
+    )
+}
+
+/**
+ * A grid of category tiles: the picture over the name, on a plain surface of the skin with no gradient or
+ * pattern behind it. Entries with no category behind them (values) are not drawn: they are a filter.
+ *
+ * @param entries the entries, in display order.
+ * @param onOpen opens a category.
+ */
+@Composable
+public fun CategoryTileGrid(entries: List<CategoryEntry>, onOpen: (Category) -> Unit, modifier: Modifier = Modifier) {
+    val categories = entries.mapNotNull { entry ->
+        when (entry) {
+            is CategoryEntry.Row -> entry.category
+            is CategoryEntry.Link -> entry.target
+            is CategoryEntry.Value -> null
+        }
+    }
+    AdaptiveGrid(categories, TileMinWidth, modifier.fillMaxWidth(), StapelTheme.spacing.s2) { category -> CategoryTile(category, onOpen) }
+}
+
+@Composable
+private fun CategoryTile(category: Category, onOpen: (Category) -> Unit) {
+    val name = categoryName(category)
+    val image = category.icon?.let { LocalCategoryImages.current.image(it) }
+    StapelSurface(
+        tone = SurfaceTone.Sunken,
+        onClick = { onOpen(category) },
+        testTag = CategoriesTestTags.entry(category.slug),
+        event = CategoriesUiEvents.CategoryOpened.with("slug" to category.slug, "from" to "tile"),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = StapelTheme.layout.minTouchTarget).padding(StapelTheme.spacing.s2),
+            verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1, Alignment.CenterVertically),
+        ) {
+            if (image != null) StapelAsyncImage(image, contentDescription = null, modifier = Modifier.fillMaxWidth(), fit = Fit.Contain, aspectRatio = 1f)
+            StapelText(name, Modifier.fillMaxWidth(), style = StapelTheme.type.label, textAlign = TextAlign.Center)
+        }
+    }
+}

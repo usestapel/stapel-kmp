@@ -1,0 +1,34 @@
+{
+    "artifact": "io.github.usestapel:stapel-categories-ui",
+    "destinations": [
+        {
+            "id": "categories.catalog",
+            "labelKey": "categories.catalog.title",
+            "icon": "apps",
+            "path": "/c",
+            "level": "top",
+            "parentId": null,
+            "menuVisibleDefault": true,
+            "requiresAuth": false,
+            "surface": "public",
+            "order": 5,
+            "presentation": "screen",
+            "requires": []
+        },
+        {
+            "id": "categories.category",
+            "labelKey": "categories.category.title",
+            "icon": "folder-open",
+            "path": "/c/:slug",
+            "level": "top",
+            "parentId": null,
+            "menuVisibleDefault": false,
+            "requiresAuth": false,
+            "surface": "public",
+            "order": 6,
+            "presentation": "screen",
+            "requires": []
+        }
+    ],
+    "embeds": []
+}

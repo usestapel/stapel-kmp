@@ -29,6 +29,7 @@ import stapel.ui.StapelDialog
 import stapel.ui.StapelIconButton
 import stapel.ui.StapelIconIds
 import stapel.ui.StapelIconView
+import stapel.ui.StapelInput
 import stapel.ui.StapelListItem
 import stapel.ui.StapelPage
 import stapel.ui.StapelText
@@ -73,7 +74,8 @@ public fun GuestUpgradeScreen(state: GuestUpgradeState, onEvent: (GuestUpgradeEv
 /**
  * Sessions and devices (web `SessionsList`): every session with its device, last use, "this device"
  * and "unrecognized" markers; revoke one (confirmed), "this was me" on a suspicious one, sign out
- * everyone else (confirmed), pull to refresh (and a refresh action for pointer input).
+ * everyone else (confirmed), pull to refresh, with one visible refresh action: the screen's button
+ * under touch, the pull-to-refresh slot's own control under a pointer.
  */
 @Composable
 public fun SessionsScreen(state: SessionsState, onEvent: (SessionsEvent) -> Unit, modifier: Modifier = Modifier) {
@@ -99,15 +101,17 @@ public fun SessionsScreen(state: SessionsState, onEvent: (SessionsEvent) -> Unit
             ) {
                 AuthHeading(stapelString(AuthUiStrings.SessionsTitle))
                 AuthHint(stapelString(AuthUiStrings.SessionsSubtitle))
-                // Pull-to-refresh is the touch gesture; this is the same action for pointer and assistive input.
-                StapelButton(
-                    refreshLabel,
-                    { onEvent(SessionsEvent.Refresh) },
-                    variant = ButtonVariant.Text,
-                    leadingIcon = StapelIconIds.Refresh,
-                    testTag = AuthTestTags.SESSIONS_REFRESH,
-                    event = AuthUiEvents.SessionsRefreshed.with("via" to "button"),
-                )
+                // Under a pointer the pull-to-refresh slot draws its own control; a second one would repeat it.
+                if (StapelTheme.layout.input != StapelInput.Pointer) {
+                    StapelButton(
+                        refreshLabel,
+                        { onEvent(SessionsEvent.Refresh) },
+                        variant = ButtonVariant.Text,
+                        leadingIcon = StapelIconIds.Refresh,
+                        testTag = AuthTestTags.SESSIONS_REFRESH,
+                        event = AuthUiEvents.SessionsRefreshed.with("via" to "button"),
+                    )
+                }
                 state.actionError?.let { ErrorState(it, onDismiss = { onEvent(SessionsEvent.DismissError) }, testTag = AuthTestTags.FORM_ERROR) }
                 val authSkin = StapelTheme.skin.extension(AuthSkinKey)
                 LoadList(

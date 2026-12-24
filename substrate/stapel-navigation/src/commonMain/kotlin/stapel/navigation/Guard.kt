@@ -44,12 +44,16 @@ public enum class UnauthenticatedMode {
  * @property signIn the sign-in destination named by the app; null = the app has no sign-in screen.
  * @property home where a completed sign-in lands without a return target; null = the first tab.
  * @property maxTabs how many tabs the phone bar shows before the rest move to "More".
+ * @property publicStart an anonymous user starts in the app instead of on the sign-in screen: the tab host
+ *   on [home] with the destinations that are public and need no session; a protected target still asks to
+ *   sign in. With nothing public to show, the start is sign-in as without it. Off by default.
  */
 public class NavPolicy(
     public val signIn: DestinationId?,
     public val unauthenticated: UnauthenticatedMode = UnauthenticatedMode.Redirect,
     public val home: DestinationId? = null,
     public val maxTabs: Int = 5,
+    public val publicStart: Boolean = false,
 )
 
 /** Verdict of a [RouteGuard]. */

@@ -10,6 +10,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import stapel.auth.api.AuthApiClient
+import stapel.auth.api.model.EmailAuthRequest
+import stapel.auth.api.model.EmailAuthVerify
+import stapel.auth.api.model.PhoneAuthRequest
+import stapel.auth.api.model.PhoneAuthVerify
 import stapel.auth.api.model.AuthResponseStatus
 import stapel.auth.api.model.JWTStatus
 import stapel.auth.api.model.JWTStatusTokens
@@ -44,6 +48,7 @@ import stapel.testing.virtualTimeClock
 import stapel.wire.WireJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -52,6 +57,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 private const val STATUS = "jwt_status"
+private const val ALREADY = "error.409.already_signed_in"
 private val DOWN = FakeAnswer.Failure(TransportFailure.Offline("down"))
 private val NOBODY = FakeAnswer.Value(JWTStatus(authenticated = false, message = "No tokens found"))
 
@@ -180,6 +186,95 @@ class CookieAuthTest {
         runCurrent()
         assertEquals("error.409.email_taken", assertIs<OtpSignInState.RequestFailed>(p.state.value).error.code.value)
         assertEquals<AuthState>(AuthState.SignedOut(null), w.auth.session.state.value)
+    }
+
+    private fun TestScope.refusedAsSignedIn(w: Web, onCodeStep: Boolean): OtpSignInPresenter {
+        w.transport.on(Ops.EMAIL_REQUEST) { if (onCodeStep) FakeAnswer.Value(sent) else refusal(ALREADY, 409) }
+        w.transport.on(Ops.EMAIL_VERIFY) { refusal(ALREADY, 409) }
+        val p = OtpSignInPresenter(w.auth, w.context)
+        p.dispatch(OtpSignInIntent.RequestCode(OtpChannel.Email, "a@example.com"))
+        runCurrent()
+        if (onCodeStep) {
+            p.dispatch(OtpSignInIntent.SubmitCode("0000"))
+            runCurrent()
+        }
+        return p
+    }
+
+    @Test
+    fun alreadySignedInSaysWhoAndContinuesOnlyWhenAsked() = runTest {
+        for (onCodeStep in listOf(false, true)) {
+            val w = Web(this)
+            w.auth.session.restore()
+            w.transport.on(Ops.ME) { FakeAnswer.Value(user("u1")) }
+            val p = refusedAsSignedIn(w, onCodeStep)
+            val rec = p.record(backgroundScope)
+            val held = assertIs<OtpSignInState.AlreadySignedIn>(p.state.value, "on the code step: $onCodeStep")
+            assertEquals("u1", held.user?.id)
+            assertEquals<AuthState>(AuthState.SignedOut(null), w.auth.session.state.value, "nothing is adopted before the choice")
+
+            w.cookiesOf("u1")
+            p.dispatch(OtpSignInIntent.ContinueSignedIn)
+            runCurrent()
+            assertEquals("u1", assertIs<OtpSignInState.Done>(p.state.value).outcome.user.id)
+            assertEquals(1, rec.effects.filterIsInstance<AuthEffect.SignedIn>().size)
+            assertIs<AuthState.SignedIn>(w.auth.session.state.value)
+        }
+    }
+
+    @Test
+    fun alreadySignedInOffersSignOutAndReturnsToTheForm() = runTest {
+        val w = Web(this)
+        w.auth.session.restore()
+        w.transport.on(Ops.ME) { refusal("error.401.unauthorized", 401) }
+        val p = refusedAsSignedIn(w, onCodeStep = false)
+        assertNull(assertIs<OtpSignInState.AlreadySignedIn>(p.state.value).user, "who is unknown when /me/ does not answer")
+        p.dispatch(OtpSignInIntent.SignOut)
+        runCurrent()
+        assertEquals(1, w.calls(Ops.LOGOUT))
+        assertEquals<OtpSignInState>(OtpSignInState.Idle(OtpChannel.Email, "a@example.com"), p.state.value)
+    }
+
+    @Test
+    fun continuingAfterTheSessionEndedReturnsToTheForm() = runTest {
+        val w = Web(this)
+        w.auth.session.restore()
+        w.transport.on(Ops.ME) { refusal("error.401.unauthorized", 401) }
+        val p = refusedAsSignedIn(w, onCodeStep = false)
+        p.dispatch(OtpSignInIntent.ContinueSignedIn)
+        runCurrent()
+        assertEquals<OtpSignInState>(OtpSignInState.Idle(OtpChannel.Email, "a@example.com"), p.state.value)
+    }
+
+    private fun wire(body: Any?): String = when (body) {
+        is EmailAuthRequest -> WireJson.encodeToString(EmailAuthRequest.serializer(), body)
+        is EmailAuthVerify -> WireJson.encodeToString(EmailAuthVerify.serializer(), body)
+        is PhoneAuthRequest -> WireJson.encodeToString(PhoneAuthRequest.serializer(), body)
+        is PhoneAuthVerify -> WireJson.encodeToString(PhoneAuthVerify.serializer(), body)
+        else -> error("not a one-time-code body: $body")
+    }
+
+    /** A sign-in is not a change of the current account's contact: neither call says it is. */
+    @Test
+    fun aSignInFormNeverAsksForTheCurrentAccount() = runTest {
+        for ((channel, request, verify) in listOf(
+            Triple(OtpChannel.Email, Ops.EMAIL_REQUEST, Ops.EMAIL_VERIFY),
+            Triple(OtpChannel.Phone, Ops.PHONE_REQUEST, Ops.PHONE_VERIFY),
+        )) {
+            val w = Web(this)
+            w.auth.session.restore()
+            w.transport.on(request) { FakeAnswer.Value(sent) }
+            w.transport.on(verify) { refusal("error.400.invalid_code", 400) }
+            val p = OtpSignInPresenter(w.auth, w.context)
+            p.dispatch(OtpSignInIntent.RequestCode(channel, "a"))
+            runCurrent()
+            p.dispatch(OtpSignInIntent.SubmitCode("0000"))
+            runCurrent()
+            for (op in listOf(request, verify)) {
+                val body = wire(w.transport.calls.single { it.first == op }.second.body)
+                assertFalse("for_current_account" in body, "$op: $body")
+            }
+        }
     }
 
     @Test
