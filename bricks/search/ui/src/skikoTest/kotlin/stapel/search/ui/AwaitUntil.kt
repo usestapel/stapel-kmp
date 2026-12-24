@@ -17,8 +17,15 @@ internal suspend fun ComposeUiTest.awaitUntil(timeoutMillis: Long = 5_000, condi
     val deadline = TimeSource.Monotonic.markNow() + timeoutMillis.milliseconds
     while (true) {
         awaitIdle()
+        turnMainLoop()
         if (condition()) return
         if (deadline.hasPassedNow()) throw AssertionError("the condition was not met within $timeoutMillis ms")
         withContext(Dispatchers.Default) { delay(10) }
     }
 }
+
+/**
+ * Lets the main thread do what is due on it: a presenter waits (a pause in the typing) on the main dispatcher.
+ * On iOS the test itself occupies that thread, whose loop an app never stops turning; elsewhere it turns by itself.
+ */
+internal expect fun turnMainLoop()
