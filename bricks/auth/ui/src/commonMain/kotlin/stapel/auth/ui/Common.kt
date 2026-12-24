@@ -126,6 +126,15 @@ public object AuthTestTags {
     /** The lockout's "try again in …" line. */
     public const val LOCKED_WAIT: String = "auth.locked.wait"
 
+    /** The "already signed in" step. */
+    public const val ALREADY_SIGNED_IN: String = "auth.already_signed_in"
+
+    /** "Continue" with the signed-in account. */
+    public const val CONTINUE_SIGNED_IN: String = "auth.already_signed_in.continue"
+
+    /** "Sign out" of the signed-in account. */
+    public const val ALREADY_SIGN_OUT: String = "auth.already_signed_in.sign_out"
+
     /** "Back to sign in". */
     public const val BACK_TO_FORM: String = "auth.back_to_form"
 
@@ -135,7 +144,7 @@ public object AuthTestTags {
     /** The sessions screen root. */
     public const val SESSIONS: String = "auth.sessions"
 
-    /** The sessions screen's refresh action. */
+    /** The sessions screen's refresh button (touch input; under a pointer the pull-to-refresh control stands in). */
     public const val SESSIONS_REFRESH: String = "auth.sessions.refresh"
 
     /** A session row: suffix `.<id>`. */

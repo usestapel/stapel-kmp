@@ -12,6 +12,9 @@
   (chained to the app's factory) and draw through `LocalProfilesScreens`. `ProfilesBrick` passes the
   environment's `supportedLocales`: the language screen offers only shipped languages, and with one
   supported locale the settings container lists no language section.
+- **Theme chooser:** shown by default; `ProfilesBrick(themeChoice = false)` (or `LocalProfilesThemeChoice provides false`)
+  hides it for an app with one theme. It only hides the control: the profile's stored theme still reaches the
+  `ThemePreferenceStore`, so such an app fixes its theme mode in its own `theme { }`.
 - **The settings container:** its sections are `ResolvedDestination.children` of `profiles.settings`
   in the navigation's order — whatever libraries installed under it (`auth.security` names this id as
   its parent). Nothing here knows the auth brick.

@@ -22,3 +22,8 @@ public final class stapel/image/compose/StapelImageLoaderKt {
 	public static synthetic fun stapelImageLoader$default (Landroid/content/Context;Lio/ktor/client/HttpClient;Lstapel/image/compose/ImageAuth;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcoil3/ImageLoader;
 }
 
+public final class stapel/image/compose/di/ImagesModuleKt {
+	public static final fun stapelImagesModule (Ljava/lang/String;)Lorg/koin/core/module/Module;
+	public static synthetic fun stapelImagesModule$default (Ljava/lang/String;ILjava/lang/Object;)Lorg/koin/core/module/Module;
+}
+

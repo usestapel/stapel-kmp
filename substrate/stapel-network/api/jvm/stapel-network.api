@@ -143,6 +143,8 @@ public final class stapel/network/NetworkPlugin$DefaultImpls {
 }
 
 public final class stapel/network/PlatformTransport_okhttpKt {
+	public static final fun platformImageClient (Lstapel/network/CertificatePins;Z)Lio/ktor/client/HttpClient;
+	public static synthetic fun platformImageClient$default (Lstapel/network/CertificatePins;ZILjava/lang/Object;)Lio/ktor/client/HttpClient;
 	public static final fun platformTransport (Lstapel/network/CertificatePins;Lstapel/network/CredentialOrigins;)Lstapel/network/HttpTransport;
 	public static synthetic fun platformTransport$default (Lstapel/network/CertificatePins;Lstapel/network/CredentialOrigins;ILjava/lang/Object;)Lstapel/network/HttpTransport;
 }
@@ -463,5 +465,6 @@ public final class stapel/network/di/NetworkModuleKt {
 public final class stapel/network/di/NetworkQualifiers {
 	public static final field INSTANCE Lstapel/network/di/NetworkQualifiers;
 	public final fun getBare ()Lorg/koin/core/qualifier/Qualifier;
+	public final fun getImages ()Lorg/koin/core/qualifier/Qualifier;
 }
 

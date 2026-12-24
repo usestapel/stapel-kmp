@@ -1,5 +1,7 @@
 package stapel.app
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -37,13 +39,17 @@ import stapel.session.vault.InMemoryTokenVault
 import stapel.shell.Slots
 import stapel.testing.RecordingLogger
 import stapel.testing.testEnvironment
+import stapel.ui.LocalStapelImages
+import stapel.ui.StapelImages
 import stapel.ui.StapelText
 import stapel.ui.orElse
 import stapel.ui.layoutDirectionOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @Serializable
@@ -64,6 +70,7 @@ private class DemoBrick(
 ) : StapelBrick {
     val auth = MutableStateFlow(NavAuthState.Anonymous)
     var restored = 0
+    var seenImages: StapelImages? = null
 
     override val strings: List<I18nBundle> = listOf(I18nBundle("demo", mapOf("en" to { mapOf("demo.home" to "Demo home") })))
 
@@ -78,7 +85,10 @@ private class DemoBrick(
         destination<LoginRoute>(
             id = "$key.login", path = "/login", labelKey = "demo.login", icon = NavIcons.Login,
             codec = PathCodec.constant(LoginRoute), requiresAuth = false, menuVisibleDefault = false, order = 1,
-        ) { StapelText("login", Modifier.testTag("demo.login")) }
+        ) {
+            seenImages = LocalStapelImages.current
+            StapelText("login", Modifier.testTag("demo.login"))
+        }
         embed(id = "$key.badge", slot = Slots.TopbarEnd, order = 5) { }
     }
 
@@ -267,5 +277,31 @@ class StapelAppTest {
         } finally {
             app.close()
         }
+    }
+
+    @Test
+    fun publicStartReachesTheNavigationPolicyAndIsOffByDefault() {
+        app(DemoBrick()).use { assertFalse(it.policy.publicStart) }
+        stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            bricks(DemoBrick())
+            navigation(publicStart = true)
+            overrides(memoryVault)
+            global(false)
+        }.use { assertTrue(it.policy.publicStart) }
+    }
+
+    @Test
+    fun aBoundImageLoaderSeamReachesTheAppsScreens() = runComposeUiTest {
+        val images = object : StapelImages {
+            @Composable
+            override fun painter(source: String): Painter? = null
+        }
+        val brick = DemoBrick()
+        val app = app(brick, extra = listOf(module { single<StapelImages> { images } }))
+        setContent { StapelAppContent(app) }
+        awaitUntil { brick.seenImages != null }
+        assertSame(images, brick.seenImages)
+        app.close()
     }
 }

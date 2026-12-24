@@ -8,6 +8,7 @@ import stapel.app.di.BrickSession
 import stapel.app.di.StapelBrick
 import stapel.auth.AuthConfig
 import stapel.auth.StapelAuth
+import stapel.auth.session.AuthState
 import stapel.auth.di.authModule
 import stapel.auth.platform.AuthPlatform
 import stapel.auth.ui.AuthAccountMenu
@@ -59,8 +60,10 @@ public class AuthBrick(
         version = StapelBuildInfo.VERSION,
         signIn = {
             val auth = remember(context) { context.koin.get<StapelAuth>() }
-            // The navigation policy leaves sign-in by itself once a session exists.
-            AuthSignIn(auth, onSignedIn = {})
+            // The navigation policy leaves sign-in by itself once a session appears; for a member who was
+            // sent here nothing appears, so "continue" goes back.
+            val memberOnArrival = remember { auth.session.state.value is AuthState.SignedIn }
+            AuthSignIn(auth, onSignedIn = { if (memberOnArrival) navigator.back() })
         },
         security = { AuthSessions(remember(context) { context.koin.get<StapelAuth>() }) },
         accountMenu = {

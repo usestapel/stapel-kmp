@@ -35,6 +35,9 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(libs.kotlinx.coroutines.swing)
+            // AssembledImagesTest: the image module in an assembled app (the app itself does not depend on it).
+            implementation(projects.stapelImageCompose)
+            implementation(libs.ktor.client.mock)
         }
     }
 }

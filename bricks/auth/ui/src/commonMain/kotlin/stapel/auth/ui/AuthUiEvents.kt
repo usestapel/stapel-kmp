@@ -88,6 +88,13 @@ public object AuthUiEvents : EventCatalog("auth") {
     /** Signing out was confirmed. */
     public val SignedOut: StapelEvent = event("auth.sign_out.confirmed", "Signing out was confirmed")
 
+    /** A sign-in form met an account that is already signed in, and the person chose. */
+    public val AlreadySignedInAnswered: StapelEvent = event(
+        "auth.already_signed_in.answered",
+        "A sign-in form was refused because an account is signed in, and the person chose what to do",
+        "choice" to "continue or sign_out",
+    )
+
     /** The guest wall was answered. */
     public val GuestWallAnswered: StapelEvent = event(
         "auth.guest_wall.answered",

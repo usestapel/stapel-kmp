@@ -121,6 +121,7 @@ internal fun OtpSignInState.toStep(method: SignInMethod, now: kotlin.time.Instan
     is OtpSignInState.CodeSent -> SignInStep.Code(OtpCodeState(channel.method(), maskedTarget, codeLength, resendIn, isMock, verifying, error))
     is OtpSignInState.Locked -> SignInStep.Locked(LockedState(error, until?.let { (it - now).coerceAtLeast(Duration.ZERO) } ?: error.retryAfter))
     is OtpSignInState.Challenge -> step.toStep()
+    is OtpSignInState.AlreadySignedIn -> SignInStep.AlreadySignedIn(user?.let { it.email ?: it.phone ?: it.username }, busy)
     is OtpSignInState.Done -> SignInStep.Done
 }
 
@@ -200,6 +201,7 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
                 is OtpSignInState.RequestFailed -> s.channel.method()
                 is OtpSignInState.CodeSent -> s.channel.method()
                 is OtpSignInState.Locked -> s.channel.method()
+                is OtpSignInState.AlreadySignedIn -> s.channel.method()
                 else -> active
             }
             if (otpMethod == active) otpState.toStep(active, clock.now()) else SignInStep.Form()
@@ -242,6 +244,8 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
             SignInEvent.BackToForm ->
                 if (active == SignInMethod.Password) password.dispatch(PasswordSignInIntent.Reset) else otp.dispatch(OtpSignInIntent.EditIdentifier)
             SignInEvent.ContinueAsGuest -> guest.dispatch(GuestIntent.ContinueAsGuest)
+            SignInEvent.ContinueSignedIn -> otp.dispatch(OtpSignInIntent.ContinueSignedIn)
+            SignInEvent.SignOut -> otp.dispatch(OtpSignInIntent.SignOut)
             SignInEvent.DismissNotice -> noticeDismissed = true
             SignInEvent.Retry -> {
                 chooser.dispatch(MethodChooserIntent.Refresh)

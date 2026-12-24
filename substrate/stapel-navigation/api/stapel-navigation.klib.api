@@ -506,12 +506,14 @@ final class stapel.navigation/NavOverrides { // stapel.navigation/NavOverrides|n
 }
 
 final class stapel.navigation/NavPolicy { // stapel.navigation/NavPolicy|null[0]
-    constructor <init>(stapel.navigation/DestinationId?, stapel.navigation/UnauthenticatedMode = ..., stapel.navigation/DestinationId? = ..., kotlin/Int = ...) // stapel.navigation/NavPolicy.<init>|<init>(stapel.navigation.DestinationId?;stapel.navigation.UnauthenticatedMode;stapel.navigation.DestinationId?;kotlin.Int){}[0]
+    constructor <init>(stapel.navigation/DestinationId?, stapel.navigation/UnauthenticatedMode = ..., stapel.navigation/DestinationId? = ..., kotlin/Int = ..., kotlin/Boolean = ...) // stapel.navigation/NavPolicy.<init>|<init>(stapel.navigation.DestinationId?;stapel.navigation.UnauthenticatedMode;stapel.navigation.DestinationId?;kotlin.Int;kotlin.Boolean){}[0]
 
     final val home // stapel.navigation/NavPolicy.home|{}home[0]
         final fun <get-home>(): stapel.navigation/DestinationId? // stapel.navigation/NavPolicy.home.<get-home>|<get-home>(){}[0]
     final val maxTabs // stapel.navigation/NavPolicy.maxTabs|{}maxTabs[0]
         final fun <get-maxTabs>(): kotlin/Int // stapel.navigation/NavPolicy.maxTabs.<get-maxTabs>|<get-maxTabs>(){}[0]
+    final val publicStart // stapel.navigation/NavPolicy.publicStart|{}publicStart[0]
+        final fun <get-publicStart>(): kotlin/Boolean // stapel.navigation/NavPolicy.publicStart.<get-publicStart>|<get-publicStart>(){}[0]
     final val signIn // stapel.navigation/NavPolicy.signIn|{}signIn[0]
         final fun <get-signIn>(): stapel.navigation/DestinationId? // stapel.navigation/NavPolicy.signIn.<get-signIn>|<get-signIn>(){}[0]
     final val unauthenticated // stapel.navigation/NavPolicy.unauthenticated|{}unauthenticated[0]

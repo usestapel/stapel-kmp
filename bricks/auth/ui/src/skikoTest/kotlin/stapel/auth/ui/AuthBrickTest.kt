@@ -21,10 +21,29 @@ import stapel.auth.StapelAuth
 import stapel.auth.api.model.AuthCapabilities
 import stapel.auth.api.model.JWTStatus
 import stapel.auth.session.AuthState
+import stapel.auth.api.model.JWTStatusTokens
+import stapel.auth.api.model.User
+import stapel.auth.api.model.TokenPairResponse
+import kotlin.io.encoding.Base64
+import stapel.auth.api.model.AuthType
+import kotlin.time.Instant
+import stapel.result.ErrorCode
+import stapel.result.ErrorEnvelope
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTextInput
 import stapel.auth.ui.di.AuthBrick
 import stapel.cache.session.CacheSessionBinding
 import stapel.navigation.DestinationId
 import stapel.navigation.NavAuthState
+import kotlinx.serialization.Serializable
+import stapel.navigation.NavIcons
+import stapel.navigation.PathCodec
+import stapel.navigation.compose.navContribution
+import stapel.ui.StapelText
+import stapel.navigation.Route
 import stapel.navigation.compose.NavContribution
 import stapel.network.SessionMode
 import stapel.network.di.NetworkQualifiers
@@ -61,6 +80,12 @@ private class OfflineTransport(private val fake: FakeApiTransport = FakeApiTrans
     }
 }
 
+private val MEMBER = User(
+    id = "u1", username = "name-u1", email = "u1@example.com", authType = AuthType.Email, isEmailVerified = true,
+    isPhoneVerified = false, isAnonymous = false, isStaff = false, isSuperuser = false, oauthProvider = null,
+    createdAt = Instant.parse("2026-01-01T00:00:00Z"), lastLogin = null,
+)
+
 private const val CAPABILITIES = """
 {"registration":{"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"anonymous":false,"email_mock":true,"phone_mock":true},
  "login":{"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"qr":false,"passkey":false,"magic_link":false,"email_mock":true,"phone_mock":true},
@@ -69,6 +94,23 @@ private const val CAPABILITIES = """
  "otp":{"email_code_length":4,"phone_code_length":4,"totp_code_length":6,"ttl_seconds":600,"resend_cooldown_seconds":30},
  "posture":{"preset":"public_space","stage":"prototype"}}
 """
+
+@Serializable
+private data object HostHomeRoute : Route
+
+/** The host's own screen: somewhere to go back to. */
+private object HostHomeBrick : StapelBrick {
+    override val key: String = "host"
+
+    override fun modules(): List<Module> = emptyList()
+
+    override fun navigation(context: BrickContext): NavContribution = navContribution("test:host", "0") {
+        destination<HostHomeRoute>(
+            id = "host.home", path = "/home", labelKey = "host.home", icon = NavIcons.Home,
+            codec = PathCodec.constant(HostHomeRoute), requiresAuth = true, order = 0,
+        ) { StapelText("home") }
+    }
+}
 
 /** `AuthBrick()` is the whole auth wiring of an app: nothing else is installed for auth here. */
 @OptIn(ExperimentalTestApi::class)
@@ -206,6 +248,64 @@ class AuthBrickTest {
             onNode(retry).performClick()
             awaitUntil(5_000) { auth.session.state.value == AuthState.SignedOut(null) }
             awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            app.close()
+        }
+    }
+
+    /**
+     * A member sent to the sign-in address (a web link, a host's own button) submits the form: the server says
+     * so, and "Continue" must leave the screen although no sign-in state changes.
+     */
+    @Test
+    fun continuingFromAlreadySignedInLeavesTheScreenForAMember() = runComposeUiTest {
+        val status = FakeApiTransport().apply {
+            on("jwt_status") {
+                FakeAnswer.Value(
+                    JWTStatus(
+                        authenticated = true,
+                        profile = JsonObject(mapOf("id" to JsonPrimitive("u1"))),
+                        tokens = JWTStatusTokens(true, false, 1_900_000_000, null),
+                    ),
+                )
+            }
+            on("auth_api_v1_token_refresh_create") {
+                // An unsigned token naming the member; nothing here checks a signature.
+                val payload = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode("""{"user_id":"u1","exp":4000000000}""".encodeToByteArray())
+                FakeAnswer.Value(TokenPairResponse(refresh = "r", access = "h.$payload.sig"))
+            }
+        }
+        val api = FakeApiTransport().apply {
+            on("auth_api_v1_capabilities_retrieve") { FakeAnswer.Value(WireJson.decodeFromString(AuthCapabilities.serializer(), CAPABILITIES)) }
+            on("auth_api_v1_me_retrieve") { FakeAnswer.Value(MEMBER) }
+            on("auth_api_v1_email_request_create") { FakeAnswer.Refusal(ErrorEnvelope(ErrorCode("error.409.already_signed_in"), 409)) }
+        }
+        val app = stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            bricks(AuthBrick(), HostHomeBrick)
+            session(SessionConfig(mode = SessionMode.HttpOnlyCookies))
+            overrides(
+                offline { InMemoryTokenVault() },
+                module {
+                    single<ApiTransport> { api }
+                    single<ApiTransport>(NetworkQualifiers.Bare) { status }
+                },
+            )
+            global(false)
+        }
+        try {
+            setContent { StapelAppContent(app) }
+            val auth = app.koin.get<StapelAuth>()
+            awaitUntil(10_000) { auth.session.state.value is AuthState.SignedIn && app.navigator.value != null }
+            waitForIdle()
+            runOnIdle { app.navigator.value!!.navigate(SignInRoute) }
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().isNotEmpty() }
+            onNode(hasTestTag(AuthTestTags.IDENTIFIER) and hasSetTextAction()).performTextInput("b@example.com")
+            onNodeWithTag(AuthTestTags.SEND_CODE).performClick()
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.CONTINUE_SIGNED_IN)).fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithTag(AuthTestTags.CONTINUE_SIGNED_IN).performClick()
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().isEmpty() }
+            assertEquals(listOf<Route>(HostHomeRoute), app.navigator.value!!.state.value.visible.map { it.route }, "back where they were")
         } finally {
             app.close()
         }

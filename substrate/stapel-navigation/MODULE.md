@@ -22,6 +22,13 @@
   replayed after sign-in with its arguments; an orphan is dropped with a reason, never silently;
   contract errors throw `NavContractException`; paths equal the web route plan (held by the shared
   fixtures under `src/commonTest/resources/route_plan`, produced by stapel-tools).
+- **Public start** (`NavPolicy.publicStart`, off by default): an anonymous user, at start and after
+  sign-out, gets the tab host on `home` (or the first tab open to them) with only the public destinations
+  that need no session; with neither such a tab nor such a home it is sign-in, as without it. The guard is
+  unchanged: a protected target pushes sign-in (or the wall) and opens after it. Signing in without a
+  target keeps the screens the anonymous user was on (`PublicStartTest`).
+- **Sign-in leaves every stack on sign-in**, tab stacks included (sign-in opened with `navigate` from
+  inside a tab); a tab left empty starts again from its root.
 - **Drilled routes pair with their destination's default route.** `syntheticStack(route)` — the stack of
   every "go there" entry: links (`DeepLinkResolver`, `Navigator.open`), `ReplaceAll`, the target kept
   for after sign-in — is the ancestors, then the destination's default route when `route` is not it and

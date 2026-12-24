@@ -4,6 +4,12 @@
   `CoilStapelImages(loader)` (a `stapel.ui.StapelImages`), `ProvideStapelImages(loader) { … }`,
   `ImageLoader.clearStapelCaches()`, `ImageLoader.clearCachesOnSessionEnd(session)` (memory + disk caches
   cleared from the session's logout hook on every session end; `SessionEndClearsImagesTest`).
+- **Wiring:** `di.stapelImagesModule(mediaModule = "cdn")` binds `ImageLoader` and `StapelImages` over
+  `networkModule()`'s picture client (`NetworkQualifiers.Images`), bearer for `apiOrigins(environment)` when the
+  graph has a `SessionManager` (caches cleared on session end), host-relative URLs resolved against
+  `mediaModule`'s endpoint or the default one. In `stapelApp { modules(stapelImagesModule()) }` that is the
+  whole wiring: `StapelAppContent` draws through the bound `StapelImages` (`AssembledImagesTest` in
+  stapel-app). Not installed, nothing changes.
 - **One HTTP stack:** fetches go through the app's Ktor `HttpClient` (`coil-network-ktor3`); Coil's
   service-loaded components are off, so Coil never builds a default client of its own.
 - **Bearer only at home (each a wire test, `src/wireTest`, jvm/OkHttp and iOS simulator/Darwin against a

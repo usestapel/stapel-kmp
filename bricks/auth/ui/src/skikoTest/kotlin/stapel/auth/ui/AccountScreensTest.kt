@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import stapel.result.state.Freshness
 import stapel.result.state.Resource
+import stapel.ui.StapelInput
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.hours
@@ -102,6 +105,22 @@ class AccountScreensTest {
         onNodeWithText("Try again").performClick()
         onNodeWithTag(AuthTestTags.SESSIONS_REFRESH).performClick()
         assertEquals(listOf<SessionsEvent>(SessionsEvent.Refresh, SessionsEvent.Refresh), events.all)
+    }
+
+    @Test
+    fun sessionsOfferOneVisibleRefreshUnderTouchAndUnderAPointer() = runComposeUiTest {
+        val events = Events<SessionsEvent>()
+        val h = harness { SessionsScreen(SessionsState(readySessions(), Now), events.sink) }
+        for (input in StapelInput.entries) {
+            h.input = input
+            eachSkin(h) {
+                events.clear()
+                onAllNodesWithText("Refresh").assertCountEquals(1)
+                onNodeWithText("Refresh").performClick()
+                waitForIdle()
+                assertEquals(listOf<SessionsEvent>(SessionsEvent.Refresh), events.all, "$input $it")
+            }
+        }
     }
 
     @Test

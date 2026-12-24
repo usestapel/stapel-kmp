@@ -107,10 +107,13 @@ public final class stapel/auth/ui/AuthTestTags {
 	public static final field $stable I
 	public static final field ACCOUNT_MENU Ljava/lang/String;
 	public static final field ACCOUNT_MENU_SIGN_OUT Ljava/lang/String;
+	public static final field ALREADY_SIGNED_IN Ljava/lang/String;
+	public static final field ALREADY_SIGN_OUT Ljava/lang/String;
 	public static final field BACK_TO_FORM Ljava/lang/String;
 	public static final field CODE_ERROR Ljava/lang/String;
 	public static final field CODE_FIELD Ljava/lang/String;
 	public static final field CODE_STEP Ljava/lang/String;
+	public static final field CONTINUE_SIGNED_IN Ljava/lang/String;
 	public static final field EDIT_IDENTIFIER Ljava/lang/String;
 	public static final field FORCED_CHANGE Ljava/lang/String;
 	public static final field FORM_ERROR Ljava/lang/String;
@@ -148,6 +151,7 @@ public final class stapel/auth/ui/AuthTestTags {
 public final class stapel/auth/ui/AuthUiEvents : stapel/runtime/EventCatalog {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/auth/ui/AuthUiEvents;
+	public final fun getAlreadySignedInAnswered ()Lstapel/runtime/StapelEvent;
 	public final fun getCodeRequested ()Lstapel/runtime/StapelEvent;
 	public final fun getCodeResent ()Lstapel/runtime/StapelEvent;
 	public final fun getCodeSubmitted ()Lstapel/runtime/StapelEvent;
@@ -174,6 +178,9 @@ public final class stapel/auth/ui/AuthUiStrings {
 	public final fun getAccountMenuLabelNamed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAccountMenuOpen-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAccountMenuSignOut-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAlreadySignedIn-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAlreadySignedInAs-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAlreadySignedInContinue-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getBack-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getBackToSignIn-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getCancel-GpgQ0-4 ()Ljava/lang/String;
@@ -570,6 +577,14 @@ public final class stapel/auth/ui/SignInEvent$ContinueAsGuest : stapel/auth/ui/S
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/auth/ui/SignInEvent$ContinueSignedIn : stapel/auth/ui/SignInEvent {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/auth/ui/SignInEvent$ContinueSignedIn;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/auth/ui/SignInEvent$DismissNotice : stapel/auth/ui/SignInEvent {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/auth/ui/SignInEvent$DismissNotice;
@@ -652,6 +667,14 @@ public final class stapel/auth/ui/SignInEvent$SignInWithPassword : stapel/auth/u
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getLogin ()Ljava/lang/String;
 	public final fun getPassword ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/ui/SignInEvent$SignOut : stapel/auth/ui/SignInEvent {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/auth/ui/SignInEvent$SignOut;
+	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -759,6 +782,21 @@ public final class stapel/auth/ui/SignInState {
 }
 
 public abstract interface class stapel/auth/ui/SignInStep {
+}
+
+public final class stapel/auth/ui/SignInStep$AlreadySignedIn : stapel/auth/ui/SignInStep {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Lstapel/auth/ui/SignInStep$AlreadySignedIn;
+	public static synthetic fun copy$default (Lstapel/auth/ui/SignInStep$AlreadySignedIn;Ljava/lang/String;ZILjava/lang/Object;)Lstapel/auth/ui/SignInStep$AlreadySignedIn;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBusy ()Z
+	public final fun getIdentity ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class stapel/auth/ui/SignInStep$Code : stapel/auth/ui/SignInStep {

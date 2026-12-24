@@ -9,9 +9,12 @@
   descriptor; the emitter's job is a list of them.
 - `stapelApp { }`: `environment` (required), `logger`, `network`, `session`, `offline(storage module)`,
   `withoutSessions()`, `bricks`, `screens` (the app's own contributions), `modules` (capabilities, own clients),
-  `overrides`, `capabilities`, `navigation`, `theme`, `strings`, `global`.
+  `overrides`, `capabilities`, `navigation` (`publicStart = true`: a signed-out user starts in the app,
+  `NavPolicy.publicStart`), `theme`, `strings`, `global`.
 - `StapelAppContent(app)`: theme → strings/error texts → presenter factories (bricks first, then
-  `KoinPresenterFactory`) and `LocalStapelAnalytics` (the bound `Analytics`, else the no-op) → navigator →
+  `KoinPresenterFactory`), `LocalStapelAnalytics` (the bound `Analytics`, else the no-op) and
+  `LocalStapelImages` (the bound `StapelImages`, e.g. stapel-image-compose's `stapelImagesModule()`;
+  else what the app provides around it) → navigator →
   `StapelShell`. Log markers through the app's logger:
   `stapel.app.ready` on first composition, `stapel.nav <id>` on every top-destination change.
 - `navManifestJson` and the jvm `stapel.app.di.export.main` are `@InternalStapelApi`: the build's
