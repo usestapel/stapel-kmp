@@ -1,21 +1,24 @@
 package stapel.search.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -23,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
+import stapel.i18n.CoreUiStrings
 import stapel.runtime.Untracked
 import stapel.search.facet.FilterItem
 import stapel.search.model.HitCount
@@ -32,14 +36,17 @@ import stapel.search.presentation.FilterDraftState
 import stapel.search.ui.internal.plainNumber
 import stapel.search.ui.internal.words
 import stapel.ui.EmptyState
+import stapel.ui.ErrorState
 import stapel.ui.SectionHeader
 import stapel.ui.SectionHeaderSize
 import stapel.ui.StapelButton
 import stapel.ui.StapelDialog
 import stapel.ui.StapelListItem
+import stapel.ui.StapelProgress
 import stapel.ui.StapelText
 import stapel.ui.StapelTextField
 import stapel.ui.StapelTheme
+import stapel.ui.TrackedAction
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.ListItemAccessory
 import stapel.ui.skin.ListItemValue
@@ -104,14 +111,28 @@ private fun applyLabel(draft: FilterDraftState): String = when (val count = draf
 /** The controls of a filter draft, for a host that shows them in a place of its own. It does not scroll itself. */
 @Composable
 public fun FilterPanel(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit, modifier: Modifier = Modifier) {
+    if (draft.describing) {
+        Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { StapelProgress(label = stapelString(CoreUiStrings.Loading)) }
+        return
+    }
     val items = draft.items
+    val error = draft.error
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4)) {
-        if (items.isEmpty()) EmptyState(stapelString(SearchStrings.NoFilters))
+        if (error != null) {
+            ErrorState(
+                error,
+                Modifier.fillMaxWidth(),
+                retry = TrackedAction({ onDraft(FilterDraftIntent.Retry) }, SearchUiEvents.LoadRetried.with("part" to "filters")),
+                testTag = SearchTestTags.FILTERS_ERROR,
+            )
+        } else if (items.isEmpty()) {
+            EmptyState(stapelString(SearchStrings.NoFilters))
+        }
         for (item in items) {
             key(item is FilterItem.Between, item.slug) {
                 when (item) {
                     is FilterItem.Choice -> Choice(item, onDraft)
-                    is FilterItem.Between -> Between(item, onDraft)
+                    is FilterItem.Between -> Between(item, draft.edition, onDraft)
                 }
             }
         }
@@ -157,18 +178,20 @@ private fun Choice(item: FilterItem.Choice, onDraft: (FilterDraftIntent) -> Unit
 
 /** The two ends as typed: the draft holds them the right way round, the fields keep what the person wrote. */
 @Composable
-private fun Between(item: FilterItem.Between, onDraft: (FilterDraftIntent) -> Unit) {
+private fun Between(item: FilterItem.Between, edition: Int, onDraft: (FilterDraftIntent) -> Unit) {
     val from = rememberTextFieldState(item.range?.from.orEmpty())
     val to = rememberTextFieldState(item.range?.to.orEmpty())
     val emit by rememberUpdatedState(onDraft)
     LaunchedEffect(item.slug) {
         snapshotFlow { SearchRange.typed(from.text.toString(), to.text.toString()) }.drop(1).collect { emit(FilterDraftIntent.Narrow(item.slug, it)) }
     }
-    // The draft was cleared as a whole.
-    LaunchedEffect(item.range == null) {
-        if (item.range == null) {
-            from.clearText()
-            to.clearText()
+    // A range that cannot be read yet ("1.", "-") is no range, and no reason to touch the text.
+    var followed by rememberSaveable { mutableIntStateOf(edition) }
+    LaunchedEffect(edition) {
+        if (followed != edition) {
+            followed = edition
+            from.setTextAndPlaceCursorAtEnd(item.range?.from.orEmpty())
+            to.setTextAndPlaceCursorAtEnd(item.range?.to.orEmpty())
         }
     }
     val axis = item.axis

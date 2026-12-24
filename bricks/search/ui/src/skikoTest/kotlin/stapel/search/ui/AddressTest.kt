@@ -11,6 +11,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -41,6 +43,7 @@ import stapel.navigation.compose.navContribution
 import stapel.navigation.compose.rememberStapelNavigator
 import stapel.search.StapelSearch
 import stapel.search.api.SearchApiClient
+import stapel.search.api.model.FacetLabels
 import stapel.search.api.model.FacetMeta
 import stapel.search.api.model.SearchItem
 import stapel.search.api.model.SearchResponse
@@ -77,7 +80,8 @@ class AddressTest {
     /** One row named after the text searched for. */
     private fun answer(text: String) = SearchResponse(
         items = listOf(SearchItem("row-$text", 0.0, false, "", null, card = JsonObject(mapOf("title" to JsonPrimitive("found $text"))))),
-        categoryResolved = null, facets = emptyMap(), facetLabels = emptyMap(),
+        categoryResolved = null, facets = mapOf("size" to mapOf("s" to 1)),
+        facetLabels = mapOf("size" to FacetLabels(label = "Size", labelTranslatable = false, urlKey = "", translatable = false, values = emptyMap(), vocabulary = null, order = null)),
         facetMeta = FacetMeta(false, 1, emptyList(), emptyList(), emptyList(), emptyList(), emptyMap(), "staged", "category", emptyList(), emptyList()),
         nextAnchor = null, prevAnchor = null, hasNext = false, hasPrev = false, count = 1, countIsLowerBound = false, exactTotal = true,
         degraded = emptyList(), backend = "test", language = "en", sort = "relevance", tookMs = 1,
@@ -148,6 +152,19 @@ class AddressTest {
         shown("chair")
         assertEquals(1, onAllNodes(hasSetTextAction() and hasText("chair")).fetchSemanticsNodes().size)
         assertEquals("q=chair", address())
+    }
+
+    @Test
+    fun filtersOpenedWhileTypingKeepWhatWasTyped() = runComposeUiTest {
+        host()
+        onNode(hasSetTextAction()).performTextInput("lamp")
+        onNodeWithTag(SearchTestTags.FILTERS).performClick()
+        awaitUntil { onAllNodes(hasTestTag(SearchTestTags.option("size", "s"))).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag(SearchTestTags.option("size", "s")).performClick()
+        onNodeWithTag(SearchTestTags.APPLY).performClick()
+        awaitUntil { address() == "q=lamp&f.size=s" }
+        shown("lamp")
+        assertEquals(1, onAllNodes(hasSetTextAction() and hasText("lamp")).fetchSemanticsNodes().size)
     }
 
     @Test

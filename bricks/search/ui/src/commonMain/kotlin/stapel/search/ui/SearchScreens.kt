@@ -170,6 +170,9 @@ public object SearchTestTags {
     /** A failed search. */
     public const val ERROR: String = "search.error"
 
+    /** What the results can be narrowed by could not be read. */
+    public const val FILTERS_ERROR: String = "search.filters.error"
+
     /** The suggested text at [index]. */
     public fun term(index: Int): String = "search.suggestion.text.$index"
 

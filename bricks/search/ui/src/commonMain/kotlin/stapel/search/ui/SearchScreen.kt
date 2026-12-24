@@ -141,9 +141,11 @@ private fun Controls(state: SearchState, onIntent: (SearchIntent) -> Unit, onDra
             kind = ChipKind.Choice,
             selected = filters > 0,
             onClick = {
-                val query = state.query
-                // A count of the previous search says nothing about this one.
-                if (query != null) onDraft(FilterDraftIntent.Open(query, state.facets, if (state.outdated) HitCount.Unknown else state.count))
+                // What is typed and not searched for yet belongs to the draft too.
+                val query = state.composed
+                // The filters and the count of another search say nothing about this one: the draft reads its own.
+                val described = query == state.answered
+                if (query != null) onDraft(FilterDraftIntent.Open(query, state.facets.takeIf { described }, if (described) state.count else HitCount.Unknown))
             },
             enabled = state.query != null,
             testTag = SearchTestTags.FILTERS,

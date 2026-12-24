@@ -10,13 +10,16 @@
 - **Category scope:** a plain parameter. This library depends on no catalogue library: a category page draws
   `SearchFeed(search, SearchQuery(category = path), onOpen, card)`.
 - **The address:** `SearchRoute` is the whole search. The page follows its address and writes a search composed
-  on screen into the address of the same entry; its own writes   on screen into the address of the same entry; its own writes coming back are not searched for again (`Echoes`).
+  on screen into the address of the same entry; its own writes coming back are not searched for again (`Echoes`).
   It writes only while it is on top, and in two panes it keeps its entry (`AddressTest`).
 - **The field** keeps the person's text; the state's replaces it only when it was set elsewhere.
 - **`PagedGrid`** (internal) is the one place that knows how the results are laid out; a lazy paged grid of the
   substrate would replace `PagedGrid.Foundation`.
 - **Filters:** a sheet on a phone, a dialog elsewhere, over a draft. The button names a number only while it
-  belongs to the draft on screen.
+  belongs to the draft on screen. The draft starts from the search with the text in the field, searched for or
+  not; without an answer to that very search it reads its own filters, so the sheet works after a failed one.
+- **Range fields** keep what the person typed, unreadable or not; only a draft opened or cleared sets them
+  (`FilterDraftState.edition`).
 - **Events and test tags:** `SearchUiEvents` and `SearchTestTags`, both set where the handler is. What a person
   typed is never recorded.
 - **Strings:** `SearchUiBundle` (en, ru), the web pair's key names. A caption the server marks as a translation

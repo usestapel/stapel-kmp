@@ -30,5 +30,5 @@ public object SearchUiEvents : EventCatalog("search") {
     public val Refreshed: StapelEvent = event("search.results.refreshed", "The results were read again")
 
     /** A failed read was started again. */
-    public val LoadRetried: StapelEvent = event("search.load.retried", "A failed search was started again", "part" to "first, refresh or next")
+    public val LoadRetried: StapelEvent = event("search.load.retried", "A failed search was started again", "part" to "first, refresh, next or filters")
 }

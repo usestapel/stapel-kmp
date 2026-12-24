@@ -201,6 +201,8 @@ final object stapel.search.ui/SearchTestTags { // stapel.search.ui/SearchTestTag
         final fun <get-FIELD>(): kotlin/String // stapel.search.ui/SearchTestTags.FIELD.<get-FIELD>|<get-FIELD>(){}[0]
     final const val FILTERS // stapel.search.ui/SearchTestTags.FILTERS|{}FILTERS[0]
         final fun <get-FILTERS>(): kotlin/String // stapel.search.ui/SearchTestTags.FILTERS.<get-FILTERS>|<get-FILTERS>(){}[0]
+    final const val FILTERS_ERROR // stapel.search.ui/SearchTestTags.FILTERS_ERROR|{}FILTERS_ERROR[0]
+        final fun <get-FILTERS_ERROR>(): kotlin/String // stapel.search.ui/SearchTestTags.FILTERS_ERROR.<get-FILTERS_ERROR>|<get-FILTERS_ERROR>(){}[0]
     final const val GRID // stapel.search.ui/SearchTestTags.GRID|{}GRID[0]
         final fun <get-GRID>(): kotlin/String // stapel.search.ui/SearchTestTags.GRID.<get-GRID>|<get-GRID>(){}[0]
     final const val PAGE // stapel.search.ui/SearchTestTags.PAGE|{}PAGE[0]

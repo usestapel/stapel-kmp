@@ -291,9 +291,32 @@ class ScreensTest {
         val set = showSearch(state(query))
         tap(SearchTestTags.FILTERS)
         assertEquals(listOf<FilterDraftIntent>(FilterDraftIntent.Open(query, facets, HitCount.Exact(2))), drafts.toList())
+        set(state(query).copy(input = "lamp sha"))
+        tap(SearchTestTags.FILTERS)
+        assertEquals(FilterDraftIntent.Open(SearchQuery(text = "lamp sha"), null), drafts.last(), "text not searched for yet is part of the draft")
         set(state(query).copy(answered = SearchQuery()))
         tap(SearchTestTags.FILTERS)
-        assertEquals(HitCount.Unknown, (drafts.last() as FilterDraftIntent.Open).count)
+        assertEquals(FilterDraftIntent.Open(query, null), drafts.last(), "the filters of another search are not handed over")
+        val failed = PagingState<SearchHit>(Resource.Failed(SearchError.of(TransportFailure.Offline("test"))))
+        set(state(query, failed).copy(answered = SearchQuery()))
+        tap(SearchTestTags.FILTERS)
+        assertEquals(listOf<FilterDraftIntent>(FilterDraftIntent.Open(query, null)), drafts.drop(3))
+    }
+
+    @Test
+    fun aSheetWithoutFiltersSaysWhyAndAsksAgain() = runComposeUiTest {
+        val query = SearchQuery(filters = mapOf("size" to listOf("s")))
+        var draft by mutableStateOf(FilterDraftState(query, query, describing = true))
+        show { FilterPanel(draft, { drafts += it }) }
+        waitForIdle()
+        assertFalse(exists(SearchTestTags.option("size", "s")) || shows("This search offers no filters"))
+        draft = FilterDraftState(query, query, error = SearchError.of(TransportFailure.Offline("test")))
+        waitForIdle()
+        assertTrue(exists(SearchTestTags.FILTERS_ERROR) && exists(SearchTestTags.option("size", "s")))
+        onNode(hasText(StapelStrings { initialLocale = "en"; register(CoreUiBundle) }.t(CoreUiStrings.Retry))).performClick()
+        waitForIdle()
+        assertEquals(listOf<FilterDraftIntent>(FilterDraftIntent.Retry), drafts.toList())
+        assertEquals("search.load.retried" to mapOf("part" to "filters"), recorder.tracked.single())
     }
 
     @Test
@@ -352,9 +375,50 @@ class ScreensTest {
         waitForIdle()
         assertEquals(SearchRange("10", "500"), draft.draft.ranges["price"], "reversed ends are read the right way round")
         assertTrue(shows("500") && shows("10"))
-        draft = draft.copy(draft = SearchQuery())
+        draft = draft.copy(draft = SearchQuery(), edition = draft.edition + 1)
         waitForIdle()
         assertFalse(shows("500"), "clearing the draft empties the fields")
+    }
+
+    /** A price field over a draft kept as the presenter keeps it. */
+    private fun ComposeUiTest.showPrice(): Pair<() -> SearchRange?, (String) -> Unit> {
+        val query = SearchQuery()
+        var draft by mutableStateOf(FilterDraftState(query, query, facets, HitCount.Exact(21)))
+        show {
+            FilterPanel(draft, { intent ->
+                if (intent is FilterDraftIntent.Narrow) draft = draft.copy(draft = draft.draft.withRange(intent.slug, intent.range))
+            })
+        }
+        val tag = hasTestTag(SearchTestTags.from("price"))
+        return Pair({ draft.draft.ranges["price"] }, { text ->
+            onNode(hasSetTextAction() and (tag or hasAnyAncestor(tag))).performTextInput(text)
+            waitForIdle()
+        })
+    }
+
+    @Test
+    fun aDecimalCanBeTypedCharacterByCharacter() = runComposeUiTest {
+        val (range, type) = showPrice()
+        "1.5".forEach { type(it.toString()) }
+        assertTrue(shows("1.5"))
+        assertEquals(SearchRange("1.5", null), range())
+    }
+
+    @Test
+    fun aDecimalCommaIsAcceptedAsItIsTyped() = runComposeUiTest {
+        val (range, type) = showPrice()
+        "1,5".forEach { type(it.toString()) }
+        assertTrue(shows("1,5"))
+        assertEquals(SearchRange("1.5", null), range())
+    }
+
+    @Test
+    fun pastedTextThatIsNoNumberStaysAndNarrowsNothing() = runComposeUiTest {
+        val (range, type) = showPrice()
+        type("7")
+        type(" to 9 euros")
+        assertTrue(shows("7 to 9 euros"))
+        assertEquals(null, range())
     }
 
     @Test

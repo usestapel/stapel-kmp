@@ -169,6 +169,7 @@ public final class stapel/search/ui/SearchTestTags {
 	public static final field ERROR Ljava/lang/String;
 	public static final field FIELD Ljava/lang/String;
 	public static final field FILTERS Ljava/lang/String;
+	public static final field FILTERS_ERROR Ljava/lang/String;
 	public static final field GRID Ljava/lang/String;
 	public static final field INSTANCE Lstapel/search/ui/SearchTestTags;
 	public static final field PAGE Ljava/lang/String;
