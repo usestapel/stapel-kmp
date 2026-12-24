@@ -2,10 +2,17 @@ package stapel.runtime
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import stapel.result.text.LocaleTag
 import kotlin.time.Duration
@@ -39,6 +46,13 @@ public enum class AppPhase {
 public interface AppLifecycle {
     /** The current phase. */
     public val phase: StateFlow<AppPhase>
+
+    /**
+     * Emits when the person comes back to the app: it entered [AppPhase.Foreground] or, in a browser, its window
+     * got the focus (a page beside another window is visible all along). One return may emit more than once; a
+     * collector hears only what happens while it collects.
+     */
+    public val returns: Flow<Unit> get() = phase.drop(1).filter { it == AppPhase.Foreground }.map { }
 }
 
 /** What is known about network reachability. */
@@ -122,10 +136,18 @@ internal class DeviceTimeZoneProvider(initial: String) : TimeZoneProvider {
 /** An [AppLifecycle] the platform pushes phases into. */
 internal class MutableAppLifecycle(initial: AppPhase) : AppLifecycle {
     private val state = MutableStateFlow(initial)
+    private val back = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val phase: StateFlow<AppPhase> = state.asStateFlow()
+    override val returns: Flow<Unit> = back.asSharedFlow()
 
     fun changed(phase: AppPhase) {
+        val before = state.value
         state.value = phase
+        if (phase == AppPhase.Foreground && before != phase) returned()
+    }
+
+    fun returned() {
+        back.tryEmit(Unit)
     }
 }
 

@@ -189,6 +189,11 @@ internal class StaleFirstAuthenticator(private val stale: String, private val se
 
     override suspend fun accessToken(): String? = if (refreshes == 0) stale else session.accessToken()
 
+    override suspend fun credential(): stapel.network.SessionCredential? {
+        val current = session.credential()
+        return if (refreshes == 0) stapel.network.SessionCredential.Bearer(stale, current?.session, current?.accountId) else current
+    }
+
     override suspend fun refresh(failedToken: String?): stapel.network.RefreshVerdict {
         refreshes += 1
         return session.refresh(failedToken)
@@ -201,6 +206,14 @@ internal class CountingAuthenticator(private val inner: RequestAuthenticator) : 
         private set
 
     override suspend fun accessToken(): String? = inner.accessToken()
+
+    override suspend fun credential(): stapel.network.SessionCredential? = inner.credential()
+
+    override fun caller(): stapel.network.SessionCaller? = inner.caller()
+
+    override suspend fun settleIdentity() = inner.settleIdentity()
+
+    override suspend fun recheckIdentity(refused: stapel.network.SessionCredential) = inner.recheckIdentity(refused)
 
     override suspend fun refresh(failedToken: String?): stapel.network.RefreshVerdict {
         refreshes += 1

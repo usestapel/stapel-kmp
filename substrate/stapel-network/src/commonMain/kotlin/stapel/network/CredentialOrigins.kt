@@ -2,6 +2,7 @@
 
 package stapel.network
 
+import io.ktor.http.encodeURLParameter
 import io.ktor.http.parseUrl
 import stapel.config.isLocalHost
 import stapel.config.urlForMessage
@@ -9,7 +10,7 @@ import stapel.network.internal.VERIFICATION_TOKEN_HEADER
 
 /**
  * The origins (scheme + host + port) that receive this session's credentials: the bearer token, the session
- * cookies with their CSRF header, and the workspace header. The one decision every request of the SDK goes
+ * cookies with their CSRF header, the workspace header and the expected-account header. The one decision every request of the SDK goes
  * through: [target] answers for one URL, and a credential header is built only by the [CredentialTarget] it
  * returns. `di.apiOrigins(environment)` is the default set (the environment's own endpoints); a media or
  * realtime host the backend serves elsewhere is added by naming its origin.
@@ -68,6 +69,20 @@ public class CredentialTarget internal constructor(private val parsed: WebUrl) {
 
     /** The `Authorization: Bearer` header line for [token]. */
     public fun authorization(token: String): Pair<String, String> = AUTHORIZATION to "Bearer $token"
+
+    /** The line naming the account a request was made as, in the header [name]. */
+    internal fun expectedAccount(name: String, accountId: String): Pair<String, String> = name to accountId
+
+    /**
+     * This address with the account a socket is opened as in the query [parameter]: a browser cannot put a header on
+     * a WebSocket handshake.
+     */
+    public fun expectingAccount(parameter: String, accountId: String): CredentialTarget {
+        val (address, fragment) = url.substringBefore('#') to url.substringAfter('#', missingDelimiterValue = "")
+        val joint = if ('?' in address) "&" else "?"
+        val named = "$address$joint${parameter.encodeURLParameter()}=${accountId.encodeURLParameter()}" + if (fragment.isEmpty()) "" else "#$fragment"
+        return CredentialTarget(checkNotNull(WebUrl.parse(named)) { "not a URL" })
+    }
 
     /** The CSRF header line of a cookie-authenticated mutation. */
     internal fun csrf(): Pair<String, String> = CSRF_HEADER to CSRF_HEADER_VALUE
@@ -129,6 +144,8 @@ public const val CSRF_HEADER_VALUE: String = "XMLHttpRequest"
 
 internal const val WORKSPACE_HEADER: String = "X-Workspace-Id"
 
+internal const val EXPECTED_ACCOUNT_HEADER: String = "X-Stapel-Expected-Account"
+
 private const val AUTHORIZATION = "Authorization"
 
 private const val COOKIE = "Cookie"
@@ -137,7 +154,7 @@ private const val COOKIE = "Cookie"
 private const val CLOSURE_TOKEN_HEADER = "X-Closure-Token"
 
 private val CREDENTIAL_HEADERS: Set<String> = setOf(
-    AUTHORIZATION, "Proxy-Authorization", COOKIE, CSRF_HEADER, WORKSPACE_HEADER, VERIFICATION_TOKEN_HEADER, CLOSURE_TOKEN_HEADER,
+    AUTHORIZATION, "Proxy-Authorization", COOKIE, CSRF_HEADER, WORKSPACE_HEADER, EXPECTED_ACCOUNT_HEADER, VERIFICATION_TOKEN_HEADER, CLOSURE_TOKEN_HEADER,
 ).map { it.lowercase() }.toSet()
 
 private const val MAX_URL_LENGTH = 65_536

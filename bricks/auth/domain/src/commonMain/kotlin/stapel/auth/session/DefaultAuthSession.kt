@@ -40,6 +40,7 @@ import stapel.session.SessionKind
 import stapel.session.SessionManager
 import stapel.session.SessionState
 import stapel.session.TokenPair
+import stapel.wire.sameAccount
 import kotlin.io.encoding.Base64
 import kotlin.time.Clock
 
@@ -141,7 +142,7 @@ internal class DefaultAuthSession(
         is StapelResult.Ok -> {
             val mapped = me.value.toDomain()
             val current = sessions.state.value
-            if (cookies && current.isLive() && current.accountId().let { it != null && it != mapped.id }) {
+            if (cookies && current.isLive() && current.accountId().let { it != null && !sameAccount(it, mapped.id) }) {
                 // The cookies and this session name different accounts: the session follows the cookies.
                 sessions.recheck()
             } else if (current.isLive()) {

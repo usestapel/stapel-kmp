@@ -38,11 +38,17 @@ public actual fun platformTimeZoneProvider(platform: PlatformContext): TimeZoneP
     return provider
 }
 
-/** `document.visibilityState`: a hidden page (another tab, a minimised window) is [AppPhase.Background]. */
+/**
+ * `document.visibilityState`: a hidden page (another tab, a minimised window) is [AppPhase.Background]. The
+ * window's `focus` is a return too ([AppLifecycle.returns]).
+ */
 public actual fun platformAppLifecycle(platform: PlatformContext, scope: CoroutineScope): AppLifecycle {
     fun phase() = if (documentVisible()) AppPhase.Foreground else AppPhase.Background
     val lifecycle = MutableAppLifecycle(phase())
-    scope.removeOnCompletion(listen("document", "visibilitychange") { lifecycle.changed(phase()) })
+    scope.removeOnCompletion(
+        listen("document", "visibilitychange") { lifecycle.changed(phase()) },
+        listen("window", "focus") { lifecycle.returned() },
+    )
     return lifecycle
 }
 

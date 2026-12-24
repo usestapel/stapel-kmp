@@ -33,6 +33,11 @@
   - a `local` entry (`QuerySpec.local`: an outbox, a draft; nothing on the server brings it back) is the account's
     whatever its namespace, so no move deletes it; a write before the account is known waits for it. A value in it
     that belongs to a workspace carries its id (`stapel-wire`'s `DeferredWrite`) and is sent as it (`stapel-network`'s `deliver`);
+  - `BoundEntry.accountId` is whose partition an entry is in: the maker's stamp of a `DeferredWrite`;
+  - `WipeTarget.Account(id, keepLocal = true)` (another account took over) deletes the account's data and sets its `local`
+    entries aside in the partition `<account>-held`. Nothing reads that one: `setAccount(id)` moves the entries back before it
+    opens, a write bound before the wipe lands nowhere, and `AllAccounts` / `AllAccountsExcept` pass it by. A plain
+    `Account(id)` wipe and `Everything` delete it (`HeldEntriesTest`);
   - a wipe closes what is open before it lists or deletes; when a wipe hook fails, the hooks run again with the next wipe;
   - `Persistence.Never` values never reach a store and are dropped with the last collector;
   - storage is explicit wiring (memory default, `Degraded` event once); `capabilities.offlineQueue`
@@ -73,3 +78,6 @@
   checking it is back in the same account and workspace (`ThreadCore.store` in stapel-chat).
 - **Do not:** add a retry loop around fetches (the transport owns retries); put credentials in a
   value; discover storage from the classpath.
+- **Known limits (held entries):** they stay on the device until their account signs in on it again or `Everything` is wiped;
+  only entries stored as `local` by this version or later are found by a process that did not touch them itself; a store that
+  refuses the copy loses them (the wipe still happens); with the memory store they live as long as the process.

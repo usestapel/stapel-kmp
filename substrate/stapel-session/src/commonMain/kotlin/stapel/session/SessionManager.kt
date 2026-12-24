@@ -57,9 +57,17 @@ import kotlin.time.Duration.Companion.seconds
  *    access cookie is still valid; while it is, the session goes on without refreshing and is re-checked when
  *    that cookie expires.
  * 13. A cookie answer that names another account ends this account's session ([SessionEnd.AccountChanged], the
- *    logout hooks included) and adopts the other one under a new generation.
+ *    logout hooks included) and adopts the other one under a new generation. Every answer that names an account is
+ *    compared (ids without regard to letter case): a refresh, the status call, [recheck], rule 15 and a write the
+ *    server refused as another account's, which is sent once more when the answer is still this account.
+ *    A request made in the ended session is not sent again and gets no answer of the new one; one already on the
+ *    wire ends as the server saw it, and its answer finds the ended account's cache closed.
  * 14. A pair in [SessionDependencies.legacyVault] is deleted at the first cookie start with a verdict: unsent when
  *    a cookie session exists, else after its refresh token was sent once (the answer sets the cookies).
+ * 15. With cookies, each time the person comes back to the app ([AppLifecycle.returns]: the tab shown or focused
+ *    again) or the network is back, one status call asks whose the cookies are, at most one every [SessionConfig.returnProbePause]; an
+ *    answer without a verdict changes nothing. A deferred write made meanwhile waits for the answer. Between the
+ *    cookies changing and the next observation only a server that checks the expected account can tell.
  */
 public interface SessionManager {
     /** Current state; starts at [SessionState.Initializing]. */
@@ -145,7 +153,7 @@ public class SessionDependencies(
     public val telemetry: StapelTelemetry = StapelTelemetry.Noop,
     /** Whether a cookie session may exist ([SessionMode.HttpOnlyCookies], see [CookieProbe]). */
     public val hint: SessionHint = SessionHint.Absent,
-    /** When present, an undetermined cookie session is asked about as soon as the app is in front again. */
+    /** When present, a cookie session is asked about when the app is in front again (rules 11 and 15). */
     public val lifecycle: AppLifecycle? = null,
     /**
      * Where an earlier build of a cookie app kept a token pair: read and emptied by rule 14, never written.
@@ -188,6 +196,11 @@ public data class SessionConfig(
     val mode: SessionMode? = null,
     /** When a cookie session looks for its cookies at start ([SessionMode.HttpOnlyCookies] only). */
     val cookieProbe: CookieProbe = CookieProbe.HintThenStatus,
+    /**
+     * The least time between two questions about the cookies that the person's returns to the app cause
+     * ([SessionMode.HttpOnlyCookies] only, rule 15).
+     */
+    val returnProbePause: Duration = 2.seconds,
 )
 
 /** Creates the session manager. Plain function: usable without a DI container. */

@@ -13,6 +13,7 @@ import stapel.di.SessionRequirement
 import stapel.di.StapelQualifiers
 import stapel.di.contribute
 import stapel.network.CredentialOrigins
+import stapel.network.ExpectedAccountSupport
 import stapel.network.HttpTransport
 import stapel.network.NetworkConfig
 import stapel.network.NetworkDependencies
@@ -23,6 +24,7 @@ import stapel.network.RequestAuthenticator
 import stapel.network.SessionMode
 import stapel.network.SessionSupport
 import stapel.network.platformImageClient
+import stapel.network.ServiceVersions
 import stapel.network.StapelTransport
 import stapel.network.VerificationHandler
 import stapel.network.platformTransport
@@ -85,6 +87,7 @@ public fun networkModule(environment: StapelEnvironment, config: NetworkConfig =
             verification = getOrNull<VerificationHandler>(),
             plugins = getAll<NetworkPlugin>(),
             transport = get(),
+            expectedAccount = getOrNull<ExpectedAccountSupport>() ?: ServiceVersions(get(), get<Clock>()),
         )
     }
     single<ApiTransport>(NetworkQualifiers.Bare) { StapelTransport(deps = get(), config = config, transport = get()) }

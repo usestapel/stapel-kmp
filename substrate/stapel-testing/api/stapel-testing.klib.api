@@ -47,7 +47,10 @@ final class stapel.testing/FakeAppLifecycle : stapel.runtime/AppLifecycle { // s
 
     final val phase // stapel.testing/FakeAppLifecycle.phase|{}phase[0]
         final fun <get-phase>(): kotlinx.coroutines.flow/StateFlow<stapel.runtime/AppPhase> // stapel.testing/FakeAppLifecycle.phase.<get-phase>|<get-phase>(){}[0]
+    final val returns // stapel.testing/FakeAppLifecycle.returns|{}returns[0]
+        final fun <get-returns>(): kotlinx.coroutines.flow/Flow<kotlin/Unit> // stapel.testing/FakeAppLifecycle.returns.<get-returns>|<get-returns>(){}[0]
 
+    final fun focus() // stapel.testing/FakeAppLifecycle.focus|focus(){}[0]
     final fun set(stapel.runtime/AppPhase) // stapel.testing/FakeAppLifecycle.set|set(stapel.runtime.AppPhase){}[0]
 }
 
@@ -74,10 +77,15 @@ final class stapel.testing/FakeTransport : stapel.network/HttpTransport { // sta
         final fun <get-pending>(): kotlin/Int // stapel.testing/FakeTransport.pending.<get-pending>|<get-pending>(){}[0]
     final val requests // stapel.testing/FakeTransport.requests|{}requests[0]
         final fun <get-requests>(): kotlin.collections/List<stapel.network/WireRequest> // stapel.testing/FakeTransport.requests.<get-requests>|<get-requests>(){}[0]
+    final val versionRequests // stapel.testing/FakeTransport.versionRequests|{}versionRequests[0]
+        final fun <get-versionRequests>(): kotlin.collections/List<stapel.network/WireRequest> // stapel.testing/FakeTransport.versionRequests.<get-versionRequests>|<get-versionRequests>(){}[0]
 
     final var fallback // stapel.testing/FakeTransport.fallback|{}fallback[0]
         final fun <get-fallback>(): kotlin/Function1<stapel.network/WireRequest, stapel.network/WireOutcome>? // stapel.testing/FakeTransport.fallback.<get-fallback>|<get-fallback>(){}[0]
         final fun <set-fallback>(kotlin/Function1<stapel.network/WireRequest, stapel.network/WireOutcome>?) // stapel.testing/FakeTransport.fallback.<set-fallback>|<set-fallback>(kotlin.Function1<stapel.network.WireRequest,stapel.network.WireOutcome>?){}[0]
+    final var version // stapel.testing/FakeTransport.version|{}version[0]
+        final fun <get-version>(): kotlin/Function1<stapel.network/WireRequest, stapel.network/WireOutcome> // stapel.testing/FakeTransport.version.<get-version>|<get-version>(){}[0]
+        final fun <set-version>(kotlin/Function1<stapel.network/WireRequest, stapel.network/WireOutcome>) // stapel.testing/FakeTransport.version.<set-version>|<set-version>(kotlin.Function1<stapel.network.WireRequest,stapel.network.WireOutcome>){}[0]
 
     final fun close() // stapel.testing/FakeTransport.close|close(){}[0]
     final fun enqueue(kotlin/Function1<stapel.network/WireRequest, stapel.network/WireOutcome>) // stapel.testing/FakeTransport.enqueue|enqueue(kotlin.Function1<stapel.network.WireRequest,stapel.network.WireOutcome>){}[0]

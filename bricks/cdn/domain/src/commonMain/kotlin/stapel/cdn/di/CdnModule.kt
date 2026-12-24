@@ -6,6 +6,7 @@ import stapel.cdn.api.CdnApi
 import stapel.cdn.api.CdnApiClient
 import stapel.cdn.upload.CdnUploader
 import stapel.image.ImageTranscoder
+import stapel.wire.ActiveAccount
 import stapel.wire.ApiTransport
 import stapel.wire.MediaUploader
 import stapel.di.requiresSession
@@ -24,6 +25,6 @@ import stapel.di.requiresSession
 public fun cdnModule(imageType: String? = null): Module = module {
     single<CdnApi> { CdnApiClient(get<ApiTransport>()) }
     requiresSession("stapel-cdn")
-    single { CdnUploader(get(), getOrNull<ImageTranscoder>() ?: ImageTranscoder.Passthrough, imageType) }
+    single { CdnUploader(get(), getOrNull<ImageTranscoder>() ?: ImageTranscoder.Passthrough, imageType, account = getOrNull<ActiveAccount>()) }
     single<MediaUploader> { get<CdnUploader>() }
 }

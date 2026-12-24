@@ -22,6 +22,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.SetSerializer
+import kotlinx.serialization.builtins.serializer
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
@@ -69,11 +71,14 @@ internal class Slot(val key: CacheKey, val storageKey: String) {
 }
 
 /** One open partition (or the store-less "no account" partition when [stores] is null). */
-internal class Runtime(val partition: PartitionId?, val stores: PartitionStores?, parent: CoroutineScope) {
+internal class Runtime(val partition: PartitionId?, val stores: PartitionStores?, parent: CoroutineScope, val accountId: String? = null) {
     val scope = CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext[Job]))
     val lock = Mutex()
     val slots = mutableMapOf<String, Slot>()
     val revisions = mutableMapOf<String, RevisionHolder>()
+
+    /** Storage keys of the stored `local` entries, as [CacheEngine] keeps them under [LOCAL_INDEX]; null until read. */
+    var localKeys: Set<String>? = null
 
     @Volatile
     var alive = true
@@ -164,8 +169,68 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
         (app.value as? Target.Live)?.runtime ?: openRuntime(PartitionId.App).also { app.value = Target.Live(it) }
     }
 
-    private suspend fun openRuntime(partition: PartitionId?): Runtime =
-        Runtime(partition, partition?.let { factory.open(it) }, config.scope)
+    private suspend fun openRuntime(partition: PartitionId?, account: String? = null): Runtime =
+        Runtime(partition, partition?.let { factory.open(it) }, config.scope, account)
+
+    /** Held partitions this process filled: a store that forgets on close is kept open until its account is back. */
+    private val heldStores = mutableMapOf<PartitionId, PartitionStores>()
+
+    /** Sets [runtime]'s `local` entries aside for [account]. [runtime] is closed to writes and its stores still open. */
+    private suspend fun hold(account: String, runtime: Runtime) {
+        val stores = runtime.stores ?: return
+        // Memory first: it is newer than the store, which another process may have wiped meanwhile.
+        val inMemory = runtime.lock.withLock { runtime.slots.values.toList() }.mapNotNull { slot ->
+            val spec = slot.spec?.takeIf { it.local } ?: return@mapNotNull null
+            slot.state.value.held?.takeIf { it.schemaHash == spec.schemaHash }?.let { encode(slot.storageKey, spec, it) }
+        }.associateBy { it.storageKey }
+        val stored = runtime.lock.withLock { localKeysOf(runtime) }.filter { it !in inMemory }
+            .mapNotNull { key -> runCatchingStore { stores.entries.get(key) } }
+        val entries = inMemory.values + stored
+        if (entries.isEmpty()) return
+        val partition = PartitionId.held(account)
+        val target = heldStores[partition] ?: factory.open(partition).also { heldStores[partition] = it }
+        entries.forEach { target.entries.put(it) }
+        if (factory.durable) heldStores.remove(partition)?.close?.invoke()
+    }
+
+    /** Puts what was held for [account] back into its partition, then drops the held copy. */
+    private suspend fun release(account: String, runtime: Runtime) {
+        val own = runtime.stores ?: return
+        val partition = PartitionId.held(account)
+        if (partition !in heldStores && runCatchingStore { partition in factory.listPartitions() } != true) return
+        val done = runCatchingStore {
+            val from = heldStores[partition] ?: factory.open(partition).also { heldStores[partition] = it }
+            val entries = from.entries.keys("").mapNotNull { from.entries.get(it) }
+            // What the partition already has is newer: a release cut off half way is finished, never repeated over it.
+            for (entry in entries) if (own.entries.get(entry.storageKey) == null) own.entries.put(entry)
+            runtime.lock.withLock { rememberLocal(runtime, entries.mapTo(mutableSetOf()) { it.storageKey }) }
+        } != null
+        if (!done) return
+        heldStores.remove(partition)?.let { runCatchingStore { it.close() } }
+        runCatchingStore { factory.destroy(partition) }
+    }
+
+    private fun encode(storageKey: String, spec: QuerySpec<*>, held: Held): StoredEntry {
+        @Suppress("UNCHECKED_CAST")
+        val bytes = json.encodeToString(spec.serializer as KSerializer<Any?>, held.value).encodeToByteArray()
+        return StoredEntry(storageKey, spec.key.namespace, bytes, spec.schemaHash, held.fetchedAt, held.invalidated)
+    }
+
+    /** The stored `local` keys of [runtime]. Under its lock. */
+    private suspend fun localKeysOf(runtime: Runtime): Set<String> = runtime.localKeys ?: run {
+        val index = runCatchingStore { runtime.stores?.entries?.get(LOCAL_INDEX) }
+        index?.let { decode(LOCAL_KEYS, it.payload) }?.value.orEmpty().also { runtime.localKeys = it }
+    }
+
+    /** Adds [keys] to the stored index of `local` entries. Under the runtime's lock. */
+    private suspend fun rememberLocal(runtime: Runtime, keys: Set<String>) {
+        val known = localKeysOf(runtime)
+        if (known.containsAll(keys)) return
+        val all = known + keys
+        val payload = json.encodeToString(LOCAL_KEYS, all).encodeToByteArray()
+        runtime.stores?.entries?.put(StoredEntry(LOCAL_INDEX, INDEX_NAMESPACE, payload, "", now(), false))
+        runtime.localKeys = all
+    }
 
     /** The runtime holding [spec]'s entry now, or null while none is open; a local entry waits for its account. */
     private suspend fun runtimeFor(spec: QuerySpec<*>, wait: Boolean = false): Runtime? = when (spec.key.scope) {
@@ -177,9 +242,10 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     private fun liveRuntimes(): List<Runtime> =
         listOf(user.value, workspace.value, app.value).mapNotNull { (it as? Target.Live)?.runtime }.distinct()
 
-    private suspend fun shutDown(runtime: Runtime) {
+    private suspend fun shutDown(runtime: Runtime, holdFor: String? = null) {
         runtime.lock.withLock { runtime.alive = false }
         runtime.scope.cancel()
+        if (holdFor != null) hold(holdFor, runtime)
         runtime.stores?.close?.invoke()
     }
 
@@ -188,7 +254,9 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
         if (current is Target.Live && this.accountId == accountId) return@withLock
         if (current is Target.Live) shutDown(current.runtime)
         this.accountId = accountId
-        user.value = Target.Live(openRuntime(accountId?.let { PartitionId.account(it) }))
+        val opened = openRuntime(accountId?.let { PartitionId.account(it) }, accountId)
+        if (accountId != null) release(accountId, opened)
+        user.value = Target.Live(opened)
         followWorkspace()
     }
 
@@ -213,7 +281,7 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
             wanted != null -> {
                 val account = wanted.first
                 val scope = wanted.second as? WorkspaceScope.Of
-                val opened = openRuntime(if (account != null && scope != null) PartitionId.workspace(account, scope.workspaceId) else null)
+                val opened = openRuntime(if (account != null && scope != null) PartitionId.workspace(account, scope.workspaceId) else null, account)
                 ownWorkspace = opened
                 ownScope = wanted
                 Target.Live(opened)
@@ -235,7 +303,14 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
                     (user.value as? Target.Live)?.runtime -> {
                         user.value = Target.Live(openRuntime(null))
                         accountId = null
-                        shutDown(runtime)
+                        try {
+                            shutDown(runtime, holdFor = (target as? WipeTarget.Account)?.takeIf { it.keepLocal }?.accountId)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            // The store refused the copy: what was unsent is lost, the wipe is not.
+                            runCatchingStore { runtime.stores?.close?.invoke() }
+                        }
                     }
                     else -> {
                         app.value = Target.Waiting
@@ -243,8 +318,18 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
                     }
                 }
             }
+            if (target is WipeTarget.Account && target.keepLocal) {
+                val own = PartitionId.account(target.accountId)
+                // Not open here (left by another process): held all the same.
+                if (open.none { it.partition == own }) {
+                    runCatchingStore { if (own in factory.listPartitions()) shutDown(openRuntime(own, target.accountId), holdFor = target.accountId) }
+                }
+            }
             followWorkspace()
             val existing = factory.listPartitions().filter { target.covers(it) }.toSet()
+            if (target !is WipeTarget.Account || !target.keepLocal) {
+                heldStores.keys.filter { target.covers(it) }.forEach { held -> runCatchingStore { heldStores.remove(held)?.close?.invoke() } }
+            }
             val named = if (target is WipeTarget.Account) listOf(PartitionId.account(target.accountId)) else emptyList()
             val partitions = existing + open.mapNotNull { it.partition } + named
             if (target is WipeTarget.Workspaces && partitions.isEmpty() && !hooksOwed) return WipeReport(0)
@@ -260,9 +345,9 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
 
     /** The partitions this wipe is about. */
     private fun WipeTarget.covers(partition: PartitionId): Boolean = when (this) {
-        is WipeTarget.Account -> partition.belongsTo(accountId)
-        WipeTarget.AllAccounts -> partition.isAccount
-        is WipeTarget.AllAccountsExcept -> partition.isAccount && !partition.belongsTo(accountId)
+        is WipeTarget.Account -> partition.belongsTo(accountId) && !(keepLocal && partition.isHeld)
+        WipeTarget.AllAccounts -> partition.isAccount && !partition.isHeld
+        is WipeTarget.AllAccountsExcept -> partition.isAccount && !partition.isHeld && !partition.belongsTo(accountId)
         is WipeTarget.Workspaces ->
             partition.isWorkspace && partition.belongsTo(accountId) && partition != except?.let { PartitionId.workspace(accountId, it) }
         WipeTarget.Everything -> true
@@ -294,6 +379,8 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     override suspend fun close(): Unit = adminLock.withLock {
         reconnect?.cancel()
         liveRuntimes().forEach { shutDown(it) }
+        heldStores.values.forEach { it.close() }
+        heldStores.clear()
         user.value = Target.Waiting
         workspace.value = Target.Waiting
         ownWorkspace = null
@@ -424,6 +511,7 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     /** Reads the store once per slot: schema hash and decoding are checked; a bad entry is deleted. */
     private suspend fun <T> load(runtime: Runtime, slot: Slot, spec: QuerySpec<T>) {
         slot.loadLock.withLock {
+            if (spec.local) slot.spec = slot.spec ?: spec
             if (slot.state.value.loaded) return
             val store = runtime.stores?.entries
             var held: Held? = null
@@ -442,6 +530,7 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
                             config.observer.onEvent(CacheEvent.Miss(spec.key, MissReason.Undecodable))
                         } else {
                             held = Held(value.value, entry.fetchedAtMillis, entry.invalidated, Origin.Disk, spec.schemaHash, true)
+                            if (spec.local) runtime.lock.withLock { runCatchingStore { rememberLocal(runtime, setOf(slot.storageKey)) } }
                         }
                     }
                 }
@@ -531,7 +620,13 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
             return false
         }
         val entry = StoredEntry(slot.storageKey, spec.key.namespace, bytes, spec.schemaHash, at, invalidated = false)
-        val ok = runtime.lock.withLock { runtime.alive && runCatchingStore { store.put(entry) } != null }
+        val ok = runtime.lock.withLock {
+            runtime.alive && runCatchingStore {
+                // Named first: an entry that is stored is always known as local.
+                if (spec.local) rememberLocal(runtime, setOf(slot.storageKey))
+                store.put(entry)
+            } != null
+        }
         if (!ok && runtime.alive) config.observer.onEvent(CacheEvent.NotPersisted(spec.key, NotPersistedReason.StoreError))
         return ok
     }
@@ -554,6 +649,8 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     override suspend fun <T> bind(spec: QuerySpec<T>): BoundEntry<T> {
         val runtime = runtimeFor(spec, wait = true)
         return object : BoundEntry<T> {
+            override val accountId: String? get() = runtime?.accountId
+
             override val isOpen: Boolean get() = runtime?.alive == true
 
             override suspend fun peek(): Resource.Ready<T>? = runtime?.takeIf { it.alive }?.let { peekIn(it, spec) }
@@ -575,6 +672,7 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     /** Whether [runtime] was still open when the value was taken. */
     private suspend fun <T> writeIn(runtime: Runtime, spec: QuerySpec<T>, value: T): Boolean {
         val slot = runtime.slot(spec.key)
+        if (spec.local) slot.spec = slot.spec ?: spec
         val at = now()
         val persisted = persist(runtime, slot, spec, value, at)
         if (!runtime.alive) return false
@@ -710,3 +808,10 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
 
     internal suspend fun <R> storeCall(block: suspend () -> R): R? = runCatchingStore(block)
 }
+
+private const val INDEX_NAMESPACE = "stapel.cache"
+
+private val LOCAL_KEYS = SetSerializer(String.serializer())
+
+/** The entry naming a partition's `local` entries by storage key. No brick has its namespace. */
+private const val LOCAL_INDEX = "$INDEX_NAMESPACE${KEY_SEPARATOR}local$KEY_SEPARATOR"

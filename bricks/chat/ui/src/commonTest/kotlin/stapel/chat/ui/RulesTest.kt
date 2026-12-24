@@ -24,7 +24,7 @@ class RulesTest {
     private fun msg(seq: Long, sender: String?, at: Instant, kind: String = "text") =
         ThreadItem.Message(ChatMessage("m$seq", "c", sender, seq, seq, kind, "b$seq", createdAt = at), sender == "me", false)
 
-    private fun pending(id: String, at: Instant) = ThreadItem.Pending(OutboxEntry(id, "c", "p", createdAt = at))
+    private fun pending(id: String, at: Instant) = ThreadItem.Pending(OutboxEntry(id, "c", "p", createdAt = at, accountId = "me"))
 
     @Test
     fun runsGroupOneSideOnOneDayAndEndInATail() {

@@ -37,6 +37,26 @@ public interface RequestAuthenticator {
      */
     public suspend fun credential(): SessionCredential? = accessToken()?.let { SessionCredential.Bearer(it) }
 
+    /**
+     * The session a call made at this moment belongs to, answered without waiting. The pipeline asks once, on
+     * entry of a call, and sends the call only with a credential of that session. Answered by an authenticator
+     * whose credential travels by itself and can change under the app (the browser's cookies), while a session is
+     * known; null (the default) binds the call to the session of its first credential.
+     */
+    public fun caller(): SessionCaller? = null
+
+    /** Waits for a question about the session's identity that is being asked right now. Does nothing by default. */
+    public suspend fun settleIdentity() {}
+
+    /**
+     * Asks whose the session is now, after something sent with [refused] was turned away: a request refused with
+     * [ExpectedAccount.mismatchCode], or a socket that did not open. When it is another account's, or nobody's, the
+     * session of [refused] has ended before this returns. An access credential found expired is renewed.
+     *
+     * By default [IdentityVerdict.Same]: a credential that does not change hands under the app.
+     */
+    public suspend fun recheckIdentity(refused: SessionCredential): IdentityVerdict = IdentityVerdict.Same
+
     /** Holder of the no-session authenticator. */
     public companion object {
         /** Never attaches a token and never refreshes. */
@@ -46,6 +66,20 @@ public interface RequestAuthenticator {
             override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.NoSession
         }
     }
+}
+
+/**
+ * The session a call was made in ([RequestAuthenticator.caller]).
+ *
+ * @property session the session's identity, as [SessionCredential.session].
+ * @property accountId the account, or null when the session names none.
+ */
+public class SessionCaller(
+    public val session: Long?,
+    public val accountId: String?,
+) {
+    /** Debug form. */
+    override fun toString(): String = "SessionCaller(session=$session, accountId=$accountId)"
 }
 
 /** What a refresh attempt concluded. */
@@ -108,4 +142,16 @@ public sealed interface VerificationOutcome {
 
     /** The user declined or the challenge failed: the 403 is returned to the caller. */
     public data object Declined : VerificationOutcome
+}
+
+/** The answer of [RequestAuthenticator.recheckIdentity]. */
+public enum class IdentityVerdict {
+    /** Still the account of the credential, and its session goes on: what was refused may be tried again. */
+    Same,
+
+    /** Another account's or nobody's. Nothing of the former account's is tried again. */
+    Changed,
+
+    /** No answer (network, a server fault), or nobody to ask: nothing is known, and nothing is tried on it. */
+    Unknown,
 }

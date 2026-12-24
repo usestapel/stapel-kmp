@@ -1,6 +1,10 @@
 package stapel.chat.internal
 
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonTransformingSerializer
 import stapel.cache.Persistence
 import stapel.cache.QuerySpec
 import stapel.cache.ReadPolicy
@@ -19,6 +23,12 @@ import kotlin.time.Duration.Companion.seconds
 /** Bumped whenever a stored shape below changes; the cache then drops old entries on read. */
 private const val STORE_SHAPE = "chat-store-1"
 private val HASH = "${ChatContract.SCHEMA_SHA256}:$STORE_SHAPE"
+
+/** [OutboxEntry] as devices hold it: one stored without its maker reads as having none ([stapel.chat.Outbox] names it). */
+private object StoredOutboxEntry : JsonTransformingSerializer<OutboxEntry>(OutboxEntry.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        if (element !is JsonObject || "accountId" in element) element else JsonObject(element + ("accountId" to JsonNull))
+}
 
 internal object ChatSpecs {
     /** The first page of the inbox; refreshed on every (re)connect of the inbox socket. */
@@ -66,7 +76,7 @@ internal object ChatSpecs {
     /** Every unsent message of the account, whichever workspace it was written in ([OutboxEntry.workspaceId]). */
     val outbox: QuerySpec<List<OutboxEntry>> = QuerySpec(
         CacheKey.of("chat", "outbox"),
-        ListSerializer(OutboxEntry.serializer()),
+        ListSerializer(StoredOutboxEntry),
         HASH,
         ReadPolicy.CacheFirst(freshFor = Duration.INFINITE, retainFor = Duration.INFINITE),
         Persistence.Durable,

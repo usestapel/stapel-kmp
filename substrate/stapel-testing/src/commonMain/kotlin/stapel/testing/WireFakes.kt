@@ -16,7 +16,8 @@ import stapel.wire.OperationSpec
 
 /**
  * The wire as a script: each request takes the next queued answer (or [fallback]) and is
- * recorded. Feed real envelope bodies through the real pipeline — "mock the wire, not the module".
+ * recorded. A service's version address, which the pipeline reads before a write that names its account, is answered
+ * by [version] and is no part of the script. Feed real envelope bodies through the real pipeline — "mock the wire, not the module".
  */
 public class FakeTransport : HttpTransport {
     private val script = ArrayDeque<(WireRequest) -> WireOutcome>()
@@ -27,6 +28,14 @@ public class FakeTransport : HttpTransport {
 
     /** Answers requests once the script is empty; null fails the test with the unexpected request. */
     public var fallback: ((WireRequest) -> WireOutcome)? = null
+
+    /** Answers `GET <prefix>api/version/`; by default 404, as a service that does not publish it. */
+    public var version: (WireRequest) -> WireOutcome = { WireOutcome.Response(404, emptyList(), ByteArray(0)) }
+
+    private val versionReads = mutableListOf<WireRequest>()
+
+    /** The requests [version] answered, oldest first; [requests] has none of them. */
+    public val versionRequests: List<WireRequest> get() = versionReads.toList()
 
     /** Queues an answer computed from the request. */
     public fun enqueue(answer: (WireRequest) -> WireOutcome) {
@@ -74,6 +83,10 @@ public class FakeTransport : HttpTransport {
 
     /** Records [request] and answers it from the script. */
     override suspend fun send(request: WireRequest): WireOutcome {
+        if (request.method == "GET" && request.url.endsWith("/api/version/")) {
+            versionReads += request
+            return version(request)
+        }
         sent += request
         val answer = script.removeFirstOrNull() ?: fallback
             ?: throw AssertionError("FakeTransport: no scripted answer for request #${sent.size}: $request")

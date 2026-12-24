@@ -28,6 +28,7 @@ import stapel.runtime.Connectivity
 import stapel.runtime.IdGenerator
 import stapel.session.SessionManager
 import stapel.session.SessionState
+import stapel.wire.ActiveAccount
 import stapel.wire.ApiTransport
 import stapel.wire.MediaUploader
 import kotlin.time.Clock
@@ -77,7 +78,7 @@ public fun chatModule(pageSize: Int = 50): Module = module {
     factory { (ctx: PresenterContext) -> ConversationListPresenter(get(), ctx) }
     factory { (ctx: PresenterContext, conversationId: String) ->
         val uploads = getOrNull<ChatUploadsFactory>()
-            ?: getOrNull<MediaUploader>()?.let { uploader -> ChatUploadsFactory { scope -> MediaUploaderQueue(uploader, scope) } }
+            ?: getOrNull<MediaUploader>()?.let { uploader -> ChatUploadsFactory { scope -> MediaUploaderQueue(uploader, scope, account = getOrNull<ActiveAccount>()) } }
         ThreadPresenter(get(), conversationId, ctx, uploads)
     }
     factory { (ctx: PresenterContext, userId: String) -> DirectOpenPresenter(get(), userId, ctx) }

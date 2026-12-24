@@ -27,6 +27,7 @@ import stapel.runtime.AppPhase
 import stapel.runtime.info
 import stapel.runtime.warn
 import stapel.session.SessionState
+import stapel.wire.CallAccount
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -217,7 +218,7 @@ internal class DefaultPushController(
             }
             val registry = deps.registry
             if (ready && registry != null) {
-                when (val r = registry.unregister(deps.identity.deviceId())) {
+                when (val r = withContext(CallAccount(account)) { registry.unregister(deps.identity.deviceId()) }) {
                     is StapelResult.Ok -> log("unregistered")
                     is StapelResult.Err -> {
                         // The server may still send: the switch stays on, so the person can try again.
@@ -351,7 +352,7 @@ internal class DefaultPushController(
                 drainLocked(generation, DrainCause.Farewell)
                 // Stale (the session ended or changed in another process): the row and the token are not ours.
                 if (!stale) {
-                    if (currentAccount() != null) unregisterLocked()
+                    currentAccount()?.let { account -> withContext(CallAccount(account)) { unregisterLocked() } }
                     deletedForEnd = deleteTokenLocked()
                 } else {
                     deletedForEnd = true
@@ -518,10 +519,15 @@ internal class DefaultPushController(
         }
     }
 
+    /** The report is the signed-in account's: every request of it is sent as that account's or not at all. */
     private suspend fun reportNowLocked(trigger: Trigger) {
         val p = provider ?: return
         if (!ready) return
         val session = deps.sessions.state.value as? SessionState.Authenticated ?: return
+        withContext(CallAccount(session.accountId)) { reportForLocked(p, session, trigger) }
+    }
+
+    private suspend fun reportForLocked(p: PushProvider, session: SessionState.Authenticated, trigger: Trigger) {
         // Every report decides on the stored record: another process (a browser tab) may have changed it.
         syncLocked()
         if (stopped(session)) return

@@ -8,6 +8,8 @@
   - any session end (logout, expired, revoked, storage lost, …) → the partition is wiped from a
     `LogoutHook`, i.e. before the session publishes `Unauthenticated` (no opt-out, web parity). Hooks run
     concurrently under the session's `logoutHookTimeout`: an app hook that hangs neither delays nor skips the wipe;
+  - `SessionEnd.AccountChanged` is the one end that sets the account's `local` entries (what it had not sent) aside for it
+    instead of deleting them; every other end deletes them, held ones included;
   - first settled state → partitions of other accounts are wiped (a process killed mid-logout);
     no session at all → every account partition is wiped.
 - **Account:** `SessionState.Authenticated.accountId` / `Anonymous.accountId`, published by

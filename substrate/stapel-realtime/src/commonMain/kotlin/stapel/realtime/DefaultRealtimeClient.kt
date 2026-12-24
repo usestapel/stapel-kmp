@@ -3,9 +3,11 @@ package stapel.realtime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
@@ -22,8 +24,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import stapel.network.CredentialTarget
+import stapel.network.IdentityVerdict
 import stapel.network.RefreshVerdict
 import stapel.network.SessionCredential
+import stapel.wire.sameAccount
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.time.Instant
 
@@ -175,12 +179,31 @@ internal class DefaultRealtimeClient(
         }
     }
 
+    /** The question about the identity that is open now: every stream that fails meanwhile takes its answer. */
+    private var question: Deferred<IdentityVerdict>? = null
+    private var questionSession: Long? = null
+
+    private suspend fun identityOf(refused: SessionCredential): IdentityVerdict {
+        val open = question?.takeIf { it.isActive && questionSession == refused.session }
+            ?: serial.async { deps.authenticator.recheckIdentity(refused) }.also {
+                question = it
+                questionSession = refused.session
+            }
+        return open.await()
+    }
+
     // ---- one stream ----------------------------------------------------------------------------------------
 
     private sealed interface Outcome {
         class Retry(val reason: String?) : Outcome
         class Refuse(val refusal: RealtimeRefusal, val reason: String?) : Outcome
         class Unauthenticated(val failedToken: String?, val handshake: Boolean) : Outcome
+
+        /**
+         * The socket did not open, or was closed over the account it named. Under a cookie session that may be because
+         * the cookies are another account's, and a browser is not told: the session is asked before the next attempt.
+         */
+        class Doubtful(val reason: String?, val mismatch: Boolean = false) : Outcome
 
         /** The credential was renewed ahead of its expiry: reconnect at once with the new one. */
         object Renew : Outcome
@@ -199,6 +222,7 @@ internal class DefaultRealtimeClient(
         var everOpened = false
         var attempt = 0
         var refreshArmed = true
+
         var cursor = 0L
         var kickReason: String? = null
 
@@ -222,6 +246,9 @@ internal class DefaultRealtimeClient(
         /** The credential of the current attempt: a refresh is asked for it, so another session's never answers it. */
         private var attemptCredential: SessionCredential? = null
 
+        /** The account a cookie session first opened this stream as. */
+        private var maker: String? = null
+
         /** Where the socket may open; null = outside the app's origins, refused before any handshake. */
         private val target: CredentialTarget? = deps.origins.target(url)?.takeIf { it.isSocket }
 
@@ -239,26 +266,78 @@ internal class DefaultRealtimeClient(
                 if (firstAttemptAt == null) firstAttemptAt = now()
                 publish()
                 val credential = deps.authenticator.credential()
+                if (maker == null && credential is SessionCredential.Cookies) maker = credential.accountId
+                if (maker != null && !sameAccount(credential?.accountId, maker)) {
+                    // The subscription is the first account's: it does not come back under another one's cookies, nor
+                    // signed out, when the browser may still attach somebody's.
+                    renewing = false
+                    refuseAndWait(RealtimeRefusal.Session, null)
+                    continue
+                }
                 attemptCredential = credential
                 // The stamp names the credential to the single-flight refresh; for a bearer it is the token.
                 val token = credential?.stamp
                 val bearer = (credential as? SessionCredential.Bearer)?.token
-                val outcome = when (val opened = deps.transport.open(SocketRequest(target, bearer))) {
+                val outcome = when (val opened = deps.transport.open(SocketRequest(addressed(target, credential), bearer))) {
                     is SocketOpen.Opened -> session(opened.socket, token)
                     is SocketOpen.Rejected ->
-                        if (opened.status == 401 || opened.status == 403) {
+                        // Under a cookie session a mismatch is a 403 as well: whose it is comes first.
+                        if (credential !is SessionCredential.Cookies && (opened.status == 401 || opened.status == 403)) {
                             Outcome.Unauthenticated(token, handshake = true)
                         } else {
-                            Outcome.Retry("http_${opened.status}")
+                            Outcome.Doubtful("http_${opened.status}")
                         }
-                    is SocketOpen.Failed -> Outcome.Retry(null)
+                    is SocketOpen.Failed -> Outcome.Doubtful(null)
                 }
                 renewing = outcome === Outcome.Renew
                 when (outcome) {
                     is Outcome.Retry -> backoff(outcome.reason)
                     is Outcome.Refuse -> refuseAndWait(outcome.refusal, outcome.reason)
                     is Outcome.Unauthenticated -> reauthenticate(outcome)
+                    is Outcome.Doubtful -> reidentify(outcome, credential)
                     Outcome.Renew -> Unit
+                }
+            }
+        }
+
+        /** Another account's cookie session took over while the socket was open: it goes on as the former one's. */
+        private fun overtaken(): Boolean {
+            val opened = maker ?: return false
+            val now = deps.authenticator.caller()?.accountId ?: return false
+            return !sameAccount(now, opened)
+        }
+
+        /** [target] naming the account of [credential], where the session names one. */
+        private fun addressed(target: CredentialTarget, credential: SessionCredential?): CredentialTarget {
+            val parameter = config.expectedAccountParameter ?: return target
+            val account = credential?.accountId?.takeIf { it.isNotBlank() } ?: return target
+            return target.expectingAccount(parameter, account)
+        }
+
+        /** No attempt is made before the session answered; a question without an answer is asked again after the backoff. */
+        private suspend fun reidentify(outcome: Outcome.Doubtful, refused: SessionCredential?) {
+            if (refused !is SessionCredential.Cookies) {
+                // A bearer is whose it is: there is nobody to ask.
+                if (outcome.mismatch) refuseAndWait(RealtimeRefusal.Session, null) else backoff(outcome.reason)
+                return
+            }
+            setStatus { it.copy(state = StreamState.Reconnecting) }
+            publish()
+            var waited = false
+            while (true) {
+                when (identityOf(refused)) {
+                    IdentityVerdict.Same -> {
+                        if (!waited) backoff(outcome.reason)
+                        return
+                    }
+                    IdentityVerdict.Changed -> {
+                        refuseAndWait(RealtimeRefusal.Session, null)
+                        return
+                    }
+                    IdentityVerdict.Unknown -> {
+                        backoff(outcome.reason)
+                        waited = true
+                    }
                 }
             }
         }
@@ -355,6 +434,7 @@ internal class DefaultRealtimeClient(
                 val wait = if (renewIn != null) minOf(renewIn, quietLeft) else quietLeft
                 val event = withTimeoutOrNull(wait) { inbound.receive() } ?: continue
                 heardAt = now()
+                if (overtaken()) return Outcome.Refuse(RealtimeRefusal.Session, null)
                 when (event) {
                     is SocketEvent.Closed -> return closeOutcome(event, token)
                     is SocketEvent.Text -> {
@@ -387,6 +467,9 @@ internal class DefaultRealtimeClient(
 
         private fun closeOutcome(event: SocketEvent.Closed, token: String?): Outcome {
             kickReason?.let { return Outcome.Refuse(RealtimeRefusal.Revoked, it) }
+            if (event.code == CloseCodes.ACCOUNT_MISMATCH || event.code == CloseCodes.PROTOCOL_ERROR) {
+                return Outcome.Doubtful(event.reason, mismatch = event.code == CloseCodes.ACCOUNT_MISMATCH)
+            }
             return when (CloseCodes.disposition(event.code)) {
                 CloseDisposition.Terminal -> Outcome.Refuse(
                     when (event.code) {
@@ -475,7 +558,7 @@ internal class DefaultRealtimeClient(
         }
 
         override suspend fun send(type: String, payload: JsonObject): Boolean = withContext(confined) {
-            val open = socket?.takeIf { opened } ?: return@withContext false
+            val open = socket?.takeIf { opened && !overtaken() } ?: return@withContext false
             open.send(RealtimeWire.encode(type, payload, stream))
         }
 

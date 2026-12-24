@@ -52,6 +52,7 @@ import stapel.realtime.RealtimeState
 import kotlinx.coroutines.flow.StateFlow
 import stapel.result.StapelResult
 import stapel.result.state.Resource
+import stapel.network.Delivery
 import stapel.network.deliver
 import stapel.result.TransportCarrier
 import stapel.result.TransportFailure
@@ -323,6 +324,12 @@ internal class ThreadRegistry(private val chat: StapelChat) {
  * active by then. Nothing holds an entry back because another workspace is active; as above, only a live
  * thread sends, so what a move interrupted goes out when its conversation is opened again.
  *
+ * An entry is its writer's ([OutboxEntry.accountId]). When another account takes over, the entries of the one
+ * before are held: they stay in its storage, are sent under no other account, and go out when it is signed in
+ * again and the conversation is opened. A send that finds the session changed, or the server refusing it, leaves
+ * the entry waiting like a transient failure, never refused. A message finished on the previous account's screen
+ * after the change is not kept: it is neither the new account's nor storable for the old one.
+ *
  * A discarded entry is never sent: its running upload is stopped, an upload result that still comes is
  * dropped, and the walk goes on with the next entry. Only a post already on its way cannot be called back.
  */
@@ -427,11 +434,17 @@ internal class Outbox(private val deps: ChatDependencies) {
         reschedule()
     }
 
-    private suspend fun change(transform: (List<OutboxEntry>) -> List<OutboxEntry>) {
+    /** Whose outbox is open, once the session named the account; null for a session that names none. */
+    suspend fun owner(): String? = deps.cache.bind(ChatSpecs.outbox).accountId
+
+    private suspend fun change(transform: (List<OutboxEntry>) -> List<OutboxEntry>) = changeOf { _, list -> transform(list) }
+
+    /** [transform] gets the account the outbox belongs to and what it holds. */
+    private suspend fun changeOf(transform: (String?, List<OutboxEntry>) -> List<OutboxEntry>) {
         // Waits for the account; a change that began under one account is never stored under the next.
         val stored = deps.cache.bind(ChatSpecs.outbox)
         val next = mutex.withLock {
-            val updated = transform(stored.peek()?.data ?: emptyList())
+            val updated = transform(stored.accountId, stored.peek()?.data ?: emptyList())
             if (!stored.write(updated)) return
             remember(updated)
             updated
@@ -439,7 +452,16 @@ internal class Outbox(private val deps: ChatDependencies) {
         announce(next)
     }
 
-    suspend fun add(entry: OutboxEntry) = change { list -> list.filterNot { it.clientMsgId == entry.clientMsgId } + entry }
+    /** Keeps [entry]; nothing when the outbox open now is not its writer's. */
+    suspend fun add(entry: OutboxEntry) = changeOf { owner, list ->
+        if (owner != entry.accountId) list else list.filterNot { it.clientMsgId == entry.clientMsgId } + entry
+    }
+
+    /** An entry stored before it named its writer is the account's whose storage it is in. */
+    private suspend fun nameWriters() {
+        if (entries().none { it.accountId == null }) return
+        changeOf { owner, list -> list.map { if (it.accountId == null) it.copy(accountId = owner) else it } }
+    }
 
     suspend fun remove(clientMsgId: String) {
         var gone: OutboxEntry? = null
@@ -543,6 +565,7 @@ internal class Outbox(private val deps: ChatDependencies) {
         onCommitted: suspend (ChatMessage) -> Unit,
     ) {
         flushing.withLock {
+            nameWriters()
             val head = entries().firstOrNull { it.conversationId == conversationId && it.failure == null } ?: return
             val at = head.retryAt
             if (at != null) {
@@ -575,7 +598,15 @@ internal class Outbox(private val deps: ChatDependencies) {
                     replyTo = entry.replyTo,
                     clientMsgId = entry.clientMsgId,
                 )
-                when (val result = entry.deliver { deps.api.createConversationsMessages(conversationId, request) }) {
+                val sent = entry.deliver { deps.api.createConversationsMessages(conversationId, request) }
+                val result = when (sent) {
+                    is Delivery.Held -> {
+                        park(entry.clientMsgId)
+                        return
+                    }
+                    is Delivery.Settled -> sent.result
+                }
+                when (result) {
                     is StapelResult.Ok -> {
                         onCommitted(result.value.toChatMessage())
                         remove(entry.clientMsgId)
@@ -648,8 +679,12 @@ private suspend fun Outbox.uploadVoice(entry: OutboxEntry): VoiceStep {
         return VoiceStep.Refused
     }
     val file = FilePart(voice.fileName, voice.contentType, voice.sizeBytes, open)
-    return when (val stored = whileHeld(entry.clientMsgId) { entry.deliver { media.upload(MediaPurpose.Audio, file, null) } }) {
-        null -> if (holds(entry.clientMsgId)) VoiceStep.Wait() else VoiceStep.Gone
+    val stored = when (val sent = whileHeld(entry.clientMsgId) { entry.deliver { media.upload(MediaPurpose.Audio, file, null) } }) {
+        null -> return if (holds(entry.clientMsgId)) VoiceStep.Wait() else VoiceStep.Gone
+        is Delivery.Held -> return VoiceStep.Wait(sent.error)
+        is Delivery.Settled -> sent.result
+    }
+    return when (stored) {
         is StapelResult.Ok -> {
             val key = stored.value.ref
             val ready = entry.copy(voice = voice.copy(key = key), attachments = entry.attachments + voiceAttachment(key, voice.durationMs))

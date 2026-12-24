@@ -79,6 +79,10 @@ final enum class stapel.wire/ResponseKind : kotlin/Enum<stapel.wire/ResponseKind
     final fun values(): kotlin/Array<stapel.wire/ResponseKind> // stapel.wire/ResponseKind.values|values#static(){}[0]
 }
 
+abstract fun interface stapel.wire/ActiveAccount { // stapel.wire/ActiveAccount|null[0]
+    abstract fun current(): stapel.wire/CallAccount? // stapel.wire/ActiveAccount.current|current(){}[0]
+}
+
 abstract fun interface stapel.wire/MediaUploader { // stapel.wire/MediaUploader|null[0]
     abstract suspend fun upload(stapel.wire/MediaPurpose, stapel.wire/FilePart, kotlin/Function2<kotlin/Long, kotlin/Long?, kotlin/Unit>?): stapel.result/StapelResult<stapel.wire/StoredMedia, stapel.result/StapelError> // stapel.wire/MediaUploader.upload|upload(stapel.wire.MediaPurpose;stapel.wire.FilePart;kotlin.Function2<kotlin.Long,kotlin.Long?,kotlin.Unit>?){}[0]
 }
@@ -117,6 +121,8 @@ abstract interface stapel.wire/BinaryBody { // stapel.wire/BinaryBody|null[0]
 }
 
 abstract interface stapel.wire/DeferredWrite { // stapel.wire/DeferredWrite|null[0]
+    abstract val accountId // stapel.wire/DeferredWrite.accountId|{}accountId[0]
+        abstract fun <get-accountId>(): kotlin/String? // stapel.wire/DeferredWrite.accountId.<get-accountId>|<get-accountId>(){}[0]
     abstract val workspaceId // stapel.wire/DeferredWrite.workspaceId|{}workspaceId[0]
         abstract fun <get-workspaceId>(): kotlin/String? // stapel.wire/DeferredWrite.workspaceId.<get-workspaceId>|<get-workspaceId>(){}[0]
 }
@@ -324,6 +330,17 @@ final class stapel.wire/CacheKey { // stapel.wire/CacheKey|null[0]
     }
 }
 
+final class stapel.wire/CallAccount : kotlin.coroutines/AbstractCoroutineContextElement { // stapel.wire/CallAccount|null[0]
+    constructor <init>(kotlin/String?) // stapel.wire/CallAccount.<init>|<init>(kotlin.String?){}[0]
+
+    final val id // stapel.wire/CallAccount.id|{}id[0]
+        final fun <get-id>(): kotlin/String? // stapel.wire/CallAccount.id.<get-id>|<get-id>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.wire/CallAccount.toString|toString(){}[0]
+
+    final object Key : kotlin.coroutines/CoroutineContext.Key<stapel.wire/CallAccount> // stapel.wire/CallAccount.Key|null[0]
+}
+
 final class stapel.wire/CallWorkspace : kotlin.coroutines/AbstractCoroutineContextElement { // stapel.wire/CallWorkspace|null[0]
     constructor <init>(kotlin/String?) // stapel.wire/CallWorkspace.<init>|<init>(kotlin.String?){}[0]
 
@@ -455,3 +472,4 @@ final val stapel.wire/WireJson // stapel.wire/WireJson|{}WireJson[0]
     final fun <get-WireJson>(): kotlinx.serialization.json/Json // stapel.wire/WireJson.<get-WireJson>|<get-WireJson>(){}[0]
 
 final fun <#A: kotlin/Any?> (stapel.wire/Maybe<#A>).stapel.wire/getOrNull(): #A? // stapel.wire/getOrNull|getOrNull@stapel.wire.Maybe<0:0>(){0§<kotlin.Any?>}[0]
+final fun stapel.wire/sameAccount(kotlin/String?, kotlin/String?): kotlin/Boolean // stapel.wire/sameAccount|sameAccount(kotlin.String?;kotlin.String?){}[0]

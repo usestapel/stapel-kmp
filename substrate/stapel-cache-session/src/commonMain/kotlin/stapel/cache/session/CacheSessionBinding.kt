@@ -8,6 +8,7 @@ import kotlinx.coroutines.sync.withLock
 import stapel.cache.ManagedStapelCache
 import stapel.cache.WipeTarget
 import stapel.session.LogoutHook
+import stapel.session.SessionEnd
 import stapel.session.SessionManager
 import stapel.session.SessionState
 
@@ -19,7 +20,9 @@ import stapel.session.SessionState
  *   tokens, before any request, so the last known values paint first;
  * - a new sign-in as another account: that account's partition opens; the previous one is kept;
  * - session end (logout, expiry, revocation, any cause): the account's partition is wiped from a
- *   [LogoutHook], which the session runs before it publishes "signed out" — no opt-out;
+ *   [LogoutHook], which the session runs before it publishes "signed out" — no opt-out. Under
+ *   [SessionEnd.AccountChanged] (another account took over, nobody signed out here) what the account has not
+ *   sent yet, its `local` entries, is set aside and is back when that account signs in again;
  * - first settled state: partitions of other accounts (left by a process killed mid-logout) are wiped.
  *
  * @param cache the app's cache.
@@ -38,7 +41,7 @@ public class CacheSessionBinding(
     private val lock = Mutex()
     private var current: String? = null
     private var settledOnce = false
-    private val hook: AutoCloseable = session.registerLogoutHook(LogoutHook { endSession() })
+    private val hook: AutoCloseable = session.registerLogoutHook(LogoutHook { endSession(it) })
     private val job: Job = scope.launch { session.state.collect { follow(it) } }
 
     private suspend fun follow(state: SessionState) = lock.withLock {
@@ -56,10 +59,10 @@ public class CacheSessionBinding(
         }
     }
 
-    private suspend fun endSession() = lock.withLock {
+    private suspend fun endSession(cause: SessionEnd) = lock.withLock {
         val ended = current ?: return@withLock
         current = null
-        cache.wipe(WipeTarget.Account(ended))
+        cache.wipe(WipeTarget.Account(ended, keepLocal = cause == SessionEnd.AccountChanged))
         cache.setAccount(null)
     }
 

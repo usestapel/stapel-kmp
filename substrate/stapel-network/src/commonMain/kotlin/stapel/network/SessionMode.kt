@@ -48,11 +48,15 @@ public sealed interface SessionCredential {
      */
     public val session: Long?
 
+    /** The account of that session, or null when it is not known. */
+    public val accountId: String?
+
     /** A bearer token the pipeline sends as `Authorization: Bearer`. */
     public class Bearer(
         /** The access token. */
         public val token: String,
         override val session: Long? = null,
+        override val accountId: String? = null,
     ) : SessionCredential {
         override val stamp: String get() = token
 
@@ -69,6 +73,7 @@ public sealed interface SessionCredential {
         /** The refresh count of the session when the request left. */
         public val rotation: Long,
         override val session: Long? = null,
+        override val accountId: String? = null,
     ) : SessionCredential {
         override val stamp: String get() = "$COOKIE_STAMP_PREFIX$rotation"
 

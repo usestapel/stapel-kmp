@@ -67,6 +67,8 @@ abstract fun interface stapel.cache/WipeHook { // stapel.cache/WipeHook|null[0]
 }
 
 abstract interface <#A: kotlin/Any?> stapel.cache/BoundEntry { // stapel.cache/BoundEntry|null[0]
+    abstract val accountId // stapel.cache/BoundEntry.accountId|{}accountId[0]
+        abstract fun <get-accountId>(): kotlin/String? // stapel.cache/BoundEntry.accountId.<get-accountId>|<get-accountId>(){}[0]
     abstract val isOpen // stapel.cache/BoundEntry.isOpen|{}isOpen[0]
         abstract fun <get-isOpen>(): kotlin/Boolean // stapel.cache/BoundEntry.isOpen.<get-isOpen>|<get-isOpen>(){}[0]
 
@@ -316,13 +318,16 @@ sealed interface stapel.cache/ReadPolicy { // stapel.cache/ReadPolicy|null[0]
 
 sealed interface stapel.cache/WipeTarget { // stapel.cache/WipeTarget|null[0]
     final class Account : stapel.cache/WipeTarget { // stapel.cache/WipeTarget.Account|null[0]
-        constructor <init>(kotlin/String) // stapel.cache/WipeTarget.Account.<init>|<init>(kotlin.String){}[0]
+        constructor <init>(kotlin/String, kotlin/Boolean = ...) // stapel.cache/WipeTarget.Account.<init>|<init>(kotlin.String;kotlin.Boolean){}[0]
 
         final val accountId // stapel.cache/WipeTarget.Account.accountId|{}accountId[0]
             final fun <get-accountId>(): kotlin/String // stapel.cache/WipeTarget.Account.accountId.<get-accountId>|<get-accountId>(){}[0]
+        final val keepLocal // stapel.cache/WipeTarget.Account.keepLocal|{}keepLocal[0]
+            final fun <get-keepLocal>(): kotlin/Boolean // stapel.cache/WipeTarget.Account.keepLocal.<get-keepLocal>|<get-keepLocal>(){}[0]
 
         final fun component1(): kotlin/String // stapel.cache/WipeTarget.Account.component1|component1(){}[0]
-        final fun copy(kotlin/String = ...): stapel.cache/WipeTarget.Account // stapel.cache/WipeTarget.Account.copy|copy(kotlin.String){}[0]
+        final fun component2(): kotlin/Boolean // stapel.cache/WipeTarget.Account.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Boolean = ...): stapel.cache/WipeTarget.Account // stapel.cache/WipeTarget.Account.copy|copy(kotlin.String;kotlin.Boolean){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cache/WipeTarget.Account.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.cache/WipeTarget.Account.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.cache/WipeTarget.Account.toString|toString(){}[0]
@@ -475,6 +480,8 @@ final class stapel.cache/MemoryCacheStoreFactory : stapel.cache/CacheStoreFactor
 final class stapel.cache/PartitionId { // stapel.cache/PartitionId|null[0]
     final val isAccount // stapel.cache/PartitionId.isAccount|{}isAccount[0]
         final fun <get-isAccount>(): kotlin/Boolean // stapel.cache/PartitionId.isAccount.<get-isAccount>|<get-isAccount>(){}[0]
+    final val isHeld // stapel.cache/PartitionId.isHeld|{}isHeld[0]
+        final fun <get-isHeld>(): kotlin/Boolean // stapel.cache/PartitionId.isHeld.<get-isHeld>|<get-isHeld>(){}[0]
     final val isWorkspace // stapel.cache/PartitionId.isWorkspace|{}isWorkspace[0]
         final fun <get-isWorkspace>(): kotlin/Boolean // stapel.cache/PartitionId.isWorkspace.<get-isWorkspace>|<get-isWorkspace>(){}[0]
     final val name // stapel.cache/PartitionId.name|{}name[0]
@@ -489,6 +496,7 @@ final class stapel.cache/PartitionId { // stapel.cache/PartitionId|null[0]
             final fun <get-App>(): stapel.cache/PartitionId // stapel.cache/PartitionId.Companion.App.<get-App>|<get-App>(){}[0]
 
         final fun account(kotlin/String): stapel.cache/PartitionId // stapel.cache/PartitionId.Companion.account|account(kotlin.String){}[0]
+        final fun held(kotlin/String): stapel.cache/PartitionId // stapel.cache/PartitionId.Companion.held|held(kotlin.String){}[0]
         final fun parse(kotlin/String): stapel.cache/PartitionId? // stapel.cache/PartitionId.Companion.parse|parse(kotlin.String){}[0]
         final fun workspace(kotlin/String, kotlin/String): stapel.cache/PartitionId // stapel.cache/PartitionId.Companion.workspace|workspace(kotlin.String;kotlin.String){}[0]
     }

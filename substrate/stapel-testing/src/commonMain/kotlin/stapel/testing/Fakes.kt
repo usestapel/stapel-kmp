@@ -26,6 +26,10 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.channels.BufferOverflow
 
 /** A clock that moves only when told to. */
 public class TestClock(start: Instant = Instant.fromEpochMilliseconds(DEFAULT_EPOCH_MILLIS)) : Clock {
@@ -201,9 +205,20 @@ public class FakeAppLifecycle(initial: AppPhase = AppPhase.Foreground) : AppLife
     /** The phase last [set]. */
     override val phase: StateFlow<AppPhase> = state.asStateFlow()
 
-    /** Moves to [phase]. */
+    private val back = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    override val returns: Flow<Unit> = back.asSharedFlow()
+
+    /** Moves to [phase]; into the foreground is a return ([returns]). */
     public fun set(phase: AppPhase) {
+        val before = state.value
         state.value = phase
+        if (phase == AppPhase.Foreground && before != phase) focus()
+    }
+
+    /** The window got the focus: a return without a change of phase. */
+    public fun focus() {
+        back.tryEmit(Unit)
     }
 }
 

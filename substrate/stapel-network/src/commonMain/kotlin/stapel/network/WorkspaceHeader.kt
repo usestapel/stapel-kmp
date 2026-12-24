@@ -1,9 +1,7 @@
 package stapel.network
 
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.withContext
 import stapel.wire.CallWorkspace
-import stapel.wire.DeferredWrite
 
 /**
  * Names the workspace (organisation, tenant) the app has selected, or null when none is. Read once per
@@ -14,9 +12,6 @@ public fun interface ActiveWorkspace {
     /** The selected workspace id, or null for no selection (the header is then not sent). */
     public fun current(): String?
 }
-
-/** Runs [send], every request of it, as work of the workspace this write was made in. */
-public suspend fun <T> DeferredWrite.deliver(send: suspend () -> T): T = withContext(CallWorkspace(workspaceId)) { send() }
 
 /**
  * Sets the workspace-selection header ([headerName]). Which workspace a call is about is settled once, when

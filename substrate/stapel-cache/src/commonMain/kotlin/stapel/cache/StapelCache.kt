@@ -83,6 +83,12 @@ public interface StapelCache {
 
 /** One entry in the partition it was taken from ([StapelCache.bind]). */
 public interface BoundEntry<T> {
+    /**
+     * The account whose partition this is; null when the session named none (or the entry is not user-scoped).
+     * The maker of a `DeferredWrite` stored here.
+     */
+    public val accountId: String?
+
     /** Whether that partition is open: false once another account or workspace took over, or the data was wiped. */
     public val isOpen: Boolean
 
@@ -104,7 +110,8 @@ public interface ManagedStapelCache : StapelCache {
     /**
      * Open the partition of [accountId] (closing the previous account's, which keeps its files), or
      * none for `null` (anonymous: user-scoped reads go to the network and are not kept).
-     * Until the first call, user-scoped reads wait in `Loading`.
+     * Until the first call, user-scoped reads wait in `Loading`. The `local` entries held for [accountId]
+     * ([WipeTarget.Account.keepLocal]) are back in its partition before anything reads it.
      */
     public suspend fun setAccount(accountId: String?)
 
@@ -182,15 +189,19 @@ public sealed interface WipeTarget {
      * One account's partition and its workspaces' (logout, session revoked or expired).
      *
      * @property accountId the account whose data goes.
+     * @property keepLocal the account's `local` entries ([QuerySpec.local]: what it has not sent yet) are set
+     *   aside instead of deleted. Nobody reads them until [ManagedStapelCache.setAccount] names that account
+     *   again; [AllAccounts] and [AllAccountsExcept] leave them, a wipe of the account without this flag and
+     *   [Everything] delete them.
      */
-    public data class Account(val accountId: String) : WipeTarget
+    public data class Account(val accountId: String, val keepLocal: Boolean = false) : WipeTarget
 
-    /** Every account partition; the app partition is kept. */
+    /** Every account partition except held `local` entries; the app partition is kept. */
     public data object AllAccounts : WipeTarget
 
     /**
      * Every account partition except [accountId]'s (orphans of sessions that ended without a
-     * completed wipe, e.g. a process killed during logout).
+     * completed wipe, e.g. a process killed during logout). Held `local` entries stay.
      *
      * @property accountId the account whose partition stays.
      */

@@ -174,6 +174,32 @@ class CacheSessionBindingTest {
         }
     }
 
+    /** Another account took over: what this one had not sent waits for it. Any other end deletes it. */
+    @Test
+    fun onlyAnAccountChangeKeepsWhatWasNotSent() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        for (cause in listOf(SessionEnd.AccountChanged, SessionEnd.Logout, SessionEnd.Expired, SessionEnd.Revoked)) {
+            val factory = KeepingFactory()
+            val cache = cache(backgroundScope, factory)
+            val session = session(stored = tokens(7))
+            val binding = CacheSessionBinding(cache, session, backgroundScope)
+            session.restore()
+            runCurrent()
+            cache.write(unsent, "from 7")
+            cache.write(me, "me v1")
+            assertTrue(session.sessionLost(cause))
+            session.adopt(tokens(8), SessionKind.Authenticated)
+            runCurrent()
+            assertNull(cache.peek(unsent), "8 reads what 7 wrote")
+            session.logout()
+            session.adopt(tokens(7), SessionKind.Authenticated)
+            runCurrent()
+            assertEquals(if (cause == SessionEnd.AccountChanged) "from 7" else null, cache.peek(unsent)?.data, "$cause")
+            assertNull(cache.peek(me), "$cause")
+            binding.close()
+        }
+    }
+
     @Test
     fun signingInAsAnotherAccountSwitchesThePartition() = runTest {
         val factory = KeepingFactory()

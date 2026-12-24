@@ -85,7 +85,7 @@ class ChatEventsTest {
     @Test
     fun theThreadRecordsEachCommittedInteractionOnceAndNothingElse() = runComposeUiTest {
         val r = Recorder()
-        val refused = OutboxEntry("p1", "c1", "late", createdAt = NOW, failure = "error.400.chat_body_too_long")
+        val refused = OutboxEntry("p1", "c1", "late", createdAt = NOW, accountId = "me", failure = "error.400.chat_body_too_long")
         val quoting = message(3, ANA, "Quoting", replyTo = "m1")
         val t = Thread(thread(listOf(message(1, ANA, "Hi there"), message(2, ME, "Hello Ana"), quoting), pending = listOf(refused)))
         harness { CompositionLocalProvider(LocalStapelAnalytics provides r) { ThreadScreen(t.state, t.sink, {}) } }
