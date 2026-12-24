@@ -328,6 +328,21 @@ sealed interface stapel.categories.api.error/CategoriesApiError : stapel.result/
         final fun toString(): kotlin/String // stapel.categories.api.error/CategoriesApiError.Conflict.toString|toString(){}[0]
     }
 
+    final class DelegationScope : stapel.categories.api.error/CategoriesApiError, stapel.result/DomainError { // stapel.categories.api.error/CategoriesApiError.DelegationScope|null[0]
+        constructor <init>(stapel.result/ErrorEnvelope) // stapel.categories.api.error/CategoriesApiError.DelegationScope.<init>|<init>(stapel.result.ErrorEnvelope){}[0]
+
+        final val envelope // stapel.categories.api.error/CategoriesApiError.DelegationScope.envelope|{}envelope[0]
+            final fun <get-envelope>(): stapel.result/ErrorEnvelope // stapel.categories.api.error/CategoriesApiError.DelegationScope.envelope.<get-envelope>|<get-envelope>(){}[0]
+        final val remediation // stapel.categories.api.error/CategoriesApiError.DelegationScope.remediation|{}remediation[0]
+            final fun <get-remediation>(): stapel.result/Remediation // stapel.categories.api.error/CategoriesApiError.DelegationScope.remediation.<get-remediation>|<get-remediation>(){}[0]
+
+        final fun component1(): stapel.result/ErrorEnvelope // stapel.categories.api.error/CategoriesApiError.DelegationScope.component1|component1(){}[0]
+        final fun copy(stapel.result/ErrorEnvelope = ...): stapel.categories.api.error/CategoriesApiError.DelegationScope // stapel.categories.api.error/CategoriesApiError.DelegationScope.copy|copy(stapel.result.ErrorEnvelope){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.categories.api.error/CategoriesApiError.DelegationScope.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.categories.api.error/CategoriesApiError.DelegationScope.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.categories.api.error/CategoriesApiError.DelegationScope.toString|toString(){}[0]
+    }
+
     final class DescriptionTooLong : stapel.categories.api.error/CategoriesApiError, stapel.result/DomainError { // stapel.categories.api.error/CategoriesApiError.DescriptionTooLong|null[0]
         constructor <init>(stapel.result/ErrorEnvelope) // stapel.categories.api.error/CategoriesApiError.DescriptionTooLong.<init>|<init>(stapel.result.ErrorEnvelope){}[0]
 

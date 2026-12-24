@@ -3,9 +3,9 @@
     "contract": {
         "module": "stapel-categories",
         "profile": 2,
-        "ref": "420eb05967fb16f7c468f79f8cce2d573006836f",
+        "ref": "c4c5bf941302ccdb32f5c6a99374e74f753331e3",
         "schema_sha256": "b9945007f6676bd46173b58a3a2f3bdbbd23b93d803d8b970766a145bf823ee2",
-        "version": "0.25.3"
+        "version": "0.26.1"
     },
     "counts": {
         "W-BODY-UNDECLARED": 2,

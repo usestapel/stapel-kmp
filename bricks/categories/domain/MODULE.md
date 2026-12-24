@@ -2,7 +2,7 @@
 
 - **Generated (do not edit):** `src/commonMain/generated/` — packages `stapel.categories.api`,
   `stapel.categories.api.model`, `stapel.categories.api.error`. Inputs: `contracts/categories/` (pin to
-  stapel-categories 0.25.3, contract profile 2, cache plan, ratchet; no overlay). Regenerate with
+  stapel-categories 0.26.1, contract profile 2, cache plan, ratchet; no overlay). Regenerate with
   `./gradlew :stapel-categories:stapelGenerate`; `stapelGenerateCheck` fails on any drift.
 - **Seams:** the wire only through `CategoriesApi`. Ports the headless half of `@stapel/categories-react`.
 

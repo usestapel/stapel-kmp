@@ -12,12 +12,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
-/** Proves the generated categories client against its pinned contract (stapel-categories 0.25.3, profile 2). */
+/** Proves the generated categories client against its pinned contract (stapel-categories 0.26.1, profile 2). */
 class GeneratedContractTest {
     @Test
     fun generatedCodeTargetsThisRuntimeAndThePin() {
         assertEquals(CODEGEN_RUNTIME_ABI, CategoriesContract.RUNTIME_ABI)
-        assertEquals("0.25.3", CategoriesContract.VERSION)
+        assertEquals("0.26.1", CategoriesContract.VERSION)
         assertEquals(2, CategoriesContract.PROFILE)
     }
 

@@ -374,6 +374,21 @@ public final class stapel/categories/api/error/CategoriesApiError$Conflict : sta
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/categories/api/error/CategoriesApiError$DelegationScope : stapel/categories/api/error/CategoriesApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/categories/api/error/CategoriesApiError$DelegationScope;
+	public static synthetic fun copy$default (Lstapel/categories/api/error/CategoriesApiError$DelegationScope;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/categories/api/error/CategoriesApiError$DelegationScope;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/categories/api/error/CategoriesApiError$DescriptionTooLong : stapel/categories/api/error/CategoriesApiError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
