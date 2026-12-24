@@ -2,6 +2,8 @@ package stapel.app
 
 import coil3.ImageLoader
 import coil3.PlatformContext as CoilPlatformContext
+import coil3.disk.DiskCache
+import coil3.disk.directory
 import coil3.request.ImageRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -16,6 +18,8 @@ import stapel.network.di.NetworkQualifiers
 import stapel.runtime.PlatformContext
 import stapel.testing.testEnvironment
 import stapel.ui.StapelImages
+import kotlin.io.path.createTempDirectory
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -24,10 +28,17 @@ import kotlin.test.assertNull
 
 /** `stapelApp { modules(stapelImagesModule()) }` is the whole image wiring of an app. */
 class AssembledImagesTest {
+    private val cacheDir = createTempDirectory("stapel-images").toFile()
+
+    @AfterTest
+    fun deleteTheCache() {
+        cacheDir.deleteRecursively()
+    }
+
     private fun app(images: Boolean, override: org.koin.core.module.Module? = null) = stapelApp(PlatformContext()) {
         environment(testEnvironment())
         withoutSessions()
-        if (images) modules(stapelImagesModule())
+        if (images) modules(stapelImagesModule { diskCache { DiskCache.Builder().directory(cacheDir).build() } })
         if (override != null) overrides(override)
         global(false)
     }

@@ -36,7 +36,7 @@ import stapel.ui.StapelImages
  * through [httpClient] (the app's Ktor client — no second HTTP stack); with [auth] the requests
  * within its origins carry the session's bearer token through a copy of the client that does not follow
  * redirects, and no other request ever carries one. Coil's own memory and disk caches keep images
- * available offline (independent of `stapel-cache`): wire them to the session once with
+ * available offline (independent of `stapel-cache`), and an error response is never stored: wire them to the session once with
  * [ImageLoader.clearCachesOnSessionEnd] so that a sign-out clears them. Service-loaded Coil components
  * are off, so no default client is created behind the app's back.
  *
@@ -46,7 +46,9 @@ import stapel.ui.StapelImages
  * @param baseUrl the app's backend (`StapelEnvironment.baseUrl`): a host-relative image URL
  *   (`/avatar/<hash>/120.webp`, what stapel-cdn renders) is resolved against it, so it is fetched from —
  *   and authorized for — the app's own host. Null leaves relative URLs as they are (they fail).
- * @param configure further Coil settings (cache sizes, a logger, a decoder).
+ * @param configure further Coil settings (cache sizes and location, a logger, a decoder). Without a `diskCache`
+ *   here it is Coil's default, which on desktop is one temp directory for every app on the machine
+ *   ([stapel.image.compose.di.stapelImagesModule] names one per app).
  */
 @OptIn(coil3.annotation.ExperimentalCoilApi::class)
 public fun stapelImageLoader(
@@ -56,7 +58,7 @@ public fun stapelImageLoader(
     baseUrl: String? = null,
     configure: ImageLoader.Builder.() -> Unit = {},
 ): ImageLoader {
-    val bare = KtorNetworkFetcherFactory(httpClient)
+    val bare = networkFetcher(httpClient)
     return ImageLoader.Builder(context)
         .serviceLoaderEnabled(false)
         .crossfade(true)
@@ -65,7 +67,7 @@ public fun stapelImageLoader(
             if (baseUrl != null) add(HostRelativeUrls(baseUrl))
             platformFetchers().forEach { add(it, Uri::class) }
             if (auth != null) {
-                val authenticated = KtorNetworkFetcherFactory(httpClient.config { followRedirects = false })
+                val authenticated = networkFetcher(httpClient.config { followRedirects = false })
                 add(BearerInterceptor(auth))
                 add(OriginRoutedFetcherFactory(auth, authenticated, bare), Uri::class)
             } else {
@@ -75,6 +77,10 @@ public fun stapelImageLoader(
         .apply(configure)
         .build()
 }
+
+@OptIn(coil3.annotation.ExperimentalCoilApi::class)
+private fun networkFetcher(client: HttpClient) =
+    KtorNetworkFetcherFactory(httpClient = { client }, cacheStrategy = { SuccessOnlyCacheStrategy })
 
 /** Resolves a host-relative URL (`/path`, not `//host/path`) against the app's [baseUrl]; anything else passes. */
 internal class HostRelativeUrls(private val baseUrl: String) : Interceptor {

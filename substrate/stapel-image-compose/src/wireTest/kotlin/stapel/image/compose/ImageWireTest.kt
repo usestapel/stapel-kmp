@@ -106,7 +106,7 @@ class ImageWireTest {
 
     private fun loader(auth: ImageAuth?, baseUrl: String? = null) = stapelImageLoader(PlatformContext.INSTANCE, testHttpClient(), auth, baseUrl) {
         memoryCachePolicy(CachePolicy.DISABLED)
-        diskCachePolicy(CachePolicy.DISABLED)
+        diskCache(null)
     }
 
     private fun auth(session: RequestAuthenticator, vararg origins: String) =

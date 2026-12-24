@@ -29,6 +29,7 @@ import stapel.auth.StapelAuth
 import stapel.auth.testing.AuthTags
 import stapel.auth.testing.awaitTag
 import stapel.auth.testing.signInWithMockOtp
+import stapel.image.compose.di.stapelImagesModule
 import stapel.profiles.StapelProfiles
 import stapel.profiles.testing.ProfilesTags
 import stapel.profiles.testing.chooseLanguage
@@ -68,6 +69,7 @@ class ProfilesWalkTest {
     fun aCustomerSetsUpTheProfileFromTheSettings() = runComposeUiTest {
         val app = createShopApp(testPlatformContext(), testTarget, PROFILES_WALK_BASE_URL, avatarPicker = picker) {
             overrides(module { single<TokenVault> { InMemoryTokenVault() } })
+            overrides(stapelImagesModule { diskCache(null) })
             global(false)
         }
         try {

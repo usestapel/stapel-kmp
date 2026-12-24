@@ -48,7 +48,7 @@ private fun fakeLoader(): ImageLoader {
         .intercept({ it == SLOW }, FakeImageLoaderEngine.OptionalInterceptor { never.await() })
         .default(Interceptor { chain -> ErrorResult(null, chain.request, IllegalStateException("not found")) })
         .build()
-    return ImageLoader.Builder(PlatformContext.INSTANCE).components { add(engine) }.build()
+    return ImageLoader.Builder(PlatformContext.INSTANCE).components { add(engine) }.diskCache(null).build()
 }
 
 @OptIn(ExperimentalTestApi::class)

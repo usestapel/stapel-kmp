@@ -27,6 +27,7 @@ import stapel.auth.testing.awaitTag
 import stapel.auth.testing.signInWithMockOtp
 import stapel.chat.ui.ChatTestTags
 import stapel.di.StapelQualifiers
+import stapel.image.compose.di.stapelImagesModule
 import stapel.result.StapelResult
 import stapel.session.SessionConfig
 import stapel.session.SessionEvent
@@ -59,6 +60,7 @@ class SessionRefreshWalkTest {
     fun anExpiredAccessIsRefreshedOnAnOpenScreenAndARevokedSessionLeadsToSignIn() = runComposeUiTest {
         val app = createShopApp(testPlatformContext(), testTarget, CHAT_WALK_BASE_URL) {
             overrides(module { single<TokenVault> { InMemoryTokenVault() } })
+            overrides(stapelImagesModule { diskCache(null) })
             session(SessionConfig(proactiveRefreshWindow = Duration.ZERO))
             global(false)
         }
