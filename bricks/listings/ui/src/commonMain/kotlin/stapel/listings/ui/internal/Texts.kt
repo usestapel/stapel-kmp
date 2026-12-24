@@ -3,16 +3,15 @@ package stapel.listings.ui.internal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import stapel.listings.model.ListingPrice
 import stapel.listings.model.ListingText
 import stapel.listings.model.ParameterValue
 import stapel.listings.ui.ListingsStrings
-import stapel.listings.ui.LocalListingsTimeZone
 import stapel.ui.LocalStapelStrings
 import stapel.ui.stapelString
-import kotlin.time.Instant
 
 /** Keep an amount, its currency and its unit on one line. */
 private const val THIN_SPACE = "\u202F"
@@ -40,7 +39,7 @@ private val SYMBOLS = mapOf("USD" to "$", "EUR" to "€", "GBP" to "£", "RUB" t
 /** [instant] as a date in the reader's time zone. */
 @Composable
 internal fun day(instant: Instant): String {
-    val date = instant.toLocalDateTime(zone(LocalListingsTimeZone.current)).date
+    val date = instant.toLocalDateTime(zone(listingsTimeZone())).date
     val month = stapelString(ListingsStrings.Months[date.month.ordinal])
     return stapelString(ListingsStrings.Date, "day" to date.day, "month" to month, "year" to date.year)
 }

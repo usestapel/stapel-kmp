@@ -1,7 +1,6 @@
 package stapel.listings.ui.di
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import org.koin.core.module.Module
 import stapel.app.di.BrickContext
@@ -17,10 +16,9 @@ import stapel.listings.ui.ListingsImages
 import stapel.listings.ui.ListingsPresenterFactory
 import stapel.listings.ui.ListingsScreens
 import stapel.listings.ui.ListingsUiBundle
-import stapel.listings.ui.LocalListingsImages
-import stapel.listings.ui.LocalListingsScreens
-import stapel.listings.ui.ProvideListingsTimeZone
 import stapel.listings.ui.generated.StapelBuildInfo
+import stapel.listings.ui.internal.BrickSeams
+import stapel.listings.ui.internal.BrickSeamsFactory
 import stapel.listings.ui.listingsErrorCatalogs
 import stapel.listings.ui.listingsNavContribution
 import stapel.mvi.compose.PresenterFactory
@@ -33,6 +31,9 @@ import stapel.runtime.TimeZoneProvider
  * The listings brick, for `stapelApp { bricks(ListingsBrick(signIn = { navigator.navigate(MySignIn) })) }`: a
  * listing's page and the favourites over the app's [StapelListings]. A listing is public; the favourites, and
  * the client's operations of a seller, need a session.
+ *
+ * What it is given holds for the whole app: a `ListingCardView` on any page draws its photo by [images] and its date
+ * in the device's time zone.
  *
  * @param signIn opens the app's sign-in, in the scope of the page; null leaves a heart pressed by nobody without an answer.
  * @param slots what the app puts on a listing's page, in the scope of the page.
@@ -62,20 +63,14 @@ public class ListingsBrick(
         fun listings(): StapelListings = context.koin.get()
         return listingsNavContribution(
             version = StapelBuildInfo.VERSION,
-            detail = { route -> Seams(context) { ListingPage(remember(context) { listings() }, route, slots(), onSignInRequired = { signIn?.invoke(this) }) } },
-            favourites = { Seams(context) { FavouritesPage(remember(context) { listings() }, signIn?.let { open -> { open(this) } }) } },
+            detail = { route -> ListingPage(remember(context) { listings() }, route, slots(), onSignInRequired = { signIn?.invoke(this) }) },
+            favourites = { FavouritesPage(remember(context) { listings() }, signIn?.let { open -> { open(this) } }) },
         )
     }
 
-    /** [ListingsPresenterFactory] over the app's [StapelListings], chained before [next]. */
-    override fun presenters(context: BrickContext, next: PresenterFactory): PresenterFactory =
-        ListingsPresenterFactory(context.koin.get<StapelListings>(), next)
-
-    @Composable
-    private fun Seams(context: BrickContext, content: @Composable () -> Unit) {
-        val zones = remember(context) { context.koin.get<TimeZoneProvider>() }
-        CompositionLocalProvider(LocalListingsScreens provides screens, LocalListingsImages provides images) {
-            ProvideListingsTimeZone(zones, content)
-        }
-    }
+    /** [ListingsPresenterFactory] over the app's [StapelListings] with what this brick was given, chained before [next]. */
+    override fun presenters(context: BrickContext, next: PresenterFactory): PresenterFactory = BrickSeamsFactory(
+        BrickSeams(images, screens) { context.koin.get<TimeZoneProvider>() },
+        ListingsPresenterFactory(context.koin.get<StapelListings>(), next),
+    )
 }

@@ -37,6 +37,7 @@ import stapel.listings.ui.internal.Heart
 import stapel.listings.ui.internal.WithGallery
 import stapel.listings.ui.internal.day
 import stapel.listings.ui.internal.line
+import stapel.listings.ui.internal.listingsImages
 import stapel.listings.ui.internal.money
 import stapel.listings.ui.internal.words
 import stapel.ui.EmptyState
@@ -87,7 +88,7 @@ public fun ListingScreen(
     insets: WindowInsets = WindowInsets.safeDrawing,
 ) {
     val listing = state.listing
-    val images = LocalListingsImages.current
+    val images = listingsImages()
     WithGallery(listing?.photos.orEmpty().mapNotNull(images::image)) { gallery ->
         BoxWithConstraints(modifier) {
             val wide = maxWidth >= SideBySide

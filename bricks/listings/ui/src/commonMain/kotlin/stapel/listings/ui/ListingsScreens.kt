@@ -31,11 +31,11 @@ public fun interface ListingsImages {
     }
 }
 
-/** The listing photos of the subtree ([ListingsImages.Addresses] unless a host provides its own). */
-public val LocalListingsImages: ProvidableCompositionLocal<ListingsImages> = staticCompositionLocalOf { ListingsImages.Addresses }
+/** Other listing photos for a subtree; null for those `di.ListingsBrick` was given ([ListingsImages.Addresses] without it). */
+public val LocalListingsImages: ProvidableCompositionLocal<ListingsImages?> = staticCompositionLocalOf { null }
 
-/** The IANA id of the time zone dates are written in; `di.ListingsBrick` provides the device's. */
-public val LocalListingsTimeZone: ProvidableCompositionLocal<String> = staticCompositionLocalOf { "UTC" }
+/** The IANA id of another time zone for the dates of a subtree; null for the device's, which `di.ListingsBrick` follows (UTC without it). */
+public val LocalListingsTimeZone: ProvidableCompositionLocal<String?> = staticCompositionLocalOf { null }
 
 /** Draws a block of the host's on a listing's page. */
 public fun interface ListingSlot {
@@ -134,8 +134,8 @@ public object DefaultListingsScreens : ListingsScreens {
     }
 }
 
-/** The screen table the bindings draw through; [DefaultListingsScreens] unless a project provides its own. */
-public val LocalListingsScreens: ProvidableCompositionLocal<ListingsScreens> = staticCompositionLocalOf { DefaultListingsScreens }
+/** Another screen table for the pages of a subtree; null for the one `di.ListingsBrick` was given ([DefaultListingsScreens] without it). */
+public val LocalListingsScreens: ProvidableCompositionLocal<ListingsScreens?> = staticCompositionLocalOf { null }
 
 /** Stable test tags of the default screens. */
 public object ListingsTestTags {

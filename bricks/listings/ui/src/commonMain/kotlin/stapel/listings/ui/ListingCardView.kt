@@ -18,6 +18,7 @@ import stapel.listings.ui.internal.Heart
 import stapel.listings.ui.internal.NoPhoto
 import stapel.listings.ui.internal.PHOTO_ASPECT
 import stapel.listings.ui.internal.day
+import stapel.listings.ui.internal.listingsImages
 import stapel.listings.ui.internal.money
 import stapel.ui.StapelAsyncImage
 import stapel.ui.StapelSurface
@@ -42,7 +43,7 @@ public fun ListingCardView(
     onOpen: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val photo = card.photo?.let(LocalListingsImages.current::image)
+    val photo = card.photo?.let(listingsImages()::image)
     // The heart lies over the card, not in it: a button inside a button cannot be reached apart.
     Box(modifier.fillMaxWidth()) {
         StapelSurface(

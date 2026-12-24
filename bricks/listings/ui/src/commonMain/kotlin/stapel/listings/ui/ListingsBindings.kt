@@ -8,6 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import kotlin.reflect.KClass
 import stapel.listings.StapelListings
 import stapel.listings.error.ListingsError
 import stapel.listings.model.ListingCard
@@ -17,6 +18,7 @@ import stapel.listings.presentation.HeartsIntent
 import stapel.listings.presentation.HeartsPresenter
 import stapel.listings.presentation.HeartsState
 import stapel.listings.presentation.ListingPresenter
+import stapel.listings.ui.internal.listingsScreens
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.mvi.compose.CollectEffects
@@ -26,7 +28,6 @@ import stapel.mvi.compose.collectState
 import stapel.mvi.compose.rememberPresenter
 import stapel.navigation.compose.ScreenScope
 import stapel.runtime.TimeZoneProvider
-import kotlin.reflect.KClass
 
 /**
  * Creates this library's presenters for `rememberPresenter` from one [StapelListings]; other types go to
@@ -76,7 +77,7 @@ public fun ScreenScope.ListingPage(
         val state by presenter.collectState()
         val signIn by rememberUpdatedState(onSignInRequired)
         presenter.CollectEffects { effect -> if (effect == FavouriteEffect.SignInRequired) signIn() }
-        LocalListingsScreens.current.Detail(state, presenter::dispatch, slots)
+        listingsScreens().Detail(state, presenter::dispatch, slots)
     }
 }
 
@@ -92,7 +93,7 @@ public fun ScreenScope.FavouritesPage(listings: StapelListings, onSignInRequired
         val state by presenter.collectState()
         val signIn by rememberUpdatedState(onSignInRequired)
         presenter.CollectEffects { effect -> if (effect == FavouriteEffect.SignInRequired) signIn?.invoke() }
-        LocalListingsScreens.current.Favourites(state, presenter::dispatch, { navigator.navigate(ListingRoute.of(it.id)) }, onSignInRequired)
+        listingsScreens().Favourites(state, presenter::dispatch, { navigator.navigate(ListingRoute.of(it.id)) }, onSignInRequired)
     }
 }
 
@@ -117,7 +118,7 @@ public class ListingHearts internal constructor(private val state: HeartsState, 
 
 /**
  * The hearts for [cards], the cards of the host's list so far. Where neither a card nor the app knows whether it
- * is saved, the server is asked, once per listing. The presenters come from the app's `ListingsBrick`, or from
+ * is saved, the server is asked, once per listing and reader. The presenters come from the app's `ListingsBrick`, or from
  * [ProvideListingsPresenters] around the list.
  *
  * @param onSignInRequired a heart was pressed and nobody is signed in: the host opens its sign-in.
