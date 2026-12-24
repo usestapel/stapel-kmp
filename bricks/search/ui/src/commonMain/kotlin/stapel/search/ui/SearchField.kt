@@ -91,6 +91,7 @@ internal fun Suggested(state: SearchState, onIntent: (SearchIntent) -> Unit, mod
         content()
         if (!state.suggestions.isEmpty) {
             val hide by rememberUpdatedState { onIntent(SearchIntent.HideSuggestions) }
+            @Suppress("StapelUntrackedInteraction") // Putting the suggestions away chooses nothing.
             Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { hide() } })
             StapelSurface(Modifier.fillMaxWidth(), tone = SurfaceTone.Overlay, elevation = ElevationStep.Medium, bordered = true, testTag = SearchTestTags.SUGGESTIONS) {
                 Column(Modifier.fillMaxWidth().heightIn(max = SuggestionsMaxHeight).verticalScroll(rememberScrollState()).padding(StapelTheme.spacing.s2)) {
