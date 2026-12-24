@@ -63,11 +63,13 @@ internal object ChatSpecs {
         Persistence.Durable,
     )
 
+    /** Every unsent message of the account, whichever workspace it was written in ([OutboxEntry.workspaceId]). */
     val outbox: QuerySpec<List<OutboxEntry>> = QuerySpec(
         CacheKey.of("chat", "outbox"),
         ListSerializer(OutboxEntry.serializer()),
         HASH,
         ReadPolicy.CacheFirst(freshFor = Duration.INFINITE, retainFor = Duration.INFINITE),
         Persistence.Durable,
+        local = true,
     )
 }

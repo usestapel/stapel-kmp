@@ -365,6 +365,13 @@ public final class stapel/navigation/NavCommand$SelectTab : stapel/navigation/Na
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/navigation/NavCommand$StartOver : stapel/navigation/NavCommand {
+	public static final field INSTANCE Lstapel/navigation/NavCommand$StartOver;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/navigation/NavContractException : java/lang/IllegalStateException {
 	public fun <init> (Ljava/util/List;)V
 	public final fun getProblems ()Ljava/util/List;

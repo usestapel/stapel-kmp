@@ -1,0 +1,27 @@
+{
+    "artifact": "io.github.usestapel:stapel-workspaces-ui",
+    "destinations": [
+        {
+            "id": "workspaces.list",
+            "labelKey": "workspaces.nav.workspaces",
+            "icon": "apps",
+            "path": "workspaces",
+            "level": "submenu",
+            "parentId": "account.root",
+            "menuVisibleDefault": true,
+            "requiresAuth": true,
+            "surface": "member",
+            "order": 10,
+            "presentation": "screen",
+            "requires": []
+        }
+    ],
+    "embeds": [
+        {
+            "id": "workspaces.switcher",
+            "slot": "topbar.start",
+            "order": 10,
+            "surface": "member"
+        }
+    ]
+}

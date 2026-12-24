@@ -6,6 +6,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
@@ -28,8 +29,14 @@ import javax.inject.Inject
 
 /** What `stapel.web-app` needs from the module: its size budget and its browser smoke script. */
 abstract class StapelWebAppExtension {
-    /** `wasm.raw`, `wasm.gzip`, `js.raw`, `js.gzip` in bytes: the production build's ceilings. */
+    /**
+     * The production build's ceilings in bytes: `base.wasm.raw`, `base.wasm.gzip`, `base.js.raw`, `base.js.gzip`
+     * (the app without domain bricks), and one `brick.<key>` line per brick of [bricks] that adds to them.
+     */
     abstract val sizeBudget: RegularFileProperty
+
+    /** Keys of the domain bricks in the build; empty for an app that budgets its size as a whole. */
+    abstract val bricks: ListProperty<String>
 
     /** A Node script run as `node <script> <distribution dir> <report dir>` with `CHROME_BIN` set. */
     abstract val smokeScript: RegularFileProperty
@@ -52,6 +59,8 @@ class WebAppPlugin : Plugin<Project> {
             dependsOn("wasmJsBrowserDistribution")
             this.distribution.set(distribution)
             budget.set(ext.sizeBudget)
+            bricks.set(ext.bricks)
+            partial.set(providers.gradleProperty(SHOWCASE_BRICKS).map { true }.orElse(false))
             report.set(layout.buildDirectory.file("reports/web-size.txt"))
         }
         val chrome = providers.environmentVariable(CHROME_BIN)
@@ -75,7 +84,11 @@ class WebAppPlugin : Plugin<Project> {
     }
 }
 
-/** Sums the raw and gzip size of the distribution's `.wasm` and `.js` files and holds them to a budget. */
+/**
+ * Sums the raw and gzip size of the distribution's `.wasm` and `.js` files and holds them to a budget: the
+ * `base.` lines plus the caps of the bricks in the build. The ceiling is computed here, never written down,
+ * so a new brick brings its own line and leaves everybody else's alone.
+ */
 abstract class CheckWebSize : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -84,6 +97,13 @@ abstract class CheckWebSize : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val budget: RegularFileProperty
+
+    @get:Input
+    abstract val bricks: ListProperty<String>
+
+    /** The build was narrowed to some bricks to measure them: lines of the others are not stale. */
+    @get:Input
+    abstract val partial: Property<Boolean>
 
     @get:OutputFile
     abstract val report: RegularFileProperty
@@ -96,9 +116,14 @@ abstract class CheckWebSize : DefaultTask() {
         val lines = measured.entries.sortedBy { it.key }.map { (key, bytes) -> "$key=$bytes" }
         report.get().asFile.writeText(lines.joinToString("\n", postfix = "\n"))
         logger.lifecycle("web size: " + lines.joinToString(", "))
-        val over = webSizeErrors(measured, limits.stringPropertyNames().associateWith { limits.getProperty(it).trim() })
+        val budgeted = webSizeBudget(limits.stringPropertyNames().associateWith { limits.getProperty(it).trim() }, bricks.get(), partial.get())
+        logger.lifecycle("web size ceiling: " + budgeted.ceiling.entries.sortedBy { it.key }.joinToString { (key, bytes) -> "$key=$bytes" })
+        val over = budgeted.errors + webSizeErrors(measured, budgeted.ceiling)
         if (over.isNotEmpty()) {
-            throw GradleException("The production web build is over its budget (${budget.get().asFile.name}):\n" + over.joinToString("\n") { "  $it" })
+            throw GradleException(
+                "The production web build does not keep its budget (${budget.get().asFile.name}, docs/gates.md, 'The web size budget'):\n" +
+                    over.joinToString("\n") { "  $it" },
+            )
         }
     }
 }
@@ -114,21 +139,73 @@ internal fun webSizes(files: List<File>): Map<String, Long> {
     return out
 }
 
-/** Every budget line that is malformed, unknown or exceeded; a measured size without a budget is an error too. */
-internal fun webSizeErrors(measured: Map<String, Long>, budget: Map<String, String>): List<String> {
+/** Raw and gzip bytes of `.wasm` one brick may add unless its line gives a reason for more. */
+internal const val DEFAULT_BRICK_WASM_RAW = 700_000L
+internal const val DEFAULT_BRICK_WASM_GZIP = 250_000L
+
+private val WEB_SIZE_KEYS = listOf("wasm.raw", "wasm.gzip", "js.raw", "js.gzip")
+private val BRICK_CAP = Regex("""(\d+)\s*/\s*(\d+)(?:\s+(\S.*))?""")
+
+/** The [ceiling] a budget file gives a build, by measured key, and what is wrong with the file. */
+internal class WebSizeBudget(val ceiling: Map<String, Long>, val errors: List<String>)
+
+/**
+ * The ceiling for a build with [bricks]: the `base.` lines plus each brick's cap. A brick's line is
+ * `brick.<key>=default` or `brick.<key>=<wasm raw>/<wasm gzip> <reason>`, the reason being required above the
+ * default. A brick without a line is an error naming the line to add; so is a line without its brick, unless
+ * the build is [partial].
+ */
+internal fun webSizeBudget(lines: Map<String, String>, bricks: List<String>, partial: Boolean = false): WebSizeBudget {
     val errors = mutableListOf<String>()
-    for (key in budget.keys.sorted()) {
-        val limit = budget.getValue(key).toLongOrNull()
-        val size = measured[key]
+    val ceiling = mutableMapOf<String, Long>()
+    for (key in WEB_SIZE_KEYS) {
+        val line = lines["base.$key"]
+        val bytes = line?.toLongOrNull()
         when {
-            size == null -> errors += "$key: not a measured size (known: ${measured.keys.sorted().joinToString()})"
-            limit == null || limit <= 0 -> errors += "$key: '${budget[key]}' is not a byte count"
-            size > limit -> errors += "$key: $size bytes > budget $limit (+${size - limit})"
+            line == null -> errors += "base.$key: no line"
+            bytes == null || bytes <= 0 -> errors += "base.$key: '$line' is not a byte count"
+            else -> ceiling[key] = bytes
         }
     }
-    for (key in measured.keys.sorted() - budget.keys) errors += "$key: no budget line"
-    return errors
+    val caps = lines.filterKeys { it.startsWith("brick.") }.mapKeys { it.key.removePrefix("brick.") }
+    for (brick in bricks.sorted()) {
+        val line = caps[brick]
+        if (line == null) {
+            errors += "brick '$brick' is in the build without a line; add `brick.$brick=default`" +
+                " (at most $DEFAULT_BRICK_WASM_RAW bytes of wasm, $DEFAULT_BRICK_WASM_GZIP gzip), or `brick.$brick=<raw>/<gzip> <why it needs more>`"
+            continue
+        }
+        val cap = BRICK_CAP.matchEntire(line)
+        val raw = if (line == "default") DEFAULT_BRICK_WASM_RAW else cap?.groupValues?.get(1)?.toLongOrNull()
+        val gzip = if (line == "default") DEFAULT_BRICK_WASM_GZIP else cap?.groupValues?.get(2)?.toLongOrNull()
+        if (raw == null || gzip == null) {
+            errors += "brick.$brick: '$line' is neither `default` nor `<wasm raw>/<wasm gzip> <reason>`"
+            continue
+        }
+        if ((raw > DEFAULT_BRICK_WASM_RAW || gzip > DEFAULT_BRICK_WASM_GZIP) && cap?.groupValues?.get(3).isNullOrBlank()) {
+            errors += "brick.$brick: more than the default ($DEFAULT_BRICK_WASM_RAW/$DEFAULT_BRICK_WASM_GZIP) needs its reason on the line"
+        }
+        ceiling["wasm.raw"]?.let { ceiling["wasm.raw"] = it + raw }
+        ceiling["wasm.gzip"]?.let { ceiling["wasm.gzip"] = it + gzip }
+    }
+    if (!partial) for (brick in caps.keys.sorted() - bricks.toSet()) errors += "brick.$brick: no such brick in the build; remove the line"
+    for (key in lines.keys.sorted()) {
+        if (!key.startsWith("brick.") && key.removePrefix("base.").let { it == key || it !in WEB_SIZE_KEYS }) {
+            errors += "$key: unknown line (known: ${WEB_SIZE_KEYS.joinToString { "base.$it" }}, brick.<key>)"
+        }
+    }
+    return WebSizeBudget(ceiling, errors)
 }
+
+/** Every measured size over its [ceiling]. */
+internal fun webSizeErrors(measured: Map<String, Long>, ceiling: Map<String, Long>): List<String> =
+    ceiling.keys.sorted().mapNotNull { key ->
+        val size = measured.getValue(key)
+        val limit = ceiling.getValue(key)
+        if (size <= limit) return@mapNotNull null
+        "$key: $size bytes > $limit, the base plus the bricks' caps (+${size - limit})." +
+            " What one brick adds: -P$SHOWCASE_BRICKS=<key> against -P$SHOWCASE_BRICKS=none"
+    }
 
 private fun gzipSize(bytes: ByteArray): Long {
     val sink = ByteArrayOutputStream()

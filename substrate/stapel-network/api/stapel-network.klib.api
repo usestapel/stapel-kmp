@@ -51,6 +51,7 @@ abstract interface stapel.network/NetworkPlugin { // stapel.network/NetworkPlugi
         open fun <get-order>(): kotlin/Int // stapel.network/NetworkPlugin.order.<get-order>|<get-order>(){}[0]
 
     open fun observe(stapel.network/CallEvent) // stapel.network/NetworkPlugin.observe|observe(stapel.network.CallEvent){}[0]
+    open suspend fun begin(stapel.network/RequestContext) // stapel.network/NetworkPlugin.begin|begin(stapel.network.RequestContext){}[0]
     open suspend fun decorate(stapel.network/RequestContext) // stapel.network/NetworkPlugin.decorate|decorate(stapel.network.RequestContext){}[0]
     open suspend fun recover(stapel.network/RequestContext, stapel.result/StapelError): stapel.network/Recovery // stapel.network/NetworkPlugin.recover|recover(stapel.network.RequestContext;stapel.result.StapelError){}[0]
 }
@@ -70,6 +71,8 @@ abstract interface stapel.network/RequestAuthenticator { // stapel.network/Reque
 abstract interface stapel.network/RequestContext { // stapel.network/RequestContext|null[0]
     abstract val attempt // stapel.network/RequestContext.attempt|{}attempt[0]
         abstract fun <get-attempt>(): kotlin/Int // stapel.network/RequestContext.attempt.<get-attempt>|<get-attempt>(){}[0]
+    abstract val attributes // stapel.network/RequestContext.attributes|{}attributes[0]
+        abstract fun <get-attributes>(): kotlin.collections/MutableMap<kotlin/String, kotlin/Any> // stapel.network/RequestContext.attributes.<get-attributes>|<get-attributes>(){}[0]
     abstract val callId // stapel.network/RequestContext.callId|{}callId[0]
         abstract fun <get-callId>(): kotlin/String // stapel.network/RequestContext.callId.<get-callId>|<get-callId>(){}[0]
     abstract val operation // stapel.network/RequestContext.operation|{}operation[0]
@@ -499,7 +502,7 @@ final class stapel.network/WorkspaceHeaderPlugin : stapel.network/NetworkPlugin 
     final val order // stapel.network/WorkspaceHeaderPlugin.order|{}order[0]
         final fun <get-order>(): kotlin/Int // stapel.network/WorkspaceHeaderPlugin.order.<get-order>|<get-order>(){}[0]
 
-    final suspend fun decorate(stapel.network/RequestContext) // stapel.network/WorkspaceHeaderPlugin.decorate|decorate(stapel.network.RequestContext){}[0]
+    final suspend fun begin(stapel.network/RequestContext) // stapel.network/WorkspaceHeaderPlugin.begin|begin(stapel.network.RequestContext){}[0]
 
     final object Companion { // stapel.network/WorkspaceHeaderPlugin.Companion|null[0]
         final const val DEFAULT_HEADER // stapel.network/WorkspaceHeaderPlugin.Companion.DEFAULT_HEADER|{}DEFAULT_HEADER[0]
@@ -532,3 +535,4 @@ final fun stapel.network/isCredentialHeader(kotlin/String): kotlin/Boolean // st
 final fun stapel.network/platformImageClient(stapel.network/CertificatePins = ..., kotlin/Boolean = ...): io.ktor.client/HttpClient // stapel.network/platformImageClient|platformImageClient(stapel.network.CertificatePins;kotlin.Boolean){}[0]
 final fun stapel.network/platformTransport(stapel.network/CertificatePins = ..., stapel.network/CredentialOrigins = ...): stapel.network/HttpTransport // stapel.network/platformTransport|platformTransport(stapel.network.CertificatePins;stapel.network.CredentialOrigins){}[0]
 final fun stapel.network/resolveUrl(kotlin/String, kotlin/String): kotlin/String? // stapel.network/resolveUrl|resolveUrl(kotlin.String;kotlin.String){}[0]
+final suspend fun <#A: kotlin/Any?> (stapel.wire/DeferredWrite).stapel.network/deliver(kotlin.coroutines/SuspendFunction0<#A>): #A // stapel.network/deliver|deliver@stapel.wire.DeferredWrite(kotlin.coroutines.SuspendFunction0<0:0>){0§<kotlin.Any?>}[0]

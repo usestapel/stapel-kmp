@@ -114,7 +114,7 @@ covers all modules.
 | `checkWasmTargets` (root) | web | a Kotlin multiplatform module has no `wasmJs` target and no line in the opt-out file; a line has no reason, names no module, or names a module that has the target; a module with the target depends on one without it | `gradle/wasm-opt-out.properties` |
 | `wasmJsBrowserTest` (every module with the target) | web | a test fails in headless Chrome (Karma + Mocha, 60 s per test; `gradle/karma.config.d`, which starts a Compose module's tests only after Skiko's wasm has loaded and also serves a second local origin with credentialed CORS and a local WebSocket server for the cookie-transport and socket tests), or `CHROME_BIN` is unset / not executable (the task fails with the fix, never skips) | `CHROME_BIN` |
 | `kotlinWasmStoreYarnLock` (root) | R1 | the npm dependencies resolve to anything other than `kotlin-js-store/wasm/yarn.lock` (`./gradlew kotlinWasmUpgradeYarnLock` after a deliberate change) | `kotlin-js-store/wasm/yarn.lock` |
-| `checkWebSize` (`:showcase:web`, in `check`) | web | the production build's `.wasm` or `.js` (raw or gzip -9) exceeds its line, a line is missing or unknown | `showcase/web/web-size-budget.properties` |
+| `checkWebSize` (`:showcase:web`, in `check`) | web | the production build's `.wasm` or `.js` (raw or gzip -9) exceeds the base plus the caps of the bricks in the showcase; a brick with a demo has no `brick.<key>` line (the message names the line to add), a line names no such brick, or a cap above the default has no reason | `showcase/web/web-size-budget.properties` |
 | `webSmoke` (`:showcase:web`, in `check`; skipped when `CHROME_BIN` is unset) | web | in headless Chrome over the production build: the address does not follow a typed page, or back / forward / a reload on a deep address / back out of the app do not behave like a site; the browser check does not load the app on the real browser, or does load it (or shows no localised page) with WebAssembly, WasmGC, the exception encoding or WebGL 2 stubbed away; no story is announced; a console error on the home page or the glass story | `showcase/web/scripts/smoke.mjs`; report and screenshots in `showcase/web/build/reports/web-smoke` |
 | `checkSourceRules` | G-R1/G-R2/G-T1 | library main sources outside `stapel-runtime` use `Dispatchers.*`, `Clock.System`, `System.currentTimeMillis`, `Random.Default` (or the `Random` companion as a value), `Uuid.random()`, platform locale or time zone (G-R1); any library main source uses `runCatching`, a `catch (Throwable/Exception)` not preceded by a rethrowing `CancellationException` clause (and not rethrowing itself), or a `CancellationException` clause that does not rethrow (G-R2); a JUnit 5 test (tools, e2e) with an expression body lacks `: Unit` (G-T1). Comments and strings are ignored. | `gradle/source-rules-baseline.txt` (dated exceptions; a stale line fails) |
 | `checkSourceRules` G-X2 (vendor-free families: substrate, substrate-ui, brick domain/UI/adapter/testing) | ARCH-PUSH-ANALYTICS G-X2 | a main-source identifier (import, package, type, function — not a comment or string) contains `firebase` or `appmetrica`; any library's `build.gradle.kts` declares `cinterop(s)`, `swiftPMDependencies` or `cocoapods` (ruling K3: vendor SDKs reach iOS through an app-shell Swift bridge) | — |
@@ -189,6 +189,21 @@ the gallery, the screenshot baselines and the docs export.
   `showcase/gallery/build/showcase/catalog/` — `catalog.json` (catalogues,
   stories, states with image paths, knobs, coverage, anatomy, snippets) and
   a PNG per story / state / mode (Material 3, density 2) for a docs site.
+
+### The web size budget
+
+`checkWebSize` holds the production build of the showcase to a ceiling it computes itself: the `base.*` lines of
+`showcase/web/web-size-budget.properties` (the showcase without any domain brick) plus one cap per brick with a demo.
+Nobody edits a total, so two branches that each add a brick do not break each other.
+
+- A new brick adds its own line, `brick.<key>=default`: at most 700 000 bytes of wasm, 250 000 gzip.
+- A brick that needs more says why on the line: `brick.<key>=<wasm raw>/<wasm gzip> <reason>`.
+- What a brick adds is measured, not guessed: `checkWebSize -Pstapel.showcase.bricks=<key>` against
+  `-Pstapel.showcase.bricks=none` (the task prints the sizes before it judges them; `none` is also how the base is measured).
+- `base.*` moves only when the substrate, the shared UI or `showcase/stories/*` grow, with a new measurement of `none`.
+  JavaScript has no per-brick caps: `base.js.*` is the ceiling for the whole build.
+
+The gate sees the sum, not each brick: a brick over its cap is hidden while the others leave room.
 
 ### Layer table (sensor 1)
 

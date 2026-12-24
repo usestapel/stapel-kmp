@@ -7,6 +7,7 @@ import stapel.audio.RecordedAudio
 import kotlinx.serialization.json.JsonElement
 import stapel.chat.api.model.AttachmentResponse
 import stapel.chat.api.model.MessageResponse
+import stapel.wire.DeferredWrite
 import kotlin.time.Instant
 
 /**
@@ -118,6 +119,8 @@ public fun MessageResponse.toChatMessage(): ChatMessage {
  *   queued or in flight.
  * @property rateLimited the server named the wait that ends at [retryAt]: only [retryAt] passing or the
  *   person's "try again" sends before it.
+ * @property workspaceId the workspace it was written in, null for none: it is uploaded and posted as that
+ *   one, whichever is active when it goes out.
  */
 @Serializable
 public data class OutboxEntry(
@@ -133,7 +136,8 @@ public data class OutboxEntry(
     val attempts: Int = 0,
     val retryAt: Instant? = null,
     val rateLimited: Boolean = false,
-) {
+    override val workspaceId: String? = null,
+) : DeferredWrite {
     /** A send failed for a reason that may pass: the entry is not in flight, it waits to be sent again. */
     val waitingToRetry: Boolean get() = failure == null && retryAt != null
 }

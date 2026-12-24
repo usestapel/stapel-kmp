@@ -1,0 +1,172 @@
+public final class stapel/workspaces/ui/DefaultWorkspacesScreens : stapel/workspaces/ui/WorkspacesScreens {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/workspaces/ui/DefaultWorkspacesScreens;
+	public fun Blocked (Lstapel/workspaces/presentation/WorkspacesState;Lstapel/workspaces/ui/WorkspacesActions;Landroidx/compose/runtime/Composer;I)V
+	public fun Create (Lstapel/workspaces/presentation/WorkspacesState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public fun Page (Lstapel/workspaces/presentation/WorkspacesState;Lstapel/workspaces/ui/WorkspacesActions;Landroidx/compose/runtime/Composer;I)V
+	public fun Picker (Lstapel/workspaces/presentation/WorkspacesState;Lstapel/workspaces/ui/WorkspacesActions;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public fun Switcher (Lstapel/workspaces/presentation/WorkspacesState;Lstapel/workspaces/ui/WorkspacesActions;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/workspaces/ui/SwitcherScreensKt {
+	public static final fun CreateWorkspaceDialog (Lstapel/workspaces/presentation/WorkspacesState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static final fun WorkspaceBlockedScreen (Lstapel/workspaces/presentation/WorkspacesState;Lstapel/workspaces/ui/WorkspacesActions;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WorkspaceChip (Lstapel/workspaces/presentation/WorkspacesState;Lstapel/workspaces/ui/WorkspacesActions;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WorkspacePicker (Lstapel/workspaces/presentation/WorkspacesState;Lstapel/workspaces/ui/WorkspacesActions;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static final fun WorkspacesPageScreen (Lstapel/workspaces/presentation/WorkspacesState;Lstapel/workspaces/ui/WorkspacesActions;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class stapel/workspaces/ui/WorkspacesActions {
+	public static final field $stable I
+	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getOnChoose ()Lkotlin/jvm/functions/Function0;
+	public final fun getOnCreate ()Lkotlin/jvm/functions/Function0;
+	public final fun getOnIntent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnSecondFactor ()Lkotlin/jvm/functions/Function0;
+}
+
+public final class stapel/workspaces/ui/WorkspacesBindingsKt {
+	public static final fun ProvideWorkspacesPresenters (Lstapel/workspaces/StapelWorkspaces;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun WorkspaceGate (Lstapel/workspaces/StapelWorkspaces;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WorkspaceSwitcher (Lstapel/workspaces/StapelWorkspaces;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WorkspacesPage (Lstapel/workspaces/StapelWorkspaces;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class stapel/workspaces/ui/WorkspacesNavIds {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/workspaces/ui/WorkspacesNavIds;
+	public static final field SWITCHER Ljava/lang/String;
+	public final fun getAccountRoot-x5gaQ_A ()Ljava/lang/String;
+	public final fun getList-x5gaQ_A ()Ljava/lang/String;
+	public final fun getSwitcherSlot-EmFWfVM ()Ljava/lang/String;
+}
+
+public final class stapel/workspaces/ui/WorkspacesNavKt {
+	public static final field WORKSPACES_UI_ARTIFACT Ljava/lang/String;
+	public static final fun workspacesNavContribution (Ljava/lang/String;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function3;)Lstapel/navigation/compose/NavContribution;
+}
+
+public final class stapel/workspaces/ui/WorkspacesPresenterFactory : stapel/mvi/compose/PresenterFactory {
+	public static final field $stable I
+	public fun <init> (Lstapel/workspaces/StapelWorkspaces;Lstapel/mvi/compose/PresenterFactory;)V
+	public synthetic fun <init> (Lstapel/workspaces/StapelWorkspaces;Lstapel/mvi/compose/PresenterFactory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun create (Lkotlin/reflect/KClass;Lstapel/mvi/PresenterContext;Ljava/util/List;)Lstapel/mvi/Presenter;
+}
+
+public final class stapel/workspaces/ui/WorkspacesRoute : stapel/navigation/Route {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/workspaces/ui/WorkspacesRoute;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/workspaces/ui/WorkspacesScreens {
+	public abstract fun Blocked (Lstapel/workspaces/presentation/WorkspacesState;Lstapel/workspaces/ui/WorkspacesActions;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Create (Lstapel/workspaces/presentation/WorkspacesState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Page (Lstapel/workspaces/presentation/WorkspacesState;Lstapel/workspaces/ui/WorkspacesActions;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Picker (Lstapel/workspaces/presentation/WorkspacesState;Lstapel/workspaces/ui/WorkspacesActions;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Switcher (Lstapel/workspaces/presentation/WorkspacesState;Lstapel/workspaces/ui/WorkspacesActions;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/workspaces/ui/WorkspacesScreensKt {
+	public static final fun getLocalWorkspacesScreens ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class stapel/workspaces/ui/WorkspacesStrings {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/workspaces/ui/WorkspacesStrings;
+	public final fun getAsksSecondFactor-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getChooseAnother-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCreate-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCreateName-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCreateNamePlaceholder-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCreateNoName-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCreateSubmit-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCreateTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getGuestNotice-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getLoading-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMembers-J4f0JxU ()Ljava/lang/String;
+	public final fun getNoAccess-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNoneClosed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNoneHint-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNoneTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSecondFactorConfirm-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSecondFactorHint-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSecondFactorTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSuspended-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSuspendedHint-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSwitcherFailed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSwitcherLabel-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun role-VZNU2Jw (Ljava/lang/String;)Ljava/lang/String;
+	public final fun suspended-TjJphi8 (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class stapel/workspaces/ui/WorkspacesStringsKt {
+	public static final fun getWorkspacesUiBundle ()Lstapel/i18n/I18nBundle;
+	public static final fun workspacesErrorCatalogs ()Ljava/util/List;
+}
+
+public final class stapel/workspaces/ui/WorkspacesTestTags {
+	public static final field $stable I
+	public static final field BLOCKED Ljava/lang/String;
+	public static final field CHOOSE_ANOTHER Ljava/lang/String;
+	public static final field CREATE Ljava/lang/String;
+	public static final field CREATE_DIALOG Ljava/lang/String;
+	public static final field CREATE_NAME Ljava/lang/String;
+	public static final field CREATE_SUBMIT Ljava/lang/String;
+	public static final field ERROR Ljava/lang/String;
+	public static final field INSTANCE Lstapel/workspaces/ui/WorkspacesTestTags;
+	public static final field PAGE Ljava/lang/String;
+	public static final field PICKER Ljava/lang/String;
+	public static final field SECOND_FACTOR Ljava/lang/String;
+	public static final field SWITCHER Ljava/lang/String;
+	public final fun item (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class stapel/workspaces/ui/WorkspacesUiEvents : stapel/runtime/EventCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/workspaces/ui/WorkspacesUiEvents;
+	public final fun getCreateSubmitted ()Lstapel/runtime/StapelEvent;
+	public final fun getRetried ()Lstapel/runtime/StapelEvent;
+	public final fun getSecondFactorStarted ()Lstapel/runtime/StapelEvent;
+	public final fun getWorkspaceSelected ()Lstapel/runtime/StapelEvent;
+}
+
+public final class stapel/workspaces/ui/di/SwitcherPlace : java/lang/Enum {
+	public static final field Page Lstapel/workspaces/ui/di/SwitcherPlace;
+	public static final field TopBar Lstapel/workspaces/ui/di/SwitcherPlace;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/workspaces/ui/di/SwitcherPlace;
+	public static fun values ()[Lstapel/workspaces/ui/di/SwitcherPlace;
+}
+
+public abstract interface class stapel/workspaces/ui/di/WorkspaceNavigationReset {
+	public static final field Companion Lstapel/workspaces/ui/di/WorkspaceNavigationReset$Companion;
+	public abstract fun reset (Lstapel/navigation/StapelNavigator;Lstapel/workspaces/model/WorkspaceChange;)V
+}
+
+public final class stapel/workspaces/ui/di/WorkspaceNavigationReset$Companion {
+	public final fun getKeep ()Lstapel/workspaces/ui/di/WorkspaceNavigationReset;
+	public final fun getTabRoots ()Lstapel/workspaces/ui/di/WorkspaceNavigationReset;
+}
+
+public final class stapel/workspaces/ui/di/WorkspacesBrick : stapel/app/di/NavigatingBrick {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (ZLjava/util/Set;Lkotlin/jvm/functions/Function1;Lstapel/workspaces/ui/di/WorkspaceNavigationReset;Ljava/util/Set;Ljava/lang/String;Ljava/util/Set;Ljava/util/Map;Lstapel/workspaces/ui/WorkspacesScreens;)V
+	public synthetic fun <init> (ZLjava/util/Set;Lkotlin/jvm/functions/Function1;Lstapel/workspaces/ui/di/WorkspaceNavigationReset;Ljava/util/Set;Ljava/lang/String;Ljava/util/Set;Ljava/util/Map;Lstapel/workspaces/ui/WorkspacesScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun attach (Lstapel/app/di/BrickContext;Lstapel/navigation/StapelNavigator;)V
+	public fun getErrorCatalogs ()Ljava/util/List;
+	public fun getKey ()Ljava/lang/String;
+	public fun getRequires ()Ljava/util/Set;
+	public fun getStrings ()Ljava/util/List;
+	public fun modules ()Ljava/util/List;
+	public fun navigation (Lstapel/app/di/BrickContext;)Lstapel/navigation/compose/NavContribution;
+	public fun presenters (Lstapel/app/di/BrickContext;Lstapel/mvi/compose/PresenterFactory;)Lstapel/mvi/compose/PresenterFactory;
+	public fun session (Lstapel/app/di/BrickContext;)Lstapel/app/di/BrickSession;
+}
+

@@ -53,6 +53,12 @@ public interface StapelBrick {
     public fun presenters(context: BrickContext, next: PresenterFactory): PresenterFactory = next
 }
 
+/** A brick that moves the app's navigation by itself, not from one of its screens. */
+public interface NavigatingBrick : StapelBrick {
+    /** The app's navigator exists; called again when the content creates another one. */
+    public fun attach(context: BrickContext, navigator: StapelNavigator)
+}
+
 /**
  * What a brick sees of the app while building its navigation and session.
  *

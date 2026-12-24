@@ -57,6 +57,19 @@ class PartitionIdTest {
     }
 
     @Test
+    fun aWorkspacePartitionBelongsToItsAccountAndNamesNeitherId() {
+        val id = PartitionId.workspace("user-42", "acme")
+        assertFalse("user" in id.name || "acme" in id.name)
+        assertEquals(id, PartitionId.parse(id.name))
+        assertTrue(id.isWorkspace && id.isAccount && id.belongsTo("user-42"))
+        assertFalse(id.belongsTo("user-43"))
+        assertFalse(PartitionId.account("user-42").isWorkspace)
+        assertNotEquals(id, PartitionId.workspace("user-43", "acme"))
+        assertNull(PartitionId.parse(id.name + "0"))
+        assertFailsWith<IllegalArgumentException> { PartitionId.workspace("user-42", "") }
+    }
+
+    @Test
     fun emptyAccountIdIsRejected() {
         assertFailsWith<IllegalArgumentException> { PartitionId.account("") }
     }

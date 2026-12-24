@@ -19,6 +19,7 @@ import stapel.app.di.BrickContext
 import stapel.app.di.BrickSession
 import stapel.app.di.StapelAppContent
 import stapel.app.di.APP_LOG_TAG
+import stapel.app.di.NavigatingBrick
 import stapel.app.di.StapelBrick
 import stapel.app.di.stapelApp
 import stapel.cache.session.CacheSessionBinding
@@ -30,6 +31,7 @@ import stapel.navigation.PathCodec
 import stapel.navigation.Route
 import stapel.navigation.compose.NavContribution
 import stapel.navigation.compose.navContribution
+import stapel.navigation.StapelNavigator
 import stapel.result.text.LocaleTag
 import stapel.runtime.LocaleProvider
 import stapel.runtime.PlatformContext
@@ -67,9 +69,10 @@ private class DemoBrick(
     private val owns: Boolean = true,
     override val key: String = "demo",
     private val refresher: Boolean = true,
-) : StapelBrick {
+) : NavigatingBrick {
     val auth = MutableStateFlow(NavAuthState.Anonymous)
     var restored = 0
+    var attached: StapelNavigator? = null
     var seenImages: StapelImages? = null
 
     override val strings: List<I18nBundle> = listOf(I18nBundle("demo", mapOf("en" to { mapOf("demo.home" to "Demo home") })))
@@ -90,6 +93,10 @@ private class DemoBrick(
             StapelText("login", Modifier.testTag("demo.login"))
         }
         embed(id = "$key.badge", slot = Slots.TopbarEnd, order = 5) { }
+    }
+
+    override fun attach(context: BrickContext, navigator: StapelNavigator) {
+        attached = navigator
     }
 
     override fun session(context: BrickContext): BrickSession? = if (!owns) null else object : BrickSession {
@@ -245,6 +252,7 @@ class StapelAppTest {
             assertTrue("stapel.app.ready" in messages, "$messages")
             assertTrue("stapel.nav demo.login" in messages && "stapel.nav demo.home" in messages, "$messages")
             assertNotNull(app.navigator.value)
+            assertTrue(brick.attached === app.navigator.value, "the brick was not handed the navigator")
             // A link received before the navigator exists is queued, then handed to it (and refused: no deep-link config).
             assertTrue("stapel.link queued" in messages, "$messages")
             assertTrue("stapel.link refused" in messages, "$messages")
