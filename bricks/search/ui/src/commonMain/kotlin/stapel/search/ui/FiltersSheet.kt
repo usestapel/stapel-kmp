@@ -1,0 +1,196 @@
+package stapel.search.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.drop
+import stapel.runtime.Untracked
+import stapel.search.facet.FilterItem
+import stapel.search.model.HitCount
+import stapel.search.model.SearchRange
+import stapel.search.presentation.FilterDraftIntent
+import stapel.search.presentation.FilterDraftState
+import stapel.search.ui.internal.plainNumber
+import stapel.search.ui.internal.words
+import stapel.ui.EmptyState
+import stapel.ui.SectionHeader
+import stapel.ui.SectionHeaderSize
+import stapel.ui.StapelButton
+import stapel.ui.StapelDialog
+import stapel.ui.StapelListItem
+import stapel.ui.StapelText
+import stapel.ui.StapelTextField
+import stapel.ui.StapelTheme
+import stapel.ui.skin.ButtonVariant
+import stapel.ui.skin.ListItemAccessory
+import stapel.ui.skin.ListItemValue
+import stapel.ui.skin.TextFieldKind
+import stapel.ui.skin.ToggleKind
+import stapel.ui.stapelPlural
+import stapel.ui.stapelString
+
+/** Beyond this the filters scroll, so the buttons under them stay in sight. */
+private val PanelMaxHeight = 480.dp
+
+/** Values shown before a long list is folded. */
+private const val FOLDED = 6
+
+private val DraftOnly = Untracked("a draft change; applying records")
+
+/** The filters over a draft: a sheet on a phone, a dialog elsewhere. Closing it leaves the search as it was. */
+@Composable
+internal fun FiltersSheet(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit) {
+    val picked = draft.draft.filterCount
+    StapelDialog(
+        onDismiss = { onDraft(FilterDraftIntent.Cancel) },
+        dismissLabel = stapelString(SearchStrings.FiltersClose),
+        title = stapelString(SearchStrings.Filters),
+        testTag = SearchTestTags.SHEET,
+        footer = {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (picked > 0) {
+                    StapelButton(
+                        stapelString(SearchStrings.Clear), { onDraft(FilterDraftIntent.Clear) },
+                        variant = ButtonVariant.Text,
+                        testTag = SearchTestTags.CLEAR_DRAFT,
+                        event = SearchUiEvents.FiltersCleared.with("from" to "sheet"),
+                    )
+                }
+                StapelButton(
+                    applyLabel(draft), { onDraft(FilterDraftIntent.Confirm) },
+                    Modifier.weight(1f),
+                    fillWidth = true,
+                    testTag = SearchTestTags.APPLY,
+                    event = SearchUiEvents.FiltersApplied.with("count" to picked.toString()),
+                )
+            }
+        },
+    ) {
+        FilterPanel(draft, onDraft, Modifier.heightIn(max = PanelMaxHeight).verticalScroll(rememberScrollState()))
+    }
+}
+
+/** The number belongs to the draft on screen, so while it is read again the button names none. */
+@Composable
+private fun applyLabel(draft: FilterDraftState): String = when (val count = draft.count.takeUnless { draft.counting }) {
+    is HitCount.Exact -> stapelPlural(SearchStrings.ShowExact, count.value.toLong())
+    is HitCount.AtLeast -> stapelPlural(SearchStrings.ShowAtLeast, count.value.toLong())
+    else -> stapelString(SearchStrings.Show)
+}
+
+/** The controls of a filter draft, for a host that shows them in a place of its own. It does not scroll itself. */
+@Composable
+public fun FilterPanel(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit, modifier: Modifier = Modifier) {
+    val items = draft.items
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4)) {
+        if (items.isEmpty()) EmptyState(stapelString(SearchStrings.NoFilters))
+        for (item in items) {
+            key(item is FilterItem.Between, item.slug) {
+                when (item) {
+                    is FilterItem.Choice -> Choice(item, onDraft)
+                    is FilterItem.Between -> Between(item, onDraft)
+                }
+            }
+        }
+        if (draft.facets.approximate) {
+            StapelText(stapelString(SearchStrings.Approximate), style = StapelTheme.type.caption, color = StapelTheme.colors.textMuted)
+        }
+    }
+}
+
+@Composable
+private fun Choice(item: FilterItem.Choice, onDraft: (FilterDraftIntent) -> Unit) {
+    var unfolded by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        val waitsFor = item.waitsFor
+        SectionHeader(
+            words(item.label),
+            size = SectionHeaderSize.Small,
+            description = waitsFor?.let { stapelString(SearchStrings.ParentFirst, "parent" to words(it)) },
+        )
+        // A picked value is never folded away: it could not be taken off.
+        val shown = if (unfolded) item.options else item.options.filterIndexed { index, option -> index < FOLDED || option.selected }
+        for (option in shown) {
+            StapelListItem(
+                words(option.label),
+                onClick = null,
+                value = option.count.takeIf { it > 0 }?.let { ListItemValue(it.toString()) },
+                accessory = ListItemAccessory.Toggle(ToggleKind.Checkbox, option.selected) { onDraft(FilterDraftIntent.Toggle(item.slug, option.value)) },
+                testTag = SearchTestTags.option(item.slug, option.value),
+                event = DraftOnly,
+            )
+        }
+        if (unfolded || shown.size < item.options.size) {
+            StapelButton(
+                if (unfolded) stapelString(SearchStrings.ShowLess) else stapelString(SearchStrings.ShowAll, "count" to item.options.size),
+                { unfolded = !unfolded },
+                variant = ButtonVariant.Text,
+                testTag = SearchTestTags.fold(item.slug),
+                event = Untracked("folds a list of values"),
+            )
+        }
+    }
+}
+
+/** The two ends as typed: the draft holds them the right way round, the fields keep what the person wrote. */
+@Composable
+private fun Between(item: FilterItem.Between, onDraft: (FilterDraftIntent) -> Unit) {
+    val from = rememberTextFieldState(item.range?.from.orEmpty())
+    val to = rememberTextFieldState(item.range?.to.orEmpty())
+    val emit by rememberUpdatedState(onDraft)
+    LaunchedEffect(item.slug) {
+        snapshotFlow { SearchRange.typed(from.text.toString(), to.text.toString()) }.drop(1).collect { emit(FilterDraftIntent.Narrow(item.slug, it)) }
+    }
+    // The draft was cleared as a whole.
+    LaunchedEffect(item.range == null) {
+        if (item.range == null) {
+            from.clearText()
+            to.clearText()
+        }
+    }
+    val axis = item.axis
+    val min = axis.min
+    val max = axis.max
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
+        SectionHeader(
+            words(item.label),
+            size = SectionHeaderSize.Small,
+            description = if (min == null || max == null) null else {
+                stapelString(SearchStrings.Bounds, "min" to plainNumber(min), "max" to plainNumber(max)) + axis.unit?.let { " $it" }.orEmpty()
+            },
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
+            StapelTextField(
+                from, stapelString(SearchStrings.From), Modifier.weight(1f), TextFieldKind.Number,
+                suffix = axis.unit, imeAction = ImeAction.Next, testTag = SearchTestTags.from(item.slug),
+            )
+            StapelTextField(
+                to, stapelString(SearchStrings.To), Modifier.weight(1f), TextFieldKind.Number,
+                suffix = axis.unit, imeAction = ImeAction.Done, testTag = SearchTestTags.to(item.slug),
+            )
+        }
+    }
+}

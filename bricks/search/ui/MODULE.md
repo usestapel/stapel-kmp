@@ -1,0 +1,29 @@
+# stapel-search-ui — seams and invariants
+
+- **Material-free:** only `stapel-ui` wrappers and slots; Material reaches tests only.
+- **Stateless screens:** `SearchScreen`, `SearchResults`, `FilterPanel` take the domain presenters' states and
+  emit their intents; navigation leaves through callbacks. `SearchScreens` is the override table.
+- **What the host overrides:** `SearchBrick(open, card, images, screens)`; nothing else is a seam.
+- **`SearchCardSlot`:** the card of a result is the host's; it gets the stored fields as the server sent them.
+  The default `SearchCard` draws the usual fields of a listing and marks a paid placement; so must the host's.
+- **`SearchImages`:** a picture reference is opaque. The default draws addresses and drops the rest.
+- **Category scope:** a plain parameter. This library depends on no catalogue library: a category page draws
+  `SearchFeed(search, SearchQuery(category = path), onOpen, card)`.
+- **The address:** `SearchRoute` is the whole search. The page follows its address and writes a search composed
+  on screen into the address of the same entry; its own writes   on screen into the address of the same entry; its own writes coming back are not searched for again (`Echoes`).
+  It writes only while it is on top, and in two panes it keeps its entry (`AddressTest`).
+- **The field** keeps the person's text; the state's replaces it only when it was set elsewhere.
+- **`PagedGrid`** (internal) is the one place that knows how the results are laid out; a lazy paged grid of the
+  substrate would replace `PagedGrid.Foundation`.
+- **Filters:** a sheet on a phone, a dialog elsewhere, over a draft. The button names a number only while it
+  belongs to the draft on screen.
+- **Events and test tags:** `SearchUiEvents` and `SearchTestTags`, both set where the handler is. What a person
+  typed is never recorded.
+- **Strings:** `SearchUiBundle` (en, ru), the web pair's key names. A caption the server marks as a translation
+  key is looked up in the app's strings.
+- **Navigation:** `searchNavContribution`, equal to the web manifest except `search.ranking` (`WebParityTest`).
+- **Descriptor:** `stapel.search.ui.di.SearchBrick(open, card, images, screens)`; its page is public.
+- **Do not:** add Material or Coil; write literal user-facing text; navigate from a screen; pick a filter for
+  the person.
+- **Not here (v0):** the ranking disclosure page, Russian error texts (the backend's `errors.ru.json` is not
+  generated in yet), choosing a place on a map, a filter rail beside the results in a wide window.
