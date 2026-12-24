@@ -23,15 +23,20 @@
 
 - A search survives its address; the parameter names are the web's. What cannot be read is left out, never an error.
 - A change to a search drops its position. The order by distance goes with the point it needs.
+- An empty value is not written to an address. A text is never cut inside a character.
 - Reversed ends of a range are swapped, wherever they come from.
 - The latest search wins: a slow answer to an earlier one, a late page and a late count are never shown.
 - A failed refresh or next page keeps the rows; a failed NEW search does not show the rows of the old one as its own.
+- A lost position (`BadCursor`) starts the search over from its top, on opening and on paging; when the next
+  position is lost again right away the next page fails, and a retry starts over.
+- A suggested category is entered without the filters, place, seller and order of the search on screen: its
+  count was made without them.
 - Nothing is picked for the person, a lone value included.
 - A value no document has is offered only while picked; what a search is narrowed by always has a control that
   takes it off, known to the answer or not.
 - Changing a filter drops the values of the filters depending on it, at any depth.
 - A draft reaches the search only when confirmed. Its number is read once the changes pause; while it is
-  unknown the draft can still be confirmed.
+  unknown the draft can still be confirmed. A draft opened without filters of its own search reads them.
 - A count is exact, a floor or unknown; unknown is never zero.
 - A caption keeps what the server said about it: words, or a translation key.
 

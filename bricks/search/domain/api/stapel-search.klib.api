@@ -1525,19 +1525,19 @@ sealed interface stapel.search.presentation/FilterDraftIntent { // stapel.search
     }
 
     final class Open : stapel.search.presentation/FilterDraftIntent { // stapel.search.presentation/FilterDraftIntent.Open|null[0]
-        constructor <init>(stapel.search.model/SearchQuery, stapel.search.model/SearchFacets, stapel.search.model/HitCount) // stapel.search.presentation/FilterDraftIntent.Open.<init>|<init>(stapel.search.model.SearchQuery;stapel.search.model.SearchFacets;stapel.search.model.HitCount){}[0]
+        constructor <init>(stapel.search.model/SearchQuery, stapel.search.model/SearchFacets?, stapel.search.model/HitCount = ...) // stapel.search.presentation/FilterDraftIntent.Open.<init>|<init>(stapel.search.model.SearchQuery;stapel.search.model.SearchFacets?;stapel.search.model.HitCount){}[0]
 
         final val count // stapel.search.presentation/FilterDraftIntent.Open.count|{}count[0]
             final fun <get-count>(): stapel.search.model/HitCount // stapel.search.presentation/FilterDraftIntent.Open.count.<get-count>|<get-count>(){}[0]
         final val facets // stapel.search.presentation/FilterDraftIntent.Open.facets|{}facets[0]
-            final fun <get-facets>(): stapel.search.model/SearchFacets // stapel.search.presentation/FilterDraftIntent.Open.facets.<get-facets>|<get-facets>(){}[0]
+            final fun <get-facets>(): stapel.search.model/SearchFacets? // stapel.search.presentation/FilterDraftIntent.Open.facets.<get-facets>|<get-facets>(){}[0]
         final val query // stapel.search.presentation/FilterDraftIntent.Open.query|{}query[0]
             final fun <get-query>(): stapel.search.model/SearchQuery // stapel.search.presentation/FilterDraftIntent.Open.query.<get-query>|<get-query>(){}[0]
 
         final fun component1(): stapel.search.model/SearchQuery // stapel.search.presentation/FilterDraftIntent.Open.component1|component1(){}[0]
-        final fun component2(): stapel.search.model/SearchFacets // stapel.search.presentation/FilterDraftIntent.Open.component2|component2(){}[0]
+        final fun component2(): stapel.search.model/SearchFacets? // stapel.search.presentation/FilterDraftIntent.Open.component2|component2(){}[0]
         final fun component3(): stapel.search.model/HitCount // stapel.search.presentation/FilterDraftIntent.Open.component3|component3(){}[0]
-        final fun copy(stapel.search.model/SearchQuery = ..., stapel.search.model/SearchFacets = ..., stapel.search.model/HitCount = ...): stapel.search.presentation/FilterDraftIntent.Open // stapel.search.presentation/FilterDraftIntent.Open.copy|copy(stapel.search.model.SearchQuery;stapel.search.model.SearchFacets;stapel.search.model.HitCount){}[0]
+        final fun copy(stapel.search.model/SearchQuery = ..., stapel.search.model/SearchFacets? = ..., stapel.search.model/HitCount = ...): stapel.search.presentation/FilterDraftIntent.Open // stapel.search.presentation/FilterDraftIntent.Open.copy|copy(stapel.search.model.SearchQuery;stapel.search.model.SearchFacets?;stapel.search.model.HitCount){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/FilterDraftIntent.Open.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.search.presentation/FilterDraftIntent.Open.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.search.presentation/FilterDraftIntent.Open.toString|toString(){}[0]
@@ -1575,6 +1575,12 @@ sealed interface stapel.search.presentation/FilterDraftIntent { // stapel.search
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/FilterDraftIntent.Confirm.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.search.presentation/FilterDraftIntent.Confirm.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.search.presentation/FilterDraftIntent.Confirm.toString|toString(){}[0]
+    }
+
+    final object Retry : stapel.search.presentation/FilterDraftIntent { // stapel.search.presentation/FilterDraftIntent.Retry|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/FilterDraftIntent.Retry.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.presentation/FilterDraftIntent.Retry.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.presentation/FilterDraftIntent.Retry.toString|toString(){}[0]
     }
 }
 
@@ -2895,7 +2901,7 @@ final class stapel.search.presentation/FilterDraftPresenter : stapel.mvi/Present
 }
 
 final class stapel.search.presentation/FilterDraftState { // stapel.search.presentation/FilterDraftState|null[0]
-    constructor <init>(stapel.search.model/SearchQuery? = ..., stapel.search.model/SearchQuery = ..., stapel.search.model/SearchFacets = ..., stapel.search.model/HitCount = ..., kotlin/Boolean = ...) // stapel.search.presentation/FilterDraftState.<init>|<init>(stapel.search.model.SearchQuery?;stapel.search.model.SearchQuery;stapel.search.model.SearchFacets;stapel.search.model.HitCount;kotlin.Boolean){}[0]
+    constructor <init>(stapel.search.model/SearchQuery? = ..., stapel.search.model/SearchQuery = ..., stapel.search.model/SearchFacets = ..., stapel.search.model/HitCount = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., stapel.search.error/SearchError? = ..., kotlin/Int = ...) // stapel.search.presentation/FilterDraftState.<init>|<init>(stapel.search.model.SearchQuery?;stapel.search.model.SearchQuery;stapel.search.model.SearchFacets;stapel.search.model.HitCount;kotlin.Boolean;kotlin.Boolean;stapel.search.error.SearchError?;kotlin.Int){}[0]
 
     final val applied // stapel.search.presentation/FilterDraftState.applied|{}applied[0]
         final fun <get-applied>(): stapel.search.model/SearchQuery? // stapel.search.presentation/FilterDraftState.applied.<get-applied>|<get-applied>(){}[0]
@@ -2903,8 +2909,14 @@ final class stapel.search.presentation/FilterDraftState { // stapel.search.prese
         final fun <get-count>(): stapel.search.model/HitCount // stapel.search.presentation/FilterDraftState.count.<get-count>|<get-count>(){}[0]
     final val counting // stapel.search.presentation/FilterDraftState.counting|{}counting[0]
         final fun <get-counting>(): kotlin/Boolean // stapel.search.presentation/FilterDraftState.counting.<get-counting>|<get-counting>(){}[0]
+    final val describing // stapel.search.presentation/FilterDraftState.describing|{}describing[0]
+        final fun <get-describing>(): kotlin/Boolean // stapel.search.presentation/FilterDraftState.describing.<get-describing>|<get-describing>(){}[0]
     final val draft // stapel.search.presentation/FilterDraftState.draft|{}draft[0]
         final fun <get-draft>(): stapel.search.model/SearchQuery // stapel.search.presentation/FilterDraftState.draft.<get-draft>|<get-draft>(){}[0]
+    final val edition // stapel.search.presentation/FilterDraftState.edition|{}edition[0]
+        final fun <get-edition>(): kotlin/Int // stapel.search.presentation/FilterDraftState.edition.<get-edition>|<get-edition>(){}[0]
+    final val error // stapel.search.presentation/FilterDraftState.error|{}error[0]
+        final fun <get-error>(): stapel.search.error/SearchError? // stapel.search.presentation/FilterDraftState.error.<get-error>|<get-error>(){}[0]
     final val facets // stapel.search.presentation/FilterDraftState.facets|{}facets[0]
         final fun <get-facets>(): stapel.search.model/SearchFacets // stapel.search.presentation/FilterDraftState.facets.<get-facets>|<get-facets>(){}[0]
     final val isOpen // stapel.search.presentation/FilterDraftState.isOpen|{}isOpen[0]
@@ -2917,7 +2929,10 @@ final class stapel.search.presentation/FilterDraftState { // stapel.search.prese
     final fun component3(): stapel.search.model/SearchFacets // stapel.search.presentation/FilterDraftState.component3|component3(){}[0]
     final fun component4(): stapel.search.model/HitCount // stapel.search.presentation/FilterDraftState.component4|component4(){}[0]
     final fun component5(): kotlin/Boolean // stapel.search.presentation/FilterDraftState.component5|component5(){}[0]
-    final fun copy(stapel.search.model/SearchQuery? = ..., stapel.search.model/SearchQuery = ..., stapel.search.model/SearchFacets = ..., stapel.search.model/HitCount = ..., kotlin/Boolean = ...): stapel.search.presentation/FilterDraftState // stapel.search.presentation/FilterDraftState.copy|copy(stapel.search.model.SearchQuery?;stapel.search.model.SearchQuery;stapel.search.model.SearchFacets;stapel.search.model.HitCount;kotlin.Boolean){}[0]
+    final fun component6(): kotlin/Boolean // stapel.search.presentation/FilterDraftState.component6|component6(){}[0]
+    final fun component7(): stapel.search.error/SearchError? // stapel.search.presentation/FilterDraftState.component7|component7(){}[0]
+    final fun component8(): kotlin/Int // stapel.search.presentation/FilterDraftState.component8|component8(){}[0]
+    final fun copy(stapel.search.model/SearchQuery? = ..., stapel.search.model/SearchQuery = ..., stapel.search.model/SearchFacets = ..., stapel.search.model/HitCount = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., stapel.search.error/SearchError? = ..., kotlin/Int = ...): stapel.search.presentation/FilterDraftState // stapel.search.presentation/FilterDraftState.copy|copy(stapel.search.model.SearchQuery?;stapel.search.model.SearchQuery;stapel.search.model.SearchFacets;stapel.search.model.HitCount;kotlin.Boolean;kotlin.Boolean;stapel.search.error.SearchError?;kotlin.Int){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/FilterDraftState.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.search.presentation/FilterDraftState.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.search.presentation/FilterDraftState.toString|toString(){}[0]
@@ -2934,6 +2949,8 @@ final class stapel.search.presentation/SearchState { // stapel.search.presentati
         final fun <get-active>(): kotlin.collections/List<stapel.search.facet/ActiveFilter> // stapel.search.presentation/SearchState.active.<get-active>|<get-active>(){}[0]
     final val answered // stapel.search.presentation/SearchState.answered|{}answered[0]
         final fun <get-answered>(): stapel.search.model/SearchQuery? // stapel.search.presentation/SearchState.answered.<get-answered>|<get-answered>(){}[0]
+    final val composed // stapel.search.presentation/SearchState.composed|{}composed[0]
+        final fun <get-composed>(): stapel.search.model/SearchQuery? // stapel.search.presentation/SearchState.composed.<get-composed>|<get-composed>(){}[0]
     final val count // stapel.search.presentation/SearchState.count|{}count[0]
         final fun <get-count>(): stapel.search.model/HitCount // stapel.search.presentation/SearchState.count.<get-count>|<get-count>(){}[0]
     final val facets // stapel.search.presentation/SearchState.facets|{}facets[0]

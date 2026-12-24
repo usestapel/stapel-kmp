@@ -11,8 +11,10 @@ import stapel.search.error.SearchError
 import stapel.search.error.SearchErrorReason
 import stapel.search.facet.ActiveFilter
 import stapel.search.model.HitCount
+import stapel.search.model.SearchArea
 import stapel.search.model.SearchCursor
 import stapel.search.model.SearchQuery
+import stapel.search.model.SearchRange
 import stapel.search.model.SearchSuggestions
 import stapel.search.model.SuggestedCategory
 import stapel.search.presentation.SearchIntent
@@ -22,7 +24,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -222,13 +223,16 @@ class SearchPresenterTest {
     fun aSuggestedCategoryIsFollowedWithTheSearchItWasCountedFor() = runTest {
         val f = Fixture(this)
         f.onQuery { answer("a") }
-        val p = SearchPresenter(f.search, f.context, SearchQuery(text = "lam", filters = mapOf("a" to listOf("1"))))
+        val before = SearchQuery(
+            type = "article", text = "lam", category = "9", filters = mapOf("a" to listOf("1")), ranges = mapOf("price" to SearchRange("1", "2")),
+            sort = "newest", area = SearchArea.Around(1.0, 2.0), owner = "seller", language = "en",
+        )
+        val p = SearchPresenter(f.search, f.context, before)
         p.dispatch(SearchIntent.Enter(SuggestedCategory(7, "Lamps", listOf("Home", "Lamps"), "3/7", text = "", count = 4)))
         runCurrent()
-        assertEquals("3/7", p.state.value.query?.category)
+        assertEquals(SearchQuery(type = "article", category = "3/7", language = "en"), p.state.value.query)
         assertEquals("", p.state.value.input)
-        assertNull(f.queries.last().param("q"))
-        assertEquals("1", f.queries.last().param("f.a"))
+        assertEquals(setOf("type", "category", "lang", "limit"), f.queries.last().query.filter { it.second != null }.map { it.first }.toSet())
     }
 
     @Test
@@ -270,5 +274,61 @@ class SearchPresenterTest {
         p.dispatch(SearchIntent.ClearFilters)
         runCurrent()
         assertEquals(SearchQuery(sort = "newest"), p.state.value.query)
+    }
+
+    @Test
+    fun whatIsTypedIsPartOfTheComposedSearchAtOnce() = runTest {
+        val f = Fixture(this)
+        f.onQuery { answer("a") }
+        val p = SearchPresenter(f.search, f.context, SearchQuery(text = "lamp", category = "3"))
+        runCurrent()
+        assertEquals(p.state.value.query, p.state.value.composed)
+        p.dispatch(SearchIntent.Type("bench "))
+        runCurrent()
+        assertEquals("lamp", p.state.value.query?.text)
+        assertEquals(SearchQuery(text = "bench", category = "3"), p.state.value.composed)
+    }
+
+    @Test
+    fun aPositionLostWhilePagingStartsTheSearchOver() = runTest {
+        val f = Fixture(this)
+        var stamp = "old"
+        f.fake.on(Ops.QUERY) {
+            when (it.param("anchor")) {
+                null, "middle" -> FakeAnswer.Value(answer("$stamp-1", next = "$stamp-p2"))
+                "new-p2" -> FakeAnswer.Value(answer("new-2"))
+                else -> refusal("error.400.search_bad_cursor")
+            }
+        }
+        val p = SearchPresenter(f.search, f.context, SearchQuery(text = "x", cursor = SearchCursor("middle")))
+        runCurrent()
+        stamp = "new"
+        p.dispatch(SearchIntent.LoadMore)
+        runCurrent()
+        assertEquals(listOf("new-1"), p.ids(), "the rows of the lost answer are gone")
+        assertEquals(AppendStatus.Idle, p.state.value.results.append)
+        assertEquals(SearchQuery(text = "x"), p.state.value.query)
+        p.dispatch(SearchIntent.LoadMore)
+        runCurrent()
+        assertEquals(listOf("new-1", "new-2"), p.ids())
+    }
+
+    @Test
+    fun aListWhosePositionsAreAlwaysLostIsNotReadInACircle() = runTest {
+        val f = Fixture(this)
+        f.fake.on(Ops.QUERY) { if (it.param("anchor") == null) FakeAnswer.Value(answer("a", next = "p2")) else refusal("error.400.search_bad_cursor") }
+        val p = SearchPresenter(f.search, f.context, SearchQuery())
+        runCurrent()
+        // The end of a short list is always in sight, so its next page is asked for at once.
+        repeat(5) {
+            p.dispatch(SearchIntent.LoadMore)
+            runCurrent()
+        }
+        assertEquals(listOf(null, "p2", null, "p2"), f.queries.map { it.param("anchor") })
+        assertIs<AppendStatus.Failed>(p.state.value.results.append)
+        p.dispatch(SearchIntent.Retry)
+        runCurrent()
+        assertEquals(listOf("p2", null), f.queries.drop(4).map { it.param("anchor") }, "a retry reads from the top")
+        assertEquals(listOf("a"), p.ids())
     }
 }

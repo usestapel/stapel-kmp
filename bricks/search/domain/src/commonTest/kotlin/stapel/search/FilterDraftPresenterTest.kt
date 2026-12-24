@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import stapel.search.error.SearchErrorReason
 import stapel.search.model.FacetGroup
 import stapel.search.model.HitCount
 import stapel.search.model.SearchFacets
@@ -157,5 +158,67 @@ class FilterDraftPresenterTest {
         d.presenter.dispatch(FilterDraftIntent.Clear)
         runCurrent()
         assertEquals(base, d.presenter.state.value.draft)
+    }
+
+    private fun sizes(count: Int) = answer(count = count, facets = mapOf("size" to mapOf("s" to 1)), labels = mapOf("size" to labels("Size")))
+
+    @Test
+    fun aDraftOpenedWithoutFiltersReadsItsOwn() = runTest {
+        val f = Fixture(this)
+        f.onQuery { sizes(6) }
+        val d = open(f)
+        d.presenter.dispatch(FilterDraftIntent.Open(base.copy(category = "9"), null))
+        runCurrent()
+        assertEquals("9" to null, f.queries.single().let { it.param("category") to it.param("facets") })
+        val state = d.presenter.state.value
+        assertEquals(listOf("price", "size"), state.items.map { it.slug }, "none of the filters of the search before")
+        assertEquals(listOf(false, false), listOf(state.describing, state.counting))
+        assertEquals(HitCount.Exact(6), state.count)
+        d.presenter.dispatch(FilterDraftIntent.Toggle("size", "s"))
+        d.presenter.dispatch(FilterDraftIntent.Toggle("size", "s"))
+        advanceTimeBy(pause)
+        assertEquals(HitCount.Exact(6), d.presenter.state.value.count)
+        assertEquals(1, f.queries.size)
+    }
+
+    @Test
+    fun filtersThatCouldNotBeReadAreAskedForAgainAndTheDraftWorksWithoutThem() = runTest {
+        val f = Fixture(this)
+        f.fake.on(Ops.QUERY) { refusal("error.503.search_backend_unavailable", 503) }
+        val d = open(f)
+        val picked = base.copy(filters = mapOf("size" to listOf("s")))
+        d.presenter.dispatch(FilterDraftIntent.Open(picked, null))
+        runCurrent()
+        assertEquals(SearchErrorReason.Unavailable, d.presenter.state.value.error?.reason)
+        assertEquals(false, d.presenter.state.value.describing)
+        assertEquals(listOf("size"), d.presenter.state.value.items.map { it.slug }, "what is picked can be taken off")
+        f.onQuery { sizes(6) }
+        d.presenter.dispatch(FilterDraftIntent.Retry)
+        runCurrent()
+        assertEquals(null, d.presenter.state.value.error)
+        assertEquals(HitCount.Exact(6), d.presenter.state.value.count)
+        d.presenter.dispatch(FilterDraftIntent.Toggle("size", "s"))
+        d.presenter.dispatch(FilterDraftIntent.Confirm)
+        runCurrent()
+        assertEquals(listOf(base), d.applied)
+    }
+
+    @Test
+    fun onlyWhatIsNotTypedIsHandedToTheRangeFields() = runTest {
+        val f = Fixture(this)
+        f.onQuery { answer(count = 1) }
+        val p = open(f).presenter
+        val opened = p.state.value.edition
+        p.dispatch(FilterDraftIntent.Narrow("price", SearchRange("1", null)))
+        p.dispatch(FilterDraftIntent.Narrow("price", SearchRange()))
+        runCurrent()
+        assertEquals(opened, p.state.value.edition)
+        p.dispatch(FilterDraftIntent.Clear)
+        runCurrent()
+        assertEquals(opened + 1, p.state.value.edition)
+        p.dispatch(FilterDraftIntent.Cancel)
+        p.dispatch(FilterDraftIntent.Open(base, facets, HitCount.Exact(9)))
+        runCurrent()
+        assertEquals(opened + 2, p.state.value.edition)
     }
 }

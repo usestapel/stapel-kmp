@@ -85,4 +85,38 @@ class SearchQueryTest {
         assertEquals(0, cleared.filterCount)
         assertEquals(SearchQuery.MAX_TEXT, SearchQuery().withText("x".repeat(500)).text.length)
     }
+
+    @Test
+    fun aRangeIsReadWhileItIsTyped() {
+        assertEquals(listOf("1", "1", "1.5"), listOf("1", "1,", "1,5").map { SearchRange.typed(it, "").from })
+        assertEquals(SearchRange(), SearchRange.typed("-", "."))
+    }
+
+    @Test
+    fun anEmptyValueIsNotWritten() {
+        val empty = SearchQuery(
+            type = "", category = "", owner = "", sort = "", language = "", filters = mapOf("a" to listOf("")), ranges = mapOf("price" to SearchRange("", "")),
+            cursor = SearchCursor(""),
+        )
+        assertEquals("", empty.toQueryString())
+        val some = SearchQuery(text = "..", category = "3", owner = "")
+        assertEquals("q=..&category=3", some.toQueryString())
+        assertEquals(some.copy(owner = null), SearchQuery.parse(some.toQueryString()))
+    }
+
+    @Test
+    fun aTextIsNotCutInsideACharacter() {
+        val text = "x".repeat(SearchQuery.MAX_TEXT - 1) + "\uD83D\uDCA1 lamp"
+        val cut = "x".repeat(SearchQuery.MAX_TEXT - 1)
+        assertEquals(cut, SearchQuery().withText(text).text)
+        assertEquals(cut, SearchQuery.parse("q=$text").text)
+        assertEquals(cut, SearchQuery.parse(SearchQuery().withText(text).toQueryString()).text)
+    }
+
+    @Test
+    fun anAddressOrderedByDistanceNeedsItsPoint() {
+        assertNull(SearchQuery.parse("sort=distance").sort)
+        assertNull(SearchQuery.parse("sort=distance&bbox=1,1,2,2").sort)
+        assertEquals(SearchSorts.DISTANCE, SearchQuery.parse("sort=distance&lat=1&lon=2").sort)
+    }
 }

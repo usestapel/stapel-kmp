@@ -2544,6 +2544,7 @@ public final class stapel/search/presentation/FilterDraftIntent$Narrow : stapel/
 
 public final class stapel/search/presentation/FilterDraftIntent$Open : stapel/search/presentation/FilterDraftIntent {
 	public fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;)V
+	public synthetic fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/search/model/SearchQuery;
 	public final fun component2 ()Lstapel/search/model/SearchFacets;
 	public final fun component3 ()Lstapel/search/model/HitCount;
@@ -2553,6 +2554,13 @@ public final class stapel/search/presentation/FilterDraftIntent$Open : stapel/se
 	public final fun getCount ()Lstapel/search/model/HitCount;
 	public final fun getFacets ()Lstapel/search/model/SearchFacets;
 	public final fun getQuery ()Lstapel/search/model/SearchQuery;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/FilterDraftIntent$Retry : stapel/search/presentation/FilterDraftIntent {
+	public static final field INSTANCE Lstapel/search/presentation/FilterDraftIntent$Retry;
+	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -2577,20 +2585,26 @@ public final class stapel/search/presentation/FilterDraftPresenter : stapel/mvi/
 
 public final class stapel/search/presentation/FilterDraftState {
 	public fun <init> ()V
-	public fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;Z)V
-	public synthetic fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;ZZLstapel/search/error/SearchError;I)V
+	public synthetic fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;ZZLstapel/search/error/SearchError;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/search/model/SearchQuery;
 	public final fun component2 ()Lstapel/search/model/SearchQuery;
 	public final fun component3 ()Lstapel/search/model/SearchFacets;
 	public final fun component4 ()Lstapel/search/model/HitCount;
 	public final fun component5 ()Z
-	public final fun copy (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;Z)Lstapel/search/presentation/FilterDraftState;
-	public static synthetic fun copy$default (Lstapel/search/presentation/FilterDraftState;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;ZILjava/lang/Object;)Lstapel/search/presentation/FilterDraftState;
+	public final fun component6 ()Z
+	public final fun component7 ()Lstapel/search/error/SearchError;
+	public final fun component8 ()I
+	public final fun copy (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;ZZLstapel/search/error/SearchError;I)Lstapel/search/presentation/FilterDraftState;
+	public static synthetic fun copy$default (Lstapel/search/presentation/FilterDraftState;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;ZZLstapel/search/error/SearchError;IILjava/lang/Object;)Lstapel/search/presentation/FilterDraftState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getApplied ()Lstapel/search/model/SearchQuery;
 	public final fun getCount ()Lstapel/search/model/HitCount;
 	public final fun getCounting ()Z
+	public final fun getDescribing ()Z
 	public final fun getDraft ()Lstapel/search/model/SearchQuery;
+	public final fun getEdition ()I
+	public final fun getError ()Lstapel/search/error/SearchError;
 	public final fun getFacets ()Lstapel/search/model/SearchFacets;
 	public final fun getItems ()Ljava/util/List;
 	public fun hashCode ()I
@@ -2728,6 +2742,7 @@ public final class stapel/search/presentation/SearchState {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActive ()Ljava/util/List;
 	public final fun getAnswered ()Lstapel/search/model/SearchQuery;
+	public final fun getComposed ()Lstapel/search/model/SearchQuery;
 	public final fun getCount ()Lstapel/search/model/HitCount;
 	public final fun getFacets ()Lstapel/search/model/SearchFacets;
 	public final fun getInput ()Ljava/lang/String;

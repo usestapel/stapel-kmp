@@ -1,6 +1,7 @@
 package stapel.search.model
 
 import stapel.search.internal.addressParams
+import stapel.search.internal.cutTo
 import stapel.search.internal.decodeQueryString
 import stapel.search.internal.encodeQueryString
 import stapel.search.internal.queryFromParams
@@ -47,9 +48,12 @@ public data class SearchRange(val from: String? = null, val to: String? = null) 
     public companion object {
         private val number = Regex("-?\\d+(\\.\\d+)?")
 
-        /** The range a person typed: spaces dropped, a decimal comma read as a point, an end that is no number left out. */
+        /**
+         * The range a person typed: spaces dropped, a decimal comma read as a point, a point with nothing after it
+         * yet ignored, an end that is no number left out.
+         */
         public fun typed(from: String, to: String): SearchRange {
-            fun end(text: String) = text.filterNot { it.isWhitespace() }.replace(',', '.').takeIf(number::matches)
+            fun end(text: String) = text.filterNot { it.isWhitespace() }.replace(',', '.').removeSuffix(".").takeIf(number::matches)
             return SearchRange(end(from), end(to)).ordered()
         }
     }
@@ -90,7 +94,7 @@ public data class SearchCursor(val anchor: String, val backwards: Boolean = fals
  * and each drops [cursor]: a position belongs to one ordered answer and means nothing in another.
  *
  * [toQueryString] and [parse] are inverse, with the web's parameter names, so a web address, an app link and
- * the state are one thing.
+ * the state are one thing. An empty value says nothing, so it is not written.
  *
  * @property type the document type searched.
  * @property text what the person typed; empty browses.
@@ -119,7 +123,7 @@ public data class SearchQuery(
     val filterCount: Int get() = filters.values.sumOf { it.size } + ranges.size
 
     /** This search for [text] instead, cut to what the server reads. */
-    public fun withText(text: String): SearchQuery = copy(text = text.trim().take(MAX_TEXT), cursor = null)
+    public fun withText(text: String): SearchQuery = copy(text = text.trim().cutTo(MAX_TEXT), cursor = null)
 
     /** This search inside [category]; null for all categories. */
     public fun withCategory(category: String?): SearchQuery = copy(category = category, cursor = null)
@@ -161,7 +165,8 @@ public data class SearchQuery(
 
         /**
          * The search in the query string of an address (a leading `?` is allowed). Never fails: a parameter that
-         * cannot be read (half a point, a range without `..`) or is no part of a search is left out.
+         * cannot be read (half a point, a range without `..`, the order by distance without a point) or is no part
+         * of a search is left out.
          */
         public fun parse(queryString: String): SearchQuery = fromParams(decodeQueryString(queryString))
 

@@ -7,6 +7,7 @@ import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.result.StapelResult
 import stapel.search.StapelSearch
+import stapel.search.error.SearchError
 import stapel.search.facet.FilterItem
 import stapel.search.facet.choose
 import stapel.search.facet.narrow
@@ -27,6 +28,10 @@ import kotlin.time.Duration.Companion.milliseconds
  * @property facets what the draft can be narrowed by.
  * @property count how many the draft would show: the last number known, [HitCount.Unknown] when there is none.
  * @property counting whether [count] is being read again.
+ * @property describing whether the first [facets] are still being read, so there is nothing to draw yet.
+ * @property error why there are no [facets]; the draft can be edited and confirmed all the same.
+ * @property edition goes up whenever the ranges were set by anything but typing (a draft opened, everything
+ *   cleared): fields take the ranges over then and keep the person's text otherwise, unreadable or not.
  */
 public data class FilterDraftState(
     val applied: SearchQuery? = null,
@@ -34,6 +39,9 @@ public data class FilterDraftState(
     val facets: SearchFacets = SearchFacets(),
     val count: HitCount = HitCount.Unknown,
     val counting: Boolean = false,
+    val describing: Boolean = false,
+    val error: SearchError? = null,
+    val edition: Int = 0,
 ) {
     /** True while a draft is open. */
     val isOpen: Boolean get() = applied != null
@@ -48,10 +56,10 @@ public sealed interface FilterDraftIntent {
     public data class Open(
         /** The search. */
         val query: SearchQuery,
-        /** What it can be narrowed by. */
-        val facets: SearchFacets,
+        /** What it can be narrowed by; null when no answer to this very search is held, and they are read. */
+        val facets: SearchFacets?,
         /** How many it has. */
-        val count: HitCount,
+        val count: HitCount = HitCount.Unknown,
     ) : FilterDraftIntent
 
     /** Picks [value] of the feature [slug], or drops it when it is picked. */
@@ -81,6 +89,9 @@ public sealed interface FilterDraftIntent {
     /** Takes every value and range off the draft. */
     public data object Clear : FilterDraftIntent
 
+    /** Reads again what the draft can be narrowed by, after that failed. */
+    public data object Retry : FilterDraftIntent
+
     /** Applies the draft and closes it. */
     public data object Confirm : FilterDraftIntent
 
@@ -107,24 +118,23 @@ public class FilterDraftPresenter(
     context: PresenterContext,
 ) : Presenter<FilterDraftState, FilterDraftIntent, FilterDraftEffect>(FilterDraftState(), context) {
 
-    /** The draft [FilterDraftState.facets] were read for. */
-    private var described = SearchQuery()
+    /** The draft [FilterDraftState.facets] were read for, null while there are none. */
+    private var described: SearchQuery? = null
 
     /** The count of the search the draft was opened over. */
     private var known: HitCount = HitCount.Unknown
 
     override suspend fun handle(intent: FilterDraftIntent) {
         when (intent) {
-            is FilterDraftIntent.Open -> {
-                launch(COUNT) {}
-                described = intent.query
-                known = intent.count
-                reduce { FilterDraftState(intent.query, intent.query, intent.facets, intent.count) }
-            }
+            is FilterDraftIntent.Open -> open(intent)
             is FilterDraftIntent.Toggle -> change { facets.toggle(draft, intent.slug, intent.value) }
             is FilterDraftIntent.Choose -> change { facets.choose(draft, intent.slug, intent.values) }
             is FilterDraftIntent.Narrow -> change { facets.narrow(draft, intent.slug, intent.range) }
-            FilterDraftIntent.Clear -> change { draft.withoutFilters() }
+            FilterDraftIntent.Clear -> {
+                reduce { copy(edition = edition + 1) }
+                change { draft.withoutFilters() }
+            }
+            FilterDraftIntent.Retry -> if (state.value.error != null) describeNow()
             FilterDraftIntent.Confirm -> {
                 val done = state.value
                 close()
@@ -134,9 +144,22 @@ public class FilterDraftPresenter(
         }
     }
 
+    private fun open(intent: FilterDraftIntent.Open) {
+        launch(COUNT) {}
+        described = intent.query.takeIf { intent.facets != null }
+        known = intent.count
+        reduce { FilterDraftState(intent.query, intent.query, intent.facets ?: SearchFacets(), intent.count, edition = edition + 1) }
+        if (intent.facets == null) describeNow()
+    }
+
     private fun close() {
         launch(COUNT) {}
-        reduce { FilterDraftState() }
+        reduce { FilterDraftState(edition = edition) }
+    }
+
+    private fun describeNow() {
+        reduce { copy(counting = true, describing = true, error = null) }
+        launch(COUNT) { describe(state.value.draft) }
     }
 
     private fun change(next: FilterDraftState.() -> SearchQuery) {
@@ -168,17 +191,20 @@ public class FilterDraftPresenter(
         currentCoroutineContext().ensureActive()
         if (answer is StapelResult.Ok) {
             described = draft
-            reduce { copy(count = answer.value.first, facets = answer.value.second, counting = false) }
+            if (state.value.applied?.let { draft.sameSearch(it) } == true) known = answer.value.first
+            reduce { copy(count = answer.value.first, facets = answer.value.second, counting = false, describing = false, error = null) }
         } else {
-            reduce { copy(count = HitCount.Unknown, counting = false) }
+            val failure = (answer as StapelResult.Err).error.takeIf { described == null }
+            reduce { copy(count = HitCount.Unknown, counting = false, describing = false, error = failure) }
         }
     }
 
     /** Whether the facets on screen still fit [draft]: they change only with a filter another one's values depend on. */
     private fun describes(draft: SearchQuery): Boolean {
+        val before = described ?: return false
         val facets = state.value.facets
         fun SearchQuery.values(slug: String) = filters.filterKeys { facets.slugOf(it) == slug }.values.flatten().toSet()
-        return facets.parents().all { draft.values(it) == described.values(it) }
+        return facets.parents().all { draft.values(it) == before.values(it) }
     }
 
     /** The same narrowing in whatever order it was picked, wherever either starts. */

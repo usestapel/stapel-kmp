@@ -15,6 +15,7 @@ import stapel.search.error.SearchErrorReason
 import stapel.search.facet.ActiveFilter
 import stapel.search.facet.active
 import stapel.search.facet.remove
+import stapel.search.internal.cutTo
 import stapel.search.model.HitCount
 import stapel.search.model.SearchAnswer
 import stapel.search.model.SearchCursor
@@ -58,8 +59,11 @@ public data class SearchState(
     /** What the search is narrowed by, for a row of removable chips. */
     val active: List<ActiveFilter> get() = query?.let { facets.active(it) }.orEmpty()
 
-    /** True while [results] still show the previous search. */
+    /** True while [results], [count] and [facets] still belong to the previous search, and after this one failed. */
     val outdated: Boolean get() = query != answered
+
+    /** [query] with what stands in the field, searched for already or not; what a filter draft is opened over. */
+    val composed: SearchQuery? get() = if (query == null || input == query.text) query else query.withText(input).takeIf { it.text != query.text } ?: query
 }
 
 /** Intents of [SearchPresenter]. */
@@ -85,7 +89,10 @@ public sealed interface SearchIntent {
         val text: String? = null,
     ) : SearchIntent
 
-    /** Goes to a suggested category, with exactly the search its count was made for. */
+    /**
+     * Goes to a suggested category with the search its count was made for: the document type and the language stay,
+     * the filters, the place, the seller and the order do not.
+     */
     public data class Enter(
         /** The suggestion. */
         val category: SuggestedCategory,
@@ -136,6 +143,9 @@ public class SearchPresenter(
 
     private val pages = PagingMachine<SearchHit, SearchError>(context.scope, search.clock, { it.id }, ::fetch)
 
+    /** Whether the rows were read from the top because the position after them was lost, and none was appended since. */
+    private var restarted = false
+
     init {
         launch(PAGES) { pages.state.collect { paged -> reduce { copy(results = shown(paged)) } } }
         if (initial != null) read()
@@ -146,7 +156,7 @@ public class SearchPresenter(
             is SearchIntent.Open -> if (intent.query != state.value.query) open(intent.query)
             is SearchIntent.Type -> type(intent.text)
             is SearchIntent.Submit -> submit(intent.text ?: state.value.input)
-            is SearchIntent.Enter -> change { withText(intent.category.text).withCategory(intent.category.category) }
+            is SearchIntent.Enter -> enter(intent.category)
             SearchIntent.HideSuggestions -> hideSuggestions()
             is SearchIntent.Remove -> change { state.value.facets.remove(this, intent.filter) }
             SearchIntent.ClearFilters -> change { withoutFilters() }
@@ -155,6 +165,11 @@ public class SearchPresenter(
             SearchIntent.Refresh -> refresh()
             SearchIntent.Retry -> pages.retry()
         }
+    }
+
+    private fun enter(category: SuggestedCategory) {
+        val now = state.value.query ?: SearchQuery()
+        open(SearchQuery(type = now.type, language = now.language).withText(category.text).withCategory(category.category))
     }
 
     private fun change(next: SearchQuery.() -> SearchQuery) {
@@ -170,6 +185,7 @@ public class SearchPresenter(
     }
 
     private fun read() {
+        restarted = false
         val rows = pages.state.value.content as? Resource.Ready
         pages.start(rows?.takeIf { state.value.results.content is Resource.Ready }?.let { it.copy(freshness = it.freshness.copy(refreshError = null)) })
     }
@@ -186,13 +202,14 @@ public class SearchPresenter(
     }
 
     private fun refresh() {
+        restarted = false
         val query = state.value.query ?: return
         // A search opened in its middle is read from the beginning.
         if (query.cursor != null) open(query.fromTheStart()) else pages.refresh()
     }
 
     private fun type(text: String) {
-        val typed = text.take(SearchQuery.MAX_TEXT)
+        val typed = text.cutTo(SearchQuery.MAX_TEXT)
         if (typed == state.value.input) return
         reduce { copy(input = typed) }
         launch(COMMIT) {
@@ -234,14 +251,29 @@ public class SearchPresenter(
         var answer = search.results.page(at)
         // The answer to a search that has changed meanwhile stops here.
         currentCoroutineContext().ensureActive()
-        if (cursor == null && query.cursor != null && (answer as? StapelResult.Err)?.error?.reason == SearchErrorReason.BadCursor) {
+        val lost = (answer as? StapelResult.Err)?.error?.reason == SearchErrorReason.BadCursor
+        if (cursor != null) {
+            if (lost && !restarted) startOver() else restarted = false
+        } else if (lost && query.cursor != null) {
             answer = search.results.page(query.fromTheStart())
-            currentCoroutineContext().ensureActive()
         }
+        // Starting over ends this read too.
+        currentCoroutineContext().ensureActive()
         return when (answer) {
             is StapelResult.Ok -> StapelResult.Ok(answer.value.also { if (cursor == null) answered(query, it) }.page())
             is StapelResult.Err -> answer
         }
+    }
+
+    /**
+     * The server no longer knows the position after the last row, and asking for it again never helps: the search is
+     * read from its top, and the rows go, for the new answer may be ordered otherwise. When the very next position is
+     * lost too, the next page fails instead, so a list that cannot be paged is not read in a circle; a retry starts over.
+     */
+    private fun startOver() {
+        reduce { copy(query = query?.fromTheStart()) }
+        pages.start()
+        restarted = true
     }
 
     private fun answered(query: SearchQuery, answer: SearchAnswer) {
