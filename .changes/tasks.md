@@ -1,0 +1,14 @@
+---
+level: minor
+modules: [stapel-tasks, stapel-tasks-ui]
+---
+The tasks brick: kanban boards.
+
+- tasks (new): the client generated from stapel-tasks 0.5.1; `StapelTasks.boards` (`TasksRepository`: reads and
+  writes kept apart by workspace), the board rules (`assembleBoard`, `applyMove`, `comparePositions`,
+  `columnKey`), `BoardsPresenter`, `BoardPresenter` (optimistic moves, cards read again on a timer, refusals),
+  `TaskPresenter`, `tasksModule()`. The workspace is the bound `ActiveWorkspace`.
+- tasks-ui (new): `TasksBrick(permission, workspaceChanges, slots, callbacks, …)` with `/tasks` and
+  `/tasks/:boardId`, equal to the web pair's manifest; one column at a time on a phone, side by side otherwise;
+  a card is moved from its sheet. Names, the people picker, the back slot, the failure view and board fields are
+  the host's (`TasksSlots`).

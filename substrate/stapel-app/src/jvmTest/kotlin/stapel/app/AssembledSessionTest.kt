@@ -48,6 +48,8 @@ import stapel.session.SessionState
 import stapel.session.TokenPair
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.TokenVault
+import stapel.tasks.api.TasksApi
+import stapel.tasks.ui.di.TasksBrick
 import stapel.testing.testEnvironment
 import stapel.wire.FilePart
 import kotlin.test.Test
@@ -80,6 +82,7 @@ class AssembledSessionTest {
         "chat" to BrickCase("/chat/api/v1/conversations", """{"items":[],"has_next":false,"has_prev":false,"count":0}""") { it.get<ChatApi>().listConversations() },
         "notifications" to BrickCase("/notifications/api/v1/devices/", "[]") { it.get<NotificationsApi>().listDeviceTokens() },
         "profiles" to BrickCase("/profiles/api/v1/me/blocked", "[]") { it.get<ProfilesApi>().getMyBlocked() },
+        "tasks" to BrickCase("/tasks/api/v1/boards", "[]") { it.get<TasksApi>().listBoards() },
     )
 
     private enum class RefreshMode { Rotate, NetworkDown, ServerDown, Throttled, Revoked }
@@ -152,7 +155,7 @@ class AssembledSessionTest {
     /** The app as the reference app and the scaffold assemble it, over [server]. */
     private fun app(server: Server, configure: StapelAppBuilder.() -> Unit = {}): StapelApp = stapelApp(PlatformContext()) {
         environment(testEnvironment())
-        bricks(AuthBrick(), ProfilesBrick(), ChatBrick())
+        bricks(AuthBrick(), ProfilesBrick(), ChatBrick(), TasksBrick())
         modules(cdnModule(), notificationsPushModule())
         overrides(module {
             single<HttpTransport> { server }
@@ -199,15 +202,15 @@ class AssembledSessionTest {
     }
 
     @Test
-    fun fiveConcurrent401sShareOneRefresh() = test {
+    fun sixConcurrent401sShareOneRefresh() = test {
         val server = Server().apply { refreshDelayMs = 200 }
         app(server).use { app ->
             app.signedInWithExpiredAccess()
             val calls = PROTECTED_BRICKS.map { cases.getValue(it) }
-            assertEquals(5, calls.size)
+            assertEquals(6, calls.size)
             val results = calls.map { case -> async { case.call(app.koin) } }.awaitAll()
             results.forEach { assertIs<StapelResult.Ok<*>>(it, "$it") }
-            assertEquals(1, server.refreshes, "five parallel 401s, one refresh")
+            assertEquals(1, server.refreshes, "six parallel 401s, one refresh")
             for (case in calls) assertEquals(listOf("access-1", "access-2"), server.seenOn(case.path).map { it.bearer }, case.path)
         }
     }
@@ -324,7 +327,7 @@ class AssembledSessionTest {
         assertTrue("stapel-chat" in bare.message.orEmpty() && "sessionModule()" in bare.message.orEmpty(), bare.message)
 
         val declaredNone = assertFailsWith<IllegalStateException> { app(Server()) { withoutSessions() } }
-        assertTrue(listOf("stapel-auth", "stapel-chat", "stapel-profiles", "stapel-cdn", "stapel-notifications").all { it in declaredNone.message.orEmpty() }, declaredNone.message)
+        assertTrue(listOf("stapel-auth", "stapel-chat", "stapel-profiles", "stapel-cdn", "stapel-notifications", "stapel-tasks").all { it in declaredNone.message.orEmpty() }, declaredNone.message)
 
         val noSignIn = assertFailsWith<IllegalStateException> {
             stapelApp(PlatformContext()) {

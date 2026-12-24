@@ -1,0 +1,8 @@
+{
+    "diagnostics": {
+        "W-DOC-PARAM": 20,
+        "W-DOC-TYPE": 1,
+        "W-PAGINATION-UNRECOGNIZED": 1
+    },
+    "overlay_entries": 0
+}

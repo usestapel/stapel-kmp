@@ -1,0 +1,249 @@
+{
+    "module": "tasks",
+    "note": "Seeded from stapel-react packages/tasks-react 0.4.0 (model/queryKeys.ts, model/queries.ts), joined to operationIds; namespace \"tasks\" is implicit. The library puts the selected workspace, and for board-owned entries the board, in front of these segments (stapel.tasks.internal.Specs). Presets describe the deployment, not a person: app-scoped.",
+    "operations": {
+        "tasks_api_v1_boards_cards_retrieve": {
+            "key": [
+                "cards",
+                "{board_id}"
+            ],
+            "policy": "stale_while_revalidate"
+        },
+        "tasks_api_v1_boards_columns_create": {
+            "invalidates": [
+                [
+                    "board",
+                    "{board_id}"
+                ],
+                [
+                    "cards",
+                    "{board_id}"
+                ],
+                [
+                    "columns",
+                    "{board_id}"
+                ],
+                [
+                    "boards"
+                ]
+            ]
+        },
+        "tasks_api_v1_boards_columns_list": {
+            "key": [
+                "columns",
+                "{board_id}"
+            ],
+            "policy": "stale_while_revalidate"
+        },
+        "tasks_api_v1_boards_columns_reorder_create": {
+            "invalidates": [
+                [
+                    "board",
+                    "{board_id}"
+                ],
+                [
+                    "cards",
+                    "{board_id}"
+                ],
+                [
+                    "columns",
+                    "{board_id}"
+                ],
+                [
+                    "boards"
+                ]
+            ]
+        },
+        "tasks_api_v1_boards_create": {
+            "invalidates": [
+                [
+                    "boards"
+                ]
+            ]
+        },
+        "tasks_api_v1_boards_destroy": {
+            "invalidates": [
+                [
+                    "boards"
+                ]
+            ]
+        },
+        "tasks_api_v1_boards_list": {
+            "key": [
+                "boards"
+            ],
+            "policy": "stale_while_revalidate"
+        },
+        "tasks_api_v1_boards_partial_update": {
+            "invalidates": [
+                [
+                    "boards"
+                ],
+                [
+                    "board",
+                    "{board_id}"
+                ],
+                [
+                    "cards",
+                    "{board_id}"
+                ],
+                [
+                    "columns",
+                    "{board_id}"
+                ]
+            ]
+        },
+        "tasks_api_v1_boards_presets_retrieve": {
+            "key": [
+                "presets"
+            ],
+            "policy": "cache_first",
+            "scope": "app"
+        },
+        "tasks_api_v1_boards_retrieve": {
+            "key": [
+                "board",
+                "{board_id}"
+            ],
+            "policy": "stale_while_revalidate"
+        },
+        "tasks_api_v1_boards_tasks_create": {
+            "invalidates": [
+                [
+                    "board",
+                    "{board_id}"
+                ],
+                [
+                    "cards",
+                    "{board_id}"
+                ],
+                [
+                    "columns",
+                    "{board_id}"
+                ]
+            ]
+        },
+        "tasks_api_v1_boards_tasks_retrieve": {
+            "key": [
+                "feed",
+                "{board_id}"
+            ],
+            "policy": "stale_while_revalidate"
+        },
+        "tasks_api_v1_tasks_assign_create": {
+            "invalidates": [
+                [
+                    "task",
+                    "{task_id}"
+                ],
+                [
+                    "board"
+                ],
+                [
+                    "cards"
+                ],
+                [
+                    "columns"
+                ]
+            ]
+        },
+        "tasks_api_v1_tasks_checklist_create": {
+            "invalidates": [
+                [
+                    "checklist",
+                    "{task_id}"
+                ],
+                [
+                    "task",
+                    "{task_id}"
+                ]
+            ]
+        },
+        "tasks_api_v1_tasks_checklist_list": {
+            "key": [
+                "checklist",
+                "{task_id}"
+            ],
+            "policy": "stale_while_revalidate"
+        },
+        "tasks_api_v1_tasks_checklist_state_create": {
+            "invalidates": [
+                [
+                    "checklist",
+                    "{task_id}"
+                ],
+                [
+                    "task",
+                    "{task_id}"
+                ]
+            ]
+        },
+        "tasks_api_v1_tasks_comments_create": {
+            "invalidates": [
+                [
+                    "comments",
+                    "{task_id}"
+                ]
+            ]
+        },
+        "tasks_api_v1_tasks_comments_list": {
+            "key": [
+                "comments",
+                "{task_id}"
+            ],
+            "policy": "stale_while_revalidate"
+        },
+        "tasks_api_v1_tasks_destroy": {
+            "invalidates": [
+                [
+                    "task",
+                    "{task_id}"
+                ],
+                [
+                    "board"
+                ],
+                [
+                    "cards"
+                ],
+                [
+                    "columns"
+                ]
+            ]
+        },
+        "tasks_api_v1_tasks_move_create": {
+            "invalidates": [
+                [
+                    "task",
+                    "{task_id}"
+                ],
+                [
+                    "cards"
+                ]
+            ]
+        },
+        "tasks_api_v1_tasks_partial_update": {
+            "invalidates": [
+                [
+                    "task",
+                    "{task_id}"
+                ],
+                [
+                    "board"
+                ],
+                [
+                    "cards"
+                ],
+                [
+                    "columns"
+                ]
+            ]
+        },
+        "tasks_api_v1_tasks_retrieve": {
+            "key": [
+                "task",
+                "{task_id}"
+            ],
+            "policy": "stale_while_revalidate"
+        }
+    }
+}

@@ -1,0 +1,407 @@
+public final class stapel/tasks/ui/BoardRoute : stapel/navigation/Route {
+	public static final field $stable I
+	public static final field Companion Lstapel/tasks/ui/BoardRoute$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/tasks/ui/BoardRoute;
+	public static synthetic fun copy$default (Lstapel/tasks/ui/BoardRoute;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/tasks/ui/BoardRoute;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBoardId ()Ljava/lang/String;
+	public final fun getTaskId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/tasks/ui/BoardRoute$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/tasks/ui/BoardRoute$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/tasks/ui/BoardRoute;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/tasks/ui/BoardRoute;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/tasks/ui/BoardRoute$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/tasks/ui/BoardScreenKt {
+	public static final fun BoardScreen (Lstapel/tasks/presentation/BoardState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/tasks/ui/BoardsRoute : stapel/navigation/Route {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/tasks/ui/BoardsRoute;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/tasks/ui/BoardsScreenKt {
+	public static final fun BoardsScreen (Lstapel/tasks/presentation/BoardsState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/tasks/ui/DefaultTasksScreens : stapel/tasks/ui/TasksScreens {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/tasks/ui/DefaultTasksScreens;
+	public fun Board (Lstapel/tasks/presentation/BoardState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public fun Boards (Lstapel/tasks/presentation/BoardsState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public fun Task (Lstapel/tasks/presentation/TaskState;Lstapel/tasks/ui/TaskPlace;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/tasks/ui/TaskPlace {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/lang/String;IIZZLjava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;IIZZLjava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;IIZZLjava/util/List;Ljava/util/List;)Lstapel/tasks/ui/TaskPlace;
+	public static synthetic fun copy$default (Lstapel/tasks/ui/TaskPlace;Ljava/util/List;Ljava/lang/String;IIZZLjava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstapel/tasks/ui/TaskPlace;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCanMove ()Z
+	public final fun getCanReorder ()Z
+	public final fun getColumn ()Ljava/lang/String;
+	public final fun getColumns ()Ljava/util/List;
+	public final fun getCount ()I
+	public final fun getFeatureDefinitions ()Ljava/util/List;
+	public final fun getIndex ()I
+	public final fun getPriorityScale ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/tasks/ui/TaskSheetKt {
+	public static final fun TaskSheet (Lstapel/tasks/presentation/TaskState;Lstapel/tasks/ui/TaskPlace;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+}
+
+public abstract interface class stapel/tasks/ui/TasksAssigneePicker {
+	public abstract fun Picker (Ljava/util/List;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/tasks/ui/TasksBindingsKt {
+	public static final fun Board (Lstapel/navigation/compose/ScreenScope;Lstapel/tasks/StapelTasks;Lstapel/tasks/ui/BoardRoute;Lstapel/tasks/ui/TasksCallbacks;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Boards (Lstapel/navigation/compose/ScreenScope;Lstapel/tasks/StapelTasks;Lstapel/tasks/ui/TasksCallbacks;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ProvideTasksClock (Lkotlin/time/Clock;Lstapel/runtime/TimeZoneProvider;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun ProvideTasksPresenters (Lstapel/tasks/StapelTasks;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/tasks/ui/TasksCallbacks {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getOnBoardCreated ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnOpenTaskChange ()Lkotlin/jvm/functions/Function2;
+	public final fun getOnOpenTaskRefused ()Lkotlin/jvm/functions/Function1;
+}
+
+public final class stapel/tasks/ui/TasksClock {
+	public static final field $stable I
+	public fun <init> (Lkotlin/time/Instant;Lkotlinx/datetime/TimeZone;)V
+	public final fun getNow ()Lkotlin/time/Instant;
+	public final fun getZone ()Lkotlinx/datetime/TimeZone;
+}
+
+public final class stapel/tasks/ui/TasksErrorTextsRu : stapel/result/text/ErrorCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/tasks/ui/TasksErrorTextsRu;
+	public final fun getCodes ()Ljava/util/Set;
+	public fun getOwner ()Ljava/lang/String;
+	public fun spec-6fQUc9g (Ljava/lang/String;)Lstapel/result/text/ErrorSpec;
+	public fun template-qYLAU7c (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public abstract interface class stapel/tasks/ui/TasksErrorView {
+	public abstract fun failure (Lstapel/tasks/ui/TasksFailure;Landroidx/compose/runtime/Composer;I)Z
+}
+
+public final class stapel/tasks/ui/TasksFailure {
+	public static final field $stable I
+	public fun <init> (Lstapel/tasks/error/TasksError;ZLkotlin/jvm/functions/Function0;)V
+	public final fun getError ()Lstapel/tasks/error/TasksError;
+	public final fun getRetry ()Lkotlin/jvm/functions/Function0;
+	public final fun getStale ()Z
+}
+
+public abstract interface class stapel/tasks/ui/TasksFeatures {
+	public abstract fun Fields (Ljava/util/List;Lkotlinx/serialization/json/JsonObject;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/tasks/ui/TasksNavIds {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/tasks/ui/TasksNavIds;
+	public final fun getBoard-x5gaQ_A ()Ljava/lang/String;
+	public final fun getBoards-x5gaQ_A ()Ljava/lang/String;
+}
+
+public final class stapel/tasks/ui/TasksNavKt {
+	public static final field TASKS_UI_ARTIFACT Ljava/lang/String;
+	public static final fun tasksNavContribution (Ljava/lang/String;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function4;)Lstapel/navigation/compose/NavContribution;
+}
+
+public abstract interface class stapel/tasks/ui/TasksPeople {
+	public static final field Companion Lstapel/tasks/ui/TasksPeople$Companion;
+	public fun Person (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun name (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Ljava/lang/String;
+}
+
+public final class stapel/tasks/ui/TasksPeople$Companion {
+	public final fun getNone ()Lstapel/tasks/ui/TasksPeople;
+}
+
+public final class stapel/tasks/ui/TasksPeople$DefaultImpls {
+	public static fun Person (Lstapel/tasks/ui/TasksPeople;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/tasks/ui/TasksPresenterFactory : stapel/mvi/compose/PresenterFactory {
+	public static final field $stable I
+	public fun <init> (Lstapel/tasks/StapelTasks;Lstapel/mvi/compose/PresenterFactory;)V
+	public synthetic fun <init> (Lstapel/tasks/StapelTasks;Lstapel/mvi/compose/PresenterFactory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun create (Lkotlin/reflect/KClass;Lstapel/mvi/PresenterContext;Ljava/util/List;)Lstapel/mvi/Presenter;
+}
+
+public abstract interface class stapel/tasks/ui/TasksScreens {
+	public abstract fun Board (Lstapel/tasks/presentation/BoardState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Boards (Lstapel/tasks/presentation/BoardsState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Task (Lstapel/tasks/presentation/TaskState;Lstapel/tasks/ui/TaskPlace;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/tasks/ui/TasksScreensKt {
+	public static final fun getLocalTasksScreens ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class stapel/tasks/ui/TasksSeamsKt {
+	public static final fun getLocalTasksClock ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalTasksSlots ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class stapel/tasks/ui/TasksSlots {
+	public static final field $stable I
+	public static final field Companion Lstapel/tasks/ui/TasksSlots$Companion;
+	public fun <init> ()V
+	public fun <init> (Lstapel/tasks/ui/TasksPeople;Lstapel/tasks/ui/TasksAssigneePicker;Lkotlin/jvm/functions/Function2;Lstapel/tasks/ui/TasksErrorView;Lstapel/tasks/ui/TasksFeatures;)V
+	public synthetic fun <init> (Lstapel/tasks/ui/TasksPeople;Lstapel/tasks/ui/TasksAssigneePicker;Lkotlin/jvm/functions/Function2;Lstapel/tasks/ui/TasksErrorView;Lstapel/tasks/ui/TasksFeatures;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAssignees ()Lstapel/tasks/ui/TasksAssigneePicker;
+	public final fun getBack ()Lkotlin/jvm/functions/Function2;
+	public final fun getFailure ()Lstapel/tasks/ui/TasksErrorView;
+	public final fun getFeatures ()Lstapel/tasks/ui/TasksFeatures;
+	public final fun getPeople ()Lstapel/tasks/ui/TasksPeople;
+}
+
+public final class stapel/tasks/ui/TasksSlots$Companion {
+	public final fun getNone ()Lstapel/tasks/ui/TasksSlots;
+}
+
+public final class stapel/tasks/ui/TasksStrings {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/tasks/ui/TasksStrings;
+	public final fun getBoardAddCard-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardAddCardPlaceholder-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardAddCardSubmit-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardCreateAddColumn-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardCreateCategory-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardCreateColumnKey-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardCreateColumnName-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardCreateColumns-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardCreateName-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardCreateNamePlaceholder-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardCreatePreset-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardCreatePresetCustom-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardCreateRemoveColumn-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardCreateSubmit-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardCreateTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardCreateWipLimit-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardEmpty-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardEmptyColumn-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardFiltersAny-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardFiltersAssignee-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardFiltersCategory-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardFiltersClear-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardFiltersText-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardFiltersTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardManageColumns-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardStale-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardStaleRetry-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardTruncated-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardWip-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardWipExceeded-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardsArchive-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardsArchiveBody-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardsArchiveQuestion-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardsColumnCount-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardsCreate-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardsCreated-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardsEmpty-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardsEmptyHint-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardsFailed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardsLoading-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBoardsTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCardBlocked-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCardChecklist-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCardDue-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCardOverdue-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getChecklistAdd-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getChecklistEmpty-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getChecklistMarkDone-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getChecklistMarkFailed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getChecklistMarkPending-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getChecklistMore-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getChecklistPlaceholder-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getChecklistStateFailed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getColumnsExistsHint-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getColumnsNoRename-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getColumnsSaveOrder-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getColumnsTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCommentEmpty-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCommentHint-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCommentPlaceholder-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCommentSend-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getDialogDismiss-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getGateColumnsRequired-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getGateCommentEmpty-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getGateNameRequired-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getGateTitleRequired-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMoveApplied-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMoveDeferred-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMoveDenied-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMoveFailed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMovePendingBadge-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNavBoard-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNavBoards-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getScopeUnresolved-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskArchive-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskArchiveQuestion-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskArchived-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskAssignees-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskAssigneesEmpty-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskAssigneesReadOnly-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskChecklist-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskColumn-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskComments-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskCompleted-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskCreated-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskDescription-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskDescriptionPlaceholder-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskDue-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskDueClear-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskFeatures-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskPriority-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskPriorityNone-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskSave-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskSaving-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskSheetTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskTitle-GpgQ0-4 ()Ljava/lang/String;
+}
+
+public final class stapel/tasks/ui/TasksStringsKt {
+	public static final fun getTasksUiBundle ()Lstapel/i18n/I18nBundle;
+	public static final fun tasksErrorCatalogs ()Ljava/util/List;
+}
+
+public final class stapel/tasks/ui/TasksTestTags {
+	public static final field $stable I
+	public static final field ARCHIVE_CONFIRM Ljava/lang/String;
+	public static final field BOARD Ljava/lang/String;
+	public static final field BOARDS Ljava/lang/String;
+	public static final field BOARDS_CREATE Ljava/lang/String;
+	public static final field COLUMNS_ERROR Ljava/lang/String;
+	public static final field COLUMNS_SAVE Ljava/lang/String;
+	public static final field COLUMN_ADD Ljava/lang/String;
+	public static final field COLUMN_NAME Ljava/lang/String;
+	public static final field COLUMN_SWITCHER Ljava/lang/String;
+	public static final field COMMENT_SEND Ljava/lang/String;
+	public static final field COMMENT_TEXT Ljava/lang/String;
+	public static final field CREATE_ERROR Ljava/lang/String;
+	public static final field CREATE_NAME Ljava/lang/String;
+	public static final field CREATE_PRESET Ljava/lang/String;
+	public static final field CREATE_SUBMIT Ljava/lang/String;
+	public static final field ERROR Ljava/lang/String;
+	public static final field FILTERS_CLEAR Ljava/lang/String;
+	public static final field FILTERS_TOGGLE Ljava/lang/String;
+	public static final field FILTER_TEXT Ljava/lang/String;
+	public static final field INSTANCE Lstapel/tasks/ui/TasksTestTags;
+	public static final field MANAGE_COLUMNS Ljava/lang/String;
+	public static final field MOVE_STATUS Ljava/lang/String;
+	public static final field STALE Ljava/lang/String;
+	public static final field STEP_ADD Ljava/lang/String;
+	public static final field STEP_TEXT Ljava/lang/String;
+	public static final field TASK Ljava/lang/String;
+	public static final field TASK_ARCHIVE Ljava/lang/String;
+	public static final field TASK_CLOSE Ljava/lang/String;
+	public static final field TASK_COLUMN Ljava/lang/String;
+	public static final field TASK_MOVE_DOWN Ljava/lang/String;
+	public static final field TASK_MOVE_UP Ljava/lang/String;
+	public static final field TASK_READ_ONLY Ljava/lang/String;
+	public static final field TRUNCATED Ljava/lang/String;
+	public final fun board (Ljava/lang/String;)Ljava/lang/String;
+	public final fun boardArchive (Ljava/lang/String;)Ljava/lang/String;
+	public final fun card (Ljava/lang/String;)Ljava/lang/String;
+	public final fun column (Ljava/lang/String;)Ljava/lang/String;
+	public final fun columnUp (Ljava/lang/String;)Ljava/lang/String;
+	public final fun field (Lstapel/tasks/presentation/TaskField;)Ljava/lang/String;
+	public final fun fieldError (Lstapel/tasks/presentation/TaskField;)Ljava/lang/String;
+	public final fun newCard (Ljava/lang/String;)Ljava/lang/String;
+	public final fun newCardSubmit (Ljava/lang/String;)Ljava/lang/String;
+	public final fun step (Ljava/lang/String;)Ljava/lang/String;
+	public final fun wip (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class stapel/tasks/ui/TasksUiEvents : stapel/runtime/EventCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/tasks/ui/TasksUiEvents;
+	public final fun getBoardCreated ()Lstapel/runtime/StapelEvent;
+	public final fun getChecklistStateChanged ()Lstapel/runtime/StapelEvent;
+	public final fun getCommentAdded ()Lstapel/runtime/StapelEvent;
+	public final fun getLoadRetried ()Lstapel/runtime/StapelEvent;
+	public final fun getTaskAssigned ()Lstapel/runtime/StapelEvent;
+	public final fun getTaskCreated ()Lstapel/runtime/StapelEvent;
+	public final fun getTaskMoved ()Lstapel/runtime/StapelEvent;
+}
+
+public final class stapel/tasks/ui/TasksUiStrings {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/tasks/ui/TasksUiStrings;
+	public final fun getColumnNameRequired-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getDate-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getDueFormat-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getDueInvalid-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getKeys ()Ljava/util/Set;
+	public final fun getMonths ()Ljava/util/List;
+	public final fun getMoveDown-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMoveDownNamed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMoveUp-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMoveUpNamed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getReadOnly-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getStepTextRequired-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTaskStale-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getUnknownAuthor-GpgQ0-4 ()Ljava/lang/String;
+}
+
+public final class stapel/tasks/ui/di/TasksBrick : stapel/app/di/StapelBrick {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (Lkotlinx/coroutines/flow/StateFlow;Lkotlinx/coroutines/flow/Flow;Lstapel/tasks/ui/TasksSlots;Lstapel/tasks/ui/TasksCallbacks;Lkotlin/time/Duration;Lkotlin/jvm/functions/Function0;Lstapel/tasks/ui/TasksScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlinx/coroutines/flow/StateFlow;Lkotlinx/coroutines/flow/Flow;Lstapel/tasks/ui/TasksSlots;Lstapel/tasks/ui/TasksCallbacks;Lkotlin/time/Duration;Lkotlin/jvm/functions/Function0;Lstapel/tasks/ui/TasksScreens;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getErrorCatalogs ()Ljava/util/List;
+	public fun getKey ()Ljava/lang/String;
+	public fun getRequires ()Ljava/util/Set;
+	public fun getStrings ()Ljava/util/List;
+	public fun modules ()Ljava/util/List;
+	public fun navigation (Lstapel/app/di/BrickContext;)Lstapel/navigation/compose/NavContribution;
+	public fun presenters (Lstapel/app/di/BrickContext;Lstapel/mvi/compose/PresenterFactory;)Lstapel/mvi/compose/PresenterFactory;
+	public fun session (Lstapel/app/di/BrickContext;)Lstapel/app/di/BrickSession;
+}
+

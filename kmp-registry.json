@@ -486,6 +486,18 @@
       "released": false,
       "wasmJs": true
     },
+    "stapel-tasks": {
+      "version": "0.0.1",
+      "family": "brick-domain",
+      "released": false,
+      "wasmJs": true
+    },
+    "stapel-tasks-ui": {
+      "version": "0.0.1",
+      "family": "brick-ui",
+      "released": false,
+      "wasmJs": true
+    },
     "stapel-testing": {
       "version": "0.0.1",
       "family": "substrate",
@@ -615,6 +627,30 @@
         "profiles.notifications": [],
         "profiles.public": [],
         "profiles.settings": []
+      }
+    },
+    "tasks": {
+      "brick": "tasks",
+      "domain": "stapel-tasks",
+      "ui": "stapel-tasks-ui",
+      "testing": null,
+      "descriptor": {
+        "class": "stapel.tasks.ui.di.TasksBrick",
+        "call": "stapel.tasks.ui.di.TasksBrick()",
+        "present": true
+      },
+      "entries": [
+        "tasks.boards",
+        "tasks.board"
+      ],
+      "embeds": [],
+      "presentation": {
+        "tasks.board": "screen",
+        "tasks.boards": "screen"
+      },
+      "requires": {
+        "tasks.board": [],
+        "tasks.boards": []
       }
     }
   }

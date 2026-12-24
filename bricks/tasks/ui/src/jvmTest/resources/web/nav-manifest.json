@@ -1,0 +1,44 @@
+{
+  "package": "@stapel/tasks-react",
+  "version": "0.4.0",
+  "entries": [
+    {
+      "id": "tasks.boards",
+      "labelKey": "tasks.nav.boards",
+      "icon": "ProfileOutlined",
+      "route": {
+        "path": "tasks"
+      },
+      "component": {
+        "export": "BoardsPane",
+        "subpath": "default"
+      },
+      "placement": {
+        "level": "top"
+      },
+      "menuVisibleDefault": true,
+      "requiresAuth": true,
+      "surface": "member",
+      "order": 30
+    },
+    {
+      "id": "tasks.board",
+      "labelKey": "tasks.nav.board",
+      "icon": "AppstoreOutlined",
+      "route": {
+        "path": "tasks/:boardId"
+      },
+      "component": {
+        "export": "KanbanBoard",
+        "subpath": "default"
+      },
+      "placement": {
+        "level": "top"
+      },
+      "menuVisibleDefault": false,
+      "requiresAuth": true,
+      "surface": "member",
+      "order": 31
+    }
+  ]
+}

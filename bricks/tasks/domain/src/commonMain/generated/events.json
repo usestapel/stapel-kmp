@@ -1,0 +1,168 @@
+{
+    "$generated": "by stapel-codegen from flows.json — do not edit; drift-gated (stapelGenerateCheck)",
+    "defined": [],
+    "flows": [
+        {
+            "descriptionKey": "flow.tasks.board_setup.description",
+            "event": "flow.tasks.board_setup.<step>",
+            "flow": "tasks.board_setup",
+            "props": {
+                "phase": {
+                    "description": "Transition phase of the funnel step",
+                    "options": [
+                        "started",
+                        "completed",
+                        "failed"
+                    ],
+                    "type": "string"
+                }
+            },
+            "source": "flows.json",
+            "steps": [
+                {
+                    "kind": "human",
+                    "noteKey": "flow.tasks.board_setup.step.0.note",
+                    "order": 0
+                },
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.board_setup.step.1.note",
+                    "order": 1
+                },
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.board_setup.step.2.note",
+                    "order": 2
+                },
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.board_setup.step.3.note",
+                    "order": 3
+                },
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.board_setup.step.4.note",
+                    "order": 4
+                }
+            ],
+            "titleKey": "flow.tasks.board_setup.title"
+        },
+        {
+            "descriptionKey": "flow.tasks.card_lifecycle.description",
+            "event": "flow.tasks.card_lifecycle.<step>",
+            "flow": "tasks.card_lifecycle",
+            "props": {
+                "phase": {
+                    "description": "Transition phase of the funnel step",
+                    "options": [
+                        "started",
+                        "completed",
+                        "failed"
+                    ],
+                    "type": "string"
+                }
+            },
+            "source": "flows.json",
+            "steps": [
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.card_lifecycle.step.1.note",
+                    "order": 1
+                },
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.card_lifecycle.step.2.note",
+                    "order": 2
+                },
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.card_lifecycle.step.3.note",
+                    "order": 3
+                },
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.card_lifecycle.step.4.note",
+                    "order": 4
+                },
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.card_lifecycle.step.5.note",
+                    "order": 5
+                },
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.card_lifecycle.step.6.note",
+                    "order": 6
+                },
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.card_lifecycle.step.7.note",
+                    "order": 7
+                },
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.card_lifecycle.step.8.note",
+                    "order": 8
+                },
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.card_lifecycle.step.12.note",
+                    "order": 12
+                },
+                {
+                    "kind": "action",
+                    "noteKey": "flow.tasks.card_lifecycle.step.20.note",
+                    "order": 20
+                },
+                {
+                    "kind": "action",
+                    "noteKey": "flow.tasks.card_lifecycle.step.21.note",
+                    "order": 21
+                }
+            ],
+            "titleKey": "flow.tasks.card_lifecycle.title"
+        },
+        {
+            "descriptionKey": "flow.tasks.card_move.description",
+            "event": "flow.tasks.card_move.<step>",
+            "flow": "tasks.card_move",
+            "props": {
+                "phase": {
+                    "description": "Transition phase of the funnel step",
+                    "options": [
+                        "started",
+                        "completed",
+                        "failed"
+                    ],
+                    "type": "string"
+                }
+            },
+            "source": "flows.json",
+            "steps": [
+                {
+                    "kind": "human",
+                    "noteKey": "flow.tasks.card_move.step.0.note",
+                    "order": 0
+                },
+                {
+                    "kind": "http",
+                    "noteKey": "flow.tasks.card_move.step.1.note",
+                    "order": 1
+                },
+                {
+                    "kind": "function",
+                    "noteKey": "flow.tasks.card_move.step.2.note",
+                    "order": 2
+                },
+                {
+                    "kind": "action",
+                    "noteKey": "flow.tasks.card_move.step.3.note",
+                    "order": 3
+                }
+            ],
+            "titleKey": "flow.tasks.card_move.title"
+        }
+    ],
+    "package": "stapel-tasks",
+    "version": "0.5.1"
+}

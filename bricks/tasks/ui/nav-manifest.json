@@ -1,0 +1,34 @@
+{
+    "artifact": "io.github.usestapel:stapel-tasks-ui",
+    "destinations": [
+        {
+            "id": "tasks.boards",
+            "labelKey": "tasks.nav.boards",
+            "icon": "list-ordered",
+            "path": "tasks",
+            "level": "top",
+            "parentId": null,
+            "menuVisibleDefault": true,
+            "requiresAuth": true,
+            "surface": "member",
+            "order": 30,
+            "presentation": "screen",
+            "requires": []
+        },
+        {
+            "id": "tasks.board",
+            "labelKey": "tasks.nav.board",
+            "icon": "apps",
+            "path": "tasks/:boardId",
+            "level": "top",
+            "parentId": null,
+            "menuVisibleDefault": false,
+            "requiresAuth": true,
+            "surface": "member",
+            "order": 31,
+            "presentation": "screen",
+            "requires": []
+        }
+    ],
+    "embeds": []
+}

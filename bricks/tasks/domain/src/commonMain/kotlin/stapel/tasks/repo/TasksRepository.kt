@@ -1,0 +1,429 @@
+package stapel.tasks.repo
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import stapel.cache.QuerySpec
+import stapel.cache.StapelCache
+import stapel.result.StapelError
+import stapel.result.StapelResult
+import stapel.result.state.Resource
+import stapel.tasks.TasksConfig
+import stapel.tasks.api.TasksApi
+import stapel.tasks.api.TasksInvalidation
+import stapel.tasks.api.TasksKeys
+import stapel.tasks.api.TasksOperations
+import stapel.tasks.api.model.ArchivedResponse
+import stapel.tasks.api.model.BoardCardsResponse
+import stapel.tasks.api.model.BoardCreateRequest
+import stapel.tasks.api.model.BoardResponse
+import stapel.tasks.api.model.BoardVocabularyResponse
+import stapel.tasks.api.model.ChecklistItemCreateRequest
+import stapel.tasks.api.model.ChecklistItemResponse
+import stapel.tasks.api.model.ChecklistItemStateRequest
+import stapel.tasks.api.model.ColumnCreateRequest
+import stapel.tasks.api.model.ColumnReorderRequest
+import stapel.tasks.api.model.ColumnResponse
+import stapel.tasks.api.model.CommentCreateRequest
+import stapel.tasks.api.model.CommentResponse
+import stapel.tasks.api.model.PatchedTaskUpdateRequest
+import stapel.tasks.api.model.TaskAssignRequest
+import stapel.tasks.api.model.TaskCreateRequest
+import stapel.tasks.api.model.TaskMoveRequest
+import stapel.tasks.api.model.TaskResponse
+import stapel.tasks.board.ChecklistState
+import stapel.tasks.board.ColumnDraft
+import stapel.tasks.error.TasksError
+import stapel.tasks.internal.BoardLedger
+import stapel.tasks.internal.BoardRef
+import stapel.tasks.internal.boardPattern
+import stapel.tasks.internal.canonicalId
+import stapel.tasks.internal.planned
+import stapel.tasks.internal.scoped
+import stapel.tasks.internal.workspacePattern
+import stapel.wire.KeyPattern
+
+/**
+ * A board in the workspace it is read in. Made by [TasksRepository.board]; every call takes one, so an
+ * answer can never be filed under another workspace.
+ */
+public class BoardAddress internal constructor(internal val ref: BoardRef) {
+    /** The board id. */
+    public val boardId: String get() = ref.boardId
+
+    /** The workspace the board was addressed in, null for no selection. */
+    public val workspace: String? get() = ref.workspace
+
+    /** Equal when the board and the workspace are. */
+    override fun equals(other: Any?): Boolean = other is BoardAddress && other.ref == ref
+
+    /** Hash of the board and the workspace. */
+    override fun hashCode(): Int = ref.hashCode()
+
+    /** Debug form. */
+    override fun toString(): String = "BoardAddress(${ref.boardId} in ${ref.workspace})"
+}
+
+/**
+ * The part of a board's filter the server applies.
+ *
+ * @property category one of the column categories, null for all.
+ * @property assigneeId a user id, null for anyone.
+ */
+public data class CardsFilter(val category: String? = null, val assigneeId: String? = null)
+
+/** What the server answered to a move it understood. */
+public sealed interface MoveAnswer {
+    /** The card is where it was put. */
+    public data object Applied : MoveAnswer
+
+    /** Somebody has to approve the move; the server has not moved the card. */
+    public data object Deferred : MoveAnswer
+
+    /**
+     * The board's rules forbid the move.
+     *
+     * @property reasonKey the key of the sentence that says why, when it is known.
+     */
+    public data class Denied(val reasonKey: String?) : MoveAnswer
+}
+
+/**
+ * Boards, cards, comments and checklists of the selected workspace.
+ *
+ * Every cache key but the vocabulary's starts with the workspace, and an answer that arrives after the
+ * workspace changed is dropped. A 403 or 404 on a board or its cards drops everything held about that board
+ * in that workspace ([refusal]); its reads are not sent again until [reread]. Any other failure keeps what
+ * is held. A read of a board never answers with a state older than a write made through this class.
+ */
+public class TasksRepository internal constructor(
+    private val api: TasksApi,
+    private val cache: StapelCache,
+    private val config: TasksConfig,
+    private val scope: CoroutineScope,
+) {
+    private val ledger = BoardLedger()
+
+    /** The selected workspace now; null for no selection. */
+    public val workspace: String? get() = config.workspace()?.takeIf { it.isNotBlank() }
+
+    /** [workspace] now and after each change the app reports. */
+    public val workspaces: Flow<String?> = config.workspaceChanges.onStart { emit(Unit) }.map { workspace }.distinctUntilChanged()
+
+    /** The address of [boardId] in the selected workspace. */
+    public fun board(boardId: String): BoardAddress = BoardAddress(BoardRef(workspace, canonicalId(boardId.trim()), config.viewer()))
+
+    // ---- reads
+
+    /** The presets, categories and priority scale of the deployment; the same in every workspace. */
+    public fun vocabulary(): Flow<Resource<BoardVocabularyResponse>> = cache.observe(
+        planned(TasksOperations.getBoardsPresets.id, TasksKeys.getBoardsPresets(), BoardVocabularyResponse.serializer()),
+    ) { api.getBoardsPresets() }
+
+    /** The boards of [workspace]. A 403 or 404 drops everything held for the workspace. */
+    public fun boards(workspace: String?): Flow<Resource<List<BoardResponse>>> = cache.observe(boardsSpec(workspace)) {
+        val answer = inWorkspace(workspace) { api.listBoards() }
+        if (answer.isRefusal() && cache.peek(boardsSpec(workspace)) != null) scope.launch { cache.remove(workspacePattern(workspace)) }
+        answer
+    }
+
+    /** Why the server refuses the board; null while it does not. */
+    public fun refusal(board: BoardAddress): Flow<TasksError?> = ledger.refusals.map { it[board.ref] }.distinctUntilChanged()
+
+    /** The board itself: its name, columns and custom field definitions. */
+    public fun details(board: BoardAddress): Flow<Resource<BoardResponse>> =
+        cache.observe(detailsSpec(board.ref)) { boardRead(board.ref) { api.getBoards(board.boardId) } }
+
+    /** The board's cards by column. */
+    public fun cards(board: BoardAddress, filter: CardsFilter = CardsFilter()): Flow<Resource<BoardCardsResponse>> =
+        cache.observe(cardsSpec(board.ref, filter)) { boardRead(board.ref) { readCards(board, filter) } }
+
+    /** One card in full. A 403 or 404 drops what is held about the card. */
+    public fun task(board: BoardAddress, taskId: String): Flow<Resource<TaskResponse>> =
+        cache.observe(taskSpec(board.ref, taskId)) { taskRead(board.ref, taskId) { api.getTasks(taskId) } }
+
+    /** The card's checklist. */
+    public fun checklist(board: BoardAddress, taskId: String): Flow<Resource<List<ChecklistItemResponse>>> = cache.observe(
+        planned(
+            TasksOperations.listTasksChecklist.id, scoped(TasksKeys.listTasksChecklist(taskId), board.ref),
+            ListSerializer(ChecklistItemResponse.serializer()),
+        ),
+    ) { taskRead(board.ref, taskId) { api.listTasksChecklist(taskId) } }
+
+    /** The card's comments, oldest first. */
+    public fun comments(board: BoardAddress, taskId: String): Flow<Resource<List<CommentResponse>>> = cache.observe(
+        planned(
+            TasksOperations.listTasksComments.id, scoped(TasksKeys.listTasksComments(taskId), board.ref),
+            ListSerializer(CommentResponse.serializer()),
+        ),
+    ) { taskRead(board.ref, taskId) { api.listTasksComments(taskId) } }
+
+    /** Reads the boards of [workspace] again where they are observed. */
+    public suspend fun refreshBoards(workspace: String?) {
+        cache.invalidate(KeyPattern.exact(boardsSpec(workspace).key))
+    }
+
+    /** Reads the observed cards of [board] again; joins a read under way. */
+    public suspend fun refreshCards(board: BoardAddress) {
+        cache.invalidate(scoped(KeyPattern.of("tasks", "cards"), board.ref))
+    }
+
+    /** Reads a card, its checklist and its comments again where they are observed. */
+    public suspend fun refreshTask(board: BoardAddress, taskId: String) {
+        for (pattern in taskPatterns(board.ref, taskId)) cache.invalidate(pattern)
+    }
+
+    /** Reads everything observed about [board] again. */
+    public suspend fun refresh(board: BoardAddress) {
+        cache.invalidate(boardPattern(board.ref))
+    }
+
+    /**
+     * Asks the server about a refused [board] again: only when the board and its cards both answer is the
+     * refusal lifted, for every screen that shows the board.
+     */
+    public suspend fun reread(board: BoardAddress, filter: CardsFilter = CardsFilter()): StapelResult<Unit, TasksError> = coroutineScope {
+        val ref = board.ref
+        val details = async { inWorkspace(ref.workspace, ref.viewer) { api.getBoards(board.boardId) } }
+        val cards = async { inWorkspace(ref.workspace, ref.viewer) { readCards(board, filter) } }
+        val boardAnswer = details.await()
+        val cardsAnswer = cards.await()
+        if (boardAnswer is StapelResult.Ok && cardsAnswer is StapelResult.Ok) {
+            cache.write(detailsSpec(ref), boardAnswer.value)
+            cache.write(cardsSpec(ref, filter), cardsAnswer.value)
+            ledger.refusals.update { it - ref }
+            refreshBoards(ref.workspace)
+            return@coroutineScope StapelResult.Ok(Unit)
+        }
+        val errors = listOfNotNull(boardAnswer.failure(), cardsAnswer.failure())
+        val error = errors.firstOrNull { it.isAccessRefusal } ?: errors.first()
+        if (error.isAccessRefusal) ledger.refusals.update { it + (ref to error) }
+        StapelResult.Err(error)
+    }
+
+    // ---- writes: each finishes in the app's scope once it was started
+
+    /** Creates a board from a preset. */
+    public suspend fun createBoard(workspace: String?, name: String, preset: String): StapelResult<BoardResponse, TasksError> =
+        createBoard(workspace, BoardCreateRequest(name = name.trim(), preset = preset))
+
+    /** Creates a board with its own [columns]. */
+    public suspend fun createBoard(workspace: String?, name: String, columns: List<ColumnDraft>): StapelResult<BoardResponse, TasksError> =
+        createBoard(
+            workspace,
+            BoardCreateRequest(
+                name = name.trim(),
+                columns = columns.map { column ->
+                    buildJsonObject {
+                        put("key", column.effectiveKey)
+                        put("name", column.name.trim())
+                        put("category", column.category)
+                        column.wipLimit?.let { put("wip_limit", it) }
+                    }
+                },
+            ),
+        )
+
+    private suspend fun createBoard(workspace: String?, body: BoardCreateRequest): StapelResult<BoardResponse, TasksError> = detached {
+        inWorkspace(workspace) { api.createBoards(body) }.also { if (it is StapelResult.Ok) refreshBoards(workspace) }
+    }
+
+    /** Archives [board]: it leaves the list, nothing is deleted. */
+    public suspend fun archiveBoard(board: BoardAddress): StapelResult<ArchivedResponse, TasksError> = detached {
+        inWorkspace(board.workspace) { api.deleteBoards(board.boardId) }.also { answer ->
+            if (answer is StapelResult.Ok) {
+                cache.update(boardsSpec(board.workspace)) { boards -> boards.filterNot { it.id == board.boardId } }
+                refreshBoards(board.workspace)
+            }
+        }
+    }
+
+    /** Creates a card at the end of [column]. */
+    public suspend fun createTask(board: BoardAddress, column: String, title: String): StapelResult<TaskResponse, TasksError> =
+        write(board, TasksOperations.createBoardsTasks.id) {
+            api.createBoardsTasks(board.boardId, TaskCreateRequest(title = title.trim(), column = column))
+        }
+
+    /** Moves a card to [index] of [toColumn], counted without the card itself; null = at the end. */
+    public suspend fun move(board: BoardAddress, taskId: String, toColumn: String, index: Int?): StapelResult<MoveAnswer, TasksError> {
+        val answer = write(board, TasksOperations.tasksMove.id) { api.tasksMove(taskId, TaskMoveRequest(toColumn, index)) }
+        return when (answer) {
+            is StapelResult.Ok -> StapelResult.Ok(
+                when (answer.value.result) {
+                    "applied" -> MoveAnswer.Applied
+                    "deferred" -> MoveAnswer.Deferred
+                    // An answer this version does not know must not leave the card where the server may not have put it.
+                    else -> MoveAnswer.Denied(answer.value.reasonKey?.takeIf { it.isNotBlank() })
+                },
+            )
+            is StapelResult.Err ->
+                // The server says "denied" with a 409 whose body is not an error envelope; the pipeline keeps the status only.
+                if (answer.error.status == 409) StapelResult.Ok(MoveAnswer.Denied(answer.error.code.value.takeIf { it.startsWith("error.") }))
+                else answer
+        }
+    }
+
+    /** Changes the named fields of a card. Writes to one card are sent one at a time, in order. */
+    public suspend fun updateTask(board: BoardAddress, taskId: String, change: PatchedTaskUpdateRequest): StapelResult<TaskResponse, TasksError> =
+        writeCard(board, taskId, TasksOperations.patchTasks.id) { api.patchTasks(taskId, change) }
+
+    /** Replaces the card's assignees. */
+    public suspend fun assign(board: BoardAddress, taskId: String, userIds: List<String>): StapelResult<TaskResponse, TasksError> =
+        writeCard(board, taskId, TasksOperations.tasksAssign.id) { api.tasksAssign(taskId, TaskAssignRequest(userIds)) }
+
+    private suspend fun writeCard(
+        board: BoardAddress,
+        taskId: String,
+        operationId: String,
+        send: suspend () -> StapelResult<TaskResponse, StapelError>,
+    ): StapelResult<TaskResponse, TasksError> = write(board, operationId, after = { cache.write(taskSpec(board.ref, taskId), it) }) {
+        ledger.inOrder(board.ref, taskId) { inWorkspace(board.workspace, board.ref.viewer, send) }
+    }
+
+    /** Archives a card: it leaves the board, nothing is deleted. */
+    public suspend fun archiveTask(board: BoardAddress, taskId: String): StapelResult<ArchivedResponse, TasksError> =
+        write(board, TasksOperations.deleteTasks.id) { api.deleteTasks(taskId) }
+
+    /** Adds a checklist step. */
+    public suspend fun addStep(board: BoardAddress, taskId: String, text: String): StapelResult<ChecklistItemResponse, TasksError> =
+        write(board, TasksOperations.createTasksChecklist.id, cards = true) {
+            api.createTasksChecklist(taskId, ChecklistItemCreateRequest(text = text.trim()))
+        }
+
+    /** Sets the state of a checklist step. */
+    public suspend fun setStep(
+        board: BoardAddress,
+        taskId: String,
+        stepId: String,
+        state: ChecklistState,
+    ): StapelResult<ChecklistItemResponse, TasksError> = write(board, TasksOperations.tasksChecklistState.id, cards = true) {
+        api.tasksChecklistState(taskId, stepId, ChecklistItemStateRequest(state.wire))
+    }
+
+    /** Adds a comment. */
+    public suspend fun addComment(board: BoardAddress, taskId: String, body: String): StapelResult<CommentResponse, TasksError> =
+        write(board, TasksOperations.createTasksComments.id) { api.createTasksComments(taskId, CommentCreateRequest(body.trim())) }
+
+    /** Adds a column at the end of the board. */
+    public suspend fun addColumn(board: BoardAddress, column: ColumnDraft): StapelResult<ColumnResponse, TasksError> =
+        write(board, TasksOperations.createBoardsColumns.id) {
+            api.createBoardsColumns(
+                board.boardId,
+                ColumnCreateRequest(key = column.effectiveKey, name = column.name.trim(), category = column.category, wipLimit = column.wipLimit),
+            )
+        }
+
+    /** Puts the columns in the order of [keys]. */
+    public suspend fun reorderColumns(board: BoardAddress, keys: List<String>): StapelResult<List<ColumnResponse>, TasksError> =
+        write(board, TasksOperations.boardsColumnsReorder.id) { api.boardsColumnsReorder(board.boardId, ColumnReorderRequest(keys)) }
+
+    // ---- how a call is made
+
+    private suspend fun readCards(board: BoardAddress, filter: CardsFilter) =
+        api.getBoardsCards(board.boardId, assigneeId = filter.assigneeId, category = filter.category)
+
+    /**
+     * Sends [send] only while [workspace] is the selected one, and drops an answer that arrives after a
+     * change: the header names the workspace selected at the moment of sending.
+     */
+    private suspend fun <T> inWorkspace(
+        workspace: String?,
+        viewer: String? = config.viewer(),
+        send: suspend () -> StapelResult<T, StapelError>,
+    ): StapelResult<T, TasksError> {
+        if (!isCurrent(workspace, viewer)) return StapelResult.Err(TasksError.workspaceChanged())
+        val answer = send()
+        if (!isCurrent(workspace, viewer)) return StapelResult.Err(TasksError.workspaceChanged())
+        return when (answer) {
+            is StapelResult.Ok -> answer
+            is StapelResult.Err -> StapelResult.Err(TasksError.of(answer.error))
+        }
+    }
+
+    /** An account id that is not known yet does not count as another account. */
+    private fun isCurrent(workspace: String?, viewer: String?): Boolean {
+        val now = config.viewer()
+        return this.workspace == workspace && (viewer == null || now == null || viewer == now)
+    }
+
+    private suspend fun <T> boardRead(ref: BoardRef, send: suspend () -> StapelResult<T, StapelError>): StapelResult<T, TasksError> {
+        ledger.refusals.value[ref]?.let { return StapelResult.Err(it) }
+        val answer = ledger.settled(ref) { inWorkspace(ref.workspace, ref.viewer, send) }
+        // Refused while this read was under way: its answer must not refill what was dropped.
+        ledger.refusals.value[ref]?.let { return StapelResult.Err(it) }
+        answer.failure()?.takeIf { it.isAccessRefusal }?.let { refuse(ref, it) }
+        return answer
+    }
+
+    private suspend fun <T> taskRead(ref: BoardRef, taskId: String, send: suspend () -> StapelResult<T, StapelError>): StapelResult<T, TasksError> {
+        ledger.refusals.value[ref]?.let { return StapelResult.Err(it) }
+        val answer = ledger.settled(ref) { inWorkspace(ref.workspace, ref.viewer, send) }
+        ledger.refusals.value[ref]?.let { return StapelResult.Err(it) }
+        if (answer.isRefusal() && cache.peek(taskSpec(ref, taskId)) != null) scope.launch { dropTask(ref, taskId) }
+        return answer
+    }
+
+    /** The refusal first, so that a read started by the removal is answered here and not sent. */
+    private fun refuse(ref: BoardRef, error: TasksError) {
+        ledger.refusals.update { it + (ref to error) }
+        scope.launch {
+            cache.remove(boardPattern(ref))
+            cache.update(boardsSpec(ref.workspace)) { boards -> boards.filterNot { it.id == ref.boardId } }
+        }
+    }
+
+    private suspend fun dropTask(ref: BoardRef, taskId: String) {
+        for (pattern in taskPatterns(ref, taskId)) cache.remove(pattern)
+    }
+
+    private fun taskPatterns(ref: BoardRef, taskId: String): List<KeyPattern> =
+        listOf(TasksKeys.getTasks(taskId), TasksKeys.listTasksChecklist(taskId), TasksKeys.listTasksComments(taskId))
+            .map { KeyPattern.exact(scoped(it, ref)) }
+
+    private suspend fun <T> write(
+        board: BoardAddress,
+        operationId: String,
+        cards: Boolean = false,
+        after: suspend (T) -> Unit = {},
+        send: suspend () -> StapelResult<T, StapelError>,
+    ): StapelResult<T, TasksError> = detached {
+        val ref = board.ref
+        val answer = ledger.writing(ref) {
+            inWorkspace(ref.workspace, ref.viewer, send).also { if (it is StapelResult.Ok) after(it.value) }
+        }
+        // A failed write may still have reached the server, so its board is read again as well.
+        for (pattern in TasksInvalidation.after(operationId)) cache.invalidate(scoped(pattern, ref))
+        if (cards) refreshCards(board)
+        answer
+    }
+
+    private suspend fun <T> detached(block: suspend () -> T): T = scope.async { block() }.await()
+
+    private fun boardsSpec(workspace: String?): QuerySpec<List<BoardResponse>> =
+        planned(TasksOperations.listBoards.id, scoped(TasksKeys.listBoards(), workspace), ListSerializer(BoardResponse.serializer()))
+
+    private fun detailsSpec(ref: BoardRef): QuerySpec<BoardResponse> =
+        planned(TasksOperations.getBoards.id, scoped(TasksKeys.getBoards(ref.boardId), ref), BoardResponse.serializer())
+
+    private fun cardsSpec(ref: BoardRef, filter: CardsFilter): QuerySpec<BoardCardsResponse> = planned(
+        TasksOperations.getBoardsCards.id,
+        scoped(TasksKeys.getBoardsCards(ref.boardId, assigneeId = filter.assigneeId, category = filter.category), ref),
+        BoardCardsResponse.serializer(),
+    )
+
+    private fun taskSpec(ref: BoardRef, taskId: String): QuerySpec<TaskResponse> =
+        planned(TasksOperations.getTasks.id, scoped(TasksKeys.getTasks(taskId), ref), TaskResponse.serializer())
+}
+
+private fun StapelResult<*, TasksError>.failure(): TasksError? = (this as? StapelResult.Err)?.error
+
+private fun StapelResult<*, TasksError>.isRefusal(): Boolean = failure()?.isAccessRefusal == true

@@ -1,0 +1,129 @@
+{
+    "brick": "tasks",
+    "contract": {
+        "module": "stapel-tasks",
+        "profile": 2,
+        "ref": "3294d0c526b792410376d16fe65eba9188b22db4",
+        "schema_sha256": "312299529397f42cf10d42e2b340abb49a69261947b0957c050745156d411ace",
+        "version": "0.5.1"
+    },
+    "counts": {
+        "W-DOC-PARAM": 20,
+        "W-DOC-TYPE": 1,
+        "W-PAGINATION-UNRECOGNIZED": 1
+    },
+    "diagnostics": [
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter board_id of tasks_api_v1_boards_destroy has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1boards~1{board_id}/delete/parameters/board_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter board_id of tasks_api_v1_boards_retrieve has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1boards~1{board_id}/get/parameters/board_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter board_id of tasks_api_v1_boards_partial_update has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1boards~1{board_id}/patch/parameters/board_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter board_id of tasks_api_v1_boards_cards_retrieve has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1boards~1{board_id}~1cards/get/parameters/board_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter board_id of tasks_api_v1_boards_columns_list has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1boards~1{board_id}~1columns/get/parameters/board_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter board_id of tasks_api_v1_boards_columns_create has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1boards~1{board_id}~1columns/post/parameters/board_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter board_id of tasks_api_v1_boards_columns_reorder_create has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1boards~1{board_id}~1columns~1reorder/post/parameters/board_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter board_id of tasks_api_v1_boards_tasks_retrieve has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1boards~1{board_id}~1tasks/get/parameters/board_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter board_id of tasks_api_v1_boards_tasks_create has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1boards~1{board_id}~1tasks/post/parameters/board_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter task_id of tasks_api_v1_tasks_destroy has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1tasks~1{task_id}/delete/parameters/task_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter task_id of tasks_api_v1_tasks_retrieve has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1tasks~1{task_id}/get/parameters/task_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter task_id of tasks_api_v1_tasks_partial_update has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1tasks~1{task_id}/patch/parameters/task_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter task_id of tasks_api_v1_tasks_assign_create has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1tasks~1{task_id}~1assign/post/parameters/task_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter task_id of tasks_api_v1_tasks_checklist_list has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1tasks~1{task_id}~1checklist/get/parameters/task_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter task_id of tasks_api_v1_tasks_checklist_create has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1tasks~1{task_id}~1checklist/post/parameters/task_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter item_id of tasks_api_v1_tasks_checklist_state_create has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1tasks~1{task_id}~1checklist~1{item_id}~1state/post/parameters/item_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter task_id of tasks_api_v1_tasks_checklist_state_create has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1tasks~1{task_id}~1checklist~1{item_id}~1state/post/parameters/task_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter task_id of tasks_api_v1_tasks_comments_list has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1tasks~1{task_id}~1comments/get/parameters/task_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter task_id of tasks_api_v1_tasks_comments_create has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1tasks~1{task_id}~1comments/post/parameters/task_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter task_id of tasks_api_v1_tasks_move_create has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1tasks~1{task_id}~1move/post/parameters/task_id"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type GetBoardsTasksDirection has no description",
+            "pointer": "#/paths/~1tasks~1api~1v1~1boards~1{board_id}~1tasks/get/parameters/direction"
+        },
+        {
+            "code": "W-PAGINATION-UNRECOGNIZED",
+            "message": "declared style anchor does not match the envelope's fields",
+            "pointer": "#/components/schemas/TaskPageResponse"
+        }
+    ],
+    "operations": 22,
+    "types": 26
+}

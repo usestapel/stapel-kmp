@@ -1,0 +1,25 @@
+{
+    "files": {
+        "capabilities.json": {
+            "sha256": "e98ef3ad9823ac70e30feb1e45ed5ccfea91b19662d10a3a4ca54cc39866afdb",
+            "source": "docs/capabilities.json"
+        },
+        "errors.json": {
+            "sha256": "4eefdce5aa73b301756b71713defb6d1f507db5760210c4c1fec33fc7012edb4",
+            "source": "docs/errors.json"
+        },
+        "flows.json": {
+            "sha256": "40048bed263a12c67901c6ddaa43f409466733ffb5b7bb75604cb8b637f65011",
+            "source": "docs/flows.json"
+        },
+        "schema.json": {
+            "sha256": "312299529397f42cf10d42e2b340abb49a69261947b0957c050745156d411ace",
+            "source": "docs/schema.v2.json"
+        }
+    },
+    "module": "stapel-tasks",
+    "ref": "3294d0c526b792410376d16fe65eba9188b22db4",
+    "repo": "https://github.com/usestapel/stapel-tasks",
+    "tag": "v0.5.1",
+    "version": "0.5.1"
+}
