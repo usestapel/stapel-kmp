@@ -128,6 +128,7 @@ public final class stapel/network/NetworkDependencies {
 }
 
 public abstract interface class stapel/network/NetworkPlugin {
+	public fun begin (Lstapel/network/RequestContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun decorate (Lstapel/network/RequestContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getId ()Ljava/lang/String;
 	public fun getOrder ()I
@@ -136,6 +137,7 @@ public abstract interface class stapel/network/NetworkPlugin {
 }
 
 public final class stapel/network/NetworkPlugin$DefaultImpls {
+	public static fun begin (Lstapel/network/NetworkPlugin;Lstapel/network/RequestContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun decorate (Lstapel/network/NetworkPlugin;Lstapel/network/RequestContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun getOrder (Lstapel/network/NetworkPlugin;)I
 	public static fun observe (Lstapel/network/NetworkPlugin;Lstapel/network/CallEvent;)V
@@ -236,6 +238,7 @@ public final class stapel/network/RequestAuthenticator$DefaultImpls {
 
 public abstract interface class stapel/network/RequestContext {
 	public abstract fun getAttempt ()I
+	public abstract fun getAttributes ()Ljava/util/Map;
 	public abstract fun getCallId ()Ljava/lang/String;
 	public abstract fun getOperation ()Lstapel/wire/OperationSpec;
 	public abstract fun getUrl ()Ljava/lang/String;
@@ -436,11 +439,16 @@ public final class stapel/network/WireRequest {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/network/WorkspaceHeaderKt {
+	public static final fun deliver (Lstapel/wire/DeferredWrite;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class stapel/network/WorkspaceHeaderPlugin : stapel/network/NetworkPlugin {
 	public static final field Companion Lstapel/network/WorkspaceHeaderPlugin$Companion;
 	public static final field DEFAULT_HEADER Ljava/lang/String;
 	public fun <init> (Lstapel/network/ActiveWorkspace;Lstapel/network/CredentialOrigins;Ljava/lang/String;)V
 	public synthetic fun <init> (Lstapel/network/ActiveWorkspace;Lstapel/network/CredentialOrigins;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun begin (Lstapel/network/RequestContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun decorate (Lstapel/network/RequestContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getId ()Ljava/lang/String;
 	public fun getOrder ()I

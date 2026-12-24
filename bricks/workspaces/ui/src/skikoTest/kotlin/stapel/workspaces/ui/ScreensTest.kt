@@ -213,6 +213,29 @@ class ScreensTest {
     }
 
     @Test
+    fun aSuspendedMembershipSaysSoInTheListAndWhenThereIsNowhereElse() = runComposeUiTest {
+        fun suspended(reason: String?) = WorkspaceList(listOf(a, b), unavailable = mapOf("b" to WorkspaceRefusal.Suspended(reason)))
+        var state by mutableStateOf(ready.copy(list = suspended("no_mfa")))
+        var blocked by mutableStateOf(false)
+        show { if (blocked) WorkspaceBlockedScreen(state, plain) else WorkspacesPageScreen(state, plain) }
+        eachVariant { v ->
+            blocked = false
+            state = ready.copy(list = suspended("no_mfa"))
+            waitForIdle()
+            assertTrue(shows(text(WorkspacesStrings.suspended("no_mfa"))), v)
+            state = ready.copy(list = suspended("a reason of tomorrow"))
+            waitForIdle()
+            assertTrue(shows(text(WorkspacesStrings.Suspended)), v)
+            assertFalse(shows(text(WorkspacesStrings.NoAccess)), v)
+            state = state.copy(active = ActiveWorkspaceState.None(canCreate = false, isGuest = false))
+            blocked = true
+            waitForIdle()
+            assertTrue(shows(text(WorkspacesStrings.Suspended)) && shows(text(WorkspacesStrings.SuspendedHint)), v)
+            assertFalse(shows(text(WorkspacesStrings.NoneTitle)), v)
+        }
+    }
+
+    @Test
     fun aSecondFactorIsStartedByTheAppOrRetried() = runComposeUiTest {
         var offered by mutableStateOf(actions)
         show { WorkspaceBlockedScreen(ready.copy(active = ActiveWorkspaceState.SecondFactorRequired(a)), offered) }

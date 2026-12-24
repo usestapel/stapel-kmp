@@ -13,6 +13,8 @@ val app = stapelApp(PlatformContext()) {
         WorkspacesBrick(
             create = true,                                   // off by default
             switcher = setOf(SwitcherPlace.TopBar),          // default: the top bar and the account section
+            // only if the app's backend asks for a second factor per workspace: its error key, and the app's step
+            refusals = mapOf("error.403.<your key>" to WorkspaceRefusalRule { WorkspaceRefusal.SecondFactorRequired }),
             onSecondFactor = { navigator -> /* the app's step, then StapelWorkspaces.refresh() */ },
         ),
     )

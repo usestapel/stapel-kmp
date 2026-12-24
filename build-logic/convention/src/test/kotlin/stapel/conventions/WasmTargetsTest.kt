@@ -55,19 +55,45 @@ class WasmTargetsTest {
         assertTrue("stapel-cache-room" in parseWasmOptOuts(file.readLines()), "Room's bundled SQLite has no browser build")
     }
 
+    private val base = mapOf("base.wasm.raw" to "1000", "base.wasm.gzip" to "400", "base.js.raw" to "100", "base.js.gzip" to "50")
+
     @Test
-    fun `the web size budget fails over the ceiling and on unknown or missing lines`(@TempDir dir: File) {
+    fun `the web size is the sum of the files of a kind`(@TempDir dir: File) {
         val wasm = File(dir, "app.wasm").apply { writeBytes(ByteArray(4096) { (it % 7).toByte() }) }
         val js = File(dir, "app.js").apply { writeText("console.log(1)\n".repeat(50)) }
         val sizes = webSizes(listOf(wasm, js, File(dir, "index.html").apply { writeText("<html>") }))
         assertEquals(4096L, sizes["wasm.raw"])
         assertEquals(js.length(), sizes["js.raw"])
         assertTrue(sizes.getValue("wasm.gzip") in 1 until 4096)
-        val fits = sizes.mapValues { it.value.toString() }
-        assertEquals(emptyList(), webSizeErrors(sizes, fits))
-        assertTrue(webSizeErrors(sizes, fits + ("wasm.raw" to "4095")).single().startsWith("wasm.raw: 4096 bytes > budget 4095"))
-        assertTrue(webSizeErrors(sizes, fits - "js.gzip").single().contains("js.gzip: no budget line"))
-        assertTrue(webSizeErrors(sizes, fits + ("css.raw" to "1")).single().contains("not a measured size"))
-        assertTrue(webSizeErrors(sizes, fits + ("js.raw" to "big")).single().contains("not a byte count"))
+    }
+
+    @Test
+    fun `the web size ceiling is the base plus the caps of the bricks in the build`() {
+        val budget = webSizeBudget(base + mapOf("brick.a" to "default", "brick.b" to "900000/300000 a calendar"), listOf("b", "a"))
+        assertEquals(emptyList(), budget.errors)
+        assertEquals(mapOf("wasm.raw" to 1_601_000L, "wasm.gzip" to 550_400L, "js.raw" to 100L, "js.gzip" to 50L), budget.ceiling)
+        assertEquals(emptyList(), webSizeErrors(budget.ceiling, budget.ceiling))
+        assertTrue(webSizeErrors(budget.ceiling + ("wasm.raw" to 1_601_001L), budget.ceiling).single().startsWith("wasm.raw: 1601001 bytes > 1601000"))
+    }
+
+    @Test
+    fun `a brick without a web size line fails naming the line to add and its cap gives no room`() {
+        val budget = webSizeBudget(base + ("brick.a" to "default"), listOf("a", "maps"))
+        assertTrue("add `brick.maps=default`" in budget.errors.single(), budget.errors.toString())
+        assertEquals(701_000L, budget.ceiling["wasm.raw"])
+    }
+
+    @Test
+    fun `a web size cap above the default needs a reason and a line needs its brick`() {
+        fun errors(vararg lines: Pair<String, String>, partial: Boolean = false) = webSizeBudget(base + lines, listOf("a"), partial).errors
+        assertTrue("needs its reason" in errors("brick.a" to "700001/1").single())
+        assertTrue("needs its reason" in errors("brick.a" to "1/250001").single())
+        assertEquals(emptyList(), errors("brick.a" to "700000/250000"))
+        assertTrue("is neither" in errors("brick.a" to "a lot").single())
+        assertTrue("remove the line" in errors("brick.a" to "default", "brick.gone" to "default").single())
+        assertEquals(emptyList(), errors("brick.a" to "default", "brick.gone" to "default", partial = true))
+        assertTrue("unknown line" in errors("brick.a" to "default", "wasm.raw" to "1").single())
+        assertTrue("no line" in webSizeBudget(base - "base.js.gzip", emptyList()).errors.single())
+        assertTrue("not a byte count" in webSizeBudget(base + ("base.js.raw" to "big"), emptyList()).errors.single())
     }
 }

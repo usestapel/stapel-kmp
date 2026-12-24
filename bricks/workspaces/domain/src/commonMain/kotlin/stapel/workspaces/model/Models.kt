@@ -31,22 +31,30 @@ public data class Workspace(
 internal fun grants(granted: Set<String>, capability: String): Boolean =
     granted.any { it == "*" || it == capability || (it.endsWith(".*") && capability.startsWith(it.dropLast(1))) }
 
-/** Why a listed workspace cannot be worked in. */
-public enum class WorkspaceRefusal {
-    /** The server did not let the person in (`error.403.space_not_admitted`). */
-    NotAdmitted,
+/** Why a workspace cannot be worked in. Which error key means which: [stapel.workspaces.DefaultWorkspaceRefusals]. */
+public sealed interface WorkspaceRefusal {
+    /** The server did not let the person in. */
+    public data object NotAdmitted : WorkspaceRefusal
 
-    /** The same refusal with the reason `second_factor_required`: a confirmed second factor opens it. */
-    SecondFactorRequired,
+    /** A confirmed second factor opens it. Only a key the app maps to this says so. */
+    public data object SecondFactorRequired : WorkspaceRefusal
 
-    /** The workspace is gone, or the person is no longer in it (`error.404.workspace_not_found`). */
-    NotFound,
+    /**
+     * The membership is suspended: it exists and does not count until somebody or something lifts it.
+     *
+     * @property reason the server's reason key, an open set (`no_mfa`, `account_deactivated`, …); null when it gave none.
+     */
+    public data class Suspended(val reason: String?) : WorkspaceRefusal
+
+    /** The workspace is gone, or the person is no longer in it. */
+    public data object NotFound : WorkspaceRefusal
 }
 
 /**
  * The person's workspaces.
  *
- * @property items the workspaces, in the server's order (last used first).
+ * @property items the workspaces, in the server's order (last used first). A workspace that suspended the person
+ *   meanwhile stays, last, although the server lists it no more: it is in [unavailable] with the reason.
  * @property preferredId the choice kept on the server; null when none was made.
  * @property defaultId the installation's own workspace, when it has one.
  * @property canCreate whether the server lets this person create one.
@@ -163,7 +171,7 @@ public data class WorkspaceChange(val from: String?, val to: String?, val reason
 
 /** How the person stands with a workspace that is not in their list. */
 public enum class WorkspaceStanding {
-    /** Belongs to it. */
+    /** Belongs to it. Not a promise of being let in: the server says so of a member whose second factor it still asks for. */
     Member,
 
     /** The membership is suspended. */
@@ -205,7 +213,14 @@ public sealed interface LinkOutcome {
     public data class NotAvailable(val standing: WorkspaceStanding) : LinkOutcome
 
     /**
-     * The list could not be read.
+     * While the workspace was being opened the person asked for another one, or another account took over: the
+     * app is there now. Do not open the linked page.
+     */
+    public data object Superseded : LinkOutcome
+
+    /**
+     * The list could not be read, or the app cannot work in the workspace. The link is not remembered: open it
+     * again to retry.
      *
      * @property error why.
      */

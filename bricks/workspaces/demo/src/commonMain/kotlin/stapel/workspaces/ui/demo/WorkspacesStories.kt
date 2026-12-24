@@ -54,6 +54,10 @@ private val none = WorkspacesState(ActiveWorkspaceState.None(canCreate = true, i
 private val secondFactor = WorkspacesState(
     ActiveWorkspaceState.SecondFactorRequired(garden), all.copy(unavailable = mapOf("garden" to WorkspaceRefusal.SecondFactorRequired)), loading = false,
 )
+private val suspended = WorkspacesState(
+    ActiveWorkspaceState.None(canCreate = false, isGuest = false),
+    WorkspaceList(listOf(garden), unavailable = mapOf("garden" to WorkspaceRefusal.Suspended("no_mfa"))), loading = false,
+)
 
 private fun StoryScope.actions(create: Boolean = true) = WorkspacesActions(
     onIntent = { event(it.toString()) },
@@ -76,7 +80,7 @@ private val stories: List<Story> = listOf(
         WorkspacesPageScreen(ready.copy(switchingTo = "library"), actions(create = false))
     },
     story("page.refused", "The list page with refusals", "Page") {
-        val refused = mapOf("library" to WorkspaceRefusal.NotAdmitted, "workshop" to WorkspaceRefusal.SecondFactorRequired)
+        val refused = mapOf("library" to WorkspaceRefusal.NotAdmitted, "workshop" to WorkspaceRefusal.Suspended("no_mfa"))
         WorkspacesPageScreen(ready.copy(list = all.copy(unavailable = refused), error = offline), actions(create = false))
     },
     layer("create", "A new workspace", "Create") { CreateWorkspaceDialog(ready, { event(it.toString()) }, { event("dismiss") }) },
@@ -84,6 +88,7 @@ private val stories: List<Story> = listOf(
     story("blocked.failed", "The list could not be read", "Blocked") { WorkspaceBlockedScreen(failed, actions()) },
     story("blocked.none", "No workspace, one can be created", "Blocked") { WorkspaceBlockedScreen(none, actions()) },
     story("blocked.none.closed", "No workspace, none can be created", "Blocked") { WorkspaceBlockedScreen(none, actions(create = false)) },
+    story("blocked.suspended", "The only membership is suspended", "Blocked") { WorkspaceBlockedScreen(suspended, actions(create = false)) },
     story("blocked.second_factor", "The workspace asks for a second factor", "Blocked") { WorkspaceBlockedScreen(secondFactor, actions()) },
 )
 

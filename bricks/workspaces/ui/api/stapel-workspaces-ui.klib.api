@@ -37,7 +37,7 @@ abstract interface stapel.workspaces.ui/WorkspacesScreens { // stapel.workspaces
 }
 
 final class stapel.workspaces.ui.di/WorkspacesBrick : stapel.app.di/NavigatingBrick { // stapel.workspaces.ui.di/WorkspacesBrick|null[0]
-    constructor <init>(kotlin/Boolean = ..., kotlin.collections/Set<stapel.workspaces.ui.di/SwitcherPlace> = ..., kotlin/Function1<stapel.navigation/Navigator, kotlin/Unit>? = ..., stapel.workspaces.ui.di/WorkspaceNavigationReset = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/String = ..., kotlin.collections/Set<kotlin/String> = ..., stapel.workspaces.ui/WorkspacesScreens = ...) // stapel.workspaces.ui.di/WorkspacesBrick.<init>|<init>(kotlin.Boolean;kotlin.collections.Set<stapel.workspaces.ui.di.SwitcherPlace>;kotlin.Function1<stapel.navigation.Navigator,kotlin.Unit>?;stapel.workspaces.ui.di.WorkspaceNavigationReset;kotlin.collections.Set<kotlin.String>;kotlin.String;kotlin.collections.Set<kotlin.String>;stapel.workspaces.ui.WorkspacesScreens){}[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin.collections/Set<stapel.workspaces.ui.di/SwitcherPlace> = ..., kotlin/Function1<stapel.navigation/Navigator, kotlin/Unit>? = ..., stapel.workspaces.ui.di/WorkspaceNavigationReset = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/String = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, stapel.workspaces/WorkspaceRefusalRule> = ..., stapel.workspaces.ui/WorkspacesScreens = ...) // stapel.workspaces.ui.di/WorkspacesBrick.<init>|<init>(kotlin.Boolean;kotlin.collections.Set<stapel.workspaces.ui.di.SwitcherPlace>;kotlin.Function1<stapel.navigation.Navigator,kotlin.Unit>?;stapel.workspaces.ui.di.WorkspaceNavigationReset;kotlin.collections.Set<kotlin.String>;kotlin.String;kotlin.collections.Set<kotlin.String>;kotlin.collections.Map<kotlin.String,stapel.workspaces.WorkspaceRefusalRule>;stapel.workspaces.ui.WorkspacesScreens){}[0]
 
     final val errorCatalogs // stapel.workspaces.ui.di/WorkspacesBrick.errorCatalogs|{}errorCatalogs[0]
         final fun <get-errorCatalogs>(): kotlin.collections/List<stapel.result.text/ErrorCatalog> // stapel.workspaces.ui.di/WorkspacesBrick.errorCatalogs.<get-errorCatalogs>|<get-errorCatalogs>(){}[0]
@@ -136,6 +136,10 @@ final object stapel.workspaces.ui/WorkspacesStrings { // stapel.workspaces.ui/Wo
         final fun <get-SecondFactorHint>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.SecondFactorHint.<get-SecondFactorHint>|<get-SecondFactorHint>(){}[0]
     final val SecondFactorTitle // stapel.workspaces.ui/WorkspacesStrings.SecondFactorTitle|{}SecondFactorTitle[0]
         final fun <get-SecondFactorTitle>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.SecondFactorTitle.<get-SecondFactorTitle>|<get-SecondFactorTitle>(){}[0]
+    final val Suspended // stapel.workspaces.ui/WorkspacesStrings.Suspended|{}Suspended[0]
+        final fun <get-Suspended>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.Suspended.<get-Suspended>|<get-Suspended>(){}[0]
+    final val SuspendedHint // stapel.workspaces.ui/WorkspacesStrings.SuspendedHint|{}SuspendedHint[0]
+        final fun <get-SuspendedHint>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.SuspendedHint.<get-SuspendedHint>|<get-SuspendedHint>(){}[0]
     final val SwitcherFailed // stapel.workspaces.ui/WorkspacesStrings.SwitcherFailed|{}SwitcherFailed[0]
         final fun <get-SwitcherFailed>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.SwitcherFailed.<get-SwitcherFailed>|<get-SwitcherFailed>(){}[0]
     final val SwitcherLabel // stapel.workspaces.ui/WorkspacesStrings.SwitcherLabel|{}SwitcherLabel[0]
@@ -144,6 +148,7 @@ final object stapel.workspaces.ui/WorkspacesStrings { // stapel.workspaces.ui/Wo
         final fun <get-Title>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.Title.<get-Title>|<get-Title>(){}[0]
 
     final fun role(kotlin/String): stapel.i18n/StringKey? // stapel.workspaces.ui/WorkspacesStrings.role|role(kotlin.String){}[0]
+    final fun suspended(kotlin/String?): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.suspended|suspended(kotlin.String?){}[0]
 }
 
 final object stapel.workspaces.ui/WorkspacesTestTags { // stapel.workspaces.ui/WorkspacesTestTags|null[0]

@@ -3,9 +3,9 @@
     "contract": {
         "module": "stapel-workspaces",
         "profile": 2,
-        "ref": "a16c47d4c932b3992ca5746fa263b9c1d4ba436f",
-        "schema_sha256": "efc61df717e8622dbc4877e0d83eb52967f6f4df3bdfe7ec0289a99011fc402a",
-        "version": "0.44.0"
+        "ref": "740ea53a094995e661ce0c7cecac874eebbbbcc8",
+        "schema_sha256": "57b3b8e9c1f4a2d7c130b2e08d3b3f78a4306616844ab7ab6ea8dcad17abbf34",
+        "version": "0.44.1"
     },
     "counts": {
         "W-DOC-PARAM": 37,

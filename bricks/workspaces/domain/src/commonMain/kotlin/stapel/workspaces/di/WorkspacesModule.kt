@@ -16,7 +16,9 @@ import stapel.runtime.NoopLogger
 import stapel.runtime.StapelLogger
 import stapel.session.SessionManager
 import stapel.wire.ApiTransport
+import stapel.workspaces.DefaultWorkspaceRefusals
 import stapel.workspaces.StapelWorkspaces
+import stapel.workspaces.WorkspaceRefusalRule
 import stapel.workspaces.api.WorkspacesApi
 import stapel.workspaces.api.WorkspacesApiClient
 import stapel.workspaces.internal.WorkspaceAccessPlugin
@@ -41,17 +43,20 @@ public val DefaultAccountWide: Set<String> = setOf("auth", "profiles")
  * @param accountWide brick keys whose cached data stays with the account; see [DefaultAccountWide].
  * @param headerName the header naming the workspace.
  * @param extraOrigins origins besides the environment's endpoints that get the header.
+ * @param refusals error keys of the app's own backend that say how the active workspace refuses the person, added to
+ *   [DefaultWorkspaceRefusals]; a key given here replaces the default's rule.
  */
 public fun workspacesModule(
     accountWide: Set<String> = DefaultAccountWide,
     @Suppress("StapelCredentialHeader") // the name only; the header plugin asks the origins before sending it
     headerName: String = WorkspaceHeaderPlugin.DEFAULT_HEADER,
     extraOrigins: Set<String> = emptySet(),
+    refusals: Map<String, WorkspaceRefusalRule> = emptyMap(),
 ): Module = module {
     includes(workspaceHeaderModule(headerName, extraOrigins))
     single { WorkspaceWire() }
     single<ActiveWorkspace> { get<WorkspaceWire>() }
-    contribute<NetworkPlugin>("workspaces.access") { WorkspaceAccessPlugin(get(), headerName) }
+    contribute<NetworkPlugin>("workspaces.access") { WorkspaceAccessPlugin(get(), headerName, DefaultWorkspaceRefusals + refusals) }
     // The list itself is the account's: it is what names the workspace.
     single { WorkspacePartitions(accountWide + "workspaces") }
     single<WorkspacesApi> { WorkspacesApiClient(get<ApiTransport>()) }

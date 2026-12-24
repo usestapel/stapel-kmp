@@ -44,7 +44,8 @@ public interface StapelWorkspaces {
 
     /**
      * Makes [id] the person's workspace: the choice is written to the server first, then the app moves. Ends
-     * what a link opened. On an error nothing changed. Finishes even when the caller is cancelled.
+     * what a link opened. On an error nothing changed. Finishes even when the caller is cancelled. When the
+     * person asked for another workspace meanwhile, the choice is kept and the app stays where they went last.
      */
     public suspend fun select(id: String): StapelResult<Workspace, WorkspacesError>
 
@@ -62,9 +63,9 @@ public interface StapelWorkspaces {
     public suspend fun refresh()
 
     /**
-     * Registers [hook] for the moment a workspace is left: requests carry the next workspace already, and its
-     * data is not shown yet. For closing what is open in the old one; anything else observes [changes]. Not
-     * called at a sign-out. Close the handle to unregister.
+     * Registers [hook] for the moment a workspace is left: requests still carry the workspace being left, and no
+     * data is shown. For closing what is open in the old one, with what it still has to send; anything
+     * else observes [changes]. Not called at a sign-out. Close the handle to unregister.
      */
     public fun onLeave(hook: WorkspaceLeaveHook): AutoCloseable
 }

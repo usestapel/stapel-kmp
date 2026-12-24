@@ -1,3 +1,10 @@
+public abstract interface class stapel/cache/BoundEntry {
+	public abstract fun isOpen ()Z
+	public abstract fun peek (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun update (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun write (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class stapel/cache/CacheCapabilities {
 	public fun <init> (ZZ)V
 	public final fun getDurable ()Z
@@ -213,9 +220,10 @@ public final class stapel/cache/Persistence : java/lang/Enum {
 }
 
 public final class stapel/cache/QuerySpec {
-	public fun <init> (Lstapel/wire/CacheKey;Lkotlinx/serialization/KSerializer;Ljava/lang/String;Lstapel/cache/ReadPolicy;Lstapel/cache/Persistence;)V
-	public synthetic fun <init> (Lstapel/wire/CacheKey;Lkotlinx/serialization/KSerializer;Ljava/lang/String;Lstapel/cache/ReadPolicy;Lstapel/cache/Persistence;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/wire/CacheKey;Lkotlinx/serialization/KSerializer;Ljava/lang/String;Lstapel/cache/ReadPolicy;Lstapel/cache/Persistence;Z)V
+	public synthetic fun <init> (Lstapel/wire/CacheKey;Lkotlinx/serialization/KSerializer;Ljava/lang/String;Lstapel/cache/ReadPolicy;Lstapel/cache/Persistence;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getKey ()Lstapel/wire/CacheKey;
+	public final fun getLocal ()Z
 	public final fun getPersistence ()Lstapel/cache/Persistence;
 	public final fun getPolicy ()Lstapel/cache/ReadPolicy;
 	public final fun getSchemaHash ()Ljava/lang/String;
@@ -342,6 +350,7 @@ public final class stapel/cache/RevisionSpec {
 }
 
 public abstract interface class stapel/cache/StapelCache {
+	public abstract fun bind (Lstapel/cache/QuerySpec;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun get (Lstapel/cache/QuerySpec;Lstapel/cache/ReadOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun get$default (Lstapel/cache/StapelCache;Lstapel/cache/QuerySpec;Lstapel/cache/ReadOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun getCapabilities ()Lstapel/cache/CacheCapabilities;

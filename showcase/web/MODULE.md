@@ -49,8 +49,8 @@ bytes; gzip level 9, brotli quality 11:
 | development | **total** (app `.wasm` 30 445 786) | 43 544 465 | 10 972 614 | 7 793 190 |
 
 `composeResources` (icons, fonts of the stories) add 232 KB, fetched when first drawn.
-`checkWebSize` holds the production `.wasm` and `.js` to `web-size-budget.properties` (about 5 % above
-the measurement).
+`checkWebSize` holds the production `.wasm` and `.js` to `web-size-budget.properties`: the showcase without
+domain bricks plus a cap per brick (docs/gates.md, "The web size budget").
 
 Cold load, headless Chromium 131 (Playwright headless shell, SwiftShader WebGL), a fresh browser context
 per load (empty cache), served from `127.0.0.1` without throttling: navigation start to the first drawn

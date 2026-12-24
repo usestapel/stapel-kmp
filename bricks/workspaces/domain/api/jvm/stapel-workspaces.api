@@ -1,3 +1,12 @@
+public final class stapel/workspaces/RefusedRequests : java/lang/Enum {
+	public static final field Addressed Lstapel/workspaces/RefusedRequests;
+	public static final field Every Lstapel/workspaces/RefusedRequests;
+	public static final field Reads Lstapel/workspaces/RefusedRequests;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/workspaces/RefusedRequests;
+	public static fun values ()[Lstapel/workspaces/RefusedRequests;
+}
+
 public abstract interface class stapel/workspaces/StapelWorkspaces {
 	public abstract fun create (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getAccess ()Lkotlinx/coroutines/flow/StateFlow;
@@ -13,6 +22,17 @@ public abstract interface class stapel/workspaces/StapelWorkspaces {
 
 public abstract interface class stapel/workspaces/WorkspaceLeaveHook {
 	public abstract fun onLeave (Lstapel/workspaces/model/WorkspaceChange;)V
+}
+
+public final class stapel/workspaces/WorkspaceRefusalRule {
+	public fun <init> (Lstapel/workspaces/RefusedRequests;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lstapel/workspaces/RefusedRequests;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAbout ()Lstapel/workspaces/RefusedRequests;
+	public final fun getOutcome ()Lkotlin/jvm/functions/Function1;
+}
+
+public final class stapel/workspaces/WorkspaceRefusalsKt {
+	public static final fun getDefaultWorkspaceRefusals ()Ljava/util/Map;
 }
 
 public abstract interface class stapel/workspaces/api/WorkspacesApi {
@@ -3295,8 +3315,8 @@ public final class stapel/workspaces/api/model/WorkspaceListResponse$Companion {
 
 public final class stapel/workspaces/api/model/WorkspaceResponse {
 	public static final field Companion Lstapel/workspaces/api/model/WorkspaceResponse$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;IIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lstapel/workspaces/api/model/MFAEnforcementStatus;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;IIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lstapel/workspaces/api/model/MFAEnforcementStatus;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;JJILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lstapel/workspaces/api/model/MFAEnforcementStatus;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;JJILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lstapel/workspaces/api/model/MFAEnforcementStatus;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()Ljava/lang/String;
@@ -3312,11 +3332,11 @@ public final class stapel/workspaces/api/model/WorkspaceResponse {
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Lkotlinx/serialization/json/JsonObject;
-	public final fun component7 ()I
-	public final fun component8 ()I
+	public final fun component7 ()J
+	public final fun component8 ()J
 	public final fun component9 ()I
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;IIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lstapel/workspaces/api/model/MFAEnforcementStatus;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;)Lstapel/workspaces/api/model/WorkspaceResponse;
-	public static synthetic fun copy$default (Lstapel/workspaces/api/model/WorkspaceResponse;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;IIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lstapel/workspaces/api/model/MFAEnforcementStatus;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/workspaces/api/model/WorkspaceResponse;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;JJILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lstapel/workspaces/api/model/MFAEnforcementStatus;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;)Lstapel/workspaces/api/model/WorkspaceResponse;
+	public static synthetic fun copy$default (Lstapel/workspaces/api/model/WorkspaceResponse;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;JJILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lstapel/workspaces/api/model/MFAEnforcementStatus;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/workspaces/api/model/WorkspaceResponse;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCanDelete ()Ljava/lang/Boolean;
 	public final fun getConnectorsAllowed ()Ljava/lang/Boolean;
@@ -3332,8 +3352,8 @@ public final class stapel/workspaces/api/model/WorkspaceResponse {
 	public final fun getOwnerId ()Ljava/lang/String;
 	public final fun getSettings ()Lkotlinx/serialization/json/JsonObject;
 	public final fun getSlug ()Ljava/lang/String;
-	public final fun getStorageLimitBytes ()I
-	public final fun getStorageUsedBytes ()I
+	public final fun getStorageLimitBytes ()J
+	public final fun getStorageUsedBytes ()J
 	public final fun getType ()Ljava/lang/String;
 	public final fun getUpdatedAt ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -3394,8 +3414,8 @@ public final class stapel/workspaces/api/model/WorkspacesCapabilitiesResponse$Co
 
 public final class stapel/workspaces/di/WorkspacesModuleKt {
 	public static final fun getDefaultAccountWide ()Ljava/util/Set;
-	public static final fun workspacesModule (Ljava/util/Set;Ljava/lang/String;Ljava/util/Set;)Lorg/koin/core/module/Module;
-	public static synthetic fun workspacesModule$default (Ljava/util/Set;Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Lorg/koin/core/module/Module;
+	public static final fun workspacesModule (Ljava/util/Set;Ljava/lang/String;Ljava/util/Set;Ljava/util/Map;)Lorg/koin/core/module/Module;
+	public static synthetic fun workspacesModule$default (Ljava/util/Set;Ljava/lang/String;Ljava/util/Set;Ljava/util/Map;ILjava/lang/Object;)Lorg/koin/core/module/Module;
 }
 
 public final class stapel/workspaces/error/WorkspacesError : stapel/result/StapelError {
@@ -3544,6 +3564,13 @@ public final class stapel/workspaces/model/LinkOutcome$SignedOut : stapel/worksp
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/workspaces/model/LinkOutcome$Superseded : stapel/workspaces/model/LinkOutcome {
+	public static final field INSTANCE Lstapel/workspaces/model/LinkOutcome$Superseded;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/workspaces/model/Workspace {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;ILjava/lang/String;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;ILjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -3642,13 +3669,39 @@ public final class stapel/workspaces/model/WorkspaceList {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/workspaces/model/WorkspaceRefusal : java/lang/Enum {
-	public static final field NotAdmitted Lstapel/workspaces/model/WorkspaceRefusal;
-	public static final field NotFound Lstapel/workspaces/model/WorkspaceRefusal;
-	public static final field SecondFactorRequired Lstapel/workspaces/model/WorkspaceRefusal;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lstapel/workspaces/model/WorkspaceRefusal;
-	public static fun values ()[Lstapel/workspaces/model/WorkspaceRefusal;
+public abstract interface class stapel/workspaces/model/WorkspaceRefusal {
+}
+
+public final class stapel/workspaces/model/WorkspaceRefusal$NotAdmitted : stapel/workspaces/model/WorkspaceRefusal {
+	public static final field INSTANCE Lstapel/workspaces/model/WorkspaceRefusal$NotAdmitted;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/workspaces/model/WorkspaceRefusal$NotFound : stapel/workspaces/model/WorkspaceRefusal {
+	public static final field INSTANCE Lstapel/workspaces/model/WorkspaceRefusal$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/workspaces/model/WorkspaceRefusal$SecondFactorRequired : stapel/workspaces/model/WorkspaceRefusal {
+	public static final field INSTANCE Lstapel/workspaces/model/WorkspaceRefusal$SecondFactorRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/workspaces/model/WorkspaceRefusal$Suspended : stapel/workspaces/model/WorkspaceRefusal {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/workspaces/model/WorkspaceRefusal$Suspended;
+	public static synthetic fun copy$default (Lstapel/workspaces/model/WorkspaceRefusal$Suspended;Ljava/lang/String;ILjava/lang/Object;)Lstapel/workspaces/model/WorkspaceRefusal$Suspended;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class stapel/workspaces/model/WorkspaceStanding : java/lang/Enum {

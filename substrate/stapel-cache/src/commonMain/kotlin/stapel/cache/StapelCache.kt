@@ -43,8 +43,19 @@ public interface StapelCache {
     /** What is held now (memory or store) within the policy's retention, with no request. */
     public suspend fun <T> peek(spec: QuerySpec<T>): Resource.Ready<T>?
 
-    /** Store a server value obtained elsewhere (a mutation response, a realtime frame). */
+    /**
+     * Store a server value obtained elsewhere (a mutation response, a realtime frame), in the partition open
+     * at this moment. A value that took time to get belongs to the partition open when it was asked for:
+     * take it with [bind] before the request and write through that.
+     */
     public suspend fun <T> write(spec: QuerySpec<T>, value: T)
+
+    /**
+     * The entry of [spec] in the partition open now. What is written through it lands there or, once another
+     * account or workspace took over, nowhere. With no partition open yet the handle holds nothing and
+     * writes nothing; for a `local` [spec] the call waits for the account.
+     */
+    public suspend fun <T> bind(spec: QuerySpec<T>): BoundEntry<T>
 
     /** Transform the held value; `false` when nothing is held (a signal never seeds an entry). */
     public suspend fun <T> update(spec: QuerySpec<T>, transform: (T) -> T): Boolean
@@ -68,6 +79,21 @@ public interface StapelCache {
         spec: RevisionSpec<T>,
         fetch: suspend (RevisionRequest) -> StapelResult<RevisionPage<T>, E>,
     ): RevisionCollection<T>
+}
+
+/** One entry in the partition it was taken from ([StapelCache.bind]). */
+public interface BoundEntry<T> {
+    /** Whether that partition is open: false once another account or workspace took over, or the data was wiped. */
+    public val isOpen: Boolean
+
+    /** What is held there now, as [StapelCache.peek]; null once it is closed. */
+    public suspend fun peek(): Resource.Ready<T>?
+
+    /** Stores [value]; false when nothing was written because the partition is closed. */
+    public suspend fun write(value: T): Boolean
+
+    /** Transforms the held value; false when nothing is held or the partition is closed. */
+    public suspend fun update(transform: (T) -> T): Boolean
 }
 
 /**
@@ -129,7 +155,8 @@ public class CacheCapabilities(
  * [ManagedStapelCache.setWorkspace] names, so nothing read in one workspace is ever shown in another.
  *
  * @property accountWide namespaces (brick keys, the first element of a [CacheKey]) whose data belongs to the
- *   account whatever the workspace: they stay in the account's partition and survive a switch.
+ *   account whatever the workspace: they stay in the account's partition and survive a switch. So does every
+ *   `local` entry ([QuerySpec.local]), whatever its namespace.
  */
 public class WorkspacePartitions(public val accountWide: Set<String> = emptySet())
 

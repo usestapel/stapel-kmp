@@ -1,11 +1,16 @@
 package stapel.workspaces
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
+import stapel.cache.CacheStoreFactory
 import stapel.cache.ManagedStapelCache
+import stapel.cache.MemoryCacheStoreFactory
+import stapel.cache.PartitionId
+import stapel.cache.PartitionStores
 import stapel.cache.QuerySpec
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
@@ -15,6 +20,7 @@ import stapel.mvi.PresenterContext
 import stapel.result.ErrorCode
 import stapel.result.ErrorEnvelope
 import stapel.result.ErrorParams
+import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.result.state.Resource
@@ -25,7 +31,10 @@ import stapel.session.SessionState
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import stapel.testing.virtualTimeClock
+import stapel.wire.ApiTransport
 import stapel.wire.CacheKey
+import stapel.wire.OperationCall
+import stapel.wire.OperationSpec
 import stapel.wire.WireJson
 import stapel.workspaces.api.WorkspacesApiClient
 import stapel.workspaces.api.WorkspacesOperations
@@ -37,6 +46,7 @@ import stapel.workspaces.api.model.WorkspaceCreateRequest
 import stapel.workspaces.api.model.WorkspaceListResponse
 import stapel.workspaces.api.model.WorkspaceResponse
 import stapel.workspaces.internal.Refused
+import stapel.workspaces.internal.Visit
 import stapel.workspaces.internal.WorkspaceWire
 import stapel.workspaces.internal.WorkspacesEngine
 import stapel.workspaces.model.ActiveWorkspaceState
@@ -81,11 +91,27 @@ internal class Fixture(private val scope: TestScope, val cache: ManagedStapelCac
         }
         on(Ops.ACCESS) { FakeAnswer.Value(AccessResponse(isGuest = false, workspaces = listOf(AccessStateResponse("x", "Space x", "suspended")))) }
     }
+    private val gates = mutableMapOf<String, CompletableDeferred<Unit>>()
+
+    /** From now on the server does what [operation] asks at once, and its answers arrive when the returned gate opens. */
+    fun hold(operation: String): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { gates[operation] = it }
+
+    /** New calls of [operation] are answered at once again. */
+    fun letThrough(operation: String) {
+        gates.remove(operation)
+    }
+
+    private val slow = object : ApiTransport by transport {
+        override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+            val gate = gates[spec.id]
+            return transport.execute(spec, call).also { gate?.await() }
+        }
+    }
     val session = MutableStateFlow<SessionState>(SessionState.Initializing)
     private val logoutHooks = mutableListOf<LogoutHook>()
     val wire = WorkspaceWire()
     val workspaces: StapelWorkspaces = WorkspacesEngine(
-        WorkspacesApiClient(transport), cache, wire, session,
+        WorkspacesApiClient(slow), cache, wire, session,
         { hook -> logoutHooks += hook; AutoCloseable { logoutHooks -= hook } },
         scope.backgroundScope, NoopLogger,
     )
@@ -114,8 +140,9 @@ internal class Fixture(private val scope: TestScope, val cache: ManagedStapelCac
         settle()
     }
 
-    fun refuse(id: String, kind: WorkspaceRefusal) {
-        wire.refusals.trySend(Refused(id, kind))
+    /** An answer refusing [id] to a request made in [visit], at [address]. */
+    fun refuse(id: String, kind: WorkspaceRefusal, visit: Visit = wire.visit, address: String = "", certain: Boolean = true) {
+        wire.refusals.trySend(Refused(id, kind, visit, address, certain))
         settle()
     }
 
@@ -127,7 +154,7 @@ internal class Fixture(private val scope: TestScope, val cache: ManagedStapelCac
         }
 
     /** What another brick shows while it observes its own data: the answer names the workspace the request carried. */
-    fun otherBrick(): List<String> {
+    fun otherBrick(): MutableList<String> {
         val shown = mutableListOf<String>()
         val spec = QuerySpec(CacheKey.of("tasks", "list"), String.serializer(), "h1")
         scope.backgroundScope.launch {
@@ -144,10 +171,39 @@ internal class Fixture(private val scope: TestScope, val cache: ManagedStapelCac
     }
 
     companion object {
-        fun memoryCache(scope: TestScope): ManagedStapelCache = StapelCache(
+        fun memoryCache(scope: TestScope, stores: CacheStoreFactory = MemoryCacheStoreFactory()): ManagedStapelCache = StapelCache(
             StapelCacheConfig(
-                json = WireJson, scope = scope.backgroundScope, clock = scope.virtualTimeClock(), workspaces = WorkspacePartitions(setOf("workspaces")),
+                json = WireJson, scope = scope.backgroundScope, clock = scope.virtualTimeClock(), storeFactory = stores,
+                workspaces = WorkspacePartitions(setOf("workspaces")),
             ),
         )
     }
+}
+
+/** Storage that outlives its cache, as files do a restart, and does what a test says before each step. */
+internal class KeptStores : CacheStoreFactory {
+    private val inner = MemoryCacheStoreFactory()
+    private val kept = mutableMapOf<PartitionId, PartitionStores>()
+
+    var onOpen: suspend (PartitionId) -> Unit = {}
+    var onDestroy: suspend (PartitionId) -> Unit = {}
+
+    override val durable: Boolean get() = true
+
+    override suspend fun open(partition: PartitionId): PartitionStores {
+        onOpen(partition)
+        val stores = kept.getOrPut(partition) { inner.open(partition) }
+        return PartitionStores(stores.entries, stores.lists) {}
+    }
+
+    override suspend fun destroy(partition: PartitionId) {
+        onDestroy(partition)
+        kept.remove(partition)
+        inner.destroy(partition)
+    }
+
+    override suspend fun listPartitions(): List<PartitionId> = kept.keys.toList()
+
+    /** Which of the workspaces [ids] of "me" have data here. */
+    fun workspaces(vararg ids: String = arrayOf("a", "b", "c", "new")): List<String> = ids.filter { PartitionId.workspace("me", it) in kept }
 }

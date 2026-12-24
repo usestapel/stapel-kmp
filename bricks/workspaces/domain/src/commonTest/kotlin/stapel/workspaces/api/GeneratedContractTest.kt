@@ -1,40 +1,56 @@
 package stapel.workspaces.api
 
 import kotlinx.serialization.SerializationException
+import stapel.result.ErrorCode
 import stapel.wire.AuthRequirement
 import stapel.wire.CODEGEN_RUNTIME_ABI
 import stapel.wire.WireJson
+import stapel.workspaces.DefaultWorkspaceRefusals
+import stapel.workspaces.api.error.WorkspacesErrorCatalog
+import stapel.workspaces.api.model.WorkspaceResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Proves the generated workspaces client against its pinned contract (stapel-workspaces 0.44.0, profile 2). */
+/** Proves the generated workspaces client against its pinned contract (stapel-workspaces 0.44.1, profile 2). */
 class GeneratedContractTest {
     @Test
     fun generatedCodeTargetsThisRuntimeAndThePin() {
         assertEquals(CODEGEN_RUNTIME_ABI, WorkspacesContract.RUNTIME_ABI)
-        assertEquals("0.44.0", WorkspacesContract.VERSION)
+        assertEquals("0.44.1", WorkspacesContract.VERSION)
         assertEquals(2, WorkspacesContract.PROFILE)
     }
 
-    /**
-     * The contract types the byte counters of a workspace as a plain `integer` (32 bits here) and its own
-     * example, like the server's default of 5 GiB, does not fit. Until the server declares them `int64`, no
-     * workspace with such a limit can be read; the re-pin that brings it empties this list.
-     */
     @Test
-    fun everyContractExampleDecodesExceptAWorkspaceWithAByteLimit() {
+    fun everyContractExampleDecodes() {
         val failures = WorkspacesContractExamples.all.mapNotNull { example ->
             try {
                 WireJson.decodeFromString(example.serializer, example.json)
                 null
             } catch (e: SerializationException) {
-                "${example.operationId} ${e.message?.lineSequence()?.first()?.substringAfter("path: ")}"
+                "${example.operationId} ${e.message?.lineSequence()?.first()}"
             }
         }
+        assertEquals(emptyList(), failures)
+    }
+
+    @Test
+    fun aWorkspaceOfMoreThanTwoGigabytesDecodes() {
+        val json = """{"id":"w","name":"W","slug":"w","type":"work","owner_id":"o","settings":{},"storage_used_bytes":3221225472,
+            "storage_limit_bytes":5368709120,"member_count":1,"my_role":"owner","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}"""
+        val read = WireJson.decodeFromString(WorkspaceResponse.serializer(), json)
+        assertEquals(3_221_225_472L to 5_368_709_120L, read.storageUsedBytes to read.storageLimitBytes)
+    }
+
+    /** The keys the library reacts to by itself are the contract's: a re-pin that drops one, or its parameter, stops here. */
+    @Test
+    fun theContractDeclaresEveryDefaultRefusal() {
         assertEquals(
-            listOf("workspaces_api_v1_create", "workspaces_api_v1_retrieve_2", "workspaces_api_v1_partial_update").map { "$it $.storage_limit_bytes" },
-            failures,
+            setOf("error.403.forbidden_workspace", "error.403.membership_suspended", "error.404.workspace_not_found"),
+            DefaultWorkspaceRefusals.keys,
         )
+        val undeclared = DefaultWorkspaceRefusals.keys.filter { WorkspacesErrorCatalog.spec(ErrorCode(it)) == null }
+        assertEquals(emptyList(), undeclared)
+        assertEquals(listOf("reason"), WorkspacesErrorCatalog.spec(ErrorCode("error.403.membership_suspended"))?.params)
     }
 
     @Test

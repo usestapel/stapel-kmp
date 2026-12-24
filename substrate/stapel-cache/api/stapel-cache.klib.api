@@ -66,6 +66,15 @@ abstract fun interface stapel.cache/WipeHook { // stapel.cache/WipeHook|null[0]
     abstract suspend fun onWipe(stapel.cache/WipeTarget) // stapel.cache/WipeHook.onWipe|onWipe(stapel.cache.WipeTarget){}[0]
 }
 
+abstract interface <#A: kotlin/Any?> stapel.cache/BoundEntry { // stapel.cache/BoundEntry|null[0]
+    abstract val isOpen // stapel.cache/BoundEntry.isOpen|{}isOpen[0]
+        abstract fun <get-isOpen>(): kotlin/Boolean // stapel.cache/BoundEntry.isOpen.<get-isOpen>|<get-isOpen>(){}[0]
+
+    abstract suspend fun peek(): stapel.result.state/Resource.Ready<#A>? // stapel.cache/BoundEntry.peek|peek(){}[0]
+    abstract suspend fun update(kotlin/Function1<#A, #A>): kotlin/Boolean // stapel.cache/BoundEntry.update|update(kotlin.Function1<1:0,1:0>){}[0]
+    abstract suspend fun write(#A): kotlin/Boolean // stapel.cache/BoundEntry.write|write(1:0){}[0]
+}
+
 abstract interface <#A: kotlin/Any?> stapel.cache/RevisionCollection { // stapel.cache/RevisionCollection|null[0]
     abstract val state // stapel.cache/RevisionCollection.state|{}state[0]
         abstract fun <get-state>(): kotlinx.coroutines.flow/Flow<stapel.result.state/Resource<kotlin.collections/List<#A>>> // stapel.cache/RevisionCollection.state.<get-state>|<get-state>(){}[0]
@@ -123,6 +132,7 @@ abstract interface stapel.cache/StapelCache { // stapel.cache/StapelCache|null[0
     abstract fun <#A1: kotlin/Any?, #B1: stapel.result/StapelError> observe(stapel.cache/QuerySpec<#A1>, stapel.cache/ReadOptions = ..., kotlin.coroutines/SuspendFunction0<stapel.result/StapelResult<#A1, #B1>>): kotlinx.coroutines.flow/Flow<stapel.result.state/Resource<#A1>> // stapel.cache/StapelCache.observe|observe(stapel.cache.QuerySpec<0:0>;stapel.cache.ReadOptions;kotlin.coroutines.SuspendFunction0<stapel.result.StapelResult<0:0,0:1>>){0§<kotlin.Any?>;1§<stapel.result.StapelError>}[0]
     abstract fun <#A1: kotlin/Any?, #B1: stapel.result/StapelError> revisioned(stapel.cache/RevisionSpec<#A1>, kotlin.coroutines/SuspendFunction1<stapel.cache/RevisionRequest, stapel.result/StapelResult<stapel.cache/RevisionPage<#A1>, #B1>>): stapel.cache/RevisionCollection<#A1> // stapel.cache/StapelCache.revisioned|revisioned(stapel.cache.RevisionSpec<0:0>;kotlin.coroutines.SuspendFunction1<stapel.cache.RevisionRequest,stapel.result.StapelResult<stapel.cache.RevisionPage<0:0>,0:1>>){0§<kotlin.Any?>;1§<stapel.result.StapelError>}[0]
     abstract suspend fun <#A1: kotlin/Any?, #B1: stapel.result/StapelError> get(stapel.cache/QuerySpec<#A1>, stapel.cache/ReadOptions = ..., kotlin.coroutines/SuspendFunction0<stapel.result/StapelResult<#A1, #B1>>): stapel.result/StapelResult<#A1, stapel.result/StapelError> // stapel.cache/StapelCache.get|get(stapel.cache.QuerySpec<0:0>;stapel.cache.ReadOptions;kotlin.coroutines.SuspendFunction0<stapel.result.StapelResult<0:0,0:1>>){0§<kotlin.Any?>;1§<stapel.result.StapelError>}[0]
+    abstract suspend fun <#A1: kotlin/Any?> bind(stapel.cache/QuerySpec<#A1>): stapel.cache/BoundEntry<#A1> // stapel.cache/StapelCache.bind|bind(stapel.cache.QuerySpec<0:0>){0§<kotlin.Any?>}[0]
     abstract suspend fun <#A1: kotlin/Any?> peek(stapel.cache/QuerySpec<#A1>): stapel.result.state/Resource.Ready<#A1>? // stapel.cache/StapelCache.peek|peek(stapel.cache.QuerySpec<0:0>){0§<kotlin.Any?>}[0]
     abstract suspend fun <#A1: kotlin/Any?> update(stapel.cache/QuerySpec<#A1>, kotlin/Function1<#A1, #A1>): kotlin/Boolean // stapel.cache/StapelCache.update|update(stapel.cache.QuerySpec<0:0>;kotlin.Function1<0:0,0:0>){0§<kotlin.Any?>}[0]
     abstract suspend fun <#A1: kotlin/Any?> write(stapel.cache/QuerySpec<#A1>, #A1) // stapel.cache/StapelCache.write|write(stapel.cache.QuerySpec<0:0>;0:0){0§<kotlin.Any?>}[0]
@@ -388,10 +398,12 @@ sealed interface stapel.cache/WorkspaceScope { // stapel.cache/WorkspaceScope|nu
 }
 
 final class <#A: kotlin/Any?> stapel.cache/QuerySpec { // stapel.cache/QuerySpec|null[0]
-    constructor <init>(stapel.wire/CacheKey, kotlinx.serialization/KSerializer<#A>, kotlin/String, stapel.cache/ReadPolicy = ..., stapel.cache/Persistence = ...) // stapel.cache/QuerySpec.<init>|<init>(stapel.wire.CacheKey;kotlinx.serialization.KSerializer<1:0>;kotlin.String;stapel.cache.ReadPolicy;stapel.cache.Persistence){}[0]
+    constructor <init>(stapel.wire/CacheKey, kotlinx.serialization/KSerializer<#A>, kotlin/String, stapel.cache/ReadPolicy = ..., stapel.cache/Persistence = ..., kotlin/Boolean = ...) // stapel.cache/QuerySpec.<init>|<init>(stapel.wire.CacheKey;kotlinx.serialization.KSerializer<1:0>;kotlin.String;stapel.cache.ReadPolicy;stapel.cache.Persistence;kotlin.Boolean){}[0]
 
     final val key // stapel.cache/QuerySpec.key|{}key[0]
         final fun <get-key>(): stapel.wire/CacheKey // stapel.cache/QuerySpec.key.<get-key>|<get-key>(){}[0]
+    final val local // stapel.cache/QuerySpec.local|{}local[0]
+        final fun <get-local>(): kotlin/Boolean // stapel.cache/QuerySpec.local.<get-local>|<get-local>(){}[0]
     final val persistence // stapel.cache/QuerySpec.persistence|{}persistence[0]
         final fun <get-persistence>(): stapel.cache/Persistence // stapel.cache/QuerySpec.persistence.<get-persistence>|<get-persistence>(){}[0]
     final val policy // stapel.cache/QuerySpec.policy|{}policy[0]

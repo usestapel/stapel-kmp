@@ -71,6 +71,16 @@ public object WorkspacesStrings {
     /** "Asks for a second factor": the same, with a way in. */
     public val AsksSecondFactor: StringKey = StringKey("workspaces.ui.asks_second_factor")
 
+    /** "Membership suspended", when the reason is not one of those below. */
+    public val Suspended: StringKey = StringKey("workspaces.ui.suspended")
+
+    /** "Ask an owner of the workspace…": what can be done about a suspension. */
+    public val SuspendedHint: StringKey = StringKey("workspaces.ui.suspended.hint")
+
+    /** What to say of a membership suspended for [reason]; [Suspended] for a reason unknown here. */
+    public fun suspended(reason: String?): StringKey =
+        StringKey("workspaces.ui.suspended.$reason").takeIf { it.key in EN && it != SuspendedHint } ?: Suspended
+
     /** The label of the built-in role [key], or null for a role the installation added. */
     public fun role(key: String): StringKey? = StringKey("workspaces.role.$key").takeIf { it.key in EN }
 }
@@ -103,6 +113,10 @@ private val EN: Map<String, String> = mapOf(
     "workspaces.ui.choose_another" to "Choose another workspace",
     "workspaces.ui.no_access" to "No access right now",
     "workspaces.ui.asks_second_factor" to "Asks for a second factor",
+    "workspaces.ui.suspended" to "Membership suspended",
+    "workspaces.ui.suspended.no_mfa" to "Suspended until you set up a second factor",
+    "workspaces.ui.suspended.account_deactivated" to "Suspended: your account is deactivated",
+    "workspaces.ui.suspended.hint" to "Ask an owner of the workspace to restore your membership.",
 )
 
 private val RU: Map<String, String> = mapOf(
@@ -136,6 +150,10 @@ private val RU: Map<String, String> = mapOf(
     "workspaces.ui.choose_another" to "Выбрать другое пространство",
     "workspaces.ui.no_access" to "Сейчас нет доступа",
     "workspaces.ui.asks_second_factor" to "Требует второй фактор",
+    "workspaces.ui.suspended" to "Участие приостановлено",
+    "workspaces.ui.suspended.no_mfa" to "Приостановлено, пока вы не настроите второй фактор",
+    "workspaces.ui.suspended.account_deactivated" to "Приостановлено: ваш аккаунт отключён",
+    "workspaces.ui.suspended.hint" to "Попросите владельца пространства восстановить ваше участие.",
 )
 
 /** This library's copy in English and Russian. */

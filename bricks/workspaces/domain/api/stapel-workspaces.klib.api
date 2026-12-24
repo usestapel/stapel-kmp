@@ -40,18 +40,6 @@ final enum class stapel.workspaces.model/WorkspaceChangeReason : kotlin/Enum<sta
     final fun values(): kotlin/Array<stapel.workspaces.model/WorkspaceChangeReason> // stapel.workspaces.model/WorkspaceChangeReason.values|values#static(){}[0]
 }
 
-final enum class stapel.workspaces.model/WorkspaceRefusal : kotlin/Enum<stapel.workspaces.model/WorkspaceRefusal> { // stapel.workspaces.model/WorkspaceRefusal|null[0]
-    enum entry NotAdmitted // stapel.workspaces.model/WorkspaceRefusal.NotAdmitted|null[0]
-    enum entry NotFound // stapel.workspaces.model/WorkspaceRefusal.NotFound|null[0]
-    enum entry SecondFactorRequired // stapel.workspaces.model/WorkspaceRefusal.SecondFactorRequired|null[0]
-
-    final val entries // stapel.workspaces.model/WorkspaceRefusal.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.workspaces.model/WorkspaceRefusal> // stapel.workspaces.model/WorkspaceRefusal.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): stapel.workspaces.model/WorkspaceRefusal // stapel.workspaces.model/WorkspaceRefusal.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<stapel.workspaces.model/WorkspaceRefusal> // stapel.workspaces.model/WorkspaceRefusal.values|values#static(){}[0]
-}
-
 final enum class stapel.workspaces.model/WorkspaceStanding : kotlin/Enum<stapel.workspaces.model/WorkspaceStanding> { // stapel.workspaces.model/WorkspaceStanding|null[0]
     enum entry Guest // stapel.workspaces.model/WorkspaceStanding.Guest|null[0]
     enum entry Invited // stapel.workspaces.model/WorkspaceStanding.Invited|null[0]
@@ -66,6 +54,18 @@ final enum class stapel.workspaces.model/WorkspaceStanding : kotlin/Enum<stapel.
 
     final fun valueOf(kotlin/String): stapel.workspaces.model/WorkspaceStanding // stapel.workspaces.model/WorkspaceStanding.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<stapel.workspaces.model/WorkspaceStanding> // stapel.workspaces.model/WorkspaceStanding.values|values#static(){}[0]
+}
+
+final enum class stapel.workspaces/RefusedRequests : kotlin/Enum<stapel.workspaces/RefusedRequests> { // stapel.workspaces/RefusedRequests|null[0]
+    enum entry Addressed // stapel.workspaces/RefusedRequests.Addressed|null[0]
+    enum entry Every // stapel.workspaces/RefusedRequests.Every|null[0]
+    enum entry Reads // stapel.workspaces/RefusedRequests.Reads|null[0]
+
+    final val entries // stapel.workspaces/RefusedRequests.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.workspaces/RefusedRequests> // stapel.workspaces/RefusedRequests.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.workspaces/RefusedRequests // stapel.workspaces/RefusedRequests.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.workspaces/RefusedRequests> // stapel.workspaces/RefusedRequests.values|values#static(){}[0]
 }
 
 abstract fun interface stapel.workspaces/WorkspaceLeaveHook { // stapel.workspaces/WorkspaceLeaveHook|null[0]
@@ -2042,6 +2042,45 @@ sealed interface stapel.workspaces.model/LinkOutcome { // stapel.workspaces.mode
         final fun hashCode(): kotlin/Int // stapel.workspaces.model/LinkOutcome.SignedOut.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.workspaces.model/LinkOutcome.SignedOut.toString|toString(){}[0]
     }
+
+    final object Superseded : stapel.workspaces.model/LinkOutcome { // stapel.workspaces.model/LinkOutcome.Superseded|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.workspaces.model/LinkOutcome.Superseded.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.workspaces.model/LinkOutcome.Superseded.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.workspaces.model/LinkOutcome.Superseded.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.workspaces.model/WorkspaceRefusal { // stapel.workspaces.model/WorkspaceRefusal|null[0]
+    final class Suspended : stapel.workspaces.model/WorkspaceRefusal { // stapel.workspaces.model/WorkspaceRefusal.Suspended|null[0]
+        constructor <init>(kotlin/String?) // stapel.workspaces.model/WorkspaceRefusal.Suspended.<init>|<init>(kotlin.String?){}[0]
+
+        final val reason // stapel.workspaces.model/WorkspaceRefusal.Suspended.reason|{}reason[0]
+            final fun <get-reason>(): kotlin/String? // stapel.workspaces.model/WorkspaceRefusal.Suspended.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): kotlin/String? // stapel.workspaces.model/WorkspaceRefusal.Suspended.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): stapel.workspaces.model/WorkspaceRefusal.Suspended // stapel.workspaces.model/WorkspaceRefusal.Suspended.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.workspaces.model/WorkspaceRefusal.Suspended.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.workspaces.model/WorkspaceRefusal.Suspended.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.workspaces.model/WorkspaceRefusal.Suspended.toString|toString(){}[0]
+    }
+
+    final object NotAdmitted : stapel.workspaces.model/WorkspaceRefusal { // stapel.workspaces.model/WorkspaceRefusal.NotAdmitted|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.workspaces.model/WorkspaceRefusal.NotAdmitted.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.workspaces.model/WorkspaceRefusal.NotAdmitted.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.workspaces.model/WorkspaceRefusal.NotAdmitted.toString|toString(){}[0]
+    }
+
+    final object NotFound : stapel.workspaces.model/WorkspaceRefusal { // stapel.workspaces.model/WorkspaceRefusal.NotFound|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.workspaces.model/WorkspaceRefusal.NotFound.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.workspaces.model/WorkspaceRefusal.NotFound.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.workspaces.model/WorkspaceRefusal.NotFound.toString|toString(){}[0]
+    }
+
+    final object SecondFactorRequired : stapel.workspaces.model/WorkspaceRefusal { // stapel.workspaces.model/WorkspaceRefusal.SecondFactorRequired|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.workspaces.model/WorkspaceRefusal.SecondFactorRequired.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.workspaces.model/WorkspaceRefusal.SecondFactorRequired.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.workspaces.model/WorkspaceRefusal.SecondFactorRequired.toString|toString(){}[0]
+    }
 }
 
 sealed interface stapel.workspaces.presentation/WorkspacesEffect { // stapel.workspaces.presentation/WorkspacesEffect|null[0]
@@ -3539,7 +3578,7 @@ final class stapel.workspaces.api.model/WorkspaceListResponse { // stapel.worksp
 }
 
 final class stapel.workspaces.api.model/WorkspaceResponse { // stapel.workspaces.api.model/WorkspaceResponse|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlinx.serialization.json/JsonObject, kotlin/Int, kotlin/Int, kotlin/Int, kotlin/String?, kotlin/String, kotlin/String, kotlin.collections/List<kotlin/String>? = ..., kotlin/String? = ..., stapel.workspaces.api.model/MFAEnforcementStatus? = ..., kotlin/Boolean? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // stapel.workspaces.api.model/WorkspaceResponse.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlinx.serialization.json.JsonObject;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.String?;kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>?;kotlin.String?;stapel.workspaces.api.model.MFAEnforcementStatus?;kotlin.Boolean?;kotlin.String?;kotlin.Boolean?){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlinx.serialization.json/JsonObject, kotlin/Long, kotlin/Long, kotlin/Int, kotlin/String?, kotlin/String, kotlin/String, kotlin.collections/List<kotlin/String>? = ..., kotlin/String? = ..., stapel.workspaces.api.model/MFAEnforcementStatus? = ..., kotlin/Boolean? = ..., kotlin/String? = ..., kotlin/Boolean? = ...) // stapel.workspaces.api.model/WorkspaceResponse.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlinx.serialization.json.JsonObject;kotlin.Long;kotlin.Long;kotlin.Int;kotlin.String?;kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>?;kotlin.String?;stapel.workspaces.api.model.MFAEnforcementStatus?;kotlin.Boolean?;kotlin.String?;kotlin.Boolean?){}[0]
 
     final val canDelete // stapel.workspaces.api.model/WorkspaceResponse.canDelete|{}canDelete[0]
         final fun <get-canDelete>(): kotlin/Boolean? // stapel.workspaces.api.model/WorkspaceResponse.canDelete.<get-canDelete>|<get-canDelete>(){}[0]
@@ -3570,9 +3609,9 @@ final class stapel.workspaces.api.model/WorkspaceResponse { // stapel.workspaces
     final val slug // stapel.workspaces.api.model/WorkspaceResponse.slug|{}slug[0]
         final fun <get-slug>(): kotlin/String // stapel.workspaces.api.model/WorkspaceResponse.slug.<get-slug>|<get-slug>(){}[0]
     final val storageLimitBytes // stapel.workspaces.api.model/WorkspaceResponse.storageLimitBytes|{}storageLimitBytes[0]
-        final fun <get-storageLimitBytes>(): kotlin/Int // stapel.workspaces.api.model/WorkspaceResponse.storageLimitBytes.<get-storageLimitBytes>|<get-storageLimitBytes>(){}[0]
+        final fun <get-storageLimitBytes>(): kotlin/Long // stapel.workspaces.api.model/WorkspaceResponse.storageLimitBytes.<get-storageLimitBytes>|<get-storageLimitBytes>(){}[0]
     final val storageUsedBytes // stapel.workspaces.api.model/WorkspaceResponse.storageUsedBytes|{}storageUsedBytes[0]
-        final fun <get-storageUsedBytes>(): kotlin/Int // stapel.workspaces.api.model/WorkspaceResponse.storageUsedBytes.<get-storageUsedBytes>|<get-storageUsedBytes>(){}[0]
+        final fun <get-storageUsedBytes>(): kotlin/Long // stapel.workspaces.api.model/WorkspaceResponse.storageUsedBytes.<get-storageUsedBytes>|<get-storageUsedBytes>(){}[0]
     final val type // stapel.workspaces.api.model/WorkspaceResponse.type|{}type[0]
         final fun <get-type>(): kotlin/String // stapel.workspaces.api.model/WorkspaceResponse.type.<get-type>|<get-type>(){}[0]
     final val updatedAt // stapel.workspaces.api.model/WorkspaceResponse.updatedAt|{}updatedAt[0]
@@ -3593,10 +3632,10 @@ final class stapel.workspaces.api.model/WorkspaceResponse { // stapel.workspaces
     final fun component4(): kotlin/String // stapel.workspaces.api.model/WorkspaceResponse.component4|component4(){}[0]
     final fun component5(): kotlin/String // stapel.workspaces.api.model/WorkspaceResponse.component5|component5(){}[0]
     final fun component6(): kotlinx.serialization.json/JsonObject // stapel.workspaces.api.model/WorkspaceResponse.component6|component6(){}[0]
-    final fun component7(): kotlin/Int // stapel.workspaces.api.model/WorkspaceResponse.component7|component7(){}[0]
-    final fun component8(): kotlin/Int // stapel.workspaces.api.model/WorkspaceResponse.component8|component8(){}[0]
+    final fun component7(): kotlin/Long // stapel.workspaces.api.model/WorkspaceResponse.component7|component7(){}[0]
+    final fun component8(): kotlin/Long // stapel.workspaces.api.model/WorkspaceResponse.component8|component8(){}[0]
     final fun component9(): kotlin/Int // stapel.workspaces.api.model/WorkspaceResponse.component9|component9(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlinx.serialization.json/JsonObject = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/String? = ..., kotlin/String = ..., kotlin/String = ..., kotlin.collections/List<kotlin/String>? = ..., kotlin/String? = ..., stapel.workspaces.api.model/MFAEnforcementStatus? = ..., kotlin/Boolean? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): stapel.workspaces.api.model/WorkspaceResponse // stapel.workspaces.api.model/WorkspaceResponse.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlinx.serialization.json.JsonObject;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.String?;kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>?;kotlin.String?;stapel.workspaces.api.model.MFAEnforcementStatus?;kotlin.Boolean?;kotlin.String?;kotlin.Boolean?){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlinx.serialization.json/JsonObject = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Int = ..., kotlin/String? = ..., kotlin/String = ..., kotlin/String = ..., kotlin.collections/List<kotlin/String>? = ..., kotlin/String? = ..., stapel.workspaces.api.model/MFAEnforcementStatus? = ..., kotlin/Boolean? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): stapel.workspaces.api.model/WorkspaceResponse // stapel.workspaces.api.model/WorkspaceResponse.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlinx.serialization.json.JsonObject;kotlin.Long;kotlin.Long;kotlin.Int;kotlin.String?;kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>?;kotlin.String?;stapel.workspaces.api.model.MFAEnforcementStatus?;kotlin.Boolean?;kotlin.String?;kotlin.Boolean?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.workspaces.api.model/WorkspaceResponse.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.workspaces.api.model/WorkspaceResponse.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.workspaces.api.model/WorkspaceResponse.toString|toString(){}[0]
@@ -3876,6 +3915,15 @@ final class stapel.workspaces.presentation/WorkspacesState { // stapel.workspace
     final fun toString(): kotlin/String // stapel.workspaces.presentation/WorkspacesState.toString|toString(){}[0]
 }
 
+final class stapel.workspaces/WorkspaceRefusalRule { // stapel.workspaces/WorkspaceRefusalRule|null[0]
+    constructor <init>(stapel.workspaces/RefusedRequests = ..., kotlin/Function1<stapel.result/ErrorParams, stapel.workspaces.model/WorkspaceRefusal?>) // stapel.workspaces/WorkspaceRefusalRule.<init>|<init>(stapel.workspaces.RefusedRequests;kotlin.Function1<stapel.result.ErrorParams,stapel.workspaces.model.WorkspaceRefusal?>){}[0]
+
+    final val about // stapel.workspaces/WorkspaceRefusalRule.about|{}about[0]
+        final fun <get-about>(): stapel.workspaces/RefusedRequests // stapel.workspaces/WorkspaceRefusalRule.about.<get-about>|<get-about>(){}[0]
+    final val outcome // stapel.workspaces/WorkspaceRefusalRule.outcome|{}outcome[0]
+        final fun <get-outcome>(): kotlin/Function1<stapel.result/ErrorParams, stapel.workspaces.model/WorkspaceRefusal?> // stapel.workspaces/WorkspaceRefusalRule.outcome.<get-outcome>|<get-outcome>(){}[0]
+}
+
 final object stapel.workspaces.api.error/WorkspacesErrorCatalog : stapel.result.text/ErrorCatalog { // stapel.workspaces.api.error/WorkspacesErrorCatalog|null[0]
     final val owner // stapel.workspaces.api.error/WorkspacesErrorCatalog.owner|{}owner[0]
         final fun <get-owner>(): kotlin/String // stapel.workspaces.api.error/WorkspacesErrorCatalog.owner.<get-owner>|<get-owner>(){}[0]
@@ -3932,9 +3980,11 @@ final object stapel.workspaces.api/WorkspacesKeys { // stapel.workspaces.api/Wor
 
 final val stapel.workspaces.di/DefaultAccountWide // stapel.workspaces.di/DefaultAccountWide|{}DefaultAccountWide[0]
     final fun <get-DefaultAccountWide>(): kotlin.collections/Set<kotlin/String> // stapel.workspaces.di/DefaultAccountWide.<get-DefaultAccountWide>|<get-DefaultAccountWide>(){}[0]
+final val stapel.workspaces/DefaultWorkspaceRefusals // stapel.workspaces/DefaultWorkspaceRefusals|{}DefaultWorkspaceRefusals[0]
+    final fun <get-DefaultWorkspaceRefusals>(): kotlin.collections/Map<kotlin/String, stapel.workspaces/WorkspaceRefusalRule> // stapel.workspaces/DefaultWorkspaceRefusals.<get-DefaultWorkspaceRefusals>|<get-DefaultWorkspaceRefusals>(){}[0]
 
 final fun (stapel.workspaces.api/WorkspacesApi).stapel.workspaces.api/listAuditPager(kotlin/String, kotlin/String? = ..., kotlin/Int? = ..., kotlin/String? = ...): stapel.wire/Pager<stapel.workspaces.api.model/AuditEventResponse, stapel.workspaces.api.error/ListAuditError> // stapel.workspaces.api/listAuditPager|listAuditPager@stapel.workspaces.api.WorkspacesApi(kotlin.String;kotlin.String?;kotlin.Int?;kotlin.String?){}[0]
 final fun (stapel.workspaces.api/WorkspacesApi).stapel.workspaces.api/listInvitationsPager(kotlin/String, kotlin/Int? = ..., kotlin/String? = ..., stapel.workspaces.api.model/ListInvitationsStatus? = ...): stapel.wire/Pager<stapel.workspaces.api.model/InvitationResponse, stapel.workspaces.api.error/ListInvitationsError> // stapel.workspaces.api/listInvitationsPager|listInvitationsPager@stapel.workspaces.api.WorkspacesApi(kotlin.String;kotlin.Int?;kotlin.String?;stapel.workspaces.api.model.ListInvitationsStatus?){}[0]
 final fun (stapel.workspaces.api/WorkspacesApi).stapel.workspaces.api/listJoinRequestsPager(kotlin/String, kotlin/Int? = ..., stapel.workspaces.api.model/ListJoinRequestsStatus? = ...): stapel.wire/Pager<stapel.workspaces.api.model/JoinRequestResponse, stapel.workspaces.api.error/ListJoinRequestsError> // stapel.workspaces.api/listJoinRequestsPager|listJoinRequestsPager@stapel.workspaces.api.WorkspacesApi(kotlin.String;kotlin.Int?;stapel.workspaces.api.model.ListJoinRequestsStatus?){}[0]
 final fun (stapel.workspaces.api/WorkspacesApi).stapel.workspaces.api/listMembersPager(kotlin/String, kotlin/Int? = ..., kotlin/String? = ...): stapel.wire/Pager<stapel.workspaces.api.model/MemberResponse, stapel.workspaces.api.error/ListMembersError> // stapel.workspaces.api/listMembersPager|listMembersPager@stapel.workspaces.api.WorkspacesApi(kotlin.String;kotlin.Int?;kotlin.String?){}[0]
-final fun stapel.workspaces.di/workspacesModule(kotlin.collections/Set<kotlin/String> = ..., kotlin/String = ..., kotlin.collections/Set<kotlin/String> = ...): org.koin.core.module/Module // stapel.workspaces.di/workspacesModule|workspacesModule(kotlin.collections.Set<kotlin.String>;kotlin.String;kotlin.collections.Set<kotlin.String>){}[0]
+final fun stapel.workspaces.di/workspacesModule(kotlin.collections/Set<kotlin/String> = ..., kotlin/String = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, stapel.workspaces/WorkspaceRefusalRule> = ...): org.koin.core.module/Module // stapel.workspaces.di/workspacesModule|workspacesModule(kotlin.collections.Set<kotlin.String>;kotlin.String;kotlin.collections.Set<kotlin.String>;kotlin.collections.Map<kotlin.String,stapel.workspaces.WorkspaceRefusalRule>){}[0]

@@ -4,6 +4,8 @@
 //   ./gradlew :showcase:web:checkWebSize                       the production build against web-size-budget.properties
 //   ./gradlew :showcase:web:webSmoke                           headless Chromium over the production build (CHROME_BIN)
 // The page is templates/web-app (browser check + loader); see MODULE.md.
+import stapel.conventions.showcaseBricks
+
 plugins {
     id("stapel.showcase")
     id("stapel.web-app")
@@ -46,5 +48,6 @@ stapelPwa {
 
 stapelWebApp {
     sizeBudget = file("web-size-budget.properties")
+    bricks = showcaseBricks(project)
     smokeScript = file("scripts/smoke.mjs")
 }

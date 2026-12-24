@@ -1,6 +1,6 @@
 # stapel-cache — module map
 
-- **Provides:** `StapelCache` (observe / get / peek / write / update / invalidate / remove),
+- **Provides:** `StapelCache` (observe / get / peek / write / update / bind / invalidate / remove), `BoundEntry`,
   `ManagedStapelCache` (setAccount / wipe / addWipeHook / onForeground / close), the builder
   `StapelCache(StapelCacheConfig)`, `QuerySpec`, `ReadPolicy` (NetworkOnly, NetworkFirst,
   CacheFirst, StaleWhileRevalidate), `Persistence`, `ReadOptions` (policy override, polling),
@@ -30,6 +30,10 @@
     those of the `accountWide` namespaces: they wait until `setWorkspace` names one, a move restarts their
     observers in the new workspace and drops answers on their way for the old one, and an account's wipe takes
     all its workspaces (`WorkspacePartitionsTest`);
+  - a `local` entry (`QuerySpec.local`: an outbox, a draft; nothing on the server brings it back) is the account's
+    whatever its namespace, so no move deletes it; a write before the account is known waits for it. A value in it
+    that belongs to a workspace carries its id (`stapel-wire`'s `DeferredWrite`) and is sent as it (`stapel-network`'s `deliver`);
+  - a wipe closes what is open before it lists or deletes; when a wipe hook fails, the hooks run again with the next wipe;
   - `Persistence.Never` values never reach a store and are dropped with the last collector;
   - storage is explicit wiring (memory default, `Degraded` event once); `capabilities.offlineQueue`
     is `false` until the outbox exists;
@@ -55,5 +59,17 @@
   queue), the cache-level paged window (`PagedList`; its storage, `ListStore`, exists — the UI paging
   state machine is `stapel-mvi`'s `PagingMachine`), realtime bridge (cursors are stored by `ListStore`), typed stores, budgets/eviction
   and stats, payload cipher.
+- **Rule for brick authors: write where you started.** `write` and `update` land in the account and workspace open
+  when they run. Use them for a value at hand. When a request or a wait stands between the start of an operation and its
+  write, take the entry first and write through it:
+
+  ```kotlin
+  val rows = cache.bind(spec)            // the partition of this moment
+  val page = api.next(anchor)            // the person may move meanwhile
+  rows.update { it + page.items }        // lands there, or nowhere (false)
+  ```
+
+  An object that lives longer than one operation (an open thread) keeps its entry and takes a new one only after
+  checking it is back in the same account and workspace (`ThreadCore.store` in stapel-chat).
 - **Do not:** add a retry loop around fetches (the transport owns retries); put credentials in a
   value; discover storage from the classpath.

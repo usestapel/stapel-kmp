@@ -239,6 +239,9 @@ own build file; the root lifecycle picks them up by name.
      writes `bricks/<brick>/demo/snapshots/*.png`; once that directory exists,
      `verifyScreenshots` (in `stapelCheck` and `scripts/ios-gate.sh`) holds every
      story × state × {Material3, Foundation} × {light, dark} to it;
+   - the web showcase grows by the brick: add `brick.<brick>=default` to
+     `showcase/web/web-size-budget.properties` (`checkWebSize` fails without the
+     line and names it; docs/gates.md, "The web size budget");
    - the docs export picks the catalogue up too (`exportCatalog`).
    A demo module may keep a desktop entry point for a live app against a
    backend (`bricks/auth/demo` does); its stories still live in the gallery.

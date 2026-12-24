@@ -18,6 +18,7 @@ import stapel.navigation.compose.ScreenScope
 import stapel.network.WorkspaceHeaderPlugin
 import stapel.result.text.ErrorCatalog
 import stapel.workspaces.StapelWorkspaces
+import stapel.workspaces.WorkspaceRefusalRule
 import stapel.workspaces.di.DefaultAccountWide
 import stapel.workspaces.di.workspacesModule
 import stapel.workspaces.model.WorkspaceChange
@@ -70,6 +71,8 @@ public fun interface WorkspaceNavigationReset {
  * @param accountWide brick keys whose cached data stays with the account; see `workspacesModule`.
  * @param headerName the header naming the workspace.
  * @param extraOrigins origins besides the environment's endpoints that get the header.
+ * @param refusals error keys of the app's own backend that say how a workspace refuses the person (not let in, a second
+ *   factor, suspended), added to `DefaultWorkspaceRefusals`. The second-factor screen needs one: no default key asks for it.
  * @param screens the screen table (replace single screens by delegation to [DefaultWorkspacesScreens]).
  */
 public class WorkspacesBrick(
@@ -81,6 +84,7 @@ public class WorkspacesBrick(
     @Suppress("StapelCredentialHeader") // the name only; the header plugin asks the origins before sending it
     private val headerName: String = WorkspaceHeaderPlugin.DEFAULT_HEADER,
     private val extraOrigins: Set<String> = emptySet(),
+    private val refusals: Map<String, WorkspaceRefusalRule> = emptyMap(),
     private val screens: WorkspacesScreens = DefaultWorkspacesScreens,
 ) : NavigatingBrick {
     private var leaving: AutoCloseable? = null
@@ -95,7 +99,7 @@ public class WorkspacesBrick(
     override val errorCatalogs: List<ErrorCatalog> = workspacesErrorCatalogs()
 
     /** `workspacesModule()`. */
-    override fun modules(): List<Module> = listOf(workspacesModule(accountWide, headerName, extraOrigins))
+    override fun modules(): List<Module> = listOf(workspacesModule(accountWide, headerName, extraOrigins, refusals))
 
     /** The places of [switcher] over the app's [StapelWorkspaces]. */
     override fun navigation(context: BrickContext): NavContribution {

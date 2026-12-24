@@ -155,6 +155,7 @@ private fun WorkspaceRow(workspace: Workspace, state: WorkspacesState, refused: 
         supporting = when (refused) {
             null -> listOfNotNull(role, stapelPlural(WorkspacesStrings.Members, workspace.memberCount.toLong())).joinToString(" · ")
             WorkspaceRefusal.SecondFactorRequired -> stapelString(WorkspacesStrings.AsksSecondFactor)
+            is WorkspaceRefusal.Suspended -> stapelString(WorkspacesStrings.suspended(refused.reason))
             WorkspaceRefusal.NotAdmitted, WorkspaceRefusal.NotFound -> stapelString(WorkspacesStrings.NoAccess)
         },
         leading = { StapelAvatar(workspace.name, size = AvatarSize.Small) },
@@ -239,10 +240,13 @@ private fun NoWorkspace(state: WorkspacesState, actions: WorkspacesActions) {
     val create = actions.onCreate
     // Listed, but every one of them refused: there is a list to look at and to try again.
     val refused = none != null && !state.list?.items.isNullOrEmpty()
+    val suspended = state.list?.takeIf { none != null }?.unavailable?.values?.firstNotNullOfOrNull { it as? WorkspaceRefusal.Suspended }
+    val reason = suspended?.let { WorkspacesStrings.suspended(it.reason) }
     EmptyState(
-        stapelString(WorkspacesStrings.NoneTitle),
+        stapelString(if (suspended != null) WorkspacesStrings.Suspended else WorkspacesStrings.NoneTitle),
         description = stapelString(
             when {
+                reason != null -> reason.takeIf { it != WorkspacesStrings.Suspended } ?: WorkspacesStrings.SuspendedHint
                 none?.isGuest == true || state.list?.isGuest == true -> WorkspacesStrings.GuestNotice
                 create != null -> WorkspacesStrings.NoneHint
                 else -> WorkspacesStrings.NoneClosed

@@ -30,6 +30,9 @@ kotlin {
             implementation(projects.stapelCacheSession)
             implementation(projects.stapelConfig)
         }
+        jvmTest.dependencies {
+            implementation(projects.stapelCacheRoom)
+        }
     }
 }
 

@@ -55,6 +55,7 @@ import stapel.chat.model.ThreadAccess
 import stapel.chat.model.OutboxEntry
 import stapel.chat.model.OutboxVoice
 import stapel.audio.RecordedAudio
+import stapel.cache.BoundEntry
 import stapel.chat.model.toChatMessage
 import stapel.realtime.RealtimeFrame
 import stapel.realtime.RealtimeProtocol
@@ -284,6 +285,15 @@ internal class ThreadCore(
     /** [StapelChat.accountChanges] when this thread was made: it serves that account only. */
     val account: Int = chat.accountChanges.value
     private val spec = ChatSpecs.thread(conversationId)
+
+    /** The workspace this conversation was opened in; what is written here is sent as it. */
+    private val workspace: String? = chat.config.workspace()
+
+    /** The cached thread in the partition of [home]; see [store]. */
+    private var stored: BoundEntry<ThreadSnapshot>? = null
+
+    /** Whose thread this is: the viewer and the workspace when its cache entry was first found open. */
+    private var home: Pair<String?, String?>? = null
     private val mutex = Mutex()
     private val job = SupervisorJob(deps.scope.coroutineContext[Job])
     private val scope = CoroutineScope(deps.scope.coroutineContext + job)
@@ -341,7 +351,7 @@ internal class ThreadCore(
             outboxListener(chat.outbox.entries())
             chat.outbox.attach(outboxSender)
         }
-        val cached = deps.cache.peek(spec)?.data
+        val cached = store()?.peek()?.data
         mutex.withLock { if (cached != null && snapshot.conversation == null) snapshot = cached }
         publish(shown = snapshot.conversation != null)
         val loaded = if (snapshot.conversation == null) hydrate() else refreshConversation()
@@ -522,7 +532,7 @@ internal class ThreadCore(
      */
     suspend fun send(body: String, replyTo: String? = null, attachments: List<JsonElement> = emptyList()): String {
         val id = deps.ids.uuid()
-        chat.outbox.add(OutboxEntry(id, conversationId, body, replyTo, attachments, deps.clock.now()))
+        chat.outbox.add(OutboxEntry(id, conversationId, body, replyTo, attachments, deps.clock.now(), workspaceId = writtenIn()))
         flush()
         return id
     }
@@ -540,9 +550,12 @@ internal class ThreadCore(
     }
 
     suspend fun sendVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) {
-        chat.outbox.add(OutboxEntry(clientMsgId, conversationId, "", replyTo, emptyList(), deps.clock.now(), voice = voice))
+        chat.outbox.add(OutboxEntry(clientMsgId, conversationId, "", replyTo, emptyList(), deps.clock.now(), voice = voice, workspaceId = writtenIn()))
         flush()
     }
+
+    /** A thread opened before the workspace was known takes the one active when it is written in. */
+    private fun writtenIn(): String? = workspace ?: chat.config.workspace()
 
     /** Sends a refused entry again (after the person changed nothing, or something else changed). */
     suspend fun retry(clientMsgId: String) {
@@ -744,8 +757,20 @@ internal class ThreadCore(
             snapshot = transform(snapshot)
             snapshot
         }
-        deps.cache.write(spec, next)
+        store()?.write(next)
         publish()
+    }
+
+    /**
+     * This thread's cache entry; null while no partition is open, and while the one open is another
+     * workspace's or account's: what this thread still learns is then kept in memory only.
+     */
+    private suspend fun store(): BoundEntry<ThreadSnapshot>? {
+        stored?.takeIf { it.isOpen }?.let { return it }
+        val entry = deps.cache.bind(spec).takeIf { it.isOpen } ?: return null
+        val here = viewer() to chat.config.workspace()
+        if (home == null) home = here
+        return entry.takeIf { home == here }?.also { stored = it }
     }
 
     private fun publish(shown: Boolean? = null, error: ChatApiError? = _state.value.error) {

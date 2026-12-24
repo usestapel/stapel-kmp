@@ -3,6 +3,7 @@
 package stapel.workspaces.di
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -17,6 +18,7 @@ import stapel.mvi.PresenterContext
 import stapel.network.WireOutcome
 import stapel.network.WireRequest
 import stapel.network.di.networkModule
+import stapel.result.state.Resource
 import stapel.runtime.PlatformContext
 import stapel.runtime.di.runtimeModule
 import stapel.session.RefreshOutcome
@@ -31,8 +33,11 @@ import stapel.testing.TestDispatchers
 import stapel.testing.di.testOverridesModule
 import stapel.testing.testEnvironment
 import stapel.workspaces.StapelWorkspaces
+import stapel.workspaces.WorkspaceRefusalRule
 import stapel.workspaces.model.ActiveWorkspaceState
 import stapel.workspaces.model.WorkspaceChangeReason
+import stapel.workspaces.model.WorkspaceList
+import stapel.workspaces.model.WorkspaceRefusal
 import stapel.workspaces.presentation.WorkspacesPresenter
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,7 +66,7 @@ class GraphTest {
 
     private fun headerOfRoles(): List<String?> = wire.requests.filter { it.path().endsWith("/roles") }.map { r -> r.headers.firstOrNull { it.first == "X-Workspace-Id" }?.second }
 
-    private fun app(block: suspend TestScope.(Koin, StapelWorkspaces) -> Unit) = runTest {
+    private fun app(refusals: Map<String, WorkspaceRefusalRule> = emptyMap(), block: suspend TestScope.(Koin, StapelWorkspaces) -> Unit) = runTest {
         val app = stapelKoin(
             modules = listOf(
                 runtimeModule(object : PlatformContext {}),
@@ -70,7 +75,7 @@ class GraphTest {
                 cacheModule(),
                 cacheSessionModule(),
                 module { single<TokenRefresher> { TokenRefresher { RefreshOutcome.Transient("tests") } } },
-                workspacesModule(),
+                workspacesModule(refusals = refusals),
             ),
             overrides = listOf(
                 testOverridesModule(
@@ -111,18 +116,91 @@ class GraphTest {
 
     @Test
     fun aRefusedAnswerOfAnyLibraryMovesTheAppOutOfTheWorkspace() = app { _, workspaces ->
-        other = { refusal(403, "error.403.space_not_admitted") }
+        other = { refusal(403, "error.403.forbidden_workspace") }
         workspaces.api.getRoles()
         runCurrent()
         assertEquals("b", assertIs<ActiveWorkspaceState.Active>(workspaces.active.value).workspace.id)
     }
 
     @Test
-    fun aSecondFactorReasonIsToldApart() = app { _, workspaces ->
-        other = { refusal(403, "error.403.space_not_admitted", """{"reason":"second_factor_required"}""") }
+    fun aRefusalOfAnotherWorkspacesAddressLeavesTheAppWhereItIs() = app { _, workspaces ->
+        wire.fallback = { r -> if (r.path() == "/workspaces/api/v1/") json(200, LIST) else refusal(403, "error.403.forbidden_workspace") }
+        workspaces.api.retrieveByWorkspaceId("b")
+        runCurrent()
+        assertEquals("a", assertIs<ActiveWorkspaceState.Active>(workspaces.active.value).workspace.id)
+    }
+
+    @Test
+    fun aRefusalThatArrivesAfterARefreshIsDropped() = app { _, workspaces ->
+        val before = workspaces.active.value
+        other = {
+            // The person asks again while the refused request is still on its way.
+            backgroundScope.launch { workspaces.refresh() }
+            runCurrent()
+            refusal(403, "error.403.forbidden_workspace")
+        }
         workspaces.api.getRoles()
         runCurrent()
-        assertEquals("a", assertIs<ActiveWorkspaceState.SecondFactorRequired>(workspaces.active.value).workspace.id)
+        assertEquals(before, workspaces.active.value)
+    }
+
+    @Test
+    fun aKeyOfTheAppsOwnBackendMeansWhatTheAppSays() {
+        val gate = "error.403.space_closed"
+        val own = mapOf(
+            gate to WorkspaceRefusalRule { if (it["reason"] == "second_factor_required") WorkspaceRefusal.SecondFactorRequired else WorkspaceRefusal.NotAdmitted },
+        )
+        val params = """{"reason":"second_factor_required"}"""
+        app(own) { _, workspaces ->
+            other = { refusal(403, gate, params) }
+            workspaces.api.getRoles()
+            runCurrent()
+            assertEquals("a", assertIs<ActiveWorkspaceState.SecondFactorRequired>(workspaces.active.value).workspace.id)
+            workspaces.refresh()
+            runCurrent()
+            other = { refusal(403, gate) }
+            workspaces.api.getRoles()
+            runCurrent()
+            assertEquals("b", assertIs<ActiveWorkspaceState.Active>(workspaces.active.value).workspace.id)
+        }
+    }
+
+    @Test
+    fun aKeyNobodyMappedChangesNothing() = app { _, workspaces ->
+        other = { refusal(403, "error.403.space_closed", """{"reason":"second_factor_required"}""") }
+        workspaces.api.getRoles()
+        runCurrent()
+        assertEquals("a", assertIs<ActiveWorkspaceState.Active>(workspaces.active.value).workspace.id)
+    }
+
+    @Test
+    fun aSuspendedMembershipIsMarkedWithItsReason() = app { _, workspaces ->
+        other = { refusal(403, "error.403.membership_suspended", """{"reason":"no_mfa"}""") }
+        workspaces.api.getRoles()
+        runCurrent()
+        assertEquals("b", assertIs<ActiveWorkspaceState.Active>(workspaces.active.value).workspace.id)
+        val list = assertIs<Resource.Ready<WorkspaceList>>(workspaces.list.value).data
+        assertEquals(mapOf<String, WorkspaceRefusal>("a" to WorkspaceRefusal.Suspended("no_mfa")), list.unavailable)
+    }
+
+    @Test
+    fun aRefusedActionOfAPersonWhoIsLetInDoesNotCostThemTheWorkspace() = app { _, workspaces ->
+        // An administrator who asks for what only an owner may do gets the key a stranger gets.
+        wire.fallback = { r -> if (r.path() == "/workspaces/api/v1/") json(200, LIST) else refusal(403, "error.403.forbidden_workspace") }
+        workspaces.api.destroy("a")
+        runCurrent()
+        assertEquals("a", assertIs<ActiveWorkspaceState.Active>(workspaces.active.value).workspace.id)
+        workspaces.api.retrieveByWorkspaceId("a")
+        runCurrent()
+        assertEquals("b", assertIs<ActiveWorkspaceState.Active>(workspaces.active.value).workspace.id)
+    }
+
+    @Test
+    fun aRefusalOfAWorkspaceThePersonIsNotInSaysNothingOfTheActiveOne() = app { _, workspaces ->
+        wire.fallback = { r -> if (r.path() == "/workspaces/api/v1/") json(200, LIST) else refusal(403, "error.403.forbidden_workspace") }
+        workspaces.api.retrieveByWorkspaceId("foreign")
+        runCurrent()
+        assertEquals("a", assertIs<ActiveWorkspaceState.Active>(workspaces.active.value).workspace.id)
     }
 
     @Test

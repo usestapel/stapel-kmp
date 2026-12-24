@@ -32,6 +32,7 @@ import stapel.runtime.NetworkStatus
 import stapel.wire.CacheKey
 import stapel.wire.CacheScope
 import stapel.wire.KeyPattern
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -73,6 +74,8 @@ internal class Runtime(val partition: PartitionId?, val stores: PartitionStores?
     val lock = Mutex()
     val slots = mutableMapOf<String, Slot>()
     val revisions = mutableMapOf<String, RevisionHolder>()
+
+    @Volatile
     var alive = true
 
     /** Scope of the keys this partition holds. */
@@ -110,6 +113,10 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     private val hooks = mutableListOf<WipeHook>()
     private val hooksLock = Mutex()
 
+    /** Data was deleted and a wipe hook did not finish: the next wipe runs the hooks even if it deletes nothing. */
+    @Volatile
+    private var hooksOwed = false
+
     override val capabilities: CacheCapabilities = CacheCapabilities(durable = factory.durable, offlineQueue = false)
 
     init {
@@ -141,12 +148,12 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
 
     // ---------------------------------------------------------------- partitions
 
-    /** The target holding [key]'s user-scoped data. */
-    private fun userTarget(key: CacheKey): MutableStateFlow<Target> =
-        if (config.workspaces == null || key.namespace in config.workspaces.accountWide) user else workspace
+    /** The target holding [key]'s user-scoped data; [local]: see [QuerySpec.local]. */
+    private fun userTarget(key: CacheKey, local: Boolean): MutableStateFlow<Target> =
+        if (config.workspaces == null || local || key.namespace in config.workspaces.accountWide) user else workspace
 
-    internal fun targetFlow(key: CacheKey): Flow<Target> = when (key.scope) {
-        CacheScope.User -> userTarget(key)
+    internal fun targetFlow(key: CacheKey, local: Boolean = false): Flow<Target> = when (key.scope) {
+        CacheScope.User -> userTarget(key, local)
         CacheScope.App -> flow {
             ensureApp()
             emitAll(app)
@@ -160,9 +167,11 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     private suspend fun openRuntime(partition: PartitionId?): Runtime =
         Runtime(partition, partition?.let { factory.open(it) }, config.scope)
 
-    private suspend fun runtimeFor(key: CacheKey): Runtime? = when (key.scope) {
+    /** The runtime holding [spec]'s entry now, or null while none is open; a local entry waits for its account. */
+    private suspend fun runtimeFor(spec: QuerySpec<*>, wait: Boolean = false): Runtime? = when (spec.key.scope) {
         CacheScope.App -> ensureApp()
-        CacheScope.User -> (userTarget(key).value as? Target.Live)?.runtime
+        CacheScope.User ->
+            if (wait && spec.local) awaitRuntime(spec.key, local = true) else (userTarget(spec.key, spec.local).value as? Target.Live)?.runtime
     }
 
     private fun liveRuntimes(): List<Runtime> =
@@ -194,9 +203,12 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
         if (config.workspaces == null) return
         val wanted = wantedWorkspace?.takeIf { user.value is Target.Live && it.first == accountId && it.second != WorkspaceScope.Pending }
         if (wanted != null && wanted == ownScope) return
-        ownWorkspace?.let { shutDown(it) }
+        // Closed before anything that can fail: a store that does not open leaves reads waiting, never in the old workspace.
+        val left = ownWorkspace
         ownWorkspace = null
         ownScope = null
+        workspace.value = Target.Waiting
+        left?.let { shutDown(it) }
         workspace.value = when {
             wanted != null -> {
                 val account = wanted.first
@@ -214,46 +226,47 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
 
     override suspend fun wipe(target: WipeTarget): WipeReport {
         val count = adminLock.withLock {
-            val partitions = when (target) {
-                is WipeTarget.Account -> (factory.listPartitions() + currentAccountPartitions()).filter { it.belongsTo(target.accountId) } +
-                    PartitionId.account(target.accountId)
-                WipeTarget.AllAccounts -> (factory.listPartitions() + currentAccountPartitions()).filter { it.isAccount }
-                is WipeTarget.AllAccountsExcept -> (factory.listPartitions() + currentAccountPartitions())
-                    .filter { it.isAccount && !it.belongsTo(target.accountId) }
-                is WipeTarget.Workspaces -> {
-                    val kept = target.except?.let { PartitionId.workspace(target.accountId, it) }
-                    (factory.listPartitions() + currentAccountPartitions())
-                        .filter { it.isWorkspace && it.belongsTo(target.accountId) && it != kept }
-                }
-                WipeTarget.Everything -> factory.listPartitions() + currentAccountPartitions() + PartitionId.App
-            }.distinct()
-            if (target is WipeTarget.Workspaces && partitions.isEmpty()) return WipeReport(0)
-            for (partition in partitions) {
-                val userRuntime = (user.value as? Target.Live)?.runtime
-                if (userRuntime?.partition == partition) {
-                    shutDown(userRuntime)
-                    user.value = Target.Live(openRuntime(null))
-                    accountId = null
-                }
-                if (ownWorkspace != null && ownWorkspace?.partition == partition) wantedWorkspace = null
-                val appRuntime = (app.value as? Target.Live)?.runtime
-                if (appRuntime?.partition == partition) {
-                    shutDown(appRuntime)
-                    app.value = Target.Waiting
+            // What is open closes first: a store that fails to list or delete never leaves a wiped session readable.
+            val open = listOfNotNull((user.value as? Target.Live)?.runtime, ownWorkspace, (app.value as? Target.Live)?.runtime)
+                .filter { runtime -> runtime.partition?.let { target.covers(it) } == true }
+            for (runtime in open) {
+                when (runtime) {
+                    ownWorkspace -> wantedWorkspace = null
+                    (user.value as? Target.Live)?.runtime -> {
+                        user.value = Target.Live(openRuntime(null))
+                        accountId = null
+                        shutDown(runtime)
+                    }
+                    else -> {
+                        app.value = Target.Waiting
+                        shutDown(runtime)
+                    }
                 }
             }
             followWorkspace()
-            val existing = factory.listPartitions().toSet()
+            val existing = factory.listPartitions().filter { target.covers(it) }.toSet()
+            val named = if (target is WipeTarget.Account) listOf(PartitionId.account(target.accountId)) else emptyList()
+            val partitions = existing + open.mapNotNull { it.partition } + named
+            if (target is WipeTarget.Workspaces && partitions.isEmpty() && !hooksOwed) return WipeReport(0)
             partitions.forEach { factory.destroy(it) }
-            partitions.count { it in existing }
+            hooksOwed = true
+            existing.size
         }
         hooksLock.withLock { hooks.toList() }.forEach { it.onWipe(target) }
+        hooksOwed = false
         config.observer.onEvent(CacheEvent.Wiped(target, count))
         return WipeReport(count)
     }
 
-    private fun currentAccountPartitions(): List<PartitionId> =
-        listOfNotNull((user.value as? Target.Live)?.runtime?.partition, ownWorkspace?.partition)
+    /** The partitions this wipe is about. */
+    private fun WipeTarget.covers(partition: PartitionId): Boolean = when (this) {
+        is WipeTarget.Account -> partition.belongsTo(accountId)
+        WipeTarget.AllAccounts -> partition.isAccount
+        is WipeTarget.AllAccountsExcept -> partition.isAccount && !partition.belongsTo(accountId)
+        is WipeTarget.Workspaces ->
+            partition.isWorkspace && partition.belongsTo(accountId) && partition != except?.let { PartitionId.workspace(accountId, it) }
+        WipeTarget.Everything -> true
+    }
 
     override fun addWipeHook(hook: WipeHook): AutoCloseable {
         config.scope.launch { hooksLock.withLock { hooks += hook } }
@@ -298,7 +311,7 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     ): Flow<Resource<T>> {
         val policy = options.policy ?: spec.policy
         if (policy == ReadPolicy.NetworkOnly) return networkOnly(fetch)
-        return targetFlow(spec.key).flatMapLatest { target ->
+        return targetFlow(spec.key, spec.local).flatMapLatest { target ->
             when (target) {
                 Target.Waiting -> flowOf(Resource.Loading)
                 is Target.Live ->
@@ -529,19 +542,42 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
         fetch: suspend () -> StapelResult<T, E>,
     ): StapelResult<T, StapelError> = observe(spec, options, fetch).firstSettled()
 
-    override suspend fun <T> peek(spec: QuerySpec<T>): Resource.Ready<T>? {
-        val runtime = runtimeFor(spec.key) ?: return null
+    override suspend fun <T> peek(spec: QuerySpec<T>): Resource.Ready<T>? = runtimeFor(spec)?.let { peekIn(it, spec) }
+
+    override suspend fun <T> write(spec: QuerySpec<T>, value: T) {
+        runtimeFor(spec, wait = true)?.let { writeIn(it, spec, value) }
+    }
+
+    override suspend fun <T> update(spec: QuerySpec<T>, transform: (T) -> T): Boolean =
+        runtimeFor(spec, wait = true)?.let { updateIn(it, spec, transform) } == true
+
+    override suspend fun <T> bind(spec: QuerySpec<T>): BoundEntry<T> {
+        val runtime = runtimeFor(spec, wait = true)
+        return object : BoundEntry<T> {
+            override val isOpen: Boolean get() = runtime?.alive == true
+
+            override suspend fun peek(): Resource.Ready<T>? = runtime?.takeIf { it.alive }?.let { peekIn(it, spec) }
+
+            override suspend fun write(value: T): Boolean = runtime?.takeIf { it.alive }?.let { writeIn(it, spec, value) } == true
+
+            override suspend fun update(transform: (T) -> T): Boolean =
+                runtime?.takeIf { it.alive }?.let { updateIn(it, spec, transform) } == true
+        }
+    }
+
+    private suspend fun <T> peekIn(runtime: Runtime, spec: QuerySpec<T>): Resource.Ready<T>? {
         val slot = runtime.slot(spec.key)
         load(runtime, slot, spec)
         @Suppress("UNCHECKED_CAST")
         return render(slot.state.value.copy(refreshing = false), spec, spec.policy, null) as? Resource.Ready<T>
     }
 
-    override suspend fun <T> write(spec: QuerySpec<T>, value: T) {
-        val runtime = runtimeFor(spec.key) ?: return
+    /** Whether [runtime] was still open when the value was taken. */
+    private suspend fun <T> writeIn(runtime: Runtime, spec: QuerySpec<T>, value: T): Boolean {
         val slot = runtime.slot(spec.key)
         val at = now()
         val persisted = persist(runtime, slot, spec, value, at)
+        if (!runtime.alive) return false
         slot.state.update {
             it.copy(
                 held = Held(value, at, false, Origin.Network, spec.schemaHash, persisted),
@@ -550,16 +586,15 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
                 failure = null,
             )
         }
+        return true
     }
 
-    override suspend fun <T> update(spec: QuerySpec<T>, transform: (T) -> T): Boolean {
-        val runtime = runtimeFor(spec.key) ?: return false
+    private suspend fun <T> updateIn(runtime: Runtime, spec: QuerySpec<T>, transform: (T) -> T): Boolean {
         val slot = runtime.slot(spec.key)
         load(runtime, slot, spec)
         val held = slot.state.value.held?.takeIf { it.schemaHash == spec.schemaHash } ?: return false
         @Suppress("UNCHECKED_CAST")
-        write(spec, transform(held.value as T))
-        return true
+        return writeIn(runtime, spec, transform(held.value as T))
     }
 
     override suspend fun invalidate(pattern: KeyPattern, refetch: Refetch): Int {
@@ -630,9 +665,9 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     internal fun liveRuntimesForRevisions(): List<Runtime> = liveRuntimes()
 
     /** The runtime holding [key], waiting for the account (and its workspace) when user-scoped. */
-    internal suspend fun awaitRuntime(key: CacheKey): Runtime = when (key.scope) {
+    internal suspend fun awaitRuntime(key: CacheKey, local: Boolean = false): Runtime = when (key.scope) {
         CacheScope.App -> ensureApp()
-        CacheScope.User -> (userTarget(key).first { it is Target.Live } as Target.Live).runtime
+        CacheScope.User -> (userTarget(key, local).first { it is Target.Live } as Target.Live).runtime
     }
 
     private suspend fun invalidateRevisions(runtime: Runtime, pattern: KeyPattern, refetch: Refetch): Int {
