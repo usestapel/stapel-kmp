@@ -1,0 +1,11 @@
+{
+    "module": "listings",
+    "note": "The buyer's reads, joined to operationIds; namespace \"listings\" is implicit. A listing says whether this reader saved and viewed it and shows its owner more than a stranger, so nothing here is shared between accounts. The owner's cabinet is left to the derived plan.",
+    "operations": {
+        "listings_api_v1_listings_retrieve": {
+            "key": ["listings", "id", "{id}"],
+            "policy": "stale_while_revalidate",
+            "scope": "user"
+        }
+    }
+}

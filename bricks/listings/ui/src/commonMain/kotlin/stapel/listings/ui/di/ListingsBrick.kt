@@ -1,0 +1,81 @@
+package stapel.listings.ui.di
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import org.koin.core.module.Module
+import stapel.app.di.BrickContext
+import stapel.app.di.StapelBrick
+import stapel.i18n.I18nBundle
+import stapel.listings.StapelListings
+import stapel.listings.di.listingsModule
+import stapel.listings.ui.DefaultListingsScreens
+import stapel.listings.ui.FavouritesPage
+import stapel.listings.ui.ListingPage
+import stapel.listings.ui.ListingSlots
+import stapel.listings.ui.ListingsImages
+import stapel.listings.ui.ListingsPresenterFactory
+import stapel.listings.ui.ListingsScreens
+import stapel.listings.ui.ListingsUiBundle
+import stapel.listings.ui.LocalListingsImages
+import stapel.listings.ui.LocalListingsScreens
+import stapel.listings.ui.ProvideListingsTimeZone
+import stapel.listings.ui.generated.StapelBuildInfo
+import stapel.listings.ui.listingsErrorCatalogs
+import stapel.listings.ui.listingsNavContribution
+import stapel.mvi.compose.PresenterFactory
+import stapel.navigation.compose.NavContribution
+import stapel.navigation.compose.ScreenScope
+import stapel.result.text.ErrorCatalog
+import stapel.runtime.TimeZoneProvider
+
+/**
+ * The listings brick, for `stapelApp { bricks(ListingsBrick(signIn = { navigator.navigate(MySignIn) })) }`: a
+ * listing's page and the favourites over the app's [StapelListings]. A listing is public; the favourites, and
+ * the client's operations of a seller, need a session.
+ *
+ * @param signIn opens the app's sign-in, in the scope of the page; null leaves a heart pressed by nobody without an answer.
+ * @param slots what the app puts on a listing's page, in the scope of the page.
+ * @param images what the deployment's photo references mean.
+ * @param screens the screen table (replace single screens by delegation to [DefaultListingsScreens]).
+ */
+public class ListingsBrick(
+    private val signIn: (ScreenScope.() -> Unit)? = null,
+    private val slots: @Composable ScreenScope.() -> ListingSlots = { ListingSlots() },
+    private val images: ListingsImages = ListingsImages.Addresses,
+    private val screens: ListingsScreens = DefaultListingsScreens,
+) : StapelBrick {
+    /** `listings`, the backend library key. */
+    override val key: String = "listings"
+
+    /** [ListingsUiBundle] (en, ru). */
+    override val strings: List<I18nBundle> = listOf(ListingsUiBundle)
+
+    /** The contract's English texts and the Russian ones ([listingsErrorCatalogs]). */
+    override val errorCatalogs: List<ErrorCatalog> = listingsErrorCatalogs()
+
+    /** `listingsModule()`. */
+    override fun modules(): List<Module> = listOf(listingsModule())
+
+    /** The two destinations over the app's [StapelListings]. */
+    override fun navigation(context: BrickContext): NavContribution {
+        fun listings(): StapelListings = context.koin.get()
+        return listingsNavContribution(
+            version = StapelBuildInfo.VERSION,
+            detail = { route -> Seams(context) { ListingPage(remember(context) { listings() }, route, slots(), onSignInRequired = { signIn?.invoke(this) }) } },
+            favourites = { Seams(context) { FavouritesPage(remember(context) { listings() }, signIn?.let { open -> { open(this) } }) } },
+        )
+    }
+
+    /** [ListingsPresenterFactory] over the app's [StapelListings], chained before [next]. */
+    override fun presenters(context: BrickContext, next: PresenterFactory): PresenterFactory =
+        ListingsPresenterFactory(context.koin.get<StapelListings>(), next)
+
+    @Composable
+    private fun Seams(context: BrickContext, content: @Composable () -> Unit) {
+        val zones = remember(context) { context.koin.get<TimeZoneProvider>() }
+        CompositionLocalProvider(LocalListingsScreens provides screens, LocalListingsImages provides images) {
+            ProvideListingsTimeZone(zones, content)
+        }
+    }
+}

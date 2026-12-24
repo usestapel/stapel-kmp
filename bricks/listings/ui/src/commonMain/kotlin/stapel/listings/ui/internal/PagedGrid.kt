@@ -1,0 +1,76 @@
+package stapel.listings.ui.internal
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.flow.distinctUntilChanged
+import stapel.ui.StapelTheme
+
+/** Cells left below the last visible one when the next page is asked for. */
+private const val PREFETCH = 6
+
+/** The grid of paged cards. The one place that knows how it is laid out: a grid of the substrate would replace [Foundation]. */
+internal interface PagedGrid {
+    /**
+     * Draws [items] in as many columns of at least [minCell] as fit, then [footer] across all of them.
+     *
+     * @param canLoadMore whether [onLoadMore] is wanted; it is called when the end comes near.
+     */
+    @Composable
+    fun <T : Any> Grid(
+        items: List<T>,
+        key: (T) -> Any,
+        minCell: Dp,
+        canLoadMore: Boolean,
+        onLoadMore: () -> Unit,
+        modifier: Modifier,
+        footer: @Composable () -> Unit,
+        item: @Composable (T) -> Unit,
+    )
+
+    /** Compose Foundation's lazy grid. */
+    object Foundation : PagedGrid {
+        @Composable
+        override fun <T : Any> Grid(
+            items: List<T>,
+            key: (T) -> Any,
+            minCell: Dp,
+            canLoadMore: Boolean,
+            onLoadMore: () -> Unit,
+            modifier: Modifier,
+            footer: @Composable () -> Unit,
+            item: @Composable (T) -> Unit,
+        ) {
+            val grid = rememberLazyGridState()
+            val wanted by rememberUpdatedState(canLoadMore)
+            val loadMore by rememberUpdatedState(onLoadMore)
+            LaunchedEffect(grid) {
+                snapshotFlow {
+                    val last = grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index
+                    last != null && last >= grid.layoutInfo.totalItemsCount - 1 - PREFETCH && wanted
+                }.distinctUntilChanged().collect { near -> if (near) loadMore() }
+            }
+            val gap = StapelTheme.spacing.s2
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minCell),
+                modifier = modifier,
+                state = grid,
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                items(items, key = key) { item(it) }
+                item(key = "stapel.listings.footer", span = { GridItemSpan(maxLineSpan) }) { footer() }
+            }
+        }
+    }
+}
