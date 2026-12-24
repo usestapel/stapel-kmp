@@ -225,7 +225,7 @@ class AuthUiEndToEndTest {
                 runBlocking { assertTrue(other.auth.devices.revokeOthers() is StapelResult.Ok) }
             }
             Thread.sleep(6_500) // past this device's access token
-            onNodeWithTag(AuthTestTags.SESSIONS_REFRESH).performClick()
+            onNodeWithText("Refresh").performClick()
             awaitTag(AuthTestTags.SIGN_IN)
             awaitText("You were signed out on another device.")
             onNodeWithTag(AuthTestTags.SESSIONS).assertDoesNotExist()
@@ -256,7 +256,7 @@ class AuthUiEndToEndTest {
 
                 onNodeWithTag(DemoTags.SECURITY).performClick()
                 awaitTag(AuthTestTags.SESSIONS)
-                onNodeWithTag(AuthTestTags.SESSIONS_REFRESH).performClick()
+                onNodeWithText("Refresh").performClick()
                 awaitTag("${AuthTestTags.SESSION_ROW}.${theirs.id}")
                 val marker = hasText("This device", substring = true)
                 val currentRow = hasTestTag("${AuthTestTags.SESSION_ROW}.${current.id}")

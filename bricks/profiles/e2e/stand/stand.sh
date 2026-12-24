@@ -13,9 +13,10 @@ set -euo pipefail
 TOOLS_VERSION="0.86.0"
 # The backends the suite proves: the pinned contracts' versions (contracts/*/pin.json) and their core.
 PROFILES_VERSION="0.23.3"
-AUTH_VERSION="0.54.1"
+AUTH_VERSION="$(sed -n 's/^ *"version": "\([^"]*\)".*/\1/p' "$(dirname "$0")/../../../../contracts/auth/pin.json")"
+: "${AUTH_VERSION:?no version in contracts/auth/pin.json}"
 CDN_VERSION="0.31.3"
-CORE_VERSION="0.99.5"
+CORE_VERSION="0.105.0"
 PYTHON="${K15_PYTHON:-python3.12}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 STAND="$(cd "$HERE/.." && pwd)/build/stand"
@@ -39,7 +40,8 @@ scaffold() {
             --modules auth profiles cdn --auth-model public --auth-kinds phone,email,password \
             --posture prototype --no-git --output-dir . >"$STAND/scaffold.log" 2>&1)
     fi
-    if [[ ! -x "$PROJECT/.venv/bin/python" ]]; then
+    local wanted="auth=$AUTH_VERSION core=$CORE_VERSION profiles=$PROFILES_VERSION cdn=$CDN_VERSION"
+    if [[ ! -x "$PROJECT/.venv/bin/python" || "$(cat "$STAND/installed.txt" 2>/dev/null)" != "$wanted" ]]; then
         log "installing (stapel-profiles $PROFILES_VERSION, stapel-auth $AUTH_VERSION, stapel-cdn $CDN_VERSION, stapel-core $CORE_VERSION)"
         # The scaffold's registry may cap a library below the pinned contract: the stand moves the lines
         # it proves to exact versions and changes nothing else.
@@ -50,8 +52,9 @@ scaffold() {
             -e "s/^stapel-core(\[[a-z,]+\])?[<>=!~].*/stapel-core\1==$CORE_VERSION/" \
             "$PROJECT/requirements.txt"
         rm -f "$PROJECT/requirements.txt.bak"
-        "$PYTHON" -m venv "$PROJECT/.venv"
+        [[ -x "$PROJECT/.venv/bin/python" ]] || "$PYTHON" -m venv "$PROJECT/.venv"
         "$PROJECT/.venv/bin/pip" install -q -r "$PROJECT/requirements.txt" >"$STAND/pip.log" 2>&1
+        echo "$wanted" >"$STAND/installed.txt"
     fi
     cp "$HERE/e2e_settings.py" "$HERE/e2e_urls.py" "$PROJECT/"
 }
