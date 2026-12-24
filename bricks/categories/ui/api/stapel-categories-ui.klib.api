@@ -1,0 +1,198 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-categories-ui>
+abstract fun interface stapel.categories.ui/CategoryFeedSlot { // stapel.categories.ui/CategoryFeedSlot|null[0]
+    abstract fun Feed(stapel.categories.ui/CategoryFeed, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.categories.ui/CategoryFeedSlot.Feed|Feed(stapel.categories.ui.CategoryFeed;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+abstract fun interface stapel.categories.ui/CategoryImages { // stapel.categories.ui/CategoryImages|null[0]
+    abstract fun image(kotlin/String): stapel.image/StapelImage? // stapel.categories.ui/CategoryImages.image|image(kotlin.String){}[0]
+
+    final object Companion { // stapel.categories.ui/CategoryImages.Companion|null[0]
+        final val Addresses // stapel.categories.ui/CategoryImages.Companion.Addresses|{}Addresses[0]
+            final fun <get-Addresses>(): stapel.categories.ui/CategoryImages // stapel.categories.ui/CategoryImages.Companion.Addresses.<get-Addresses>|<get-Addresses>(){}[0]
+    }
+}
+
+abstract interface stapel.categories.ui/CategoriesScreens { // stapel.categories.ui/CategoriesScreens|null[0]
+    abstract fun Catalog(stapel.categories.presentation/ShelfState, kotlin/Function1<stapel.categories.presentation/ShelfIntent, kotlin/Unit>, kotlin/Function1<stapel.categories.model/Category, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.categories.ui/CategoriesScreens.Catalog|Catalog(stapel.categories.presentation.ShelfState;kotlin.Function1<stapel.categories.presentation.ShelfIntent,kotlin.Unit>;kotlin.Function1<stapel.categories.model.Category,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun Category(stapel.categories.presentation/CategoryState, kotlin/Function1<stapel.categories.presentation/CategoryIntent, kotlin/Unit>, kotlin/Function1<stapel.categories.model/Category, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, stapel.categories.ui/CategoryFeedSlot?, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.categories.ui/CategoriesScreens.Category|Category(stapel.categories.presentation.CategoryState;kotlin.Function1<stapel.categories.presentation.CategoryIntent,kotlin.Unit>;kotlin.Function1<stapel.categories.model.Category,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;stapel.categories.ui.CategoryFeedSlot?;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final class stapel.categories.ui.di/CategoriesBrick : stapel.app.di/StapelBrick { // stapel.categories.ui.di/CategoriesBrick|null[0]
+    constructor <init>(stapel.categories.ui/CategoryFeedSlot? = ..., stapel.categories.ui/CategoryImages = ..., stapel.categories.ui/CategoriesScreens = ...) // stapel.categories.ui.di/CategoriesBrick.<init>|<init>(stapel.categories.ui.CategoryFeedSlot?;stapel.categories.ui.CategoryImages;stapel.categories.ui.CategoriesScreens){}[0]
+
+    final val errorCatalogs // stapel.categories.ui.di/CategoriesBrick.errorCatalogs|{}errorCatalogs[0]
+        final fun <get-errorCatalogs>(): kotlin.collections/List<stapel.result.text/ErrorCatalog> // stapel.categories.ui.di/CategoriesBrick.errorCatalogs.<get-errorCatalogs>|<get-errorCatalogs>(){}[0]
+    final val key // stapel.categories.ui.di/CategoriesBrick.key|{}key[0]
+        final fun <get-key>(): kotlin/String // stapel.categories.ui.di/CategoriesBrick.key.<get-key>|<get-key>(){}[0]
+    final val strings // stapel.categories.ui.di/CategoriesBrick.strings|{}strings[0]
+        final fun <get-strings>(): kotlin.collections/List<stapel.i18n/I18nBundle> // stapel.categories.ui.di/CategoriesBrick.strings.<get-strings>|<get-strings>(){}[0]
+
+    final fun modules(): kotlin.collections/List<org.koin.core.module/Module> // stapel.categories.ui.di/CategoriesBrick.modules|modules(){}[0]
+    final fun navigation(stapel.app.di/BrickContext): stapel.navigation.compose/NavContribution // stapel.categories.ui.di/CategoriesBrick.navigation|navigation(stapel.app.di.BrickContext){}[0]
+    final fun presenters(stapel.app.di/BrickContext, stapel.mvi.compose/PresenterFactory): stapel.mvi.compose/PresenterFactory // stapel.categories.ui.di/CategoriesBrick.presenters|presenters(stapel.app.di.BrickContext;stapel.mvi.compose.PresenterFactory){}[0]
+}
+
+final class stapel.categories.ui/CategoriesPresenterFactory : stapel.mvi.compose/PresenterFactory { // stapel.categories.ui/CategoriesPresenterFactory|null[0]
+    constructor <init>(stapel.categories/StapelCategories, stapel.mvi.compose/PresenterFactory? = ...) // stapel.categories.ui/CategoriesPresenterFactory.<init>|<init>(stapel.categories.StapelCategories;stapel.mvi.compose.PresenterFactory?){}[0]
+
+    final fun <#A1: stapel.mvi/Presenter<*, *, *>> create(kotlin.reflect/KClass<#A1>, stapel.mvi/PresenterContext, kotlin.collections/List<kotlin/Any?>): #A1 // stapel.categories.ui/CategoriesPresenterFactory.create|create(kotlin.reflect.KClass<0:0>;stapel.mvi.PresenterContext;kotlin.collections.List<kotlin.Any?>){0§<stapel.mvi.Presenter<*,*,*>>}[0]
+}
+
+final class stapel.categories.ui/CategoryFeed { // stapel.categories.ui/CategoryFeed|null[0]
+    constructor <init>(stapel.categories.model/Category, stapel.categories.model/CategoryEntry.Value?) // stapel.categories.ui/CategoryFeed.<init>|<init>(stapel.categories.model.Category;stapel.categories.model.CategoryEntry.Value?){}[0]
+
+    final val category // stapel.categories.ui/CategoryFeed.category|{}category[0]
+        final fun <get-category>(): stapel.categories.model/Category // stapel.categories.ui/CategoryFeed.category.<get-category>|<get-category>(){}[0]
+    final val selected // stapel.categories.ui/CategoryFeed.selected|{}selected[0]
+        final fun <get-selected>(): stapel.categories.model/CategoryEntry.Value? // stapel.categories.ui/CategoryFeed.selected.<get-selected>|<get-selected>(){}[0]
+
+    final fun component1(): stapel.categories.model/Category // stapel.categories.ui/CategoryFeed.component1|component1(){}[0]
+    final fun component2(): stapel.categories.model/CategoryEntry.Value? // stapel.categories.ui/CategoryFeed.component2|component2(){}[0]
+    final fun copy(stapel.categories.model/Category = ..., stapel.categories.model/CategoryEntry.Value? = ...): stapel.categories.ui/CategoryFeed // stapel.categories.ui/CategoryFeed.copy|copy(stapel.categories.model.Category;stapel.categories.model.CategoryEntry.Value?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.categories.ui/CategoryFeed.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.categories.ui/CategoryFeed.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.categories.ui/CategoryFeed.toString|toString(){}[0]
+}
+
+final class stapel.categories.ui/CategoryRoute : stapel.navigation/Route { // stapel.categories.ui/CategoryRoute|null[0]
+    constructor <init>(kotlin/String) // stapel.categories.ui/CategoryRoute.<init>|<init>(kotlin.String){}[0]
+
+    final val slug // stapel.categories.ui/CategoryRoute.slug|{}slug[0]
+        final fun <get-slug>(): kotlin/String // stapel.categories.ui/CategoryRoute.slug.<get-slug>|<get-slug>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.categories.ui/CategoryRoute.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): stapel.categories.ui/CategoryRoute // stapel.categories.ui/CategoryRoute.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.categories.ui/CategoryRoute.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.categories.ui/CategoryRoute.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.categories.ui/CategoryRoute.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<stapel.categories.ui/CategoryRoute> { // stapel.categories.ui/CategoryRoute.$serializer|null[0]
+        final val descriptor // stapel.categories.ui/CategoryRoute.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // stapel.categories.ui/CategoryRoute.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // stapel.categories.ui/CategoryRoute.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): stapel.categories.ui/CategoryRoute // stapel.categories.ui/CategoryRoute.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, stapel.categories.ui/CategoryRoute) // stapel.categories.ui/CategoryRoute.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;stapel.categories.ui.CategoryRoute){}[0]
+    }
+
+    final object Companion { // stapel.categories.ui/CategoryRoute.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<stapel.categories.ui/CategoryRoute> // stapel.categories.ui/CategoryRoute.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final object stapel.categories.ui/CatalogRoute : kotlinx.serialization.internal/SerializerFactory, stapel.navigation/Route { // stapel.categories.ui/CatalogRoute|null[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.categories.ui/CatalogRoute.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.categories.ui/CatalogRoute.hashCode|hashCode(){}[0]
+    final fun serializer(): kotlinx.serialization/KSerializer<stapel.categories.ui/CatalogRoute> // stapel.categories.ui/CatalogRoute.serializer|serializer(){}[0]
+    final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // stapel.categories.ui/CatalogRoute.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    final fun toString(): kotlin/String // stapel.categories.ui/CatalogRoute.toString|toString(){}[0]
+}
+
+final object stapel.categories.ui/CategoriesNavIds { // stapel.categories.ui/CategoriesNavIds|null[0]
+    final val Catalog // stapel.categories.ui/CategoriesNavIds.Catalog|{}Catalog[0]
+        final fun <get-Catalog>(): stapel.navigation/DestinationId // stapel.categories.ui/CategoriesNavIds.Catalog.<get-Catalog>|<get-Catalog>(){}[0]
+    final val Category // stapel.categories.ui/CategoriesNavIds.Category|{}Category[0]
+        final fun <get-Category>(): stapel.navigation/DestinationId // stapel.categories.ui/CategoriesNavIds.Category.<get-Category>|<get-Category>(){}[0]
+}
+
+final object stapel.categories.ui/CategoriesStrings { // stapel.categories.ui/CategoriesStrings|null[0]
+    final val All // stapel.categories.ui/CategoriesStrings.All|{}All[0]
+        final fun <get-All>(): stapel.i18n/StringKey // stapel.categories.ui/CategoriesStrings.All.<get-All>|<get-All>(){}[0]
+    final val BackToCatalog // stapel.categories.ui/CategoriesStrings.BackToCatalog|{}BackToCatalog[0]
+        final fun <get-BackToCatalog>(): stapel.i18n/StringKey // stapel.categories.ui/CategoriesStrings.BackToCatalog.<get-BackToCatalog>|<get-BackToCatalog>(){}[0]
+    final val CatalogEmpty // stapel.categories.ui/CategoriesStrings.CatalogEmpty|{}CatalogEmpty[0]
+        final fun <get-CatalogEmpty>(): stapel.i18n/StringKey // stapel.categories.ui/CategoriesStrings.CatalogEmpty.<get-CatalogEmpty>|<get-CatalogEmpty>(){}[0]
+    final val CatalogTitle // stapel.categories.ui/CategoriesStrings.CatalogTitle|{}CatalogTitle[0]
+        final fun <get-CatalogTitle>(): stapel.i18n/StringKey // stapel.categories.ui/CategoriesStrings.CatalogTitle.<get-CatalogTitle>|<get-CatalogTitle>(){}[0]
+    final val CategoryTitle // stapel.categories.ui/CategoriesStrings.CategoryTitle|{}CategoryTitle[0]
+        final fun <get-CategoryTitle>(): stapel.i18n/StringKey // stapel.categories.ui/CategoriesStrings.CategoryTitle.<get-CategoryTitle>|<get-CategoryTitle>(){}[0]
+    final val NoSubcategories // stapel.categories.ui/CategoriesStrings.NoSubcategories|{}NoSubcategories[0]
+        final fun <get-NoSubcategories>(): stapel.i18n/StringKey // stapel.categories.ui/CategoriesStrings.NoSubcategories.<get-NoSubcategories>|<get-NoSubcategories>(){}[0]
+    final val UnknownSlug // stapel.categories.ui/CategoriesStrings.UnknownSlug|{}UnknownSlug[0]
+        final fun <get-UnknownSlug>(): stapel.i18n/StringKey // stapel.categories.ui/CategoriesStrings.UnknownSlug.<get-UnknownSlug>|<get-UnknownSlug>(){}[0]
+    final val UnknownSlugHint // stapel.categories.ui/CategoriesStrings.UnknownSlugHint|{}UnknownSlugHint[0]
+        final fun <get-UnknownSlugHint>(): stapel.i18n/StringKey // stapel.categories.ui/CategoriesStrings.UnknownSlugHint.<get-UnknownSlugHint>|<get-UnknownSlugHint>(){}[0]
+}
+
+final object stapel.categories.ui/CategoriesTestTags { // stapel.categories.ui/CategoriesTestTags|null[0]
+    final const val ALL // stapel.categories.ui/CategoriesTestTags.ALL|{}ALL[0]
+        final fun <get-ALL>(): kotlin/String // stapel.categories.ui/CategoriesTestTags.ALL.<get-ALL>|<get-ALL>(){}[0]
+    final const val BACK_TO_CATALOG // stapel.categories.ui/CategoriesTestTags.BACK_TO_CATALOG|{}BACK_TO_CATALOG[0]
+        final fun <get-BACK_TO_CATALOG>(): kotlin/String // stapel.categories.ui/CategoriesTestTags.BACK_TO_CATALOG.<get-BACK_TO_CATALOG>|<get-BACK_TO_CATALOG>(){}[0]
+    final const val CATALOG // stapel.categories.ui/CategoriesTestTags.CATALOG|{}CATALOG[0]
+        final fun <get-CATALOG>(): kotlin/String // stapel.categories.ui/CategoriesTestTags.CATALOG.<get-CATALOG>|<get-CATALOG>(){}[0]
+    final const val CATEGORY // stapel.categories.ui/CategoriesTestTags.CATEGORY|{}CATEGORY[0]
+        final fun <get-CATEGORY>(): kotlin/String // stapel.categories.ui/CategoriesTestTags.CATEGORY.<get-CATEGORY>|<get-CATEGORY>(){}[0]
+    final const val ERROR // stapel.categories.ui/CategoriesTestTags.ERROR|{}ERROR[0]
+        final fun <get-ERROR>(): kotlin/String // stapel.categories.ui/CategoriesTestTags.ERROR.<get-ERROR>|<get-ERROR>(){}[0]
+    final const val FILTER // stapel.categories.ui/CategoriesTestTags.FILTER|{}FILTER[0]
+        final fun <get-FILTER>(): kotlin/String // stapel.categories.ui/CategoriesTestTags.FILTER.<get-FILTER>|<get-FILTER>(){}[0]
+
+    final fun entry(kotlin/String): kotlin/String // stapel.categories.ui/CategoriesTestTags.entry|entry(kotlin.String){}[0]
+    final fun value(kotlin/String): kotlin/String // stapel.categories.ui/CategoriesTestTags.value|value(kotlin.String){}[0]
+}
+
+final object stapel.categories.ui/CategoriesUiEvents : stapel.runtime/EventCatalog { // stapel.categories.ui/CategoriesUiEvents|null[0]
+    final val CatalogReturned // stapel.categories.ui/CategoriesUiEvents.CatalogReturned|{}CatalogReturned[0]
+        final fun <get-CatalogReturned>(): stapel.runtime/StapelEvent // stapel.categories.ui/CategoriesUiEvents.CatalogReturned.<get-CatalogReturned>|<get-CatalogReturned>(){}[0]
+    final val CategoryOpened // stapel.categories.ui/CategoriesUiEvents.CategoryOpened|{}CategoryOpened[0]
+        final fun <get-CategoryOpened>(): stapel.runtime/StapelEvent // stapel.categories.ui/CategoriesUiEvents.CategoryOpened.<get-CategoryOpened>|<get-CategoryOpened>(){}[0]
+    final val LoadRetried // stapel.categories.ui/CategoriesUiEvents.LoadRetried|{}LoadRetried[0]
+        final fun <get-LoadRetried>(): stapel.runtime/StapelEvent // stapel.categories.ui/CategoriesUiEvents.LoadRetried.<get-LoadRetried>|<get-LoadRetried>(){}[0]
+    final val ValueSelected // stapel.categories.ui/CategoriesUiEvents.ValueSelected|{}ValueSelected[0]
+        final fun <get-ValueSelected>(): stapel.runtime/StapelEvent // stapel.categories.ui/CategoriesUiEvents.ValueSelected.<get-ValueSelected>|<get-ValueSelected>(){}[0]
+}
+
+final object stapel.categories.ui/DefaultCategoriesScreens : stapel.categories.ui/CategoriesScreens { // stapel.categories.ui/DefaultCategoriesScreens|null[0]
+    final fun Catalog(stapel.categories.presentation/ShelfState, kotlin/Function1<stapel.categories.presentation/ShelfIntent, kotlin/Unit>, kotlin/Function1<stapel.categories.model/Category, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.categories.ui/DefaultCategoriesScreens.Catalog|Catalog(stapel.categories.presentation.ShelfState;kotlin.Function1<stapel.categories.presentation.ShelfIntent,kotlin.Unit>;kotlin.Function1<stapel.categories.model.Category,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Category(stapel.categories.presentation/CategoryState, kotlin/Function1<stapel.categories.presentation/CategoryIntent, kotlin/Unit>, kotlin/Function1<stapel.categories.model/Category, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, stapel.categories.ui/CategoryFeedSlot?, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.categories.ui/DefaultCategoriesScreens.Category|Category(stapel.categories.presentation.CategoryState;kotlin.Function1<stapel.categories.presentation.CategoryIntent,kotlin.Unit>;kotlin.Function1<stapel.categories.model.Category,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;stapel.categories.ui.CategoryFeedSlot?;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final const val stapel.categories.ui/CATEGORIES_UI_ARTIFACT // stapel.categories.ui/CATEGORIES_UI_ARTIFACT|{}CATEGORIES_UI_ARTIFACT[0]
+    final fun <get-CATEGORIES_UI_ARTIFACT>(): kotlin/String // stapel.categories.ui/CATEGORIES_UI_ARTIFACT.<get-CATEGORIES_UI_ARTIFACT>|<get-CATEGORIES_UI_ARTIFACT>(){}[0]
+
+final val stapel.categories.ui.di/stapel_categories_ui_di_CategoriesBrick$stableprop // stapel.categories.ui.di/stapel_categories_ui_di_CategoriesBrick$stableprop|#static{}stapel_categories_ui_di_CategoriesBrick$stableprop[0]
+final val stapel.categories.ui/CategoriesUiBundle // stapel.categories.ui/CategoriesUiBundle|{}CategoriesUiBundle[0]
+    final fun <get-CategoriesUiBundle>(): stapel.i18n/I18nBundle // stapel.categories.ui/CategoriesUiBundle.<get-CategoriesUiBundle>|<get-CategoriesUiBundle>(){}[0]
+final val stapel.categories.ui/LocalCategoriesScreens // stapel.categories.ui/LocalCategoriesScreens|{}LocalCategoriesScreens[0]
+    final fun <get-LocalCategoriesScreens>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.categories.ui/CategoriesScreens> // stapel.categories.ui/LocalCategoriesScreens.<get-LocalCategoriesScreens>|<get-LocalCategoriesScreens>(){}[0]
+final val stapel.categories.ui/LocalCategoryImages // stapel.categories.ui/LocalCategoryImages|{}LocalCategoryImages[0]
+    final fun <get-LocalCategoryImages>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.categories.ui/CategoryImages> // stapel.categories.ui/LocalCategoryImages.<get-LocalCategoryImages>|<get-LocalCategoryImages>(){}[0]
+final val stapel.categories.ui/stapel_categories_ui_CatalogRoute$stableprop // stapel.categories.ui/stapel_categories_ui_CatalogRoute$stableprop|#static{}stapel_categories_ui_CatalogRoute$stableprop[0]
+final val stapel.categories.ui/stapel_categories_ui_CategoriesNavIds$stableprop // stapel.categories.ui/stapel_categories_ui_CategoriesNavIds$stableprop|#static{}stapel_categories_ui_CategoriesNavIds$stableprop[0]
+final val stapel.categories.ui/stapel_categories_ui_CategoriesPresenterFactory$stableprop // stapel.categories.ui/stapel_categories_ui_CategoriesPresenterFactory$stableprop|#static{}stapel_categories_ui_CategoriesPresenterFactory$stableprop[0]
+final val stapel.categories.ui/stapel_categories_ui_CategoriesStrings$stableprop // stapel.categories.ui/stapel_categories_ui_CategoriesStrings$stableprop|#static{}stapel_categories_ui_CategoriesStrings$stableprop[0]
+final val stapel.categories.ui/stapel_categories_ui_CategoriesTestTags$stableprop // stapel.categories.ui/stapel_categories_ui_CategoriesTestTags$stableprop|#static{}stapel_categories_ui_CategoriesTestTags$stableprop[0]
+final val stapel.categories.ui/stapel_categories_ui_CategoriesUiEvents$stableprop // stapel.categories.ui/stapel_categories_ui_CategoriesUiEvents$stableprop|#static{}stapel_categories_ui_CategoriesUiEvents$stableprop[0]
+final val stapel.categories.ui/stapel_categories_ui_CategoryFeed$stableprop // stapel.categories.ui/stapel_categories_ui_CategoryFeed$stableprop|#static{}stapel_categories_ui_CategoryFeed$stableprop[0]
+final val stapel.categories.ui/stapel_categories_ui_CategoryRoute$stableprop // stapel.categories.ui/stapel_categories_ui_CategoryRoute$stableprop|#static{}stapel_categories_ui_CategoryRoute$stableprop[0]
+final val stapel.categories.ui/stapel_categories_ui_CategoryRoute_$serializer$stableprop // stapel.categories.ui/stapel_categories_ui_CategoryRoute_$serializer$stableprop|#static{}stapel_categories_ui_CategoryRoute_$serializer$stableprop[0]
+final val stapel.categories.ui/stapel_categories_ui_DefaultCategoriesScreens$stableprop // stapel.categories.ui/stapel_categories_ui_DefaultCategoriesScreens$stableprop|#static{}stapel_categories_ui_DefaultCategoriesScreens$stableprop[0]
+
+final fun (stapel.navigation.compose/ScreenScope).stapel.categories.ui/Catalog(stapel.categories/StapelCategories, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.categories.ui/Catalog|Catalog@stapel.navigation.compose.ScreenScope(stapel.categories.StapelCategories;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun (stapel.navigation.compose/ScreenScope).stapel.categories.ui/CategoryPage(stapel.categories/StapelCategories, stapel.categories.ui/CategoryRoute, stapel.categories.ui/CategoryFeedSlot?, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.categories.ui/CategoryPage|CategoryPage@stapel.navigation.compose.ScreenScope(stapel.categories.StapelCategories;stapel.categories.ui.CategoryRoute;stapel.categories.ui.CategoryFeedSlot?;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun (stapel.navigation.compose/ScreenScope).stapel.categories.ui/FeaturedCategories(stapel.categories/StapelCategories, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.categories.ui/FeaturedCategories|FeaturedCategories@stapel.navigation.compose.ScreenScope(stapel.categories.StapelCategories;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.categories.ui.di/stapel_categories_ui_di_CategoriesBrick$stableprop_getter(): kotlin/Int // stapel.categories.ui.di/stapel_categories_ui_di_CategoriesBrick$stableprop_getter|stapel_categories_ui_di_CategoriesBrick$stableprop_getter(){}[0]
+final fun stapel.categories.ui/CatalogScreen(stapel.categories.presentation/ShelfState, kotlin/Function1<stapel.categories.presentation/ShelfIntent, kotlin/Unit>, kotlin/Function1<stapel.categories.model/Category, kotlin/Unit>, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.categories.ui/CatalogScreen|CatalogScreen(stapel.categories.presentation.ShelfState;kotlin.Function1<stapel.categories.presentation.ShelfIntent,kotlin.Unit>;kotlin.Function1<stapel.categories.model.Category,kotlin.Unit>;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.categories.ui/CategoryScreen(stapel.categories.presentation/CategoryState, kotlin/Function1<stapel.categories.presentation/CategoryIntent, kotlin/Unit>, kotlin/Function1<stapel.categories.model/Category, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, stapel.categories.ui/CategoryFeedSlot?, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.categories.ui/CategoryScreen|CategoryScreen(stapel.categories.presentation.CategoryState;kotlin.Function1<stapel.categories.presentation.CategoryIntent,kotlin.Unit>;kotlin.Function1<stapel.categories.model.Category,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;stapel.categories.ui.CategoryFeedSlot?;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.categories.ui/CategoryTileGrid(kotlin.collections/List<stapel.categories.model/CategoryEntry>, kotlin/Function1<stapel.categories.model/Category, kotlin/Unit>, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.categories.ui/CategoryTileGrid|CategoryTileGrid(kotlin.collections.List<stapel.categories.model.CategoryEntry>;kotlin.Function1<stapel.categories.model.Category,kotlin.Unit>;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.categories.ui/ProvideCategoriesPresenters(stapel.categories/StapelCategories, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.categories.ui/ProvideCategoriesPresenters|ProvideCategoriesPresenters(stapel.categories.StapelCategories;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.categories.ui/categoriesErrorCatalogs(): kotlin.collections/List<stapel.result.text/ErrorCatalog> // stapel.categories.ui/categoriesErrorCatalogs|categoriesErrorCatalogs(){}[0]
+final fun stapel.categories.ui/categoriesNavContribution(kotlin/String, kotlin/Function4<stapel.navigation.compose/ScreenScope, stapel.categories.ui/CatalogRoute, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, kotlin/Function4<stapel.navigation.compose/ScreenScope, stapel.categories.ui/CategoryRoute, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): stapel.navigation.compose/NavContribution // stapel.categories.ui/categoriesNavContribution|categoriesNavContribution(kotlin.String;kotlin.Function4<stapel.navigation.compose.ScreenScope,stapel.categories.ui.CatalogRoute,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;kotlin.Function4<stapel.navigation.compose.ScreenScope,stapel.categories.ui.CategoryRoute,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+final fun stapel.categories.ui/stapel_categories_ui_CatalogRoute$stableprop_getter(): kotlin/Int // stapel.categories.ui/stapel_categories_ui_CatalogRoute$stableprop_getter|stapel_categories_ui_CatalogRoute$stableprop_getter(){}[0]
+final fun stapel.categories.ui/stapel_categories_ui_CategoriesNavIds$stableprop_getter(): kotlin/Int // stapel.categories.ui/stapel_categories_ui_CategoriesNavIds$stableprop_getter|stapel_categories_ui_CategoriesNavIds$stableprop_getter(){}[0]
+final fun stapel.categories.ui/stapel_categories_ui_CategoriesPresenterFactory$stableprop_getter(): kotlin/Int // stapel.categories.ui/stapel_categories_ui_CategoriesPresenterFactory$stableprop_getter|stapel_categories_ui_CategoriesPresenterFactory$stableprop_getter(){}[0]
+final fun stapel.categories.ui/stapel_categories_ui_CategoriesStrings$stableprop_getter(): kotlin/Int // stapel.categories.ui/stapel_categories_ui_CategoriesStrings$stableprop_getter|stapel_categories_ui_CategoriesStrings$stableprop_getter(){}[0]
+final fun stapel.categories.ui/stapel_categories_ui_CategoriesTestTags$stableprop_getter(): kotlin/Int // stapel.categories.ui/stapel_categories_ui_CategoriesTestTags$stableprop_getter|stapel_categories_ui_CategoriesTestTags$stableprop_getter(){}[0]
+final fun stapel.categories.ui/stapel_categories_ui_CategoriesUiEvents$stableprop_getter(): kotlin/Int // stapel.categories.ui/stapel_categories_ui_CategoriesUiEvents$stableprop_getter|stapel_categories_ui_CategoriesUiEvents$stableprop_getter(){}[0]
+final fun stapel.categories.ui/stapel_categories_ui_CategoryFeed$stableprop_getter(): kotlin/Int // stapel.categories.ui/stapel_categories_ui_CategoryFeed$stableprop_getter|stapel_categories_ui_CategoryFeed$stableprop_getter(){}[0]
+final fun stapel.categories.ui/stapel_categories_ui_CategoryRoute$stableprop_getter(): kotlin/Int // stapel.categories.ui/stapel_categories_ui_CategoryRoute$stableprop_getter|stapel_categories_ui_CategoryRoute$stableprop_getter(){}[0]
+final fun stapel.categories.ui/stapel_categories_ui_CategoryRoute_$serializer$stableprop_getter(): kotlin/Int // stapel.categories.ui/stapel_categories_ui_CategoryRoute_$serializer$stableprop_getter|stapel_categories_ui_CategoryRoute_$serializer$stableprop_getter(){}[0]
+final fun stapel.categories.ui/stapel_categories_ui_DefaultCategoriesScreens$stableprop_getter(): kotlin/Int // stapel.categories.ui/stapel_categories_ui_DefaultCategoriesScreens$stableprop_getter|stapel_categories_ui_DefaultCategoriesScreens$stableprop_getter(){}[0]

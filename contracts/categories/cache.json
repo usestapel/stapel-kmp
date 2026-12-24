@@ -1,0 +1,36 @@
+{
+    "module": "categories",
+    "note": "The public catalogue reads, joined to operationIds; namespace \"categories\" is implicit. The catalogue is the same for every reader, so it is app-scoped and survives a sign-out. Staff mutations are left to the derived plan.",
+    "operations": {
+        "categories_api_v1_categories_by_slug_retrieve": {
+            "key": ["categories", "slug", "{slug}"],
+            "policy": "stale_while_revalidate",
+            "scope": "app"
+        },
+        "categories_api_v1_categories_carousel_list": {
+            "key": ["categories", "carousel"],
+            "policy": "stale_while_revalidate",
+            "scope": "app"
+        },
+        "categories_api_v1_categories_children_list": {
+            "key": ["categories", "children", "{id}"],
+            "policy": "stale_while_revalidate",
+            "scope": "app"
+        },
+        "categories_api_v1_categories_retrieve": {
+            "key": ["categories", "id", "{id}"],
+            "policy": "cache_first",
+            "scope": "app"
+        },
+        "categories_api_v1_categories_roots_list": {
+            "key": ["categories", "roots"],
+            "policy": "stale_while_revalidate",
+            "scope": "app"
+        },
+        "categories_api_v1_tree_list": {
+            "key": ["tree", "{depth}"],
+            "policy": "stale_while_revalidate",
+            "scope": "app"
+        }
+    }
+}
