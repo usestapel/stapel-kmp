@@ -15,7 +15,8 @@ import stapel.wire.ApiTransport
 /**
  * The categories library's Koin module: [CategoriesApi] on the app's [ApiTransport], [StapelCategories],
  * and the presenters as factories taking a [PresenterContext] ([ShelfPresenter] also takes the shelf,
- * [CategoryPresenter] the slug). Needs no session: every read is public.
+ * [CategoryPresenter] the slug). The catalogue reads are public; the client's staff and service operations
+ * need a session.
  *
  * Needs `runtimeModule()`, `networkModule()` and a [ManagedStapelCache] binding.
  */

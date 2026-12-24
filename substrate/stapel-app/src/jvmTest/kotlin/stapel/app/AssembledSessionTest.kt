@@ -202,7 +202,7 @@ class AssembledSessionTest {
     }
 
     @Test
-    fun fiveConcurrent401sShareOneRefresh() = test {
+    fun sixConcurrent401sShareOneRefresh() = test {
         val server = Server().apply { refreshDelayMs = 200 }
         app(server).use { app ->
             app.signedInWithExpiredAccess()

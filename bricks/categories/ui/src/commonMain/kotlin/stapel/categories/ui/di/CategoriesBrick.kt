@@ -28,7 +28,8 @@ import stapel.result.text.ErrorCatalog
 
 /**
  * The categories brick, for `stapelApp { bricks(CategoriesBrick(feed = { MyFeed(it) })) }`: the catalogue
- * and category pages over the app's [StapelCategories]. Public: it needs no session.
+ * and category pages over the app's [StapelCategories]. Both pages are public; the client's staff and
+ * service operations need a session.
  *
  * @param feed the items of a category, drawn by the app (its search library's feed); null lists none.
  * @param images what the deployment's icon references mean.

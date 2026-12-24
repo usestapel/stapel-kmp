@@ -14,7 +14,7 @@
 - **Strings:** `CategoriesUiBundle` (en, ru), the web pair's key names. A category name the server marks as
   a translation key is looked up in the app's strings; so are a value's label and the axis name.
 - **Navigation:** `categoriesNavContribution`, equal to the web manifest (`WebParityTest`).
-- **Descriptor:** `stapel.categories.ui.di.CategoriesBrick(feed, images, screens)`; no session.
+- **Descriptor:** `stapel.categories.ui.di.CategoriesBrick(feed, images, screens)`; its pages are public.
 - **Do not:** add Material or Coil; write literal user-facing text; navigate from a screen.
 - **Not here (v0):** Russian error texts (the backend's `errors.ru.json` is not generated in yet), the
   picker, search within categories, pull to refresh, a redirect from a skipped level's address.

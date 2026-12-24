@@ -2,8 +2,8 @@
 
 Category catalogue domain library: the generated client of the `stapel-categories` backend
 (`CategoriesApi`, models, typed errors, cache keys), the browse rules (what is a grid of tiles and what is
-a feed), the catalogue repository and headless presenters. No Compose, no platform SDK. Every read is
-public: no session is needed.
+a feed), the catalogue repository and headless presenters. No Compose, no platform SDK. The catalogue
+reads are public; the client's staff and service operations need a session.
 
 Coordinates: `io.github.usestapel:stapel-categories` (provisional group).
 
