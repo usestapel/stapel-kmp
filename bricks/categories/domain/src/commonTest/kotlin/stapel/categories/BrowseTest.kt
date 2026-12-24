@@ -55,6 +55,14 @@ class BrowseTest {
     }
 
     @Test
+    fun aPointerBesideTheOnlySubcategoryKeepsItOnThePath() {
+        val root = category(1, children = 1)
+        val sub = category(2, parent = 1, children = 2)
+        val leaf = category(20, parent = 2)
+        assertEquals(listOf(root, sub, leaf), browsePath(listOf(root, sub, leaf), mapOf(root.id to 2)))
+    }
+
+    @Test
     fun aTransparentLevelTakesItsParentsStage() {
         val level = category(2, parent = 1, children = 2, childrenAs = ChildrenPresentation.Transparent)
         assertEquals(BrowseStage.Tiles, browseStage(level, category(1, children = 1)))

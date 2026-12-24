@@ -70,10 +70,13 @@ public fun browseEntries(entries: List<CategoryEntry>, childrenOf: (Category) ->
 /**
  * [path] (root first, the category itself last) as a person walked it: an ancestor browsing skips
  * ([skippedLevels]) is left out, because it was never a stop. The last category always stays.
+ *
+ * @param entryCounts how many entries (subcategories and pointers) a parent shows, by id; for a parent
+ *   that is absent the server's child count stands in.
  */
-public fun browsePath(path: List<Category>): List<Category> = path.filterIndexed { index, category ->
+public fun browsePath(path: List<Category>, entryCounts: Map<Int, Int> = emptyMap()): List<Category> = path.filterIndexed { index, category ->
     val parent = path.getOrNull(index - 1)?.takeIf { it.id == category.parentId }
-    val alone = parent?.childCount == 1
+    val alone = parent != null && (entryCounts[parent.id] ?: parent.childCount) == 1
     index == path.lastIndex || !category.hasSubcategories ||
         !(alone || category.childrenAs == ChildrenPresentation.Transparent)
 }

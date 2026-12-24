@@ -30,6 +30,8 @@ import stapel.result.state.Resource
  * @property selected the value picked among [entries] on a feed, null for all items.
  * @property loading true until the first read of [category] settled.
  * @property error why the category or its entries could not be read.
+ * @property entryCounts how many entries (subcategories and pointers) a category of [path] shows, by id,
+ *   where the server's child count alone does not tell.
  */
 public data class CategoryState(
     val slug: String,
@@ -40,12 +42,13 @@ public data class CategoryState(
     val selected: CategoryEntry.Value? = null,
     val loading: Boolean = true,
     val error: CategoriesError? = null,
+    val entryCounts: Map<Int, Int> = emptyMap(),
 ) {
     /** What the screen shows; null until the category is read. */
     val stage: BrowseStage? get() = category?.let { browseStage(it, path.dropLast(1).lastOrNull()) }
 
     /** The path as a person walked it, without the levels browsing skips. */
-    val trail: List<Category> get() = browsePath(path)
+    val trail: List<Category> get() = browsePath(path, entryCounts)
 
     /** The control a feed offers for the entries. */
     val control: ChildControl get() = category?.let(::childControl) ?: ChildControl.None
@@ -77,6 +80,9 @@ public class CategoryPresenter(
     private val slug: String,
 ) : Presenter<CategoryState, CategoryIntent, Nothing>(CategoryState(slug), context) {
 
+    /** The error on screen that came from the entries, so that reading them again clears it and nothing else. */
+    private var entriesError: CategoriesError? = null
+
     init {
         observe()
     }
@@ -99,8 +105,19 @@ public class CategoryPresenter(
                 when (r) {
                     is Resource.Loading -> Unit
                     is Resource.Ready -> show(r.data)
-                    is Resource.Failed -> reduce { copy(loading = false, error = CategoriesError.of(r.error)) }
+                    is Resource.Failed -> fail(CategoriesError.of(r.error))
                 }
+            }
+        }
+    }
+
+    /** An unknown address takes the category off the screen; any other failure leaves it. */
+    private fun fail(failure: CategoriesError) {
+        reduce {
+            if (failure.reason == CategoriesErrorReason.NotFound) {
+                CategoryState(slug, loading = false, error = failure)
+            } else {
+                copy(loading = false, error = failure)
             }
         }
     }
@@ -108,12 +125,16 @@ public class CategoryPresenter(
     private suspend fun show(category: Category): Unit = coroutineScope {
         if (category.childrenAs == ChildrenPresentation.Transparent) {
             // The page of a skipped level is drawn like its parent's, so the parent comes first.
-            present(category, categories.catalog.path(category))
+            val known = categories.catalog.path(category)
+            val counts = categories.catalog.entryCounts(known)
+            present(category, known)
+            reduce { copy(entryCounts = counts) }
         } else {
             present(category, listOf(category))
             launch {
                 val known = categories.catalog.path(category)
-                reduce { copy(path = known) }
+                val counts = categories.catalog.entryCounts(known)
+                reduce { copy(path = known, entryCounts = counts) }
             }
         }
         if (category.hasChildren) showEntries(category)
@@ -137,8 +158,19 @@ public class CategoryPresenter(
         categories.catalog.entries(category.id).collectLatest { r ->
             when (r) {
                 is Resource.Loading -> Unit
-                is Resource.Ready -> reduce { copy(entries = r.data, entriesLoading = false, selected = selected?.takeIf { it in r.data }) }
-                is Resource.Failed -> reduce { copy(entriesLoading = false, error = CategoriesError.of(r.error)) }
+                is Resource.Ready -> reduce {
+                    copy(
+                        entries = r.data,
+                        entriesLoading = false,
+                        selected = selected?.takeIf { it in r.data },
+                        error = error.takeUnless { it === entriesError },
+                    )
+                }
+                is Resource.Failed -> {
+                    val failure = CategoriesError.of(r.error)
+                    entriesError = failure
+                    reduce { copy(entriesLoading = false, error = failure) }
+                }
             }
         }
     }
