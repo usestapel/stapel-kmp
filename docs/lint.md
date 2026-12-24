@@ -81,8 +81,8 @@ directly above.
 
 Census: findings held by the baselines, as modules / findings, when the gate landed (2026-12-09, after
 the overlay's path exemptions) and now (after the analytics seam). `samples/shop-mobile` (its own build)
-held 2 `StapelHardcodedText` and 2 `StapelRawNetwork`; it now holds the 2 `StapelRawNetwork` (its image
-loader's own `HttpClient`: `stapelImageLoader` takes the client as a parameter).
+held 2 `StapelHardcodedText` and 2 `StapelRawNetwork`; it now holds none (its image loader comes from
+`stapelImagesModule()`, over `stapel-network`'s picture client).
 
 | Rule | React twin | Census at landing → now |
 |---|---|---|

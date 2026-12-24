@@ -108,8 +108,9 @@ public data class NavReduction(public val state: NavState, public val refused: G
 /**
  * Start state for [auth] — the mobile image of the web flow order (`/` → `/login` → `/app`):
  * unresolved → empty (the shell shows the wait screen); anonymous with a sign-in destination → the
- * sign-in screen alone; otherwise the tab host on [NavPolicy.home] (when it is a tab) or the first
- * tab; with no tab at all, [NavPolicy.home] alone.
+ * sign-in screen alone, unless [NavPolicy.publicStart] has something public to show; otherwise the tab
+ * host on [NavPolicy.home] (when it is a tab) or the first tab; with no tab at all, [NavPolicy.home]
+ * alone.
  */
 public fun initialNavState(nav: ResolvedNav, policy: NavPolicy, auth: NavAuthState): NavState =
     initialState(nav, policy, auth, nextUid = 0)
@@ -118,11 +119,19 @@ public fun initialNavState(nav: ResolvedNav, policy: NavPolicy, auth: NavAuthSta
 private fun initialState(nav: ResolvedNav, policy: NavPolicy, auth: NavAuthState, nextUid: Long): NavState {
     val empty = NavState(auth = auth, nextUid = nextUid)
     if (auth == NavAuthState.Unresolved) return empty
-    if (auth == NavAuthState.Anonymous && policy.signIn != null) {
+    if (auth == NavAuthState.Anonymous && policy.signIn != null && !hasPublicStart(nav, policy)) {
         val route = nav.defaultRoute(policy.signIn) ?: return empty
         return empty.pushTo(Layer.Root, route)
     }
     return empty.activateTabHost(nav, policy)
+}
+
+/** Whether [NavPolicy.publicStart] applies: on, and a signed-out user has a tab or a home to be shown. */
+private fun hasPublicStart(nav: ResolvedNav, policy: NavPolicy): Boolean {
+    if (!policy.publicStart) return false
+    if (nav.tabsFor(NavAuthState.Anonymous).isNotEmpty()) return true
+    val home = policy.home?.let { nav.byId[it] } ?: return false
+    return nav.defaultRoute(home.id) != null && isOpenTo(home, NavAuthState.Anonymous)
 }
 
 /**
@@ -354,11 +363,15 @@ private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: Ro
         val pending = if (wasUnresolved) openedWhileUnresolved else state.pendingReturn
         val withoutSignIn = state.copy(
             auth = auth,
+            // A tab left with no entry is dropped; the shown one is refilled with its root below.
+            tabStacks = state.tabStacks.mapValues { (_, stack) -> stack.filterNot(::isSignIn) }.filterValues { it.isNotEmpty() },
             root = state.root.filterNot(::isSignIn),
             overlays = state.overlays.filterNot(::isSignIn),
             pendingReturn = null,
         )
-        val base = if (wasUnresolved || state.auth == NavAuthState.Anonymous && withoutSignIn.root.isEmpty()) {
+        // With a public start the anonymous tab host is where the user already is: it is kept, not restarted.
+        val browsing = policy.publicStart && withoutSignIn.tabHostActive
+        val base = if (wasUnresolved || state.auth == NavAuthState.Anonymous && withoutSignIn.root.isEmpty() && !browsing) {
             initialState(nav, policy, auth, state.nextUid)
         } else {
             withoutSignIn.reconcileTabs(nav, policy)

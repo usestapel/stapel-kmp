@@ -223,6 +223,15 @@ public object AuthUiStrings {
     /** Mobile: two-step enrolment is required and is finished on the web (until the enrol screens ship). */
     public val MfaEnrollOnWeb: StringKey = StringKey("auth.ui.mfa_enroll_on_web")
 
+    /** The sign-in form was refused because an account is signed in, and nobody can be named. */
+    public val AlreadySignedIn: StringKey = StringKey("auth.ui.already_signed_in")
+
+    /** The same, naming the account ({identity}). */
+    public val AlreadySignedInAs: StringKey = StringKey("auth.ui.already_signed_in_as")
+
+    /** Go on into the app with the signed-in account. */
+    public val AlreadySignedInContinue: StringKey = StringKey("auth.ui.already_signed_in_continue")
+
     /** Mobile: "Create an account to continue" — the guest wall title. */
     public val GuestTitle: StringKey = StringKey("auth.ui.guest_title")
 
@@ -288,6 +297,7 @@ public val AuthUiMobileOnlyKeys: Set<String> = setOf(
     "auth.ui.sign_out_confirm_title", "auth.ui.sign_out_confirm_body", "auth.ui.sign_out_guest_body",
     "auth.ui.cancel", "auth.ui.sessions_refresh", "auth.ui.back", "auth.ui.time_just_now",
     "auth.ui.time_minutes_ago", "auth.ui.time_hours_ago", "auth.ui.time_days_ago",
+    "auth.ui.already_signed_in", "auth.ui.already_signed_in_as", "auth.ui.already_signed_in_continue",
 )
 
 /**
@@ -374,6 +384,9 @@ private val AUTH_UI_EN: Map<String, String> = mapOf(
     "auth.ui.notice_account_closed" to "This account has been closed.",
     "auth.ui.no_methods" to "No sign-in method is available in this app. Please contact support.",
     "auth.ui.mfa_enroll_on_web" to "Your account needs two-step verification. Set it up on the web, then sign in here.",
+    "auth.ui.already_signed_in" to "You are already signed in",
+    "auth.ui.already_signed_in_as" to "Signed in as {identity}",
+    "auth.ui.already_signed_in_continue" to "Continue",
     "auth.ui.guest_title" to "Create an account to continue",
     "auth.ui.guest_body" to "You're using a guest account. Sign in or create an account to keep your data and continue.",
     "auth.ui.guest_sign_in" to "Sign in",
@@ -473,6 +486,9 @@ private val AUTH_UI_RU: Map<String, String> = mapOf(
     "auth.ui.notice_account_closed" to "Этот аккаунт закрыт.",
     "auth.ui.no_methods" to "В приложении нет доступного способа входа. Обратитесь в поддержку.",
     "auth.ui.mfa_enroll_on_web" to "Для аккаунта нужна двухэтапная проверка. Настройте её в веб-версии, затем войдите здесь.",
+    "auth.ui.already_signed_in" to "Вы уже вошли",
+    "auth.ui.already_signed_in_as" to "Вы вошли как {identity}",
+    "auth.ui.already_signed_in_continue" to "Продолжить",
     "auth.ui.guest_title" to "Создайте аккаунт, чтобы продолжить",
     "auth.ui.guest_body" to "Вы используете гостевой аккаунт. Войдите или создайте аккаунт, чтобы сохранить данные и продолжить.",
     "auth.ui.guest_sign_in" to "Войти",

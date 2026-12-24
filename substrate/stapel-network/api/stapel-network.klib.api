@@ -510,6 +510,8 @@ final class stapel.network/WorkspaceHeaderPlugin : stapel.network/NetworkPlugin 
 final object stapel.network.di/NetworkQualifiers { // stapel.network.di/NetworkQualifiers|null[0]
     final val Bare // stapel.network.di/NetworkQualifiers.Bare|{}Bare[0]
         final fun <get-Bare>(): org.koin.core.qualifier/Qualifier // stapel.network.di/NetworkQualifiers.Bare.<get-Bare>|<get-Bare>(){}[0]
+    final val Images // stapel.network.di/NetworkQualifiers.Images|{}Images[0]
+        final fun <get-Images>(): org.koin.core.qualifier/Qualifier // stapel.network.di/NetworkQualifiers.Images.<get-Images>|<get-Images>(){}[0]
 }
 
 final const val stapel.network/COOKIE_STAMP_PREFIX // stapel.network/COOKIE_STAMP_PREFIX|{}COOKIE_STAMP_PREFIX[0]
@@ -527,5 +529,6 @@ final fun stapel.network.di/workspaceHeaderModule(kotlin/String = ..., kotlin.co
 final fun stapel.network/StapelTransport(stapel.network/NetworkDependencies, stapel.network/NetworkConfig = ..., stapel.network/RequestAuthenticator = ..., stapel.network/VerificationHandler? = ..., kotlin.collections/List<stapel.network/NetworkPlugin> = ..., stapel.network/HttpTransport = ...): stapel.wire/ApiTransport // stapel.network/StapelTransport|StapelTransport(stapel.network.NetworkDependencies;stapel.network.NetworkConfig;stapel.network.RequestAuthenticator;stapel.network.VerificationHandler?;kotlin.collections.List<stapel.network.NetworkPlugin>;stapel.network.HttpTransport){}[0]
 final fun stapel.network/cookieScopedTransport(stapel.network/CredentialOrigins, stapel.network/HttpTransport, stapel.network/HttpTransport): stapel.network/HttpTransport // stapel.network/cookieScopedTransport|cookieScopedTransport(stapel.network.CredentialOrigins;stapel.network.HttpTransport;stapel.network.HttpTransport){}[0]
 final fun stapel.network/isCredentialHeader(kotlin/String): kotlin/Boolean // stapel.network/isCredentialHeader|isCredentialHeader(kotlin.String){}[0]
+final fun stapel.network/platformImageClient(stapel.network/CertificatePins = ..., kotlin/Boolean = ...): io.ktor.client/HttpClient // stapel.network/platformImageClient|platformImageClient(stapel.network.CertificatePins;kotlin.Boolean){}[0]
 final fun stapel.network/platformTransport(stapel.network/CertificatePins = ..., stapel.network/CredentialOrigins = ...): stapel.network/HttpTransport // stapel.network/platformTransport|platformTransport(stapel.network.CertificatePins;stapel.network.CredentialOrigins){}[0]
 final fun stapel.network/resolveUrl(kotlin/String, kotlin/String): kotlin/String? // stapel.network/resolveUrl|resolveUrl(kotlin.String;kotlin.String){}[0]

@@ -101,6 +101,7 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
     private var webHistory: WebHistory? = null
     private var navOverrides = NavOverrides()
     private var unauthenticated = UnauthenticatedMode.Redirect
+    private var publicStart = false
     private var theme: AppTheme = { content -> StapelTheme(skin = FoundationSkin, tokens = StapelDefaultTokens, content = content) }
     private val stringConfig = mutableListOf<StapelStringsBuilder.() -> Unit>()
     private var global = true
@@ -183,6 +184,8 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
      * @param webHistory in a browser, how the address and back / forward follow the navigation (`WebHistory()`:
      *   hash addresses, for static hosting); null (default) leaves the page's history alone, as tests and
      *   embedded hosts need. Ignored on Android, iOS and desktop.
+     * @param publicStart a signed-out user starts in the app, on [home] with the public destinations, instead of
+     *   on the sign-in screen ([NavPolicy.publicStart]); sign-out returns there.
      */
     public fun navigation(
         home: DestinationId? = null,
@@ -192,7 +195,9 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
         overrides: NavOverrides = NavOverrides(),
         unauthenticated: UnauthenticatedMode = UnauthenticatedMode.Redirect,
         webHistory: WebHistory? = null,
+        publicStart: Boolean = false,
     ) {
+        this.publicStart = publicStart
         this.webHistory = webHistory
         this.home = home
         this.template = template
@@ -256,7 +261,7 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
             context = context,
             contributions = contributions,
             session = session,
-            policy = NavPolicy(signIn = session?.signIn, unauthenticated = unauthenticated, home = home),
+            policy = NavPolicy(signIn = session?.signIn, unauthenticated = unauthenticated, home = home, publicStart = publicStart),
             template = template,
             slots = slots ?: SlotPlan(embedsBySlot),
             deepLinks = deepLinks,

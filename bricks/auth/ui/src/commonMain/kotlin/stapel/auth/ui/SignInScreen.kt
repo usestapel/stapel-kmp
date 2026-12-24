@@ -133,7 +133,39 @@ private fun Step(state: SignInState, method: SignInMethod, onEvent: (SignInEvent
             StapelBanner(StapelTone.Info, stapelString(AuthUiStrings.MfaEnrollOnWeb))
             BackToForm(onEvent)
         }
+        is SignInStep.AlreadySignedIn -> AlreadySignedInStep(step, onEvent)
         SignInStep.Done -> StapelProgress(label = stapelString(AuthUiStrings.VerificationSuccess))
+    }
+}
+
+@Composable
+private fun AlreadySignedInStep(step: SignInStep.AlreadySignedIn, onEvent: (SignInEvent) -> Unit) {
+    Column(
+        Modifier.testTag(AuthTestTags.ALREADY_SIGNED_IN),
+        verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
+    ) {
+        StapelBanner(
+            StapelTone.Info,
+            step.identity?.let { stapelString(AuthUiStrings.AlreadySignedInAs, "identity" to it) }
+                ?: stapelString(AuthUiStrings.AlreadySignedIn),
+        )
+        StapelButton(
+            stapelString(AuthUiStrings.AlreadySignedInContinue),
+            onClick = { onEvent(SignInEvent.ContinueSignedIn) },
+            enabled = !step.busy,
+            fillWidth = true,
+            testTag = AuthTestTags.CONTINUE_SIGNED_IN,
+            event = AuthUiEvents.AlreadySignedInAnswered.with("choice" to "continue"),
+        )
+        StapelButton(
+            stapelString(AuthUiStrings.AccountMenuSignOut),
+            onClick = { onEvent(SignInEvent.SignOut) },
+            variant = ButtonVariant.Text,
+            enabled = !step.busy,
+            fillWidth = true,
+            testTag = AuthTestTags.ALREADY_SIGN_OUT,
+            event = AuthUiEvents.AlreadySignedInAnswered.with("choice" to "sign_out"),
+        )
     }
 }
 

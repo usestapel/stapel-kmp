@@ -20,7 +20,9 @@ import stapel.shell.ShellConfig
 import stapel.shell.StapelShell
 import stapel.ui.LocalStapelAnalytics
 import stapel.ui.LocalStapelErrorText
+import stapel.ui.LocalStapelImages
 import stapel.ui.LocalStapelStrings
+import stapel.ui.StapelImages
 import stapel.ui.stapelString
 
 /** Log tag of the app's lifecycle markers (`stapel.app.ready`, `stapel.nav <destination id>`). */
@@ -36,12 +38,16 @@ public const val APP_LOG_TAG: String = "stapel.app"
  * [Analytics] is the UI's `LocalStapelAnalytics`: every interaction a screen names (a spec's `event`,
  * `tracked`, `rememberTrack`) is recorded through it.
  *
+ * When the graph binds a [StapelImages] (stapel-image-compose's `stapelImagesModule()`), it is the app's
+ * `LocalStapelImages`; without one, whatever the app provides around this call stays.
+ *
  * @param onNavigator receives the navigator once created (tests, platform glue).
  */
 @Composable
 public fun StapelAppContent(app: StapelApp, modifier: Modifier = Modifier, onNavigator: (StapelNavigator) -> Unit = {}) {
     val logger = remember(app) { app.koin.get<StapelLogger>() }
     val analytics = remember(app) { app.koin.getOrNull<Analytics>() }
+    val images = remember(app) { app.koin.getOrNull<StapelImages>() }
     val presenters = remember(app) {
         app.bricks.foldRight(KoinPresenterFactory(app.koin) as stapel.mvi.compose.PresenterFactory) { brick, next ->
             brick.presenters(app.context, next)
@@ -53,6 +59,7 @@ public fun StapelAppContent(app: StapelApp, modifier: Modifier = Modifier, onNav
         LocalPresenterFactory provides presenters,
         // Every interaction of the UI records through the bound Analytics (spec events, tracked handlers).
         LocalStapelAnalytics provides (analytics ?: Analytics.Noop),
+        LocalStapelImages provides (images ?: LocalStapelImages.current),
     ) {
         app.theme {
             val navigator = rememberStapelNavigator(app.contributions, app.policy, app.navAuth, app.deepLinks, app.navOverrides)

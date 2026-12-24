@@ -120,6 +120,12 @@ public object DefaultProfilesScreens : ProfilesScreens {
 /** The screen table the bindings draw through; [DefaultProfilesScreens] unless a project provides its own. */
 public val LocalProfilesScreens: ProvidableCompositionLocal<ProfilesScreens> = staticCompositionLocalOf { DefaultProfilesScreens }
 
+/**
+ * Whether the default settings screen offers the theme chooser. True unless the app says it has one theme
+ * (`ProfilesBrick(themeChoice = false)`, or provided by hand around `ProfileSettings`).
+ */
+public val LocalProfilesThemeChoice: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { true }
+
 /** Stable test tags of the default screens (UI tests and end-to-end runs find nodes by them). */
 public object ProfilesTestTags {
     /** The settings screen root. */

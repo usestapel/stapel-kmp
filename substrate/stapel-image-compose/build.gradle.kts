@@ -1,6 +1,6 @@
-// stapel-image-compose: the Coil 3 loader behind stapel-ui's image seam (LocalStapelImages). The app builds
-// one ImageLoader (stapelImageLoader) on its own Ktor HttpClient — no second HTTP stack — and provides it
-// once; brick UI never sees a Coil type. Authenticated image hosts get the session's bearer token; every
+// stapel-image-compose: the Coil 3 loader behind stapel-ui's image seam (LocalStapelImages). An app installs
+// di.stapelImagesModule() (or builds one ImageLoader with stapelImageLoader on a Ktor HttpClient) — no second
+// HTTP stack; brick UI never sees a Coil type. Authenticated image hosts get the session's bearer token; every
 // other host gets none (proven on the wire against a loopback server, jvm + iOS simulator).
 plugins {
     id("stapel.substrate-ui")
@@ -19,6 +19,7 @@ kotlin {
             api(projects.stapelNetwork)
             api(projects.stapelSession)
             api(libs.coil.compose)
+            api(libs.koin.core)
             implementation(libs.coil.network.ktor3)
             api(libs.ktor.client.core)
             implementation(libs.kotlinx.coroutines.core)

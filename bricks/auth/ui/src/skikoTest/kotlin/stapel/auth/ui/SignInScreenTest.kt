@@ -198,4 +198,30 @@ class SignInScreenTest {
         onNodeWithText("Set it up on the web", substring = true).assertExists()
         onNodeWithTag(AuthTestTags.BACK_TO_FORM).assertExists()
     }
+
+    @Test
+    fun anAccountAlreadySignedInIsNamedAndOfferedTwoWaysOut() = runComposeUiTest {
+        val events = Events<SignInEvent>()
+        var state by mutableStateOf(SignInState(ThreeMethods, step = SignInStep.AlreadySignedIn("a@example.com")))
+        val h = harness { SignInScreen(state, events.sink) }
+        eachSkin(h) {
+            events.clear()
+            onNodeWithText("Signed in as a@example.com").assertExists()
+            onNodeWithTag(AuthTestTags.IDENTIFIER).assertDoesNotExist()
+            onNodeWithTag(AuthTestTags.METHOD_TABS).assertDoesNotExist()
+            onNodeWithTag(AuthTestTags.CONTINUE_SIGNED_IN).performClick()
+            onNodeWithTag(AuthTestTags.ALREADY_SIGN_OUT).performClick()
+            assertEquals(listOf(SignInEvent.ContinueSignedIn, SignInEvent.SignOut), events.all)
+        }
+        h.locale = "ru"
+        waitForIdle()
+        onNodeWithText("Вы вошли как a@example.com").assertExists()
+        // Nobody to name, and an action running: the sentence stands alone and neither button can be pressed twice.
+        h.locale = "en"
+        state = SignInState(ThreeMethods, step = SignInStep.AlreadySignedIn(identity = null, busy = true))
+        waitForIdle()
+        onNodeWithText("You are already signed in").assertExists()
+        onNodeWithTag(AuthTestTags.CONTINUE_SIGNED_IN).assertIsNotEnabled()
+        onNodeWithTag(AuthTestTags.ALREADY_SIGN_OUT).assertIsNotEnabled()
+    }
 }

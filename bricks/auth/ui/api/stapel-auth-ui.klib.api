@@ -283,6 +283,12 @@ sealed interface stapel.auth.ui/SignInEvent { // stapel.auth.ui/SignInEvent|null
         final fun toString(): kotlin/String // stapel.auth.ui/SignInEvent.ContinueAsGuest.toString|toString(){}[0]
     }
 
+    final object ContinueSignedIn : stapel.auth.ui/SignInEvent { // stapel.auth.ui/SignInEvent.ContinueSignedIn|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.ui/SignInEvent.ContinueSignedIn.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.auth.ui/SignInEvent.ContinueSignedIn.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.auth.ui/SignInEvent.ContinueSignedIn.toString|toString(){}[0]
+    }
+
     final object DismissNotice : stapel.auth.ui/SignInEvent { // stapel.auth.ui/SignInEvent.DismissNotice|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.ui/SignInEvent.DismissNotice.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.auth.ui/SignInEvent.DismissNotice.hashCode|hashCode(){}[0]
@@ -306,9 +312,31 @@ sealed interface stapel.auth.ui/SignInEvent { // stapel.auth.ui/SignInEvent|null
         final fun hashCode(): kotlin/Int // stapel.auth.ui/SignInEvent.Retry.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.auth.ui/SignInEvent.Retry.toString|toString(){}[0]
     }
+
+    final object SignOut : stapel.auth.ui/SignInEvent { // stapel.auth.ui/SignInEvent.SignOut|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.ui/SignInEvent.SignOut.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.auth.ui/SignInEvent.SignOut.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.auth.ui/SignInEvent.SignOut.toString|toString(){}[0]
+    }
 }
 
 sealed interface stapel.auth.ui/SignInStep { // stapel.auth.ui/SignInStep|null[0]
+    final class AlreadySignedIn : stapel.auth.ui/SignInStep { // stapel.auth.ui/SignInStep.AlreadySignedIn|null[0]
+        constructor <init>(kotlin/String?, kotlin/Boolean = ...) // stapel.auth.ui/SignInStep.AlreadySignedIn.<init>|<init>(kotlin.String?;kotlin.Boolean){}[0]
+
+        final val busy // stapel.auth.ui/SignInStep.AlreadySignedIn.busy|{}busy[0]
+            final fun <get-busy>(): kotlin/Boolean // stapel.auth.ui/SignInStep.AlreadySignedIn.busy.<get-busy>|<get-busy>(){}[0]
+        final val identity // stapel.auth.ui/SignInStep.AlreadySignedIn.identity|{}identity[0]
+            final fun <get-identity>(): kotlin/String? // stapel.auth.ui/SignInStep.AlreadySignedIn.identity.<get-identity>|<get-identity>(){}[0]
+
+        final fun component1(): kotlin/String? // stapel.auth.ui/SignInStep.AlreadySignedIn.component1|component1(){}[0]
+        final fun component2(): kotlin/Boolean // stapel.auth.ui/SignInStep.AlreadySignedIn.component2|component2(){}[0]
+        final fun copy(kotlin/String? = ..., kotlin/Boolean = ...): stapel.auth.ui/SignInStep.AlreadySignedIn // stapel.auth.ui/SignInStep.AlreadySignedIn.copy|copy(kotlin.String?;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.ui/SignInStep.AlreadySignedIn.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.auth.ui/SignInStep.AlreadySignedIn.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.auth.ui/SignInStep.AlreadySignedIn.toString|toString(){}[0]
+    }
+
     final class Code : stapel.auth.ui/SignInStep { // stapel.auth.ui/SignInStep.Code|null[0]
         constructor <init>(stapel.auth.ui/OtpCodeState) // stapel.auth.ui/SignInStep.Code.<init>|<init>(stapel.auth.ui.OtpCodeState){}[0]
 
@@ -737,6 +765,10 @@ final object stapel.auth.ui/AuthTestTags { // stapel.auth.ui/AuthTestTags|null[0
         final fun <get-ACCOUNT_MENU>(): kotlin/String // stapel.auth.ui/AuthTestTags.ACCOUNT_MENU.<get-ACCOUNT_MENU>|<get-ACCOUNT_MENU>(){}[0]
     final const val ACCOUNT_MENU_SIGN_OUT // stapel.auth.ui/AuthTestTags.ACCOUNT_MENU_SIGN_OUT|{}ACCOUNT_MENU_SIGN_OUT[0]
         final fun <get-ACCOUNT_MENU_SIGN_OUT>(): kotlin/String // stapel.auth.ui/AuthTestTags.ACCOUNT_MENU_SIGN_OUT.<get-ACCOUNT_MENU_SIGN_OUT>|<get-ACCOUNT_MENU_SIGN_OUT>(){}[0]
+    final const val ALREADY_SIGNED_IN // stapel.auth.ui/AuthTestTags.ALREADY_SIGNED_IN|{}ALREADY_SIGNED_IN[0]
+        final fun <get-ALREADY_SIGNED_IN>(): kotlin/String // stapel.auth.ui/AuthTestTags.ALREADY_SIGNED_IN.<get-ALREADY_SIGNED_IN>|<get-ALREADY_SIGNED_IN>(){}[0]
+    final const val ALREADY_SIGN_OUT // stapel.auth.ui/AuthTestTags.ALREADY_SIGN_OUT|{}ALREADY_SIGN_OUT[0]
+        final fun <get-ALREADY_SIGN_OUT>(): kotlin/String // stapel.auth.ui/AuthTestTags.ALREADY_SIGN_OUT.<get-ALREADY_SIGN_OUT>|<get-ALREADY_SIGN_OUT>(){}[0]
     final const val BACK_TO_FORM // stapel.auth.ui/AuthTestTags.BACK_TO_FORM|{}BACK_TO_FORM[0]
         final fun <get-BACK_TO_FORM>(): kotlin/String // stapel.auth.ui/AuthTestTags.BACK_TO_FORM.<get-BACK_TO_FORM>|<get-BACK_TO_FORM>(){}[0]
     final const val CODE_ERROR // stapel.auth.ui/AuthTestTags.CODE_ERROR|{}CODE_ERROR[0]
@@ -745,6 +777,8 @@ final object stapel.auth.ui/AuthTestTags { // stapel.auth.ui/AuthTestTags|null[0
         final fun <get-CODE_FIELD>(): kotlin/String // stapel.auth.ui/AuthTestTags.CODE_FIELD.<get-CODE_FIELD>|<get-CODE_FIELD>(){}[0]
     final const val CODE_STEP // stapel.auth.ui/AuthTestTags.CODE_STEP|{}CODE_STEP[0]
         final fun <get-CODE_STEP>(): kotlin/String // stapel.auth.ui/AuthTestTags.CODE_STEP.<get-CODE_STEP>|<get-CODE_STEP>(){}[0]
+    final const val CONTINUE_SIGNED_IN // stapel.auth.ui/AuthTestTags.CONTINUE_SIGNED_IN|{}CONTINUE_SIGNED_IN[0]
+        final fun <get-CONTINUE_SIGNED_IN>(): kotlin/String // stapel.auth.ui/AuthTestTags.CONTINUE_SIGNED_IN.<get-CONTINUE_SIGNED_IN>|<get-CONTINUE_SIGNED_IN>(){}[0]
     final const val EDIT_IDENTIFIER // stapel.auth.ui/AuthTestTags.EDIT_IDENTIFIER|{}EDIT_IDENTIFIER[0]
         final fun <get-EDIT_IDENTIFIER>(): kotlin/String // stapel.auth.ui/AuthTestTags.EDIT_IDENTIFIER.<get-EDIT_IDENTIFIER>|<get-EDIT_IDENTIFIER>(){}[0]
     final const val FORCED_CHANGE // stapel.auth.ui/AuthTestTags.FORCED_CHANGE|{}FORCED_CHANGE[0]
@@ -810,6 +844,8 @@ final object stapel.auth.ui/AuthTestTags { // stapel.auth.ui/AuthTestTags|null[0
 }
 
 final object stapel.auth.ui/AuthUiEvents : stapel.runtime/EventCatalog { // stapel.auth.ui/AuthUiEvents|null[0]
+    final val AlreadySignedInAnswered // stapel.auth.ui/AuthUiEvents.AlreadySignedInAnswered|{}AlreadySignedInAnswered[0]
+        final fun <get-AlreadySignedInAnswered>(): stapel.runtime/StapelEvent // stapel.auth.ui/AuthUiEvents.AlreadySignedInAnswered.<get-AlreadySignedInAnswered>|<get-AlreadySignedInAnswered>(){}[0]
     final val CodeRequested // stapel.auth.ui/AuthUiEvents.CodeRequested|{}CodeRequested[0]
         final fun <get-CodeRequested>(): stapel.runtime/StapelEvent // stapel.auth.ui/AuthUiEvents.CodeRequested.<get-CodeRequested>|<get-CodeRequested>(){}[0]
     final val CodeResent // stapel.auth.ui/AuthUiEvents.CodeResent|{}CodeResent[0]
@@ -855,6 +891,12 @@ final object stapel.auth.ui/AuthUiStrings { // stapel.auth.ui/AuthUiStrings|null
         final fun <get-AccountMenuOpen>(): stapel.i18n/StringKey // stapel.auth.ui/AuthUiStrings.AccountMenuOpen.<get-AccountMenuOpen>|<get-AccountMenuOpen>(){}[0]
     final val AccountMenuSignOut // stapel.auth.ui/AuthUiStrings.AccountMenuSignOut|{}AccountMenuSignOut[0]
         final fun <get-AccountMenuSignOut>(): stapel.i18n/StringKey // stapel.auth.ui/AuthUiStrings.AccountMenuSignOut.<get-AccountMenuSignOut>|<get-AccountMenuSignOut>(){}[0]
+    final val AlreadySignedIn // stapel.auth.ui/AuthUiStrings.AlreadySignedIn|{}AlreadySignedIn[0]
+        final fun <get-AlreadySignedIn>(): stapel.i18n/StringKey // stapel.auth.ui/AuthUiStrings.AlreadySignedIn.<get-AlreadySignedIn>|<get-AlreadySignedIn>(){}[0]
+    final val AlreadySignedInAs // stapel.auth.ui/AuthUiStrings.AlreadySignedInAs|{}AlreadySignedInAs[0]
+        final fun <get-AlreadySignedInAs>(): stapel.i18n/StringKey // stapel.auth.ui/AuthUiStrings.AlreadySignedInAs.<get-AlreadySignedInAs>|<get-AlreadySignedInAs>(){}[0]
+    final val AlreadySignedInContinue // stapel.auth.ui/AuthUiStrings.AlreadySignedInContinue|{}AlreadySignedInContinue[0]
+        final fun <get-AlreadySignedInContinue>(): stapel.i18n/StringKey // stapel.auth.ui/AuthUiStrings.AlreadySignedInContinue.<get-AlreadySignedInContinue>|<get-AlreadySignedInContinue>(){}[0]
     final val Back // stapel.auth.ui/AuthUiStrings.Back|{}Back[0]
         final fun <get-Back>(): stapel.i18n/StringKey // stapel.auth.ui/AuthUiStrings.Back.<get-Back>|<get-Back>(){}[0]
     final val BackToSignIn // stapel.auth.ui/AuthUiStrings.BackToSignIn|{}BackToSignIn[0]
@@ -1098,6 +1140,7 @@ final val stapel.auth.ui/stapel_auth_ui_SessionsEvent_Refresh$stableprop // stap
 final val stapel.auth.ui/stapel_auth_ui_SessionsState$stableprop // stapel.auth.ui/stapel_auth_ui_SessionsState$stableprop|#static{}stapel_auth_ui_SessionsState$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_BackToForm$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_BackToForm$stableprop|#static{}stapel_auth_ui_SignInEvent_BackToForm$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_ContinueAsGuest$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_ContinueAsGuest$stableprop|#static{}stapel_auth_ui_SignInEvent_ContinueAsGuest$stableprop[0]
+final val stapel.auth.ui/stapel_auth_ui_SignInEvent_ContinueSignedIn$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_ContinueSignedIn$stableprop|#static{}stapel_auth_ui_SignInEvent_ContinueSignedIn$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_DismissNotice$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_DismissNotice$stableprop|#static{}stapel_auth_ui_SignInEvent_DismissNotice$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_EditIdentifier$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_EditIdentifier$stableprop|#static{}stapel_auth_ui_SignInEvent_EditIdentifier$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_RegisterWithPassword$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_RegisterWithPassword$stableprop|#static{}stapel_auth_ui_SignInEvent_RegisterWithPassword$stableprop[0]
@@ -1106,12 +1149,14 @@ final val stapel.auth.ui/stapel_auth_ui_SignInEvent_Resend$stableprop // stapel.
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_Retry$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_Retry$stableprop|#static{}stapel_auth_ui_SignInEvent_Retry$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_SelectMethod$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_SelectMethod$stableprop|#static{}stapel_auth_ui_SignInEvent_SelectMethod$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_SignInWithPassword$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_SignInWithPassword$stableprop|#static{}stapel_auth_ui_SignInEvent_SignInWithPassword$stableprop[0]
+final val stapel.auth.ui/stapel_auth_ui_SignInEvent_SignOut$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_SignOut$stableprop|#static{}stapel_auth_ui_SignInEvent_SignOut$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitCode$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitCode$stableprop|#static{}stapel_auth_ui_SignInEvent_SubmitCode$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitNewPassword$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitNewPassword$stableprop|#static{}stapel_auth_ui_SignInEvent_SubmitNewPassword$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitTotp$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitTotp$stableprop|#static{}stapel_auth_ui_SignInEvent_SubmitTotp$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInEvent_SwitchVariant$stableprop // stapel.auth.ui/stapel_auth_ui_SignInEvent_SwitchVariant$stableprop|#static{}stapel_auth_ui_SignInEvent_SwitchVariant$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInRoute$stableprop // stapel.auth.ui/stapel_auth_ui_SignInRoute$stableprop|#static{}stapel_auth_ui_SignInRoute$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInState$stableprop // stapel.auth.ui/stapel_auth_ui_SignInState$stableprop|#static{}stapel_auth_ui_SignInState$stableprop[0]
+final val stapel.auth.ui/stapel_auth_ui_SignInStep_AlreadySignedIn$stableprop // stapel.auth.ui/stapel_auth_ui_SignInStep_AlreadySignedIn$stableprop|#static{}stapel_auth_ui_SignInStep_AlreadySignedIn$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInStep_Code$stableprop // stapel.auth.ui/stapel_auth_ui_SignInStep_Code$stableprop|#static{}stapel_auth_ui_SignInStep_Code$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInStep_Done$stableprop // stapel.auth.ui/stapel_auth_ui_SignInStep_Done$stableprop|#static{}stapel_auth_ui_SignInStep_Done$stableprop[0]
 final val stapel.auth.ui/stapel_auth_ui_SignInStep_ForcedPasswordChange$stableprop // stapel.auth.ui/stapel_auth_ui_SignInStep_ForcedPasswordChange$stableprop|#static{}stapel_auth_ui_SignInStep_ForcedPasswordChange$stableprop[0]
@@ -1172,6 +1217,7 @@ final fun stapel.auth.ui/stapel_auth_ui_SessionsEvent_Refresh$stableprop_getter(
 final fun stapel.auth.ui/stapel_auth_ui_SessionsState$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SessionsState$stableprop_getter|stapel_auth_ui_SessionsState$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_BackToForm$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_BackToForm$stableprop_getter|stapel_auth_ui_SignInEvent_BackToForm$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_ContinueAsGuest$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_ContinueAsGuest$stableprop_getter|stapel_auth_ui_SignInEvent_ContinueAsGuest$stableprop_getter(){}[0]
+final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_ContinueSignedIn$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_ContinueSignedIn$stableprop_getter|stapel_auth_ui_SignInEvent_ContinueSignedIn$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_DismissNotice$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_DismissNotice$stableprop_getter|stapel_auth_ui_SignInEvent_DismissNotice$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_EditIdentifier$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_EditIdentifier$stableprop_getter|stapel_auth_ui_SignInEvent_EditIdentifier$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_RegisterWithPassword$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_RegisterWithPassword$stableprop_getter|stapel_auth_ui_SignInEvent_RegisterWithPassword$stableprop_getter(){}[0]
@@ -1180,12 +1226,14 @@ final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_Resend$stableprop_getter(): 
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_Retry$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_Retry$stableprop_getter|stapel_auth_ui_SignInEvent_Retry$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_SelectMethod$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_SelectMethod$stableprop_getter|stapel_auth_ui_SignInEvent_SelectMethod$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_SignInWithPassword$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_SignInWithPassword$stableprop_getter|stapel_auth_ui_SignInEvent_SignInWithPassword$stableprop_getter(){}[0]
+final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_SignOut$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_SignOut$stableprop_getter|stapel_auth_ui_SignInEvent_SignOut$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitCode$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitCode$stableprop_getter|stapel_auth_ui_SignInEvent_SubmitCode$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitNewPassword$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitNewPassword$stableprop_getter|stapel_auth_ui_SignInEvent_SubmitNewPassword$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitTotp$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_SubmitTotp$stableprop_getter|stapel_auth_ui_SignInEvent_SubmitTotp$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInEvent_SwitchVariant$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInEvent_SwitchVariant$stableprop_getter|stapel_auth_ui_SignInEvent_SwitchVariant$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInRoute$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInRoute$stableprop_getter|stapel_auth_ui_SignInRoute$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInState$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInState$stableprop_getter|stapel_auth_ui_SignInState$stableprop_getter(){}[0]
+final fun stapel.auth.ui/stapel_auth_ui_SignInStep_AlreadySignedIn$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInStep_AlreadySignedIn$stableprop_getter|stapel_auth_ui_SignInStep_AlreadySignedIn$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInStep_Code$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInStep_Code$stableprop_getter|stapel_auth_ui_SignInStep_Code$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInStep_Done$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInStep_Done$stableprop_getter|stapel_auth_ui_SignInStep_Done$stableprop_getter(){}[0]
 final fun stapel.auth.ui/stapel_auth_ui_SignInStep_ForcedPasswordChange$stableprop_getter(): kotlin/Int // stapel.auth.ui/stapel_auth_ui_SignInStep_ForcedPasswordChange$stableprop_getter|stapel_auth_ui_SignInStep_ForcedPasswordChange$stableprop_getter(){}[0]

@@ -20,7 +20,7 @@ abstract interface stapel.profiles.ui/ProfilesScreens { // stapel.profiles.ui/Pr
 }
 
 final class stapel.profiles.ui.di/ProfilesBrick : stapel.app.di/StapelBrick { // stapel.profiles.ui.di/ProfilesBrick|null[0]
-    constructor <init>(stapel.profiles.di/AvatarUpload = ..., stapel.profiles.ui/AvatarPicker? = ..., stapel.profiles.ui/ProfilesScreens = ...) // stapel.profiles.ui.di/ProfilesBrick.<init>|<init>(stapel.profiles.di.AvatarUpload;stapel.profiles.ui.AvatarPicker?;stapel.profiles.ui.ProfilesScreens){}[0]
+    constructor <init>(stapel.profiles.di/AvatarUpload = ..., stapel.profiles.ui/AvatarPicker? = ..., stapel.profiles.ui/ProfilesScreens = ..., kotlin/Boolean = ...) // stapel.profiles.ui.di/ProfilesBrick.<init>|<init>(stapel.profiles.di.AvatarUpload;stapel.profiles.ui.AvatarPicker?;stapel.profiles.ui.ProfilesScreens;kotlin.Boolean){}[0]
 
     final val errorCatalogs // stapel.profiles.ui.di/ProfilesBrick.errorCatalogs|{}errorCatalogs[0]
         final fun <get-errorCatalogs>(): kotlin.collections/List<stapel.result.text/ErrorCatalog> // stapel.profiles.ui.di/ProfilesBrick.errorCatalogs.<get-errorCatalogs>|<get-errorCatalogs>(){}[0]
@@ -560,6 +560,8 @@ final const val stapel.profiles.ui/PROFILES_UI_ARTIFACT // stapel.profiles.ui/PR
 final val stapel.profiles.ui.di/stapel_profiles_ui_di_ProfilesBrick$stableprop // stapel.profiles.ui.di/stapel_profiles_ui_di_ProfilesBrick$stableprop|#static{}stapel_profiles_ui_di_ProfilesBrick$stableprop[0]
 final val stapel.profiles.ui/LocalProfilesScreens // stapel.profiles.ui/LocalProfilesScreens|{}LocalProfilesScreens[0]
     final fun <get-LocalProfilesScreens>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.profiles.ui/ProfilesScreens> // stapel.profiles.ui/LocalProfilesScreens.<get-LocalProfilesScreens>|<get-LocalProfilesScreens>(){}[0]
+final val stapel.profiles.ui/LocalProfilesThemeChoice // stapel.profiles.ui/LocalProfilesThemeChoice|{}LocalProfilesThemeChoice[0]
+    final fun <get-LocalProfilesThemeChoice>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // stapel.profiles.ui/LocalProfilesThemeChoice.<get-LocalProfilesThemeChoice>|<get-LocalProfilesThemeChoice>(){}[0]
 final val stapel.profiles.ui/ProfilesPluralFamilies // stapel.profiles.ui/ProfilesPluralFamilies|{}ProfilesPluralFamilies[0]
     final fun <get-ProfilesPluralFamilies>(): kotlin.collections/Set<kotlin/String> // stapel.profiles.ui/ProfilesPluralFamilies.<get-ProfilesPluralFamilies>|<get-ProfilesPluralFamilies>(){}[0]
 final val stapel.profiles.ui/ProfilesUiBundle // stapel.profiles.ui/ProfilesUiBundle|{}ProfilesUiBundle[0]

@@ -27,7 +27,7 @@ kotlin {
             api(projects.stapelWire)
             implementation(projects.stapelDi)
             implementation(libs.kotlinx.io.core)
-            implementation(libs.ktor.client.core)
+            api(libs.ktor.client.core)
             implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {

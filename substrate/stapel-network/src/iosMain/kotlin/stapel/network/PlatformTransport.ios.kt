@@ -1,7 +1,9 @@
 package stapel.network
 
+import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
+import io.ktor.client.engine.darwin.DarwinClientEngineConfig
 import io.ktor.client.engine.darwin.DarwinHttpRequestException
 import io.ktor.client.engine.darwin.certificates.CertificatePinner
 import io.ktor.client.network.sockets.ConnectTimeoutException
@@ -34,6 +36,9 @@ public actual fun platformTransport(pins: CertificatePins, cookieOrigins: Creden
     return darwinTransport(pins)
 }
 
+public actual fun platformImageClient(pins: CertificatePins, sameOriginCookies: Boolean): HttpClient =
+    HttpClient(Darwin) { engine { harden(pins) } }
+
 /** [ktorCookies] installs Ktor's cookie plug-in: only for the wire tests' inversions. */
 internal fun darwinTransport(pins: CertificatePins, hardened: Boolean = true, ktorCookies: Boolean = false): HttpTransport =
     KtorTransport(darwinEngine(pins, hardened), { classifyDarwinFailure(it, !pins.isEmpty) }) {
@@ -54,6 +59,12 @@ internal fun darwinEngine(pins: CertificatePins, hardened: Boolean = true): Http
         }
         return@create
     }
+    harden(pins)
+}
+
+/** What every client of this library does on Darwin: no cookie storage, no URL cache, [pins]. */
+@OptIn(UnsafeNumber::class)
+private fun DarwinClientEngineConfig.harden(pins: CertificatePins) {
     configureSession {
         setHTTPCookieStorage(null)
         setHTTPShouldSetCookies(false)

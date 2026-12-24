@@ -174,10 +174,19 @@ internal class DefaultAuthSession(
         if (!cookies || error.code.value !in SIGNED_IN_REFUSALS) return null
         // A member this app already knows is changing a contact, and the refusal is about that.
         if (sessions.state.value is SessionState.Authenticated && user.value != null) return null
+        return heldMember()
+    }
+
+    /** The member session already held (asked for again where the browser holds it), adopted; null when there is none. */
+    internal suspend fun heldMember(): SignInOutcome.Session? {
         if (sessions.recheck() !is SessionState.Authenticated) return null
         val found = (currentUser() as? StapelResult.Ok)?.value ?: return null
         return SignInOutcome.Session(found, SignInKind.LoggedIn)
     }
+
+    /** Who is signed in, for showing only: nothing is adopted or published. Null when nobody can say. */
+    internal suspend fun signedInUser(): AuthUser? =
+        user.value?.takeUnless { it.isGuest } ?: (api.getMe() as? StapelResult.Ok)?.value?.toDomain()
 
     override suspend fun ensureGuest(): StapelResult<AuthUser, AuthError> {
         val settled = sessions.awaitReady()

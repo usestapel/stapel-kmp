@@ -1,5 +1,6 @@
 package stapel.network.di
 
+import io.ktor.client.HttpClient
 import org.koin.core.module.Module
 import org.koin.core.qualifier.Qualifier
 import org.koin.core.scope.Scope
@@ -21,6 +22,7 @@ import stapel.network.WorkspaceHeaderPlugin
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionMode
 import stapel.network.SessionSupport
+import stapel.network.platformImageClient
 import stapel.network.StapelTransport
 import stapel.network.VerificationHandler
 import stapel.network.platformTransport
@@ -38,12 +40,17 @@ import kotlin.time.Clock
 public object NetworkQualifiers {
     /** The bare [ApiTransport]: no authenticator, no verification, no plug-ins. What a token refresher uses. */
     public val Bare: Qualifier = StapelQualifiers.module("network.bare")
+
+    /** The picture-loading `io.ktor.client.HttpClient` ([platformImageClient]): the app's pins, no session. */
+    public val Images: Qualifier = StapelQualifiers.module("network.images")
 }
 
 /**
  * Binds [ApiTransport] (authenticated by the bound [RequestAuthenticator]; picks up a
  * [VerificationHandler] and every contributed [NetworkPlugin] when other modules provide them —
- * adding `captchaModule()` turns captcha on) and the bare transport under [NetworkQualifiers.Bare].
+ * adding `captchaModule()` turns captcha on), the bare transport under [NetworkQualifiers.Bare] and the picture
+ * client under [NetworkQualifiers.Images] (the same pins; in [SessionMode.HttpOnlyCookies] a browser's pictures
+ * of the page's own origin keep the session cookie).
  * Needs `runtimeModule()` and a declared [SessionSupport]: `sessionModule()` (bearer auth and refresh)
  * or [noSessionsModule]. The platform transport follows the bound [SessionMode]: in
  * [SessionMode.HttpOnlyCookies] the browser sends the session cookies to every origin [environment] names
@@ -55,6 +62,9 @@ public fun networkModule(environment: StapelEnvironment, config: NetworkConfig =
     single<HttpTransport> {
         val mode = getOrNull<SessionMode>() ?: SessionMode.BearerTokens
         platformTransport(config.pins, if (mode == SessionMode.HttpOnlyCookies) apiOrigins(environment) else CredentialOrigins.None)
+    } onClose { it?.close() }
+    single<HttpClient>(NetworkQualifiers.Images) {
+        platformImageClient(config.pins, sameOriginCookies = getOrNull<SessionMode>() == SessionMode.HttpOnlyCookies)
     } onClose { it?.close() }
     single<NetworkDependencies> {
         NetworkDependencies(
