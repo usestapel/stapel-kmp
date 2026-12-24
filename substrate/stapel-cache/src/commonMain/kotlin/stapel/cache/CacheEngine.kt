@@ -113,6 +113,10 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     private val hooks = mutableListOf<WipeHook>()
     private val hooksLock = Mutex()
 
+    /** What a wipe has not deleted yet, and the wipes whose partitions could not be listed: finished before anything opens. */
+    private val owed = mutableSetOf<PartitionId>()
+    private val unlisted = mutableSetOf<WipeTarget>()
+
     /** Data was deleted and a wipe hook did not finish: the next wipe runs the hooks even if it deletes nothing. */
     @Volatile
     private var hooksOwed = false
@@ -164,8 +168,53 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
         (app.value as? Target.Live)?.runtime ?: openRuntime(PartitionId.App).also { app.value = Target.Live(it) }
     }
 
-    private suspend fun openRuntime(partition: PartitionId?): Runtime =
-        Runtime(partition, partition?.let { factory.open(it) }, config.scope)
+    private suspend fun openRuntime(partition: PartitionId?): Runtime {
+        if (partition != null) finishWipes(partition)
+        return Runtime(partition, partition?.let { factory.open(it) }, config.scope)
+    }
+
+    /** Tries again what earlier wipes left; fails only when [opening] itself is still to be deleted. Under [adminLock]. */
+    private suspend fun finishWipes(opening: PartitionId) {
+        for (target in unlisted.toList()) {
+            try {
+                list(target)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                if (target.covers(opening)) throw e
+                config.observer.onEvent(CacheEvent.StorageFailed("listing wiped partitions", e))
+            }
+        }
+        deleteOwed { it == opening }
+    }
+
+    /** The partitions of [target] that hold data; they are [owed] from here on. */
+    private suspend fun list(target: WipeTarget): Set<PartitionId> {
+        unlisted += target
+        val found = factory.listPartitions().filter { target.covers(it) }.toSet()
+        owed += found
+        unlisted -= target
+        return found
+    }
+
+    /** Deletes every partition [owed]. One that fails stays owed and does not keep the others; throws when it is [needed]. */
+    private suspend fun deleteOwed(needed: (PartitionId) -> Boolean) {
+        var failure: Throwable? = null
+        for (partition in owed.toList()) {
+            try {
+                factory.destroy(partition)
+                owed -= partition
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                failure = failure ?: e
+            }
+        }
+        failure?.let {
+            if (owed.any(needed)) throw it
+            config.observer.onEvent(CacheEvent.StorageFailed("deleting wiped partitions", it))
+        }
+    }
 
     /** The runtime holding [spec]'s entry now, or null while none is open; a local entry waits for its account. */
     private suspend fun runtimeFor(spec: QuerySpec<*>, wait: Boolean = false): Runtime? = when (spec.key.scope) {
@@ -177,19 +226,34 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     private fun liveRuntimes(): List<Runtime> =
         listOf(user.value, workspace.value, app.value).mapNotNull { (it as? Target.Live)?.runtime }.distinct()
 
+    /**
+     * No new work, then the store closes under no running call ([PartitionStores.close]). Not under [Runtime.lock]: a
+     * write that does not end holds it. A store that does not close in time is reported and left to itself.
+     */
     private suspend fun shutDown(runtime: Runtime) {
-        runtime.lock.withLock { runtime.alive = false }
+        runtime.alive = false
         runtime.scope.cancel()
-        runtime.stores?.close?.invoke()
+        try {
+            runtime.stores?.close?.invoke()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            config.observer.onEvent(CacheEvent.StorageFailed("closing ${runtime.partition?.name}", e))
+        }
     }
 
     override suspend fun setAccount(accountId: String?): Unit = adminLock.withLock {
         val current = user.value
         if (current is Target.Live && this.accountId == accountId) return@withLock
-        if (current is Target.Live) shutDown(current.runtime)
-        this.accountId = accountId
-        user.value = Target.Live(openRuntime(accountId?.let { PartitionId.account(it) }))
-        followWorkspace()
+        // Left before anything that can wait or fail, as in [followWorkspace].
+        user.value = Target.Waiting
+        try {
+            if (current is Target.Live) shutDown(current.runtime)
+            this.accountId = accountId
+            user.value = Target.Live(openRuntime(accountId?.let { PartitionId.account(it) }))
+        } finally {
+            followWorkspace()
+        }
     }
 
     override suspend fun setWorkspace(accountId: String?, scope: WorkspaceScope?): Unit = adminLock.withLock {
@@ -229,6 +293,8 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
             // What is open closes first: a store that fails to list or delete never leaves a wiped session readable.
             val open = listOfNotNull((user.value as? Target.Live)?.runtime, ownWorkspace, (app.value as? Target.Live)?.runtime)
                 .filter { runtime -> runtime.partition?.let { target.covers(it) } == true }
+            owed += open.mapNotNull { it.partition }
+            if (target is WipeTarget.Account) owed += PartitionId.account(target.accountId)
             for (runtime in open) {
                 when (runtime) {
                     ownWorkspace -> wantedWorkspace = null
@@ -244,12 +310,15 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
                 }
             }
             followWorkspace()
-            val existing = factory.listPartitions().filter { target.covers(it) }.toSet()
-            val named = if (target is WipeTarget.Account) listOf(PartitionId.account(target.accountId)) else emptyList()
-            val partitions = existing + open.mapNotNull { it.partition } + named
-            if (target is WipeTarget.Workspaces && partitions.isEmpty() && !hooksOwed) return WipeReport(0)
-            partitions.forEach { factory.destroy(it) }
+            val existing = try {
+                list(target)
+            } catch (e: Throwable) {
+                deleteOwed { false }
+                throw e
+            }
+            if (target is WipeTarget.Workspaces && owed.isEmpty() && !hooksOwed) return WipeReport(0)
             hooksOwed = true
+            deleteOwed { target.covers(it) }
             existing.size
         }
         hooksLock.withLock { hooks.toList() }.forEach { it.onWipe(target) }
@@ -568,6 +637,7 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     private suspend fun <T> peekIn(runtime: Runtime, spec: QuerySpec<T>): Resource.Ready<T>? {
         val slot = runtime.slot(spec.key)
         load(runtime, slot, spec)
+        if (!runtime.alive) return null
         @Suppress("UNCHECKED_CAST")
         return render(slot.state.value.copy(refreshing = false), spec, spec.policy, null) as? Resource.Ready<T>
     }
@@ -577,7 +647,8 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
         val slot = runtime.slot(spec.key)
         val at = now()
         val persisted = persist(runtime, slot, spec, value, at)
-        if (!runtime.alive) return false
+        // A write that was running when the partition closed is on disk.
+        if (!runtime.alive) return persisted
         slot.state.update {
             it.copy(
                 held = Held(value, at, false, Origin.Network, spec.schemaHash, persisted),

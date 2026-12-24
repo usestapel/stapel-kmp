@@ -11,6 +11,13 @@
 - **Invariants:**
   - every Room type (`CacheDatabase`, `EntryDao`, rows) is `internal`; the public surface is the factory;
   - one database file set per partition; no `WHERE account =` filtering anywhere;
+  - a database never closes under a running call (Room closes busy connections, which crashes inside SQLite on every
+    platform): every method of both stores runs through the partition's `CallGate`; close and destroy shut it (new calls
+    throw `IllegalStateException`), wait up to 2 s on `ioContext`, then close. On timeout they throw, the database
+    stays open and the last call to end closes it (and finishes the deletion). A new store method goes through the gate
+    too, once: never nested;
+  - `destroy` first leaves `<partition>.wipe` beside the directory and removes it last. Every `open`, also in a later
+    process, finishes the marked deletions before it opens anything and refuses a partition that is still marked;
   - JVM: `stapel-cache/` and partition directories are `rwx------` on POSIX (tightened when found
     wider), asserted in `jvmTest`; Windows relies on the profile ACL; mobile on the app sandbox;
   - wipe = close + delete the partition directory (`.db`, `-wal`, `-shm`, `-journal`), asserted on the
@@ -26,7 +33,10 @@
     range with a sentinel upper bound misses non-ASCII keys — the contract suite catches it).
 - **Schemas:** `schemas/` is committed (Room 3 requires it); it documents `cache.db` versions.
 - **Tests:** `src/sqliteTest` (jvm + iOS simulator) runs `CacheStoreContract` and `ListStoreContract`
-  plus file-level proofs (migration, revision collection across processes); Android host tests cannot load the bundled SQLite JNI library, so only `commonTest` runs
+  plus file-level proofs (migration, revision collection across processes) and `CacheCloseRaceTest` (reads, writes and
+  observers against sign-out, account switch and workspace move, on real threads); `jvmTest`'s
+  `CloseUnderARunningCallTest` holds one statement inside the driver and covers the timeout and the failed wipe across a
+  restart; Android host tests cannot load the bundled SQLite JNI library, so only `commonTest` runs
   there. Android device behaviour (real `noBackupFilesDir`, file-based encryption, process kill by
   the OS) is not covered by host tests.
 - **Later (not in this artifact yet):** `outbox.db` with real migrations, `RoomPartitionHost` for typed brick stores,

@@ -94,6 +94,8 @@ internal class RevisionHolder(val key: CacheKey, private val engine: CacheEngine
                     }
                 }
             }
+            // Closed half way through the reads: what was read may be a head without its rows.
+            if (!runtime.alive) loaded = RevisionState(loaded = true)
             state.update { if (it.rows == null) loaded.copy(syncing = it.syncing) else it.copy(loaded = true) }
         }
     }

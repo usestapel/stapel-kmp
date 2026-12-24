@@ -237,6 +237,22 @@ sealed interface stapel.cache/CacheEvent { // stapel.cache/CacheEvent|null[0]
         final fun toString(): kotlin/String // stapel.cache/CacheEvent.NotPersisted.toString|toString(){}[0]
     }
 
+    final class StorageFailed : stapel.cache/CacheEvent { // stapel.cache/CacheEvent.StorageFailed|null[0]
+        constructor <init>(kotlin/String, kotlin/Throwable) // stapel.cache/CacheEvent.StorageFailed.<init>|<init>(kotlin.String;kotlin.Throwable){}[0]
+
+        final val cause // stapel.cache/CacheEvent.StorageFailed.cause|{}cause[0]
+            final fun <get-cause>(): kotlin/Throwable // stapel.cache/CacheEvent.StorageFailed.cause.<get-cause>|<get-cause>(){}[0]
+        final val operation // stapel.cache/CacheEvent.StorageFailed.operation|{}operation[0]
+            final fun <get-operation>(): kotlin/String // stapel.cache/CacheEvent.StorageFailed.operation.<get-operation>|<get-operation>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.cache/CacheEvent.StorageFailed.component1|component1(){}[0]
+        final fun component2(): kotlin/Throwable // stapel.cache/CacheEvent.StorageFailed.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Throwable = ...): stapel.cache/CacheEvent.StorageFailed // stapel.cache/CacheEvent.StorageFailed.copy|copy(kotlin.String;kotlin.Throwable){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cache/CacheEvent.StorageFailed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cache/CacheEvent.StorageFailed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cache/CacheEvent.StorageFailed.toString|toString(){}[0]
+    }
+
     final class Wiped : stapel.cache/CacheEvent { // stapel.cache/CacheEvent.Wiped|null[0]
         constructor <init>(stapel.cache/WipeTarget, kotlin/Int) // stapel.cache/CacheEvent.Wiped.<init>|<init>(stapel.cache.WipeTarget;kotlin.Int){}[0]
 

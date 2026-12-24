@@ -257,4 +257,63 @@ class WorkspacePartitionsTest {
         assertFailsWith<IllegalStateException> { cache.wipe(WipeTarget.Account("me")) }
         assertNull(cache.peek(rooms), "the data of a session that ended is still readable")
     }
+
+    @Test
+    fun whatAWipeCouldNotDeleteIsDeletedBeforeAnythingOpensAndNeverOpensItself() = runTest {
+        val observer = RecordingObserver()
+        val cache = newCache(backgroundScope, clock, factory, observer, workspaces = WorkspacePartitions(setOf("workspaces")))
+        cache.setAccount("me")
+        cache.setWorkspace("me", WorkspaceScope.Of("a"))
+        cache.write(rooms, "rooms-of-a")
+        cache.write(mine, "both")
+        val own = PartitionId.account("me")
+        factory.onDestroy = { if (it == own) error("the file is busy") }
+        assertFailsWith<IllegalStateException> { cache.wipe(WipeTarget.Account("me")) }
+        assertEquals(listOf(own), factory.listPartitions(), "one partition that fails kept the others")
+        assertFailsWith<IllegalStateException> { cache.setAccount("me") }
+        assertNull(cache.peek(mine), "the data of a session that ended is readable")
+
+        cache.setAccount("other")
+        assertTrue(observer.events.any { it is CacheEvent.StorageFailed }, "it stays on disk and nobody is told")
+        cache.wipe(WipeTarget.Account("other"))
+        factory.onDestroy = {}
+        var left: List<PartitionId>? = null
+        factory.onOpen = { left = factory.listPartitions() }
+        cache.setAccount("other")
+        assertEquals(emptyList(), left, "another account opened first")
+        cache.setAccount("me")
+        assertNull(cache.peek(mine))
+    }
+
+    @Test
+    fun aWipeThatCouldNotListThePartitionsIsFinishedBeforeTheyOpen() = runTest {
+        val cache = cache()
+        cache.setAccount("me")
+        cache.setWorkspace("me", WorkspaceScope.Of("a"))
+        cache.write(rooms, "rooms-of-a")
+        cache.setWorkspace("me", WorkspaceScope.Of("b"))
+        factory.onList = { error("the directory cannot be read") }
+        assertFailsWith<IllegalStateException> { cache.wipe(WipeTarget.Account("me")) }
+        assertFailsWith<IllegalStateException> { cache.setAccount("me") }
+        factory.onList = {}
+        cache.setAccount("me")
+        cache.setWorkspace("me", WorkspaceScope.Of("a"))
+        assertNull(cache.peek(rooms), "a workspace nobody could list outlived the session")
+    }
+
+    @Test
+    fun aReadThatRunsWhileTheAccountClosesAnswersNothing() = runTest {
+        val cache = cache()
+        cache.setAccount("me")
+        cache.write(mine, "both")
+        cache.setAccount("other")
+        cache.setAccount("me")
+        val gate = CompletableDeferred<Unit>()
+        factory.onGet = { gate.await() }
+        val read = async { cache.peek(mine) }
+        runCurrent()
+        cache.setAccount("other")
+        gate.complete(Unit)
+        assertNull(read.await(), "one account's data was read in another's session")
+    }
 }

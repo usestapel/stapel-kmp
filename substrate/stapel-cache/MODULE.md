@@ -34,6 +34,17 @@
     whatever its namespace, so no move deletes it; a write before the account is known waits for it. A value in it
     that belongs to a workspace carries its id (`stapel-wire`'s `DeferredWrite`) and is sent as it (`stapel-network`'s `deliver`);
   - a wipe closes what is open before it lists or deletes; when a wipe hook fails, the hooks run again with the next wipe;
+  - **closing a partition** (sign-out, account switch, workspace move, `close`): new reads already go elsewhere, the
+    store refuses new calls, waits for the running ones and only then closes (`PartitionStores.close`, `CacheStore.kt`).
+    A caller caught by it gets no exception: `peek` answers null, `observe` and a revision collection show `Loading`
+    until they follow to the new partition, `update` and a bound `write`/`update` answer false (true when the write was
+    already running and reached the disk). A call that does not end in time is never closed under: the move goes on,
+    `CacheEvent.StorageFailed` says so, and the store closes when that call ends;
+  - **a wipe that fails** throws, with the data closed. What it left is deleted before any partition opens again, whoever
+    calls; a partition that still cannot be deleted does not open (`setAccount`/`setWorkspace` throw for it), the
+    others do and `StorageFailed` is reported. Across a restart the durable store keeps that promise itself
+    (`stapel-cache-room`: a mark on disk). On the web the browser queues a deletion and orders a later open after it;
+    a deletion the browser refused is retried in the same page, and after a reload by the session binding's first wipe;
   - `Persistence.Never` values never reach a store and are dropped with the last collector;
   - storage is explicit wiring (memory default, `Degraded` event once); `capabilities.offlineQueue`
     is `false` until the outbox exists;
@@ -50,7 +61,9 @@
   are `[p, successor(p))` by UTF-16 code unit (exact for any key, `\uFFFF` tails included); payloads
   are one character per byte; cursors are decimal strings (a `Long` does not fit a JS number); a newer
   schema version or another store format is deleted and recreated (`onDiscarded`); another tab's
-  delete closes this tab's connection and the next call reopens it; a handle destroyed here throws.
+  delete closes this tab's connection and the next call reopens it; a handle closed or destroyed here throws and never
+  reopens the database. No waiting for running calls is needed: IndexedDB finishes a connection's transactions
+  before it closes, and there is no native handle to crash on.
   `listPartitions` reads `indexedDB.databases()` (without it: the partitions this factory opened).
   Tests (Chrome): both contract suites (`stapel-cache-testing`'s `IndexedDbContractTest`), data across
   factory instances and through `StapelCache`, destroy, another tab's delete, discard

@@ -93,6 +93,19 @@ public final class stapel/cache/CacheEvent$NotPersisted : stapel/cache/CacheEven
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/cache/CacheEvent$StorageFailed : stapel/cache/CacheEvent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Throwable;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Throwable;)Lstapel/cache/CacheEvent$StorageFailed;
+	public static synthetic fun copy$default (Lstapel/cache/CacheEvent$StorageFailed;Ljava/lang/String;Ljava/lang/Throwable;ILjava/lang/Object;)Lstapel/cache/CacheEvent$StorageFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/Throwable;
+	public final fun getOperation ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/cache/CacheEvent$Wiped : stapel/cache/CacheEvent {
 	public fun <init> (Lstapel/cache/WipeTarget;I)V
 	public final fun component1 ()Lstapel/cache/WipeTarget;
