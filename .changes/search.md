@@ -19,3 +19,5 @@ The search brick: a search with its results, filters and suggestions.
 - search, search-ui: the category of a search is one of its removable chips (`ActiveFilter.Category`,
   `SearchAnswer.category`, `SearchState.category`), so a link into a category can be seen and widened. An
   exhaustive `when` over `ActiveFilter` needs the new branch.
+- search-ui: `SearchFeed(…, onQueryChange)` hands every change of its filters and order to the page around it and
+  shows the search it is given back, so a host can keep it in its own address and restore it after a reload.

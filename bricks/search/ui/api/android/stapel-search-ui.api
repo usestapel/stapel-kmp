@@ -11,7 +11,7 @@ public final class stapel/search/ui/FiltersSheetKt {
 
 public final class stapel/search/ui/SearchBindingsKt {
 	public static final fun ProvideSearchPresenters (Lstapel/search/StapelSearch;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-	public static final fun SearchFeed (Lstapel/search/StapelSearch;Lstapel/search/model/SearchQuery;Lkotlin/jvm/functions/Function1;Lstapel/search/ui/SearchCardSlot;Landroidx/compose/runtime/Composer;II)V
+	public static final fun SearchFeed (Lstapel/search/StapelSearch;Lstapel/search/model/SearchQuery;Lkotlin/jvm/functions/Function1;Lstapel/search/ui/SearchCardSlot;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SearchPage (Lstapel/navigation/compose/ScreenScope;Lstapel/search/StapelSearch;Lstapel/search/ui/SearchRoute;Lkotlin/jvm/functions/Function1;Lstapel/search/ui/SearchCardSlot;Landroidx/compose/runtime/Composer;II)V
 }
 

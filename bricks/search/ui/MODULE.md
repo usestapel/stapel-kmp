@@ -18,6 +18,9 @@
 - **The address:** `SearchRoute` is the whole search. The page follows its address and writes a search composed
   on screen into the address of the same entry; its own writes coming back are not searched for again (`Echoes`).
   It writes only while it is on top, and in two panes it keeps its entry (`AddressTest`).
+- **A feed with an address:** with `onQueryChange` a `SearchFeed` holds no search of its own: it hands every change
+  over and shows the search it is given back. The host keeps what was chosen in its own address and restores it:
+  `SearchQuery.parse(address).withCategory(path)` in, `it.withCategory(null).toQueryString()` out (`FeedTest`).
 - **The field** keeps the person's text; the state's replaces it only when it was set elsewhere.
 - **`PagedGrid`** (internal) is the one place that knows how the results are laid out; a lazy paged grid of the
   substrate would replace `PagedGrid.Foundation`.

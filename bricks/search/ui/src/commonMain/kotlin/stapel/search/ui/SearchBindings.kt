@@ -7,6 +7,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import stapel.mvi.Presenter
@@ -81,20 +82,30 @@ public fun ScreenScope.SearchPage(
 /** Keeps [route] and the search of [presenter] ([address]) the same, whichever of them changes. */
 @Composable
 private fun ScreenScope.FollowAddress(presenter: SearchPresenter, address: String?, route: SearchRoute) {
-    val written = remember { Echoes<String>() }
-    var followed by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(route.address) {
-        // Coming back to the page is not a new address. After a restart the presenter has no search yet.
-        val fresh = route.address != followed || presenter.state.value.query == null
-        followed = route.address
-        if (fresh && !written.returned(route.address)) presenter.dispatch(SearchIntent.Open(route.query))
-    }
     // Under or beside another screen the page has no address to write to: the write would open a second page.
     val onTop = navigator.state.collectAsState().value.top?.uid == entry.uid
-    LaunchedEffect(address, onTop) {
-        if (address != null && onTop && address != route.address) {
+    Follow(presenter, address, route.address, writable = onTop) { navigator.rewrite(SearchRoute(it)) }
+}
+
+/**
+ * Keeps the search of [presenter] ([address]) and the one [given] to it the same, whichever of them changes: a new
+ * [given] is searched for, and a search composed on screen is handed to [write] while it is [writable].
+ */
+@Composable
+private fun Follow(presenter: SearchPresenter, address: String?, given: String, writable: Boolean, write: (String) -> Unit) {
+    val written = remember(presenter) { Echoes<String>() }
+    var followed by rememberSaveable(presenter) { mutableStateOf<String?>(null) }
+    LaunchedEffect(presenter, given) {
+        // Coming back to the page is not a new address. After a restart the presenter has no search yet.
+        val fresh = given != followed || presenter.state.value.query == null
+        followed = given
+        if (fresh && !written.returned(given)) presenter.dispatch(SearchIntent.Open(SearchQuery.parse(given)))
+    }
+    val latest by rememberUpdatedState(write)
+    LaunchedEffect(presenter, address, writable) {
+        if (address != null && writable && address != given) {
             written.sent(address)
-            navigator.rewrite(SearchRoute(address))
+            latest(address)
         }
     }
 }
@@ -105,11 +116,17 @@ private fun Navigator.rewrite(route: Route) {
 }
 
 /**
- * The results of [query] without a field, for a host's own page: the feed of a category, a seller's listings.
- * Filters and order chosen in it are its own and start over with another [query]. It scrolls itself.
+ * The results of [query] without a field, for a host's own page: the feed of a category, a seller's listings. It
+ * scrolls itself.
+ *
+ * Without [onQueryChange] the filters and the order chosen in it are its own and start over with another [query].
+ * With it the host holds the search: every change on screen is handed over, and the feed shows whatever [query] is
+ * given back. A host that keeps it in its own address ([SearchQuery.toQueryString], [SearchQuery.parse]) has the
+ * filters survive a reload and travel with a link.
  *
  * @param onOpen opens a result; null when the host opens none.
  * @param card the host's card.
+ * @param onQueryChange takes the search as changed on screen, [query] with other filters or another order.
  */
 @Composable
 public fun SearchFeed(
@@ -117,11 +134,18 @@ public fun SearchFeed(
     query: SearchQuery,
     onOpen: ((SearchHit) -> Unit)?,
     card: SearchCardSlot = SearchCardSlot.Default,
+    onQueryChange: ((SearchQuery) -> Unit)? = null,
 ) {
     ProvideSearchPresenters(search) {
-        val presenter = rememberPresenter<SearchPresenter>(query)
+        val held = onQueryChange != null
+        // A held search changes while its feed stays: what tells one feed from another is what a person cannot change in it.
+        val scope = listOf(query.type, query.text, query.category, query.owner, query.language)
+        val presenter = if (held) rememberPresenter<SearchPresenter>(null, scope) else rememberPresenter<SearchPresenter>(query)
         val state by presenter.collectState()
-        val draft = rememberPresenter<FilterDraftPresenter>(query)
+        if (onQueryChange != null) {
+            Follow(presenter, state.query?.toQueryString(), query.toQueryString(), writable = true) { onQueryChange(SearchQuery.parse(it)) }
+        }
+        val draft = if (held) rememberPresenter<FilterDraftPresenter>(scope) else rememberPresenter<FilterDraftPresenter>(query)
         val drafted by draft.collectState()
         draft.CollectEffects { effect -> if (effect is FilterDraftEffect.Applied) presenter.dispatch(SearchIntent.Open(effect.query)) }
         LocalSearchScreens.current.Feed(state, drafted, presenter::dispatch, draft::dispatch, onOpen, card)
