@@ -25,6 +25,8 @@ import stapel.chat.api.ChatApi
 import stapel.chat.di.chatModule
 import stapel.chat.ui.di.ChatBrick
 import stapel.di.stapelKoin
+import stapel.listings.api.ListingsApi
+import stapel.listings.ui.di.ListingsBrick
 import stapel.navigation.NavAuthState
 import stapel.network.HttpTransport
 import stapel.network.WireBody
@@ -83,6 +85,7 @@ class AssembledSessionTest {
         "categories" to BrickCase("/categories/api/v1/categories/translation-keys/", "{}") { it.get<CategoriesApi>().collectTranslationKeys() },
         "cdn" to BrickCase("/cdn/api/v1/file/exists/", """{"exists":false,"file":null,"type":null}""") { it.get<CdnApi>().checkFileExistsGet("0".repeat(64)) },
         "chat" to BrickCase("/chat/api/v1/conversations", """{"items":[],"has_next":false,"has_prev":false,"count":0}""") { it.get<ChatApi>().listConversations() },
+        "listings" to BrickCase("/listings/api/v1/listings/my/favorites/", """{"items":[],"has_next":false,"has_prev":false,"count":0}""") { it.get<ListingsApi>().listListingsMyFavorites() },
         "notifications" to BrickCase("/notifications/api/v1/devices/", "[]") { it.get<NotificationsApi>().listDeviceTokens() },
         "profiles" to BrickCase("/profiles/api/v1/me/blocked", "[]") { it.get<ProfilesApi>().getMyBlocked() },
         "search" to BrickCase("/search/api/v1/health", """{"backend":"db","reachable":true,"detail":"","types":[]}""") { it.get<SearchApi>().getHealth() },
@@ -158,7 +161,7 @@ class AssembledSessionTest {
     /** The app as the reference app and the scaffold assemble it, over [server]. */
     private fun app(server: Server, configure: StapelAppBuilder.() -> Unit = {}): StapelApp = stapelApp(PlatformContext()) {
         environment(testEnvironment())
-        bricks(AuthBrick(), ProfilesBrick(), ChatBrick(), CategoriesBrick(), SearchBrick())
+        bricks(AuthBrick(), ProfilesBrick(), ChatBrick(), CategoriesBrick(), SearchBrick(), ListingsBrick())
         modules(cdnModule(), notificationsPushModule())
         overrides(module {
             single<HttpTransport> { server }
@@ -205,15 +208,15 @@ class AssembledSessionTest {
     }
 
     @Test
-    fun sevenConcurrent401sShareOneRefresh() = test {
+    fun eightConcurrent401sShareOneRefresh() = test {
         val server = Server().apply { refreshDelayMs = 200 }
         app(server).use { app ->
             app.signedInWithExpiredAccess()
             val calls = PROTECTED_BRICKS.map { cases.getValue(it) }
-            assertEquals(7, calls.size)
+            assertEquals(8, calls.size)
             val results = calls.map { case -> async { case.call(app.koin) } }.awaitAll()
             results.forEach { assertIs<StapelResult.Ok<*>>(it, "$it") }
-            assertEquals(1, server.refreshes, "seven parallel 401s, one refresh")
+            assertEquals(1, server.refreshes, "eight parallel 401s, one refresh")
             for (case in calls) assertEquals(listOf("access-1", "access-2"), server.seenOn(case.path).map { it.bearer }, case.path)
         }
     }
