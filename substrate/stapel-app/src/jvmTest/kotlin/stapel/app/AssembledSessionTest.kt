@@ -41,6 +41,8 @@ import stapel.result.text.LocaleTag
 import stapel.result.transportFailureOrNull
 import stapel.runtime.PlatformContext
 import stapel.runtime.di.runtimeModule
+import stapel.search.api.SearchApi
+import stapel.search.ui.di.SearchBrick
 import stapel.session.SessionEnd
 import stapel.session.SessionKind
 import stapel.session.SessionManager
@@ -80,6 +82,7 @@ class AssembledSessionTest {
         "chat" to BrickCase("/chat/api/v1/conversations", """{"items":[],"has_next":false,"has_prev":false,"count":0}""") { it.get<ChatApi>().listConversations() },
         "notifications" to BrickCase("/notifications/api/v1/devices/", "[]") { it.get<NotificationsApi>().listDeviceTokens() },
         "profiles" to BrickCase("/profiles/api/v1/me/blocked", "[]") { it.get<ProfilesApi>().getMyBlocked() },
+        "search" to BrickCase("/search/api/v1/health", """{"backend":"db","reachable":true,"detail":"","types":[]}""") { it.get<SearchApi>().getHealth() },
     )
 
     private enum class RefreshMode { Rotate, NetworkDown, ServerDown, Throttled, Revoked }
@@ -152,7 +155,7 @@ class AssembledSessionTest {
     /** The app as the reference app and the scaffold assemble it, over [server]. */
     private fun app(server: Server, configure: StapelAppBuilder.() -> Unit = {}): StapelApp = stapelApp(PlatformContext()) {
         environment(testEnvironment())
-        bricks(AuthBrick(), ProfilesBrick(), ChatBrick())
+        bricks(AuthBrick(), ProfilesBrick(), ChatBrick(), SearchBrick())
         modules(cdnModule(), notificationsPushModule())
         overrides(module {
             single<HttpTransport> { server }
@@ -199,15 +202,15 @@ class AssembledSessionTest {
     }
 
     @Test
-    fun fiveConcurrent401sShareOneRefresh() = test {
+    fun sixConcurrent401sShareOneRefresh() = test {
         val server = Server().apply { refreshDelayMs = 200 }
         app(server).use { app ->
             app.signedInWithExpiredAccess()
             val calls = PROTECTED_BRICKS.map { cases.getValue(it) }
-            assertEquals(5, calls.size)
+            assertEquals(6, calls.size)
             val results = calls.map { case -> async { case.call(app.koin) } }.awaitAll()
             results.forEach { assertIs<StapelResult.Ok<*>>(it, "$it") }
-            assertEquals(1, server.refreshes, "five parallel 401s, one refresh")
+            assertEquals(1, server.refreshes, "six parallel 401s, one refresh")
             for (case in calls) assertEquals(listOf("access-1", "access-2"), server.seenOn(case.path).map { it.bearer }, case.path)
         }
     }
