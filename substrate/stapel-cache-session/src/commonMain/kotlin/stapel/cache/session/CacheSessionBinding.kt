@@ -3,14 +3,18 @@ package stapel.cache.session
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import stapel.cache.ManagedStapelCache
 import stapel.cache.WipeTarget
 import stapel.session.LogoutHook
 import stapel.session.SessionManager
 import stapel.session.SessionState
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Binds the cache's partitions to the session (one binding per app, created in the composition root):
@@ -22,7 +26,9 @@ import stapel.session.SessionState
  * - session end (logout, expiry, revocation, any cause): the account's partition is wiped from a
  *   [LogoutHook], which the session runs before it publishes "signed out" — no opt-out;
  * - first settled state: partitions of other accounts (left by a process killed mid-logout) are wiped;
- * - an account whose partition does not open works without a stored cache until the session changes again.
+ * - an account whose partition does not open (its last wipe is still unfinished) waits a moment and is tried once more;
+ *   if it still does not open, the account works without a stored cache until the session changes again or the app
+ *   restarts, and what it writes, its `local` entries included, lives in memory only.
  *
  * @param cache the app's cache.
  * @param session the app's session.
@@ -35,7 +41,7 @@ import stapel.session.SessionState
 public class CacheSessionBinding(
     private val cache: ManagedStapelCache,
     private val session: SessionManager,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) : AutoCloseable {
     private val lock = Mutex()
     private var current: String? = null
@@ -51,11 +57,23 @@ public class CacheSessionBinding(
             is SessionState.Unauthenticated -> null
         }
         current = account
-        // A partition that does not open (its last wipe is still unfinished, a full disk) costs the cache, not the session.
-        if (!attempt { cache.setAccount(account) }) cache.setAccount(null)
+        if (!attempt { cache.setAccount(account) }) reopenLater(account)
         if (!settledOnce) {
             settledOnce = true
             attempt { cache.wipe(if (account == null) WipeTarget.AllAccounts else WipeTarget.AllAccountsExcept(account)) }
+        }
+    }
+
+    /**
+     * One more try for a partition that did not open. Reads and `local` writes wait until then: a write taken without a
+     * partition would be lost when it opens. A second failure costs the stored cache, not the session.
+     */
+    private fun reopenLater(account: String?) {
+        scope.launch {
+            delay(REOPEN_AFTER)
+            lock.withLock {
+                if (current == account && !attempt { cache.setAccount(account) }) cache.setAccount(null)
+            }
         }
     }
 
@@ -69,16 +87,31 @@ public class CacheSessionBinding(
         false
     }
 
-    private suspend fun endSession() = lock.withLock {
-        val ended = current ?: return@withLock
-        current = null
-        cache.wipe(WipeTarget.Account(ended))
-        cache.setAccount(null)
+    private suspend fun endSession() {
+        var locked = false
+        try {
+            // The session cancels a hook that takes too long; one still waiting here would never get to the wipe.
+            withContext(NonCancellable) {
+                lock.lock()
+                locked = true
+            }
+            val ended = current ?: return
+            current = null
+            cache.wipe(WipeTarget.Account(ended))
+            cache.setAccount(null)
+        } finally {
+            if (locked) lock.unlock()
+        }
     }
 
     /** Stops following the session (the cache keeps its current partition). */
     override fun close() {
         job.cancel()
         hook.close()
+    }
+
+    private companion object {
+        /** Longer than a store waits for the calls that keep a partition from being deleted. */
+        val REOPEN_AFTER = 3.seconds
     }
 }

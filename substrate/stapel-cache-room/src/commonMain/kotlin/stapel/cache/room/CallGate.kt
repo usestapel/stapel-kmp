@@ -39,7 +39,13 @@ internal class CallGate(private val onDrained: suspend () -> Unit) {
     /** Refuses new calls and waits up to [within] for the running ones, once; whether none is left. */
     suspend fun shut(within: Duration): Boolean {
         val before = state.getAndUpdate { it.copy(shut = true) }
-        if (!before.abandoned) withTimeoutOrNull(within) { state.first { it.running == 0 } }
-        return state.updateAndGet { if (it.running == 0) it else it.copy(abandoned = true) }.running == 0
+        var left: Int
+        try {
+            if (!before.abandoned) withTimeoutOrNull(within) { state.first { it.running == 0 } }
+        } finally {
+            // Also when the wait is cancelled: the last call has to know that nobody else will close.
+            left = state.updateAndGet { if (it.running == 0) it else it.copy(abandoned = true) }.running
+        }
+        return left == 0
     }
 }

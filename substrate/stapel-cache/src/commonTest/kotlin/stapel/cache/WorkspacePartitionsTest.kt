@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
+import stapel.wire.CacheScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -315,5 +316,61 @@ class WorkspacePartitionsTest {
         cache.setAccount("other")
         gate.complete(Unit)
         assertNull(read.await(), "one account's data was read in another's session")
+    }
+
+    @Test
+    fun theHooksOfAWipeRunAlsoWhenItCannotDelete() = runTest {
+        val cache = cache()
+        val hooked = mutableListOf<WipeTarget>()
+        cache.addWipeHook { hooked += it }
+        runCurrent()
+        cache.setAccount("me")
+        cache.write(mine, "both")
+        factory.onDestroy = { error("the file is busy") }
+        assertFailsWith<IllegalStateException> { cache.wipe(WipeTarget.Account("me")) }
+        assertEquals(listOf<WipeTarget>(WipeTarget.Account("me")), hooked, "what the hooks clear outlived the session")
+    }
+
+    @Test
+    fun aDeletionThatFailedIsTriedAgainWhileSignedOut() = runTest {
+        val cache = cache()
+        cache.setAccount("me")
+        cache.write(mine, "both")
+        factory.onDestroy = { error("the file is busy") }
+        assertFailsWith<IllegalStateException> { cache.wipe(WipeTarget.Account("me")) }
+        cache.setAccount(null)
+        assertEquals(1, factory.listPartitions().size, "inversion guard: it still cannot be deleted")
+        factory.onDestroy = {}
+        cache.setAccount(null)
+        assertEquals(emptyList(), factory.listPartitions(), "nothing tries again while signed out")
+    }
+
+    @Test
+    fun anAppPartitionThatDoesNotOpenIsServedFromMemory() = runTest {
+        val observer = RecordingObserver()
+        val cache = newCache(backgroundScope, clock, factory, observer)
+        val public = spec("site", "public", scope = CacheScope.App)
+        cache.write(public, "old")
+        factory.onDestroy = { error("the file is busy") }
+        assertFailsWith<IllegalStateException> { cache.wipe(WipeTarget.Everything) }
+        assertNull(cache.peek(public), "wiped data is readable")
+        assertEquals("R:new", watch(cache, public) { "new" }.last())
+        assertEquals("new", cache.peek(public)?.data)
+        assertTrue(observer.events.any { it is CacheEvent.StorageFailed && it.operation == "opening app" })
+    }
+
+    @Test
+    fun aCacheThatClosesShowsNothingWhileItsStoresClose() = runTest {
+        val cache = cache()
+        cache.setAccount("me")
+        val shown = watch(cache, mine) { "both" }
+        assertEquals("R:both", shown.last())
+        val gate = CompletableDeferred<Unit>()
+        factory.onClose = { gate.await() }
+        val closing = async { cache.close() }
+        runCurrent()
+        assertEquals("L", shown.last(), "a closing partition is still on screen")
+        gate.complete(Unit)
+        closing.await()
     }
 }

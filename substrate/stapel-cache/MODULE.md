@@ -40,9 +40,12 @@
     until they follow to the new partition, `update` and a bound `write`/`update` answer false (true when the write was
     already running and reached the disk). A call that does not end in time is never closed under: the move goes on,
     `CacheEvent.StorageFailed` says so, and the store closes when that call ends;
-  - **a wipe that fails** throws, with the data closed. What it left is deleted before any partition opens again, whoever
-    calls; a partition that still cannot be deleted does not open (`setAccount`/`setWorkspace` throw for it), the
-    others do and `StorageFailed` is reported. Across a restart the durable store keeps that promise itself
+  - **a wipe cannot be cut off**: cancelling its caller (the session gives sign-out hooks 3 s) cancels the wipe hooks only.
+    Every partition it covers is handed to the store at once, so the store records them all before it waits for any;
+  - **a wipe that fails** runs its hooks, then throws, with the data closed. What it left is deleted before any partition
+    opens again and on `setAccount(null)`, whoever calls; a partition that still cannot be deleted does not open (`setAccount`/`setWorkspace` throw for it), the
+    others do and `StorageFailed` is reported. An app partition that does not open is served from memory until the app
+    restarts, so an app-scoped read never throws. Across a restart the durable store keeps that promise itself
     (`stapel-cache-room`: a mark on disk). On the web the browser queues a deletion and orders a later open after it;
     a deletion the browser refused is retried in the same page, and after a reload by the session binding's first wipe;
   - `Persistence.Never` values never reach a store and are dropped with the last collector;

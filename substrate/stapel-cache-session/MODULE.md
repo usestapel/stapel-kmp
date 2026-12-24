@@ -10,8 +10,11 @@
     concurrently under the session's `logoutHookTimeout`: an app hook that hangs neither delays nor skips the wipe;
   - first settled state → partitions of other accounts are wiped (a process killed mid-logout);
     no session at all → every account partition is wiped;
-  - an account whose partition does not open (an unfinished wipe, a full disk) works without a stored cache, and a wipe
-    that fails at the start does not end the binding: the cache tries it again before it opens anything.
+  - an account whose partition does not open (an unfinished wipe, a full disk) waits 3 s, its reads in `Loading` and its
+    `local` writes suspended, and is tried once more. If that fails too it works without a stored cache until the session
+    changes again or the app restarts: what it writes, `local` entries (an outbox, a draft) included, is in memory only;
+  - a logout cut off by the session's hook budget still wipes, also when it was waiting for a partition to open;
+  - a wipe that fails at the start does not end the binding: the cache tries it again before it opens anything.
 - **Account:** `SessionState.Authenticated.accountId` / `Anonymous.accountId`, published by
   `stapel-session` from the access token's `user_id` claim (no guessing here); a session without
   one gets no account partition.

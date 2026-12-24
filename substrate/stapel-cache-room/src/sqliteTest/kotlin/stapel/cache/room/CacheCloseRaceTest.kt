@@ -151,11 +151,13 @@ class CacheCloseRaceTest {
                 }
                 // A sync that starts after the switch waits for a workspace, like a screen: it ends with the round.
                 val sync = scope.launch { attempt("sync") { rows(cache, owner).sync() } }
-                val shown = arrayOfNulls<Resource<String>>(KEYS)
+                // Where the round goes; a sign-out and a switch leave the workspace data waiting.
+                val next = "w${(round + 1) % 3}".takeIf { round % 4 >= 2 }?.let { "$account/$it" }
+                val shown = List(KEYS) { mutableListOf<String>() }
                 val screens = (0 until KEYS).map { i ->
                     scope.launch {
                         attempt("observe") {
-                            cache.observe(spec(i)) { StapelResult.Err(TransportFailure.Offline()) }.collect { shown[i] = it }
+                            cache.observe(spec(i)) { StapelResult.Err(TransportFailure.Offline()) }.collect { if (it is Resource.Ready) shown[i] += it.data.substringBefore('|') }
                         }
                     }
                 }
@@ -168,11 +170,11 @@ class CacheCloseRaceTest {
                         }
                     }
                     1 -> attempt("switch") { cache.setAccount("u${(round + 1) % 2}") }
-                    2 -> attempt("move") { cache.setWorkspace(account, WorkspaceScope.Of("w${(round + 1) % 3}")) }
+                    2 -> attempt("move") { cache.setWorkspace(account, WorkspaceScope.Of(next!!.substringAfter('/'))) }
                     else -> attempt("move and drop") {
-                        val next = "w${(round + 1) % 3}"
-                        cache.setWorkspace(account, WorkspaceScope.Of(next))
-                        cache.wipe(WipeTarget.Workspaces(account, except = next))
+                        val kept = next!!.substringAfter('/')
+                        cache.setWorkspace(account, WorkspaceScope.Of(kept))
+                        cache.wipe(WipeTarget.Workspaces(account, except = kept))
                     }
                 }
                 // The old partition is gone for new reads, whatever still runs.
@@ -182,6 +184,10 @@ class CacheCloseRaceTest {
                 }
                 withTimeout(1.minutes) { running.joinAll() }
                 (screens + sync).forEach { it.cancelAndJoin() }
+                shown.forEach { owners ->
+                    val after = owners.dropWhile { it == owner }
+                    if (after.any { it != next }) problems.trySend("round $round: a screen of $owner, then $next, showed $owners")
+                }
             }
             cache.close()
         }

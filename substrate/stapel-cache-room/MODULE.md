@@ -14,7 +14,10 @@
   - a database never closes under a running call (Room closes busy connections, which crashes inside SQLite on every
     platform): every method of both stores runs through the partition's `CallGate`; close and destroy shut it (new calls
     throw `IllegalStateException`), wait up to 2 s on `ioContext`, then close. On timeout they throw, the database
-    stays open and the last call to end closes it (and finishes the deletion). A new store method goes through the gate
+    stays open and the last call to end closes it (and finishes the deletion), also when the wait itself was cancelled.
+    Databases open and close on `ioContext`, never on the caller's thread, and not cancellably. Room's `close` spins until
+    its background refresh ends, so each database has a parent job that is ended first: without it a one-thread
+    `ioContext` would lock up. A new store method goes through the gate
     too, once: never nested;
   - `destroy` first leaves `<partition>.wipe` beside the directory and removes it last. Every `open`, also in a later
     process, finishes the marked deletions before it opens anything and refuses a partition that is still marked;
@@ -37,7 +40,12 @@
   observers against sign-out, account switch and workspace move, on real threads); `jvmTest`'s
   `CloseUnderARunningCallTest` holds one statement inside the driver and covers the timeout and the failed wipe across a
   restart; Android host tests cannot load the bundled SQLite JNI library, so only `commonTest` runs
-  there. Android device behaviour (real `noBackupFilesDir`, file-based encryption, process kill by
+  there. Manual check on a device or an emulator (there is no device-test harness in the repo; it needs
+  `androidx.test:runner` in the version catalog): in a throwaway copy of the tree call
+  `withDeviceTest { instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }` on the Android target of this
+  module, add `src/sqliteTest/kotlin` to `androidDeviceTest` with `stapel-cache-testing`, `kotlin-test-junit`,
+  `kotlinx-coroutines-test` and `androidx.test:runner`, and run `:stapel-cache-room:connectedAndroidDeviceTest`. Do so
+  after a change to `CallGate` or the close path. Android device behaviour (real `noBackupFilesDir`, file-based encryption, process kill by
   the OS) is not covered by host tests.
 - **Later (not in this artifact yet):** `outbox.db` with real migrations, `RoomPartitionHost` for typed brick stores,
   budgets/eviction.

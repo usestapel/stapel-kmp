@@ -4,7 +4,11 @@ import androidx.room3.withWriteTransaction
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableJob
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -77,7 +81,11 @@ public class RoomCacheStoreFactory(
     private val lock = Mutex()
     private val open = mutableMapOf<PartitionId, Handle>()
 
-    /** How long a close waits for running calls; under the session's budget for its sign-out hooks (3 s). */
+    /**
+     * How long a close waits for running calls. Closes wait one after another, so several stuck partitions outlast the
+     * session's budget for its sign-out hooks (3 s): the cache's wipe is not cancelled by it, and [destroy] leaves its
+     * mark before it waits.
+     */
     internal var closeWait: Duration = 2.seconds
 
     /** Always `true`: entries are files on disk. */
@@ -89,22 +97,26 @@ public class RoomCacheStoreFactory(
      *
      * @throws Exception when [partition] is marked for deletion and still cannot be deleted.
      */
-    override suspend fun open(partition: PartitionId): PartitionStores = lock.withLock {
-        finishWipes(partition)
-        val handle = open[partition] ?: openHandle(partition).also { open[partition] = it }
-        handle.gate.open()
-        handle.refs++
-        PartitionStores(
-            entries = RoomCacheStore(handle.db.entries(), handle.gate),
-            lists = RoomListStore(handle.db, handle.gate),
-            close = { release(partition, handle) },
-        )
+    override suspend fun open(partition: PartitionId): PartitionStores = withContext(NonCancellable) {
+        // Not cancellable: a database opened for a caller that left would stay open with nobody to close it.
+        lock.withLock {
+            finishWipes(partition)
+            val handle = open[partition] ?: openHandle(partition).also { open[partition] = it }
+            handle.gate.open()
+            handle.refs++
+            PartitionStores(
+                entries = RoomCacheStore(handle.db.entries(), handle.gate),
+                lists = RoomListStore(handle.db, handle.gate),
+                close = { release(partition, handle) },
+            )
+        }
     }
 
     /** Closes the partition's database if open and deletes its directory with every file in it. */
-    override suspend fun destroy(partition: PartitionId): Unit = lock.withLock {
+    override suspend fun destroy(partition: PartitionId) {
+        // Outside the lock: another partition's close may be waiting under it.
         withContext(options.ioContext) { mark(partition) }
-        finishWipe(partition)
+        lock.withLock { finishWipe(partition) }
     }
 
     /** Partitions whose directory holds a database file, or that are marked for deletion; foreign directories are ignored. */
@@ -135,7 +147,16 @@ public class RoomCacheStoreFactory(
             "a storage call of ${partition.name} did not end within $closeWait: its database closes when the call ends"
         }
         open.remove(partition)
-        handle.db.close()
+        closeDatabase(handle.db, handle.work)
+    }
+
+    /**
+     * Closes [db] on the I/O dispatcher. Room's `close` spins until its own background refresh ends, and the refresh
+     * needs that dispatcher: [work], the parent of everything Room launches, ends first.
+     */
+    private suspend fun closeDatabase(db: CacheDatabase, work: Job) = withContext(NonCancellable + options.ioContext.minusKey(Job)) {
+        work.cancelAndJoin()
+        db.close()
     }
 
     /** The last call ended on a database whose close gave up waiting: closes it and finishes its deletion. */
@@ -195,32 +216,37 @@ public class RoomCacheStoreFactory(
         val dir = partitionDir(partition)
         createOwnerOnlyDirectories(root)
         createOwnerOnlyDirectories(dir)
-        val first = build(dir)
+        val work = roomWork()
+        val first = build(dir, work)
         try {
             verify(first)
-            Handle(partition, first)
+            Handle(partition, first, work)
         } catch (e: CancellationException) {
-            first.close()
+            closeDatabase(first, work)
             throw e
         } catch (e: Exception) {
-            first.close()
+            closeDatabase(first, work)
             deleteDatabaseFiles(dir)
             options.onDiscarded(partition, e)
-            val second = build(dir)
+            val workAgain = roomWork()
+            val second = build(dir, workAgain)
             try {
                 verify(second)
             } catch (again: Exception) {
-                second.close()
+                closeDatabase(second, workAgain)
                 throw again
             }
-            Handle(partition, second)
+            Handle(partition, second, workAgain)
         }
     }
 
-    private fun build(dir: Path): CacheDatabase =
+    /** Parent of the coroutines one database launches; Room takes it from the query context. */
+    private fun roomWork(): CompletableJob = SupervisorJob(options.ioContext[Job])
+
+    private fun build(dir: Path, work: Job): CacheDatabase =
         cacheDatabaseBuilder(Path(dir, DB_NAME).toString())
             .setDriver(options.driver())
-            .setQueryCoroutineContext(options.ioContext)
+            .setQueryCoroutineContext(options.ioContext + work)
             .addMigrations(MIGRATION_1_2)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
@@ -251,7 +277,7 @@ public class RoomCacheStoreFactory(
         SystemFileSystem.delete(path)
     }
 
-    private inner class Handle(partition: PartitionId, val db: CacheDatabase) {
+    private inner class Handle(partition: PartitionId, val db: CacheDatabase, val work: Job) {
         var refs: Int = 0
         val gate: CallGate = CallGate { drained(partition, this) }
     }
