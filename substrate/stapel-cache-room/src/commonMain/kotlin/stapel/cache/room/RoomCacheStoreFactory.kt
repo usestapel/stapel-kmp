@@ -145,6 +145,8 @@ public class RoomCacheStoreFactory(
             try {
                 close(partition, handle)
                 if (partition in withContext(options.ioContext) { marked() }) finishWipe(partition)
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 // The mark stays: the next open deletes it. The call that ended here has its own result.
             }

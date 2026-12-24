@@ -222,6 +222,29 @@ class CacheSessionBindingTest {
     }
 
     @Test
+    fun anAccountWhoseLastWipeCannotBeFinishedWorksWithoutItsOldData() = runTest {
+        val factory = KeepingFactory()
+        val cache = cache(backgroundScope, factory)
+        val session = session(stored = tokens(7))
+        CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        runCurrent()
+        cache.write(me, "me v1")
+        factory.onDestroy = { error("the file is busy") }
+        session.logout()
+        runCurrent()
+        session.adopt(tokens(7), SessionKind.Authenticated)
+        runCurrent()
+        assertNull(cache.peek(me), "the data of the session that ended is back")
+        assertEquals(StapelResult.Ok("me v2"), cache.get(me) { StapelResult.Ok("me v2") })
+
+        factory.onDestroy = {}
+        session.logout()
+        runCurrent()
+        assertEquals(emptyList(), factory.listPartitions())
+    }
+
+    @Test
     fun closedBindingNoLongerFollows() = runTest {
         val factory = MemoryCacheStoreFactory()
         val cache = cache(backgroundScope, factory)
@@ -251,10 +274,12 @@ class CacheSessionBindingTest {
 private class KeepingFactory : stapel.cache.CacheStoreFactory {
     private val inner = MemoryCacheStoreFactory()
     private val open = mutableMapOf<PartitionId, stapel.cache.PartitionStores>()
+    var onDestroy: () -> Unit = {}
     override val durable: Boolean get() = true
     override suspend fun open(partition: PartitionId): stapel.cache.PartitionStores =
         open.getOrPut(partition) { inner.open(partition) }.let { stapel.cache.PartitionStores(it.entries, it.lists, close = {}) }
     override suspend fun destroy(partition: PartitionId) {
+        onDestroy()
         open.remove(partition)
         inner.destroy(partition)
     }

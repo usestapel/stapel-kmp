@@ -12,6 +12,7 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
@@ -147,8 +148,9 @@ class CacheCloseRaceTest {
                     }
                     add(scope.launch { attempt("profile") { profile.expect(account) } })
                     add(scope.launch { attempt("invalidate") { cache.invalidate(KeyPattern.of("tasks")) } })
-                    add(scope.launch { attempt("sync") { rows(cache, owner).sync() } })
                 }
+                // A sync that starts after the switch waits for a workspace, like a screen: it ends with the round.
+                val sync = scope.launch { attempt("sync") { rows(cache, owner).sync() } }
                 val shown = arrayOfNulls<Resource<String>>(KEYS)
                 val screens = (0 until KEYS).map { i ->
                     scope.launch {
@@ -178,8 +180,8 @@ class CacheCloseRaceTest {
                     cache.peek(spec(i))?.data?.let { if (it.startsWith("$owner|")) problems.trySend("round $round: $owner read after leaving it") }
                     again[i].peek()?.let { problems.trySend("round $round: a closed entry answered") }
                 }
-                running.joinAll()
-                screens.forEach { it.cancelAndJoin() }
+                withTimeout(1.minutes) { running.joinAll() }
+                (screens + sync).forEach { it.cancelAndJoin() }
             }
             cache.close()
         }

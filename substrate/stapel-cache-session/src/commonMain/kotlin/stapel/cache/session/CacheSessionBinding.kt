@@ -1,5 +1,6 @@
 package stapel.cache.session
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -20,7 +21,8 @@ import stapel.session.SessionState
  * - a new sign-in as another account: that account's partition opens; the previous one is kept;
  * - session end (logout, expiry, revocation, any cause): the account's partition is wiped from a
  *   [LogoutHook], which the session runs before it publishes "signed out" — no opt-out;
- * - first settled state: partitions of other accounts (left by a process killed mid-logout) are wiped.
+ * - first settled state: partitions of other accounts (left by a process killed mid-logout) are wiped;
+ * - an account whose partition does not open works without a stored cache until the session changes again.
  *
  * @param cache the app's cache.
  * @param session the app's session.
@@ -49,11 +51,22 @@ public class CacheSessionBinding(
             is SessionState.Unauthenticated -> null
         }
         current = account
-        cache.setAccount(account)
+        // A partition that does not open (its last wipe is still unfinished, a full disk) costs the cache, not the session.
+        if (!attempt { cache.setAccount(account) }) cache.setAccount(null)
         if (!settledOnce) {
             settledOnce = true
-            cache.wipe(if (account == null) WipeTarget.AllAccounts else WipeTarget.AllAccountsExcept(account))
+            attempt { cache.wipe(if (account == null) WipeTarget.AllAccounts else WipeTarget.AllAccountsExcept(account)) }
         }
+    }
+
+    /** Whether [step] went through; the cache itself reports a failure and tries what a wipe left again. */
+    private suspend fun attempt(step: suspend () -> Unit): Boolean = try {
+        step()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
     }
 
     private suspend fun endSession() = lock.withLock {
