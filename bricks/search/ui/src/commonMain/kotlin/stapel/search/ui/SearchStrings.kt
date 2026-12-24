@@ -17,6 +17,9 @@ public object SearchStrings {
     /** "What are you looking for?". */
     public val Placeholder: StringKey = StringKey("search.box.placeholder")
 
+    /** Searches for what is typed. */
+    public val Submit: StringKey = StringKey("search.box.submit")
+
     /** "Suggestions": the texts offered under the field. */
     public val Suggestions: StringKey = StringKey("search.box.suggestions")
 
@@ -151,6 +154,7 @@ private val EN: Map<String, String> = mapOf(
     "search.nav.results" to "Search",
     "search.box.label" to "Search",
     "search.box.placeholder" to "What are you looking for?",
+    "search.box.submit" to "Search",
     "search.box.suggestions" to "Suggestions",
     "search.box.categories" to "Sections",
     "search.box.category_count.one" to "{count} listing",
@@ -206,6 +210,7 @@ private val RU: Map<String, String> = mapOf(
     "search.nav.results" to "Поиск",
     "search.box.label" to "Поиск",
     "search.box.placeholder" to "Что ищете?",
+    "search.box.submit" to "Найти",
     "search.box.suggestions" to "Подсказки",
     "search.box.categories" to "Разделы",
     "search.box.category_count.one" to "{count} объявление",

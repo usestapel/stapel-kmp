@@ -24,3 +24,5 @@ The search brick: a search with its results, filters and suggestions.
 - search-ui: what `SearchBrick` is given holds for the whole app: `SearchFeed(query, onOpen)` on any page uses the
   brick's card, pictures, screens and service. `SearchBrick(categoryNames)` (`SearchCategoryNames`) names a
   category on its chip.
+- search, search-ui: `SearchBox`, a search field with suggestions for a host's own page; it opens the search page and
+  never moves what is under it (`SearchBoxPresenter`).

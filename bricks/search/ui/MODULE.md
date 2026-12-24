@@ -25,6 +25,10 @@
   over and shows the search it is given back. The host keeps what was chosen in its own address and restores it:
   `SearchQuery.parse(address).withCategory(path)` in, `it.withCategory(null).toQueryString()` out (`FeedTest`).
 - **The field** keeps the person's text; the state's replaces it only when it was set elsewhere.
+- **`SearchBox`:** the field for a host's own page (a home screen): suggestions while typing, `onSearch` or the
+  brick's page on a submit or a picked suggestion. It reads no results (`SearchBoxPresenter`). Its height never
+  changes (the button is always there, not only with text) and the suggestions are a popup over the page, so
+  nothing under it moves (`SearchBoxTest`).
 - **`PagedGrid`** (internal) is the one place that knows how the results are laid out; a lazy paged grid of the
   substrate would replace `PagedGrid.Foundation`.
 - **Filters:** a sheet on a phone, a dialog elsewhere, over a draft. The button names a number only while it

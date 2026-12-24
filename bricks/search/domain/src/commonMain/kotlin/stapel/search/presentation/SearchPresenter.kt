@@ -16,6 +16,9 @@ import stapel.search.facet.ActiveFilter
 import stapel.search.facet.active
 import stapel.search.facet.remove
 import stapel.search.internal.cutTo
+import stapel.search.internal.entering
+import stapel.search.internal.offers
+import stapel.search.internal.worthOffering
 import stapel.search.model.HitCount
 import stapel.search.model.SearchAnswer
 import stapel.search.model.SearchCategory
@@ -173,8 +176,7 @@ public class SearchPresenter(
     }
 
     private fun enter(category: SuggestedCategory) {
-        val now = state.value.query ?: SearchQuery()
-        open(SearchQuery(type = now.type, language = now.language).withText(category.text).withCategory(category.category))
+        open((state.value.query ?: SearchQuery()).entering(category))
     }
 
     private fun change(next: SearchQuery.() -> SearchQuery) {
@@ -222,16 +224,8 @@ public class SearchPresenter(
             commit(typed)
         }
         launch(SUGGEST) {
-            if (typed.trim().length < SUGGEST_FROM) {
-                reduce { copy(suggestions = SearchSuggestions()) }
-                return@launch
-            }
-            delay(SUGGEST_PAUSE)
-            val query = state.value.query ?: SearchQuery()
-            val answer = search.results.suggest(typed.trim(), query.type, query.language)
-            currentCoroutineContext().ensureActive()
-            // Offers are an extra: without them the search still works.
-            reduce { copy(suggestions = (answer as? StapelResult.Ok)?.value ?: SearchSuggestions()) }
+            val offers = if (worthOffering(typed)) search.offers(typed, state.value.query ?: SearchQuery()) else SearchSuggestions()
+            reduce { copy(suggestions = offers) }
         }
     }
 
@@ -303,10 +297,6 @@ public class SearchPresenter(
         const val PAGES = "pages"
         const val COMMIT = "commit"
         const val SUGGEST = "suggest"
-
-        /** One or two letters match nearly everything. */
-        const val SUGGEST_FROM = 3
         val COMMIT_PAUSE = 350.milliseconds
-        val SUGGEST_PAUSE = 150.milliseconds
     }
 }

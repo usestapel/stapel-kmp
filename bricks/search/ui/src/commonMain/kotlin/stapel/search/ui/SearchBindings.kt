@@ -27,6 +27,7 @@ import stapel.search.model.SearchHit
 import stapel.search.model.SearchQuery
 import stapel.search.presentation.FilterDraftEffect
 import stapel.search.presentation.FilterDraftPresenter
+import stapel.search.presentation.SearchBoxPresenter
 import stapel.search.presentation.SearchIntent
 import stapel.search.presentation.SearchPresenter
 import stapel.search.ui.internal.BrickSeamsPresenter
@@ -43,6 +44,7 @@ public class SearchPresenterFactory(private val search: StapelSearch, private va
     override fun <P : Presenter<*, *, *>> create(type: KClass<P>, context: PresenterContext, args: List<Any?>): P = when (type) {
         SearchPresenter::class -> SearchPresenter(search, context, args.firstOrNull() as SearchQuery?)
         FilterDraftPresenter::class -> FilterDraftPresenter(search, context)
+        SearchBoxPresenter::class -> SearchBoxPresenter(search, context, args.firstOrNull() as SearchQuery? ?: SearchQuery())
         else -> next?.create(type, context, args) ?: error("SearchPresenterFactory cannot create ${type.simpleName}")
     } as P
 }

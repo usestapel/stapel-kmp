@@ -151,6 +151,9 @@ public object SearchTestTags {
     /** The search field. */
     public const val FIELD: String = "search.box"
 
+    /** The button of a [SearchBox] that searches for what is typed. */
+    public const val SUBMIT: String = "search.box.submit"
+
     /** The suggestions under the field. */
     public const val SUGGESTIONS: String = "search.box.suggestions"
 

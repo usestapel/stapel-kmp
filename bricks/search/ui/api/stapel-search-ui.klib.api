@@ -179,6 +179,8 @@ final object stapel.search.ui/SearchStrings { // stapel.search.ui/SearchStrings|
         final fun <get-SortPriceDesc>(): stapel.i18n/StringKey // stapel.search.ui/SearchStrings.SortPriceDesc.<get-SortPriceDesc>|<get-SortPriceDesc>(){}[0]
     final val SortRelevance // stapel.search.ui/SearchStrings.SortRelevance|{}SortRelevance[0]
         final fun <get-SortRelevance>(): stapel.i18n/StringKey // stapel.search.ui/SearchStrings.SortRelevance.<get-SortRelevance>|<get-SortRelevance>(){}[0]
+    final val Submit // stapel.search.ui/SearchStrings.Submit|{}Submit[0]
+        final fun <get-Submit>(): stapel.i18n/StringKey // stapel.search.ui/SearchStrings.Submit.<get-Submit>|<get-Submit>(){}[0]
     final val Suggestions // stapel.search.ui/SearchStrings.Suggestions|{}Suggestions[0]
         final fun <get-Suggestions>(): stapel.i18n/StringKey // stapel.search.ui/SearchStrings.Suggestions.<get-Suggestions>|<get-Suggestions>(){}[0]
     final val Title // stapel.search.ui/SearchStrings.Title|{}Title[0]
@@ -230,6 +232,8 @@ final object stapel.search.ui/SearchTestTags { // stapel.search.ui/SearchTestTag
         final fun <get-SORT_SHEET>(): kotlin/String // stapel.search.ui/SearchTestTags.SORT_SHEET.<get-SORT_SHEET>|<get-SORT_SHEET>(){}[0]
     final const val STALE // stapel.search.ui/SearchTestTags.STALE|{}STALE[0]
         final fun <get-STALE>(): kotlin/String // stapel.search.ui/SearchTestTags.STALE.<get-STALE>|<get-STALE>(){}[0]
+    final const val SUBMIT // stapel.search.ui/SearchTestTags.SUBMIT|{}SUBMIT[0]
+        final fun <get-SUBMIT>(): kotlin/String // stapel.search.ui/SearchTestTags.SUBMIT.<get-SUBMIT>|<get-SUBMIT>(){}[0]
     final const val SUGGESTIONS // stapel.search.ui/SearchTestTags.SUGGESTIONS|{}SUGGESTIONS[0]
         final fun <get-SUGGESTIONS>(): kotlin/String // stapel.search.ui/SearchTestTags.SUGGESTIONS.<get-SUGGESTIONS>|<get-SUGGESTIONS>(){}[0]
 
@@ -245,6 +249,8 @@ final object stapel.search.ui/SearchTestTags { // stapel.search.ui/SearchTestTag
 }
 
 final object stapel.search.ui/SearchUiEvents : stapel.runtime/EventCatalog { // stapel.search.ui/SearchUiEvents|null[0]
+    final val BoxSubmitted // stapel.search.ui/SearchUiEvents.BoxSubmitted|{}BoxSubmitted[0]
+        final fun <get-BoxSubmitted>(): stapel.runtime/StapelEvent // stapel.search.ui/SearchUiEvents.BoxSubmitted.<get-BoxSubmitted>|<get-BoxSubmitted>(){}[0]
     final val FilterRemoved // stapel.search.ui/SearchUiEvents.FilterRemoved|{}FilterRemoved[0]
         final fun <get-FilterRemoved>(): stapel.runtime/StapelEvent // stapel.search.ui/SearchUiEvents.FilterRemoved.<get-FilterRemoved>|<get-FilterRemoved>(){}[0]
     final val FiltersApplied // stapel.search.ui/SearchUiEvents.FiltersApplied|{}FiltersApplied[0]
@@ -292,6 +298,8 @@ final fun stapel.search.ui.di/stapel_search_ui_di_SearchBrick$stableprop_getter(
 final fun stapel.search.ui.internal/stapel_search_ui_internal_PagedGrid_Foundation$stableprop_getter(): kotlin/Int // stapel.search.ui.internal/stapel_search_ui_internal_PagedGrid_Foundation$stableprop_getter|stapel_search_ui_internal_PagedGrid_Foundation$stableprop_getter(){}[0]
 final fun stapel.search.ui/FilterPanel(stapel.search.presentation/FilterDraftState, kotlin/Function1<stapel.search.presentation/FilterDraftIntent, kotlin/Unit>, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.search.ui/FilterPanel|FilterPanel(stapel.search.presentation.FilterDraftState;kotlin.Function1<stapel.search.presentation.FilterDraftIntent,kotlin.Unit>;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.search.ui/ProvideSearchPresenters(stapel.search/StapelSearch, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.search.ui/ProvideSearchPresenters|ProvideSearchPresenters(stapel.search.StapelSearch;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.search.ui/SearchBox(androidx.compose.ui/Modifier?, stapel.search.model/SearchQuery?, kotlin/Function1<stapel.search.model/SearchQuery, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.search.ui/SearchBox|SearchBox(androidx.compose.ui.Modifier?;stapel.search.model.SearchQuery?;kotlin.Function1<stapel.search.model.SearchQuery,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.search.ui/SearchBoxContent(stapel.search.presentation/SearchBoxState, kotlin/Function1<stapel.search.presentation/SearchBoxIntent, kotlin/Unit>, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.search.ui/SearchBoxContent|SearchBoxContent(stapel.search.presentation.SearchBoxState;kotlin.Function1<stapel.search.presentation.SearchBoxIntent,kotlin.Unit>;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.search.ui/SearchCard(stapel.search.model/SearchHit, kotlin/Function0<kotlin/Unit>?, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.search.ui/SearchCard|SearchCard(stapel.search.model.SearchHit;kotlin.Function0<kotlin.Unit>?;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.search.ui/SearchFeed(stapel.search.model/SearchQuery, kotlin/Function1<stapel.search.model/SearchHit, kotlin/Unit>?, stapel.search.ui/SearchCardSlot?, kotlin/Function1<stapel.search.model/SearchQuery, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.search.ui/SearchFeed|SearchFeed(stapel.search.model.SearchQuery;kotlin.Function1<stapel.search.model.SearchHit,kotlin.Unit>?;stapel.search.ui.SearchCardSlot?;kotlin.Function1<stapel.search.model.SearchQuery,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.search.ui/SearchFeed(stapel.search/StapelSearch, stapel.search.model/SearchQuery, kotlin/Function1<stapel.search.model/SearchHit, kotlin/Unit>?, stapel.search.ui/SearchCardSlot?, kotlin/Function1<stapel.search.model/SearchQuery, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.search.ui/SearchFeed|SearchFeed(stapel.search.StapelSearch;stapel.search.model.SearchQuery;kotlin.Function1<stapel.search.model.SearchHit,kotlin.Unit>?;stapel.search.ui.SearchCardSlot?;kotlin.Function1<stapel.search.model.SearchQuery,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]

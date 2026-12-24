@@ -1603,6 +1603,68 @@ sealed interface stapel.search.presentation/FilterDraftIntent { // stapel.search
     }
 }
 
+sealed interface stapel.search.presentation/SearchBoxEffect { // stapel.search.presentation/SearchBoxEffect|null[0]
+    final class Search : stapel.search.presentation/SearchBoxEffect { // stapel.search.presentation/SearchBoxEffect.Search|null[0]
+        constructor <init>(stapel.search.model/SearchQuery) // stapel.search.presentation/SearchBoxEffect.Search.<init>|<init>(stapel.search.model.SearchQuery){}[0]
+
+        final val query // stapel.search.presentation/SearchBoxEffect.Search.query|{}query[0]
+            final fun <get-query>(): stapel.search.model/SearchQuery // stapel.search.presentation/SearchBoxEffect.Search.query.<get-query>|<get-query>(){}[0]
+
+        final fun component1(): stapel.search.model/SearchQuery // stapel.search.presentation/SearchBoxEffect.Search.component1|component1(){}[0]
+        final fun copy(stapel.search.model/SearchQuery = ...): stapel.search.presentation/SearchBoxEffect.Search // stapel.search.presentation/SearchBoxEffect.Search.copy|copy(stapel.search.model.SearchQuery){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchBoxEffect.Search.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchBoxEffect.Search.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.presentation/SearchBoxEffect.Search.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.search.presentation/SearchBoxIntent { // stapel.search.presentation/SearchBoxIntent|null[0]
+    final class Enter : stapel.search.presentation/SearchBoxIntent { // stapel.search.presentation/SearchBoxIntent.Enter|null[0]
+        constructor <init>(stapel.search.model/SuggestedCategory) // stapel.search.presentation/SearchBoxIntent.Enter.<init>|<init>(stapel.search.model.SuggestedCategory){}[0]
+
+        final val category // stapel.search.presentation/SearchBoxIntent.Enter.category|{}category[0]
+            final fun <get-category>(): stapel.search.model/SuggestedCategory // stapel.search.presentation/SearchBoxIntent.Enter.category.<get-category>|<get-category>(){}[0]
+
+        final fun component1(): stapel.search.model/SuggestedCategory // stapel.search.presentation/SearchBoxIntent.Enter.component1|component1(){}[0]
+        final fun copy(stapel.search.model/SuggestedCategory = ...): stapel.search.presentation/SearchBoxIntent.Enter // stapel.search.presentation/SearchBoxIntent.Enter.copy|copy(stapel.search.model.SuggestedCategory){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchBoxIntent.Enter.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchBoxIntent.Enter.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.presentation/SearchBoxIntent.Enter.toString|toString(){}[0]
+    }
+
+    final class Submit : stapel.search.presentation/SearchBoxIntent { // stapel.search.presentation/SearchBoxIntent.Submit|null[0]
+        constructor <init>(kotlin/String? = ...) // stapel.search.presentation/SearchBoxIntent.Submit.<init>|<init>(kotlin.String?){}[0]
+
+        final val text // stapel.search.presentation/SearchBoxIntent.Submit.text|{}text[0]
+            final fun <get-text>(): kotlin/String? // stapel.search.presentation/SearchBoxIntent.Submit.text.<get-text>|<get-text>(){}[0]
+
+        final fun component1(): kotlin/String? // stapel.search.presentation/SearchBoxIntent.Submit.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): stapel.search.presentation/SearchBoxIntent.Submit // stapel.search.presentation/SearchBoxIntent.Submit.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchBoxIntent.Submit.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchBoxIntent.Submit.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.presentation/SearchBoxIntent.Submit.toString|toString(){}[0]
+    }
+
+    final class Type : stapel.search.presentation/SearchBoxIntent { // stapel.search.presentation/SearchBoxIntent.Type|null[0]
+        constructor <init>(kotlin/String) // stapel.search.presentation/SearchBoxIntent.Type.<init>|<init>(kotlin.String){}[0]
+
+        final val text // stapel.search.presentation/SearchBoxIntent.Type.text|{}text[0]
+            final fun <get-text>(): kotlin/String // stapel.search.presentation/SearchBoxIntent.Type.text.<get-text>|<get-text>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.search.presentation/SearchBoxIntent.Type.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): stapel.search.presentation/SearchBoxIntent.Type // stapel.search.presentation/SearchBoxIntent.Type.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchBoxIntent.Type.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchBoxIntent.Type.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.presentation/SearchBoxIntent.Type.toString|toString(){}[0]
+    }
+
+    final object HideSuggestions : stapel.search.presentation/SearchBoxIntent { // stapel.search.presentation/SearchBoxIntent.HideSuggestions|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchBoxIntent.HideSuggestions.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchBoxIntent.HideSuggestions.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.presentation/SearchBoxIntent.HideSuggestions.toString|toString(){}[0]
+    }
+}
+
 sealed interface stapel.search.presentation/SearchIntent { // stapel.search.presentation/SearchIntent|null[0]
     final class Enter : stapel.search.presentation/SearchIntent { // stapel.search.presentation/SearchIntent.Enter|null[0]
         constructor <init>(stapel.search.model/SuggestedCategory) // stapel.search.presentation/SearchIntent.Enter.<init>|<init>(stapel.search.model.SuggestedCategory){}[0]
@@ -3004,6 +3066,29 @@ final class stapel.search.presentation/FilterDraftState { // stapel.search.prese
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/FilterDraftState.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.search.presentation/FilterDraftState.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.search.presentation/FilterDraftState.toString|toString(){}[0]
+}
+
+final class stapel.search.presentation/SearchBoxPresenter : stapel.mvi/Presenter<stapel.search.presentation/SearchBoxState, stapel.search.presentation/SearchBoxIntent, stapel.search.presentation/SearchBoxEffect> { // stapel.search.presentation/SearchBoxPresenter|null[0]
+    constructor <init>(stapel.search/StapelSearch, stapel.mvi/PresenterContext, stapel.search.model/SearchQuery = ...) // stapel.search.presentation/SearchBoxPresenter.<init>|<init>(stapel.search.StapelSearch;stapel.mvi.PresenterContext;stapel.search.model.SearchQuery){}[0]
+}
+
+final class stapel.search.presentation/SearchBoxState { // stapel.search.presentation/SearchBoxState|null[0]
+    constructor <init>(kotlin/String = ..., kotlin/Int = ..., stapel.search.model/SearchSuggestions = ...) // stapel.search.presentation/SearchBoxState.<init>|<init>(kotlin.String;kotlin.Int;stapel.search.model.SearchSuggestions){}[0]
+
+    final val input // stapel.search.presentation/SearchBoxState.input|{}input[0]
+        final fun <get-input>(): kotlin/String // stapel.search.presentation/SearchBoxState.input.<get-input>|<get-input>(){}[0]
+    final val inputEdition // stapel.search.presentation/SearchBoxState.inputEdition|{}inputEdition[0]
+        final fun <get-inputEdition>(): kotlin/Int // stapel.search.presentation/SearchBoxState.inputEdition.<get-inputEdition>|<get-inputEdition>(){}[0]
+    final val suggestions // stapel.search.presentation/SearchBoxState.suggestions|{}suggestions[0]
+        final fun <get-suggestions>(): stapel.search.model/SearchSuggestions // stapel.search.presentation/SearchBoxState.suggestions.<get-suggestions>|<get-suggestions>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.search.presentation/SearchBoxState.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // stapel.search.presentation/SearchBoxState.component2|component2(){}[0]
+    final fun component3(): stapel.search.model/SearchSuggestions // stapel.search.presentation/SearchBoxState.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Int = ..., stapel.search.model/SearchSuggestions = ...): stapel.search.presentation/SearchBoxState // stapel.search.presentation/SearchBoxState.copy|copy(kotlin.String;kotlin.Int;stapel.search.model.SearchSuggestions){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchBoxState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchBoxState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.search.presentation/SearchBoxState.toString|toString(){}[0]
 }
 
 final class stapel.search.presentation/SearchPresenter : stapel.mvi/Presenter<stapel.search.presentation/SearchState, stapel.search.presentation/SearchIntent, kotlin/Nothing> { // stapel.search.presentation/SearchPresenter|null[0]

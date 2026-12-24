@@ -16,6 +16,11 @@ public final class stapel/search/ui/SearchBindingsKt {
 	public static final fun SearchPage (Lstapel/navigation/compose/ScreenScope;Lstapel/search/StapelSearch;Lstapel/search/ui/SearchRoute;Lkotlin/jvm/functions/Function1;Lstapel/search/ui/SearchCardSlot;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class stapel/search/ui/SearchBoxKt {
+	public static final fun SearchBox (Landroidx/compose/ui/Modifier;Lstapel/search/model/SearchQuery;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun SearchBoxContent (Lstapel/search/presentation/SearchBoxState;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class stapel/search/ui/SearchCardKt {
 	public static final fun SearchCard (Lstapel/search/model/SearchHit;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
@@ -157,6 +162,7 @@ public final class stapel/search/ui/SearchStrings {
 	public final fun getSortPriceAsc-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSortPriceDesc-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSortRelevance-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSubmit-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSuggestions-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTitle-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTo-GpgQ0-4 ()Ljava/lang/String;
@@ -191,6 +197,7 @@ public final class stapel/search/ui/SearchTestTags {
 	public static final field SORT Ljava/lang/String;
 	public static final field SORT_SHEET Ljava/lang/String;
 	public static final field STALE Ljava/lang/String;
+	public static final field SUBMIT Ljava/lang/String;
 	public static final field SUGGESTIONS Ljava/lang/String;
 	public final fun applied (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 	public final fun appliedRange (Ljava/lang/String;)Ljava/lang/String;
@@ -206,6 +213,7 @@ public final class stapel/search/ui/SearchTestTags {
 public final class stapel/search/ui/SearchUiEvents : stapel/runtime/EventCatalog {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/search/ui/SearchUiEvents;
+	public final fun getBoxSubmitted ()Lstapel/runtime/StapelEvent;
 	public final fun getFilterRemoved ()Lstapel/runtime/StapelEvent;
 	public final fun getFiltersApplied ()Lstapel/runtime/StapelEvent;
 	public final fun getFiltersCleared ()Lstapel/runtime/StapelEvent;
