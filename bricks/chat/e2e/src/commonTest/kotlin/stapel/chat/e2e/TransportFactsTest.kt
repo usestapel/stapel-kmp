@@ -12,6 +12,7 @@ import stapel.chat.api.wire.ChatWire
 import stapel.chat.api.wire.ClientSendPayload
 import stapel.chat.api.wire.ErrorSendPayload
 import stapel.chat.api.wire.MessagePayload
+import stapel.network.CredentialOrigins
 import stapel.realtime.CloseCodes
 import stapel.realtime.CredentialExpiry
 import stapel.realtime.RealtimeClient
@@ -43,10 +44,14 @@ import kotlin.time.Duration.Companion.seconds
  * credential, the close codes an accepted socket receives, and how the realtime client classifies each.
  */
 class TransportFactsTest {
+    /** The stand itself, as the one origin that takes the credential. */
+    private fun origins(url: String) =
+        CredentialOrigins(setOf("http://" + url.substringAfter("://").substringBefore('/')), allowCleartext = true)
+
     private fun url(baseUrl: String, path: String) = socketUrl(baseUrl, path)
 
     private suspend fun open(url: String, token: String?): SocketOpen =
-        platformRealtimeTransport().open(SocketRequest(url, token))
+        platformRealtimeTransport().open(SocketRequest(checkNotNull(origins(url).target(url)), token))
 
     /** Reads frames until [stop] says so or the socket closes; returns everything read and the close, if any. */
     private suspend fun RealtimeSocket.readUntil(timeout: Duration, stop: (RealtimeFrame) -> Boolean): Pair<List<RealtimeFrame>, SocketEvent.Closed?> {
@@ -148,7 +153,7 @@ class TransportFactsTest {
     }
 
     private fun client(auth: FixedAuthenticator, device: Device): RealtimeClient =
-        RealtimeClient(RealtimeDependencies(RecordingTransport(), auth, device.scope, Clock.System, Random(1)))
+        RealtimeClient(RealtimeDependencies(RecordingTransport(), auth, origins(device.baseUrl), device.scope, Clock.System, Random(1)))
 
     @Test
     fun leavingTheConversationKicksTheOpenSocketWith4410() = e2e {
@@ -197,7 +202,7 @@ class TransportFactsTest {
 
             // The realtime client: refused upgrade → one real refresh through the session → reconnect → Live.
             val auth = StaleFirstAuthenticator(stale, b.sessions.authenticator)
-            val client = RealtimeClient(RealtimeDependencies(b.sockets, auth, b.scope, Clock.System, Random(2)))
+            val client = RealtimeClient(RealtimeDependencies(b.sockets, auth, origins(short), b.scope, Clock.System, Random(2)))
             val sub = client.subscribe(conv.streamKey!!, target) {}
             val live = sub.status.await { it.state == StreamState.Live || it.state == StreamState.Refused }
             val handshakes = b.sockets.seen.value.filter { it is Seen.Opened || it is Seen.Rejected }

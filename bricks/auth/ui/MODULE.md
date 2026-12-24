@@ -13,6 +13,8 @@
   ended on when it ended involuntarily (expired, revoked), but only for the account that owned them: another
   account signing in (or one whose id is not known) starts clean (`AuthState.SignedIn.accountId`);
   navigation's reducer resets on every sign-out because it cannot see the reason.
+  While the session is `AuthState.Undetermined` navigation waits, and `AuthSignIn` shown by itself draws the retry
+  banner instead of the form. One member replacing another directly also closes the previous one's screens.
 - **Override table:** `AuthScreens` / `DefaultAuthScreens` / `LocalAuthScreens`. The sign-in screen
   draws its steps through `LocalAuthScreens`, so replacing a step replaces it inside the default screen.
 - **Auth widgets:** `AuthSkin` through `StapelSkin.extension(AuthSkinKey)` (session row, method

@@ -3,9 +3,9 @@
     "contract": {
         "module": "stapel-chat",
         "profile": 2,
-        "ref": "c81796fbc724c675d132310c4f1cb469bd68a462",
-        "schema_sha256": "421e0722d626d590900575e8e27822e805f3828680e16a54642cd2d9c569b346",
-        "version": "0.15.2"
+        "ref": "6cffde6d54141f3652646ac8a9c5231d0f4a1068",
+        "schema_sha256": "1136d50ab60076ef9953cb4556fc2ec2444b750eb445407987221ea2cff6b916",
+        "version": "0.19.1"
     },
     "counts": {
         "W-DOC-PROPERTY": 2,
@@ -40,10 +40,10 @@
         },
         {
             "code": "W-UNTYPED-UNION",
-            "message": "heterogeneous oneOf [object, string] is mapped to JsonElement",
+            "message": "heterogeneous oneOf [object, object, string] is mapped to JsonElement",
             "pointer": "#/components/schemas/SendMessageRequest/properties/attachments/items"
         }
     ],
-    "operations": 21,
-    "types": 27
+    "operations": 23,
+    "types": 42
 }

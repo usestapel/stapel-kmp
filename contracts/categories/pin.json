@@ -1,11 +1,11 @@
 {
     "files": {
         "capabilities.json": {
-            "sha256": "7bde33acb2cc7d2ffc788688b175e0d2ec00ccbf429e296874a2496da61f1848",
+            "sha256": "78eee55ef958ec12571c5f1d9de2519040183a0642356603c09ce14801cabc6f",
             "source": "docs/capabilities.json"
         },
         "errors.json": {
-            "sha256": "917091259b5bf91f752f6d3e5f555919ea8e75a9d9b0b902d15722bc1326bd4b",
+            "sha256": "deb38de3ca528194fc64ed0910ed403701ca93d0f6a7e53cae7507ed63bdbecc",
             "source": "docs/errors.json"
         },
         "flows.json": {
@@ -18,8 +18,8 @@
         }
     },
     "module": "stapel-categories",
-    "ref": "420eb05967fb16f7c468f79f8cce2d573006836f",
+    "ref": "c4c5bf941302ccdb32f5c6a99374e74f753331e3",
     "repo": "https://github.com/usestapel/stapel-categories",
-    "tag": "v0.25.3",
-    "version": "0.25.3"
+    "tag": "v0.26.1",
+    "version": "0.26.1"
 }

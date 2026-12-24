@@ -72,4 +72,22 @@ class NavManifestJsonTest {
     fun theOutputIsDeterministic() {
         assertEquals(navManifestJson(manifest, "a"), navManifestJson(manifest, "a"))
     }
+
+    @Test
+    fun aliasesAreExportedOnlyWhenDeclared() {
+        val aliased = NavManifest(
+            "a", "0",
+            listOf(
+                DestinationSpec(
+                    id = DestinationId("auth.security"), routeClass = SecRoute::class, serializer = SecRoute.serializer(),
+                    path = PathPattern("security"), codec = PathCodec.constant(SecRoute), labelKey = "auth.nav.security",
+                    icon = NavIcons.ShieldCheck, placement = Placement.Top, menuVisibleDefault = true, requiresAuth = true, order = 10,
+                    aliases = listOf(PathPattern("/s/:x")),
+                ),
+            ),
+        )
+        fun destination(m: NavManifest) = Json.parseToJsonElement(navManifestJson(m, "g:a")).jsonObject.getValue("destinations").jsonArray.single().jsonObject
+        assertEquals(listOf("/s/:x"), destination(aliased).getValue("aliases").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(false, "aliases" in destination(manifest))
+    }
 }

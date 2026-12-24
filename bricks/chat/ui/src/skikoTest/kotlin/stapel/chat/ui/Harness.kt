@@ -1,5 +1,8 @@
 package stapel.chat.ui
 
+import stapel.chat.api.model.ParticipantResponseRole
+import stapel.chat.api.model.LastMessageResponseKind
+import stapel.chat.api.model.ConversationResponseKind
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -107,10 +110,10 @@ val people: ChatPeople = object : ChatPeople {
 }
 
 fun conversation(id: String = "c1", peer: String = ANA, unread: Int = 0, title: String? = null) = ConversationResponse(
-    id = id, kind = "direct", scopeKey = "t", supportStatus = "", lastSeq = 3, unreadCount = unread, createdAt = NOW - 90.minutes,
+    id = id, kind = ConversationResponseKind.Direct, scopeKey = "t", supportStatus = "", lastSeq = 3, unreadCount = unread, createdAt = NOW - 90.minutes,
     updatedAt = NOW - 5.minutes, title = title,
-    lastMessage = LastMessageResponse(seq = 3, kind = "text", createdAt = NOW - 5.minutes, senderId = ME, bodyPreview = "see you"),
-    participants = listOf(ParticipantResponse(ME, "member", 3), ParticipantResponse(peer, "member", 2, online = true)),
+    lastMessage = LastMessageResponse(seq = 3, kind = LastMessageResponseKind.Text, createdAt = NOW - 5.minutes, senderId = ME, bodyPreview = "see you"),
+    participants = listOf(ParticipantResponse(ME, ParticipantResponseRole.Member, 3), ParticipantResponse(peer, ParticipantResponseRole.Member, 2, online = true)),
 )
 
 fun message(seq: Long, sender: String, body: String, replyTo: String? = null) =

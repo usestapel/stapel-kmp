@@ -1,6 +1,7 @@
 package stapel.chat.thread
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -10,16 +11,27 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
+import stapel.chat.Attempt
+import stapel.chat.OutboxSender
 import stapel.chat.StapelChat
+import stapel.chat.isTransient
 import stapel.chat.api.error.ChatApiError
 import stapel.chat.api.model.ActivityRequest
 import stapel.chat.api.model.ConversationResponse
+import stapel.chat.api.model.ConversationResponseKind
 import stapel.chat.api.model.ListConversationsMessagesDirection
 import stapel.chat.api.model.MarkReadRequest
 import stapel.chat.api.model.PatchedEditMessageRequest
@@ -32,6 +44,7 @@ import stapel.chat.api.wire.ChatWire
 import stapel.chat.api.wire.ClientActivityPayload
 import stapel.chat.api.wire.ClientDeliveredPayload
 import stapel.chat.api.wire.ClientReadPayload
+import stapel.chat.api.wire.ClientViewingPayload
 import stapel.chat.internal.ChatSocket
 import stapel.chat.internal.ChatSpecs
 import stapel.chat.model.Activity
@@ -49,8 +62,9 @@ import stapel.realtime.RealtimeRefusal
 import stapel.realtime.RealtimeSubscription
 import stapel.realtime.StreamState
 import stapel.realtime.StreamStatus
-import stapel.realtime.socketUrl
+import stapel.realtime.socketUrlOrNull
 import stapel.result.StapelResult
+import stapel.runtime.AppPhase
 import stapel.wire.KeyPattern
 import stapel.wire.Maybe
 import kotlin.time.Duration
@@ -119,6 +133,7 @@ public class ChatThread internal constructor(
 ) {
     private var opened = false
     private var closed = false
+    private var viewing = false
 
     /** The conversation id. */
     public val conversationId: String get() = core.conversationId
@@ -141,6 +156,7 @@ public class ChatThread internal constructor(
     /** Lets go of the thread; the socket and every job stop when no other handle holds it. Not reopenable. */
     public fun close() {
         if (closed) return
+        setViewing(false)
         closed = true
         core.release()
     }
@@ -149,9 +165,23 @@ public class ChatThread internal constructor(
     public suspend fun loadOlder(): StapelResult<Unit, ChatApiError> = core.loadOlder()
 
     /**
+     * Makes the message [messageId] one of [ThreadState.messages], and says whether it is. A message a push
+     * names is often newer than the cached page, so the held messages are looked at first, then what the
+     * socket's first replay brings (waited for, up to [REPLAY_WAIT]); only then the server is asked for the
+     * message's own `seq`: a newer one takes the newest page, an older one the pages between it and the
+     * oldest held message. False when the server has no such message for the viewer, when it lies further
+     * back than [FIND_REACH] messages, or when the server cannot be asked for a long time.
+     */
+    public suspend fun find(messageId: String): Boolean = core.find(messageId) == Lookup.Found
+
+    /** [find], telling a message that is not there from one that could not be asked for. */
+    internal suspend fun lookUp(messageId: String): Lookup = core.find(messageId)
+
+    /**
      * Sends a message: it shows at once as a pending bubble with a fresh `client_msg_id`, goes into the
-     * outbox, and is posted over REST (idempotent by that id). Offline it waits and is sent after the next
-     * `welcome`. Returns the `client_msg_id`.
+     * outbox, and is posted over REST (idempotent by that id). A send that fails for a reason that may pass
+     * waits ([OutboxEntry.waitingToRetry]) and is tried again while the thread is open. Returns the
+     * `client_msg_id`.
      */
     public suspend fun send(body: String, replyTo: String? = null, attachments: List<JsonElement> = emptyList()): String =
         core.send(body, replyTo, attachments)
@@ -167,7 +197,7 @@ public class ChatThread internal constructor(
     internal suspend fun sendVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) =
         core.sendVoice(clientMsgId, voice, replyTo)
 
-    /** Sends a refused entry again (after the person changed nothing, or something else changed). */
+    /** Sends a refused entry again, or one that is waiting to be retried, at once. */
     public suspend fun retry(clientMsgId: String): Unit = core.retry(clientMsgId)
 
     /** Drops a pending or refused entry. */
@@ -196,7 +226,49 @@ public class ChatThread internal constructor(
      * …). The same state is re-sent no faster than its `ttl_s`; there is no "stopped" call, it lapses.
      */
     public suspend fun setActivity(state: String = "typing"): Unit = core.setActivity(state)
+
+    /**
+     * Says whether this handle's thread is on the person's screen. While it is, the app is in the
+     * foreground and the socket is up, a direct conversation announces it to the server every
+     * [VIEWING_PERIOD], which holds back this person's own notifications for it; the announcement is taken
+     * back at once when any of that ends, and before the socket closes. The server decides whether it wants
+     * the announcement (capability `viewing_lease_s`, 0 = nothing is sent), and a change of that is followed
+     * while the thread is shown. Handles of one conversation
+     * count together; [close] ends this one's.
+     */
+    public fun setViewing(active: Boolean) {
+        if (closed || active == viewing) return
+        viewing = active
+        core.viewing(active)
+    }
+
+    /** The thread's timings and bounds. */
+    public companion object {
+        /** How long [find] waits for the socket's first replay before it asks the server. */
+        public val REPLAY_WAIT: Duration = 8.seconds
+
+        /** How many messages before the oldest held one [find] loads at most. */
+        public const val FIND_REACH: Int = 1000
+
+        /** The repeat the backend asks for (its lease holds for at least two of them). */
+        public val VIEWING_PERIOD: Duration = 4.seconds
+    }
 }
+
+/** How [ThreadCore.find] ended. */
+internal enum class Lookup {
+    /** The message is one of the held ones. */
+    Found,
+
+    /** The server has no such message for the viewer, or it lies out of reach. */
+    Missing,
+
+    /** The server could not be asked. */
+    Unreachable,
+}
+
+/** No message has this position. */
+private const val NO_SUCH_MESSAGE = -1L
 
 /**
  * The live thread of one conversation, shared by its open handles through `StapelChat`'s thread registry:
@@ -209,6 +281,8 @@ internal class ThreadCore(
 ) {
     private val deps = chat.deps
     private val api = deps.api
+    /** [StapelChat.accountChanges] when this thread was made: it serves that account only. */
+    val account: Int = chat.accountChanges.value
     private val spec = ChatSpecs.thread(conversationId)
     private val mutex = Mutex()
     private val job = SupervisorJob(deps.scope.coroutineContext[Job])
@@ -222,6 +296,10 @@ internal class ThreadCore(
     private var startup: Deferred<StapelResult<Unit, ChatApiError>>? = null
     private var listening = false
     private var startFailed = false
+    private val viewers = MutableStateFlow(0)
+
+    /** The server was last told that the thread is on screen. */
+    private var announced = false
     private var localRead = 0L
     private var localDelivered = 0L
     private var lastActivity: Pair<String, Instant>? = null
@@ -237,6 +315,11 @@ internal class ThreadCore(
     }
 
     private fun viewer(): String? = chat.config.viewer()
+
+    /** The outbox's way back to this thread when a wait is over. */
+    private val outboxSender = OutboxSender(conversationId) { attempt ->
+        if (account == chat.accountChanges.value) scope.launch { flush(attempt) }
+    }
 
     /**
      * Joins the start: the first call runs it, later calls wait for the same one; a start that failed
@@ -256,6 +339,7 @@ internal class ThreadCore(
             listening = true
             chat.outbox.listeners += outboxListener
             outboxListener(chat.outbox.entries())
+            chat.outbox.attach(outboxSender)
         }
         val cached = deps.cache.peek(spec)?.data
         mutex.withLock { if (cached != null && snapshot.conversation == null) snapshot = cached }
@@ -276,8 +360,12 @@ internal class ThreadCore(
     fun shutdown() {
         closed.value = true
         chat.outbox.listeners -= outboxListener
-        subscriptionRef.getAndUpdate { null }?.close()
+        chat.outbox.detach(outboxSender)
         scope.cancel()
+        val sub = subscriptionRef.getAndUpdate { null } ?: return
+        // Queued on the socket ahead of its close.
+        if (announced) deps.scope.launch(start = CoroutineStart.UNDISPATCHED) { sendViewing(sub, false) }
+        sub.close()
     }
 
     private fun subscribe() {
@@ -285,9 +373,15 @@ internal class ThreadCore(
         val row = snapshot.conversation
         val path = row?.socketPath ?: ChatWire.Sockets.conversationPath(conversationId)
         val stream = row?.streamKey ?: ChatWire.Sockets.conversationStream(conversationId)
+        val url = socketUrlOrNull(chat.config.socketBaseUrl(), path)
+        if (url == null) {
+            // `socket_path` is a path on the chat's own host; an address of any other form opens no socket.
+            val refused = StreamStatus(stream, StreamState.Refused, RealtimeRefusal.ForeignOrigin, "socket_path is not a path")
+            return _state.update { it.copy(stream = refused) }
+        }
         val sub = deps.realtime.subscribe(
             stream = stream,
-            url = socketUrl(chat.config.socketBaseUrl(), path),
+            url = url,
             lastSeq = { snapshot.cursor },
             onFrame = ::onFrame,
         )
@@ -297,11 +391,12 @@ internal class ThreadCore(
             subscriptionRef.getAndUpdate { null }?.close()
             return
         }
+        scope.launch { announceViewing(sub) }
         scope.launch {
             var wasUp = false
             sub.status.collect { status ->
                 _state.update { it.copy(stream = status) }
-                val up = status.state == StreamState.Replaying || status.state == StreamState.Live
+                val up = status.isUp()
                 if (up && !wasUp) flush()
                 wasUp = up
                 if (status.state == StreamState.Resync) {
@@ -330,7 +425,7 @@ internal class ThreadCore(
                 cursor = maxOf(held.cursor, row.lastSeq.toLong()),
                 olderAnchor = page.nextCursor?.text,
                 hasOlder = page.hasNext,
-                conversation = row,
+                conversation = held.withConversation(row).conversation,
                 purged = held.purged,
             ).upsertAll(page.items.map { it.toChatMessage() })
         }
@@ -342,7 +437,7 @@ internal class ThreadCore(
     private suspend fun refreshConversation(): StapelResult<Unit, ChatApiError> =
         when (val r = api.getConversations(conversationId)) {
             is StapelResult.Ok -> {
-                mutate { it.copy(conversation = r.value) }
+                mutate { it.withConversation(r.value) }
                 localRead = maxOf(localRead, viewer()?.let(snapshot::readMarker) ?: 0L)
                 StapelResult.Ok(Unit)
             }
@@ -350,29 +445,74 @@ internal class ThreadCore(
         }
 
     /** Loads the next older page of history (anchored on `seq`). */
-    suspend fun loadOlder(): StapelResult<Unit, ChatApiError> {
+    suspend fun loadOlder(limit: Int = chat.config.pageSize): StapelResult<Unit, ChatApiError> {
         val anchor = snapshot.olderAnchor ?: return StapelResult.Ok(Unit)
         _state.update { it.copy(loadingOlder = true) }
-        val result = api.listConversationsMessages(
-            conversationId,
-            anchor = anchor,
-            direction = ListConversationsMessagesDirection.Next,
-            limit = chat.config.pageSize,
-        )
-        return when (result) {
-            is StapelResult.Ok -> {
-                mutate {
-                    it.upsertAll(result.value.items.map { m -> m.toChatMessage() })
-                        .copy(olderAnchor = result.value.nextCursor?.text, hasOlder = result.value.hasNext)
+        try {
+            val result = api.listConversationsMessages(
+                conversationId,
+                anchor = anchor,
+                direction = ListConversationsMessagesDirection.Next,
+                limit = limit,
+            )
+            return when (result) {
+                is StapelResult.Ok -> {
+                    mutate {
+                        it.upsertAll(result.value.items.map { m -> m.toChatMessage() })
+                            .copy(olderAnchor = result.value.nextCursor?.text, hasOlder = result.value.hasNext)
+                    }
+                    StapelResult.Ok(Unit)
                 }
-                _state.update { it.copy(loadingOlder = false) }
-                StapelResult.Ok(Unit)
+                is StapelResult.Err -> {
+                    _state.update { it.copy(error = result.error) }
+                    result
+                }
             }
-            is StapelResult.Err -> {
-                _state.update { it.copy(loadingOlder = false, error = result.error) }
-                result
-            }
+        } finally {
+            _state.update { it.copy(loadingOlder = false) }
         }
+    }
+
+    /** See [ChatThread.find]. */
+    suspend fun find(messageId: String): Lookup {
+        _state.first { it.shown || it.access is ThreadAccess.Ended }
+        withTimeoutOrNull(ChatThread.REPLAY_WAIT) { _state.first { it.holds(messageId) || it.settled } }
+        val seq = seqOf(messageId) ?: return held(messageId, otherwise = Lookup.Unreachable)
+        if (seq == NO_SUCH_MESSAGE) return held(messageId, otherwise = Lookup.Missing)
+        if (seq > (snapshot.newestSeq ?: 0L)) {
+            val newest = hydrate()
+            if (newest is StapelResult.Err) return lost(newest.error)
+        }
+        var pages = 0
+        while (!_state.value.holds(messageId)) {
+            val oldest = snapshot.messages.firstOrNull()?.seq ?: return Lookup.Missing
+            val distance = oldest - seq
+            if (distance <= 0 || distance > ChatThread.FIND_REACH || !snapshot.hasOlder || pages++ == FIND_PAGES) return Lookup.Missing
+            val limit = maxOf(chat.config.pageSize, minOf(distance + FIND_CONTEXT, MAX_PAGE).toInt())
+            val older = loadOlder(limit)
+            if (older is StapelResult.Err) return lost(older.error)
+        }
+        return Lookup.Found
+    }
+
+    private fun held(messageId: String, otherwise: Lookup): Lookup = if (_state.value.holds(messageId)) Lookup.Found else otherwise
+
+    private fun lost(error: ChatApiError): Lookup = if (isTransient(error)) Lookup.Unreachable else Lookup.Missing
+
+    /**
+     * The position of [messageId] by the server, or [NO_SUCH_MESSAGE]; null when it was found held meanwhile or
+     * the server could not be asked. While it cannot be reached it is asked again, up to [FIND_TRIES] times.
+     */
+    private suspend fun seqOf(messageId: String): Long? {
+        repeat(FIND_TRIES) {
+            if (_state.value.holds(messageId) || _state.value.access is ThreadAccess.Ended) return null
+            when (val r = api.getConversationsMessages(conversationId, messageId)) {
+                is StapelResult.Ok -> return r.value.seq.toLong()
+                is StapelResult.Err -> if (!isTransient(r.error)) return NO_SUCH_MESSAGE
+            }
+            withTimeoutOrNull(FIND_RETRY) { _state.first { it.holds(messageId) } }
+        }
+        return null
     }
 
     /**
@@ -407,16 +547,18 @@ internal class ThreadCore(
     /** Sends a refused entry again (after the person changed nothing, or something else changed). */
     suspend fun retry(clientMsgId: String) {
         chat.outbox.clearFailure(clientMsgId)
-        flush()
+        flush(Attempt.Forced)
     }
 
     /** Drops a pending or refused entry. */
     suspend fun discard(clientMsgId: String): Unit = chat.outbox.remove(clientMsgId)
 
     /** Sends whatever this conversation has waiting in the outbox. */
-    suspend fun flush() {
+    suspend fun flush() = flush(Attempt.Now)
+
+    private suspend fun flush(attempt: Attempt) {
         if (ended != null) return
-        chat.outbox.flush(conversationId, onRefused = ::onSendRefused) { committed -> mutate { it.upsert(committed) } }
+        chat.outbox.flush(conversationId, attempt, onRefused = ::onSendRefused) { committed -> mutate { it.upsert(committed) } }
     }
 
     /** Edits the person's own message; the committed row (with a fresh `rev_seq`) is applied. */
@@ -475,6 +617,41 @@ internal class ThreadCore(
         }
     }
 
+    /** One handle's thread came on screen, or went. */
+    fun viewing(active: Boolean) {
+        viewers.update { if (active) it + 1 else it - 1 }
+        chat.shownThreads.update { if (active) it + 1 else it - 1 }
+    }
+
+    /**
+     * Announces the thread as viewed on [sub] while a handle shows it, the app is in the foreground, [sub]
+     * is up and the conversation is direct (only a direct message's notification is held back by it).
+     */
+    private suspend fun announceViewing(sub: RealtimeSubscription) {
+        val phase = deps.lifecycle?.phase ?: flowOf(AppPhase.Foreground)
+        combine(viewers, phase, _state) { count, app, held ->
+            count > 0 && app == AppPhase.Foreground && held.conversation?.kind == ConversationResponseKind.Direct && held.stream.isUp()
+        }.distinctUntilChanged().collectLatest { shown ->
+            if (!shown) {
+                if (announced) sendViewing(sub, false)
+                return@collectLatest
+            }
+            chat.knownCapabilities.map { (it?.viewingLeaseS ?: 0) > 0 }.distinctUntilChanged().collectLatest { wanted ->
+                // A server that wants no announcement gets no frame at all, not even the one taking it back.
+                if (!wanted) announced = false
+                while (wanted) {
+                    sendViewing(sub, true)
+                    delay(ChatThread.VIEWING_PERIOD)
+                }
+            }
+        }
+    }
+
+    private suspend fun sendViewing(sub: RealtimeSubscription, active: Boolean) {
+        announced = active
+        sub.send(ChatWire.ClientFrames.VIEWING, ChatSocket.encode(ClientViewingPayload.serializer(), ClientViewingPayload(active)))
+    }
+
     // ---- the socket ------------------------------------------------------------------------------------
 
     private suspend fun onFrame(frame: RealtimeFrame) {
@@ -490,7 +667,7 @@ internal class ThreadCore(
             }
             ChatWire.ServerFrames.ERROR -> ChatSocket.sendRefusal(frame.payload)?.let { refusal ->
                 val id = refusal.clientMsgId ?: return
-                if (refusal.code in RETRYABLE_SEND_ERRORS) return
+                if (refusal.code in RETRYABLE_SEND_ERRORS) return chat.outbox.park(id)
                 if (chat.outbox.entries().any { it.clientMsgId == id }) {
                     chat.outbox.markFailed(id, refusal.code)
                     onSendRefused(refusal.code)
@@ -516,7 +693,10 @@ internal class ThreadCore(
 
     /** A send refused because of the room (closed, or not the viewer's to post in): re-read the row. */
     private suspend fun onSendRefused(code: String) {
-        if (SendRefusal.of(code) !is SendRefusal.Other) refreshConversation()
+        when (SendRefusal.of(code)) {
+            is SendRefusal.RoomClosed, is SendRefusal.WriteForbidden -> refreshConversation()
+            is SendRefusal.Refused, is SendRefusal.Other -> Unit
+        }
     }
 
     /**
@@ -535,6 +715,7 @@ internal class ThreadCore(
             deps.cache.remove(KeyPattern.exact(spec.key))
             chat.inbox.drop(conversationId)
             chat.outbox.dropConversation(conversationId)
+            chat.drafts.drop(conversationId)
         }
         publish()
     }
@@ -588,10 +769,32 @@ internal class ThreadCore(
     private companion object {
         val DEFAULT_ACTIVITY_TTL: Duration = 5.seconds
 
+        /** The most messages one history page holds (the contract's `limit`). */
+        const val MAX_PAGE = 200L
+
+        /** Messages loaded above the one looked for, so that it does not end up at the very top. */
+        const val FIND_CONTEXT = 10L
+
+        /** Older pages one search loads at most: [ChatThread.FIND_REACH] in full pages. */
+        const val FIND_PAGES = 5
+
+        /** How often, and how many times, an unreachable server is asked for a message's position. */
+        val FIND_RETRY: Duration = 20.seconds
+        const val FIND_TRIES = 6
+
         /**
          * Socket refusals of a send that a retry can cure (the backend: "a client may retry this one"):
-         * the entry keeps waiting instead of being marked failed, like a 5xx over REST.
+         * the entry waits to be sent again instead of being marked failed, like a 5xx over REST.
          */
         val RETRYABLE_SEND_ERRORS: Set<String> = setOf(ChatWire.Errors.UNAVAILABLE)
     }
 }
+
+private fun ThreadState.holds(messageId: String): Boolean = messages.any { it.id == messageId }
+
+/** The first replay is over, or none will come. */
+private val ThreadState.settled: Boolean
+    get() = stream?.state == StreamState.Live || stream?.state == StreamState.Refused || access is ThreadAccess.Ended
+
+/** The stream's server is listening (it answered the hello). */
+private fun StreamStatus?.isUp(): Boolean = this != null && (state == StreamState.Replaying || state == StreamState.Live)

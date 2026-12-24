@@ -1,6 +1,6 @@
 # stapel-chat — MODULE.md
 
-The KMP client of the backend `stapel-chat` (pinned 0.15.2: REST schema and socket `wire.json`). Read the backend's `MODULE.md` for the
+The KMP client of the backend `stapel-chat` (pinned 0.19.1: REST schema and socket `wire.json`). Read the backend's `MODULE.md` for the
 protocol; this file says how the client half keeps it.
 
 ## Layout
@@ -12,7 +12,8 @@ protocol; this file says how the client half keeps it.
 | `stapel.chat` | `StapelChat` (entry), `ChatInbox` (list + inbox stream), the outbox | hand-written |
 | `stapel.chat.thread` | `ChatThread` (one conversation), `ThreadSnapshot` (the rules), `ThreadState` | hand-written |
 | `stapel.chat.model` | `ChatMessage` (REST and socket shapes in one type), `OutboxEntry`, `Activity` | hand-written |
-| `stapel.chat.presentation` | `ConversationListPresenter`, `ThreadPresenter` | hand-written |
+| `stapel.chat.presentation` | `ConversationListPresenter`, `ThreadPresenter`, `PeoplePickerPresenter`, `DirectOpenPresenter` | hand-written |
+| `stapel.chat.people` | `ChatPeopleDirectory` (where the people picker finds people), `ChatContact`, `ChatPeopleAnswer` | hand-written |
 | `stapel.chat.upload` | `ChatUploads` (the composer's upload queue seam), `ChatUploadsFactory`, `MediaUploaderQueue`, `StagedPicture`, `StagePhase`, `PictureToSend`, `LocalPicture` | hand-written |
 | `stapel.chat.di` | `chatModule()` | hand-written |
 
@@ -32,6 +33,39 @@ protocol; this file says how the client half keeps it.
   adapting it; `UploadPhase` maps to `StagePhase` (Queued/Preparing/Hashing/Checking/Settling → Preparing,
   Uploading → Uploading, Done → Done(ref), Failed → Failed(error, retryable), Cancelled → Failed retryable).
 
+- **People** (`ChatPeopleDirectory`): neither the chat nor the profiles service lists or searches people, so
+  the app supplies the lookup: `find(query, cursor)` answers a `Page` with the next cursor, `NoPermission` or
+  `Failed`. An empty query asks whom to show before anything is typed; a new query cancels the running call.
+  `StapelChat.openDirect(userId)` needs no directory.
+- `ChatDependencies.lifecycle`: the app's foreground state, for `viewing` (invariant 13); null = always in front.
+
+## Direct conversations (each has a test)
+
+- **Opening** (`StapelChat.openDirect`, `OpenDirectTest`): a thread the inbox already holds is answered at once;
+  otherwise the server's get-or-create runs, one request per person however many callers wait, and repeated or
+  racing calls end in the same conversation. `error.403.chat_send_refused` covers a block either way, the
+  app's rules and an unknown id without saying which (`isDirectRefusal`): never show a guess.
+- **`viewing`** (`ChatThread.setViewing`, `ThreadIntent.OnScreen`, `ViewingTest`): while a handle says its direct
+  thread is on screen, the app is in front and the stream is up, the frame `viewing {active: true}` goes out at
+  once and every 4 s; `active: false` goes out when any of the three ends, and before the socket is closed. A
+  server with `viewing_lease_s` 0 gets none, and a change of it is followed while the thread is shown.
+- **Drafts** (`DirectThreadTest`): the composer's text and quote are kept per conversation in memory for the
+  signed-in account, beyond the life of a presenter; a staged picture is not. A presenter belongs to the
+  account it was created for: once another one signs in it writes no draft and sends nothing. It writes a draft
+  only when it changed it, so a second screen of the same conversation erases nothing. An edit stays in the composer
+  until the server took it, so a refused one can be corrected or sent again.
+- **Capabilities** (`StapelChat.capabilities`): `chat_kinds` without `direct` offers no new direct conversation,
+  `attachments` false offers no pictures and no voice, and no more than `max_attachments` pictures are staged
+  (`ThreadViewState.attachmentRoom`). Until the answer is known (loading, failed) nothing that needs it is
+  offered; a failed read is tried again every 30 s (`UploadsTest`, `VoiceTest`). `max_body_length` and
+  `edit_window_s` are left to the server: a refused message stays with its reason, a refused edit keeps its text
+  and shows the error's text. The edit window is not timed here because the client has no server clock to time it by.
+- **A linked message** (`ChatThread.find`, `ThreadIntent.ShowMessage`, `LinkedMessageTest`): looked for among the
+  held messages, then in the socket's first replay, then by its own `seq` (`GET …/messages/<id>`): the newest
+  page, or the older pages up to it, at most 1000 messages back. `focus` stays until it is shown or known not to
+  be reachable.
+- **Leaving the picker** (`PeoplePickerIntent.Leave`): the pick is given up; its late answer opens nothing.
+
 ## Invariants (each has a test)
 
 1. **Two sequences.** Messages are upserted by id and ordered by the payload `seq`; the envelope `seq`
@@ -46,18 +80,32 @@ protocol; this file says how the client half keeps it.
    paged from REST (`direction=next` with `next_anchor`: the backend orders by `-seq`).
 5. **Sends** go over REST `POST …/messages` with a fresh `client_msg_id` (idempotent on the server). The
    entry is in the durable outbox before the request; it leaves when the committed row with that id
-   arrives by REST or by the socket echo. No response / 5xx / 429 keeps it waiting (retried after the
-   next `welcome` or `ChatThread.flush()`), in order; a 4xx marks that entry failed (its error code) and
-   later entries still go. A socket `error` frame carrying an outbox entry's `client_msg_id` marks that
-   entry failed with the socket code, except `unavailable` (the backend's retryable refusal), which keeps
-   it waiting; an error without `client_msg_id`, or for an id not in the outbox, changes nothing
-   (`ThreadTest.aSocketErrorCarryingAClientMsgIdMarksThatEntryFailed`).
+   arrives by REST or by the socket echo. No response / timeout / 408 / 5xx / 429 makes it wait and be
+   retried (below), in order; any other 4xx marks that entry failed (its error code) and later entries
+   still go. A socket `error` frame carrying an outbox entry's `client_msg_id` marks that
+   entry failed with the socket code, except `unavailable` (the backend's retryable refusal), which makes
+   it wait like a 5xx; an error without `client_msg_id`, or for an id not in the outbox, changes nothing
+   (`ThreadTest.aSocketErrorCarryingAClientMsgIdMarksThatEntryFailed`). A discarded entry is never sent,
+   whether it was waiting, uploading its recording (the upload is stopped, a late result dropped) or uploaded
+   and not posted; only a post already on its way cannot be called back (`VoiceTest`, `UploadsTest`,
+   `DirectThreadTest`). `SendRefusal.catalogCode` is the catalog code of a refusal's text for REST and socket
+   codes alike.
    The outbox is read from the cache every time, so it is the signed-in account's partition: a thread
    opened before the session names the account (a reload, a cold start on a deep link) shows nothing
    pending and sends nothing until it does, then shows and sends the stored entries; another account
    never sees them (`ThreadTest.aStoredOutboxReadBeforeTheAccountIsKnownIsShownAndSentOnceItIs`,
    `anotherAccountNeverSeesTheOutboxOfThePreviousOne`).
-6. **Markers** move forward only; over the socket (`read`/`delivered`) when it is open, REST otherwise.
+   **Waiting and retries** (`OutboxRetryTest`). A transient failure sets `OutboxEntry.retryAt` (and
+   counts `attempts`) on the conversation's queued entries: `waitingToRetry` is true until the next send
+   starts. One timer per outbox sends them again, same `client_msg_id`: after 5, 10, 20, 40 and then every
+   60 s, each up to a tenth shorter (by entry id, no random source). A 429 with `Retry-After` waits that
+   long instead (`rateLimited`). The network coming back (`ChatDependencies.connectivity`, stapel-runtime's
+   `Connectivity`; `chatModule()` binds it when present), the thread socket coming up, `ChatThread.flush()`
+   and a new message send at once, except during a server-named wait; `ChatThread.retry` (the person)
+   always does. Only conversations with a live thread are timed: closing the last handle, a sign-out or an
+   account switch cancels, and the stored entry is sent when the thread is opened again. A refusal ends the
+   retries with `failure`.
+6. **Markers** move forward only, the other person's too: a conversation row read late never takes one back; over the socket (`read`/`delivered`) when it is open, REST otherwise.
 7. **Activity**: others' states are shown until their `ttl_s` lapses (no "stopped" event); the viewer's
    own are ignored; the viewer's same state is re-sent no faster than its ttl.
 8. **Presence** comes from `participants[].online/last_seen_at` and `chat.presence.changed` — the other
@@ -153,8 +201,8 @@ reads that refusal, but switching is not worth it yet:
 
 1. **No acknowledgement.** A socket send has no answer of its own: success is the echo, refusal is an
    error frame, and silence (the frame lost with a dying socket, or accepted and still in flight) cannot
-   be told apart. The outbox would need a per-entry timeout and a resend; the resend is safe
-   (`client_msg_id` is idempotent), but it is a second retry clock next to the socket's own backoff. REST
+   be told apart. The outbox would need a per-entry timeout before its resend (safe:
+   `client_msg_id` is idempotent), a second clock that only guesses when a send was lost. REST
    answers every request, so "waiting" and "refused" are facts, not guesses.
 2. **The socket is the less available path on a phone.** It is down whenever the app is backgrounded or
    between reconnects; REST works without it. A send-over-socket-when-live, REST-otherwise hybrid doubles
@@ -182,7 +230,8 @@ not move it; history paged in later can only lower it. Null when nothing was unr
 
 ## Composer pictures (`ThreadPresenter`)
 
-`Attach` stages picked pictures (ignored while `canAttach` is false: no queue, or an edit in progress);
+`Attach` stages picked pictures (ignored while `canAttach` is false: no queue, attachments off or not known yet, or an edit in progress;
+those over `max_attachments` are left out);
 `RetryUpload` / `RemoveUpload` act on one. `ThreadViewState.canSend`: an edit needs text; a new message
 needs text or staged pictures, and every staged picture stored — a preparing, uploading or failed one
 holds the send and keeps the draft (text, reply target, pictures). The send carries the attachments in

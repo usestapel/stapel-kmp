@@ -1,11 +1,11 @@
 {
     "files": {
         "capabilities.json": {
-            "sha256": "449c8c9a8d35745abffa7f41144d0166409bd4e702505fa3f706a2381bd8aced",
+            "sha256": "dea17e70d7d812019ddfa75e44ee4363454095988a273cfdb6ff4e7748c20544",
             "source": "docs/capabilities.json"
         },
         "errors.json": {
-            "sha256": "092deedc9d64d8d33a9e95765f1803d021945da99e80d107245d705aadd69010",
+            "sha256": "6830d2bf19d877ae97eb2deec9f83305583900cfc9af7997a207c7e57e4e1afe",
             "source": "docs/errors.json"
         },
         "flows.json": {
@@ -13,17 +13,17 @@
             "source": "docs/flows.json"
         },
         "schema.json": {
-            "sha256": "421e0722d626d590900575e8e27822e805f3828680e16a54642cd2d9c569b346",
+            "sha256": "1136d50ab60076ef9953cb4556fc2ec2444b750eb445407987221ea2cff6b916",
             "source": "docs/schema.v2.json"
         },
         "wire.json": {
-            "sha256": "537cf2fcd2beb4a02ca6e7bbb577f5112cc4bdb935ceb77a9f234692e70d8d4c",
+            "sha256": "14a2cbbc9a41433be63e1024b51e3d7905edeca085afb7d1bda1835ac6f2c28e",
             "source": "docs/wire.json"
         }
     },
     "module": "stapel-chat",
-    "ref": "c81796fbc724c675d132310c4f1cb469bd68a462",
+    "ref": "6cffde6d54141f3652646ac8a9c5231d0f4a1068",
     "repo": "https://github.com/usestapel/stapel-chat",
-    "tag": "v0.15.2",
-    "version": "0.15.2"
+    "tag": "v0.19.1",
+    "version": "0.19.1"
 }

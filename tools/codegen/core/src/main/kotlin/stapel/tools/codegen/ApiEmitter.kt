@@ -10,6 +10,7 @@ import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.LIST
 import com.squareup.kotlinpoet.LambdaTypeName
 import com.squareup.kotlinpoet.MAP
+import com.squareup.kotlinpoet.MemberName
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
@@ -116,7 +117,8 @@ internal class ApiEmitter(
 
     private fun paramType(p: Parameter): TypeName {
         val t = models.typeName(p.type, requestSide = true)
-        return if (p.required) t else t.copy(nullable = true)
+        // A family with nothing to say is an empty map, not null.
+        return if (p.required || p.family != null) t else t.copy(nullable = true)
     }
 
     /** Expression converting a value of [type] named [v] to its wire text (non-null receiver). */
@@ -141,7 +143,10 @@ internal class ApiEmitter(
         val b = CodeBlock.builder().add("buildList<%T> {\n", PAIR_STRING_NSTRING).indent()
         for (p in list) {
             val type = p.type
-            if (type is TypeRef.ListOf) {
+            if (p.family != null) {
+                // Keys and values go raw: the transport percent-encodes every query pair.
+                b.add("%N.forEach { (key, values) -> values.forEach { add(%S + key to it) } }\n", p.name, p.family)
+            } else if (type is TypeRef.ListOf) {
                 val each = textOf(type.item, "it")
                 if (p.required) b.add("%N.forEach { add(%S to %L) }\n", p.name, p.wireName, each)
                 else b.add("%N?.forEach { add(%S to %L) }\n", p.name, p.wireName, each)
@@ -201,9 +206,9 @@ internal class ApiEmitter(
     /** Parameters of an operation function, in signature order (path, required body, query, headers, optional body). */
     private fun functionParams(op: Operation, withDefaults: Boolean, skipQuery: Set<String> = emptySet()): List<ParameterSpec> {
         val out = mutableListOf<ParameterSpec>()
-        fun add(name: String, type: TypeName, doc: String?, optional: Boolean) {
+        fun add(name: String, type: TypeName, doc: String?, optional: Boolean, absent: String = "null") {
             val p = ParameterSpec.builder(name, type)
-            if (optional && withDefaults) p.defaultValue("null")
+            if (optional && withDefaults) p.defaultValue(absent)
             doc?.let { p.addKdoc("%L", KDoc.escape(it)) }
             out += p.build()
         }
@@ -217,7 +222,14 @@ internal class ApiEmitter(
                 add(p.name, if (required) t else t.copy(nullable = true), p.doc, !required)
             }
         }
-        op.parameters.filter { it.location != Parameter.Location.PATH && it.wireName !in skipQuery }.forEach { add(it.name, paramType(it), it.doc, !it.required) }
+        op.parameters.filter { it.location != Parameter.Location.PATH && it.wireName !in skipQuery }.forEach {
+            if (it.family == null) {
+                add(it.name, paramType(it), it.doc, !it.required)
+            } else {
+                val rule = "A map by key: each value is sent as its own `${it.family}<key>` query pair."
+                add(it.name, paramType(it), listOfNotNull(it.doc, rule).joinToString("\n\n"), !it.required, "emptyMap()")
+            }
+        }
         if (body is Body.Json && !body.required) add("body", bodyType(op).copy(nullable = true), body.doc, true)
         if (body is Body.Parts && body.multipart) {
             val progress = LambdaTypeName.get(parameters = listOf(ParameterSpec("sent", com.squareup.kotlinpoet.LONG), ParameterSpec("total", com.squareup.kotlinpoet.LONG.copy(nullable = true))), returnType = UNIT).copy(nullable = true)
@@ -590,7 +602,11 @@ internal class ApiEmitter(
                 val f = FunSpec.builder(op.name).addModifiers(KModifier.PUBLIC).returns(R.CacheKey)
                     .addKdoc("%L", "Key of `${op.id}`" + if (entry?.key == null) " (derived)." else ".")
                 val params = op.parameters.filter { it.location != Parameter.Location.HEADER }
-                params.forEach { p -> f.addParameter(ParameterSpec.builder(p.name, paramType(p)).apply { if (!p.required) defaultValue("null") }.build()) }
+                params.forEach { p ->
+                    val spec = ParameterSpec.builder(p.name, paramType(p))
+                    if (!p.required) spec.defaultValue(if (p.family != null) "emptyMap()" else "null")
+                    f.addParameter(spec.build())
+                }
                 val segCode = segments.map { seg ->
                     if (seg.startsWith("{")) {
                         val p = op.parameters.first { it.wireName == seg.trim('{', '}') }
@@ -606,6 +622,13 @@ internal class ApiEmitter(
                 if (argsParams.isNotEmpty()) {
                     call.add(", args = %M {\n", R.buildJsonObject).indent()
                     argsParams.forEach { p ->
+                        if (p.family != null) {
+                            call.add(
+                                "%N.forEach { (key, values) -> if (values.isNotEmpty()) %M(%S + key, %T(values.map { %M(it) })) }\n",
+                                p.name, R.put, p.family, JSON_ARRAY, JSON_PRIMITIVE,
+                            )
+                            return@forEach
+                        }
                         val v = if (p.required) textOf(p.type, p.name) else (if (textOf(p.type, "it") == "it") p.name else "${p.name}?.let { ${textOf(p.type, "it")} }")
                         call.add("%M(%S, %L)\n", R.put, p.wireName, v)
                     }
@@ -680,6 +703,8 @@ internal class ApiEmitter(
     }
 
     companion object {
+        private val JSON_ARRAY = ClassName("kotlinx.serialization.json", "JsonArray")
+        private val JSON_PRIMITIVE = MemberName("kotlinx.serialization.json", "JsonPrimitive")
         private val PAIR_STRING_NSTRING: TypeName = ClassName("kotlin", "Pair").parameterizedBy(STRING, STRING.copy(nullable = true))
     }
 }

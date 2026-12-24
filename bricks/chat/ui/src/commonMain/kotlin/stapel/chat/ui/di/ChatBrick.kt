@@ -25,7 +25,9 @@ import stapel.chat.ui.ChatScreens
 import stapel.chat.ui.ChatThreadSlots
 import stapel.chat.ui.ChatUiBundle
 import stapel.chat.ui.DefaultChatScreens
+import stapel.chat.people.ChatPeopleDirectory
 import stapel.chat.ui.LocalChatPeople
+import stapel.chat.ui.LocalChatPeopleDirectory
 import stapel.chat.ui.LocalChatScreens
 import stapel.chat.ui.LocalChatThreadSlots
 import stapel.chat.ui.ProvideChatClock
@@ -61,6 +63,9 @@ import kotlin.time.Clock
  * @param onOpenSettings opens this app's page in the system settings (offered after the microphone was
  *   refused for good); null = the explanation is shown without the action. Only the fallback: with the
  *   permissions layer in the graph its refusal step opens the settings.
+ * @param directoryOf builds, from the app's graph when it composes, the directory the people picker finds
+ *   people in; null = the list offers no "New message" (links to a person and `StapelChat.openDirect` work
+ *   without it).
  *
  * Voice messages need the app's `AudioRecorder` and `AudioPlayers` (stapel-audio-platform's
  * `audioModule()`) and a `MediaUploader` (stapel-cdn's `cdnModule()`) in the graph; without a recorder
@@ -72,6 +77,14 @@ import kotlin.time.Clock
  * stapel-permissions-platform's `permissionsModule()`, drawn by `StapelPermissionsHost` at the app root)
  * the voice button requests [stapel.chat.ui.ChatVoicePermission] through it; without it the recorder's
  * own permission API is used.
+ *
+ * Realtime hosts: chat sockets open beside the environment's `chat` endpoint (`https` → `wss` on the same
+ * host and port), and that origin receives credentials by default. A chat service on another host than the
+ * rest of the API is therefore just the environment's `chat` entry. Sockets on another host than the chat
+ * REST API have no setting here: the app replaces the bound [StapelChat] (`stapelApp { overrides(…) }`) with
+ * one whose `ChatConfig.socketBaseUrl` names that host, passes `realtime = null`, and installs
+ * `realtimeModule(origins = apiOrigins(environment, extraOrigins = setOf("https://rt.example.com")))`
+ * (stapel-realtime). `realtimeModule(origins = …)` alone only admits an origin; it moves no socket.
  */
 public class ChatBrick(
     private val people: ChatPeople = ChatPeople.None,
@@ -82,6 +95,7 @@ public class ChatBrick(
     private val maxVoiceDuration: Duration = ChatAudio.DefaultMaxDuration,
     private val onOpenSettings: (() -> Unit)? = null,
     private val peopleOf: ((BrickContext) -> ChatPeople)? = null,
+    private val directoryOf: ((BrickContext) -> ChatPeopleDirectory)? = null,
 ) : StapelBrick {
     /** `chat`, the backend library key. */
     override val key: String = "chat"
@@ -89,7 +103,7 @@ public class ChatBrick(
     /** [ChatUiBundle] and the picture editor's [ImageEditorBundle] (en, ru). */
     override val strings: List<I18nBundle> = listOf(ChatUiBundle, ImageEditorBundle)
 
-    /** The contract's English texts ([chatErrorCatalogs]). */
+    /** The contract's English texts and the Russian catalog ([chatErrorCatalogs]). */
     override val errorCatalogs: List<ErrorCatalog> = chatErrorCatalogs()
 
     /** `realtimeModule(realtime)` (unless null) and `chatModule(pageSize)`. */
@@ -115,7 +129,9 @@ public class ChatBrick(
         }
         val renderer = remember(context) { context.koin.getOrNull<ImageEditRenderer>() }
         val names = remember(context) { peopleOf?.invoke(context) ?: people }
+        val directory = remember(context) { directoryOf?.invoke(context) }
         CompositionLocalProvider(
+            LocalChatPeopleDirectory provides directory,
             LocalChatImageEditRenderer provides renderer,
             LocalChatScreens provides screens,
             LocalChatPeople provides names,

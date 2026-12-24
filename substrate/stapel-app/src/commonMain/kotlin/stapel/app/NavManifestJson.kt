@@ -19,7 +19,8 @@ private val prettyJson = Json { prettyPrint = true }
 /**
  * The committed `nav-manifest.json` of a brick UI library: the neutral fields of every destination
  * and embed in the shape of stapel-tools' `composition-registry.json` (`level`/`parentId` flat, `null`
- * for an absent parent or surface), plus the mobile fields `presentation` and `requires`. [artifact]
+ * for an absent parent or surface), plus the mobile fields `presentation`, `requires` and, when any are
+ * declared, `aliases` (the extra link paths of a destination, which the web route plan does not have). [artifact]
  * is the `group:artifact` the build publishes, not what the library passes at runtime. No version: the
  * file is committed, and its version is the train's (`kmp-registry.json` `train`, the published
  * artifact's own coordinates), so a version bump never makes it drift.
@@ -54,6 +55,7 @@ public fun navManifestJson(manifest: NavManifest, artifact: String): String {
                         put("order", d.order)
                         put("presentation", d.presentation.name.lowercase())
                         put("requires", JsonArray(d.requires.map { it.value }.sorted().map(::JsonPrimitive)))
+                        if (d.aliases.isNotEmpty()) put("aliases", JsonArray(d.aliases.map { JsonPrimitive(it.raw) }))
                     },
                 )
             }

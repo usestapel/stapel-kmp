@@ -791,6 +791,7 @@ final class stapel.navigation/StapelNavigator : stapel.navigation/Navigator { //
     final fun backTo(stapel.navigation/DestinationId, kotlin/Boolean): kotlin/Boolean // stapel.navigation/StapelNavigator.backTo|backTo(stapel.navigation.DestinationId;kotlin.Boolean){}[0]
     final fun dispatch(stapel.navigation/NavCommand): stapel.navigation/NavReduction // stapel.navigation/StapelNavigator.dispatch|dispatch(stapel.navigation.NavCommand){}[0]
     final fun finishFlow(stapel.navigation/FlowId?): kotlin/Boolean // stapel.navigation/StapelNavigator.finishFlow|finishFlow(stapel.navigation.FlowId?){}[0]
+    final fun linkTarget(kotlin/String): stapel.navigation/DestinationId? // stapel.navigation/StapelNavigator.linkTarget|linkTarget(kotlin.String){}[0]
     final fun navigate(stapel.navigation/Route, kotlin/Boolean) // stapel.navigation/StapelNavigator.navigate|navigate(stapel.navigation.Route;kotlin.Boolean){}[0]
     final fun open(kotlin/String): kotlin/Boolean // stapel.navigation/StapelNavigator.open|open(kotlin.String){}[0]
     final fun replace(stapel.navigation/Route, kotlin/Boolean) // stapel.navigation/StapelNavigator.replace|replace(stapel.navigation.Route;kotlin.Boolean){}[0]

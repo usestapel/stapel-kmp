@@ -97,6 +97,7 @@ loader's own `HttpClient`: `stapelImageLoader` takes the client as a parameter).
 | `StapelRawNetwork` | `no-raw-fetch` | 0 |
 | `StapelRawStorage` | `no-raw-storage` | 0 |
 | `StapelRawSocket` | `no-adhoc-socket` | 0 |
+| `StapelCredentialHeader` | none | 0 |
 | `StapelSuppressionReason` | `require-disable-description` | 0 |
 | `StapelDirectSkinSlot` | — (stapel-ui MODULE.md) | 2 / 5 → 0 |
 
@@ -217,6 +218,32 @@ be); streams are `stapel-realtime` (backoff, close codes, resume cursor, ping/po
 this repository the owners (`stapel-network`, `stapel-realtime`, `stapel-image-compose`'s image fetcher;
 `stapel-runtime`, `stapel-session`, `stapel-push`, `stapel-permissions-platform` stores; the e2e suites,
 which talk to a real backend). **Cannot see** a client reached through another library's API.
+
+### `StapelCredentialHeader`
+
+**Why.** The bearer, the session cookies, the CSRF and the workspace header go to the app's own origins only.
+`CredentialOrigins` (stapel-network) is the one comparison (scheme, host, port of the parsed URL), and only the
+`CredentialTarget` it returns builds a credential header. **Reports**, all data:
+
+- a string literal that is, whole, `Authorization`, `Proxy-Authorization`, `Cookie`, `X-Requested-With` or
+  `X-Workspace-Id` (`headers`), or `Bearer` (`standaloneValues`, so `"Bearer" + " " + token` is seen), or that
+  starts with `Bearer ` (`valuePrefixes`);
+- a use of the SDK's header-name constants `CSRF_HEADER`, `WORKSPACE_HEADER` (by name, wherever declared) and
+  `WorkspaceHeaderPlugin.DEFAULT_HEADER` (by that qualified name), and an import that renames one or drops the
+  owner (`constants`);
+- `HttpHeaders.Authorization` / `.Cookie` / `.ProxyAuthorization`, Ktor's `bearerAuth(` / `basicAuth(`, and the
+  browser's `RequestCredentials.INCLUDE`.
+
+**Fix.** `origins.target(url)`, then `target.authorization(token)`. A use that only names a header (a default
+header name, a presence check) is suppressed with its reason. **Exempt.** Tests; `CredentialOrigins.kt`, the
+browser transport's engine and the e2e suites (overlay). **Cannot see** a name or value assembled from pieces
+that are none of the above (`"Author" + "ization"`, `"Bear" + "er "`, a template that does not start with the
+prefix, a run-time value); a constant of another name that holds a header name, once its declaration is
+suppressed or in an exempt file; `DEFAULT_HEADER` reached without `WorkspaceHeaderPlugin.` through a type alias
+or an implicit receiver; the per-user grant headers `X-Verification-Token` and `X-Closure-Token`, which the
+pipeline and the generated clients write (`isCredentialHeader` still keeps them off a request without a
+credential target); JavaScript inside `@JsFun`, and Swift (the browser socket's `["bearer", …]` pair takes its
+token from a `SocketRequest`, which needs a `CredentialTarget`).
 
 ### `StapelSuppressionReason`
 

@@ -4,6 +4,7 @@ import dev.detekt.api.RuleName
 import dev.detekt.api.RuleSet
 import dev.detekt.api.RuleSetId
 import dev.detekt.api.RuleSetProvider
+import stapel.tools.lint.rules.StapelCredentialHeader
 import stapel.tools.lint.rules.StapelDirectSkinSlot
 import stapel.tools.lint.rules.StapelHardcodedText
 import stapel.tools.lint.rules.StapelIosFloorSymbol
@@ -38,6 +39,7 @@ public class StapelRuleSetProvider : RuleSetProvider {
             RuleName("StapelRawNetwork") to ::StapelRawNetwork,
             RuleName("StapelRawStorage") to ::StapelRawStorage,
             RuleName("StapelRawSocket") to ::StapelRawSocket,
+            RuleName("StapelCredentialHeader") to ::StapelCredentialHeader,
             RuleName("StapelSuppressionReason") to ::StapelSuppressionReason,
             RuleName("StapelDirectSkinSlot") to ::StapelDirectSkinSlot,
         ),

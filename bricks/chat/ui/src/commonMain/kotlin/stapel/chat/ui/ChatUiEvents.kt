@@ -22,6 +22,21 @@ public object ChatUiEvents : EventCatalog("chat") {
         "via" to "pull (the gesture) or retry (the failed-load action)",
     )
 
+    /** The people picker was opened. */
+    public val PeopleOpened: StapelEvent = event("chat.people.opened", "The people picker was opened from the conversation list")
+
+    /** The people picker was left without choosing anyone. */
+    public val PeopleClosed: StapelEvent = event("chat.people.closed", "The people picker was left with its back button")
+
+    /** A person was chosen in the people picker. */
+    public val PersonChosen: StapelEvent = event("chat.people.person_chosen", "A person was chosen to start or open a direct conversation")
+
+    /** A failed people lookup was tried again. */
+    public val PeopleRetried: StapelEvent = event("chat.people.retried", "A people lookup that failed was tried again")
+
+    /** Opening a direct conversation from a link was tried again. */
+    public val DirectRetried: StapelEvent = event("chat.direct.retried", "Opening a direct conversation from a link to a person was tried again")
+
     /** Reconnecting live updates was asked for. */
     public val Reconnected: StapelEvent = event(
         "chat.connection.reconnect_requested",

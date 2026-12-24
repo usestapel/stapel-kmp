@@ -46,6 +46,7 @@ class WireSeamTest {
                 // Always empty on the socket (moderators read them over REST): nothing to carry.
                 "hidden_by" to JsonPrimitive(""), "hide_reason" to JsonPrimitive(""),
                 "moved_from" to JsonPrimitive("m9"), "moved_to" to JsonNull,
+                "reply_preview" to JsonNull,
             ),
         )
         assertEquals(names(MessagePayload.serializer().descriptor), payload.keys, "the fixture sets every declared field")

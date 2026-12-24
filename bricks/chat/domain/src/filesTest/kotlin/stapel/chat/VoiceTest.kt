@@ -2,6 +2,8 @@ package stapel.chat
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -77,7 +79,7 @@ private fun exists(audio: RecordedAudio) = SystemFileSystem.exists(Path(audio.ha
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoiceTest {
-    private fun TestScope.open(store: AudioStore?): Pair<Fixture, ThreadPresenter> {
+    private fun TestScope.open(store: MediaUploader?): Pair<Fixture, ThreadPresenter> {
         val fx = Fixture(this, media = store)
         fx.api.on(Ops.GET) { FakeAnswer.Value(conversation()) }
         fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page(rest(1))) }
@@ -236,5 +238,104 @@ class VoiceTest {
         presenter.dispatch(ThreadIntent.StartEdit(null))
         runCurrent()
         assertTrue(presenter.state.value.canRecord)
+    }
+
+    @Test
+    fun aVoiceDiscardedWhileItUploadsIsNotSentAndDoesNotHoldUpTheNextMessage() = runTest {
+        val store = AudioStore()
+        val (fx, presenter) = open(store)
+        fx.api.on(Ops.SEND) { call ->
+            val request = call.body as SendMessageRequest
+            FakeAnswer.Value(rest(2, sender = ME, body = request.body.orEmpty(), clientMsgId = request.clientMsgId))
+        }
+        fx.signIn()
+        runCurrent()
+        val audio = recording()
+        presenter.dispatch(ThreadIntent.SendVoice(audio))
+        runCurrent()
+        presenter.dispatch(ThreadIntent.ComposerChanged("after it"))
+        presenter.dispatch(ThreadIntent.Send)
+        runCurrent()
+        val upload = store.next
+        presenter.dispatch(ThreadIntent.Discard(presenter.state.value.thread.pending.first { it.voice != null }.clientMsgId))
+        runCurrent()
+        assertFalse(exists(audio), "the recording is gone with the message")
+        assertEquals(listOf<String?>("after it"), fx.calls(Ops.SEND).map { (it.body as SendMessageRequest).body }, "the upload no longer holds the queue")
+        upload.complete(StapelResult.Ok(StoredMedia("audio/h1", "cdn")))
+        runCurrent()
+        assertEquals(1, fx.calls(Ops.SEND).size, "a late upload result sends nothing")
+    }
+
+    @Test
+    fun aVoiceWhoseUploadCannotBeStoppedIsStillNotSent() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val stubborn = MediaUploader { _, _, _ ->
+            withContext(NonCancellable) { gate.await() }
+            StapelResult.Ok(StoredMedia("audio/h1", "cdn"))
+        }
+        val (fx, presenter) = open(stubborn)
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        fx.signIn()
+        runCurrent()
+        presenter.dispatch(ThreadIntent.SendVoice(recording()))
+        runCurrent()
+        presenter.dispatch(ThreadIntent.Discard(presenter.state.value.thread.pending.single().clientMsgId))
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(0, fx.calls(Ops.SEND).size)
+        assertTrue(presenter.state.value.thread.pending.isEmpty())
+    }
+
+    @Test
+    fun anUploadedVoiceDiscardedBeforeItIsSentIsNotSentAgain() = runTest {
+        val store = AudioStore()
+        val (fx, presenter) = open(store)
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        fx.signIn()
+        runCurrent()
+        presenter.dispatch(ThreadIntent.SendVoice(recording()))
+        runCurrent()
+        store.next.complete(StapelResult.Ok(StoredMedia("audio/h1", "cdn")))
+        runCurrent()
+        val stored = presenter.state.value.thread.pending.single()
+        assertEquals("audio/h1", stored.voice?.key)
+        presenter.dispatch(ThreadIntent.Discard(stored.clientMsgId))
+        runCurrent()
+        val before = fx.calls(Ops.SEND).size
+        fx.chat.thread(CONV).flush()
+        assertEquals(before, fx.calls(Ops.SEND).size)
+    }
+
+    @Test
+    fun aVoiceDiscardedWhileItWaitsItsTurnIsNeverUploaded() = runTest {
+        val store = AudioStore()
+        val (fx, presenter) = open(store)
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        fx.signIn()
+        runCurrent()
+        presenter.dispatch(ThreadIntent.SendVoice(recording()))
+        presenter.dispatch(ThreadIntent.SendVoice(recording()))
+        runCurrent()
+        presenter.dispatch(ThreadIntent.Discard(presenter.state.value.thread.pending.last().clientMsgId))
+        presenter.dispatch(ThreadIntent.Discard(presenter.state.value.thread.pending.first().clientMsgId))
+        runCurrent()
+        assertEquals(1, store.purposes.size)
+        assertEquals(0, fx.calls(Ops.SEND).size)
+    }
+
+    @Test
+    fun voiceIsOfferedOnlyOnceTheServerSaysAttachmentsAreOn() = runTest {
+        val (off, silent) = open(AudioStore())
+        off.api.on(Ops.CAPABILITIES) { FakeAnswer.Value(capabilities(attachments = false)) }
+        off.signIn()
+        assertFalse(silent.state.value.canRecord, "not known yet")
+        runCurrent()
+        assertFalse(silent.state.value.canRecord)
+        val (on, speaking) = open(AudioStore())
+        assertFalse(speaking.state.value.canRecord, "not known yet")
+        on.signIn()
+        runCurrent()
+        assertTrue(speaking.state.value.canRecord)
     }
 }

@@ -45,11 +45,13 @@ import kotlin.test.assertTrue
 /** A picker that answers one picture at once. */
 internal class OnePicker : StapelImagePicker {
     var opened = 0
+    var max = 0
     override val available: Boolean get() = true
 
     @Composable
     override fun rememberLauncher(max: Int, onPicked: (List<PickedImage>) -> Unit): () -> Unit = {
         opened++
+        this.max = max
         onPicked(listOf(PickedImage(ImageSource("p.jpg", "image/jpeg", 1) { Buffer() }, "file:///p.jpg", 4, 3)))
     }
 }
@@ -115,6 +117,30 @@ class PicturesTest {
         assertTrue(attach.right < pill.left, "the attach button sits before the pill, not in it: $attach / $pill")
         assertTrue(send.left > pill.right, "the send button sits after the pill, not in it: $send / $pill")
         assertTrue(field.left >= pill.left && field.right <= pill.right, "the field is in the pill")
+    }
+
+    @Test
+    fun aFullMessageTakesNoMorePicturesAndSaysWhy() = runComposeUiTest {
+        val intents = Events<ThreadIntent>()
+        val picker = OnePicker()
+        val two = thread().copy(canAttach = true, maxAttachments = 2, staged = listOf(staged(1, StagePhase.Done("image/a", "image")), staged(2, StagePhase.Done("image/b", "image"))))
+        val h = screen(two, picker, intents)
+        eachSkinAndLocale(h) { skin, locale ->
+            onNode(hasTestTag(ChatTestTags.ATTACH)).assertIsNotEnabled()
+            assertTrue(exists(ChatTestTags.ATTACH_LIMIT), "$skin/$locale")
+        }
+        h.locale = "en"
+        waitForIdle()
+        assertTrue(onAllNodes(androidx.compose.ui.test.hasText("Photos in one message: 2 at most"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        h.content = {
+            CompositionLocalProvider(LocalStapelImagePicker provides picker, LocalStapelImages provides Loaded) { ThreadScreen(two.copy(staged = two.staged.take(1)), intents.sink, {}) }
+        }
+        waitForIdle()
+        assertFalse(exists(ChatTestTags.ATTACH_LIMIT))
+        onNode(hasTestTag(ChatTestTags.ATTACH)).assertIsEnabled().performClick()
+        waitForIdle()
+        assertEquals(1, picker.opened)
+        assertEquals(1, picker.max, "the picker is asked for no more than fits")
     }
 
     @Test

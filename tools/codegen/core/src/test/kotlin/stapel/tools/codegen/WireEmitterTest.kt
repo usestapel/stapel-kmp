@@ -105,6 +105,36 @@ class WireEmitterTest {
     }
 
     @Test
+    fun nullableUnionsOpenObjectsAndItemUnionsMap() {
+        val files = files(
+            wire(
+                defs = """"ref":{"type":"object","properties":{
+                    "quote":{"anyOf":[{"${d}ref":"#/${d}defs/quote"},{"type":"null"}],"description":"What it quotes."},
+                    "thumb":{"anyOf":[{"type":"object","additionalProperties":true,"properties":{"a":{"type":"string"}}},{"type":"null"}]},
+                    "loose":{"type":"object","additionalProperties":true,"properties":{"a":{"type":"string"}}},
+                    "inputs":{"type":["array","null"],"items":{"oneOf":[{"type":"object","properties":{"k":{"type":"string"}}},{"type":"string"}]}}
+                  },"required":["quote","thumb","loose"]},
+                  "quote":{"type":"object","properties":{"id":{"type":"string"}},"required":["id"]}""",
+                serverFrames = """"live":{"kind":"journal","payload":{"${d}ref":"#/${d}defs/ref"}}""", sockets = "",
+            ),
+        )
+        val ref = files.entries.single { it.key.endsWith("/RefPayload.kt") }.value
+        assertTrue("public val quote: QuotePayload? = null," in ref, ref)
+        assertTrue("public val thumb: JsonObject? = null," in ref, ref)
+        assertTrue("public val loose: JsonObject," in ref, "an open object keeps the keys it does not declare: $ref")
+        assertTrue("public val inputs: List<JsonElement>? = null," in ref, ref)
+        assertTrue("What it quotes." in ref, ref)
+    }
+
+    @Test
+    fun aUnionOfTwoTypesOnAPropertyStaysUnsupported() {
+        val e = assertThrows<GenerationFailed> {
+            files(wire(defs = """"ref":{"type":"object","properties":{"id":{"anyOf":[{"type":"string"},{"type":"integer"}]}}}"""))
+        }.message.orEmpty()
+        assertTrue("E-WIRE-UNSUPPORTED #/${d}defs/ref/properties/id: a union on a property" in e, e)
+    }
+
+    @Test
     fun aContractWithoutWireJsonGetsNothingAndItsOutputIsUnchanged() {
         val dir = Fixtures.contract()
         val without = Generator("demo", dir).run().files

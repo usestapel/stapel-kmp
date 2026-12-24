@@ -157,6 +157,9 @@ class ContractParser(private val set: ContractSet) {
             }
             val wire = p.str("name")!!
             val ps = p.obj("schema") ?: JsonObject(emptyMap())
+            if ('<' in wire || '>' in wire) {
+                return@mapNotNull familyParameter(p, wire, ps, location, "$pointer/parameters/$wire")
+            }
             val type = schemas.resolve(ps, opPascal + Names.pascal(wire.removePrefix("X-").removePrefix("x-")), "$pointer/parameters/$wire").type
             Parameter(
                 name = Names.member(if (location == Parameter.Location.HEADER) wire.removePrefix("X-").removePrefix("x-") else wire),
@@ -170,6 +173,7 @@ class ContractParser(private val set: ContractSet) {
         }.sortedWith(compareBy({ it.location.ordinal }, { if (it.location == Parameter.Location.PATH) pathOrder.indexOf(it.wireName) else 0 }, { it.wireName }))
 
         val body = op.obj("requestBody")?.let { rb -> parseBody(rb, opPascal, "$pointer/requestBody") }
+        checkFamilyNames(parameters, body)
         val success = parseSuccess(op.obj("responses").orEmptyObj(), opPascal, pointer)
         val (summary, description, permissions) = splitDoc(op)
         val security = op.arr("security")
@@ -561,6 +565,43 @@ class ContractParser(private val set: ContractSet) {
         return op.copy(body = body)
     }
 
+    /** `f.<slug>` → the map argument `fBySlug`: the words of the prefix, `By`, the words of the placeholder. */
+    private fun familyParameter(p: JsonObject, wire: String, schema: JsonObject, location: Parameter.Location, pointer: String): Parameter? {
+        val match = FAMILY.matchEntire(wire)
+        fun plainString(s: JsonObject?) = s != null && s.str("type") == "string" && s["enum"] == null && s["format"] == null
+        val problem = when {
+            location != Parameter.Location.QUERY -> "only a query parameter can be a family"
+            match == null -> "a family name is a prefix followed by one <placeholder>"
+            !plainString(schema) && !(schema.str("type") == "array" && plainString(schema.obj("items"))) -> "a family's values are strings"
+            else -> null
+        }
+        if (problem != null) {
+            diagnostics.error("E-PARAM-FAMILY", pointer, "$wire: $problem")
+            return null
+        }
+        val (prefix, placeholder) = match!!.destructured
+        return Parameter(
+            name = Names.member("${prefix}_by_$placeholder"),
+            wireName = wire,
+            location = location,
+            type = TypeRef.MapOf(TypeRef.ListOf(TypeRef.Scalar(ScalarKind.STRING))),
+            required = p.bool("required"),
+            doc = p.str("description")?.takeIf { it.isNotBlank() },
+            pointer = pointer,
+            family = prefix,
+        )
+    }
+
+    /** A derived family name must not be another argument of the function. */
+    private fun checkFamilyNames(parameters: List<Parameter>, body: Body?) {
+        val others = setOf("body", "onProgress", "consume") + (body as? Body.Parts)?.parts.orEmpty().map { it.name }
+        parameters.filter { it.family != null }.forEach { family ->
+            if (family.name in others || parameters.count { it.name == family.name } > 1) {
+                diagnostics.error("E-NAME-COLLISION", family.pointer, "${family.wireName} becomes the argument ${family.name}, which is already taken")
+            }
+        }
+    }
+
     private fun attachPagination(op: Operation, decls: Map<String, TypeDecl>): Operation {
         val type = (op.success as? Success.Json)?.type as? TypeRef.Named ?: return op
         val page = (decls[type.name] as? ObjectDecl)?.page ?: return op
@@ -621,6 +662,9 @@ class ContractParser(private val set: ContractSet) {
     }
 
     companion object {
+        /** A parameter family's name: a prefix with a letter or digit, then one `<placeholder>`. */
+        private val FAMILY = Regex("^([^<>]*[A-Za-z0-9][^<>]*)<([^<>]+)>$")
+
         val PAGE_DOCS: Map<PageStyle, String> = mapOf(
             PageStyle.ANCHOR to "Anchor page envelope: `items`, `next_anchor`, `prev_anchor`, `has_next`, `has_prev`, `count`.",
             PageStyle.PAGE_NUMBER to "Page-number envelope: `results`, `count`, `next`.",

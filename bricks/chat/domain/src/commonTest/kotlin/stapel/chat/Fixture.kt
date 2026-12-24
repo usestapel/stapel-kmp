@@ -1,6 +1,13 @@
 package stapel.chat
 
+import stapel.chat.api.model.ChatCapabilitiesResponseAttachmentMetadata
+import stapel.chat.api.model.ChatCapabilitiesResponseChatKindsItem
+import stapel.chat.api.model.ChatCapabilitiesResponse
+import stapel.chat.api.model.MessageResponseKind
+import stapel.chat.api.model.ConversationResponseKind
+import stapel.chat.api.model.ParticipantResponseRole
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.withContext
@@ -26,6 +33,7 @@ import stapel.chat.api.model.MessageResponse
 import stapel.chat.api.model.PaginatedMessageResponseList
 import stapel.chat.api.model.ParticipantResponse
 import stapel.network.RefreshVerdict
+import stapel.network.CredentialOrigins
 import stapel.network.RequestAuthenticator
 import stapel.realtime.RealtimeClient
 import stapel.realtime.RealtimeDependencies
@@ -36,6 +44,8 @@ import stapel.result.ErrorParams
 import stapel.runtime.IdGenerator
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
+import stapel.testing.FakeAppLifecycle
+import stapel.testing.FakeConnectivity
 import stapel.testing.virtualTimeClock
 import stapel.wire.PageCursor
 import stapel.wire.WireJson
@@ -45,11 +55,14 @@ import kotlin.time.Instant
 internal object Ops {
     const val GET = "chat_api_v1_conversations_retrieve"
     const val LIST = "chat_api_v1_conversations_list"
+    const val MESSAGE = "chat_api_v1_conversations_messages_retrieve"
     const val HISTORY = "chat_api_v1_conversations_messages_list"
     const val SEND = "chat_api_v1_conversations_messages_create"
     const val EDIT = "chat_api_v1_conversations_messages_partial_update"
     const val DELETE = "chat_api_v1_conversations_messages_destroy"
     const val READ = "chat_api_v1_conversations_read_create"
+    const val CREATE = "chat_api_v1_conversations_create"
+    const val CAPABILITIES = "chat_api_v1_capabilities_retrieve"
     const val ACTIVITY = "chat_api_v1_conversations_activity_create"
 }
 
@@ -60,17 +73,30 @@ internal const val STREAM = "chat:conv:c1"
 internal val T0: Instant = Instant.parse("2026-08-24T10:00:00Z")
 
 internal fun participant(userId: String, read: Int = 0, online: Boolean = false): ParticipantResponse =
-    ParticipantResponse(userId = userId, role = "member", lastReadSeq = read, lastDeliveredSeq = read, online = online)
+    ParticipantResponse(userId = userId, role = ParticipantResponseRole.Member, lastReadSeq = read, lastDeliveredSeq = read, online = online)
 
 internal fun conversation(lastSeq: Int = 0, myRead: Int = 0, peerRead: Int = 0): ConversationResponse = ConversationResponse(
-    id = CONV, kind = "direct", scopeKey = "s", supportStatus = "", lastSeq = lastSeq, unreadCount = 0,
+    id = CONV, kind = ConversationResponseKind.Direct, scopeKey = "s", supportStatus = "", lastSeq = lastSeq, unreadCount = 0,
     createdAt = T0, updatedAt = T0, streamKey = STREAM, socketPath = "/ws/chat/$CONV",
     participants = listOf(participant(ME, myRead), participant(PEER, peerRead)),
 )
 
+/** What a deployment answers; [lease] 0 = the `viewing` frame is not wanted, which keeps it out of tests about anything else. */
+internal fun capabilities(
+    lease: Int = 0,
+    kinds: List<ChatCapabilitiesResponseChatKindsItem> = ChatCapabilitiesResponseChatKindsItem.known,
+    attachments: Boolean = true,
+    maxAttachments: Int = 10,
+) = ChatCapabilitiesResponse(
+    attachmentTypes = emptyList(), activityStates = emptyList(), chatKinds = kinds, attachments = attachments, locationAttachments = false,
+    attachmentMetadata = ChatCapabilitiesResponseAttachmentMetadata.Cdn, maxAttachments = maxAttachments, maxGroupParticipants = 50, blocksEnforced = true,
+    maxPreviewB64Bytes = 1024, maxBodyLength = 4000, editWindowS = 0, subjectTypes = emptyList(), moderationTargetType = "",
+    directMessagePush = lease > 0, viewingLeaseS = lease,
+)
+
 internal fun rest(seq: Int, revSeq: Int = seq, sender: String = PEER, body: String = "m$seq", clientMsgId: String? = null, deleted: Boolean = false) =
     MessageResponse(
-        id = "m$seq", conversationId = CONV, seq = seq, revSeq = revSeq, kind = "text", body = if (deleted) "" else body,
+        id = "m$seq", conversationId = CONV, seq = seq, revSeq = revSeq, kind = MessageResponseKind.Text, body = if (deleted) "" else body,
         createdAt = T0, senderId = sender, clientMsgId = clientMsgId, deleted = deleted, attachments = emptyList(),
     )
 
@@ -118,11 +144,13 @@ private object Auth : RequestAuthenticator {
 /** The library over a scripted REST transport, a scripted socket server and a memory cache. */
 internal class Fixture(
     scope: TestScope,
-    val viewer: String? = ME,
+    var viewer: String? = ME,
     media: stapel.wire.MediaUploader? = null,
     stores: CacheStoreFactory = MemoryCacheStoreFactory(),
+    val lifecycle: FakeAppLifecycle = FakeAppLifecycle(),
+    val connectivity: FakeConnectivity = FakeConnectivity(),
 ) {
-    val api = FakeApiTransport()
+    val api = FakeApiTransport().apply { on(Ops.CAPABILITIES) { FakeAnswer.Value(capabilities()) } }
     private val holds = mutableMapOf<String, ArrayDeque<CompletableDeferred<Unit>>>()
 
     /**
@@ -131,6 +159,8 @@ internal class Fixture(
      * arrived before the cancellation was seen).
      */
     fun hold(op: String): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { holds.getOrPut(op) { ArrayDeque() }.addLast(it) }
+    /** Operations that are never answered: the call waits until its caller is cancelled. */
+    val stalled = mutableSetOf<String>()
     val server = FakeRealtimeServer()
     private val virtual = scope.virtualTimeClock()
     private var lag: kotlin.time.Duration = kotlin.time.Duration.ZERO
@@ -145,13 +175,13 @@ internal class Fixture(
         lag = by
     }
     val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock, storeFactory = stores))
-    val realtime = RealtimeClient(RealtimeDependencies(server, Auth, scope.backgroundScope, clock, Random(3)))
+    val realtime = RealtimeClient(RealtimeDependencies(server, Auth, CredentialOrigins(setOf("https://api.test")), scope.backgroundScope, clock, Random(3)))
     private var nextId = 0
 
     /** The selected workspace (stapel-network's `ActiveWorkspace`), read by the chat on every use. */
     var workspace: String? = null
     val chat = StapelChat(
-        ChatDependencies(ChatApiClient(HeldTransport(api, holds)), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media),
+        ChatDependencies(ChatApiClient(HeldTransport(api, holds, stalled)), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media, lifecycle = lifecycle, connectivity = connectivity),
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }, workspace = { workspace }),
     )
 
@@ -166,8 +196,10 @@ internal class Fixture(
 private class HeldTransport(
     private val inner: FakeApiTransport,
     private val holds: MutableMap<String, ArrayDeque<CompletableDeferred<Unit>>>,
+    private val stalled: Set<String>,
 ) : ApiTransport by inner {
     override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+        if (spec.id in stalled) awaitCancellation()
         val gate = holds[spec.id]?.removeFirstOrNull()
         if (gate != null) withContext(NonCancellable) { gate.await() }
         return inner.execute(spec, call)

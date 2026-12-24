@@ -8,7 +8,7 @@ package stapel.network
  * Cookies: with [cookieOrigins] empty (every [SessionMode.BearerTokens] graph) no cookie is sent or stored
  * (the backend prefers a cookie over the bearer header, so a stored cookie would outrank a fresh token):
  * cookie storage is off, `Set-Cookie` is dropped and the browser fetches with `credentials: "omit"`.
- * [cookieOrigins] (`scheme://host[:port]`, the app's own API origins; [SessionMode.HttpOnlyCookies]) is a
+ * [cookieOrigins] (the app's own API origins, `di.apiOrigins(environment)`; [SessionMode.HttpOnlyCookies]) is a
  * browser mode: requests to those origins are sent with `credentials: "include"` (the browser sends and
  * stores the session's httpOnly cookies, which the app never reads) and a mutation carries [CSRF_HEADER];
  * every other origin stays `omit`. A platform without a browser cookie jar refuses a non-empty set
@@ -16,7 +16,7 @@ package stapel.network
  */
 public expect fun platformTransport(
     pins: CertificatePins = CertificatePins.None,
-    cookieOrigins: Set<String> = emptySet(),
+    cookieOrigins: CredentialOrigins = CredentialOrigins.None,
 ): HttpTransport
 
 internal const val NO_COOKIE_JAR: String =

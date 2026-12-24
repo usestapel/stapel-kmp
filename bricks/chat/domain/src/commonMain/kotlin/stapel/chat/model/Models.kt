@@ -75,7 +75,7 @@ public fun MessageResponse.toChatMessage(): ChatMessage {
         senderId = senderId,
         seq = seq.toLong(),
         revSeq = revSeq.toLong(),
-        kind = kind,
+        kind = kind.wire,
         body = if (isHidden) "" else body,
         replyTo = replyTo,
         attachments = if (isHidden) emptyList() else attachments.orEmpty(),
@@ -110,6 +110,14 @@ public fun MessageResponse.toChatMessage(): ChatMessage {
  *   [OutboxVoice.FILE_MISSING] when the recording cannot be uploaded at all; null while it is waiting.
  * @property voice the voice recording this entry sends, uploaded by the outbox before the message
  *   (its stored reference then joins [attachments]); null for any other message.
+ * @property failureParams what the text of [failure] names (`{index}` of an attachment, `{max}`), when the
+ *   refusal carried it: the REST answer does, the socket's `error` frame does not.
+ * @property attempts how many sends of this entry ended without an answer that settles it (no response,
+ *   timeout, 5xx, rate limit) since it was composed or last retried after a refusal.
+ * @property retryAt when the outbox tries the entry again while it is [waitingToRetry]; null while it is
+ *   queued or in flight.
+ * @property rateLimited the server named the wait that ends at [retryAt]: only [retryAt] passing or the
+ *   person's "try again" sends before it.
  */
 @Serializable
 public data class OutboxEntry(
@@ -121,7 +129,14 @@ public data class OutboxEntry(
     val createdAt: Instant,
     val failure: String? = null,
     val voice: OutboxVoice? = null,
-)
+    val failureParams: Map<String, String> = emptyMap(),
+    val attempts: Int = 0,
+    val retryAt: Instant? = null,
+    val rateLimited: Boolean = false,
+) {
+    /** A send failed for a reason that may pass: the entry is not in flight, it waits to be sent again. */
+    val waitingToRetry: Boolean get() = failure == null && retryAt != null
+}
 
 /**
  * A voice recording waiting in the outbox: the file on this device and what the recorder measured, so

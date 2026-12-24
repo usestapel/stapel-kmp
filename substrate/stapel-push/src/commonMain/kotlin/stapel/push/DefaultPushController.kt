@@ -149,7 +149,7 @@ internal class DefaultPushController(
                 var first = true
                 deps.sessions.state.collect { session ->
                     onSession(session, if (first) Trigger.Start else Trigger.SignIn)
-                    if (session !is SessionState.Initializing) first = false
+                    if (session !is SessionState.Initializing && session !is SessionState.Undetermined) first = false
                 }
             }
             deps.lifecycle?.let { lifecycle ->
@@ -285,7 +285,7 @@ internal class DefaultPushController(
                 offerAfterSignIn(session.accountId)
                 trigger(trigger)
             }
-            is SessionState.Anonymous, is SessionState.Unauthenticated, SessionState.Initializing ->
+            is SessionState.Anonymous, is SessionState.Unauthenticated, SessionState.Initializing, SessionState.Undetermined ->
                 ops.withLock {
                     // The session that was leaving is gone: a drain does not outlive it.
                     drain = null

@@ -49,11 +49,26 @@ One manager, one set of rules: the authenticator's `credential()` is `SessionCre
 `TokenRefresher.refresh(pair)` or `TokenRefresher.refreshCookies()`. `sessionModule()` binds the
 `SessionMode` (from `SessionConfig.mode` or the environment's client platform) that `networkModule()` builds
 its transport for, and the platform `SessionHint` (the page's readable `stapel_auth_hint` cookie).
-"Am I signed in" at a cookie start: `SessionConfig.cookieProbe` (`WhenHinted` by default) asks the refresh
-endpoint when the hint is there; an answer settles the session (kind from the token's `is_anonymous`), no
-answer or a refusal settles signed out without `SessionEvent.Ended`. Unlike the React client there is no
-persisted user snapshot: a hinted start costs one refresh call, and an offline hinted start opens signed out.
-Tested on the JVM and in the browser (`CookieSessionTest`, common) and on the assembled graph
+"Am I signed in" at a cookie start, by `SessionConfig.cookieProbe`:
+- `HintThenStatus` (default): with the hint, the refresh endpoint; without it (a visitor, or a page on another host
+  that cannot read the cookie) one `TokenRefresher.cookieStatus()` call. `WhenHinted`: nothing without the hint.
+  `Always`: refresh on every start; the choice for a backend that narrows the refresh cookie's path, because the
+  status call does not see that cookie. `Never`: nothing.
+- States: `Initializing` → `Authenticated` / `Anonymous` (found), `Unauthenticated(null)` (a definite "nobody", no
+  `SessionEvent.Ended`), or `Undetermined` (no verdict). `Undetermined` is asked again after 2, 5, 15, 30, then every
+  60 s, at once when the network returns or the app comes to the front; a request made meanwhile does not wait.
+- `recheck()` asks now, whatever the hint says. A session found late is announced as `SessionEvent.Discovered`.
+- A refused refresh while `cookieStatus()` says the access cookie is valid keeps the session until that expires,
+  without further proactive refreshes, and then asks again.
+- An answer that names another account: `SessionEnd.AccountChanged` through the whole teardown (logout hooks, so the
+  account's cache partition is wiped), then the new account under a new generation and `SessionEvent.AccountSwitched`.
+  It is noticed on a refresh or a `recheck()`; nothing polls for it.
+- `SessionDependencies.legacyVault` (Koin: `SessionQualifiers.LegacyVault`): the store an app's own earlier build kept
+  a pair in. This library never stored one in a browser, so there is no default and no key to look for. With a cookie
+  session the pair is deleted unsent; without one its refresh token is sent once, deleted first.
+
+There is no persisted user snapshot: an offline start is `Undetermined`, not signed out.
+Tested on the JVM and in the browser (`CookieSessionTest`, `CookieDiscoveryTest`, common) and on the assembled graph
 (`stapel-app`'s `AssembledCookieSessionTest`).
 
 ## Platform vaults — what is measured

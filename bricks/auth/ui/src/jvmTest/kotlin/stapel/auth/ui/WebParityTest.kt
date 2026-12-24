@@ -36,6 +36,12 @@ class WebParityTest {
     }
 
     @Test
+    fun aSignInAddressNamesNoDestinationToGoTo() {
+        val signIn = contribution.manifest.destinations.single { it.id == AuthNavIds.Login }
+        assertEquals(SignInRoute, signIn.codec.parse(emptyMap(), mapOf("next" to listOf("https://evil.example/"))))
+    }
+
+    @Test
     fun theAccountMenuEmbedMatchesTheWebEmbed() {
         val web = Json.parseToJsonElement(fixture("nav-manifest.json")).jsonObject.getValue("embeds").jsonArray
             .single { it.jsonObject.getValue("id").jsonPrimitive.content == AuthNavIds.ACCOUNT_MENU }.jsonObject

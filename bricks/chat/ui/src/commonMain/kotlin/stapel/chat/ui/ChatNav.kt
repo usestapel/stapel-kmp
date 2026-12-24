@@ -20,20 +20,44 @@ public object ChatNavIds {
 }
 
 /**
- * Route of `chat.conversations`: the list, or the thread of [conversationId] (query `c`). The web pair
- * has one destination with the thread inside it; a phone shows one of the two at a time.
+ * Route of `chat.conversations`: the list, the thread of [conversationId], or the direct conversation with
+ * [userId]. The web pair has one destination with the thread inside it; a phone shows one of the two at a
+ * time.
  *
- * @property conversationId the open conversation, or null for the list.
+ * Addresses: `/chat` the list, `/chat?c=<conversation id>` a thread, `/chat?u=<user id>` the direct
+ * conversation with a person (opened or found, then its thread takes the entry's place), each thread with
+ * an optional `message=<message id>` to scroll to. `/chat/<conversation id>?message=<message id>`, the link
+ * a message notification carries, is an alias that opens the same screens ([CHAT_LINK_ALIAS]).
+ *
+ * @property conversationId the open conversation, or null.
+ * @property userId the person whose direct conversation to open; not read when [conversationId] is set.
+ * @property messageId the message to bring into view in the thread, or null.
  */
 @Serializable
-public data class ChatRoute(val conversationId: String? = null) : Route
+public data class ChatRoute(
+    val conversationId: String? = null,
+    val userId: String? = null,
+    val messageId: String? = null,
+) : Route
+
+/** The path a message notification links to, beside the canonical `/chat?c=<id>`. */
+public const val CHAT_LINK_ALIAS: String = "/chat/:conversationId"
 
 /** Maven coordinates of this library without version (the manifest's `package`). */
 public const val CHAT_UI_ARTIFACT: String = "io.github.usestapel:stapel-chat-ui"
 
 private val ChatCodec: PathCodec<ChatRoute> = PathCodec(
-    parse = { _, query -> ChatRoute(query["c"]?.firstOrNull()?.takeIf { it.isNotBlank() }) },
-    format = { r -> RouteAddress(query = r.conversationId?.let { mapOf("c" to listOf(it)) } ?: emptyMap()) },
+    parse = { path, query ->
+        fun value(name: String) = query[name]?.firstOrNull()?.takeIf { it.isNotBlank() }
+        val conversation = path["conversationId"] ?: value("c")
+        val person = if (conversation == null) value("u") else null
+        ChatRoute(conversation, person, if (conversation != null || person != null) value("message") else null)
+    },
+    format = { r ->
+        val target = r.conversationId?.let { "c" to it } ?: r.userId?.let { "u" to it }
+        val message = r.messageId?.takeIf { target != null }?.let { "message" to it }
+        RouteAddress(query = listOfNotNull(target, message).associate { (k, v) -> k to listOf(v) })
+    },
 )
 
 /**
@@ -55,6 +79,7 @@ public fun chatNavContribution(version: String, conversations: @Composable Scree
             requiresAuth = true,
             surface = Surface.Member,
             order = 25,
+            aliases = listOf(CHAT_LINK_ALIAS),
             content = conversations,
         )
     }

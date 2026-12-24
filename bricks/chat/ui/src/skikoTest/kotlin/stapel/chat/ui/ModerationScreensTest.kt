@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import stapel.chat.api.error.ChatErrorCatalog
 import stapel.chat.api.model.ConversationResponseState
 import stapel.chat.api.model.LastMessageResponsePreviewReason
 import stapel.chat.presentation.ConversationListState
@@ -19,11 +20,20 @@ import stapel.chat.model.SendRefusal
 import stapel.chat.model.ThreadAccess
 import stapel.chat.presentation.ThreadIntent
 import stapel.chat.presentation.ThreadViewState
+import stapel.result.ErrorCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+/** What the send endpoint answers with, by its generated `CreateConversationsMessagesError`. */
+private val SEND_CODES = setOf(
+    "error.400.chat_attachments_disabled", "error.400.chat_body_too_long", "error.400.chat_empty_message", "error.400.chat_invalid_attachment",
+    "error.400.chat_invalid_reply", "error.400.chat_unknown_attachment_type", "error.403.chat_attachment_not_owned", "error.403.chat_not_participant",
+    "error.403.chat_room_closed", "error.403.chat_send_refused", "error.403.chat_write_forbidden", "error.404.chat_conversation_not_found",
+    "error.503.chat_access_unavailable", "error.503.chat_blocks_unavailable",
+)
 
 /** The screens' side of moderation and room lifecycle: placeholders, read-only threads, refusals, the end. */
 @OptIn(ExperimentalTestApi::class)
@@ -89,7 +99,38 @@ class ModerationScreensTest {
         assertTrue(hasTextAnywhere("Не отправлено: тема закрыта."))
         assertTrue(hasTextAnywhere("Не отправлено: вы не можете писать в этом разговоре."))
         assertTrue(exists(ChatTestTags.pendingReason("p1")) && exists(ChatTestTags.pendingReason("p2")))
-        assertFalse(exists(ChatTestTags.pendingReason("p3")), "other refusals keep the marker and its menu only")
+        assertTrue(exists(ChatTestTags.pendingReason("p3")))
+        assertTrue(hasTextAnywhere("Сообщение слишком длинное."), "the contract's code, in the reader's language")
+        assertFalse(hasTextAnywhere("Message body exceeds the maximum allowed length"))
+    }
+
+    @Test
+    fun everyRefusedSendShowsAReasonAndAnUnknownOneTheNeutralLine() = runComposeUiTest {
+        fun refused(id: String, code: String, params: Map<String, String> = emptyMap()) =
+            OutboxEntry(id, "c1", "b $id", createdAt = NOW, failure = code, failureParams = params)
+        var pending by mutableStateOf(emptyList<OutboxEntry>())
+        harness { ThreadScreen(thread(pending = pending), {}, {}) }
+        assertTrue(SEND_CODES.all { ChatErrorCatalog.spec(ErrorCode(it)) != null }, "every code of the send is in the catalog")
+        val socket = listOf(
+            "attachment_not_owned", "attachments_disabled", "empty", "invalid_attachment", "invalid_reply", "not_found", "room_closed",
+            "send_refused", "too_long", "unauthorized", "unknown_attachment_type", "write_forbidden",
+        )
+        val neutral = "Not sent. Try again or delete the message."
+        for (code in SEND_CODES + socket) {
+            pending = listOf(refused("p", code))
+            waitForIdle()
+            assertTrue(exists(ChatTestTags.pendingReason("p")), code)
+            if (!code.endsWith("attachment_not_owned")) assertFalse(hasTextAnywhere(neutral), code)
+        }
+        for (code in listOf("error.400.from_a_newer_server", "from_a_newer_server", "unknown", "voice_file_missing", "error.403.chat_attachment_not_owned")) {
+            pending = listOf(refused("p", code))
+            waitForIdle()
+            assertTrue(hasTextAnywhere(neutral), "$code has no text, or lacks what its text names")
+            assertFalse(hasTextAnywhere(code), "a code is not a sentence")
+        }
+        pending = listOf(refused("p", "error.403.chat_attachment_not_owned", mapOf("index" to "2")))
+        waitForIdle()
+        assertTrue(onAllNodes(hasText("Attachment 2 of this message", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test

@@ -6,6 +6,10 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import stapel.chat.presentation.ConversationListIntent
 import stapel.chat.presentation.ConversationListState
+import stapel.chat.presentation.DirectOpenIntent
+import stapel.chat.presentation.DirectOpenState
+import stapel.chat.presentation.PeoplePickerIntent
+import stapel.chat.presentation.PeoplePickerState
 import stapel.chat.presentation.ThreadIntent
 import stapel.chat.presentation.ThreadViewState
 import stapel.ui.StapelSnackbarHostState
@@ -39,9 +43,29 @@ public interface ChatScreens {
      */
     @Composable
     public fun Thread(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit, onBack: (() -> Unit)?, snackbars: StapelSnackbarHostState?)
+
+    /**
+     * The people picker behind the list's "New message".
+     *
+     * @param onBack back to the list.
+     */
+    @Composable
+    public fun PeoplePicker(state: PeoplePickerState, onIntent: (PeoplePickerIntent) -> Unit, onBack: () -> Unit) {
+        PeoplePickerScreen(state, onIntent, onBack)
+    }
+
+    /**
+     * A link to a person while their conversation opens, and when it did not.
+     *
+     * @param onBack back to the list; null when there is no way back (a split pane).
+     */
+    @Composable
+    public fun DirectOpen(state: DirectOpenState, onIntent: (DirectOpenIntent) -> Unit, onBack: (() -> Unit)?) {
+        DirectOpenScreen(state, onIntent, onBack)
+    }
 }
 
-/** The default screens ([ConversationListScreen], [ThreadScreen]). */
+/** The default screens ([ConversationListScreen], [ThreadScreen], [PeoplePickerScreen], [DirectOpenScreen]). */
 public object DefaultChatScreens : ChatScreens {
     @Composable
     override fun ConversationList(state: ConversationListState, onIntent: (ConversationListIntent) -> Unit, selected: String?) {

@@ -37,6 +37,38 @@ class NavParityTest {
     }
 
     @Test
+    fun `an alias is a printed exemption until the registry names aliases, and then it is compared`() {
+        val alias = "/login/:hint"
+        val login = authEntry("auth.login").apply { put("aliases", listOf(alias)) }
+        val held = manifest(login, authEntry("auth.security"), embeds = listOf(menu))
+        assertEquals(emptyList(), navParityErrors(registry, "auth", held))
+        assertEquals(listOf("destination 'auth.login': alias '$alias' is mobile-only, the web has no route for it"), navParityExemptions(held))
+        assertEquals(emptyList(), navParityExemptions(manifest(authEntry("auth.login"))))
+
+        assertEquals(emptyList(), navParityErrors(registryWithAliases(listOf(alias)), "auth", held))
+        val errors = navParityErrors(registryWithAliases(listOf("/signin")), "auth", held)
+        assertEquals(listOf("destination 'auth.login': aliases = [$alias] (KMP) != [/signin] (registry)"), errors)
+        val bare = manifest(authEntry("auth.login"), authEntry("auth.security"), embeds = listOf(menu))
+        assertEquals(1, navParityErrors(registryWithAliases(listOf("/signin")), "auth", bare).size, "a manifest without the shared alias")
+    }
+
+    @Test
+    fun `a field neither shared nor declared mobile-only is named`() {
+        val login = authEntry("auth.login").apply { put("deepLinkOnly", true) }
+        val errors = navParityErrors(registry, "auth", manifest(login, authEntry("auth.security"), embeds = listOf(menu)))
+        assertEquals(listOf("destination 'auth.login': field 'deepLinkOnly' is neither shared with the web nor declared mobile-only"), errors)
+    }
+
+    /** The registry with `aliases` on its `auth.login` entry. */
+    @Suppress("UNCHECKED_CAST")
+    private fun registryWithAliases(aliases: List<String>): Map<String, Any?> {
+        val bricks = registry["bricks"] as Map<String, Map<String, Any?>>
+        val auth = bricks.getValue("auth")
+        val nav = (auth["nav"] as List<Map<String, Any?>>).map { if (it["id"] == "auth.login") it + ("aliases" to aliases) else it }
+        return registry + ("bricks" to (bricks + ("auth" to (auth + ("nav" to nav)))))
+    }
+
+    @Test
     fun `the registry's kmp pair must list exactly what the library exports`() {
         val login = authEntry("auth.login")
         val qr = authEntry("auth.qr_confirm")

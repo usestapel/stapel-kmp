@@ -7,9 +7,12 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.datetime.TimeZone
 import stapel.chat.api.model.AttachmentResponse
+import stapel.chat.api.model.ConversationResponse
 import stapel.chat.model.ChatMessage
+import stapel.chat.people.ChatPeopleDirectory
 import stapel.image.StapelImage
 import stapel.ui.StapelIcon
+import stapel.ui.skin.IconButtonSpec
 import kotlin.time.Instant
 
 /**
@@ -48,6 +51,12 @@ public interface ChatPeople {
 
 /** The people seam of the subtree ([ChatPeople.None] unless a host provides one). */
 public val LocalChatPeople: ProvidableCompositionLocal<ChatPeople> = staticCompositionLocalOf { ChatPeople.None }
+
+/**
+ * Where the people picker of the subtree finds people. Null (the default) = the list offers no "New
+ * message"; `StapelChat.openDirect` and links to a person work without it.
+ */
+public val LocalChatPeopleDirectory: ProvidableCompositionLocal<ChatPeopleDirectory?> = staticCompositionLocalOf { null }
 
 /**
  * The moment and the time zone the chat formats against (times in bubbles, day chips, last seen).
@@ -103,6 +112,10 @@ public class ChatMessageAction(
  *   something the app can open, e.g. a record created from the conversation); null, or a null answer
  *   for a marker = the line is plain text, not tappable. A tappable line is a button in the accent colour,
  *   tagged `ChatTestTags.systemLine(messageId)`.
+ * @property headerActions the app's buttons at the end of the thread's header (a call, a search); called in
+ *   composition with the conversation (null until it is known), so it can read state and answer by kind.
+ *   The skin draws them like any top bar action; up to three fit a phone. Under an app chrome that owns the
+ *   title they stay as a row above the messages. Null, or an empty answer = no actions.
  */
 @Immutable
 public class ChatThreadSlots(
@@ -113,6 +126,7 @@ public class ChatThreadSlots(
     public val systemText: ((marker: String) -> String?)? = null,
     public val messageActions: List<ChatMessageAction> = emptyList(),
     public val systemLineAction: ((marker: String) -> (() -> Unit)?)? = null,
+    public val headerActions: (@Composable (conversation: ConversationResponse?) -> List<IconButtonSpec>)? = null,
 ) {
     /** The empty slot set. */
     public companion object {

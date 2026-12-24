@@ -63,7 +63,7 @@ class AuthNavBridgeTest {
             // A guest on the home screen opens the multi-screen sign-in to upgrade: login, then the code step.
             stack.sessions.adopt(TokenPair(access(), "r-guest"), SessionKind.Anonymous)
             navigator.await { it.auth == NavAuthState.Guest }
-            navigator.navigate(stapel.auth.ui.SignInRoute())
+            navigator.navigate(stapel.auth.ui.SignInRoute)
             navigator.navigate(CodeStepRoute)
             assertEquals(CodeStepRoute, navigator.state.value.top?.route, "code step open: ${navigator.state.value}")
 
@@ -107,6 +107,23 @@ class AuthNavBridgeTest {
             withTimeout(10.seconds) { stack.navBridge.returnTo.first { it == null } }
             val landed = navigator.await { it.auth == NavAuthState.Member }
             assertTrue(landed.allRoutes().none { it == SettingsRoute }, "account u2 landed in u1's route: ${landed.allRoutes()}")
+        }
+    }
+
+    @Test
+    fun oneMemberReplacingAnotherWithoutASignedOutStateClosesTheOpenScreens(): Unit = runBlocking {
+        DemoStack("http://127.0.0.1:9/", "bridge-switch").use { stack ->
+            val nav = resolveNav(listOf(boundAuthContribution(stack.auth), demoContribution(stack.auth)).map { it.manifest })
+            val navigator = StapelNavigator(nav, NavPolicy(signIn = AuthNavIds.Login, home = DestinationId("demo.home")), stack.navBridge, stack.scope)
+            stack.navBridge.attach(navigator)
+            stack.auth.session.restore()
+            stack.sessions.adopt(TokenPair(access(user = "u1"), "r-1"), SessionKind.Authenticated)
+            navigator.await { it.auth == NavAuthState.Member }
+            navigator.navigate(SettingsRoute)
+            navigator.await { s -> s.allRoutes().any { it == SettingsRoute } }
+            stack.sessions.adopt(TokenPair(access(user = "u2"), "r-2"), SessionKind.Authenticated)
+            val landed = navigator.await { s -> s.auth == NavAuthState.Member && s.allRoutes().none { it == SettingsRoute } }
+            assertTrue(HomeRoute in landed.allRoutes(), "u2 starts on the home screen: ${landed.allRoutes()}")
         }
     }
 }

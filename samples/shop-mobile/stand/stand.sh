@@ -26,13 +26,13 @@ set -euo pipefail
 
 TOOLS_VERSION="0.89.1"
 # The backends: the pinned contracts where pinned (contracts/*/pin.json: auth 0.54.1, profiles 0.23.3,
-# cdn 0.31.3, chat 0.15.2) with the floors stapel-chat 0.15.2 declares (stapel-realtime 0.2.4, stapel-core
-# 0.100.0).
-CHAT_VERSION="0.15.2"
+# cdn 0.31.3, chat 0.19.1) with the floors stapel-chat 0.19.1 declares (stapel-realtime 0.2.4, stapel-core
+# 0.105.0), which the other pinned releases admit.
+CHAT_VERSION="0.19.1"
 AUTH_VERSION="0.54.1"
 PROFILES_VERSION="0.23.3"
 CDN_VERSION="0.31.3"
-CORE_VERSION="0.100.0"
+CORE_VERSION="0.105.0"
 REALTIME_VERSION="0.2.4"
 PYTHON="${SHOP_STAND_PYTHON:-python3.12}"
 HERE="$(cd "$(dirname "$0")" && pwd)"

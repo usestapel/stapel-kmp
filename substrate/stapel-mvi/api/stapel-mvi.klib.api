@@ -85,6 +85,7 @@ abstract class <#A: kotlin/Any, #B: kotlin/Any, #C: kotlin/Any> stapel.mvi/Prese
     abstract suspend fun handle(#B) // stapel.mvi/Presenter.handle|handle(1:1){}[0]
     final fun <#A1: kotlin/Any> saved(kotlin/String, kotlinx.serialization/KSerializer<#A1>, kotlin/Function1<#A, #A1?>): #A1? // stapel.mvi/Presenter.saved|saved(kotlin.String;kotlinx.serialization.KSerializer<0:0>;kotlin.Function1<1:0,0:0?>){0§<kotlin.Any>}[0]
     final fun dispatch(#B) // stapel.mvi/Presenter.dispatch|dispatch(1:1){}[0]
+    final fun dropEffects() // stapel.mvi/Presenter.dropEffects|dropEffects(){}[0]
     final fun emit(#C) // stapel.mvi/Presenter.emit|emit(1:2){}[0]
     final fun launch(kotlin/Any? = ..., kotlin.coroutines/SuspendFunction1<kotlinx.coroutines/CoroutineScope, kotlin/Unit>): kotlinx.coroutines/Job // stapel.mvi/Presenter.launch|launch(kotlin.Any?;kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.CoroutineScope,kotlin.Unit>){}[0]
     final fun reduce(kotlin/Function1<#A, #A>) // stapel.mvi/Presenter.reduce|reduce(kotlin.Function1<1:0,1:0>){}[0]

@@ -1,5 +1,6 @@
 package stapel.chat
 
+import stapel.chat.api.model.LastMessageResponseKind
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import stapel.chat.api.model.ConversationResponse
+import stapel.chat.api.model.ConversationResponseKind
 import stapel.chat.api.model.ConversationResponseState
 import stapel.chat.api.model.LastMessageResponse
 import stapel.chat.api.model.LastMessageResponsePreviewReason
@@ -247,6 +249,16 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
         )
     }
 
+    /** The viewer's direct conversation with [userId] on the held list (not one about a subject), or null. */
+    internal suspend fun heldDirect(userId: String): ConversationResponse? {
+        val viewer = chat.config.viewer() ?: return null
+        if (userId == viewer) return null
+        return deps.cache.peek(spec(ConversationFilter.None))?.data?.firstOrNull { row ->
+            row.kind == ConversationResponseKind.Direct && row.subject == null && row.leftAt == null &&
+                row.participants.orEmpty().mapTo(HashSet()) { it.userId } == setOf(viewer, userId)
+        }
+    }
+
     /** Refetches the list. */
     public suspend fun refresh() {
         deps.cache.invalidate(ChatSpecs.conversationsPattern)
@@ -323,7 +335,7 @@ internal fun applyInbox(row: ConversationResponse, message: ChatMessage, viewer:
         updatedAt = message.createdAt,
         lastMessage = LastMessageResponse(
             seq = message.seq.toInt(),
-            kind = message.kind,
+            kind = LastMessageResponseKind.of(message.kind),
             createdAt = message.createdAt,
             senderId = message.senderId,
             bodyPreview = preview,

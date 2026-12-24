@@ -1,3 +1,5 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.network.internal
 
 import io.ktor.http.encodeURLParameter
@@ -16,7 +18,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import stapel.config.urlForMessage
 import stapel.network.CallEvent
+import stapel.network.CredentialOrigins
+import stapel.network.CredentialTarget
 import stapel.network.HttpTransport
 import stapel.network.NetworkConfig
 import stapel.network.NetworkPlugin
@@ -31,6 +36,8 @@ import stapel.network.WireBody
 import stapel.network.WireOutcome
 import stapel.network.WirePart
 import stapel.network.WireRequest
+import stapel.network.isCredentialHeader
+import stapel.network.isSessionHeader
 import stapel.result.ErrorEnvelope
 import stapel.result.ServerRefusal
 import stapel.result.StapelError
@@ -66,6 +73,8 @@ internal const val VERIFICATION_RECOVERY = "stapel.verification"
 internal class PipelineEnvironment(
     /** Absolute URL of a canonical path on the endpoint answering a module (mount prefix rewritten). */
     val resolve: (module: String, path: String) -> String,
+    /** Where the session's credential may go; a call elsewhere goes out without one. */
+    val origins: CredentialOrigins,
     /** Headers sent on every request: User-Agent, Accept-Language, client hints. Evaluated per attempt. */
     val defaultHeaders: () -> List<Pair<String, String>>,
     val ids: IdGenerator,
@@ -142,6 +151,7 @@ internal class Pipeline(
         val callId = env.ids.uuid()
         val started = env.clock.now()
         val context = CallContext(spec, callId, url(spec, call), call.headers, encodeBody(spec, call), call.onProgress)
+        val target = env.origins.target(context.url)
         val used = mutableSetOf<String>()
         var transportAttempts = 0
         var final: Final
@@ -155,7 +165,7 @@ internal class Pipeline(
                 final = Final.Failed(TransportFailure.Offline("device offline"), null)
                 break
             }
-            val sent = if (spec.auth == AuthRequirement.None) null else authenticator.credential()
+            val sent = if (spec.auth == AuthRequirement.None || target == null) null else authenticator.credential()
             if (spec.auth != AuthRequirement.None) {
                 if (bound && (sent == null || sent.session != boundSession)) {
                     // The session the call started under is over (signed out, or signed in as someone
@@ -176,7 +186,7 @@ internal class Pipeline(
             for (plugin in plugins) plugin.decorate(context)
             transportAttempts++
             val attemptStarted = env.clock.now()
-            val outcome = transport.send(context.wireRequest((sent as? SessionCredential.Bearer)?.token, config, env.defaultHeaders()))
+            val outcome = transport.send(context.wireRequest(target, (sent as? SessionCredential.Bearer)?.token, config, env.defaultHeaders()))
             val failed = classify(outcome, callId, spec.errors)
             reportReachability(outcome)
             observe(
@@ -440,20 +450,22 @@ internal class Pipeline(
             BodyState.None -> false
         }
 
-        fun wireRequest(token: String?, config: NetworkConfig, defaults: List<Pair<String, String>>): WireRequest {
+        fun wireRequest(target: CredentialTarget?, token: String?, config: NetworkConfig, defaults: List<Pair<String, String>>): WireRequest {
             val lines = ArrayList<Pair<String, String>>()
             val taken = mutableSetOf<String>()
             fun add(name: String, value: String) {
                 if (taken.add(name.lowercase())) lines += name to value
             }
-            // Explicit per-call state wins over defaults; Authorization is the pipeline's alone.
-            for ((name, value) in headers.values) if (!name.equals("Authorization", ignoreCase = true)) add(name, value)
-            if (token != null) add("Authorization", "Bearer $token")
+            // Explicit per-call state wins over defaults; the session's own headers are the pipeline's alone, and a
+            // call outside the credential origins carries no credential header at all.
+            fun own(name: String) = if (target == null) isCredentialHeader(name) else isSessionHeader(name)
+            for ((name, value) in headers.values) if (!own(name)) add(name, value)
+            if (token != null) target?.authorization(token)?.let { (name, value) -> add(name, value) }
             add("Accept", "application/json")
             add(REQUEST_ID_HEADER, callId)
             for ((name, value) in defaults) add(name, value)
-            for ((name, value) in callHeaders) value?.let { add(name, it) }
-            return WireRequest(operation.method.uppercase(), url, lines, body.toWire(json), config.timeouts, onUpload)
+            for ((name, value) in callHeaders) if (!own(name)) value?.let { add(name, it) }
+            return WireRequest(operation.method.uppercase(), target?.url ?: url, lines, body.toWire(json), config.timeouts, onUpload)
         }
     }
 }
@@ -483,10 +495,10 @@ internal sealed interface BodyState {
 internal fun buildUrl(template: String, pathParams: List<String>, query: List<Pair<String, String?>>): String {
     var index = 0
     val resolved = PLACEHOLDER.replace(template) {
-        require(index < pathParams.size) { "missing path parameter ${it.value} in $template" }
+        require(index < pathParams.size) { "missing path parameter ${it.value} for ${urlForMessage(template)}" }
         pathParams[index++].encodeURLPathPart().replace("/", "%2F")
     }
-    require(index == pathParams.size) { "too many path parameters for $template" }
+    require(index == pathParams.size) { "too many path parameters for ${urlForMessage(template)}" }
     val pairs = query.mapNotNull { (k, v) -> v?.let { "${k.encodeURLParameter()}=${it.encodeURLParameter()}" } }
     return resolved + if (pairs.isEmpty()) "" else "?" + pairs.joinToString("&")
 }

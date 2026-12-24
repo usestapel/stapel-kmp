@@ -16,7 +16,8 @@
   `start(held)` shows cached rows stale + refreshing while the head revalidates. A brick presenter owns
   one machine per list and forwards its intents (`loadMore`, `retry`, `refresh`).
 - **Invariants:** intents are handled one at a time in dispatch order; an effect is delivered to
-  exactly one collector exactly once and is buffered while nobody collects; a newer `FlowMachine`
+  exactly one collector exactly once and is buffered while nobody collects (a presenter whose screen left
+  without it drops the buffered ones with `dropEffects`); a newer `FlowMachine`
   transition cancels in-flight work and its late result is never applied; nothing here depends on
   Compose, lifecycle, Koin or navigation (dependency-direction gate); it depends on `stapel-result` and
   `stapel-wire` only.

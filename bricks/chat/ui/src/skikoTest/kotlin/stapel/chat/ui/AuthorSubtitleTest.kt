@@ -1,5 +1,6 @@
 package stapel.chat.ui
 
+import stapel.chat.api.model.ConversationResponseKind
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -31,7 +32,7 @@ class AuthorSubtitleTest {
 
     private fun groupThread(): ThreadViewState {
         val base = thread(listOf(message(1, ANA, "Hi all"), message(2, bea, "Hello"), message(3, ME, "Hey")))
-        val room = base.thread.conversation!!.copy(kind = "group")
+        val room = base.thread.conversation!!.copy(kind = ConversationResponseKind.Group)
         return base.copy(
             thread = base.thread.copy(conversation = room),
             items = base.thread.messages.map { ThreadItem.Message(it, it.senderId == ME, false) },

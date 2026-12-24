@@ -24,7 +24,7 @@ public final class stapel/navigation/compose/NavContribution {
 
 public final class stapel/navigation/compose/NavContributionBuilder {
 	public static final field $stable I
-	public final fun destination-c3ceLdo (Lkotlin/reflect/KClass;Lkotlinx/serialization/KSerializer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/navigation/PathCodec;Lstapel/navigation/Placement;ZZLstapel/navigation/Surface;ILjava/lang/String;Lstapel/navigation/Presentation;Lstapel/navigation/PaneRole;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;Lkotlin/jvm/functions/Function4;)V
+	public final fun destination-D_XyiLY (Lkotlin/reflect/KClass;Lkotlinx/serialization/KSerializer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/navigation/PathCodec;Lstapel/navigation/Placement;ZZLstapel/navigation/Surface;ILjava/lang/String;Lstapel/navigation/Presentation;Lstapel/navigation/PaneRole;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;Ljava/util/List;Lkotlin/jvm/functions/Function4;)V
 	public final fun embed-6VXU0I4 (Ljava/lang/String;Ljava/lang/String;ILstapel/navigation/EmbedSurface;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/functions/Function3;)V
 	public static synthetic fun embed-6VXU0I4$default (Lstapel/navigation/compose/NavContributionBuilder;Ljava/lang/String;Ljava/lang/String;ILstapel/navigation/EmbedSurface;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)V
 }

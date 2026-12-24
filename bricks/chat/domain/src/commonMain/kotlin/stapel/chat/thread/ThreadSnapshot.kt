@@ -3,6 +3,7 @@ package stapel.chat.thread
 import kotlinx.serialization.Serializable
 import stapel.chat.api.model.ConversationResponse
 import stapel.chat.api.model.ConversationResponseState
+import stapel.chat.api.model.ParticipantResponse
 import stapel.chat.api.wire.ChatRoomUpdatedPayload
 import stapel.chat.model.ChatMessage
 import kotlin.time.Instant
@@ -80,6 +81,16 @@ public data class ThreadSnapshot(
     public fun readMarker(userId: String): Long =
         conversation?.participants?.firstOrNull { it.userId == userId }?.lastReadSeq?.toLong() ?: 0L
 
+    /**
+     * Takes [row] as the conversation row, keeping every participant's read and delivery marker at the
+     * highest value seen: the row may have been read before a marker the socket already brought.
+     */
+    public fun withConversation(row: ConversationResponse): ThreadSnapshot {
+        val held = conversation?.participants.orEmpty().associateBy { it.userId }
+        if (held.isEmpty()) return copy(conversation = row)
+        return copy(conversation = row.copy(participants = row.participants?.map { fresh -> held[fresh.userId]?.let { fresh.notBehind(it) } ?: fresh }))
+    }
+
     /** Moves [userId]'s read marker forward to [seq] (markers never move back). */
     public fun withRead(userId: String, seq: Long): ThreadSnapshot = withParticipant(userId) {
         if (seq > it.lastReadSeq) it.copy(lastReadSeq = seq.toInt()) else it
@@ -96,11 +107,17 @@ public data class ThreadSnapshot(
 
     private fun withParticipant(
         userId: String,
-        change: (stapel.chat.api.model.ParticipantResponse) -> stapel.chat.api.model.ParticipantResponse,
+        change: (ParticipantResponse) -> ParticipantResponse,
     ): ThreadSnapshot {
         val row = conversation ?: return this
         val participants = row.participants ?: return this
         if (participants.none { it.userId == userId }) return this
         return copy(conversation = row.copy(participants = participants.map { if (it.userId == userId) change(it) else it }))
     }
+}
+
+/** This participant with markers no lower than [held]'s. */
+private fun ParticipantResponse.notBehind(held: ParticipantResponse): ParticipantResponse {
+    val delivered = listOfNotNull(lastDeliveredSeq, held.lastDeliveredSeq).maxOrNull()
+    return copy(lastReadSeq = maxOf(lastReadSeq, held.lastReadSeq), lastDeliveredSeq = delivered)
 }

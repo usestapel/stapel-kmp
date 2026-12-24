@@ -84,6 +84,7 @@ public final class stapel/realtime/RealtimeClientKt {
 	public static final fun RealtimeClient (Lstapel/realtime/RealtimeDependencies;Lstapel/realtime/RealtimeConfig;)Lstapel/realtime/RealtimeClient;
 	public static synthetic fun RealtimeClient$default (Lstapel/realtime/RealtimeDependencies;Lstapel/realtime/RealtimeConfig;ILjava/lang/Object;)Lstapel/realtime/RealtimeClient;
 	public static final fun socketUrl (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun socketUrlOrNull (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class stapel/realtime/RealtimeConfig {
@@ -139,11 +140,12 @@ public final class stapel/realtime/RealtimeDegradation$Kind : java/lang/Enum {
 }
 
 public final class stapel/realtime/RealtimeDependencies {
-	public fun <init> (Lstapel/realtime/RealtimeTransport;Lstapel/network/RequestAuthenticator;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lkotlin/random/Random;Lstapel/realtime/CredentialExpiry;)V
-	public synthetic fun <init> (Lstapel/realtime/RealtimeTransport;Lstapel/network/RequestAuthenticator;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lkotlin/random/Random;Lstapel/realtime/CredentialExpiry;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/realtime/RealtimeTransport;Lstapel/network/RequestAuthenticator;Lstapel/network/CredentialOrigins;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lkotlin/random/Random;Lstapel/realtime/CredentialExpiry;)V
+	public synthetic fun <init> (Lstapel/realtime/RealtimeTransport;Lstapel/network/RequestAuthenticator;Lstapel/network/CredentialOrigins;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lkotlin/random/Random;Lstapel/realtime/CredentialExpiry;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAuthenticator ()Lstapel/network/RequestAuthenticator;
 	public final fun getClock ()Lkotlin/time/Clock;
 	public final fun getCredentialExpiry ()Lstapel/realtime/CredentialExpiry;
+	public final fun getOrigins ()Lstapel/network/CredentialOrigins;
 	public final fun getRandom ()Lkotlin/random/Random;
 	public final fun getScope ()Lkotlinx/coroutines/CoroutineScope;
 	public final fun getTransport ()Lstapel/realtime/RealtimeTransport;
@@ -183,6 +185,7 @@ public final class stapel/realtime/RealtimeProtocol {
 
 public final class stapel/realtime/RealtimeRefusal : java/lang/Enum {
 	public static final field Forbidden Lstapel/realtime/RealtimeRefusal;
+	public static final field ForeignOrigin Lstapel/realtime/RealtimeRefusal;
 	public static final field HandshakeRefused Lstapel/realtime/RealtimeRefusal;
 	public static final field Revoked Lstapel/realtime/RealtimeRefusal;
 	public static final field Session Lstapel/realtime/RealtimeRefusal;
@@ -301,8 +304,9 @@ public final class stapel/realtime/SocketOpen$Rejected : stapel/realtime/SocketO
 }
 
 public final class stapel/realtime/SocketRequest {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/network/CredentialTarget;Ljava/lang/String;)V
+	public synthetic fun <init> (Lstapel/network/CredentialTarget;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAuthorization ()Lkotlin/Pair;
 	public final fun getBearer ()Ljava/lang/String;
 	public final fun getUrl ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
@@ -349,7 +353,7 @@ public final class stapel/realtime/StreamStatus {
 }
 
 public final class stapel/realtime/di/RealtimeModuleKt {
-	public static final fun realtimeModule (Lstapel/realtime/RealtimeConfig;)Lorg/koin/core/module/Module;
-	public static synthetic fun realtimeModule$default (Lstapel/realtime/RealtimeConfig;ILjava/lang/Object;)Lorg/koin/core/module/Module;
+	public static final fun realtimeModule (Lstapel/realtime/RealtimeConfig;Lstapel/network/CredentialOrigins;)Lorg/koin/core/module/Module;
+	public static synthetic fun realtimeModule$default (Lstapel/realtime/RealtimeConfig;Lstapel/network/CredentialOrigins;ILjava/lang/Object;)Lorg/koin/core/module/Module;
 }
 

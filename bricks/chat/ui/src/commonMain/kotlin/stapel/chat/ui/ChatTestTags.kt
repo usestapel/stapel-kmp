@@ -8,6 +8,30 @@ public object ChatTestTags {
     /** The conversation list's scrolling rows (present while there are conversations). */
     public const val LIST_ROWS: String = "chat.list.rows"
 
+    /** The list's "New message" button, which opens the people picker. */
+    public const val NEW_MESSAGE: String = "chat.list.new_message"
+
+    /** The people picker (in every state). */
+    public const val PEOPLE: String = "chat.people"
+
+    /** The picker's search field. */
+    public const val PEOPLE_SEARCH: String = "chat.people.search"
+
+    /** The picker's scrolling rows (present while there are people). */
+    public const val PEOPLE_ROWS: String = "chat.people.rows"
+
+    /** The picker's failed lookup, with its retry. */
+    public const val PEOPLE_ERROR: String = "chat.people.error"
+
+    /** The screen of a link to a person while the conversation opens, and when it did not. */
+    public const val DIRECT: String = "chat.direct"
+
+    /** The line saying that a direct conversation was refused (in the picker and on [DIRECT]). */
+    public const val DIRECT_REFUSED: String = "chat.direct.refused"
+
+    /** The error of a direct conversation that did not open for another reason. */
+    public const val DIRECT_ERROR: String = "chat.direct.error"
+
     /** The conversation's avatar in the thread's top bar (the skin's, or the app chrome's). */
     public const val HEADER_AVATAR: String = "chat.thread.header.avatar"
 
@@ -65,17 +89,20 @@ public object ChatTestTags {
     /** Menu item of an app-added message action ([ChatMessageAction.id]). */
     public fun menuAction(id: String): String = "chat.menu.action.$id"
 
-    /** The menu of a refused send. */
+    /** The menu of a refused or waiting send. */
     public const val PENDING_MENU: String = "chat.pending.menu"
 
-    /** Refused send: retry. */
+    /** Refused or waiting send: retry now. */
     public const val PENDING_RETRY: String = "chat.pending.retry"
 
-    /** Refused send: discard. */
+    /** Refused or waiting send: discard. */
     public const val PENDING_DISCARD: String = "chat.pending.discard"
 
     /** The composer's attach button (only with a picker). */
     public const val ATTACH: String = "chat.composer.attach"
+
+    /** The line saying that the message holds as many pictures as it can (the attach button is off then). */
+    public const val ATTACH_LIMIT: String = "chat.composer.attach.limit"
 
     /** The staged pictures above the composer. */
     public const val STAGED: String = "chat.composer.staged"
@@ -137,6 +164,9 @@ public object ChatTestTags {
     /** A conversation row. */
     public fun row(conversationId: String): String = "chat.list.row.$conversationId"
 
+    /** A person's row in the people picker. */
+    public fun person(userId: String): String = "chat.people.person.$userId"
+
     /** A committed message's bubble. */
     public fun bubble(messageId: String): String = "chat.bubble.$messageId"
 
@@ -161,7 +191,10 @@ public object ChatTestTags {
     /** A refused send's error marker. */
     public fun pendingFailed(clientMsgId: String): String = "chat.pending.$clientMsgId.failed"
 
-    /** The reason line under a refused send whose refusal has its own words (a closed room, no right to post). */
+    /** A waiting send's marker (it is retried by itself; tapping offers retry now and discard). */
+    public fun pendingWaiting(clientMsgId: String): String = "chat.pending.$clientMsgId.waiting"
+
+    /** The line under a refused send (why) or a waiting one (that it will be retried). */
     public fun pendingReason(clientMsgId: String): String = "chat.pending.$clientMsgId.reason"
 
     /** A voice message's player (`m:<message id>#<index>`, `p:<client_msg_id>` pending, `draft`). */

@@ -16,6 +16,7 @@ val app = stapelApp(PlatformContext()) {
     environment(environment)                         // with a `chat` endpoint
     bricks(AuthBrick(), ChatBrick(people = MyPeople)) // people: names for user ids (the chat knows ids only)
     navigation(home = DestinationId("chat.conversations"))
+    // ChatBrick(directoryOf = { context -> … }) adds "New message" with a people picker
 }
 // Or by hand: chatNavContribution(version) { route -> ChatConversations(chat, route) }
 ```

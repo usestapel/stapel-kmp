@@ -10300,8 +10300,13 @@ public abstract interface class stapel/auth/session/AuthSession {
 	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun logout (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun logoutEverywhere (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun recheck (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun refreshUser (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun restore (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/auth/session/AuthSession$DefaultImpls {
+	public static fun recheck (Lstapel/auth/session/AuthSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public abstract interface class stapel/auth/session/AuthState {
@@ -10353,8 +10358,16 @@ public final class stapel/auth/session/AuthState$SignedOut : stapel/auth/session
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/auth/session/AuthState$Undetermined : stapel/auth/session/AuthState {
+	public static final field INSTANCE Lstapel/auth/session/AuthState$Undetermined;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/auth/session/AuthTokenRefresher : stapel/session/TokenRefresher {
 	public fun <init> (Lstapel/auth/api/AuthApi;)V
+	public fun cookieStatus (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun refresh (Lstapel/session/TokenPair;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun refreshCookies (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -10420,6 +10433,19 @@ public final class stapel/auth/session/SessionChange$SignedOut : stapel/auth/ses
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/auth/session/SessionChange$Switched : stapel/auth/session/SessionChange {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/auth/session/SessionChange$Switched;
+	public static synthetic fun copy$default (Lstapel/auth/session/SessionChange$Switched;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/session/SessionChange$Switched;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFromUserId ()Ljava/lang/String;
+	public final fun getToUserId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/auth/session/SignOutEverywhereResult {
 	public fun <init> (ZLstapel/auth/session/LogoutResult;)V
 	public final fun component1 ()Z
@@ -10434,6 +10460,7 @@ public final class stapel/auth/session/SignOutEverywhereResult {
 }
 
 public final class stapel/auth/session/SignOutReason : java/lang/Enum {
+	public static final field AccountChanged Lstapel/auth/session/SignOutReason;
 	public static final field AccountDisabled Lstapel/auth/session/SignOutReason;
 	public static final field Expired Lstapel/auth/session/SignOutReason;
 	public static final field Other Lstapel/auth/session/SignOutReason;

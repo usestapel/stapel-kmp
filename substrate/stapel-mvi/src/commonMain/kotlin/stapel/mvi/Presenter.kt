@@ -64,6 +64,16 @@ public abstract class Presenter<S : Any, I : Any, E : Any>(
     }
 
     /**
+     * Drops the effects no collector has received yet: the screen they were meant for has gone, and the next
+     * collector of this presenter must not act on them.
+     */
+    protected fun dropEffects() {
+        do {
+            val dropped = effectChannel.tryReceive()
+        } while (dropped.isSuccess)
+    }
+
+    /**
      * Starts long work in the presenter's scope. A second launch with the same non-null [key] cancels
      * the first (latest wins). Call it from [handle] or from another coroutine of this presenter; the
      * key table is confined to the presenter's dispatcher.

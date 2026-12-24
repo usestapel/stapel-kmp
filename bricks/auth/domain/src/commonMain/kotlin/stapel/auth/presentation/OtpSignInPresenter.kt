@@ -132,6 +132,8 @@ public sealed interface OtpSignInIntent {
  *
  * Transitions: `Idle → Requesting → CodeSent | RequestFailed | Locked`;
  * `CodeSent(verifying) → Done | Challenge | CodeSent(error) | Locked`;
+ * `Requesting | CodeSent(verifying) → Done` also when the server refuses because the browser already holds a
+ * member's session: that session is adopted instead of showing the refusal.
  * [OtpSignInIntent.EditIdentifier]: `CodeSent | RequestFailed | Locked | Challenge → Idle`.
  */
 public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
@@ -194,6 +196,7 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
                     startTimer(now + params.resendCooldown)
                 }
                 is StapelResult.Err -> {
+                    auth.sessionImpl.existingSession(answer.error)?.let { return@launch finish(it) }
                     val error = AuthError.of(answer.error)
                     reduce { lockedOr(error, channel, identifier) { OtpSignInState.RequestFailed(channel, identifier, error) } }
                 }
@@ -219,6 +222,7 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
                     sent.copy(verifying = false, error = error)
                 }
                 is StapelResult.Err -> {
+                    auth.sessionImpl.existingSession(answer.error)?.let { return@launch finish(it) }
                     val error = AuthError.of(answer.error)
                     reduce { lockedOr(error, sent.channel, sent.identifier) { sent.copy(verifying = false, error = error) } }
                 }

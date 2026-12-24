@@ -28,6 +28,7 @@ private sealed interface CounterIntent {
     data class Search(val query: String) : CounterIntent
     data class Notify(val message: String) : CounterIntent
     data class Type(val query: String) : CounterIntent
+    data object Leave : CounterIntent
 }
 
 private class CounterPresenter(context: PresenterContext) :
@@ -56,6 +57,7 @@ private class CounterPresenter(context: PresenterContext) :
                 }
             }
             is CounterIntent.Notify -> emit(intent.message)
+            CounterIntent.Leave -> dropEffects()
             is CounterIntent.Type -> reduce { copy(query = intent.query) }
         }
     }
@@ -162,6 +164,19 @@ class PresenterTest {
         assertEquals(listOf(emptyList(), listOf("x")), rec.states.map { it.log })
         assertEquals(listOf("done"), rec.effects)
         rec.stop()
+        scope.cancel()
+    }
+
+    @Test
+    fun droppedEffectsReachNoLaterCollectorAndLaterOnesDo() = runTest {
+        val scope = presenterScope()
+        val p = CounterPresenter(PresenterContext(scope))
+        p.dispatch(CounterIntent.Notify("for a screen that left"))
+        p.dispatch(CounterIntent.Notify("this one too"))
+        p.dispatch(CounterIntent.Leave)
+        advanceUntilIdle()
+        p.dispatch(CounterIntent.Notify("for the next screen"))
+        assertEquals("for the next screen", p.effects.first())
         scope.cancel()
     }
 }

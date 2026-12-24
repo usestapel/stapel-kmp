@@ -1,6 +1,6 @@
 # stapel-image-compose — seams and invariants
 
-- **Provides:** `stapelImageLoader(context, httpClient, auth, baseUrl, configure)` (`auth` has no default: `ImageAuth(sessions.authenticator, hosts)`, or null for an app without sessions), `ImageAuth(authenticator, hosts)`,
+- **Provides:** `stapelImageLoader(context, httpClient, auth, baseUrl, configure)` (`auth` has no default: `ImageAuth(sessions.authenticator, apiOrigins(environment))`, or null for an app without sessions), `ImageAuth(authenticator, origins)`,
   `CoilStapelImages(loader)` (a `stapel.ui.StapelImages`), `ProvideStapelImages(loader) { … }`,
   `ImageLoader.clearStapelCaches()`, `ImageLoader.clearCachesOnSessionEnd(session)` (memory + disk caches
   cleared from the session's logout hook on every session end; `SessionEndClearsImagesTest`).
@@ -8,7 +8,7 @@
   service-loaded components are off, so Coil never builds a default client of its own.
 - **Bearer only at home (each a wire test, `src/wireTest`, jvm/OkHttp and iOS simulator/Darwin against a
   loopback server reached as `localhost` = the app's host and `127.0.0.1` = a foreign one):** a request
-  for an `ImageAuth` host gets `Authorization: Bearer <session token>`; any other host gets none, also when
+  within `ImageAuth.origins` (`CredentialOrigins`: scheme, host and port) gets `Authorization: Bearer <session token>`; any other host or port gets none, also when
   the caller put one on the request (stripped); without `ImageAuth` no request carries a token; the
   authenticated requests go through a copy of the client with redirects off, so a redirect never takes
   the token elsewhere (the image fails instead); a 401 refreshes once through the session and retries.
@@ -22,7 +22,7 @@
   the loader adds a fetcher for them on the web only (`fetch` of the page's own blob, no network, no
   credentials; `BlobFetcherTest` in headless Chrome). Elsewhere no fetcher is added.
 - **Do not:** set Coil's singleton loader from a library; hand the session's authenticated pipeline
-  client to Coil (`ImageAuth` decides per host); add a host to `ImageAuth` that the app does not own.
+  client to Coil (`ImageAuth` decides per URL); add an origin to `ImageAuth` that the app does not own.
 - **Not covered:** Android device behaviour (no emulator; the OkHttp path is the JVM's), SVG decoding
   (`coil-svg` is not wired; ARCH-UI §7's `StapelSvg` is not built), disk-cache encryption (Coil's disk
   cache is plain files in the app's cache directory — clear it on logout).

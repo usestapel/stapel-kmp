@@ -6,7 +6,7 @@
   `ThreadScreen(ThreadViewState, onIntent, onBack)` take the domain presenters' state
   (`stapel.chat.presentation`) and emit their intents. Local UI state is only what the server must not
   know: the open menu, the swipe offset, the quote flash, the composer's measured height.
-- **Screen table:** `ChatScreens` (`ConversationList`, `Thread`), `DefaultChatScreens`,
+- **Screen table:** `ChatScreens` (`ConversationList`, `Thread`, `PeoplePicker`, `DirectOpen`; the last two have default bodies), `DefaultChatScreens`,
   `LocalChatScreens`; replaced by delegation.
 - **Chat skin extension** (`ChatSkinKey` → `ChatSkin`): `palette()` (the bubble pair and the chat's own
   colours), `Backdrop` (the message area floating chrome lies over: a glass skin captures it) and
@@ -24,6 +24,23 @@
   a semantics custom action "Reply" (event `via=accessibility`), so a screen reader replies without the gesture;
   where reply is off (read-only, hidden message) there is no box and no action (`ScreensTest`; the swipe tests
   drive the tag).
+- **People picker** (`PeoplePickerScreen`): behind "New message" in the list's top bar, in the list's place. The
+  button is there only when the server has direct conversations and the app gives a directory
+  (`ChatBrick(directoryOf = …)` / `LocalChatPeopleDirectory`). A refusal shows one neutral line, never a reason
+  (`DirectChatTest`).
+- **Links:** `/app/chat?c=<conversation id>`, `/app/chat?u=<user id>` (opens the direct conversation, whose thread
+  replaces the entry) and `/chat/<conversation id>` (the alias a message push carries), each with an optional
+  `message=<id>` that is scrolled to and flashed. Signed out, the same link is opened after sign-in.
+- **Viewed:** a thread reports `ThreadIntent.OnScreen(true)` only as the topmost screen of a focused window; one
+  covered, leaving or in a hidden tab reports false.
+- **Header actions** (`ChatThreadSlots.headerActions`): the app's `IconButtonSpec`s at the end of the thread's
+  header, from the conversation (null until known); empty by default.
+
+  ```kotlin
+  ChatThreadSlots(headerActions = { conversation ->
+      if (conversation?.kind == ConversationResponseKind.Direct) listOf(IconButtonSpec(icon, label, onClick, event = AppEvents.Search)) else emptyList()
+  })
+  ```
 - **Message actions** (`ChatThreadSlots.messageActions`, `ChatMessageAction`): the app adds its own items
   (a "Report", a "Forward") to every message's menu, after the built-in ones, in the same menu under every
   skin. Each action has an `id` (analytics `chat.message.action_chosen`, test tag
@@ -78,8 +95,10 @@
   becomes a button in the accent colour; a marker it does not answer stays plain text; `SystemLinesTest`). Nothing is drawn for an empty slot; an attachment nobody renders is the
   neutral "Attachment" line. Video is not here (the picture editor is, below).
 - **Pictures:** the attach button (paper clip, `ChatTestTags.ATTACH`) is drawn only when
-  `LocalStapelImagePicker` is available and the presenter can attach (an upload queue is wired, no edit
-  in progress) and `composerLeading` is empty (the app's slot wins); never a dead button. Picked
+  `LocalStapelImagePicker` is available and the presenter can attach (an upload queue is wired, the server is
+  known to take attachments, no edit in progress) and `composerLeading` is empty (the app's slot wins). When
+  the message holds as many pictures as it takes, the button is disabled and a line under the thumbnails says
+  how many that is (`ChatTestTags.ATTACH_LIMIT`, `chat.ui.attach.limit`). Picked
   pictures are staged above the pill as 64 dp thumbnails with their phase (preparing spinner, upload
   bar, failed: an `error` border and retry when retryable; remove on every one; the phase is the
   thumbnail's state description). The send disc shows with text or a staged picture and is enabled
@@ -202,10 +221,17 @@
 - **Descriptor:** `stapel.chat.ui.di.ChatBrick(people, slots, realtime, pageSize, screens)`:
   `realtimeModule` (unless `realtime = null`) and `chatModule`, the destination, strings, error texts
   and presenter factory; no session of its own. `nav-manifest.json` is exported from it.
+- **Realtime host:** sockets open beside the environment's `chat` endpoint (`https` → `wss`, same host and
+  port), so a chat service on a host of its own is that endpoint entry and nothing more. Sockets on another host
+  than the chat REST API: replace the bound `StapelChat` (`stapelApp { overrides(…) }`) with one whose
+  `ChatConfig.socketBaseUrl` names it, pass `ChatBrick(realtime = null)` and install
+  `realtimeModule(origins = apiOrigins(environment, extraOrigins = …))`.
 - **Strings:** `ChatBrick` registers `ChatUiBundle` and the editor's `ImageEditorBundle` (an app wiring the
   screens by hand registers both). `ChatUiBundle` (en, ru): the web pair's keys and sentences (`ChatStrings`) plus mobile-only
   keys under `chat.ui.*` (`ChatUiStrings`). The web's "never connected" sentence promises polling and is
-  not used. Error texts: the contract's English only (a Russian catalog is not shipped yet).
+  not used. Error texts: the contract's English and a Russian catalog (`ChatErrorTextsRu`).
+- **Capability retries:** a failed capabilities read is retried only while a thread is being viewed
+  (`ChatThread.setViewing`, which the brick's thread screen sends) in the foreground, after 30 s doubling to 5 min.
 - **Clipboard:** "Copy" writes through `LocalClipboardManager` (deprecated, the only common text path).
 - **Tested (pictures):** `PictureEditTest` with a fake renderer — no renderer: a pick is staged at once and
   a thumbnail is not a button; one pick opens the preview and "Send" stages the untouched pick; an edited
@@ -252,6 +278,9 @@
   `Floating` pill (`ChatTestTags.READ_ONLY`: `chat.ui.read_only.closed|forbidden`,
   `chat.ui.ended.left|removed|other`) and its bubbles offer copy only. A send refused as room closed / write
   forbidden carries its reason under the bubble (`ChatTestTags.pendingReason`,
-  `chat.ui.pending.room_closed|write_forbidden`, `error` colour); other refusals keep the marker and its
-  menu only. `access_revoked` is terminal: the body is one empty state (`ChatTestTags.ENDED`,
+  `chat.ui.pending.room_closed|write_forbidden`, `error` colour), and so does every other refusal: the error
+  catalog's text for its code, or `chat.ui.pending.other` for a code nothing describes. A send waiting to be
+  retried (`OutboxEntry.waitingToRetry`, story `thread.waiting`) is not an error: a muted marker
+  (`ChatTestTags.pendingWaiting`), no sending clock, and `chat.ui.pending.waiting` in the meta colour under
+  the bubble; tapping offers "Try again" (sends at once) and "Delete". `access_revoked` is terminal: the body is one empty state (`ChatTestTags.ENDED`,
   `chat.transport.revoked`) with neither history nor composer.

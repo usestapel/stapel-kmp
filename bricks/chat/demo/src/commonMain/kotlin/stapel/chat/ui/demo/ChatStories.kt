@@ -9,7 +9,19 @@ import stapel.chat.model.ChatKickReason
 import stapel.chat.model.SendRefusal
 import stapel.chat.model.ThreadAccess
 import stapel.chat.presentation.ConversationListState
+import stapel.chat.people.ChatPeopleAnswer
+import stapel.chat.people.ChatPeopleDirectory
+import stapel.chat.presentation.DirectOpenState
+import stapel.chat.presentation.PeoplePickerState
+import stapel.chat.ui.ChatThreadSlots
 import stapel.chat.ui.ChatUiBundle
+import stapel.chat.ui.DirectOpenScreen
+import stapel.chat.ui.LocalChatPeopleDirectory
+import stapel.chat.ui.LocalChatThreadSlots
+import stapel.chat.ui.PeoplePickerScreen
+import stapel.ui.StapelIconIds
+import stapel.runtime.Untracked
+import stapel.ui.skin.IconButtonSpec
 import stapel.image.editor.ImageEditorBundle
 import stapel.chat.ui.ConversationListScreen
 import stapel.chat.ui.LocalChatClock
@@ -54,6 +66,9 @@ private fun chat(
     content: @Composable StoryScope.() -> Unit,
 ): Story = Story(id, title, group, StoryKind.Screen, states = states, covers = setOf(StoryTarget.Screen(screen)), skins = skins, content = content)
 
+private fun picker(id: String, title: String, state: PeoplePickerState, states: List<StoryState> = emptyList(), skins: Set<String> = emptySet()): Story =
+    chat(id, title, "People", "PeoplePicker", states, skins) { PeoplePickerScreen(state, { event(it.toString()) }, { event("back") }) }
+
 /** Stories also recorded under the glass skin (its floating bar and composer over the thread). */
 private val GLASS = setOf("Glass")
 
@@ -87,6 +102,51 @@ private val chatStories: List<Story> = listOf(
                 realtime = RealtimeState(degradation = RealtimeDegradation(RealtimeDegradation.Kind.NeverConnected, S.now - 1.minutes, 3)),
             ),
             { event(it.toString()) },
+        )
+    },
+    chat("list.start_direct", "Conversations, with \"New message\"", "Conversations", "ConversationList", ru, GLASS) {
+        CompositionLocalProvider(LocalChatPeopleDirectory provides ChatPeopleDirectory { _, _ -> ChatPeopleAnswer.Page(S.contacts) }) {
+            ConversationListScreen(ConversationListState(S.conversations, loading = false, viewer = S.ME, canStartDirect = true), { event(it.toString()) })
+        }
+    },
+    picker("picker.ready", "People picker", PeoplePickerState(people = S.contacts, loading = false), ru, GLASS),
+    picker("picker.loading", "People picker, looking people up", PeoplePickerState()),
+    picker("picker.empty", "People picker, nobody to show", PeoplePickerState(loading = false), ru),
+    picker("picker.nothing_found", "People picker, nobody matches", PeoplePickerState(query = "Zoe", loading = false)),
+    picker(
+        "picker.error", "People picker, the lookup failed",
+        PeoplePickerState(loading = false, error = ChatApiError.Transport(TransportFailure.Offline("demo"))),
+    ),
+    picker("picker.no_permission", "People picker, not allowed to look people up", PeoplePickerState(loading = false, noPermission = true), ru),
+    picker("picker.opening", "People picker, a conversation opening", PeoplePickerState(people = S.contacts, loading = false, opening = S.BEN)),
+    picker("picker.refused", "People picker, the conversation was refused", PeoplePickerState(people = S.contacts, loading = false, openError = S.refused), ru, GLASS),
+    chat("direct.opening", "A link to a person, the conversation opening", "People", "DirectOpen", ru) {
+        DirectOpenScreen(DirectOpenState(S.ANA), { event(it.toString()) }, { event("back") })
+    },
+    chat("direct.refused", "A link to a person, refused", "People", "DirectOpen", ru) {
+        DirectOpenScreen(DirectOpenState("u-unknown", S.refused), { event(it.toString()) }, { event("back") })
+    },
+    chat("direct.offline", "A link to a person, no connection", "People", "DirectOpen") {
+        DirectOpenScreen(DirectOpenState(S.ANA, ChatApiError.Transport(TransportFailure.Offline("demo"))), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.header_actions", "Thread, the app's own buttons in the header", "Thread", "Thread", skins = GLASS) {
+        val slots = ChatThreadSlots(headerActions = {
+            listOf(IconButtonSpec(StapelIconIds.Search, "Search", { event("search") }, event = Untracked("a story")))
+        })
+        CompositionLocalProvider(LocalChatThreadSlots provides slots) {
+            ThreadScreen(S.thread(), { event(it.toString()) }, { event("back") })
+        }
+    },
+    chat("thread.refused", "Thread, a send refused without a reason", "Thread", "Thread", ru) {
+        ThreadScreen(
+            S.thread(pending = listOf(S.outbox("p1", "Are you there?", failure = SendRefusal.REST_SEND_REFUSED))),
+            { event(it.toString()) }, { event("back") },
+        )
+    },
+    chat("thread.waiting", "Thread, a send waiting to be retried", "Thread", "Thread", ru) {
+        ThreadScreen(
+            S.thread(pending = listOf(S.outbox("p1", "On my way", retryAt = S.now + 5.seconds))),
+            { event(it.toString()) }, { event("back") },
         )
     },
     chat("thread.ready", "Thread", "Thread", "Thread", ru, GLASS) {
@@ -159,6 +219,17 @@ private val chatStories: List<Story> = listOf(
             { event(it.toString()) }, { event("back") },
         )
     },
+    chat("thread.refused_reason", "Thread, sends refused: the server's own text, and a code nothing describes", "Thread", "Thread", ru) {
+        ThreadScreen(
+            S.thread(
+                pending = listOf(
+                    S.outbox("p1", "The whole story, from the beginning", failure = "too_long"),
+                    S.outbox("p2", "Hello?", failure = "from_a_newer_server"),
+                ),
+            ),
+            { event(it.toString()) }, { event("back") },
+        )
+    },
     chat("thread.group", "Thread, a group", "Thread", "Thread") {
         ThreadScreen(S.thread(messages = S.groupMessages, conversation = S.group, peerRead = 20), { event(it.toString()) }, { event("back") })
     },
@@ -197,6 +268,14 @@ private val chatStories: List<Story> = listOf(
         LocalPictures {
             ThreadScreen(
                 S.thread().copy(canAttach = true, staged = listOf(S.staged(1, StagePhase.Done("image/a", "image")), S.staged(2, StagePhase.Done("image/b", "image")))),
+                { event(it.toString()) }, { event("back") },
+            )
+        }
+    },
+    chat("thread.attach_full", "Thread, as many pictures as one message takes", "Thread", "Thread", ru) {
+        LocalPictures {
+            ThreadScreen(
+                S.thread().copy(canAttach = true, maxAttachments = 2, staged = listOf(S.staged(1, StagePhase.Done("image/a", "image")), S.staged(2, StagePhase.Done("image/b", "image")))),
                 { event(it.toString()) }, { event("back") },
             )
         }

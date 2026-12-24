@@ -15,13 +15,17 @@ import kotlinx.coroutines.CancellationException
  * [platformRealtimeTransport] for the platform engine; this constructor is for an app that already owns a
  * configured client (certificate pinning, a proxy). Over Ktor's Darwin engine a refused upgrade arrives
  * without its HTTP status and is reported as [SocketOpen.Failed] (retried with backoff, never refreshed):
- * on iOS prefer [platformRealtimeTransport].
+ * on iOS prefer [platformRealtimeTransport]. A redirected handshake is not followed: it is [SocketOpen.Rejected]
+ * with its status.
  */
-public class KtorRealtimeTransport(private val client: HttpClient) : RealtimeTransport {
+public class KtorRealtimeTransport(client: HttpClient) : RealtimeTransport {
+    /** The same engine and plugins, redirects off: a redirected handshake would carry the credential along. */
+    private val client: HttpClient = client.config { followRedirects = false }
+
     override suspend fun open(request: SocketRequest): SocketOpen {
         val session = try {
             client.webSocketSession(request.url) {
-                request.bearer?.let { headers.append("Authorization", "Bearer $it") }
+                request.authorization?.let { (name, value) -> headers.append(name, value) }
             }
         } catch (e: CancellationException) {
             throw e

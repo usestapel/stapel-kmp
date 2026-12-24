@@ -240,13 +240,21 @@ abstract class CheckNavParity : DefaultTask() {
                     "or the registry in stapel-tools and re-pin $COMPOSITION_DIR.",
             )
         }
-        out.writeText("ok\n")
+        val exempt = navParityExemptions(manifest)
+        exempt.forEach { logger.lifecycle("checkNavParity (${projectPath.get()}): not compared: $it") }
+        out.writeText((listOf("ok") + exempt).joinToString("\n", postfix = "\n"))
     }
 }
 
 internal val SHARED_NAV_FIELDS = listOf(
     "labelKey", "icon", "path", "level", "parentId", "menuVisibleDefault", "requiresAuth", "surface", "order", "shortLabelKey",
 )
+
+/**
+ * Destination fields only the KMP manifest has (`MOBILE_ONLY_ENTRY_FIELDS` of stapel-navigation): declared
+ * here as not compared. A field in neither list fails the gate, so nothing goes uncompared by accident.
+ */
+internal val MOBILE_ONLY_NAV_FIELDS = setOf("presentation", "pane", "flow", "pageSlots", "requires", "aliases")
 internal val SHARED_EMBED_FIELDS = listOf("slot", "order", "surface", "opens", "scopeNavEntry", "routeProps", "breakpoints", "props")
 
 /** Every difference between a KMP manifest and the neutral registry entry of its brick. */
@@ -270,6 +278,13 @@ fun navParityErrors(registry: Map<String, Any?>, brick: String, manifest: Map<St
         for (field in SHARED_NAV_FIELDS) {
             if (d[field] != n[field]) errors += "destination '$id': $field = ${d[field]} (KMP) != ${n[field]} (registry)"
         }
+        (d.keys - "id" - SHARED_NAV_FIELDS.toSet() - MOBILE_ONLY_NAV_FIELDS).sorted().forEach {
+            errors += "destination '$id': field '$it' is neither shared with the web nor declared mobile-only"
+        }
+        // The web route plan has no aliases; once the registry names some, they are shared like any field.
+        if ("aliases" in n && d["aliases"].orNone() != n["aliases"].orNone()) {
+            errors += "destination '$id': aliases = ${d["aliases"].orNone()} (KMP) != ${n["aliases"].orNone()} (registry)"
+        }
     }
     for (e in manifest["embeds"] as List<Map<String, Any?>>) {
         val id = e["id"] as String
@@ -286,6 +301,18 @@ fun navParityErrors(registry: Map<String, Any?>, brick: String, manifest: Map<St
     errors += kmpPlatformErrors(entry, manifest)
     return errors
 }
+
+private fun Any?.orNone(): Any = this ?: emptyList<Any?>()
+
+/**
+ * What a manifest declares that the web does not have, one line per alias: a link to it (the path a push
+ * carries) opens the KMP app only, and a web client needs a route or a redirect of its own for it.
+ */
+@Suppress("UNCHECKED_CAST")
+fun navParityExemptions(manifest: Map<String, Any?>): List<String> =
+    (manifest["destinations"] as List<Map<String, Any?>>).flatMap { d ->
+        (d["aliases"] as List<String>?).orEmpty().map { "destination '${d["id"]}': alias '$it' is mobile-only, the web has no route for it" }
+    }
 
 /**
  * The registry's `platforms.kmp` block is what the scaffold's KMP emitter mounts: its artifact, entries
