@@ -322,6 +322,9 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
             adminLock.withLock {
                 try {
                     delete(target)
+                } catch (e: CancellationException) {
+                    hooksOwed = true
+                    throw e
                 } catch (e: Throwable) {
                     failure = e
                     hooksOwed = true
