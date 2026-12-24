@@ -52,6 +52,29 @@ public fun interface SearchImages {
 public val LocalSearchImages: ProvidableCompositionLocal<SearchImages> = staticCompositionLocalOf { SearchImages.Addresses }
 
 /**
+ * Names a category for the chip that takes it off. An answer names a category by its address only; an app with a
+ * catalogue knows the name a person reads.
+ */
+public fun interface SearchCategoryNames {
+    /**
+     * The name of the category at [path], null when it is not known (yet).
+     *
+     * @param path the ids from the root to it joined with `/`; before the first answer, the category as the search has it.
+     */
+    @Composable
+    public fun name(path: String): String?
+
+    /** Defaults. */
+    public companion object {
+        /** Knows no names: the chip shows the category's address. */
+        public val None: SearchCategoryNames = SearchCategoryNames { null }
+    }
+}
+
+/** The category names of the subtree ([SearchCategoryNames.None] unless a host provides its own). */
+public val LocalSearchCategoryNames: ProvidableCompositionLocal<SearchCategoryNames> = staticCompositionLocalOf { SearchCategoryNames.None }
+
+/**
  * The screen table: every search screen as a stateless composable of its presenters' states and callbacks.
  * A project replaces one by delegation: `object MyScreens : SearchScreens by DefaultSearchScreens { … }`.
  */

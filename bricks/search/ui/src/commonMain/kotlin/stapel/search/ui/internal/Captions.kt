@@ -8,6 +8,7 @@ import stapel.search.model.SearchFacets
 import stapel.search.model.SearchRange
 import stapel.search.model.SearchSorts
 import stapel.search.model.SearchText
+import stapel.search.ui.LocalSearchCategoryNames
 import stapel.search.ui.SearchStrings
 import stapel.ui.stapelString
 import kotlin.math.abs
@@ -42,7 +43,10 @@ internal fun caption(filter: ActiveFilter, facets: SearchFacets): String = when 
     is ActiveFilter.Place -> (filter.area as? SearchArea.Around)?.radiusKm
         ?.let { stapelString(SearchStrings.Radius, "km" to plainNumber(it)) }
         ?: stapelString(SearchStrings.Place)
-    is ActiveFilter.Category -> pair(stapelString(SearchStrings.Category), filter.resolved?.slugs?.lastOrNull() ?: filter.category)
+    is ActiveFilter.Category -> pair(
+        stapelString(SearchStrings.Category),
+        LocalSearchCategoryNames.current.name(filter.resolved?.path ?: filter.category) ?: filter.resolved?.slugs?.lastOrNull() ?: filter.category,
+    )
 }
 
 @Composable

@@ -46,29 +46,44 @@ final class stapel.categories.ui/CategoriesPresenterFactory : stapel.mvi.compose
 }
 
 final class stapel.categories.ui/CategoryFeed { // stapel.categories.ui/CategoryFeed|null[0]
-    constructor <init>(stapel.categories.model/Category, stapel.categories.model/CategoryEntry.Value?) // stapel.categories.ui/CategoryFeed.<init>|<init>(stapel.categories.model.Category;stapel.categories.model.CategoryEntry.Value?){}[0]
+    constructor <init>(stapel.categories.model/Category, stapel.categories.model/CategoryEntry.Value?, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ..., kotlin/Function1<kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>, kotlin/Unit> = ..., kotlin/Function0<kotlin/Unit> = ..., kotlin/Function1<stapel.navigation/Route, kotlin/Unit> = ...) // stapel.categories.ui/CategoryFeed.<init>|<init>(stapel.categories.model.Category;stapel.categories.model.CategoryEntry.Value?;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.Function1<kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;kotlin.Function1<stapel.navigation.Route,kotlin.Unit>){}[0]
 
     final val category // stapel.categories.ui/CategoryFeed.category|{}category[0]
         final fun <get-category>(): stapel.categories.model/Category // stapel.categories.ui/CategoryFeed.category.<get-category>|<get-category>(){}[0]
+    final val onParams // stapel.categories.ui/CategoryFeed.onParams|{}onParams[0]
+        final fun <get-onParams>(): kotlin/Function1<kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>, kotlin/Unit> // stapel.categories.ui/CategoryFeed.onParams.<get-onParams>|<get-onParams>(){}[0]
+    final val open // stapel.categories.ui/CategoryFeed.open|{}open[0]
+        final fun <get-open>(): kotlin/Function1<stapel.navigation/Route, kotlin/Unit> // stapel.categories.ui/CategoryFeed.open.<get-open>|<get-open>(){}[0]
+    final val params // stapel.categories.ui/CategoryFeed.params|{}params[0]
+        final fun <get-params>(): kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> // stapel.categories.ui/CategoryFeed.params.<get-params>|<get-params>(){}[0]
     final val selected // stapel.categories.ui/CategoryFeed.selected|{}selected[0]
         final fun <get-selected>(): stapel.categories.model/CategoryEntry.Value? // stapel.categories.ui/CategoryFeed.selected.<get-selected>|<get-selected>(){}[0]
+    final val unselect // stapel.categories.ui/CategoryFeed.unselect|{}unselect[0]
+        final fun <get-unselect>(): kotlin/Function0<kotlin/Unit> // stapel.categories.ui/CategoryFeed.unselect.<get-unselect>|<get-unselect>(){}[0]
 
     final fun component1(): stapel.categories.model/Category // stapel.categories.ui/CategoryFeed.component1|component1(){}[0]
     final fun component2(): stapel.categories.model/CategoryEntry.Value? // stapel.categories.ui/CategoryFeed.component2|component2(){}[0]
-    final fun copy(stapel.categories.model/Category = ..., stapel.categories.model/CategoryEntry.Value? = ...): stapel.categories.ui/CategoryFeed // stapel.categories.ui/CategoryFeed.copy|copy(stapel.categories.model.Category;stapel.categories.model.CategoryEntry.Value?){}[0]
+    final fun component3(): kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> // stapel.categories.ui/CategoryFeed.component3|component3(){}[0]
+    final fun component4(): kotlin/Function1<kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>, kotlin/Unit> // stapel.categories.ui/CategoryFeed.component4|component4(){}[0]
+    final fun component5(): kotlin/Function0<kotlin/Unit> // stapel.categories.ui/CategoryFeed.component5|component5(){}[0]
+    final fun component6(): kotlin/Function1<stapel.navigation/Route, kotlin/Unit> // stapel.categories.ui/CategoryFeed.component6|component6(){}[0]
+    final fun copy(stapel.categories.model/Category = ..., stapel.categories.model/CategoryEntry.Value? = ..., kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ..., kotlin/Function1<kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>, kotlin/Unit> = ..., kotlin/Function0<kotlin/Unit> = ..., kotlin/Function1<stapel.navigation/Route, kotlin/Unit> = ...): stapel.categories.ui/CategoryFeed // stapel.categories.ui/CategoryFeed.copy|copy(stapel.categories.model.Category;stapel.categories.model.CategoryEntry.Value?;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.Function1<kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;kotlin.Function1<stapel.navigation.Route,kotlin.Unit>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.categories.ui/CategoryFeed.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.categories.ui/CategoryFeed.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.categories.ui/CategoryFeed.toString|toString(){}[0]
 }
 
 final class stapel.categories.ui/CategoryRoute : stapel.navigation/Route { // stapel.categories.ui/CategoryRoute|null[0]
-    constructor <init>(kotlin/String) // stapel.categories.ui/CategoryRoute.<init>|<init>(kotlin.String){}[0]
+    constructor <init>(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>> = ...) // stapel.categories.ui/CategoryRoute.<init>|<init>(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.collections.List<kotlin.String>>){}[0]
 
+    final val params // stapel.categories.ui/CategoryRoute.params|{}params[0]
+        final fun <get-params>(): kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>> // stapel.categories.ui/CategoryRoute.params.<get-params>|<get-params>(){}[0]
     final val slug // stapel.categories.ui/CategoryRoute.slug|{}slug[0]
         final fun <get-slug>(): kotlin/String // stapel.categories.ui/CategoryRoute.slug.<get-slug>|<get-slug>(){}[0]
 
     final fun component1(): kotlin/String // stapel.categories.ui/CategoryRoute.component1|component1(){}[0]
-    final fun copy(kotlin/String = ...): stapel.categories.ui/CategoryRoute // stapel.categories.ui/CategoryRoute.copy|copy(kotlin.String){}[0]
+    final fun component2(): kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>> // stapel.categories.ui/CategoryRoute.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>> = ...): stapel.categories.ui/CategoryRoute // stapel.categories.ui/CategoryRoute.copy|copy(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.collections.List<kotlin.String>>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.categories.ui/CategoryRoute.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.categories.ui/CategoryRoute.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.categories.ui/CategoryRoute.toString|toString(){}[0]
@@ -83,6 +98,8 @@ final class stapel.categories.ui/CategoryRoute : stapel.navigation/Route { // st
     }
 
     final object Companion { // stapel.categories.ui/CategoryRoute.Companion|null[0]
+        final val $childSerializers // stapel.categories.ui/CategoryRoute.Companion.$childSerializers|{}$childSerializers[0]
+
         final fun serializer(): kotlinx.serialization/KSerializer<stapel.categories.ui/CategoryRoute> // stapel.categories.ui/CategoryRoute.Companion.serializer|serializer(){}[0]
     }
 }

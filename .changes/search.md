@@ -21,3 +21,6 @@ The search brick: a search with its results, filters and suggestions.
   exhaustive `when` over `ActiveFilter` needs the new branch.
 - search-ui: `SearchFeed(…, onQueryChange)` hands every change of its filters and order to the page around it and
   shows the search it is given back, so a host can keep it in its own address and restore it after a reload.
+- search-ui: what `SearchBrick` is given holds for the whole app: `SearchFeed(query, onOpen)` on any page uses the
+  brick's card, pictures, screens and service. `SearchBrick(categoryNames)` (`SearchCategoryNames`) names a
+  category on its chip.

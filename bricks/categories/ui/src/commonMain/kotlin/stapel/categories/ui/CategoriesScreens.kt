@@ -11,14 +11,28 @@ import stapel.categories.presentation.CategoryState
 import stapel.categories.presentation.ShelfIntent
 import stapel.categories.presentation.ShelfState
 import stapel.image.StapelImage
+import stapel.navigation.Route
 
 /**
- * What a category page asks its host to list.
+ * What a category page asks its host to list, and what the page does for the feed.
  *
- * @property category the category.
+ * @property category the category: its [Category.id], its [Category.slug], and in [Category.path] the ids from the
+ *   root to it, the form a search takes a category in.
  * @property selected the value picked among the category's children, null for all items.
+ * @property params what the page's address (`/c/:slug?…`) says beside the category: the feed's own, as [onParams] got it.
+ * @property onParams keeps the feed's parameters in the page's address, so they survive a reload and travel with a
+ *   link; [params] has them then. Ignored while another screen is on top: a feed that is shown again hands over again.
+ * @property unselect takes [selected] off, for a feed that lets a person remove it.
+ * @property open opens a page of the app: an item of the feed.
  */
-public data class CategoryFeed(val category: Category, val selected: CategoryEntry.Value?)
+public data class CategoryFeed(
+    val category: Category,
+    val selected: CategoryEntry.Value?,
+    val params: List<Pair<String, String>> = emptyList(),
+    val onParams: (List<Pair<String, String>>) -> Unit = {},
+    val unselect: () -> Unit = {},
+    val open: (Route) -> Unit = {},
+)
 
 /** Draws the items of a category: the host's search feed (this library knows no items). */
 public fun interface CategoryFeedSlot {

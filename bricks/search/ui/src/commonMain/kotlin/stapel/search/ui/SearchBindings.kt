@@ -29,6 +29,7 @@ import stapel.search.presentation.FilterDraftEffect
 import stapel.search.presentation.FilterDraftPresenter
 import stapel.search.presentation.SearchIntent
 import stapel.search.presentation.SearchPresenter
+import stapel.search.ui.internal.BrickSeamsPresenter
 import stapel.search.ui.internal.Echoes
 import kotlin.reflect.KClass
 
@@ -113,6 +114,25 @@ private fun Follow(presenter: SearchPresenter, address: String?, given: String, 
 /** Changes the route of the entry on top. In two panes a plain `navigate` would put a new page in its place, field and all. */
 private fun Navigator.rewrite(route: Route) {
     if (this is StapelNavigator) dispatch(NavCommand.Push(route, singleTop = true)) else navigate(route, singleTop = true)
+}
+
+/**
+ * [SearchFeed] of the app's search brick, for any page of an app that installs `SearchBrick`: the service, the card,
+ * the pictures and the screens are the brick's.
+ *
+ * @param onOpen opens a result; null when the host opens none.
+ * @param card another card than the brick's; null for the brick's.
+ * @param onQueryChange takes the search as changed on screen; null leaves the filters and the order to the feed.
+ */
+@Composable
+public fun SearchFeed(
+    query: SearchQuery,
+    onOpen: ((SearchHit) -> Unit)?,
+    card: SearchCardSlot? = null,
+    onQueryChange: ((SearchQuery) -> Unit)? = null,
+) {
+    val seams = rememberPresenter<BrickSeamsPresenter>().seams
+    seams.Provide { SearchFeed(seams.search, query, onOpen, card ?: seams.card, onQueryChange) }
 }
 
 /**

@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import stapel.categories.StapelCategories
 import stapel.categories.model.CategoryEntry
 import stapel.categories.model.CategoryShelf
+import stapel.categories.presentation.CategoryIntent
 import stapel.categories.presentation.CategoryPresenter
 import stapel.categories.presentation.ShelfPresenter
 import stapel.mvi.Presenter
@@ -15,6 +16,10 @@ import stapel.mvi.compose.LocalPresenterFactory
 import stapel.mvi.compose.PresenterFactory
 import stapel.mvi.compose.collectState
 import stapel.mvi.compose.rememberPresenter
+import stapel.navigation.NavCommand
+import stapel.navigation.Navigator
+import stapel.navigation.Route
+import stapel.navigation.StapelNavigator
 import stapel.navigation.compose.ScreenScope
 import kotlin.reflect.KClass
 
@@ -50,7 +55,7 @@ public fun ScreenScope.Catalog(categories: StapelCategories) {
     }
 }
 
-/** `categories.category` bound to [categories]; the items are the host's [feed]. */
+/** `categories.category` bound to [categories]; the items are the host's [feed], whose parameters are kept in the address. */
 @Composable
 public fun ScreenScope.CategoryPage(categories: StapelCategories, route: CategoryRoute, feed: CategoryFeedSlot?) {
     ProvideCategoriesPresenters(categories) {
@@ -60,9 +65,30 @@ public fun ScreenScope.CategoryPage(categories: StapelCategories, route: Categor
             state, presenter::dispatch,
             onOpen = { navigator.navigate(CategoryRoute(it.slug)) },
             onCatalog = { navigator.navigate(CatalogRoute) },
-            feed = feed,
+            feed = feed?.let { host ->
+                CategoryFeedSlot { asked ->
+                    host.Feed(
+                        asked.copy(
+                            params = route.params.flatMap { (name, values) -> values.map { name to it } },
+                            onParams = { params ->
+                                // Under another screen the page has no address to write to: the write would open a second page.
+                                if (navigator.state.value.top?.uid == entry.uid) {
+                                    navigator.rewrite(route.copy(params = params.groupBy({ (name, _) -> name }, { (_, value) -> value })))
+                                }
+                            },
+                            unselect = { presenter.dispatch(CategoryIntent.Select(null)) },
+                            open = { navigator.navigate(it) },
+                        ),
+                    )
+                }
+            },
         )
     }
+}
+
+/** Changes the route of the entry on top. In two panes a plain `navigate` would put a new page in its place. */
+private fun Navigator.rewrite(route: Route) {
+    if (this is StapelNavigator) dispatch(NavCommand.Push(route, singleTop = true)) else navigate(route, singleTop = true)
 }
 
 /**

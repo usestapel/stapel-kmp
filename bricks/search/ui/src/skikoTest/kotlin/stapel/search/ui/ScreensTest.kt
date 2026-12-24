@@ -276,9 +276,13 @@ class ScreensTest {
         val query = SearchQuery(category = "3/7")
         var state by mutableStateOf(state(query))
         var feed by mutableStateOf(false)
+        var named by mutableStateOf(false)
+        val names = SearchCategoryNames { path -> if (path == "3/7") "Lamps & lights" else null }
         show {
-            if (feed) DefaultSearchScreens.Feed(state, FilterDraftState(), { intents += it }, { drafts += it }, null, SearchCardSlot.Default)
-            else DefaultSearchScreens.Results(state, FilterDraftState(), { intents += it }, { drafts += it }, null, SearchCardSlot.Default)
+            CompositionLocalProvider(LocalSearchCategoryNames provides if (named) names else SearchCategoryNames.None) {
+                if (feed) DefaultSearchScreens.Feed(state, FilterDraftState(), { intents += it }, { drafts += it }, null, SearchCardSlot.Default)
+                else DefaultSearchScreens.Results(state, FilterDraftState(), { intents += it }, { drafts += it }, null, SearchCardSlot.Default)
+            }
         }
         assertTrue(shows("Category: 3/7"), "nobody named it yet")
         state = state.copy(category = SearchCategory("3/7", listOf("home", "lamps")))
@@ -290,6 +294,9 @@ class ScreensTest {
         waitForIdle()
         assertEquals("3/7", ((intents.single() as SearchIntent.Remove).filter as ActiveFilter.Category).category)
         assertEquals(listOf("search.filter.removed" to mapOf("filter" to "category")), recorder.tracked.toList())
+        named = true
+        waitForIdle()
+        assertTrue(shows("Category: Lamps & lights"), "an app with a catalogue names it")
         feed = true
         waitForIdle()
         assertFalse(exists(SearchTestTags.CATEGORY))
