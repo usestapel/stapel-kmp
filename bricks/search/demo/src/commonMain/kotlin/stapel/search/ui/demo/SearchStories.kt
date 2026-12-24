@@ -60,10 +60,10 @@ import stapel.ui.StapelTheme
 private val ru = StoryState("ru", "Russian", locale = "ru")
 private val wide = StoryState("wide", "Wide window", width = 1024.dp)
 
-private fun story(id: String, title: String, vararg states: StoryState, screen: String = "Results", height: Dp? = null, content: @Composable StoryScope.() -> Unit): Story = Story(
+private fun story(id: String, title: String, vararg states: StoryState, screen: String? = "Results", height: Dp? = null, content: @Composable StoryScope.() -> Unit): Story = Story(
     id, title, "Search", StoryKind.Screen,
     states = if (states.isEmpty()) emptyList() else listOf(StoryState.Default) + states,
-    covers = setOf(StoryTarget.Screen(screen)), canvas = CanvasOptions(height = height), content = content,
+    covers = setOfNotNull(screen?.let(StoryTarget::Screen)), canvas = CanvasOptions(height = height), content = content,
 )
 
 private fun hit(id: String, title: String, price: String?, place: String, km: Double? = null, promoted: Boolean = false, picture: Boolean = false) = SearchHit(
@@ -185,8 +185,8 @@ private val stories: List<Story> = listOf(
     story("filters.panel", "Filters, the whole panel", ru) {
         FilterPanel(FilterDraftState(SearchQuery(), SearchQuery(), facets.copy(approximate = true), HitCount.Exact(42)), { event(it.toString()) })
     },
-    story("box.suggestions", "The field on a host's page, suggestions over it", ru, screen = "Box") { HomePage(SearchBoxState("lamp", 0, offers)) },
-    story("box.empty", "The field on a host's page", ru, screen = "Box") { HomePage(SearchBoxState()) },
+    story("box.suggestions", "The field on a host's page, suggestions over it", ru, screen = null) { HomePage(SearchBoxState("lamp", 0, offers)) },
+    story("box.empty", "The field on a host's page", ru, screen = null) { HomePage(SearchBoxState()) },
     story("feed.ready", "Results on a host's page", wide, screen = "Feed") {
         StapelPage(measure = PaneMeasure.Wide, scrollable = false) {
             SearchResults(state(), closed, { event(it.toString()) }, { event(it.toString()) }, { event("open ${it.id}") }, SearchCardSlot.Default)

@@ -33,6 +33,7 @@ internal fun Modifier.scrollsSideways(): Modifier {
         .horizontalScroll(scroll)
 }
 
+@Suppress("StapelRawColor") // a mask: only its alpha is used, no colour of it is drawn
 private fun ContentDrawScope.fade(left: Boolean) {
     val width = FadeWidth.toPx().coerceAtMost(size.width / 2)
     val from = if (left) 0f else size.width - width
