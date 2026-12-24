@@ -1,0 +1,223 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-workspaces-ui>
+final enum class stapel.workspaces.ui.di/SwitcherPlace : kotlin/Enum<stapel.workspaces.ui.di/SwitcherPlace> { // stapel.workspaces.ui.di/SwitcherPlace|null[0]
+    enum entry Page // stapel.workspaces.ui.di/SwitcherPlace.Page|null[0]
+    enum entry TopBar // stapel.workspaces.ui.di/SwitcherPlace.TopBar|null[0]
+
+    final val entries // stapel.workspaces.ui.di/SwitcherPlace.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.workspaces.ui.di/SwitcherPlace> // stapel.workspaces.ui.di/SwitcherPlace.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.workspaces.ui.di/SwitcherPlace // stapel.workspaces.ui.di/SwitcherPlace.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.workspaces.ui.di/SwitcherPlace> // stapel.workspaces.ui.di/SwitcherPlace.values|values#static(){}[0]
+}
+
+abstract fun interface stapel.workspaces.ui.di/WorkspaceNavigationReset { // stapel.workspaces.ui.di/WorkspaceNavigationReset|null[0]
+    abstract fun reset(stapel.navigation/StapelNavigator, stapel.workspaces.model/WorkspaceChange) // stapel.workspaces.ui.di/WorkspaceNavigationReset.reset|reset(stapel.navigation.StapelNavigator;stapel.workspaces.model.WorkspaceChange){}[0]
+
+    final object Companion { // stapel.workspaces.ui.di/WorkspaceNavigationReset.Companion|null[0]
+        final val Keep // stapel.workspaces.ui.di/WorkspaceNavigationReset.Companion.Keep|{}Keep[0]
+            final fun <get-Keep>(): stapel.workspaces.ui.di/WorkspaceNavigationReset // stapel.workspaces.ui.di/WorkspaceNavigationReset.Companion.Keep.<get-Keep>|<get-Keep>(){}[0]
+        final val TabRoots // stapel.workspaces.ui.di/WorkspaceNavigationReset.Companion.TabRoots|{}TabRoots[0]
+            final fun <get-TabRoots>(): stapel.workspaces.ui.di/WorkspaceNavigationReset // stapel.workspaces.ui.di/WorkspaceNavigationReset.Companion.TabRoots.<get-TabRoots>|<get-TabRoots>(){}[0]
+    }
+}
+
+abstract interface stapel.workspaces.ui/WorkspacesScreens { // stapel.workspaces.ui/WorkspacesScreens|null[0]
+    abstract fun Blocked(stapel.workspaces.presentation/WorkspacesState, stapel.workspaces.ui/WorkspacesActions, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.workspaces.ui/WorkspacesScreens.Blocked|Blocked(stapel.workspaces.presentation.WorkspacesState;stapel.workspaces.ui.WorkspacesActions;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun Create(stapel.workspaces.presentation/WorkspacesState, kotlin/Function1<stapel.workspaces.presentation/WorkspacesIntent, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.workspaces.ui/WorkspacesScreens.Create|Create(stapel.workspaces.presentation.WorkspacesState;kotlin.Function1<stapel.workspaces.presentation.WorkspacesIntent,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun Page(stapel.workspaces.presentation/WorkspacesState, stapel.workspaces.ui/WorkspacesActions, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.workspaces.ui/WorkspacesScreens.Page|Page(stapel.workspaces.presentation.WorkspacesState;stapel.workspaces.ui.WorkspacesActions;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun Picker(stapel.workspaces.presentation/WorkspacesState, stapel.workspaces.ui/WorkspacesActions, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.workspaces.ui/WorkspacesScreens.Picker|Picker(stapel.workspaces.presentation.WorkspacesState;stapel.workspaces.ui.WorkspacesActions;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun Switcher(stapel.workspaces.presentation/WorkspacesState, stapel.workspaces.ui/WorkspacesActions, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.workspaces.ui/WorkspacesScreens.Switcher|Switcher(stapel.workspaces.presentation.WorkspacesState;stapel.workspaces.ui.WorkspacesActions;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final class stapel.workspaces.ui.di/WorkspacesBrick : stapel.app.di/NavigatingBrick { // stapel.workspaces.ui.di/WorkspacesBrick|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin.collections/Set<stapel.workspaces.ui.di/SwitcherPlace> = ..., kotlin/Function1<stapel.navigation/Navigator, kotlin/Unit>? = ..., stapel.workspaces.ui.di/WorkspaceNavigationReset = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/String = ..., kotlin.collections/Set<kotlin/String> = ..., stapel.workspaces.ui/WorkspacesScreens = ...) // stapel.workspaces.ui.di/WorkspacesBrick.<init>|<init>(kotlin.Boolean;kotlin.collections.Set<stapel.workspaces.ui.di.SwitcherPlace>;kotlin.Function1<stapel.navigation.Navigator,kotlin.Unit>?;stapel.workspaces.ui.di.WorkspaceNavigationReset;kotlin.collections.Set<kotlin.String>;kotlin.String;kotlin.collections.Set<kotlin.String>;stapel.workspaces.ui.WorkspacesScreens){}[0]
+
+    final val errorCatalogs // stapel.workspaces.ui.di/WorkspacesBrick.errorCatalogs|{}errorCatalogs[0]
+        final fun <get-errorCatalogs>(): kotlin.collections/List<stapel.result.text/ErrorCatalog> // stapel.workspaces.ui.di/WorkspacesBrick.errorCatalogs.<get-errorCatalogs>|<get-errorCatalogs>(){}[0]
+    final val key // stapel.workspaces.ui.di/WorkspacesBrick.key|{}key[0]
+        final fun <get-key>(): kotlin/String // stapel.workspaces.ui.di/WorkspacesBrick.key.<get-key>|<get-key>(){}[0]
+    final val strings // stapel.workspaces.ui.di/WorkspacesBrick.strings|{}strings[0]
+        final fun <get-strings>(): kotlin.collections/List<stapel.i18n/I18nBundle> // stapel.workspaces.ui.di/WorkspacesBrick.strings.<get-strings>|<get-strings>(){}[0]
+
+    final fun attach(stapel.app.di/BrickContext, stapel.navigation/StapelNavigator) // stapel.workspaces.ui.di/WorkspacesBrick.attach|attach(stapel.app.di.BrickContext;stapel.navigation.StapelNavigator){}[0]
+    final fun modules(): kotlin.collections/List<org.koin.core.module/Module> // stapel.workspaces.ui.di/WorkspacesBrick.modules|modules(){}[0]
+    final fun navigation(stapel.app.di/BrickContext): stapel.navigation.compose/NavContribution // stapel.workspaces.ui.di/WorkspacesBrick.navigation|navigation(stapel.app.di.BrickContext){}[0]
+    final fun presenters(stapel.app.di/BrickContext, stapel.mvi.compose/PresenterFactory): stapel.mvi.compose/PresenterFactory // stapel.workspaces.ui.di/WorkspacesBrick.presenters|presenters(stapel.app.di.BrickContext;stapel.mvi.compose.PresenterFactory){}[0]
+}
+
+final class stapel.workspaces.ui/WorkspacesActions { // stapel.workspaces.ui/WorkspacesActions|null[0]
+    constructor <init>(kotlin/Function1<stapel.workspaces.presentation/WorkspacesIntent, kotlin/Unit>, kotlin/Function0<kotlin/Unit> = ..., kotlin/Function0<kotlin/Unit>? = ..., kotlin/Function0<kotlin/Unit>? = ...) // stapel.workspaces.ui/WorkspacesActions.<init>|<init>(kotlin.Function1<stapel.workspaces.presentation.WorkspacesIntent,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>?;kotlin.Function0<kotlin.Unit>?){}[0]
+
+    final val onChoose // stapel.workspaces.ui/WorkspacesActions.onChoose|{}onChoose[0]
+        final fun <get-onChoose>(): kotlin/Function0<kotlin/Unit> // stapel.workspaces.ui/WorkspacesActions.onChoose.<get-onChoose>|<get-onChoose>(){}[0]
+    final val onCreate // stapel.workspaces.ui/WorkspacesActions.onCreate|{}onCreate[0]
+        final fun <get-onCreate>(): kotlin/Function0<kotlin/Unit>? // stapel.workspaces.ui/WorkspacesActions.onCreate.<get-onCreate>|<get-onCreate>(){}[0]
+    final val onIntent // stapel.workspaces.ui/WorkspacesActions.onIntent|{}onIntent[0]
+        final fun <get-onIntent>(): kotlin/Function1<stapel.workspaces.presentation/WorkspacesIntent, kotlin/Unit> // stapel.workspaces.ui/WorkspacesActions.onIntent.<get-onIntent>|<get-onIntent>(){}[0]
+    final val onSecondFactor // stapel.workspaces.ui/WorkspacesActions.onSecondFactor|{}onSecondFactor[0]
+        final fun <get-onSecondFactor>(): kotlin/Function0<kotlin/Unit>? // stapel.workspaces.ui/WorkspacesActions.onSecondFactor.<get-onSecondFactor>|<get-onSecondFactor>(){}[0]
+}
+
+final class stapel.workspaces.ui/WorkspacesPresenterFactory : stapel.mvi.compose/PresenterFactory { // stapel.workspaces.ui/WorkspacesPresenterFactory|null[0]
+    constructor <init>(stapel.workspaces/StapelWorkspaces, stapel.mvi.compose/PresenterFactory? = ...) // stapel.workspaces.ui/WorkspacesPresenterFactory.<init>|<init>(stapel.workspaces.StapelWorkspaces;stapel.mvi.compose.PresenterFactory?){}[0]
+
+    final fun <#A1: stapel.mvi/Presenter<*, *, *>> create(kotlin.reflect/KClass<#A1>, stapel.mvi/PresenterContext, kotlin.collections/List<kotlin/Any?>): #A1 // stapel.workspaces.ui/WorkspacesPresenterFactory.create|create(kotlin.reflect.KClass<0:0>;stapel.mvi.PresenterContext;kotlin.collections.List<kotlin.Any?>){0§<stapel.mvi.Presenter<*,*,*>>}[0]
+}
+
+final object stapel.workspaces.ui/DefaultWorkspacesScreens : stapel.workspaces.ui/WorkspacesScreens { // stapel.workspaces.ui/DefaultWorkspacesScreens|null[0]
+    final fun Blocked(stapel.workspaces.presentation/WorkspacesState, stapel.workspaces.ui/WorkspacesActions, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.workspaces.ui/DefaultWorkspacesScreens.Blocked|Blocked(stapel.workspaces.presentation.WorkspacesState;stapel.workspaces.ui.WorkspacesActions;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Create(stapel.workspaces.presentation/WorkspacesState, kotlin/Function1<stapel.workspaces.presentation/WorkspacesIntent, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.workspaces.ui/DefaultWorkspacesScreens.Create|Create(stapel.workspaces.presentation.WorkspacesState;kotlin.Function1<stapel.workspaces.presentation.WorkspacesIntent,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Page(stapel.workspaces.presentation/WorkspacesState, stapel.workspaces.ui/WorkspacesActions, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.workspaces.ui/DefaultWorkspacesScreens.Page|Page(stapel.workspaces.presentation.WorkspacesState;stapel.workspaces.ui.WorkspacesActions;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Picker(stapel.workspaces.presentation/WorkspacesState, stapel.workspaces.ui/WorkspacesActions, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.workspaces.ui/DefaultWorkspacesScreens.Picker|Picker(stapel.workspaces.presentation.WorkspacesState;stapel.workspaces.ui.WorkspacesActions;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun Switcher(stapel.workspaces.presentation/WorkspacesState, stapel.workspaces.ui/WorkspacesActions, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.workspaces.ui/DefaultWorkspacesScreens.Switcher|Switcher(stapel.workspaces.presentation.WorkspacesState;stapel.workspaces.ui.WorkspacesActions;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final object stapel.workspaces.ui/WorkspacesNavIds { // stapel.workspaces.ui/WorkspacesNavIds|null[0]
+    final const val SWITCHER // stapel.workspaces.ui/WorkspacesNavIds.SWITCHER|{}SWITCHER[0]
+        final fun <get-SWITCHER>(): kotlin/String // stapel.workspaces.ui/WorkspacesNavIds.SWITCHER.<get-SWITCHER>|<get-SWITCHER>(){}[0]
+
+    final val AccountRoot // stapel.workspaces.ui/WorkspacesNavIds.AccountRoot|{}AccountRoot[0]
+        final fun <get-AccountRoot>(): stapel.navigation/DestinationId // stapel.workspaces.ui/WorkspacesNavIds.AccountRoot.<get-AccountRoot>|<get-AccountRoot>(){}[0]
+    final val List // stapel.workspaces.ui/WorkspacesNavIds.List|{}List[0]
+        final fun <get-List>(): stapel.navigation/DestinationId // stapel.workspaces.ui/WorkspacesNavIds.List.<get-List>|<get-List>(){}[0]
+    final val SwitcherSlot // stapel.workspaces.ui/WorkspacesNavIds.SwitcherSlot|{}SwitcherSlot[0]
+        final fun <get-SwitcherSlot>(): stapel.navigation/SlotId // stapel.workspaces.ui/WorkspacesNavIds.SwitcherSlot.<get-SwitcherSlot>|<get-SwitcherSlot>(){}[0]
+}
+
+final object stapel.workspaces.ui/WorkspacesRoute : kotlinx.serialization.internal/SerializerFactory, stapel.navigation/Route { // stapel.workspaces.ui/WorkspacesRoute|null[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.workspaces.ui/WorkspacesRoute.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.workspaces.ui/WorkspacesRoute.hashCode|hashCode(){}[0]
+    final fun serializer(): kotlinx.serialization/KSerializer<stapel.workspaces.ui/WorkspacesRoute> // stapel.workspaces.ui/WorkspacesRoute.serializer|serializer(){}[0]
+    final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // stapel.workspaces.ui/WorkspacesRoute.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    final fun toString(): kotlin/String // stapel.workspaces.ui/WorkspacesRoute.toString|toString(){}[0]
+}
+
+final object stapel.workspaces.ui/WorkspacesStrings { // stapel.workspaces.ui/WorkspacesStrings|null[0]
+    final val AsksSecondFactor // stapel.workspaces.ui/WorkspacesStrings.AsksSecondFactor|{}AsksSecondFactor[0]
+        final fun <get-AsksSecondFactor>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.AsksSecondFactor.<get-AsksSecondFactor>|<get-AsksSecondFactor>(){}[0]
+    final val ChooseAnother // stapel.workspaces.ui/WorkspacesStrings.ChooseAnother|{}ChooseAnother[0]
+        final fun <get-ChooseAnother>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.ChooseAnother.<get-ChooseAnother>|<get-ChooseAnother>(){}[0]
+    final val Create // stapel.workspaces.ui/WorkspacesStrings.Create|{}Create[0]
+        final fun <get-Create>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.Create.<get-Create>|<get-Create>(){}[0]
+    final val CreateName // stapel.workspaces.ui/WorkspacesStrings.CreateName|{}CreateName[0]
+        final fun <get-CreateName>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.CreateName.<get-CreateName>|<get-CreateName>(){}[0]
+    final val CreateNamePlaceholder // stapel.workspaces.ui/WorkspacesStrings.CreateNamePlaceholder|{}CreateNamePlaceholder[0]
+        final fun <get-CreateNamePlaceholder>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.CreateNamePlaceholder.<get-CreateNamePlaceholder>|<get-CreateNamePlaceholder>(){}[0]
+    final val CreateNoName // stapel.workspaces.ui/WorkspacesStrings.CreateNoName|{}CreateNoName[0]
+        final fun <get-CreateNoName>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.CreateNoName.<get-CreateNoName>|<get-CreateNoName>(){}[0]
+    final val CreateSubmit // stapel.workspaces.ui/WorkspacesStrings.CreateSubmit|{}CreateSubmit[0]
+        final fun <get-CreateSubmit>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.CreateSubmit.<get-CreateSubmit>|<get-CreateSubmit>(){}[0]
+    final val CreateTitle // stapel.workspaces.ui/WorkspacesStrings.CreateTitle|{}CreateTitle[0]
+        final fun <get-CreateTitle>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.CreateTitle.<get-CreateTitle>|<get-CreateTitle>(){}[0]
+    final val GuestNotice // stapel.workspaces.ui/WorkspacesStrings.GuestNotice|{}GuestNotice[0]
+        final fun <get-GuestNotice>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.GuestNotice.<get-GuestNotice>|<get-GuestNotice>(){}[0]
+    final val Loading // stapel.workspaces.ui/WorkspacesStrings.Loading|{}Loading[0]
+        final fun <get-Loading>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.Loading.<get-Loading>|<get-Loading>(){}[0]
+    final val Members // stapel.workspaces.ui/WorkspacesStrings.Members|{}Members[0]
+        final fun <get-Members>(): stapel.i18n/PluralKey // stapel.workspaces.ui/WorkspacesStrings.Members.<get-Members>|<get-Members>(){}[0]
+    final val NoAccess // stapel.workspaces.ui/WorkspacesStrings.NoAccess|{}NoAccess[0]
+        final fun <get-NoAccess>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.NoAccess.<get-NoAccess>|<get-NoAccess>(){}[0]
+    final val NoneClosed // stapel.workspaces.ui/WorkspacesStrings.NoneClosed|{}NoneClosed[0]
+        final fun <get-NoneClosed>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.NoneClosed.<get-NoneClosed>|<get-NoneClosed>(){}[0]
+    final val NoneHint // stapel.workspaces.ui/WorkspacesStrings.NoneHint|{}NoneHint[0]
+        final fun <get-NoneHint>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.NoneHint.<get-NoneHint>|<get-NoneHint>(){}[0]
+    final val NoneTitle // stapel.workspaces.ui/WorkspacesStrings.NoneTitle|{}NoneTitle[0]
+        final fun <get-NoneTitle>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.NoneTitle.<get-NoneTitle>|<get-NoneTitle>(){}[0]
+    final val SecondFactorConfirm // stapel.workspaces.ui/WorkspacesStrings.SecondFactorConfirm|{}SecondFactorConfirm[0]
+        final fun <get-SecondFactorConfirm>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.SecondFactorConfirm.<get-SecondFactorConfirm>|<get-SecondFactorConfirm>(){}[0]
+    final val SecondFactorHint // stapel.workspaces.ui/WorkspacesStrings.SecondFactorHint|{}SecondFactorHint[0]
+        final fun <get-SecondFactorHint>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.SecondFactorHint.<get-SecondFactorHint>|<get-SecondFactorHint>(){}[0]
+    final val SecondFactorTitle // stapel.workspaces.ui/WorkspacesStrings.SecondFactorTitle|{}SecondFactorTitle[0]
+        final fun <get-SecondFactorTitle>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.SecondFactorTitle.<get-SecondFactorTitle>|<get-SecondFactorTitle>(){}[0]
+    final val SwitcherFailed // stapel.workspaces.ui/WorkspacesStrings.SwitcherFailed|{}SwitcherFailed[0]
+        final fun <get-SwitcherFailed>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.SwitcherFailed.<get-SwitcherFailed>|<get-SwitcherFailed>(){}[0]
+    final val SwitcherLabel // stapel.workspaces.ui/WorkspacesStrings.SwitcherLabel|{}SwitcherLabel[0]
+        final fun <get-SwitcherLabel>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.SwitcherLabel.<get-SwitcherLabel>|<get-SwitcherLabel>(){}[0]
+    final val Title // stapel.workspaces.ui/WorkspacesStrings.Title|{}Title[0]
+        final fun <get-Title>(): stapel.i18n/StringKey // stapel.workspaces.ui/WorkspacesStrings.Title.<get-Title>|<get-Title>(){}[0]
+
+    final fun role(kotlin/String): stapel.i18n/StringKey? // stapel.workspaces.ui/WorkspacesStrings.role|role(kotlin.String){}[0]
+}
+
+final object stapel.workspaces.ui/WorkspacesTestTags { // stapel.workspaces.ui/WorkspacesTestTags|null[0]
+    final const val BLOCKED // stapel.workspaces.ui/WorkspacesTestTags.BLOCKED|{}BLOCKED[0]
+        final fun <get-BLOCKED>(): kotlin/String // stapel.workspaces.ui/WorkspacesTestTags.BLOCKED.<get-BLOCKED>|<get-BLOCKED>(){}[0]
+    final const val CHOOSE_ANOTHER // stapel.workspaces.ui/WorkspacesTestTags.CHOOSE_ANOTHER|{}CHOOSE_ANOTHER[0]
+        final fun <get-CHOOSE_ANOTHER>(): kotlin/String // stapel.workspaces.ui/WorkspacesTestTags.CHOOSE_ANOTHER.<get-CHOOSE_ANOTHER>|<get-CHOOSE_ANOTHER>(){}[0]
+    final const val CREATE // stapel.workspaces.ui/WorkspacesTestTags.CREATE|{}CREATE[0]
+        final fun <get-CREATE>(): kotlin/String // stapel.workspaces.ui/WorkspacesTestTags.CREATE.<get-CREATE>|<get-CREATE>(){}[0]
+    final const val CREATE_DIALOG // stapel.workspaces.ui/WorkspacesTestTags.CREATE_DIALOG|{}CREATE_DIALOG[0]
+        final fun <get-CREATE_DIALOG>(): kotlin/String // stapel.workspaces.ui/WorkspacesTestTags.CREATE_DIALOG.<get-CREATE_DIALOG>|<get-CREATE_DIALOG>(){}[0]
+    final const val CREATE_NAME // stapel.workspaces.ui/WorkspacesTestTags.CREATE_NAME|{}CREATE_NAME[0]
+        final fun <get-CREATE_NAME>(): kotlin/String // stapel.workspaces.ui/WorkspacesTestTags.CREATE_NAME.<get-CREATE_NAME>|<get-CREATE_NAME>(){}[0]
+    final const val CREATE_SUBMIT // stapel.workspaces.ui/WorkspacesTestTags.CREATE_SUBMIT|{}CREATE_SUBMIT[0]
+        final fun <get-CREATE_SUBMIT>(): kotlin/String // stapel.workspaces.ui/WorkspacesTestTags.CREATE_SUBMIT.<get-CREATE_SUBMIT>|<get-CREATE_SUBMIT>(){}[0]
+    final const val ERROR // stapel.workspaces.ui/WorkspacesTestTags.ERROR|{}ERROR[0]
+        final fun <get-ERROR>(): kotlin/String // stapel.workspaces.ui/WorkspacesTestTags.ERROR.<get-ERROR>|<get-ERROR>(){}[0]
+    final const val PAGE // stapel.workspaces.ui/WorkspacesTestTags.PAGE|{}PAGE[0]
+        final fun <get-PAGE>(): kotlin/String // stapel.workspaces.ui/WorkspacesTestTags.PAGE.<get-PAGE>|<get-PAGE>(){}[0]
+    final const val PICKER // stapel.workspaces.ui/WorkspacesTestTags.PICKER|{}PICKER[0]
+        final fun <get-PICKER>(): kotlin/String // stapel.workspaces.ui/WorkspacesTestTags.PICKER.<get-PICKER>|<get-PICKER>(){}[0]
+    final const val SECOND_FACTOR // stapel.workspaces.ui/WorkspacesTestTags.SECOND_FACTOR|{}SECOND_FACTOR[0]
+        final fun <get-SECOND_FACTOR>(): kotlin/String // stapel.workspaces.ui/WorkspacesTestTags.SECOND_FACTOR.<get-SECOND_FACTOR>|<get-SECOND_FACTOR>(){}[0]
+    final const val SWITCHER // stapel.workspaces.ui/WorkspacesTestTags.SWITCHER|{}SWITCHER[0]
+        final fun <get-SWITCHER>(): kotlin/String // stapel.workspaces.ui/WorkspacesTestTags.SWITCHER.<get-SWITCHER>|<get-SWITCHER>(){}[0]
+
+    final fun item(kotlin/String): kotlin/String // stapel.workspaces.ui/WorkspacesTestTags.item|item(kotlin.String){}[0]
+}
+
+final object stapel.workspaces.ui/WorkspacesUiEvents : stapel.runtime/EventCatalog { // stapel.workspaces.ui/WorkspacesUiEvents|null[0]
+    final val CreateSubmitted // stapel.workspaces.ui/WorkspacesUiEvents.CreateSubmitted|{}CreateSubmitted[0]
+        final fun <get-CreateSubmitted>(): stapel.runtime/StapelEvent // stapel.workspaces.ui/WorkspacesUiEvents.CreateSubmitted.<get-CreateSubmitted>|<get-CreateSubmitted>(){}[0]
+    final val Retried // stapel.workspaces.ui/WorkspacesUiEvents.Retried|{}Retried[0]
+        final fun <get-Retried>(): stapel.runtime/StapelEvent // stapel.workspaces.ui/WorkspacesUiEvents.Retried.<get-Retried>|<get-Retried>(){}[0]
+    final val SecondFactorStarted // stapel.workspaces.ui/WorkspacesUiEvents.SecondFactorStarted|{}SecondFactorStarted[0]
+        final fun <get-SecondFactorStarted>(): stapel.runtime/StapelEvent // stapel.workspaces.ui/WorkspacesUiEvents.SecondFactorStarted.<get-SecondFactorStarted>|<get-SecondFactorStarted>(){}[0]
+    final val WorkspaceSelected // stapel.workspaces.ui/WorkspacesUiEvents.WorkspaceSelected|{}WorkspaceSelected[0]
+        final fun <get-WorkspaceSelected>(): stapel.runtime/StapelEvent // stapel.workspaces.ui/WorkspacesUiEvents.WorkspaceSelected.<get-WorkspaceSelected>|<get-WorkspaceSelected>(){}[0]
+}
+
+final const val stapel.workspaces.ui/WORKSPACES_UI_ARTIFACT // stapel.workspaces.ui/WORKSPACES_UI_ARTIFACT|{}WORKSPACES_UI_ARTIFACT[0]
+    final fun <get-WORKSPACES_UI_ARTIFACT>(): kotlin/String // stapel.workspaces.ui/WORKSPACES_UI_ARTIFACT.<get-WORKSPACES_UI_ARTIFACT>|<get-WORKSPACES_UI_ARTIFACT>(){}[0]
+
+final val stapel.workspaces.ui.di/stapel_workspaces_ui_di_WorkspacesBrick$stableprop // stapel.workspaces.ui.di/stapel_workspaces_ui_di_WorkspacesBrick$stableprop|#static{}stapel_workspaces_ui_di_WorkspacesBrick$stableprop[0]
+final val stapel.workspaces.ui/LocalWorkspacesScreens // stapel.workspaces.ui/LocalWorkspacesScreens|{}LocalWorkspacesScreens[0]
+    final fun <get-LocalWorkspacesScreens>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.workspaces.ui/WorkspacesScreens> // stapel.workspaces.ui/LocalWorkspacesScreens.<get-LocalWorkspacesScreens>|<get-LocalWorkspacesScreens>(){}[0]
+final val stapel.workspaces.ui/WorkspacesUiBundle // stapel.workspaces.ui/WorkspacesUiBundle|{}WorkspacesUiBundle[0]
+    final fun <get-WorkspacesUiBundle>(): stapel.i18n/I18nBundle // stapel.workspaces.ui/WorkspacesUiBundle.<get-WorkspacesUiBundle>|<get-WorkspacesUiBundle>(){}[0]
+final val stapel.workspaces.ui/stapel_workspaces_ui_DefaultWorkspacesScreens$stableprop // stapel.workspaces.ui/stapel_workspaces_ui_DefaultWorkspacesScreens$stableprop|#static{}stapel_workspaces_ui_DefaultWorkspacesScreens$stableprop[0]
+final val stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesActions$stableprop // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesActions$stableprop|#static{}stapel_workspaces_ui_WorkspacesActions$stableprop[0]
+final val stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesNavIds$stableprop // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesNavIds$stableprop|#static{}stapel_workspaces_ui_WorkspacesNavIds$stableprop[0]
+final val stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesPresenterFactory$stableprop // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesPresenterFactory$stableprop|#static{}stapel_workspaces_ui_WorkspacesPresenterFactory$stableprop[0]
+final val stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesRoute$stableprop // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesRoute$stableprop|#static{}stapel_workspaces_ui_WorkspacesRoute$stableprop[0]
+final val stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesStrings$stableprop // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesStrings$stableprop|#static{}stapel_workspaces_ui_WorkspacesStrings$stableprop[0]
+final val stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesTestTags$stableprop // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesTestTags$stableprop|#static{}stapel_workspaces_ui_WorkspacesTestTags$stableprop[0]
+final val stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesUiEvents$stableprop // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesUiEvents$stableprop|#static{}stapel_workspaces_ui_WorkspacesUiEvents$stableprop[0]
+
+final fun stapel.workspaces.ui.di/stapel_workspaces_ui_di_WorkspacesBrick$stableprop_getter(): kotlin/Int // stapel.workspaces.ui.di/stapel_workspaces_ui_di_WorkspacesBrick$stableprop_getter|stapel_workspaces_ui_di_WorkspacesBrick$stableprop_getter(){}[0]
+final fun stapel.workspaces.ui/CreateWorkspaceDialog(stapel.workspaces.presentation/WorkspacesState, kotlin/Function1<stapel.workspaces.presentation/WorkspacesIntent, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.workspaces.ui/CreateWorkspaceDialog|CreateWorkspaceDialog(stapel.workspaces.presentation.WorkspacesState;kotlin.Function1<stapel.workspaces.presentation.WorkspacesIntent,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.workspaces.ui/ProvideWorkspacesPresenters(stapel.workspaces/StapelWorkspaces, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.workspaces.ui/ProvideWorkspacesPresenters|ProvideWorkspacesPresenters(stapel.workspaces.StapelWorkspaces;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.workspaces.ui/WorkspaceBlockedScreen(stapel.workspaces.presentation/WorkspacesState, stapel.workspaces.ui/WorkspacesActions, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.workspaces.ui/WorkspaceBlockedScreen|WorkspaceBlockedScreen(stapel.workspaces.presentation.WorkspacesState;stapel.workspaces.ui.WorkspacesActions;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.workspaces.ui/WorkspaceChip(stapel.workspaces.presentation/WorkspacesState, stapel.workspaces.ui/WorkspacesActions, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.workspaces.ui/WorkspaceChip|WorkspaceChip(stapel.workspaces.presentation.WorkspacesState;stapel.workspaces.ui.WorkspacesActions;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.workspaces.ui/WorkspaceGate(stapel.workspaces/StapelWorkspaces, kotlin/Boolean, kotlin/Function0<kotlin/Unit>?, kotlin/Function3<stapel.workspaces.model/ActiveWorkspaceState.None, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.workspaces.ui/WorkspaceGate|WorkspaceGate(stapel.workspaces.StapelWorkspaces;kotlin.Boolean;kotlin.Function0<kotlin.Unit>?;kotlin.Function3<stapel.workspaces.model.ActiveWorkspaceState.None,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.workspaces.ui/WorkspacePicker(stapel.workspaces.presentation/WorkspacesState, stapel.workspaces.ui/WorkspacesActions, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.workspaces.ui/WorkspacePicker|WorkspacePicker(stapel.workspaces.presentation.WorkspacesState;stapel.workspaces.ui.WorkspacesActions;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun stapel.workspaces.ui/WorkspaceSwitcher(stapel.workspaces/StapelWorkspaces, kotlin/Boolean, kotlin/Function0<kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.workspaces.ui/WorkspaceSwitcher|WorkspaceSwitcher(stapel.workspaces.StapelWorkspaces;kotlin.Boolean;kotlin.Function0<kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.workspaces.ui/WorkspacesPage(stapel.workspaces/StapelWorkspaces, kotlin/Boolean, kotlin/Function0<kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.workspaces.ui/WorkspacesPage|WorkspacesPage(stapel.workspaces.StapelWorkspaces;kotlin.Boolean;kotlin.Function0<kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.workspaces.ui/WorkspacesPageScreen(stapel.workspaces.presentation/WorkspacesState, stapel.workspaces.ui/WorkspacesActions, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.workspaces.ui/WorkspacesPageScreen|WorkspacesPageScreen(stapel.workspaces.presentation.WorkspacesState;stapel.workspaces.ui.WorkspacesActions;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.workspaces.ui/stapel_workspaces_ui_DefaultWorkspacesScreens$stableprop_getter(): kotlin/Int // stapel.workspaces.ui/stapel_workspaces_ui_DefaultWorkspacesScreens$stableprop_getter|stapel_workspaces_ui_DefaultWorkspacesScreens$stableprop_getter(){}[0]
+final fun stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesActions$stableprop_getter(): kotlin/Int // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesActions$stableprop_getter|stapel_workspaces_ui_WorkspacesActions$stableprop_getter(){}[0]
+final fun stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesNavIds$stableprop_getter(): kotlin/Int // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesNavIds$stableprop_getter|stapel_workspaces_ui_WorkspacesNavIds$stableprop_getter(){}[0]
+final fun stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesPresenterFactory$stableprop_getter(): kotlin/Int // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesPresenterFactory$stableprop_getter|stapel_workspaces_ui_WorkspacesPresenterFactory$stableprop_getter(){}[0]
+final fun stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesRoute$stableprop_getter(): kotlin/Int // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesRoute$stableprop_getter|stapel_workspaces_ui_WorkspacesRoute$stableprop_getter(){}[0]
+final fun stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesStrings$stableprop_getter(): kotlin/Int // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesStrings$stableprop_getter|stapel_workspaces_ui_WorkspacesStrings$stableprop_getter(){}[0]
+final fun stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesTestTags$stableprop_getter(): kotlin/Int // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesTestTags$stableprop_getter|stapel_workspaces_ui_WorkspacesTestTags$stableprop_getter(){}[0]
+final fun stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesUiEvents$stableprop_getter(): kotlin/Int // stapel.workspaces.ui/stapel_workspaces_ui_WorkspacesUiEvents$stableprop_getter|stapel_workspaces_ui_WorkspacesUiEvents$stableprop_getter(){}[0]
+final fun stapel.workspaces.ui/workspacesErrorCatalogs(): kotlin.collections/List<stapel.result.text/ErrorCatalog> // stapel.workspaces.ui/workspacesErrorCatalogs|workspacesErrorCatalogs(){}[0]
+final fun stapel.workspaces.ui/workspacesNavContribution(kotlin/String, kotlin/Function4<stapel.navigation.compose/ScreenScope, stapel.workspaces.ui/WorkspacesRoute, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, kotlin/Function3<stapel.navigation.compose/EmbedScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?): stapel.navigation.compose/NavContribution // stapel.workspaces.ui/workspacesNavContribution|workspacesNavContribution(kotlin.String;kotlin.Function4<stapel.navigation.compose.ScreenScope,stapel.workspaces.ui.WorkspacesRoute,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function3<stapel.navigation.compose.EmbedScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?){}[0]

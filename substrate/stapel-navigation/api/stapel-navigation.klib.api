@@ -287,6 +287,12 @@ sealed interface stapel.navigation/NavCommand { // stapel.navigation/NavCommand|
         final fun hashCode(): kotlin/Int // stapel.navigation/NavCommand.Back.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.navigation/NavCommand.Back.toString|toString(){}[0]
     }
+
+    final object StartOver : stapel.navigation/NavCommand { // stapel.navigation/NavCommand.StartOver|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.navigation/NavCommand.StartOver.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.navigation/NavCommand.StartOver.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.navigation/NavCommand.StartOver.toString|toString(){}[0]
+    }
 }
 
 sealed interface stapel.navigation/Placement { // stapel.navigation/Placement|null[0]

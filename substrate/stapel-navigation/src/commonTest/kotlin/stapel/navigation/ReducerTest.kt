@@ -278,4 +278,19 @@ class ReducerTest {
             assertEquals(uids.size, uids.toSet().size, "duplicate uid in $s")
         }
     }
+
+    @Test
+    fun startOverRenewsEveryTabKeepsTheShownOneAndClosesTheRest() {
+        var s = start(Member)
+        for (c in listOf(NavCommand.Push(ThreadRoute("7")), NavCommand.SelectTab(SETTINGS), NavCommand.Push(SecurityRoute), NavCommand.Push(ConfirmRoute))) {
+            s = reduceNav(s, c, testNav, redirectPolicy).state
+        }
+        val old = (s.tabStacks.values.flatten() + s.overlays).map { it.uid }.toSet()
+        val fresh = reduceNav(s, NavCommand.StartOver, testNav, redirectPolicy).state
+        assertEquals(SETTINGS, fresh.selectedTab)
+        assertEquals(listOf<Route>(SettingsRoute), fresh.visibleRoutes())
+        assertTrue(fresh.tabStacks.values.flatten().none { it.uid in old }, "a screen kept its entry, and with it what it held")
+        assertEquals(listOf<Route>(InboxRoute), reduceNav(fresh, NavCommand.SelectTab(CHAT), testNav, redirectPolicy).state.visibleRoutes(), "another tab kept its open thread")
+        assertEquals(listOf<Route>(LoginRoute), reduceNav(start(Anonymous), NavCommand.StartOver, testNav, redirectPolicy).state.visibleRoutes())
+    }
 }

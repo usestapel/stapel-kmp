@@ -116,6 +116,7 @@ fun newCache(
     observer: CacheObserver = CacheObserver.None,
     maxEntryBytes: Long = 1024 * 1024,
     connectivity: stapel.runtime.Connectivity? = null,
+    workspaces: WorkspacePartitions? = null,
 ): ManagedStapelCache = StapelCache(
     StapelCacheConfig(
         json = testJson,
@@ -125,6 +126,7 @@ fun newCache(
         observer = observer,
         maxEntryBytes = maxEntryBytes,
         connectivity = connectivity,
+        workspaces = workspaces,
     ),
 )
 

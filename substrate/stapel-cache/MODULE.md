@@ -26,6 +26,10 @@
     deleted, never an exception;
   - user-scoped reads wait (`Loading`) until `setAccount` is called; with no account they go to the
     network and are not kept; app-scoped reads never wait;
+  - with `StapelCacheConfig.workspaces` (off by default) user-scoped entries live per workspace, except
+    those of the `accountWide` namespaces: they wait until `setWorkspace` names one, a move restarts their
+    observers in the new workspace and drops answers on their way for the old one, and an account's wipe takes
+    all its workspaces (`WorkspacePartitionsTest`);
   - `Persistence.Never` values never reach a store and are dropped with the last collector;
   - storage is explicit wiring (memory default, `Degraded` event once); `capabilities.offlineQueue`
     is `false` until the outbox exists;

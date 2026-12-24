@@ -20,6 +20,18 @@ public final class stapel/app/di/BrickSession$DefaultImpls {
 	public static fun attach (Lstapel/app/di/BrickSession;Lstapel/navigation/StapelNavigator;)V
 }
 
+public abstract interface class stapel/app/di/NavigatingBrick : stapel/app/di/StapelBrick {
+	public abstract fun attach (Lstapel/app/di/BrickContext;Lstapel/navigation/StapelNavigator;)V
+}
+
+public final class stapel/app/di/NavigatingBrick$DefaultImpls {
+	public static fun getErrorCatalogs (Lstapel/app/di/NavigatingBrick;)Ljava/util/List;
+	public static fun getRequires (Lstapel/app/di/NavigatingBrick;)Ljava/util/Set;
+	public static fun getStrings (Lstapel/app/di/NavigatingBrick;)Ljava/util/List;
+	public static fun presenters (Lstapel/app/di/NavigatingBrick;Lstapel/app/di/BrickContext;Lstapel/mvi/compose/PresenterFactory;)Lstapel/mvi/compose/PresenterFactory;
+	public static fun session (Lstapel/app/di/NavigatingBrick;Lstapel/app/di/BrickContext;)Lstapel/app/di/BrickSession;
+}
+
 public final class stapel/app/di/StapelApp : java/lang/AutoCloseable {
 	public static final field $stable I
 	public fun close ()V

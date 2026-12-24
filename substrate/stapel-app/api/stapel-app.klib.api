@@ -14,6 +14,10 @@ abstract interface stapel.app.di/BrickSession : stapel.navigation/NavAuthSource 
     open fun attach(stapel.navigation/StapelNavigator) // stapel.app.di/BrickSession.attach|attach(stapel.navigation.StapelNavigator){}[0]
 }
 
+abstract interface stapel.app.di/NavigatingBrick : stapel.app.di/StapelBrick { // stapel.app.di/NavigatingBrick|null[0]
+    abstract fun attach(stapel.app.di/BrickContext, stapel.navigation/StapelNavigator) // stapel.app.di/NavigatingBrick.attach|attach(stapel.app.di.BrickContext;stapel.navigation.StapelNavigator){}[0]
+}
+
 abstract interface stapel.app.di/StapelBrick { // stapel.app.di/StapelBrick|null[0]
     abstract val key // stapel.app.di/StapelBrick.key|{}key[0]
         abstract fun <get-key>(): kotlin/String // stapel.app.di/StapelBrick.key.<get-key>|<get-key>(){}[0]
