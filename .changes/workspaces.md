@@ -1,6 +1,6 @@
 ---
 level: minor
-modules: [stapel-workspaces, stapel-workspaces-ui, stapel-cache, stapel-app, stapel-navigation, stapel-network, stapel-wire, stapel-chat]
+modules: [stapel-workspaces, stapel-workspaces-ui, stapel-cache, stapel-app, stapel-navigation, stapel-network, stapel-wire, stapel-chat, stapel-captcha]
 ---
 The workspaces brick: the active workspace and the switcher.
 
