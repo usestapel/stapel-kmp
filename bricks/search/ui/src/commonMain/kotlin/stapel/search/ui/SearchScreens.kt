@@ -73,7 +73,10 @@ public interface SearchScreens {
         card: SearchCardSlot,
     )
 
-    /** The results alone, filters and order included, for a host's page (a category's feed). It scrolls itself. */
+    /**
+     * The results alone, filters and order included, for a host's page (a category's feed). It scrolls itself. Its
+     * category is the page's own and not a filter to take off.
+     */
     @Composable
     public fun Feed(
         state: SearchState,
@@ -110,7 +113,7 @@ public object DefaultSearchScreens : SearchScreens {
         onOpen: ((SearchHit) -> Unit)?,
         card: SearchCardSlot,
     ) {
-        SearchResults(state, draft, onIntent, onDraft, onOpen, card)
+        SearchResults(state, draft, onIntent, onDraft, onOpen, card, categoryFixed = true)
     }
 }
 
@@ -151,6 +154,9 @@ public object SearchTestTags {
 
     /** The choice of an order. */
     public const val SORT_SHEET: String = "search.sort.sheet"
+
+    /** The category among the applied filters. */
+    public const val CATEGORY: String = "search.filter.category"
 
     /** The place among the applied filters. */
     public const val PLACE: String = "search.filter.place"

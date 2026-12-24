@@ -89,7 +89,7 @@ public final class stapel/search/ui/SearchRoute$Companion {
 }
 
 public final class stapel/search/ui/SearchScreenKt {
-	public static final fun SearchResults (Lstapel/search/presentation/SearchState;Lstapel/search/presentation/FilterDraftState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lstapel/search/ui/SearchCardSlot;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun SearchResults (Lstapel/search/presentation/SearchState;Lstapel/search/presentation/FilterDraftState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lstapel/search/ui/SearchCardSlot;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun SearchScreen (Lstapel/search/presentation/SearchState;Lstapel/search/presentation/FilterDraftState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lstapel/search/ui/SearchCardSlot;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
@@ -109,6 +109,7 @@ public final class stapel/search/ui/SearchStrings {
 	public final fun getAnywhere-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getApproximate-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getBounds-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCategory-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getClear-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getClearAll-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getCountAtLeast-J4f0JxU ()Ljava/lang/String;
@@ -162,6 +163,7 @@ public final class stapel/search/ui/SearchTestTags {
 	public static final field $stable I
 	public static final field APPEND Ljava/lang/String;
 	public static final field APPLY Ljava/lang/String;
+	public static final field CATEGORY Ljava/lang/String;
 	public static final field CLEAR_ALL Ljava/lang/String;
 	public static final field CLEAR_DRAFT Ljava/lang/String;
 	public static final field COUNT Ljava/lang/String;

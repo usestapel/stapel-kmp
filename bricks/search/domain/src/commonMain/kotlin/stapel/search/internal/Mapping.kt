@@ -10,6 +10,7 @@ import stapel.search.model.FacetGroup
 import stapel.search.model.HitCount
 import stapel.search.model.RangeAxis
 import stapel.search.model.SearchAnswer
+import stapel.search.model.SearchCategory
 import stapel.search.model.SearchCursor
 import stapel.search.model.SearchFacets
 import stapel.search.model.SearchHit
@@ -23,6 +24,7 @@ internal fun SearchResponse.toDomain(): SearchAnswer = SearchAnswer(
     facets = toFacets(),
     sort = sort,
     next = nextCursor?.let { SearchCursor(it.text) },
+    category = categoryResolved?.let { SearchCategory(it.path, it.slugs) },
 )
 
 /** Whatever the server does not call exact is a floor: the page can never contradict "at least". */

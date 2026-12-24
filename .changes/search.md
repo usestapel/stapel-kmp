@@ -16,3 +16,6 @@ The search brick: a search with its results, filters and suggestions.
   grouped and carries its currency's sign on the card, in the hint of a range and on its chip
   (`RangeAxis.currency`, `ActiveFilter.Between.currency`); `SearchHit` gives a host's card `publishedAt`,
   `description`, `badges` and `titleFeatures` (`SearchBadge`).
+- search, search-ui: the category of a search is one of its removable chips (`ActiveFilter.Category`,
+  `SearchAnswer.category`, `SearchState.category`), so a link into a category can be seen and widened. An
+  exhaustive `when` over `ActiveFilter` needs the new branch.

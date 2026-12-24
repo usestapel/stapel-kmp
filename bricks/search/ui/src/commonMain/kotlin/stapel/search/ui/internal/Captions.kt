@@ -42,6 +42,7 @@ internal fun caption(filter: ActiveFilter, facets: SearchFacets): String = when 
     is ActiveFilter.Place -> (filter.area as? SearchArea.Around)?.radiusKm
         ?.let { stapelString(SearchStrings.Radius, "km" to plainNumber(it)) }
         ?: stapelString(SearchStrings.Place)
+    is ActiveFilter.Category -> pair(stapelString(SearchStrings.Category), filter.resolved?.slugs?.lastOrNull() ?: filter.category)
 }
 
 @Composable

@@ -13,6 +13,8 @@
 - **`SearchImages`:** a picture reference is opaque. The default draws addresses and drops the rest.
 - **Category scope:** a plain parameter. This library depends on no catalogue library: a category page draws
   `SearchFeed(search, SearchQuery(category = path), onOpen, card)`.
+- **The category on screen:** the search page shows its category as a chip that comes off (`ActiveFilter.Category`):
+  the last slug of the server's answer, the raw value until there is one. In a feed the category is the page's own.
 - **The address:** `SearchRoute` is the whole search. The page follows its address and writes a search composed
   on screen into the address of the same entry; its own writes coming back are not searched for again (`Echoes`).
   It writes only while it is on top, and in two panes it keeps its entry (`AddressTest`).

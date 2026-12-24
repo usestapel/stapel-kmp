@@ -140,6 +140,9 @@ public object SearchStrings {
     /** The place as a distance; takes `km`. */
     public val Radius: StringKey = StringKey("search.geo.radius_km")
 
+    /** What the category of a search is called. */
+    public val Category: StringKey = StringKey("search.category.title")
+
     /** The place when only its position is known. */
     public val Place: StringKey = StringKey("search.geo.chosen_place")
 }
@@ -194,6 +197,7 @@ private val EN: Map<String, String> = mapOf(
     "search.empty.exits_title" to "Try widening the search",
     "search.empty.anywhere" to "Search anywhere",
     "search.geo.radius_km" to "Within {km} km",
+    "search.category.title" to "Category",
     "search.geo.chosen_place" to "A chosen place on the map",
     "search.range.price" to "Price",
 )
@@ -258,6 +262,7 @@ private val RU: Map<String, String> = mapOf(
     "search.empty.exits_title" to "Попробуйте расширить поиск",
     "search.empty.anywhere" to "Искать везде",
     "search.geo.radius_km" to "В радиусе {km} км",
+    "search.category.title" to "Категория",
     "search.geo.chosen_place" to "Выбранное место на карте",
     "search.range.price" to "Цена",
 )

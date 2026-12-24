@@ -117,16 +117,17 @@ class FiltersTest {
     @Test
     fun everyNarrowingIsListedAndTakenOffAlone() {
         val query = SearchQuery(
-            text = "t",
+            text = "t", category = "3/7",
             filters = mapOf("make" to listOf("a", "c")),
             ranges = mapOf("price" to SearchRange("1", "5")),
             area = SearchArea.Around(1.0, 2.0),
         )
         val active = facets.active(query)
-        assertEquals(4, active.size)
+        assertEquals(5, active.size)
+        assertEquals(ActiveFilter.Category("3/7"), active.first())
         assertEquals(words("Acme"), active.filterIsInstance<ActiveFilter.Value>().first().label)
         assertEquals(words("Price"), active.filterIsInstance<ActiveFilter.Between>().single().label)
-        assertEquals(listOf("c"), facets.remove(query, active[1]).filters["make_ref_select"])
+        assertEquals(listOf("c"), facets.remove(query, active[2]).filters["make_ref_select"])
         assertEquals(SearchQuery(text = "t"), active.fold(query) { left, filter -> facets.remove(left, filter) })
         assertEquals(mapOf("price" to SearchRange("2", "7")), facets.narrow(query, "price", SearchRange("7", "2")).ranges)
     }

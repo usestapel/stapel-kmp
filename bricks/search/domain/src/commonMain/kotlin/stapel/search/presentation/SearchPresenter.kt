@@ -18,6 +18,7 @@ import stapel.search.facet.remove
 import stapel.search.internal.cutTo
 import stapel.search.model.HitCount
 import stapel.search.model.SearchAnswer
+import stapel.search.model.SearchCategory
 import stapel.search.model.SearchCursor
 import stapel.search.model.SearchFacets
 import stapel.search.model.SearchHit
@@ -44,6 +45,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * @property inputEdition goes up whenever [input] was set by anything but typing (a new address, a suggestion
  *   taken): a field takes [input] over then and keeps its own text otherwise.
  * @property suggestions what to offer for [input].
+ * @property category what the server says the category of [answered] is.
  */
 public data class SearchState(
     val query: SearchQuery? = null,
@@ -55,9 +57,12 @@ public data class SearchState(
     val input: String = "",
     val inputEdition: Int = 0,
     val suggestions: SearchSuggestions = SearchSuggestions(),
+    val category: SearchCategory? = null,
 ) {
     /** What the search is narrowed by, for a row of removable chips. */
-    val active: List<ActiveFilter> get() = query?.let { facets.active(it) }.orEmpty()
+    val active: List<ActiveFilter> get() = query?.let { facets.active(it) }.orEmpty().map { filter ->
+        if (filter is ActiveFilter.Category && filter.category == answered?.category) filter.copy(resolved = category) else filter
+    }
 
     /** True while [results], [count] and [facets] still belong to the previous search, and after this one failed. */
     val outdated: Boolean get() = query != answered
@@ -277,7 +282,7 @@ public class SearchPresenter(
     }
 
     private fun answered(query: SearchQuery, answer: SearchAnswer) {
-        reduce { copy(answered = query, count = answer.count, facets = answer.facets, sort = query.sort ?: answer.sort) }
+        reduce { copy(answered = query, count = answer.count, facets = answer.facets, sort = query.sort ?: answer.sort, category = answer.category) }
     }
 
     /** The rows of another search are not shown once this one has failed. */

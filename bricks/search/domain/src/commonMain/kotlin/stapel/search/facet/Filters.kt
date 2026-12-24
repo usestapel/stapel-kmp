@@ -3,6 +3,7 @@ package stapel.search.facet
 import stapel.search.model.FacetGroup
 import stapel.search.model.RangeAxis
 import stapel.search.model.SearchArea
+import stapel.search.model.SearchCategory
 import stapel.search.model.SearchFacets
 import stapel.search.model.SearchQuery
 import stapel.search.model.SearchRange
@@ -91,6 +92,14 @@ public sealed interface ActiveFilter {
      * @property area where.
      */
     public data class Place(val area: SearchArea) : ActiveFilter
+
+    /**
+     * The category.
+     *
+     * @property category the category as the search has it.
+     * @property resolved what the server says it is, null while it has not answered.
+     */
+    public data class Category(val category: String, val resolved: SearchCategory? = null) : ActiveFilter
 }
 
 /** The values [query] has for [group], under its slug or its short name. */
@@ -149,8 +158,9 @@ private fun SearchFacets.orphanChoices(query: SearchQuery): List<Pair<FilterItem
     }
 }
 
-/** What [query] is narrowed by, one entry per control that takes it off: the place, the values, the ranges. */
+/** What [query] is narrowed by, one entry per control that takes it off: the category, the place, the values, the ranges. */
 public fun SearchFacets.active(query: SearchQuery): List<ActiveFilter> = buildList {
+    query.category?.let { add(ActiveFilter.Category(it)) }
     query.area?.let { add(ActiveFilter.Place(it)) }
     for ((slug, values) in query.filters) {
         val captions = groups.firstOrNull { it.slug == slugOf(slug) }?.captions.orEmpty()
@@ -190,6 +200,7 @@ public fun SearchFacets.remove(query: SearchQuery, filter: ActiveFilter): Search
     is ActiveFilter.Value -> choose(query, filter.slug, query.filters.filterKeys { slugOf(it) == slugOf(filter.slug) }.values.flatten().distinct() - filter.value)
     is ActiveFilter.Between -> narrow(query, filter.slug, null)
     is ActiveFilter.Place -> query.withArea(null)
+    is ActiveFilter.Category -> query.withCategory(null)
 }
 
 /** The features whose values hang on [slug], directly or through one another. */

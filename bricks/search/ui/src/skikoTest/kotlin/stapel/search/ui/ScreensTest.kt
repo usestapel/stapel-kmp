@@ -17,13 +17,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -56,6 +56,7 @@ import stapel.search.model.FacetGroup
 import stapel.search.model.HitCount
 import stapel.search.model.RangeAxis
 import stapel.search.model.SearchArea
+import stapel.search.model.SearchCategory
 import stapel.search.model.SearchFacets
 import stapel.search.model.SearchHit
 import stapel.search.model.SearchQuery
@@ -268,6 +269,31 @@ class ScreensTest {
         onNodeWithTag(SearchTestTags.CLEAR_ALL).performScrollTo().performClick()
         waitForIdle()
         assertEquals(SearchIntent.ClearFilters, intents.last())
+    }
+
+    @Test
+    fun theCategoryOfASearchIsAChipAndTheOneOfAPageIsNot() = runComposeUiTest {
+        val query = SearchQuery(category = "3/7")
+        var state by mutableStateOf(state(query))
+        var feed by mutableStateOf(false)
+        show {
+            if (feed) DefaultSearchScreens.Feed(state, FilterDraftState(), { intents += it }, { drafts += it }, null, SearchCardSlot.Default)
+            else DefaultSearchScreens.Results(state, FilterDraftState(), { intents += it }, { drafts += it }, null, SearchCardSlot.Default)
+        }
+        assertTrue(shows("Category: 3/7"), "nobody named it yet")
+        state = state.copy(category = SearchCategory("3/7", listOf("home", "lamps")))
+        eachVariant { variant -> assertTrue(shows(if (locale == "ru") "Категория: lamps" else "Category: lamps"), variant) }
+        locale = "en"
+        fontScale = 1f
+        waitForIdle()
+        onNode(hasContentDescription("Remove filter Category: lamps")).performClick()
+        waitForIdle()
+        assertEquals("3/7", ((intents.single() as SearchIntent.Remove).filter as ActiveFilter.Category).category)
+        assertEquals(listOf("search.filter.removed" to mapOf("filter" to "category")), recorder.tracked.toList())
+        feed = true
+        waitForIdle()
+        assertFalse(exists(SearchTestTags.CATEGORY))
+        assertTrue(exists(SearchTestTags.GRID))
     }
 
     @Test

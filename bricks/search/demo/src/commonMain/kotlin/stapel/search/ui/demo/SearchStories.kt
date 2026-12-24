@@ -20,6 +20,7 @@ import stapel.search.model.FacetGroup
 import stapel.search.model.HitCount
 import stapel.search.model.RangeAxis
 import stapel.search.model.SearchArea
+import stapel.search.model.SearchCategory
 import stapel.search.model.SearchFacets
 import stapel.search.model.SearchHit
 import stapel.search.model.SearchQuery
@@ -137,7 +138,9 @@ private fun SamplePictures(content: @Composable () -> Unit) {
 private val stories: List<Story> = listOf(
     story("results.ready", "Results", ru, wide) { Screen(state()) },
     story("results.pictures", "Results with pictures") { SamplePictures { Screen(state(hits = sample(picture = true))) } },
-    story("results.narrowed", "Results of a narrowed search", ru, wide) { Screen(state(narrowed, count = HitCount.AtLeast(1000))) },
+    story("results.narrowed", "Results of a narrowed search", ru, wide) {
+        Screen(state(narrowed.copy(category = "3/7"), count = HitCount.AtLeast(1000)).copy(category = SearchCategory("3/7", listOf("home", "lighting"))))
+    },
     story("results.suggestions", "Suggestions while typing", ru, wide) {
         val offers = SearchSuggestions(
             categories = listOf(

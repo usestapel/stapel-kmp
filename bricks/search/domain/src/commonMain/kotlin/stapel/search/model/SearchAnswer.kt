@@ -102,6 +102,14 @@ public data class SearchHit(
 }
 
 /**
+ * The category an answer is about, as the server understood the one it was asked for.
+ *
+ * @property path the ids from the root to it joined with `/`.
+ * @property slugs the addresses from the root to it, null when one of them has none.
+ */
+public data class SearchCategory(val path: String, val slugs: List<String>? = null)
+
+/**
  * One page of an answer.
  *
  * @property hits the rows.
@@ -109,6 +117,7 @@ public data class SearchHit(
  * @property facets what the answer can be narrowed by.
  * @property sort the order the server applied.
  * @property next where the next page starts, null on the last one.
+ * @property category the category searched in, null when none was asked for.
  */
 public data class SearchAnswer(
     val hits: List<SearchHit>,
@@ -116,6 +125,7 @@ public data class SearchAnswer(
     val facets: SearchFacets,
     val sort: String,
     val next: SearchCursor?,
+    val category: SearchCategory? = null,
 )
 
 /**

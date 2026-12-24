@@ -91,6 +91,8 @@ public fun SearchScreen(
 /**
  * The results of a search: filters and order, what is applied, how many match, and the grid with its next
  * pages. It scrolls itself and takes the height it is given.
+ *
+ * @param categoryFixed the category belongs to the page around the results: it is not shown as a filter to take off.
  */
 @Composable
 public fun SearchResults(
@@ -101,10 +103,11 @@ public fun SearchResults(
     onOpen: ((SearchHit) -> Unit)?,
     card: SearchCardSlot,
     modifier: Modifier = Modifier,
+    categoryFixed: Boolean = false,
 ) {
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
         Controls(state, onIntent, onDraft)
-        Applied(state, onIntent)
+        Applied(state, state.active.filterNot { categoryFixed && it is ActiveFilter.Category }, onIntent)
         Count(state)
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when (val content = state.results.content) {
@@ -179,8 +182,7 @@ private fun Controls(state: SearchState, onIntent: (SearchIntent) -> Unit, onDra
 
 /** What the search is narrowed by, each with the button that takes it off. */
 @Composable
-private fun Applied(state: SearchState, onIntent: (SearchIntent) -> Unit) {
-    val active = state.active
+private fun Applied(state: SearchState, active: List<ActiveFilter>, onIntent: (SearchIntent) -> Unit) {
     if (active.isEmpty()) return
     val name = stapelString(SearchStrings.FiltersApplied)
     Row(
@@ -193,6 +195,7 @@ private fun Applied(state: SearchState, onIntent: (SearchIntent) -> Unit) {
                 is ActiveFilter.Value -> SearchTestTags.applied(filter.slug, filter.value) to filter.slug
                 is ActiveFilter.Between -> SearchTestTags.appliedRange(filter.slug) to filter.slug
                 is ActiveFilter.Place -> SearchTestTags.PLACE to "place"
+                is ActiveFilter.Category -> SearchTestTags.CATEGORY to "category"
             }
             StapelChip(
                 caption,
