@@ -288,6 +288,18 @@
       "family": "lint-rules",
       "released": false
     },
+    "stapel-listings": {
+      "version": "0.0.1",
+      "family": "brick-domain",
+      "released": false,
+      "wasmJs": true
+    },
+    "stapel-listings-ui": {
+      "version": "0.0.1",
+      "family": "brick-ui",
+      "released": false,
+      "wasmJs": true
+    },
     "stapel-mvi": {
       "version": "0.0.1",
       "family": "substrate",
@@ -627,6 +639,30 @@
       },
       "requires": {
         "chat.conversations": []
+      }
+    },
+    "listings": {
+      "brick": "listings",
+      "domain": "stapel-listings",
+      "ui": "stapel-listings-ui",
+      "testing": null,
+      "descriptor": {
+        "class": "stapel.listings.ui.di.ListingsBrick",
+        "call": "stapel.listings.ui.di.ListingsBrick()",
+        "present": true
+      },
+      "entries": [
+        "listings.detail",
+        "listings.favorites"
+      ],
+      "embeds": [],
+      "presentation": {
+        "listings.detail": "screen",
+        "listings.favorites": "screen"
+      },
+      "requires": {
+        "listings.detail": [],
+        "listings.favorites": []
       }
     },
     "profiles": {
