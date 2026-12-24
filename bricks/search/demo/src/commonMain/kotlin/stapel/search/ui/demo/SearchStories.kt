@@ -157,6 +157,11 @@ private val stories: List<Story> = listOf(
     story("filters.changed", "Filters, some chosen", ru, height = 844.dp) {
         Screen(state(), FilterDraftState(SearchQuery(), narrowed, facets, HitCount.AtLeast(1000)))
     },
+    story("filters.loading", "Filters being read") { FilterPanel(FilterDraftState(SearchQuery(), SearchQuery(), describing = true), { event(it.toString()) }) },
+    story("filters.failed", "Filters that could not be read", ru) {
+        val picked = SearchQuery(filters = mapOf("Condition" to listOf("Used")))
+        FilterPanel(FilterDraftState(picked, picked, error = offline), { event(it.toString()) })
+    },
     story("filters.panel", "Filters, the whole panel", ru) {
         FilterPanel(FilterDraftState(SearchQuery(), SearchQuery(), facets.copy(approximate = true), HitCount.Exact(42)), { event(it.toString()) })
     },
