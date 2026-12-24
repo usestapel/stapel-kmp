@@ -1,5 +1,7 @@
 package stapel.search.ui.demo
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.painter.ColorPainter
@@ -29,8 +31,11 @@ import stapel.search.model.SearchSuggestions
 import stapel.search.model.SearchText
 import stapel.search.model.SuggestedCategory
 import stapel.search.presentation.FilterDraftState
+import stapel.search.presentation.SearchBoxState
 import stapel.search.presentation.SearchState
 import stapel.search.ui.FilterPanel
+import stapel.search.ui.SearchBoxContent
+import stapel.search.ui.SearchCard
 import stapel.search.ui.SearchCardSlot
 import stapel.search.ui.SearchResults
 import stapel.search.ui.SearchScreen
@@ -121,6 +126,25 @@ private fun StoryScope.Screen(state: SearchState, draft: FilterDraftState = clos
     SearchScreen(state, draft, { event(it.toString()) }, { event(it.toString()) }, { event("open ${it.id}") }, SearchCardSlot.Default)
 }
 
+private val offers = SearchSuggestions(
+    categories = listOf(
+        SuggestedCategory(7, "Lamps", listOf("Home", "Lighting", "Lamps"), "1/3/7", "", 214),
+        SuggestedCategory(9, "Lamps", listOf("Garden", "Lamps"), "2/9", "", 21),
+    ),
+    terms = listOf("lamp shade", "lamp post"),
+)
+
+/** A host's page: the field with the page's own content under it. */
+@Composable
+private fun StoryScope.HomePage(state: SearchBoxState) {
+    StapelPage {
+        Column(verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
+            SearchBoxContent(state, { event(it.toString()) })
+            sample().take(3).forEach { SearchCard(it, null) }
+        }
+    }
+}
+
 /** Draws every picture as a role colour: stories load nothing. */
 @Composable
 private fun SamplePictures(content: @Composable () -> Unit) {
@@ -142,13 +166,6 @@ private val stories: List<Story> = listOf(
         Screen(state(narrowed.copy(category = "3/7"), count = HitCount.AtLeast(1000)).copy(category = SearchCategory("3/7", listOf("home", "lighting"))))
     },
     story("results.suggestions", "Suggestions while typing", ru, wide) {
-        val offers = SearchSuggestions(
-            categories = listOf(
-                SuggestedCategory(7, "Lamps", listOf("Home", "Lighting", "Lamps"), "1/3/7", "", 214),
-                SuggestedCategory(9, "Lamps", listOf("Garden", "Lamps"), "2/9", "", 21),
-            ),
-            terms = listOf("lamp shade", "lamp post"),
-        )
         Screen(state(SearchQuery(text = "lamp")).copy(suggestions = offers))
     },
     story("results.changing", "The next search is being read") { Screen(state().copy(query = SearchQuery(text = "bench"), input = "bench")) },
@@ -168,6 +185,8 @@ private val stories: List<Story> = listOf(
     story("filters.panel", "Filters, the whole panel", ru) {
         FilterPanel(FilterDraftState(SearchQuery(), SearchQuery(), facets.copy(approximate = true), HitCount.Exact(42)), { event(it.toString()) })
     },
+    story("box.suggestions", "The field on a host's page, suggestions over it", ru, screen = "Box") { HomePage(SearchBoxState("lamp", 0, offers)) },
+    story("box.empty", "The field on a host's page", ru, screen = "Box") { HomePage(SearchBoxState()) },
     story("feed.ready", "Results on a host's page", wide, screen = "Feed") {
         StapelPage(measure = PaneMeasure.Wide, scrollable = false) {
             SearchResults(state(), closed, { event(it.toString()) }, { event(it.toString()) }, { event("open ${it.id}") }, SearchCardSlot.Default)
