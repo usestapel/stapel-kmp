@@ -2,6 +2,8 @@ package stapel.listings.favourite
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -14,7 +16,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import stapel.cache.BoundEntry
 import stapel.listings.api.ListingsApi
+import stapel.listings.api.model.ListingDetail
 import stapel.listings.error.ListingsError
 import stapel.listings.error.ListingsErrorReason
 import stapel.listings.internal.Reader
@@ -53,7 +57,7 @@ public class Favourites internal constructor(
     private val api: ListingsApi,
     private val sessions: StateFlow<SessionState>,
     private val scope: CoroutineScope,
-    private val onSettled: suspend (id: Int, saved: Boolean) -> Unit,
+    private val row: suspend (id: Int) -> BoundEntry<ListingDetail>,
 ) {
     /** What is known about one listing. */
     private class Entry {
@@ -81,9 +85,17 @@ public class Favourites internal constructor(
 
     /**
      * What is known, by listing id: the reader's latest wish, else the server's word. A listing that is absent
-     * is as its own row says (`favourite` of a card or a page).
+     * is as its own row says (`favourite` of a card or a page), if this reader read it: see [rowsTrusted].
      */
     public val marks: StateFlow<Map<Int, Boolean>> = mutable.asStateFlow()
+
+    private val mutableRowsTrusted = MutableStateFlow(true)
+
+    /**
+     * Whether what a host's rows say about being saved can be believed. False from the first change of the reader on:
+     * a list the host still holds may have been read for the previous one, and nothing on a row tells.
+     */
+    public val rowsTrusted: StateFlow<Boolean> = mutableRowsTrusted.asStateFlow()
 
     private val mutableSaves = MutableSharedFlow<Int>(extraBufferCapacity = 64)
 
@@ -98,15 +110,15 @@ public class Favourites internal constructor(
      * Turns the mark of the listing [id] over and returns when the server has settled it. Two quick taps are two
      * changes, whatever the screen had time to draw.
      *
-     * @param shown what the listing's own row says, for a listing [marks] does not know.
+     * @param shown what the listing's own row says, for a listing [marks] does not know; it counts while [rowsTrusted].
      */
-    public suspend fun toggle(id: Int, shown: Boolean?): FavouriteOutcome = change(id) { !(it ?: shown ?: false) }
+    public suspend fun toggle(id: Int, shown: Boolean?): FavouriteOutcome = change(id) { !(it ?: shown.takeIf { rowsTrusted.value } ?: false) }
 
     /** Saves ([saved]) or unsaves the listing [id] and returns when the server has settled it. */
     public suspend fun set(id: Int, saved: Boolean): FavouriteOutcome = change(id) { saved }
 
     private suspend fun change(id: Int, next: (Boolean?) -> Boolean): FavouriteOutcome {
-        val now = sessions.map { it.reader() }.first { it != Reader.Unsettled }
+        val now = settledReader()
         if (now == Reader.Nobody) return FavouriteOutcome.SignInRequired
         return lock.withLock {
             follow()
@@ -122,10 +134,12 @@ public class Favourites internal constructor(
 
     /** Sends wishes until the server holds the last one, or refuses it. */
     private suspend fun write(id: Int, entry: Entry, done: CompletableDeferred<FavouriteOutcome>) {
+        // The row held now, before anything is asked: by the answer the cache may be open for another account. An account
+        // that is not known yet has no row to wait for.
+        val held = scope.async(start = CoroutineStart.UNDISPATCHED) { row(id) }
         var outcome: FavouriteOutcome? = null
         while (outcome == null) {
             val wish = lock.withLock {
-                follow()
                 next(id, entry).also { if (it == null) outcome = FavouriteOutcome.Settled(entry.held == true) }
             } ?: break
             val answer = if (wish) api.listingsFavorite(id) else api.listingsUnfavorite(id)
@@ -135,11 +149,16 @@ public class Favourites internal constructor(
         done.complete(end)
         if (end is FavouriteOutcome.Settled && lock.withLock { mine(id, entry) }) {
             if (end.saved) mutableSaves.tryEmit(id)
-            onSettled(id, end.saved)
+            if (held.isCompleted) held.await().update { it.copy(isFavorited = end.saved) }
         }
+        held.cancel()
     }
 
-    private fun mine(id: Int, entry: Entry): Boolean = entries[id] === entry
+    /** Whether [entry] is still the present reader's. Under [lock]. */
+    private fun mine(id: Int, entry: Entry): Boolean {
+        follow()
+        return entries[id] === entry
+    }
 
     /** The wish to send, or null when nothing is left to send; the entry is then at rest. */
     private fun next(id: Int, entry: Entry): Boolean? {
@@ -177,6 +196,12 @@ public class Favourites internal constructor(
         publish()
     }
 
+    /** Who reads, once the app knows. */
+    internal suspend fun settledReader(): Reader = readerOtherThan(Reader.Unsettled)
+
+    /** Who reads, once it is not [previous]. */
+    internal suspend fun readerOtherThan(previous: Reader): Reader = sessions.map { it.reader() }.first { it != previous }
+
     /** The moment a read starts; handed to [learn] with its answer. */
     internal suspend fun readStarts(): Long = lock.withLock {
         follow()
@@ -201,11 +226,14 @@ public class Favourites internal constructor(
      * Asks the server which of [ids] the reader saved, for rows that do not say it (search hits). Listings
      * already known are not asked about; without a session nothing is asked.
      */
-    public suspend fun recall(ids: List<Int>): StapelResult<Unit, ListingsError> {
-        if (sessions.map { it.reader() }.first { it != Reader.Unsettled } == Reader.Nobody) return StapelResult.Ok(Unit)
+    public suspend fun recall(ids: List<Int>): StapelResult<Unit, ListingsError> = recall(ids.associateWith { null })
+
+    /** [recall] for rows with what each says itself; those that can be believed ([rowsTrusted]) are not asked about. */
+    internal suspend fun recall(rows: Map<Int, Boolean?>): StapelResult<Unit, ListingsError> {
+        if (settledReader() == Reader.Nobody) return StapelResult.Ok(Unit)
         val asked = lock.withLock {
             follow()
-            ids.distinct().filter { id -> entries[id].let { it?.held == null && it?.wish == null } }
+            rows.keys.filter { id -> (rows[id] == null || !rowsTrusted.value) && entries[id].let { it?.held == null && it?.wish == null } }
         }
         for (batch in asked.chunked(BATCH)) {
             val since = readStarts()
@@ -223,6 +251,7 @@ public class Favourites internal constructor(
     private fun follow() {
         val now = sessions.value.reader()
         if (now == reader) return
+        if (reader != Reader.Unsettled) mutableRowsTrusted.value = false
         reader = now
         entries = HashMap()
         forgottenAt = ++ticks

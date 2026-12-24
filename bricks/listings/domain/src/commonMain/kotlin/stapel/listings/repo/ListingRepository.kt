@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.transformWhile
 import stapel.cache.StapelCache
 import stapel.listings.api.ListingsApi
 import stapel.listings.api.model.ListListingsMyFavoritesDirection
@@ -22,6 +22,7 @@ import stapel.listings.internal.toDomain
 import stapel.listings.model.Listing
 import stapel.listings.model.ListingAbsence
 import stapel.listings.model.ListingCard
+import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.result.map
 import stapel.result.mapError
@@ -74,20 +75,27 @@ public class ListingRepository internal constructor(
             else Resource.Ready(data, freshness.copy(refreshing = false, refreshError = r.error))
     }
 
-    private fun observed(id: Int): Flow<Resource<Listing>> {
+    private fun observed(id: Int): Flow<Resource<Listing>> = flow {
         val spec = listingSpec(id)
-        return cache.observe(spec) {
-            val since = favourites.readStarts()
-            api.getListings(id).also { r -> if (r is StapelResult.Ok) favourites.learn(mapOf(id to r.value.isFavorited), since) }
-        }.transform { r ->
-            val gone = (r as? Resource.Ready)?.freshness?.refreshError
-                ?.takeIf { ListingsError.of(it).reason == ListingsErrorReason.NotFound }
-            if (gone != null) {
-                cache.remove(KeyPattern.exact(spec.key))
-                emit(Resource.Failed(gone))
-            } else {
-                emit(r.map { it.toDomain() })
-            }
+        while (true) {
+            val reader = favourites.settledReader()
+            var gone: StapelError? = null
+            emitAll(
+                cache.observe(spec) {
+                    val since = favourites.readStarts()
+                    api.getListings(id).also { r -> if (r is StapelResult.Ok) favourites.learn(mapOf(id to r.value.isFavorited), since) }
+                }.transformWhile { r ->
+                    gone = (r as? Resource.Ready)?.freshness?.refreshError?.takeIf { ListingsError.of(it).reason == ListingsErrorReason.NotFound }
+                    if (gone == null) emit(r.map { it.toDomain() })
+                    gone == null
+                },
+            )
+            val error = gone ?: return@flow
+            // Dropped after this observation has ended: a row that goes away while it is observed is read again at once.
+            cache.remove(KeyPattern.exact(spec.key))
+            emit(Resource.Failed(error))
+            // Another reader may be given it: its owner, for one.
+            favourites.readerOtherThan(reader)
         }
     }
 

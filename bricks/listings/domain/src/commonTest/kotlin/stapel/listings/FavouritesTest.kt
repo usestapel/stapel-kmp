@@ -2,21 +2,24 @@
 
 package stapel.listings
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import stapel.cache.WorkspacePartitions
+import stapel.cache.WorkspaceScope
 import stapel.listings.api.model.FavoriteToggleResponse
 import stapel.listings.api.model.ListingEngagement
 import stapel.listings.api.model.ListingEngagementBatch
 import stapel.listings.error.ListingsErrorReason
 import stapel.listings.favourite.FavouriteOutcome
+import stapel.listings.internal.listingSpec
 import stapel.session.SessionState
 import stapel.testing.FakeAnswer
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNull
 
 class FavouritesTest {
     @Test
@@ -204,5 +207,80 @@ class FavouritesTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(emptyMap(), f.listings.favourites.marks.value)
+    }
+
+    @Test
+    fun aLateAnswerNeverReachesTheNextAccountsRow() = runTest {
+        val f = Fixture(this)
+        f.enter(Fixture.member(1))
+        f.cache.write(listingSpec(7), detail(favourite = false))
+        val gate = f.transport.holdNext(Ops.SAVE)
+        launch { f.listings.favourites.set(7, true) }
+        runCurrent()
+        // The cache is open for the next account before the session says so.
+        f.cache.setAccount("u2")
+        f.cache.write(listingSpec(7), detail(favourite = false))
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(false, f.cache.peek(listingSpec(7))?.data?.isFavorited, "the next account did not save it")
+    }
+
+    @Test
+    fun aListingAndItsHeartStayWithThePersonThroughAChangeOfWorkspace() = runTest {
+        val f = Fixture(this, workspaces = WorkspacePartitions())
+        f.enter(Fixture.member(1))
+        f.cache.setWorkspace("u1", WorkspaceScope.Of("w1"))
+        f.cache.write(listingSpec(7), detail(favourite = false))
+        val gate = f.transport.holdNext(Ops.SAVE)
+        launch { f.listings.favourites.set(7, true) }
+        runCurrent()
+        f.cache.setWorkspace("u1", WorkspaceScope.Of("w2"))
+        assertEquals(false, f.cache.peek(listingSpec(7))?.data?.isFavorited, "the row is held in every workspace")
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(true, f.cache.peek(listingSpec(7))?.data?.isFavorited)
+        assertEquals(true, f.listings.favourites.marks.value[7])
+    }
+
+    @Test
+    fun anAnswerThatBeatsTheSessionsNewsIsStillThePreviousReaders() = runTest {
+        val f = Fixture(this)
+        val saves = mutableListOf<Int>()
+        backgroundScope.launch { f.listings.favourites.saves.collect { saves += it } }
+        val gate = f.transport.holdNext(Ops.SAVE)
+        launch { f.listings.favourites.set(7, true) }
+        runCurrent()
+        gate.complete(Unit)
+        // Set after the answer is on its way: the watcher of the session runs after it.
+        f.sessions.value = Fixture.member(2)
+        runCurrent()
+        assertEquals(emptyList(), saves)
+        assertEquals(emptyMap(), f.listings.favourites.marks.value)
+    }
+
+    @Test
+    fun aWriteDoesNotWaitForACacheThatIsNotOpenYet() = runTest {
+        val f = Fixture(this)
+        assertEquals(FavouriteOutcome.Settled(true), f.listings.favourites.set(7, true))
+        f.enter(Fixture.member(1))
+        f.cache.write(listingSpec(7), detail(favourite = false))
+        runCurrent()
+        assertEquals(false, f.cache.peek(listingSpec(7))?.data?.isFavorited, "a write that is over touches no row")
+    }
+
+    @Test
+    fun aRowReadForThePreviousReaderSaysNothingAboutTheNext() = runTest {
+        val f = Fixture(this)
+        assertEquals(FavouriteOutcome.Settled(false), f.listings.favourites.toggle(7, shown = true))
+        f.enter(Fixture.member(2))
+        assertEquals(FavouriteOutcome.Settled(true), f.listings.favourites.toggle(8, shown = true))
+    }
+
+    @Test
+    fun theFirstReaderOfTheAppIsNotAChangeOfReader() = runTest {
+        val f = Fixture(this, SessionState.Initializing)
+        f.enter(Fixture.member(1))
+        runCurrent()
+        assertEquals(true, f.listings.favourites.rowsTrusted.value)
     }
 }

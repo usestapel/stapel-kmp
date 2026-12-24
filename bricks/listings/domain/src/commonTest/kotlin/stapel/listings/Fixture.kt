@@ -1,5 +1,6 @@
 package stapel.listings
 
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,6 +11,7 @@ import kotlinx.serialization.json.JsonNull
 import stapel.cache.ManagedStapelCache
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
+import stapel.cache.WorkspacePartitions
 import stapel.listings.api.ListingsApiClient
 import stapel.listings.api.ListingsOperations
 import stapel.listings.api.model.FavoriteToggleResponse
@@ -38,7 +40,6 @@ import stapel.wire.OperationCall
 import stapel.wire.OperationSpec
 import stapel.wire.PageCursor
 import stapel.wire.WireJson
-import kotlin.time.Instant
 
 /** Operation ids used by the tests. */
 internal object Ops {
@@ -99,12 +100,12 @@ internal class GatedTransport(private val fake: FakeApiTransport) : ApiTransport
 }
 
 /** The library over a scripted transport, a memory cache and a session the test sets. */
-internal class Fixture(private val scope: TestScope, session: SessionState = member(1)) {
+internal class Fixture(private val scope: TestScope, session: SessionState = member(1), workspaces: WorkspacePartitions? = null) {
     val fake = FakeApiTransport()
     val transport = GatedTransport(fake)
     val sessions = MutableStateFlow(session)
     private val clock = scope.virtualTimeClock()
-    val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock))
+    val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock, workspaces = workspaces))
     val listings = StapelListings(ListingsApiClient(transport), cache, sessions, clock, scope.backgroundScope)
     val context = PresenterContext(scope.backgroundScope)
 

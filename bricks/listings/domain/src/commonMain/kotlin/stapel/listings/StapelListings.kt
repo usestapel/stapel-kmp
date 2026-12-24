@@ -30,9 +30,7 @@ public class StapelListings(
     scope: CoroutineScope,
 ) {
     /** Which listings the reader saved. */
-    public val favourites: Favourites = Favourites(api, sessions, scope) { id, saved ->
-        cache.update(listingSpec(id)) { it.copy(isFavorited = saved) }
-    }
+    public val favourites: Favourites = Favourites(api, sessions, scope) { id -> cache.bind(listingSpec(id)) }
 
     /** The listings. */
     public val listings: ListingRepository = ListingRepository(api, cache, favourites)

@@ -4514,6 +4514,8 @@ final class stapel.listings.error/ListingsError : stapel.result/StapelError { //
 final class stapel.listings.favourite/Favourites { // stapel.listings.favourite/Favourites|null[0]
     final val marks // stapel.listings.favourite/Favourites.marks|{}marks[0]
         final fun <get-marks>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/Map<kotlin/Int, kotlin/Boolean>> // stapel.listings.favourite/Favourites.marks.<get-marks>|<get-marks>(){}[0]
+    final val rowsTrusted // stapel.listings.favourite/Favourites.rowsTrusted|{}rowsTrusted[0]
+        final fun <get-rowsTrusted>(): kotlinx.coroutines.flow/StateFlow<kotlin/Boolean> // stapel.listings.favourite/Favourites.rowsTrusted.<get-rowsTrusted>|<get-rowsTrusted>(){}[0]
 
     final suspend fun recall(kotlin.collections/List<kotlin/Int>): stapel.result/StapelResult<kotlin/Unit, stapel.listings.error/ListingsError> // stapel.listings.favourite/Favourites.recall|recall(kotlin.collections.List<kotlin.Int>){}[0]
     final suspend fun set(kotlin/Int, kotlin/Boolean): stapel.listings.favourite/FavouriteOutcome // stapel.listings.favourite/Favourites.set|set(kotlin.Int;kotlin.Boolean){}[0]
@@ -4697,16 +4699,19 @@ final class stapel.listings.presentation/HeartsPresenter : stapel.mvi/Presenter<
 }
 
 final class stapel.listings.presentation/HeartsState { // stapel.listings.presentation/HeartsState|null[0]
-    constructor <init>(kotlin.collections/Map<kotlin/Int, kotlin/Boolean> = ..., stapel.listings.error/ListingsError? = ...) // stapel.listings.presentation/HeartsState.<init>|<init>(kotlin.collections.Map<kotlin.Int,kotlin.Boolean>;stapel.listings.error.ListingsError?){}[0]
+    constructor <init>(kotlin.collections/Map<kotlin/Int, kotlin/Boolean> = ..., stapel.listings.error/ListingsError? = ..., kotlin/Boolean = ...) // stapel.listings.presentation/HeartsState.<init>|<init>(kotlin.collections.Map<kotlin.Int,kotlin.Boolean>;stapel.listings.error.ListingsError?;kotlin.Boolean){}[0]
 
     final val favouriteError // stapel.listings.presentation/HeartsState.favouriteError|{}favouriteError[0]
         final fun <get-favouriteError>(): stapel.listings.error/ListingsError? // stapel.listings.presentation/HeartsState.favouriteError.<get-favouriteError>|<get-favouriteError>(){}[0]
     final val marks // stapel.listings.presentation/HeartsState.marks|{}marks[0]
         final fun <get-marks>(): kotlin.collections/Map<kotlin/Int, kotlin/Boolean> // stapel.listings.presentation/HeartsState.marks.<get-marks>|<get-marks>(){}[0]
+    final val rowsTrusted // stapel.listings.presentation/HeartsState.rowsTrusted|{}rowsTrusted[0]
+        final fun <get-rowsTrusted>(): kotlin/Boolean // stapel.listings.presentation/HeartsState.rowsTrusted.<get-rowsTrusted>|<get-rowsTrusted>(){}[0]
 
     final fun component1(): kotlin.collections/Map<kotlin/Int, kotlin/Boolean> // stapel.listings.presentation/HeartsState.component1|component1(){}[0]
     final fun component2(): stapel.listings.error/ListingsError? // stapel.listings.presentation/HeartsState.component2|component2(){}[0]
-    final fun copy(kotlin.collections/Map<kotlin/Int, kotlin/Boolean> = ..., stapel.listings.error/ListingsError? = ...): stapel.listings.presentation/HeartsState // stapel.listings.presentation/HeartsState.copy|copy(kotlin.collections.Map<kotlin.Int,kotlin.Boolean>;stapel.listings.error.ListingsError?){}[0]
+    final fun component3(): kotlin/Boolean // stapel.listings.presentation/HeartsState.component3|component3(){}[0]
+    final fun copy(kotlin.collections/Map<kotlin/Int, kotlin/Boolean> = ..., stapel.listings.error/ListingsError? = ..., kotlin/Boolean = ...): stapel.listings.presentation/HeartsState // stapel.listings.presentation/HeartsState.copy|copy(kotlin.collections.Map<kotlin.Int,kotlin.Boolean>;stapel.listings.error.ListingsError?;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.listings.presentation/HeartsState.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.listings.presentation/HeartsState.hashCode|hashCode(){}[0]
     final fun saved(stapel.listings.model/ListingCard): kotlin/Boolean // stapel.listings.presentation/HeartsState.saved|saved(stapel.listings.model.ListingCard){}[0]

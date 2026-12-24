@@ -2,6 +2,12 @@
 
 package stapel.listings
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
@@ -27,12 +33,6 @@ import stapel.mvi.paging.AppendStatus
 import stapel.result.state.Resource
 import stapel.session.SessionState
 import stapel.testing.FakeAnswer
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.minutes
 
 class PresenterTest {
     private suspend fun Fixture.signedIn(): Fixture = also { it.enter(Fixture.member(1)) }
@@ -83,6 +83,23 @@ class PresenterTest {
         assertEquals(ListingAbsence.Withdrawn, p.state.value.absence)
         assertNull(p.state.value.error, "a listing that left the board is not a failure")
         assertNull(f.cache.peek(listingSpec(7)))
+        assertEquals(1 to 1, f.count(Ops.DETAIL) to f.count(Ops.STATUS), "one answer is enough")
+    }
+
+    @Test
+    fun aListingGoneForOneReaderIsReadForTheNext() = runTest {
+        val f = Fixture(this).signedIn()
+        f.cache.write(listingSpec(7), detail())
+        advanceTimeBy(5.minutes)
+        f.fake.on(Ops.DETAIL) { notFound }
+        f.fake.on(Ops.STATUS) { FakeAnswer.Value(gone(deleted = false)) }
+        val p = ListingPresenter(f.listings, f.context, "7")
+        runCurrent()
+        assertEquals(ListingAbsence.Withdrawn, p.state.value.absence)
+        f.fake.on(Ops.DETAIL) { FakeAnswer.Value(detail(title = "Its owner's")) }
+        f.enter(Fixture.member(2))
+        runCurrent()
+        assertEquals("Its owner's" to null, p.state.value.listing?.title to p.state.value.absence)
     }
 
     @Test
@@ -217,6 +234,16 @@ class PresenterTest {
     }
 
     @Test
+    fun whatThePageReadsFillsTheHeartOfAList() = runTest {
+        val f = Fixture(this).signedIn()
+        f.saved += 7
+        val hearts = HeartsPresenter(f.listings, f.context)
+        ListingPresenter(f.listings, f.context, "7")
+        runCurrent()
+        assertEquals(true, hearts.state.value.saved(ListingCard(7)), "saved on another device")
+    }
+
+    @Test
     fun aRefusedHeartSaysWhyUntilDismissedOrTriedAgain() = runTest {
         val f = Fixture(this).signedIn()
         f.fake.on(Ops.SAVE) { offline }
@@ -245,6 +272,62 @@ class PresenterTest {
         runCurrent()
         assertEquals("8", f.fake.calls.single().second.query.single { it.first == "ids" }.second)
         assertTrue(hearts.state.value.saved(ListingCard(7, favourite = true)) && hearts.state.value.saved(ListingCard(8)))
+    }
+
+    private fun engaged(saved: Boolean) = FakeAnswer.Value(ListingEngagementBatch(mapOf("7" to ListingEngagement(0, false, saved), "8" to ListingEngagement(0, false, saved))))
+
+    @Test
+    fun theHeartsOfAListOnScreenAreAskedAboutAgainForTheNextReader() = runTest {
+        val f = Fixture(this, SessionState.Unauthenticated(null))
+        f.fake.on(Ops.ENGAGEMENT) { engaged(true) }
+        val hearts = HeartsPresenter(f.listings, f.context)
+        val card = ListingCard(8)
+        hearts.dispatch(HeartsIntent.Recall(listOf(card)))
+        runCurrent()
+        assertEquals(0, f.count(Ops.ENGAGEMENT))
+        f.enter(Fixture.member(1))
+        runCurrent()
+        assertEquals(1 to true, f.count(Ops.ENGAGEMENT) to hearts.state.value.saved(card))
+        f.fake.on(Ops.ENGAGEMENT) { engaged(false) }
+        f.enter(Fixture.member(2))
+        runCurrent()
+        assertEquals(2 to false, f.count(Ops.ENGAGEMENT) to hearts.state.value.saved(card))
+    }
+
+    @Test
+    fun aHeartOfThePreviousReadersRowIsNotDrawnForTheNext() = runTest {
+        val f = Fixture(this).signedIn()
+        f.fake.on(Ops.ENGAGEMENT) { engaged(true) }
+        val hearts = HeartsPresenter(f.listings, f.context)
+        val card = ListingCard(7, favourite = true)
+        hearts.dispatch(HeartsIntent.Recall(listOf(card)))
+        runCurrent()
+        assertEquals(0 to true, f.count(Ops.ENGAGEMENT) to hearts.state.value.saved(card))
+        f.enter(SessionState.Unauthenticated(null))
+        runCurrent()
+        assertEquals(false, hearts.state.value.saved(card), "nobody saved it")
+        val gate = f.transport.holdNext(Ops.ENGAGEMENT)
+        f.enter(Fixture.member(2))
+        runCurrent()
+        assertEquals(false, hearts.state.value.saved(card), "not known yet")
+        assertEquals(false, HeartsPresenter(f.listings, f.context).state.value.saved(card), "nor by a list opened later")
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(1 to true, f.count(Ops.ENGAGEMENT) to hearts.state.value.saved(card), "the server was asked although the row says something")
+    }
+
+    @Test
+    fun heartsAskOnceWhenTheSessionIsReadAfterThem() = runTest {
+        val f = Fixture(this, SessionState.Initializing)
+        f.fake.on(Ops.ENGAGEMENT) { engaged(true) }
+        val gate = f.transport.holdNext(Ops.ENGAGEMENT)
+        HeartsPresenter(f.listings, f.context).dispatch(HeartsIntent.Recall(listOf(ListingCard(8))))
+        runCurrent()
+        f.enter(Fixture.member(1))
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(1, f.count(Ops.ENGAGEMENT))
     }
 
     private fun FavouritesPresenter.ids() = state.value.rows.items.map { it.id }

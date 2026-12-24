@@ -24,6 +24,10 @@
 - A held listing is shown at once and read again. One the server no longer gives is taken off the screen and out
   of the cache; why it is gone is asked for once.
 - A listing is held per account, never for the app: what one account may see is not shown to the next.
+- Per account, not per workspace: a listing and what was saved belong to the person. The held row (`QuerySpec.local`)
+  and the marks in memory both stay through a change of workspace and both go with the account. An app that keeps its
+  data per workspace configures nothing for it.
+- The answer to a heart pressed under one account never lands in the row another one holds, however late it comes.
 - An address that is not an id has no listing, and nothing is asked.
 - A status this library does not know, or none, is not "unavailable".
 - A parameter's texts are translation keys unless the row says otherwise: the server leaves the flag out for its
@@ -32,6 +36,10 @@
 - A heart changes at once. When the server refuses, it goes back to what the server holds, with the error.
 - Presses on one listing are sent one after another, and the last one decides. "Already saved" is a success.
 - With nobody signed in nothing is sent. What is known about hearts is forgotten when the account changes.
+- **A row's own word** (`ListingCard.favourite`) counts only until the reader first changes (signs in, out or over):
+  a list the host still holds may have been read for the previous one, and nothing on a row tells. From then on
+  (`Favourites.rowsTrusted`) a heart is empty until the server has said, and `HeartsPresenter` asks about every card
+  it was given, at once for those on screen. A host does nothing for it.
 - An answer that was on its way when a heart was pressed does not turn it back.
 - A listing taken out of the favourites leaves them at once and comes back when the server refuses; one saved
   anywhere else appears.
