@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import stapel.image.Fit
 import stapel.search.model.SearchHit
-import stapel.search.ui.internal.groupedAmount
+import stapel.search.ui.internal.money
 import stapel.search.ui.internal.plainNumber
 import stapel.ui.StapelAsyncImage
 import stapel.ui.StapelIconIds
@@ -52,7 +52,7 @@ public fun SearchCard(hit: SearchHit, onOpen: (() -> Unit)?, modifier: Modifier 
             }
             Column(Modifier.fillMaxWidth().padding(StapelTheme.spacing.s2), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
                 hit.price?.let { price ->
-                    StapelText(listOfNotNull(groupedAmount(price), hit.currency).joinToString("\u00A0"), style = StapelTheme.type.title)
+                    StapelText(money(price, hit.currency), style = StapelTheme.type.title)
                 }
                 StapelText(hit.title ?: stapelString(SearchStrings.Untitled), style = StapelTheme.type.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val distance = hit.distanceKm?.let { stapelString(SearchStrings.Distance, "km" to plainNumber(it)) }

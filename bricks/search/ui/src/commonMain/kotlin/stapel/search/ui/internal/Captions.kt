@@ -36,7 +36,7 @@ internal fun caption(filter: ActiveFilter, facets: SearchFacets): String = when 
         if (feature == null) words(filter.label) else pair(words(feature), words(filter.label))
     }
     is ActiveFilter.Between -> {
-        val range = range(filter.range) + filter.unit?.let { " $it" }.orEmpty()
+        val range = range(filter.range, money = filter.currency != null) + unitOf(filter.unit, filter.currency)?.let { "\u00A0$it" }.orEmpty()
         filter.label?.let { pair(words(it), range) } ?: range
     }
     is ActiveFilter.Place -> (filter.area as? SearchArea.Around)?.radiusKm
@@ -48,9 +48,9 @@ internal fun caption(filter: ActiveFilter, facets: SearchFacets): String = when 
 private fun pair(name: String, value: String) = stapelString(SearchStrings.FilterPair, "name" to name, "value" to value)
 
 @Composable
-private fun range(range: SearchRange): String {
-    val from = range.from
-    val to = range.to
+private fun range(range: SearchRange, money: Boolean): String {
+    val from = range.from?.let { groupedNumber(it, money) }
+    val to = range.to?.let { groupedNumber(it, money) }
     return when {
         from != null && to != null -> stapelString(SearchStrings.RangeBetween, "from" to from, "to" to to)
         from != null -> stapelString(SearchStrings.RangeFrom, "from" to from)
@@ -71,6 +71,29 @@ internal fun groupedAmount(amount: String): String {
     val cents = amount.substringAfter('.', "").takeIf { it.any { digit -> digit != '0' } }
     val grouped = whole.reversed().chunked(3).joinToString(THIN_SPACE).reversed()
     return if (cents == null) grouped else "$grouped.$cents"
+}
+
+/** A number of a range as people write it. Four digits stay together unless they are money: they may be a year. */
+internal fun groupedNumber(number: String, money: Boolean): String =
+    if (money || number.substringBefore('.').length > YEAR_DIGITS) groupedAmount(number) else number
+
+private const val YEAR_DIGITS = 4
+
+/** An amount with the sign of its currency. */
+internal fun money(amount: String, currency: String?): String = listOfNotNull(groupedAmount(amount), currency?.let(::currencySign)).joinToString("\u00A0")
+
+/** What stands after a number: its unit, else the sign of its currency. */
+internal fun unitOf(unit: String?, currency: String?): String? = unit ?: currency?.let(::currencySign)
+
+/** The sign of an ISO 4217 [code]; the code itself for a currency without one here. */
+internal fun currencySign(code: String): String = when (code.uppercase()) {
+    "RUB" -> "₽"
+    "USD" -> "$"
+    "EUR" -> "€"
+    "KZT" -> "₸"
+    "BYN" -> "Br"
+    "GBP" -> "£"
+    else -> code
 }
 
 private val AMOUNT = Regex("\\d+(\\.\\d+)?")

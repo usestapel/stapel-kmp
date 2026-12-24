@@ -44,7 +44,7 @@ private fun SearchResponse.toFacets(): SearchFacets {
     // A gated group may be named without being counted.
     val slugs = facets.keys + facetLabels.filterValues { it.gated == true }.keys
     val core = facetMeta.coreRanges.filter { it !in facetMeta.ranges }
-        .map { RangeAxis(it, SearchText("search.range.$it", isKey = true), core = true) }
+        .map { RangeAxis(it, SearchText("search.range.$it", isKey = true), core = true, currency = currencyOf(it)) }
     return SearchFacets(
         groups = slugs.map { group(it, facets[it].orEmpty(), facetLabels[it]) },
         axes = core + facetMeta.ranges.map { (slug, axis) ->
@@ -56,6 +56,7 @@ private fun SearchResponse.toFacets(): SearchFacets {
                 unit = axis.unit?.takeIf { it.isNotBlank() },
                 core = slug in facetMeta.coreRanges,
                 order = axis.order,
+                currency = currencyOf(slug),
             )
         },
         approximate = facetMeta.approximate || "exact_facet_counts" in degraded,
@@ -63,6 +64,12 @@ private fun SearchResponse.toFacets(): SearchFacets {
         withheld = facetMeta.withheld.filter { it.axis !is Axis.Unknown }.map { it.slug }.distinct().size,
     )
 }
+
+/** The answer names no currency for its price axis; its rows do. */
+private fun SearchResponse.currencyOf(axis: String): String? =
+    if (axis != PRICE) null else items.mapNotNull { it.toDomain().currency }.distinct().singleOrNull()
+
+private const val PRICE = "price"
 
 private fun group(slug: String, counts: Map<String, Int>, labels: FacetLabels?) = FacetGroup(
     slug = slug,

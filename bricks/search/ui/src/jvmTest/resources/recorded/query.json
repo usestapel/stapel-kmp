@@ -1,0 +1,131 @@
+{
+  "items": [
+    {
+      "key": "listing-1",
+      "score": 1.0,
+      "promoted": true,
+      "owner_key": "seller-1",
+      "distance_km": 2.4,
+      "card": {
+        "image": "product/00000000000000000000000000000001",
+        "images": [
+          "product/00000000000000000000000000000001",
+          "product/00000000000000000000000000000065"
+        ],
+        "title": "City bicycle",
+        "price": "17200.00",
+        "currency": "RUB",
+        "location_label": "Riverton, Old Town",
+        "published_at": "2026-05-14T09:30:00.123456+00:00",
+        "description_snippet": "Works, sold with its box.",
+        "features_badges": [
+          {
+            "name": "Used",
+            "slug": "condition",
+            "type": "select",
+            "badge": true,
+            "label": "Condition"
+          }
+        ],
+        "features_title": [
+          {
+            "name": "28 inch",
+            "slug": "size",
+            "type": "select",
+            "badge": false,
+            "label": "Size"
+          }
+        ]
+      }
+    },
+    {
+      "key": "listing-2",
+      "score": 1.0,
+      "promoted": false,
+      "owner_key": "seller-2",
+      "distance_km": null,
+      "card": {
+        "image": "product/00000000000000000000000000000002",
+        "images": [
+          "product/00000000000000000000000000000002",
+          "product/00000000000000000000000000000066"
+        ],
+        "title": "Desk lamp",
+        "price": "7500.00",
+        "currency": "RUB",
+        "location_label": "Lakeside, Harbour district",
+        "published_at": "2026-05-14T09:30:00.123456+00:00",
+        "description_snippet": "Works, sold with its box.",
+        "features_badges": [
+          {
+            "name": "Used",
+            "slug": "condition",
+            "type": "select",
+            "badge": true,
+            "label": "Condition"
+          }
+        ],
+        "features_title": [
+          {
+            "name": "28 inch",
+            "slug": "size",
+            "type": "select",
+            "badge": false,
+            "label": "Size"
+          }
+        ]
+      }
+    }
+  ],
+  "category_resolved": {
+    "path": "3/7",
+    "slugs": [
+      "home",
+      "lamps-and-bicycles"
+    ]
+  },
+  "facets": {},
+  "facet_labels": {},
+  "facet_meta": {
+    "approximate": false,
+    "candidates": 2,
+    "counted": [],
+    "skipped": [],
+    "dropped_filters": [],
+    "core_ranges": [
+      "price"
+    ],
+    "ranges": {
+      "price": {
+        "min": 7500,
+        "max": 142500,
+        "label": "search.range.price",
+        "label_translatable": true,
+        "order": 1
+      },
+      "year": {
+        "min": 1998,
+        "max": 2024,
+        "label": "Year",
+        "label_translatable": false,
+        "order": 2
+      }
+    },
+    "dependent_facets": "staged",
+    "plan": "category",
+    "withheld": [],
+    "categories": []
+  },
+  "next_anchor": null,
+  "prev_anchor": null,
+  "has_next": false,
+  "has_prev": false,
+  "count": 2,
+  "count_is_lower_bound": false,
+  "exact_total": true,
+  "degraded": [],
+  "backend": "test",
+  "language": "en",
+  "sort": "relevance",
+  "took_ms": 4
+}

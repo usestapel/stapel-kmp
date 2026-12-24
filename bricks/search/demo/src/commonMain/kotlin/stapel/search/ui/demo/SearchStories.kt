@@ -67,7 +67,7 @@ private fun hit(id: String, title: String, price: String?, place: String, km: Do
             put("title", JsonPrimitive(title))
             if (price != null) put("price", JsonPrimitive(price))
             put("currency", JsonPrimitive("EUR"))
-            put("location", JsonPrimitive(place))
+            put("location_label", JsonPrimitive(place))
             if (picture) put("image", JsonPrimitive("/media/$id.webp"))
         },
     ),
@@ -93,7 +93,7 @@ private val facets = SearchFacets(
         FacetGroup("series", label = SearchText("Series", false), dependsOn = "brand", gated = true, order = 3),
         FacetGroup("condition", label = SearchText("Condition", false), counts = mapOf("Used" to 42), order = 4),
     ),
-    axes = listOf(RangeAxis("price", SearchText("search.range.price", true), 5.0, 1250.0, unit = "EUR", core = true, order = 1)),
+    axes = listOf(RangeAxis("price", SearchText("search.range.price", true), 5.0, 1250.0, core = true, order = 1, currency = "EUR")),
 )
 
 private val narrowed = SearchQuery(

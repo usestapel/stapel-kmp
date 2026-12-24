@@ -12,3 +12,7 @@ The search brick: a search with its results, filters and suggestions.
   entry; the card of a result is the host's (`SearchCardSlot`, a plain `SearchCard` by default); filters are
   edited as a draft with a live count; `SearchFeed` for a host's own page. The ranking disclosure page is not
   here yet.
+- search, search-ui: the default card reads the fields a backend really stores (`location_label`), money is
+  grouped and carries its currency's sign on the card, in the hint of a range and on its chip
+  (`RangeAxis.currency`, `ActiveFilter.Between.currency`); `SearchHit` gives a host's card `publishedAt`,
+  `description`, `badges` and `titleFeatures` (`SearchBadge`).

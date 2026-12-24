@@ -33,7 +33,9 @@ import stapel.search.model.HitCount
 import stapel.search.model.SearchRange
 import stapel.search.presentation.FilterDraftIntent
 import stapel.search.presentation.FilterDraftState
+import stapel.search.ui.internal.groupedNumber
 import stapel.search.ui.internal.plainNumber
+import stapel.search.ui.internal.unitOf
 import stapel.search.ui.internal.words
 import stapel.ui.EmptyState
 import stapel.ui.ErrorState
@@ -197,22 +199,24 @@ private fun Between(item: FilterItem.Between, edition: Int, onDraft: (FilterDraf
     val axis = item.axis
     val min = axis.min
     val max = axis.max
+    val unit = unitOf(axis.unit, axis.currency)
+    fun bound(value: Double) = groupedNumber(plainNumber(value), money = axis.currency != null)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
         SectionHeader(
             words(item.label),
             size = SectionHeaderSize.Small,
             description = if (min == null || max == null) null else {
-                stapelString(SearchStrings.Bounds, "min" to plainNumber(min), "max" to plainNumber(max)) + axis.unit?.let { " $it" }.orEmpty()
+                stapelString(SearchStrings.Bounds, "min" to bound(min), "max" to bound(max)) + unit?.let { "\u00A0$it" }.orEmpty()
             },
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
             StapelTextField(
                 from, stapelString(SearchStrings.From), Modifier.weight(1f), TextFieldKind.Number,
-                suffix = axis.unit, imeAction = ImeAction.Next, testTag = SearchTestTags.from(item.slug),
+                suffix = unit, imeAction = ImeAction.Next, testTag = SearchTestTags.from(item.slug),
             )
             StapelTextField(
                 to, stapelString(SearchStrings.To), Modifier.weight(1f), TextFieldKind.Number,
-                suffix = axis.unit, imeAction = ImeAction.Done, testTag = SearchTestTags.to(item.slug),
+                suffix = unit, imeAction = ImeAction.Done, testTag = SearchTestTags.to(item.slug),
             )
         }
     }

@@ -75,8 +75,15 @@ public sealed interface ActiveFilter {
      * @property label the feature's heading, null while nobody named it.
      * @property range the ends.
      * @property unit what the numbers are measured in.
+     * @property currency the ISO 4217 code when the numbers are money.
      */
-    public data class Between(val slug: String, val label: SearchText?, val range: SearchRange, val unit: String?) : ActiveFilter
+    public data class Between(
+        val slug: String,
+        val label: SearchText?,
+        val range: SearchRange,
+        val unit: String?,
+        val currency: String? = null,
+    ) : ActiveFilter
 
     /**
      * The place.
@@ -151,7 +158,7 @@ public fun SearchFacets.active(query: SearchQuery): List<ActiveFilter> = buildLi
     }
     for ((slug, range) in query.ranges) {
         val axis = axes.firstOrNull { it.slug == slugOf(slug) }
-        add(ActiveFilter.Between(slug, axis?.label ?: groups.firstOrNull { it.slug == slugOf(slug) }?.label, range, axis?.unit))
+        add(ActiveFilter.Between(slug, axis?.label ?: groups.firstOrNull { it.slug == slugOf(slug) }?.label, range, axis?.unit, axis?.currency))
     }
 }
 

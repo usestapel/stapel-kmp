@@ -6,6 +6,10 @@
 - **What the host overrides:** `SearchBrick(open, card, images, screens)`; nothing else is a seam.
 - **`SearchCardSlot`:** the card of a result is the host's; it gets the stored fields as the server sent them.
   The default `SearchCard` draws the usual fields of a listing and marks a paid placement; so must the host's.
+  `SearchHit` names what a card needs (`title`, `price`, `currency`, `location`, `publishedAt`, `description`,
+  `badges`, `titleFeatures`, `images`, `promoted`, `distanceKm`, `ownerId`); the rest is under `field(name)`.
+- **Numbers:** money is grouped and carries its currency's sign (the code when there is none here); the currency of
+  the price range is the one the rows share. Any other number is grouped from five digits: four may be a year.
 - **`SearchImages`:** a picture reference is opaque. The default draws addresses and drops the rest.
 - **Category scope:** a plain parameter. This library depends on no catalogue library: a category page draws
   `SearchFeed(search, SearchQuery(category = path), onOpen, card)`.
