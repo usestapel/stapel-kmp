@@ -1,0 +1,20 @@
+{
+    "artifact": "io.github.usestapel:stapel-search-ui",
+    "destinations": [
+        {
+            "id": "search.results",
+            "labelKey": "search.nav.results",
+            "icon": "search",
+            "path": "/s",
+            "level": "top",
+            "parentId": null,
+            "menuVisibleDefault": false,
+            "requiresAuth": false,
+            "surface": "public",
+            "order": 10,
+            "presentation": "screen",
+            "requires": []
+        }
+    ],
+    "embeds": []
+}

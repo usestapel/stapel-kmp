@@ -60,6 +60,7 @@ import stapel.chat.api.ChatApi
 import stapel.chat.ui.ChatTestTags
 import stapel.di.StapelQualifiers
 import stapel.image.ImageSource
+import stapel.image.compose.di.stapelImagesModule
 import stapel.image.editor.ImageConfirmTags
 import stapel.profiles.StapelProfiles
 import stapel.profiles.model.ProfileUpdate
@@ -224,6 +225,7 @@ class ChatWalkTest {
 
     private fun app(): StapelApp = createShopApp(testPlatformContext(), testTarget, CHAT_WALK_BASE_URL) {
         overrides(module { single<TokenVault> { InMemoryTokenVault() } })
+        overrides(stapelImagesModule { diskCache(null) })
         global(false)
     }
 

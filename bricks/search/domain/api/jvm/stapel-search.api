@@ -1,0 +1,2774 @@
+public final class stapel/search/StapelSearch {
+	public fun <init> (Lstapel/search/api/SearchApi;Lkotlin/time/Clock;)V
+	public synthetic fun <init> (Lstapel/search/api/SearchApi;Lkotlin/time/Clock;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getApi ()Lstapel/search/api/SearchApi;
+	public final fun getClock ()Lkotlin/time/Clock;
+	public final fun getResults ()Lstapel/search/repo/SearchRepository;
+}
+
+public abstract interface class stapel/search/api/SearchApi {
+	public abstract fun getHealth (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getQuery (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getQuery$default (Lstapel/search/api/SearchApi;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun getRanking (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getRanking$default (Lstapel/search/api/SearchApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun getSuggest (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getSuggest$default (Lstapel/search/api/SearchApi;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun reindex (Lstapel/search/api/model/ReindexRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/search/api/SearchApi$DefaultImpls {
+	public static synthetic fun getQuery$default (Lstapel/search/api/SearchApi;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun getRanking$default (Lstapel/search/api/SearchApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun getSuggest$default (Lstapel/search/api/SearchApi;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class stapel/search/api/SearchApiClient : stapel/search/api/SearchApi {
+	public fun <init> (Lstapel/wire/ApiTransport;)V
+	public fun getHealth (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getQuery (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getRanking (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getSuggest (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun reindex (Lstapel/search/api/model/ReindexRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/search/api/SearchContract {
+	public static final field INSTANCE Lstapel/search/api/SearchContract;
+	public static final field MODULE Ljava/lang/String;
+	public static final field PROFILE I
+	public static final field REF Ljava/lang/String;
+	public static final field RUNTIME_ABI I
+	public static final field SCHEMA_SHA256 Ljava/lang/String;
+	public static final field VERSION Ljava/lang/String;
+}
+
+public final class stapel/search/api/SearchInvalidation {
+	public static final field INSTANCE Lstapel/search/api/SearchInvalidation;
+	public final fun after (Ljava/lang/String;)Ljava/util/List;
+	public final fun getTable ()Ljava/util/Map;
+}
+
+public final class stapel/search/api/SearchKeys {
+	public static final field INSTANCE Lstapel/search/api/SearchKeys;
+	public final fun getAll ()Lstapel/wire/KeyPattern;
+	public final fun getHealth ()Lstapel/wire/CacheKey;
+	public final fun getHints ()Ljava/util/Map;
+	public final fun getQuery (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;)Lstapel/wire/CacheKey;
+	public static synthetic fun getQuery$default (Lstapel/search/api/SearchKeys;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/wire/CacheKey;
+	public final fun getRanking (Ljava/lang/String;)Lstapel/wire/CacheKey;
+	public static synthetic fun getRanking$default (Lstapel/search/api/SearchKeys;Ljava/lang/String;ILjava/lang/Object;)Lstapel/wire/CacheKey;
+	public final fun getSuggest (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;)Lstapel/wire/CacheKey;
+	public static synthetic fun getSuggest$default (Lstapel/search/api/SearchKeys;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/wire/CacheKey;
+}
+
+public final class stapel/search/api/SearchPagersKt {
+	public static final fun getQueryPager (Lstapel/search/api/SearchApi;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;)Lstapel/wire/Pager;
+	public static synthetic fun getQueryPager$default (Lstapel/search/api/SearchApi;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/wire/Pager;
+}
+
+public abstract interface class stapel/search/api/error/GetHealthError : stapel/search/api/error/SearchApiError {
+}
+
+public abstract interface class stapel/search/api/error/GetQueryError : stapel/search/api/error/SearchApiError {
+}
+
+public abstract interface class stapel/search/api/error/GetRankingError : stapel/search/api/error/SearchApiError {
+}
+
+public abstract interface class stapel/search/api/error/GetSuggestError : stapel/search/api/error/SearchApiError {
+}
+
+public abstract interface class stapel/search/api/error/ReindexError : stapel/search/api/error/SearchApiError {
+}
+
+public abstract interface class stapel/search/api/error/SearchApiError : stapel/result/StapelError {
+	public static final field Companion Lstapel/search/api/error/SearchApiError$Companion;
+}
+
+public final class stapel/search/api/error/SearchApiError$AdNotFound : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$AdNotFound;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$AdNotFound;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$AdNotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$BadRequest : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$BadRequest;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$BadRequest;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$BadRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$CaptchaInvalid : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$CaptchaInvalid;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$CaptchaInvalid;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$CaptchaInvalid;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$CaptchaRequired : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$CaptchaRequired;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$CaptchaRequired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$CaptchaRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$Companion {
+	public final fun decode (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError;
+}
+
+public final class stapel/search/api/error/SearchApiError$Conflict : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$Conflict;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$Conflict;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$Conflict;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$DelegationScope : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$DelegationScope;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$DelegationScope;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$DelegationScope;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$ExpectedList : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$ExpectedList;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$ExpectedList;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$ExpectedList;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$FieldBlank : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$FieldBlank;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$FieldBlank;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$FieldBlank;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$FieldDoesNotExist : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$FieldDoesNotExist;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$FieldDoesNotExist;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$FieldDoesNotExist;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$FieldInvalid : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$FieldInvalid;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$FieldInvalid;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$FieldInvalid;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$FieldInvalidChoice : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$FieldInvalidChoice;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$FieldInvalidChoice;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$FieldInvalidChoice;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$FieldMaxLength : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$FieldMaxLength;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$FieldMaxLength;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$FieldMaxLength;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public final fun getMaxLength ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$FieldMaxValue : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$FieldMaxValue;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$FieldMaxValue;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$FieldMaxValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public final fun getMaxValue ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$FieldMinLength : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$FieldMinLength;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$FieldMinLength;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$FieldMinLength;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public final fun getMinLength ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$FieldMinValue : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$FieldMinValue;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$FieldMinValue;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$FieldMinValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public final fun getMinValue ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$FieldNull : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$FieldNull;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$FieldNull;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$FieldNull;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$FieldRequired : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$FieldRequired;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$FieldRequired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$FieldRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$FieldUnique : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$FieldUnique;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$FieldUnique;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$FieldUnique;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$Forbidden : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$Forbidden;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$Forbidden;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$Gone : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$Gone;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$Gone;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$Gone;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$Internal : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$Internal;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$Internal;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$Internal;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$InvalidAdId : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$InvalidAdId;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$InvalidAdId;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$InvalidAdId;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$Locked : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$Locked;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$Locked;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$Locked;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$MandateUnavailable : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$MandateUnavailable;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$MandateUnavailable;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$MandateUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$MethodNotAllowed : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$MethodNotAllowed;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$MethodNotAllowed;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$MethodNotAllowed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$NetworkBlocked : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$NetworkBlocked;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$NetworkBlocked;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$NetworkBlocked;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$NotAcceptable : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$NotAcceptable;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$NotAcceptable;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$NotAcceptable;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$NotFound : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$NotFound;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$NotFound;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$PayloadTooLarge : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$PayloadTooLarge;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$PayloadTooLarge;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$PayloadTooLarge;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$PaymentRequired : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$PaymentRequired;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$PaymentRequired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$PaymentRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$RateLimit : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$RateLimit;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$RateLimit;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$RateLimit;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public final fun getRetryAfter ()Ljava/lang/Integer;
+	public final fun getRetryAfterDisplay ()Ljava/lang/String;
+	public final fun getRetryAfterMinutes ()Ljava/lang/Integer;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$RequestTimeout : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$RequestTimeout;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$RequestTimeout;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$RequestTimeout;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$SearchBackendUnavailable : stapel/result/DomainError, stapel/search/api/error/GetHealthError, stapel/search/api/error/GetQueryError, stapel/search/api/error/GetRankingError, stapel/search/api/error/GetSuggestError, stapel/search/api/error/ReindexError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$SearchBackendUnavailable;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$SearchBackendUnavailable;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$SearchBackendUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$SearchBadCursor : stapel/result/DomainError, stapel/search/api/error/GetQueryError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$SearchBadCursor;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$SearchBadCursor;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$SearchBadCursor;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$SearchBadGeo : stapel/result/DomainError, stapel/search/api/error/GetQueryError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$SearchBadGeo;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$SearchBadGeo;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$SearchBadGeo;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public final fun getReason ()Ljava/lang/String;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$SearchBadRange : stapel/result/DomainError, stapel/search/api/error/GetQueryError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$SearchBadRange;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$SearchBadRange;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$SearchBadRange;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public final fun getReason ()Ljava/lang/String;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public final fun getSlug ()Ljava/lang/String;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$SearchForbidden : stapel/result/DomainError, stapel/search/api/error/GetHealthError, stapel/search/api/error/ReindexError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$SearchForbidden;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$SearchForbidden;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$SearchForbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$SearchQueryTooLong : stapel/result/DomainError, stapel/search/api/error/GetQueryError, stapel/search/api/error/GetSuggestError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$SearchQueryTooLong;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$SearchQueryTooLong;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$SearchQueryTooLong;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$SearchSortNeedsCenter : stapel/result/DomainError, stapel/search/api/error/GetQueryError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$SearchSortNeedsCenter;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$SearchSortNeedsCenter;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$SearchSortNeedsCenter;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$SearchTooManyFacets : stapel/result/DomainError, stapel/search/api/error/GetQueryError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$SearchTooManyFacets;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$SearchTooManyFacets;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$SearchTooManyFacets;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getLimit ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$SearchTooManyRanges : stapel/result/DomainError, stapel/search/api/error/GetQueryError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$SearchTooManyRanges;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$SearchTooManyRanges;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$SearchTooManyRanges;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getLimit ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$SearchUnknownCategory : stapel/result/DomainError, stapel/search/api/error/GetQueryError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$SearchUnknownCategory;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$SearchUnknownCategory;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$SearchUnknownCategory;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$SearchUnknownDocType : stapel/result/DomainError, stapel/search/api/error/GetQueryError, stapel/search/api/error/GetSuggestError, stapel/search/api/error/ReindexError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$SearchUnknownDocType;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$SearchUnknownDocType;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$SearchUnknownDocType;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public final fun getDocType ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$SearchUnknownSort : stapel/result/DomainError, stapel/search/api/error/GetQueryError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$SearchUnknownSort;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$SearchUnknownSort;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$SearchUnknownSort;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public final fun getSort ()Ljava/lang/String;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$SearchWindowExceeded : stapel/result/DomainError, stapel/search/api/error/GetQueryError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$SearchWindowExceeded;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$SearchWindowExceeded;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$SearchWindowExceeded;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public final fun getWindow ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$TooManyIds : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$TooManyIds;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$TooManyIds;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$TooManyIds;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getLimit ()Ljava/lang/Integer;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public final fun getRequested ()Ljava/lang/Integer;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$TooManyRequests : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$TooManyRequests;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$TooManyRequests;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$TooManyRequests;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$Transport : stapel/result/TransportCarrier, stapel/search/api/error/GetHealthError, stapel/search/api/error/GetQueryError, stapel/search/api/error/GetRankingError, stapel/search/api/error/GetSuggestError, stapel/search/api/error/ReindexError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/TransportFailure;)V
+	public final fun component1 ()Lstapel/result/TransportFailure;
+	public final fun copy (Lstapel/result/TransportFailure;)Lstapel/search/api/error/SearchApiError$Transport;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$Transport;Lstapel/result/TransportFailure;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$Transport;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getFailure ()Lstapel/result/TransportFailure;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$Unauthorized : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$Unauthorized;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$Unauthorized;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$Unauthorized;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$Unknown : stapel/result/DomainError, stapel/search/api/error/GetHealthError, stapel/search/api/error/GetQueryError, stapel/search/api/error/GetRankingError, stapel/search/api/error/GetSuggestError, stapel/search/api/error/ReindexError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$Unknown;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$Unknown;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$UnprocessableEntity : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$UnprocessableEntity;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$UnprocessableEntity;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$UnprocessableEntity;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$UnsupportedMediaType : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$UnsupportedMediaType;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$UnsupportedMediaType;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$UnsupportedMediaType;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$ValidationError : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$ValidationError;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$ValidationError;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$ValidationError;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$VerificationChallengeNotFound : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$VerificationChallengeNotFound;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$VerificationChallengeNotFound;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$VerificationChallengeNotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$VerificationEnrollmentRequired : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$VerificationEnrollmentRequired;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$VerificationEnrollmentRequired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$VerificationEnrollmentRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$VerificationFailed : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$VerificationFailed;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$VerificationFailed;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$VerificationFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$VerificationInvalidFactor : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$VerificationInvalidFactor;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$VerificationInvalidFactor;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$VerificationInvalidFactor;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$VerificationLocked : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$VerificationLocked;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$VerificationLocked;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$VerificationLocked;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchApiError$VerificationRequired : stapel/result/DomainError, stapel/search/api/error/SearchApiError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/search/api/error/SearchApiError$VerificationRequired;
+	public static synthetic fun copy$default (Lstapel/search/api/error/SearchApiError$VerificationRequired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/search/api/error/SearchApiError$VerificationRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/error/SearchErrorCatalog : stapel/result/text/ErrorCatalog {
+	public static final field INSTANCE Lstapel/search/api/error/SearchErrorCatalog;
+	public fun getOwner ()Ljava/lang/String;
+	public fun spec-6fQUc9g (Ljava/lang/String;)Lstapel/result/text/ErrorSpec;
+	public fun template-qYLAU7c (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public abstract interface class stapel/search/api/model/Axis : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/search/api/model/Axis$Companion;
+}
+
+public final class stapel/search/api/model/Axis$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/search/api/model/Axis;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/Axis$Group : stapel/search/api/model/Axis {
+	public static final field INSTANCE Lstapel/search/api/model/Axis$Group;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Axis$Range : stapel/search/api/model/Axis {
+	public static final field INSTANCE Lstapel/search/api/model/Axis$Range;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Axis$Unknown : stapel/search/api/model/Axis {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/search/api/model/Axis$Unknown;
+	public static synthetic fun copy$default (Lstapel/search/api/model/Axis$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/api/model/Axis$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/BandSummary {
+	public static final field Companion Lstapel/search/api/model/BandSummary$Companion;
+	public fun <init> (Lstapel/search/api/model/Id;Ljava/lang/Integer;ZLjava/lang/Double;)V
+	public synthetic fun <init> (Lstapel/search/api/model/Id;Ljava/lang/Integer;ZLjava/lang/Double;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/search/api/model/Id;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/Double;
+	public final fun copy (Lstapel/search/api/model/Id;Ljava/lang/Integer;ZLjava/lang/Double;)Lstapel/search/api/model/BandSummary;
+	public static synthetic fun copy$default (Lstapel/search/api/model/BandSummary;Lstapel/search/api/model/Id;Ljava/lang/Integer;ZLjava/lang/Double;ILjava/lang/Object;)Lstapel/search/api/model/BandSummary;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()Ljava/lang/Integer;
+	public final fun getCountIsLowerBound ()Z
+	public final fun getId ()Lstapel/search/api/model/Id;
+	public final fun getRadiusKm ()Ljava/lang/Double;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/BandSummary$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/BandSummary$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/BandSummary;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/BandSummary;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/BandSummary$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/CategoryResolved {
+	public static final field Companion Lstapel/search/api/model/CategoryResolved$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Lstapel/search/api/model/CategoryResolved;
+	public static synthetic fun copy$default (Lstapel/search/api/model/CategoryResolved;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstapel/search/api/model/CategoryResolved;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getSlugs ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/CategoryResolved$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/CategoryResolved$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/CategoryResolved;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/CategoryResolved;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/CategoryResolved$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/CategorySuggestion {
+	public static final field Companion Lstapel/search/api/model/CategorySuggestion$Companion;
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILstapel/search/api/model/CountScope;Ljava/util/Map;ILstapel/search/api/model/Match;)V
+	public final fun component1 ()I
+	public final fun component10 ()Lstapel/search/api/model/Match;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()I
+	public final fun component7 ()Lstapel/search/api/model/CountScope;
+	public final fun component8 ()Ljava/util/Map;
+	public final fun component9 ()I
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILstapel/search/api/model/CountScope;Ljava/util/Map;ILstapel/search/api/model/Match;)Lstapel/search/api/model/CategorySuggestion;
+	public static synthetic fun copy$default (Lstapel/search/api/model/CategorySuggestion;ILjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILstapel/search/api/model/CountScope;Ljava/util/Map;ILstapel/search/api/model/Match;ILjava/lang/Object;)Lstapel/search/api/model/CategorySuggestion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getCount ()I
+	public final fun getCountScope ()Lstapel/search/api/model/CountScope;
+	public final fun getDepth ()I
+	public final fun getId ()I
+	public final fun getMatch ()Lstapel/search/api/model/Match;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPath ()Ljava/util/List;
+	public final fun getQuery ()Ljava/util/Map;
+	public final fun getSlug ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/CategorySuggestion$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/CategorySuggestion$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/CategorySuggestion;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/CategorySuggestion;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/CategorySuggestion$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/search/api/model/CountScope : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/search/api/model/CountScope$Companion;
+}
+
+public final class stapel/search/api/model/CountScope$Category : stapel/search/api/model/CountScope {
+	public static final field INSTANCE Lstapel/search/api/model/CountScope$Category;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/CountScope$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/search/api/model/CountScope;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/CountScope$QueryInCategory : stapel/search/api/model/CountScope {
+	public static final field INSTANCE Lstapel/search/api/model/CountScope$QueryInCategory;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/CountScope$Unknown : stapel/search/api/model/CountScope {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/search/api/model/CountScope$Unknown;
+	public static synthetic fun copy$default (Lstapel/search/api/model/CountScope$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/api/model/CountScope$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/ExtractedFilter {
+	public static final field Companion Lstapel/search/api/model/ExtractedFilter$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/search/api/model/Method;DLjava/util/List;Ljava/lang/String;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Lstapel/search/api/model/Method;
+	public final fun component6 ()D
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/search/api/model/Method;DLjava/util/List;Ljava/lang/String;Z)Lstapel/search/api/model/ExtractedFilter;
+	public static synthetic fun copy$default (Lstapel/search/api/model/ExtractedFilter;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/search/api/model/Method;DLjava/util/List;Ljava/lang/String;ZILjava/lang/Object;)Lstapel/search/api/model/ExtractedFilter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApplied ()Z
+	public final fun getConfidence ()D
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getMethod ()Lstapel/search/api/model/Method;
+	public final fun getParam ()Ljava/lang/String;
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getSpan ()Ljava/util/List;
+	public final fun getValue ()Ljava/lang/String;
+	public final fun getValueLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/ExtractedFilter$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/ExtractedFilter$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/ExtractedFilter;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/ExtractedFilter;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/ExtractedFilter$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/FacetLabels {
+	public static final field Companion Lstapel/search/api/model/FacetLabels$Companion;
+	public fun <init> (Ljava/lang/String;ZLjava/lang/String;ZLjava/util/Map;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLjava/lang/String;ZLjava/util/Map;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/Boolean;
+	public final fun component12 ()Ljava/lang/Boolean;
+	public final fun component13 ()Ljava/lang/Integer;
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;ZLjava/lang/String;ZLjava/util/Map;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;)Lstapel/search/api/model/FacetLabels;
+	public static synthetic fun copy$default (Lstapel/search/api/model/FacetLabels;Ljava/lang/String;ZLjava/lang/String;ZLjava/util/Map;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;ILjava/lang/Object;)Lstapel/search/api/model/FacetLabels;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDependsOn ()Ljava/lang/String;
+	public final fun getExtras ()Ljava/util/Map;
+	public final fun getGated ()Ljava/lang/Boolean;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getLabelTranslatable ()Z
+	public final fun getLevel ()Ljava/lang/String;
+	public final fun getOrder ()Ljava/lang/Integer;
+	public final fun getParentMissing ()Ljava/lang/Boolean;
+	public final fun getTranslatable ()Z
+	public final fun getUrlKey ()Ljava/lang/String;
+	public final fun getValues ()Ljava/util/Map;
+	public final fun getVocabularies ()Ljava/util/List;
+	public final fun getVocabulary ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/FacetLabels$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/FacetLabels$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/FacetLabels;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/FacetLabels;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/FacetLabels$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/FacetMeta {
+	public static final field Companion Lstapel/search/api/model/FacetMeta$Companion;
+	public fun <init> (ZILjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Z
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Ljava/util/List;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/Map;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (ZILjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Lstapel/search/api/model/FacetMeta;
+	public static synthetic fun copy$default (Lstapel/search/api/model/FacetMeta;ZILjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstapel/search/api/model/FacetMeta;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApproximate ()Z
+	public final fun getCandidates ()I
+	public final fun getCategories ()Ljava/util/List;
+	public final fun getCoreRanges ()Ljava/util/List;
+	public final fun getCounted ()Ljava/util/List;
+	public final fun getDependentFacets ()Ljava/lang/String;
+	public final fun getDroppedFilters ()Ljava/util/List;
+	public final fun getPlan ()Ljava/lang/String;
+	public final fun getRanges ()Ljava/util/Map;
+	public final fun getSkipped ()Ljava/util/List;
+	public final fun getWithheld ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/FacetMeta$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/FacetMeta$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/FacetMeta;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/FacetMeta;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/FacetMeta$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/HealthResponse {
+	public static final field Companion Lstapel/search/api/model/HealthResponse$Companion;
+	public fun <init> (Ljava/lang/String;ZLjava/lang/String;Ljava/lang/Integer;Lkotlinx/serialization/json/JsonObject;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLjava/lang/String;Ljava/lang/Integer;Lkotlinx/serialization/json/JsonObject;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun component5 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;ZLjava/lang/String;Ljava/lang/Integer;Lkotlinx/serialization/json/JsonObject;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/String;)Lstapel/search/api/model/HealthResponse;
+	public static synthetic fun copy$default (Lstapel/search/api/model/HealthResponse;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/Integer;Lkotlinx/serialization/json/JsonObject;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/api/model/HealthResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackend ()Ljava/lang/String;
+	public final fun getCapabilities ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getDocuments ()Ljava/lang/Integer;
+	public final fun getLagSeconds ()Ljava/lang/Integer;
+	public final fun getReachable ()Z
+	public final fun getStaleReason ()Ljava/lang/String;
+	public final fun getTypes ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/HealthResponse$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/HealthResponse$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/HealthResponse;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/HealthResponse;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/HealthResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/search/api/model/Id : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/search/api/model/Id$Companion;
+}
+
+public final class stapel/search/api/model/Id$All : stapel/search/api/model/Id {
+	public static final field INSTANCE Lstapel/search/api/model/Id$All;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Id$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/search/api/model/Id;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/Id$Nearby : stapel/search/api/model/Id {
+	public static final field INSTANCE Lstapel/search/api/model/Id$Nearby;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Id$Unknown : stapel/search/api/model/Id {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/search/api/model/Id$Unknown;
+	public static synthetic fun copy$default (Lstapel/search/api/model/Id$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/api/model/Id$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/search/api/model/Match : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/search/api/model/Match$Companion;
+}
+
+public final class stapel/search/api/model/Match$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/search/api/model/Match;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/Match$Exact : stapel/search/api/model/Match {
+	public static final field INSTANCE Lstapel/search/api/model/Match$Exact;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Match$Listings : stapel/search/api/model/Match {
+	public static final field INSTANCE Lstapel/search/api/model/Match$Listings;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Match$Prefix : stapel/search/api/model/Match {
+	public static final field INSTANCE Lstapel/search/api/model/Match$Prefix;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Match$Substring : stapel/search/api/model/Match {
+	public static final field INSTANCE Lstapel/search/api/model/Match$Substring;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Match$Unknown : stapel/search/api/model/Match {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/search/api/model/Match$Unknown;
+	public static synthetic fun copy$default (Lstapel/search/api/model/Match$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/api/model/Match$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Match$Vector : stapel/search/api/model/Match {
+	public static final field INSTANCE Lstapel/search/api/model/Match$Vector;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Match$Word : stapel/search/api/model/Match {
+	public static final field INSTANCE Lstapel/search/api/model/Match$Word;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/search/api/model/Method : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/search/api/model/Method$Companion;
+}
+
+public final class stapel/search/api/model/Method$Alias : stapel/search/api/model/Method {
+	public static final field INSTANCE Lstapel/search/api/model/Method$Alias;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Method$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/search/api/model/Method;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/Method$Exact : stapel/search/api/model/Method {
+	public static final field INSTANCE Lstapel/search/api/model/Method$Exact;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Method$Translit : stapel/search/api/model/Method {
+	public static final field INSTANCE Lstapel/search/api/model/Method$Translit;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Method$Unknown : stapel/search/api/model/Method {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/search/api/model/Method$Unknown;
+	public static synthetic fun copy$default (Lstapel/search/api/model/Method$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/api/model/Method$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Method$Vector : stapel/search/api/model/Method {
+	public static final field INSTANCE Lstapel/search/api/model/Method$Vector;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/QueryUnderstanding {
+	public static final field Companion Lstapel/search/api/model/QueryUnderstanding$Companion;
+	public fun <init> (Ljava/util/List;Ljava/util/List;DLjava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()D
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;DLjava/lang/String;Ljava/util/List;)Lstapel/search/api/model/QueryUnderstanding;
+	public static synthetic fun copy$default (Lstapel/search/api/model/QueryUnderstanding;Ljava/util/List;Ljava/util/List;DLjava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstapel/search/api/model/QueryUnderstanding;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategoryConfidence ()D
+	public final fun getCategoryPath ()Ljava/util/List;
+	public final fun getDegraded ()Ljava/util/List;
+	public final fun getFilters ()Ljava/util/List;
+	public final fun getResidual ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/QueryUnderstanding$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/QueryUnderstanding$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/QueryUnderstanding;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/QueryUnderstanding;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/QueryUnderstanding$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/RangeAxis {
+	public static final field Companion Lstapel/search/api/model/RangeAxis$Companion;
+	public fun <init> (DDLjava/lang/String;ZLjava/lang/String;Ljava/lang/Integer;)V
+	public synthetic fun <init> (DDLjava/lang/String;ZLjava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/Integer;
+	public final fun copy (DDLjava/lang/String;ZLjava/lang/String;Ljava/lang/Integer;)Lstapel/search/api/model/RangeAxis;
+	public static synthetic fun copy$default (Lstapel/search/api/model/RangeAxis;DDLjava/lang/String;ZLjava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Lstapel/search/api/model/RangeAxis;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getLabelTranslatable ()Z
+	public final fun getMax ()D
+	public final fun getMin ()D
+	public final fun getOrder ()Ljava/lang/Integer;
+	public final fun getUnit ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/RangeAxis$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/RangeAxis$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/RangeAxis;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/RangeAxis;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/RangeAxis$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/RankingResponse {
+	public static final field Companion Lstapel/search/api/model/RankingResponse$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Lstapel/search/api/model/RankingResponse;
+	public static synthetic fun copy$default (Lstapel/search/api/model/RankingResponse;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstapel/search/api/model/RankingResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackend ()Ljava/lang/String;
+	public final fun getDocType ()Ljava/lang/String;
+	public final fun getNotes ()Ljava/util/List;
+	public final fun getScorers ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/RankingResponse$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/RankingResponse$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/RankingResponse;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/RankingResponse;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/RankingResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/search/api/model/Reason : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/search/api/model/Reason$Companion;
+}
+
+public final class stapel/search/api/model/Reason$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/search/api/model/Reason;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/Reason$Coverage : stapel/search/api/model/Reason {
+	public static final field INSTANCE Lstapel/search/api/model/Reason$Coverage;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Reason$Unknown : stapel/search/api/model/Reason {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/search/api/model/Reason$Unknown;
+	public static synthetic fun copy$default (Lstapel/search/api/model/Reason$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/api/model/Reason$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/Reason$Unlabelled : stapel/search/api/model/Reason {
+	public static final field INSTANCE Lstapel/search/api/model/Reason$Unlabelled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/api/model/ReindexRequest {
+	public static final field Companion Lstapel/search/api/model/ReindexRequest$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Lstapel/search/api/model/ReindexRequest;
+	public static synthetic fun copy$default (Lstapel/search/api/model/ReindexRequest;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstapel/search/api/model/ReindexRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDocType ()Ljava/lang/String;
+	public final fun getKeys ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/ReindexRequest$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/ReindexRequest$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/ReindexRequest;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/ReindexRequest;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/ReindexRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/ReindexResponse {
+	public static final field Companion Lstapel/search/api/model/ReindexResponse$Companion;
+	public fun <init> (Ljava/lang/String;IIII)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun copy (Ljava/lang/String;IIII)Lstapel/search/api/model/ReindexResponse;
+	public static synthetic fun copy$default (Lstapel/search/api/model/ReindexResponse;Ljava/lang/String;IIIIILjava/lang/Object;)Lstapel/search/api/model/ReindexResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDocType ()Ljava/lang/String;
+	public final fun getIndexed ()I
+	public final fun getRemoved ()I
+	public final fun getSkippedDuplicate ()I
+	public final fun getSkippedStale ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/ReindexResponse$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/ReindexResponse$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/ReindexResponse;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/ReindexResponse;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/ReindexResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/Scorer {
+	public static final field Companion Lstapel/search/api/model/Scorer$Companion;
+	public fun <init> (Ljava/lang/String;DLjava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/util/List;ZLjava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()D
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Z
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;DLjava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/util/List;ZLjava/lang/String;)Lstapel/search/api/model/Scorer;
+	public static synthetic fun copy$default (Lstapel/search/api/model/Scorer;Ljava/lang/String;DLjava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/util/List;ZLjava/lang/String;ILjava/lang/Object;)Lstapel/search/api/model/Scorer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActive ()Z
+	public final fun getAppliesToSorts ()Ljava/util/List;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getDescriptionKey ()Ljava/lang/String;
+	public final fun getInactiveReason ()Ljava/lang/String;
+	public final fun getParams ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getWeight ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/Scorer$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/Scorer$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/Scorer;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/Scorer;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/Scorer$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/SearchItem {
+	public static final field Companion Lstapel/search/api/model/SearchItem$Companion;
+	public fun <init> (Ljava/lang/String;DZLjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/Integer;Lkotlinx/serialization/json/JsonObject;)V
+	public synthetic fun <init> (Ljava/lang/String;DZLjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/Integer;Lkotlinx/serialization/json/JsonObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()D
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/Double;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun component8 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun copy (Ljava/lang/String;DZLjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/Integer;Lkotlinx/serialization/json/JsonObject;)Lstapel/search/api/model/SearchItem;
+	public static synthetic fun copy$default (Lstapel/search/api/model/SearchItem;Ljava/lang/String;DZLjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/Integer;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Lstapel/search/api/model/SearchItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBand ()Ljava/lang/String;
+	public final fun getCard ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getDistanceKm ()Ljava/lang/Double;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getMatchCount ()Ljava/lang/Integer;
+	public final fun getOwnerKey ()Ljava/lang/String;
+	public final fun getPromoted ()Z
+	public final fun getScore ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/SearchItem$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/SearchItem$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/SearchItem;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/SearchItem;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/SearchItem$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/SearchResponse : stapel/wire/Page {
+	public static final field Companion Lstapel/search/api/model/SearchResponse$Companion;
+	public fun <init> (Ljava/util/List;Lstapel/search/api/model/CategoryResolved;Ljava/util/List;Lstapel/search/api/model/QueryUnderstanding;Ljava/util/Map;Ljava/util/Map;Lstapel/search/api/model/FacetMeta;Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/Integer;ZZLjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V
+	public synthetic fun <init> (Ljava/util/List;Lstapel/search/api/model/CategoryResolved;Ljava/util/List;Lstapel/search/api/model/QueryUnderstanding;Ljava/util/Map;Ljava/util/Map;Lstapel/search/api/model/FacetMeta;Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/Integer;ZZLjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component10 ()Z
+	public final fun component11 ()Z
+	public final fun component12 ()Ljava/lang/Integer;
+	public final fun component13 ()Z
+	public final fun component14 ()Z
+	public final fun component15 ()Ljava/util/List;
+	public final fun component16 ()Ljava/lang/String;
+	public final fun component17 ()Ljava/lang/String;
+	public final fun component18 ()Ljava/lang/String;
+	public final fun component19 ()I
+	public final fun component2 ()Lstapel/search/api/model/CategoryResolved;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Lstapel/search/api/model/QueryUnderstanding;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun component7 ()Lstapel/search/api/model/FacetMeta;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Lstapel/search/api/model/CategoryResolved;Ljava/util/List;Lstapel/search/api/model/QueryUnderstanding;Ljava/util/Map;Ljava/util/Map;Lstapel/search/api/model/FacetMeta;Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/Integer;ZZLjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lstapel/search/api/model/SearchResponse;
+	public static synthetic fun copy$default (Lstapel/search/api/model/SearchResponse;Ljava/util/List;Lstapel/search/api/model/CategoryResolved;Ljava/util/List;Lstapel/search/api/model/QueryUnderstanding;Ljava/util/Map;Ljava/util/Map;Lstapel/search/api/model/FacetMeta;Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/Integer;ZZLjava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lstapel/search/api/model/SearchResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackend ()Ljava/lang/String;
+	public final fun getBands ()Ljava/util/List;
+	public final fun getCategoryResolved ()Lstapel/search/api/model/CategoryResolved;
+	public final fun getCount ()Ljava/lang/Integer;
+	public final fun getCountIsLowerBound ()Z
+	public final fun getDegraded ()Ljava/util/List;
+	public final fun getExactTotal ()Z
+	public final fun getFacetLabels ()Ljava/util/Map;
+	public final fun getFacetMeta ()Lstapel/search/api/model/FacetMeta;
+	public final fun getFacets ()Ljava/util/Map;
+	public final fun getHasNext ()Z
+	public final fun getHasPrev ()Z
+	public fun getItems ()Ljava/util/List;
+	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getNextAnchor ()Ljava/lang/String;
+	public fun getNextCursor-5baGdoY ()Ljava/lang/String;
+	public final fun getPrevAnchor ()Ljava/lang/String;
+	public fun getPrevCursor-5baGdoY ()Ljava/lang/String;
+	public final fun getQueryUnderstanding ()Lstapel/search/api/model/QueryUnderstanding;
+	public final fun getSort ()Ljava/lang/String;
+	public final fun getTookMs ()I
+	public fun getTotal ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/SearchResponse$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/SearchResponse$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/SearchResponse;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/SearchResponse;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/SearchResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/SuggestResponse {
+	public static final field Companion Lstapel/search/api/model/SuggestResponse$Companion;
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)Lstapel/search/api/model/SuggestResponse;
+	public static synthetic fun copy$default (Lstapel/search/api/model/SuggestResponse;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/api/model/SuggestResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackend ()Ljava/lang/String;
+	public final fun getCategories ()Ljava/util/List;
+	public final fun getDegraded ()Ljava/util/List;
+	public final fun getItems ()Ljava/util/List;
+	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getTerms ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/SuggestResponse$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/SuggestResponse$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/SuggestResponse;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/SuggestResponse;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/SuggestResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/VocabularyAddress {
+	public static final field Companion Lstapel/search/api/model/VocabularyAddress$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/search/api/model/VocabularyAddress;
+	public static synthetic fun copy$default (Lstapel/search/api/model/VocabularyAddress;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/api/model/VocabularyAddress;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLevel ()Ljava/lang/String;
+	public final fun getVocabulary ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/VocabularyAddress$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/VocabularyAddress$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/VocabularyAddress;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/VocabularyAddress;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/VocabularyAddress$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/WithheldAxis {
+	public static final field Companion Lstapel/search/api/model/WithheldAxis$Companion;
+	public fun <init> (Ljava/lang/String;Lstapel/search/api/model/Axis;Lstapel/search/api/model/Reason;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/search/api/model/Axis;Lstapel/search/api/model/Reason;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/search/api/model/Axis;
+	public final fun component3 ()Lstapel/search/api/model/Reason;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;Lstapel/search/api/model/Axis;Lstapel/search/api/model/Reason;Ljava/lang/Integer;Ljava/lang/Integer;)Lstapel/search/api/model/WithheldAxis;
+	public static synthetic fun copy$default (Lstapel/search/api/model/WithheldAxis;Ljava/lang/String;Lstapel/search/api/model/Axis;Lstapel/search/api/model/Reason;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lstapel/search/api/model/WithheldAxis;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAxis ()Lstapel/search/api/model/Axis;
+	public final fun getCandidates ()Ljava/lang/Integer;
+	public final fun getCoverage ()Ljava/lang/Integer;
+	public final fun getReason ()Lstapel/search/api/model/Reason;
+	public final fun getSlug ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/search/api/model/WithheldAxis$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/search/api/model/WithheldAxis$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/search/api/model/WithheldAxis;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/search/api/model/WithheldAxis;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/api/model/WithheldAxis$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/search/di/SearchModuleKt {
+	public static final fun searchModule ()Lorg/koin/core/module/Module;
+}
+
+public final class stapel/search/error/SearchError : stapel/result/StapelError {
+	public static final field Companion Lstapel/search/error/SearchError$Companion;
+	public fun <init> (Lstapel/search/error/SearchErrorReason;Lstapel/result/StapelError;)V
+	public final fun component1 ()Lstapel/search/error/SearchErrorReason;
+	public final fun component2 ()Lstapel/result/StapelError;
+	public final fun copy (Lstapel/search/error/SearchErrorReason;Lstapel/result/StapelError;)Lstapel/search/error/SearchError;
+	public static synthetic fun copy$default (Lstapel/search/error/SearchError;Lstapel/search/error/SearchErrorReason;Lstapel/result/StapelError;ILjava/lang/Object;)Lstapel/search/error/SearchError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Lstapel/result/StapelError;
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public final fun getReason ()Lstapel/search/error/SearchErrorReason;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/error/SearchError$Companion {
+	public final fun of (Lstapel/result/StapelError;)Lstapel/search/error/SearchError;
+}
+
+public final class stapel/search/error/SearchErrorReason : java/lang/Enum {
+	public static final field BadCursor Lstapel/search/error/SearchErrorReason;
+	public static final field Network Lstapel/search/error/SearchErrorReason;
+	public static final field Other Lstapel/search/error/SearchErrorReason;
+	public static final field RateLimited Lstapel/search/error/SearchErrorReason;
+	public static final field Refused Lstapel/search/error/SearchErrorReason;
+	public static final field Unavailable Lstapel/search/error/SearchErrorReason;
+	public static final field UnknownCategory Lstapel/search/error/SearchErrorReason;
+	public static final field WindowExceeded Lstapel/search/error/SearchErrorReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/search/error/SearchErrorReason;
+	public static fun values ()[Lstapel/search/error/SearchErrorReason;
+}
+
+public abstract interface class stapel/search/facet/ActiveFilter {
+}
+
+public final class stapel/search/facet/ActiveFilter$Between : stapel/search/facet/ActiveFilter {
+	public fun <init> (Ljava/lang/String;Lstapel/search/model/SearchText;Lstapel/search/model/SearchRange;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/search/model/SearchText;
+	public final fun component3 ()Lstapel/search/model/SearchRange;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Lstapel/search/model/SearchText;Lstapel/search/model/SearchRange;Ljava/lang/String;)Lstapel/search/facet/ActiveFilter$Between;
+	public static synthetic fun copy$default (Lstapel/search/facet/ActiveFilter$Between;Ljava/lang/String;Lstapel/search/model/SearchText;Lstapel/search/model/SearchRange;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/facet/ActiveFilter$Between;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Lstapel/search/model/SearchText;
+	public final fun getRange ()Lstapel/search/model/SearchRange;
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getUnit ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/facet/ActiveFilter$Place : stapel/search/facet/ActiveFilter {
+	public fun <init> (Lstapel/search/model/SearchArea;)V
+	public final fun component1 ()Lstapel/search/model/SearchArea;
+	public final fun copy (Lstapel/search/model/SearchArea;)Lstapel/search/facet/ActiveFilter$Place;
+	public static synthetic fun copy$default (Lstapel/search/facet/ActiveFilter$Place;Lstapel/search/model/SearchArea;ILjava/lang/Object;)Lstapel/search/facet/ActiveFilter$Place;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArea ()Lstapel/search/model/SearchArea;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/facet/ActiveFilter$Value : stapel/search/facet/ActiveFilter {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/search/model/SearchText;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lstapel/search/model/SearchText;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lstapel/search/model/SearchText;)Lstapel/search/facet/ActiveFilter$Value;
+	public static synthetic fun copy$default (Lstapel/search/facet/ActiveFilter$Value;Ljava/lang/String;Ljava/lang/String;Lstapel/search/model/SearchText;ILjava/lang/Object;)Lstapel/search/facet/ActiveFilter$Value;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Lstapel/search/model/SearchText;
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/search/facet/FilterItem {
+	public abstract fun getLabel ()Lstapel/search/model/SearchText;
+	public abstract fun getSlug ()Ljava/lang/String;
+}
+
+public final class stapel/search/facet/FilterItem$Between : stapel/search/facet/FilterItem {
+	public fun <init> (Lstapel/search/model/RangeAxis;Lstapel/search/model/SearchRange;)V
+	public final fun component1 ()Lstapel/search/model/RangeAxis;
+	public final fun component2 ()Lstapel/search/model/SearchRange;
+	public final fun copy (Lstapel/search/model/RangeAxis;Lstapel/search/model/SearchRange;)Lstapel/search/facet/FilterItem$Between;
+	public static synthetic fun copy$default (Lstapel/search/facet/FilterItem$Between;Lstapel/search/model/RangeAxis;Lstapel/search/model/SearchRange;ILjava/lang/Object;)Lstapel/search/facet/FilterItem$Between;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAxis ()Lstapel/search/model/RangeAxis;
+	public fun getLabel ()Lstapel/search/model/SearchText;
+	public final fun getRange ()Lstapel/search/model/SearchRange;
+	public fun getSlug ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/facet/FilterItem$Choice : stapel/search/facet/FilterItem {
+	public fun <init> (Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/util/List;Lstapel/search/model/SearchText;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/util/List;Lstapel/search/model/SearchText;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/search/model/SearchText;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Lstapel/search/model/SearchText;
+	public final fun copy (Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/util/List;Lstapel/search/model/SearchText;)Lstapel/search/facet/FilterItem$Choice;
+	public static synthetic fun copy$default (Lstapel/search/facet/FilterItem$Choice;Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/util/List;Lstapel/search/model/SearchText;ILjava/lang/Object;)Lstapel/search/facet/FilterItem$Choice;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getLabel ()Lstapel/search/model/SearchText;
+	public final fun getOptions ()Ljava/util/List;
+	public fun getSlug ()Ljava/lang/String;
+	public final fun getWaitsFor ()Lstapel/search/model/SearchText;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/facet/FilterOption {
+	public fun <init> (Ljava/lang/String;Lstapel/search/model/SearchText;IZ)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/search/model/SearchText;
+	public final fun component3 ()I
+	public final fun component4 ()Z
+	public final fun copy (Ljava/lang/String;Lstapel/search/model/SearchText;IZ)Lstapel/search/facet/FilterOption;
+	public static synthetic fun copy$default (Lstapel/search/facet/FilterOption;Ljava/lang/String;Lstapel/search/model/SearchText;IZILjava/lang/Object;)Lstapel/search/facet/FilterOption;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()I
+	public final fun getLabel ()Lstapel/search/model/SearchText;
+	public final fun getSelected ()Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/facet/FiltersKt {
+	public static final fun active (Lstapel/search/model/SearchFacets;Lstapel/search/model/SearchQuery;)Ljava/util/List;
+	public static final fun choose (Lstapel/search/model/SearchFacets;Lstapel/search/model/SearchQuery;Ljava/lang/String;Ljava/util/List;)Lstapel/search/model/SearchQuery;
+	public static final fun narrow (Lstapel/search/model/SearchFacets;Lstapel/search/model/SearchQuery;Ljava/lang/String;Lstapel/search/model/SearchRange;)Lstapel/search/model/SearchQuery;
+	public static final fun panel (Lstapel/search/model/SearchFacets;Lstapel/search/model/SearchQuery;)Ljava/util/List;
+	public static final fun remove (Lstapel/search/model/SearchFacets;Lstapel/search/model/SearchQuery;Lstapel/search/facet/ActiveFilter;)Lstapel/search/model/SearchQuery;
+	public static final fun toggle (Lstapel/search/model/SearchFacets;Lstapel/search/model/SearchQuery;Ljava/lang/String;Ljava/lang/String;)Lstapel/search/model/SearchQuery;
+}
+
+public final class stapel/search/model/FacetGroup {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Integer;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Integer;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lstapel/search/model/SearchText;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Ljava/lang/Integer;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Integer;Ljava/lang/String;Z)Lstapel/search/model/FacetGroup;
+	public static synthetic fun copy$default (Lstapel/search/model/FacetGroup;Ljava/lang/String;Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Integer;Ljava/lang/String;ZILjava/lang/Object;)Lstapel/search/model/FacetGroup;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCaptions ()Ljava/util/Map;
+	public final fun getCounts ()Ljava/util/Map;
+	public final fun getDependsOn ()Ljava/lang/String;
+	public final fun getGated ()Z
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getLabel ()Lstapel/search/model/SearchText;
+	public final fun getOrder ()Ljava/lang/Integer;
+	public final fun getSlug ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/search/model/HitCount {
+}
+
+public final class stapel/search/model/HitCount$AtLeast : stapel/search/model/HitCount {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstapel/search/model/HitCount$AtLeast;
+	public static synthetic fun copy$default (Lstapel/search/model/HitCount$AtLeast;IILjava/lang/Object;)Lstapel/search/model/HitCount$AtLeast;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/HitCount$Exact : stapel/search/model/HitCount {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstapel/search/model/HitCount$Exact;
+	public static synthetic fun copy$default (Lstapel/search/model/HitCount$Exact;IILjava/lang/Object;)Lstapel/search/model/HitCount$Exact;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/HitCount$Unknown : stapel/search/model/HitCount {
+	public static final field INSTANCE Lstapel/search/model/HitCount$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/RangeAxis {
+	public fun <init> (Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ZLjava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ZLjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/search/model/SearchText;
+	public final fun component3 ()Ljava/lang/Double;
+	public final fun component4 ()Ljava/lang/Double;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ZLjava/lang/Integer;)Lstapel/search/model/RangeAxis;
+	public static synthetic fun copy$default (Lstapel/search/model/RangeAxis;Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ZLjava/lang/Integer;ILjava/lang/Object;)Lstapel/search/model/RangeAxis;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCore ()Z
+	public final fun getLabel ()Lstapel/search/model/SearchText;
+	public final fun getMax ()Ljava/lang/Double;
+	public final fun getMin ()Ljava/lang/Double;
+	public final fun getOrder ()Ljava/lang/Integer;
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getUnit ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/SearchAnswer {
+	public fun <init> (Ljava/util/List;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Lstapel/search/model/SearchCursor;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Lstapel/search/model/HitCount;
+	public final fun component3 ()Lstapel/search/model/SearchFacets;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Lstapel/search/model/SearchCursor;
+	public final fun copy (Ljava/util/List;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Lstapel/search/model/SearchCursor;)Lstapel/search/model/SearchAnswer;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchAnswer;Ljava/util/List;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Lstapel/search/model/SearchCursor;ILjava/lang/Object;)Lstapel/search/model/SearchAnswer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()Lstapel/search/model/HitCount;
+	public final fun getFacets ()Lstapel/search/model/SearchFacets;
+	public final fun getHits ()Ljava/util/List;
+	public final fun getNext ()Lstapel/search/model/SearchCursor;
+	public final fun getSort ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/search/model/SearchArea {
+}
+
+public final class stapel/search/model/SearchArea$Around : stapel/search/model/SearchArea {
+	public fun <init> (DDLjava/lang/Double;)V
+	public synthetic fun <init> (DDLjava/lang/Double;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()Ljava/lang/Double;
+	public final fun copy (DDLjava/lang/Double;)Lstapel/search/model/SearchArea$Around;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchArea$Around;DDLjava/lang/Double;ILjava/lang/Object;)Lstapel/search/model/SearchArea$Around;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLat ()D
+	public final fun getLon ()D
+	public final fun getRadiusKm ()Ljava/lang/Double;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/SearchArea$Box : stapel/search/model/SearchArea {
+	public fun <init> (DDDD)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun component4 ()D
+	public final fun copy (DDDD)Lstapel/search/model/SearchArea$Box;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchArea$Box;DDDDILjava/lang/Object;)Lstapel/search/model/SearchArea$Box;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxLat ()D
+	public final fun getMaxLon ()D
+	public final fun getMinLat ()D
+	public final fun getMinLon ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/SearchCursor {
+	public fun <init> (Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Lstapel/search/model/SearchCursor;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchCursor;Ljava/lang/String;ZILjava/lang/Object;)Lstapel/search/model/SearchCursor;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchor ()Ljava/lang/String;
+	public final fun getBackwards ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/SearchFacets {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/List;ZI)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;ZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Z
+	public final fun component4 ()I
+	public final fun copy (Ljava/util/List;Ljava/util/List;ZI)Lstapel/search/model/SearchFacets;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchFacets;Ljava/util/List;Ljava/util/List;ZIILjava/lang/Object;)Lstapel/search/model/SearchFacets;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApproximate ()Z
+	public final fun getAxes ()Ljava/util/List;
+	public final fun getGroups ()Ljava/util/List;
+	public final fun getWithheld ()I
+	public fun hashCode ()I
+	public final fun slugOf (Ljava/lang/String;)Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/SearchHit {
+	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ZLjava/lang/String;Ljava/lang/Double;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ZLjava/lang/String;Ljava/lang/Double;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/Double;
+	public final fun component6 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ZLjava/lang/String;Ljava/lang/Double;Ljava/lang/Boolean;)Lstapel/search/model/SearchHit;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchHit;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ZLjava/lang/String;Ljava/lang/Double;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/search/model/SearchHit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun field (Ljava/lang/String;)Ljava/lang/String;
+	public final fun getCard ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getCurrency ()Ljava/lang/String;
+	public final fun getDistanceKm ()Ljava/lang/Double;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getImages ()Ljava/util/List;
+	public final fun getLocation ()Ljava/lang/String;
+	public final fun getNearby ()Ljava/lang/Boolean;
+	public final fun getOwnerId ()Ljava/lang/String;
+	public final fun getPrice ()Ljava/lang/String;
+	public final fun getPromoted ()Z
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/SearchQuery {
+	public static final field Companion Lstapel/search/model/SearchQuery$Companion;
+	public static final field LISTING Ljava/lang/String;
+	public static final field MAX_TEXT I
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;Lstapel/search/model/SearchArea;Ljava/lang/String;Ljava/lang/String;Lstapel/search/model/SearchCursor;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;Lstapel/search/model/SearchArea;Ljava/lang/String;Ljava/lang/String;Lstapel/search/model/SearchCursor;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Lstapel/search/model/SearchCursor;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Lstapel/search/model/SearchArea;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;Lstapel/search/model/SearchArea;Ljava/lang/String;Ljava/lang/String;Lstapel/search/model/SearchCursor;)Lstapel/search/model/SearchQuery;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchQuery;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;Lstapel/search/model/SearchArea;Ljava/lang/String;Ljava/lang/String;Lstapel/search/model/SearchCursor;ILjava/lang/Object;)Lstapel/search/model/SearchQuery;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun fromTheStart ()Lstapel/search/model/SearchQuery;
+	public final fun getArea ()Lstapel/search/model/SearchArea;
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getCursor ()Lstapel/search/model/SearchCursor;
+	public final fun getFilterCount ()I
+	public final fun getFilters ()Ljava/util/Map;
+	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getOwner ()Ljava/lang/String;
+	public final fun getRanges ()Ljava/util/Map;
+	public final fun getSort ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun toParams ()Ljava/util/List;
+	public final fun toQueryString ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+	public final fun withArea (Lstapel/search/model/SearchArea;)Lstapel/search/model/SearchQuery;
+	public final fun withCategory (Ljava/lang/String;)Lstapel/search/model/SearchQuery;
+	public final fun withRange (Ljava/lang/String;Lstapel/search/model/SearchRange;)Lstapel/search/model/SearchQuery;
+	public final fun withSort (Ljava/lang/String;)Lstapel/search/model/SearchQuery;
+	public final fun withText (Ljava/lang/String;)Lstapel/search/model/SearchQuery;
+	public final fun withValues (Ljava/lang/String;Ljava/util/List;)Lstapel/search/model/SearchQuery;
+	public final fun withoutFilters ()Lstapel/search/model/SearchQuery;
+}
+
+public final class stapel/search/model/SearchQuery$Companion {
+	public final fun fromParams (Ljava/util/List;)Lstapel/search/model/SearchQuery;
+	public final fun parse (Ljava/lang/String;)Lstapel/search/model/SearchQuery;
+}
+
+public final class stapel/search/model/SearchRange {
+	public static final field Companion Lstapel/search/model/SearchRange$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/search/model/SearchRange;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchRange;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/model/SearchRange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom ()Ljava/lang/String;
+	public final fun getTo ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isEmpty ()Z
+	public final fun ordered ()Lstapel/search/model/SearchRange;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/SearchRange$Companion {
+	public final fun typed (Ljava/lang/String;Ljava/lang/String;)Lstapel/search/model/SearchRange;
+}
+
+public final class stapel/search/model/SearchSorts {
+	public static final field DISTANCE Ljava/lang/String;
+	public static final field INSTANCE Lstapel/search/model/SearchSorts;
+	public static final field NEWEST Ljava/lang/String;
+	public static final field PRICE_ASC Ljava/lang/String;
+	public static final field PRICE_DESC Ljava/lang/String;
+	public static final field RELEVANCE Ljava/lang/String;
+	public final fun getAll ()Ljava/util/List;
+}
+
+public final class stapel/search/model/SearchSuggestions {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Lstapel/search/model/SearchSuggestions;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchSuggestions;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstapel/search/model/SearchSuggestions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategories ()Ljava/util/List;
+	public final fun getTerms ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isEmpty ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/SearchText {
+	public fun <init> (Ljava/lang/String;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Lstapel/search/model/SearchText;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchText;Ljava/lang/String;ZILjava/lang/Object;)Lstapel/search/model/SearchText;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isKey ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/SuggestedCategory {
+	public fun <init> (ILjava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/Integer;
+	public final fun copy (ILjava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;)Lstapel/search/model/SuggestedCategory;
+	public static synthetic fun copy$default (Lstapel/search/model/SuggestedCategory;ILjava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Lstapel/search/model/SuggestedCategory;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getCount ()Ljava/lang/Integer;
+	public final fun getId ()I
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPath ()Ljava/util/List;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/search/presentation/FilterDraftEffect {
+}
+
+public final class stapel/search/presentation/FilterDraftEffect$Applied : stapel/search/presentation/FilterDraftEffect {
+	public fun <init> (Lstapel/search/model/SearchQuery;)V
+	public final fun component1 ()Lstapel/search/model/SearchQuery;
+	public final fun copy (Lstapel/search/model/SearchQuery;)Lstapel/search/presentation/FilterDraftEffect$Applied;
+	public static synthetic fun copy$default (Lstapel/search/presentation/FilterDraftEffect$Applied;Lstapel/search/model/SearchQuery;ILjava/lang/Object;)Lstapel/search/presentation/FilterDraftEffect$Applied;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getQuery ()Lstapel/search/model/SearchQuery;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/search/presentation/FilterDraftIntent {
+}
+
+public final class stapel/search/presentation/FilterDraftIntent$Cancel : stapel/search/presentation/FilterDraftIntent {
+	public static final field INSTANCE Lstapel/search/presentation/FilterDraftIntent$Cancel;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/FilterDraftIntent$Choose : stapel/search/presentation/FilterDraftIntent {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Lstapel/search/presentation/FilterDraftIntent$Choose;
+	public static synthetic fun copy$default (Lstapel/search/presentation/FilterDraftIntent$Choose;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstapel/search/presentation/FilterDraftIntent$Choose;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getValues ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/FilterDraftIntent$Clear : stapel/search/presentation/FilterDraftIntent {
+	public static final field INSTANCE Lstapel/search/presentation/FilterDraftIntent$Clear;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/FilterDraftIntent$Confirm : stapel/search/presentation/FilterDraftIntent {
+	public static final field INSTANCE Lstapel/search/presentation/FilterDraftIntent$Confirm;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/FilterDraftIntent$Narrow : stapel/search/presentation/FilterDraftIntent {
+	public fun <init> (Ljava/lang/String;Lstapel/search/model/SearchRange;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/search/model/SearchRange;
+	public final fun copy (Ljava/lang/String;Lstapel/search/model/SearchRange;)Lstapel/search/presentation/FilterDraftIntent$Narrow;
+	public static synthetic fun copy$default (Lstapel/search/presentation/FilterDraftIntent$Narrow;Ljava/lang/String;Lstapel/search/model/SearchRange;ILjava/lang/Object;)Lstapel/search/presentation/FilterDraftIntent$Narrow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRange ()Lstapel/search/model/SearchRange;
+	public final fun getSlug ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/FilterDraftIntent$Open : stapel/search/presentation/FilterDraftIntent {
+	public fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;)V
+	public synthetic fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/search/model/SearchQuery;
+	public final fun component2 ()Lstapel/search/model/SearchFacets;
+	public final fun component3 ()Lstapel/search/model/HitCount;
+	public final fun copy (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;)Lstapel/search/presentation/FilterDraftIntent$Open;
+	public static synthetic fun copy$default (Lstapel/search/presentation/FilterDraftIntent$Open;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;ILjava/lang/Object;)Lstapel/search/presentation/FilterDraftIntent$Open;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()Lstapel/search/model/HitCount;
+	public final fun getFacets ()Lstapel/search/model/SearchFacets;
+	public final fun getQuery ()Lstapel/search/model/SearchQuery;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/FilterDraftIntent$Retry : stapel/search/presentation/FilterDraftIntent {
+	public static final field INSTANCE Lstapel/search/presentation/FilterDraftIntent$Retry;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/FilterDraftIntent$Toggle : stapel/search/presentation/FilterDraftIntent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/search/presentation/FilterDraftIntent$Toggle;
+	public static synthetic fun copy$default (Lstapel/search/presentation/FilterDraftIntent$Toggle;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/presentation/FilterDraftIntent$Toggle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/FilterDraftPresenter : stapel/mvi/Presenter {
+	public fun <init> (Lstapel/search/StapelSearch;Lstapel/mvi/PresenterContext;)V
+	public synthetic fun handle (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/search/presentation/FilterDraftState {
+	public fun <init> ()V
+	public fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;ZZLstapel/search/error/SearchError;I)V
+	public synthetic fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;ZZLstapel/search/error/SearchError;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/search/model/SearchQuery;
+	public final fun component2 ()Lstapel/search/model/SearchQuery;
+	public final fun component3 ()Lstapel/search/model/SearchFacets;
+	public final fun component4 ()Lstapel/search/model/HitCount;
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Lstapel/search/error/SearchError;
+	public final fun component8 ()I
+	public final fun copy (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;ZZLstapel/search/error/SearchError;I)Lstapel/search/presentation/FilterDraftState;
+	public static synthetic fun copy$default (Lstapel/search/presentation/FilterDraftState;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchFacets;Lstapel/search/model/HitCount;ZZLstapel/search/error/SearchError;IILjava/lang/Object;)Lstapel/search/presentation/FilterDraftState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApplied ()Lstapel/search/model/SearchQuery;
+	public final fun getCount ()Lstapel/search/model/HitCount;
+	public final fun getCounting ()Z
+	public final fun getDescribing ()Z
+	public final fun getDraft ()Lstapel/search/model/SearchQuery;
+	public final fun getEdition ()I
+	public final fun getError ()Lstapel/search/error/SearchError;
+	public final fun getFacets ()Lstapel/search/model/SearchFacets;
+	public final fun getItems ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isOpen ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/search/presentation/SearchIntent {
+}
+
+public final class stapel/search/presentation/SearchIntent$ClearFilters : stapel/search/presentation/SearchIntent {
+	public static final field INSTANCE Lstapel/search/presentation/SearchIntent$ClearFilters;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchIntent$Enter : stapel/search/presentation/SearchIntent {
+	public fun <init> (Lstapel/search/model/SuggestedCategory;)V
+	public final fun component1 ()Lstapel/search/model/SuggestedCategory;
+	public final fun copy (Lstapel/search/model/SuggestedCategory;)Lstapel/search/presentation/SearchIntent$Enter;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchIntent$Enter;Lstapel/search/model/SuggestedCategory;ILjava/lang/Object;)Lstapel/search/presentation/SearchIntent$Enter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Lstapel/search/model/SuggestedCategory;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchIntent$HideSuggestions : stapel/search/presentation/SearchIntent {
+	public static final field INSTANCE Lstapel/search/presentation/SearchIntent$HideSuggestions;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchIntent$LoadMore : stapel/search/presentation/SearchIntent {
+	public static final field INSTANCE Lstapel/search/presentation/SearchIntent$LoadMore;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchIntent$Open : stapel/search/presentation/SearchIntent {
+	public fun <init> (Lstapel/search/model/SearchQuery;)V
+	public final fun component1 ()Lstapel/search/model/SearchQuery;
+	public final fun copy (Lstapel/search/model/SearchQuery;)Lstapel/search/presentation/SearchIntent$Open;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchIntent$Open;Lstapel/search/model/SearchQuery;ILjava/lang/Object;)Lstapel/search/presentation/SearchIntent$Open;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getQuery ()Lstapel/search/model/SearchQuery;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchIntent$Refresh : stapel/search/presentation/SearchIntent {
+	public static final field INSTANCE Lstapel/search/presentation/SearchIntent$Refresh;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchIntent$Remove : stapel/search/presentation/SearchIntent {
+	public fun <init> (Lstapel/search/facet/ActiveFilter;)V
+	public final fun component1 ()Lstapel/search/facet/ActiveFilter;
+	public final fun copy (Lstapel/search/facet/ActiveFilter;)Lstapel/search/presentation/SearchIntent$Remove;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchIntent$Remove;Lstapel/search/facet/ActiveFilter;ILjava/lang/Object;)Lstapel/search/presentation/SearchIntent$Remove;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFilter ()Lstapel/search/facet/ActiveFilter;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchIntent$Retry : stapel/search/presentation/SearchIntent {
+	public static final field INSTANCE Lstapel/search/presentation/SearchIntent$Retry;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchIntent$Sort : stapel/search/presentation/SearchIntent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/search/presentation/SearchIntent$Sort;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchIntent$Sort;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/presentation/SearchIntent$Sort;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSort ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchIntent$Submit : stapel/search/presentation/SearchIntent {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/search/presentation/SearchIntent$Submit;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchIntent$Submit;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/presentation/SearchIntent$Submit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchIntent$Type : stapel/search/presentation/SearchIntent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/search/presentation/SearchIntent$Type;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchIntent$Type;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/presentation/SearchIntent$Type;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchPresenter : stapel/mvi/Presenter {
+	public fun <init> (Lstapel/search/StapelSearch;Lstapel/mvi/PresenterContext;Lstapel/search/model/SearchQuery;)V
+	public synthetic fun <init> (Lstapel/search/StapelSearch;Lstapel/mvi/PresenterContext;Lstapel/search/model/SearchQuery;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun handle (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/search/presentation/SearchState {
+	public fun <init> ()V
+	public fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/mvi/paging/PagingState;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Ljava/lang/String;ILstapel/search/model/SearchSuggestions;)V
+	public synthetic fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/mvi/paging/PagingState;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Ljava/lang/String;ILstapel/search/model/SearchSuggestions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/search/model/SearchQuery;
+	public final fun component2 ()Lstapel/search/model/SearchQuery;
+	public final fun component3 ()Lstapel/mvi/paging/PagingState;
+	public final fun component4 ()Lstapel/search/model/HitCount;
+	public final fun component5 ()Lstapel/search/model/SearchFacets;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()I
+	public final fun component9 ()Lstapel/search/model/SearchSuggestions;
+	public final fun copy (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/mvi/paging/PagingState;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Ljava/lang/String;ILstapel/search/model/SearchSuggestions;)Lstapel/search/presentation/SearchState;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchState;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/mvi/paging/PagingState;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Ljava/lang/String;ILstapel/search/model/SearchSuggestions;ILjava/lang/Object;)Lstapel/search/presentation/SearchState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActive ()Ljava/util/List;
+	public final fun getAnswered ()Lstapel/search/model/SearchQuery;
+	public final fun getComposed ()Lstapel/search/model/SearchQuery;
+	public final fun getCount ()Lstapel/search/model/HitCount;
+	public final fun getFacets ()Lstapel/search/model/SearchFacets;
+	public final fun getInput ()Ljava/lang/String;
+	public final fun getInputEdition ()I
+	public final fun getOutdated ()Z
+	public final fun getQuery ()Lstapel/search/model/SearchQuery;
+	public final fun getResults ()Lstapel/mvi/paging/PagingState;
+	public final fun getSort ()Ljava/lang/String;
+	public final fun getSuggestions ()Lstapel/search/model/SearchSuggestions;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/repo/SearchRepository {
+	public static final field Companion Lstapel/search/repo/SearchRepository$Companion;
+	public static final field PAGE_SIZE I
+	public static final field SUGGESTIONS I
+	public fun <init> (Lstapel/search/api/SearchApi;)V
+	public final fun count (Lstapel/search/model/SearchQuery;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun countWithFacets (Lstapel/search/model/SearchQuery;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun page (Lstapel/search/model/SearchQuery;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun page$default (Lstapel/search/repo/SearchRepository;Lstapel/search/model/SearchQuery;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun suggest (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun suggest$default (Lstapel/search/repo/SearchRepository;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class stapel/search/repo/SearchRepository$Companion {
+}
+

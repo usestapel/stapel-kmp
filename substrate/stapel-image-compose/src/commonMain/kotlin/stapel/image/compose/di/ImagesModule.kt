@@ -7,6 +7,7 @@ import org.koin.dsl.onClose
 import stapel.config.StapelEnvironment
 import stapel.image.compose.CoilStapelImages
 import stapel.image.compose.ImageAuth
+import stapel.image.compose.appDiskCache
 import stapel.image.compose.clearCachesOnSessionEnd
 import stapel.image.compose.coilContext
 import stapel.image.compose.stapelImageLoader
@@ -27,8 +28,13 @@ import stapel.ui.StapelImages
  *
  * @param mediaModule the environment module whose endpoint host-relative picture URLs are resolved against; the
  *   default endpoint when the environment names none for it.
+ * @param configure further Coil settings, applied last: a `diskCache` here replaces the module's (on desktop a
+ *   temp directory named by the environment's `client.appId`).
  */
-public fun stapelImagesModule(mediaModule: String = "cdn"): Module = module {
+public fun stapelImagesModule(
+    mediaModule: String = "cdn",
+    configure: ImageLoader.Builder.() -> Unit = {},
+): Module = module {
     single<ImageLoader> {
         val environment = get<StapelEnvironment>()
         val sessions = getOrNull<SessionManager>()
@@ -38,7 +44,10 @@ public fun stapelImagesModule(mediaModule: String = "cdn"): Module = module {
             httpClient = get(NetworkQualifiers.Images),
             auth = sessions?.let { ImageAuth(it.authenticator, apiOrigins(environment)) },
             baseUrl = media?.baseUrl,
-        ).also { loader -> sessions?.let { loader.clearCachesOnSessionEnd(it) } }
+        ) {
+            appDiskCache(environment.client.appId)
+            configure()
+        }.also { loader -> sessions?.let { loader.clearCachesOnSessionEnd(it) } }
     } onClose { it?.shutdown() }
     single<StapelImages> { CoilStapelImages(get()) }
 }

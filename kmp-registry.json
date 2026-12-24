@@ -480,6 +480,18 @@
       "released": false,
       "wasmJs": true
     },
+    "stapel-search": {
+      "version": "0.0.1",
+      "family": "brick-domain",
+      "released": false,
+      "wasmJs": true
+    },
+    "stapel-search-ui": {
+      "version": "0.0.1",
+      "family": "brick-ui",
+      "released": false,
+      "wasmJs": true
+    },
     "stapel-session": {
       "version": "0.0.1",
       "family": "substrate",
@@ -663,6 +675,27 @@
         "profiles.notifications": [],
         "profiles.public": [],
         "profiles.settings": []
+      }
+    },
+    "search": {
+      "brick": "search",
+      "domain": "stapel-search",
+      "ui": "stapel-search-ui",
+      "testing": null,
+      "descriptor": {
+        "class": "stapel.search.ui.di.SearchBrick",
+        "call": "stapel.search.ui.di.SearchBrick()",
+        "present": true
+      },
+      "entries": [
+        "search.results"
+      ],
+      "embeds": [],
+      "presentation": {
+        "search.results": "screen"
+      },
+      "requires": {
+        "search.results": []
       }
     },
     "workspaces": {

@@ -10,7 +10,6 @@ import coil3.memory.MemoryCache
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import okio.FileSystem
 import stapel.session.RefreshOutcome
 import stapel.session.SessionDependencies
 import stapel.session.SessionKind
@@ -20,7 +19,6 @@ import stapel.session.TokenPair
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.StoredSession
 import kotlin.io.encoding.Base64
-import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -48,13 +46,10 @@ class SessionEndClearsImagesTest {
         )
     }
 
-    private fun loader(): ImageLoader {
-        val dir = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "stapel-image-cache-${Random.nextLong().toULong()}"
-        return ImageLoader.Builder(PlatformContext.INSTANCE)
-            .memoryCache { MemoryCache.Builder().maxSizeBytes(1_000_000).build() }
-            .diskCache { DiskCache.Builder().directory(dir).maxSizeBytes(1_000_000).build() }
-            .build()
-    }
+    private fun loader(disk: DiskCache): ImageLoader = ImageLoader.Builder(PlatformContext.INSTANCE)
+        .memoryCache { MemoryCache.Builder().maxSizeBytes(1_000_000).build() }
+        .diskCache(disk)
+        .build()
 
     private fun ImageLoader.seed() {
         memoryCache!![MemoryCache.Key("avatar/a")] = MemoryCache.Value(ColorImage(0xFF00FF00.toInt(), 4, 4))
@@ -68,32 +63,36 @@ class SessionEndClearsImagesTest {
 
     @Test
     fun aSignOutClearsTheMemoryAndDiskCaches() = runTest {
-        val session = signedIn()
-        session.restore()
-        runCurrent()
-        assertIs<SessionState.Authenticated>(session.state.value)
-        val loader = loader()
-        loader.seed()
-        loader.clearCachesOnSessionEnd(session)
+        withTempDiskCache { disk ->
+            val session = signedIn()
+            session.restore()
+            runCurrent()
+            assertIs<SessionState.Authenticated>(session.state.value)
+            val loader = loader(disk)
+            loader.seed()
+            loader.clearCachesOnSessionEnd(session)
 
-        session.logout()
-        runCurrent()
-        assertNull(loader.memoryCache!![MemoryCache.Key("avatar/a")], "the memory cache outlived the session")
-        assertNull(loader.diskCache!!.openSnapshot("avatar/a"), "the disk cache outlived the session")
+            session.logout()
+            runCurrent()
+            assertNull(loader.memoryCache!![MemoryCache.Key("avatar/a")], "the memory cache outlived the session")
+            assertNull(loader.diskCache!!.openSnapshot("avatar/a"), "the disk cache outlived the session")
+        }
     }
 
     @Test
     fun aClosedHandleStopsClearing() = runTest {
-        val session = signedIn()
-        session.restore()
-        runCurrent()
-        val loader = loader()
-        loader.seed()
-        loader.clearCachesOnSessionEnd(session).close()
+        withTempDiskCache { disk ->
+            val session = signedIn()
+            session.restore()
+            runCurrent()
+            val loader = loader(disk)
+            loader.seed()
+            loader.clearCachesOnSessionEnd(session).close()
 
-        session.logout()
-        runCurrent()
-        assertNotNull(loader.diskCache!!.openSnapshot("avatar/a"), "the harness sees a kept disk entry").close()
-        assertNotNull(loader.memoryCache!![MemoryCache.Key("avatar/a")], "the harness sees a kept memory entry")
+            session.logout()
+            runCurrent()
+            assertNotNull(loader.diskCache!!.openSnapshot("avatar/a"), "the harness sees a kept disk entry").close()
+            assertNotNull(loader.memoryCache!![MemoryCache.Key("avatar/a")], "the harness sees a kept memory entry")
+        }
     }
 }
