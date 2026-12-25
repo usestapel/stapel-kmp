@@ -8,6 +8,9 @@ import stapel.config.Posture
 import stapel.config.StapelEnvironment
 import stapel.di.SessionScopeHandle
 import stapel.di.stapelKoin
+import stapel.network.ExpectedAccount
+import stapel.network.ExpectedAccountServices
+import stapel.network.ExpectedAccountState
 import stapel.network.HttpTransport
 import stapel.network.RequestAuthenticator
 import stapel.network.WireOutcome
@@ -112,6 +115,11 @@ class SessionGraphTest {
             assertEquals("Bearer access-1", wire.requests.last().header("Authorization"))
             koin.get<ApiTransport>(NetworkQualifiers.Bare).execute(ping, OperationCall())
             assertNull(wire.requests.last().header("Authorization"), "the bare transport never authenticates")
+            koin.get<ApiTransport>(NetworkQualifiers.Bare).execute(ping, OperationCall(headers = listOf(ExpectedAccount.DEFAULT_HEADER to "x")))
+            assertEquals(
+                ExpectedAccountState.HostHeaderRemoved, koin.get<ExpectedAccountServices>().states.value["auth"],
+                "a header taken off by the bare transport shows where the app looks",
+            )
 
             repeat(50) { if (scopes.current.value == null) kotlinx.coroutines.delay(10) }
             assertNotNull(scopes.current.value, "a session scope opens for a live session")

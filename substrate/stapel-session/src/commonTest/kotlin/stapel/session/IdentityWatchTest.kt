@@ -4,12 +4,14 @@ package stapel.session
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.serializer
 import stapel.network.ExpectedAccount
 import stapel.network.IdentityVerdict
@@ -30,6 +32,7 @@ import stapel.testing.testEnvironment
 import stapel.testing.virtualTimeClock
 import stapel.wire.AuthRequirement
 import stapel.wire.BodyEncoding
+import stapel.wire.CallAccount
 import stapel.wire.ErrorDecoder
 import stapel.wire.OperationCall
 import stapel.wire.OperationKind
@@ -164,6 +167,21 @@ class IdentityWatchTest {
         runCurrent()
         assertTrue(settled.isCompleted)
         assertEquals("b", h.account, "the write finds the switch made")
+    }
+
+    /** The question is the session's own: asked as the account of the write it is made in, it would not be sent. */
+    @Test
+    fun aRecheckInsideADeferredWriteIsNotThatAccountsCall() = runTest {
+        val h = Harness(this).signedIn()
+        val askedAs = mutableListOf<String?>()
+        val status = h.status
+        val refresh = h.refresh
+        h.status = { askedAs += currentCoroutineContext()[CallAccount]?.id; status() }
+        h.refresh = { askedAs += currentCoroutineContext()[CallAccount]?.id; refresh() }
+        h.cookies = "b"
+        withContext(CallAccount("a")) { h.manager.recheck() }
+        assertEquals("b", h.account)
+        assertEquals(listOf<String?>(null, null), askedAs)
     }
 
     @Test

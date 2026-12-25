@@ -11,7 +11,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
+import stapel.runtime.LogLevel
+import stapel.runtime.NetworkStatus
 import stapel.runtime.NoopLogger
+import stapel.runtime.StapelLogger
+import stapel.testing.FakeConnectivity
 import stapel.testing.FakeTransport
 import stapel.wire.AuthRequirement
 import stapel.wire.CallAccount
@@ -93,8 +97,9 @@ class CallIdentityTest {
     private fun TestScope.services(
         config: ExpectedAccount?,
         page: String? = null,
+        logger: StapelLogger = NoopLogger,
         support: ExpectedAccountSupport = ServiceVersions(wire),
-    ) = ExpectedAccountServices(config, deps().environment, support, backgroundScope, FixedClock, NoopLogger, page)
+    ) = ExpectedAccountServices(config, deps().environment, support, backgroundScope, FixedClock, logger, page)
 
     private fun write(auth: AuthRequirement = AuthRequirement.Required): OperationSpec<Unit, Me, TestError> =
         spec(id = "write", method = "POST", auth = auth, success = mapOf(200 to Me.serializer()))
@@ -186,6 +191,37 @@ class CallIdentityTest {
         assertIs<StapelResult.Err<TestError>>(assertIs<Delivery.Settled<Me, TestError>>(settled).result)
     }
 
+    // --- a question on the bare transport -----------------------------------------------------------
+
+    /** The app's own "whose cookies are these" inside a delivery: not sent, and not mistaken for a session that is gone. */
+    @Test
+    fun aBareCallInsideADeliveryIsAnErrorThatSaysSo() = runTest {
+        for (status in listOf(NetworkStatus.Online(), NetworkStatus.Offline)) {
+            for (auth in listOf(AuthRequirement.Optional, AuthRequirement.Required)) {
+                val log = LinesOf(LogLevel.Error)
+                val bare = StapelTransport(deps(connectivity = FakeConnectivity(status), logger = log), transport = wire)
+                val question = spec<Unit, Me>(id = "whose", auth = auth, success = mapOf(200 to Me.serializer()))
+                val delivery = Kept("a").deliver { bare.execute(question, OperationCall()) }
+                val failure = assertIs<Delivery.Settled<Me, TestError>>(delivery, "$auth, $status: the write is held").result.failure()
+                val detail = assertIs<TransportFailure.Unexpected>(failure).detail
+                assertTrue("whose" in detail && "CallAccount" in detail && "recheck" in detail, detail)
+                assertEquals(listOf(detail), log.lines)
+                assertTrue(wire.requests.isEmpty(), "a's call was sent as whoever the cookies belong to")
+            }
+        }
+    }
+
+    @Test
+    fun aBareCallThatIsNobodysIsSentAsBefore() = runTest {
+        val bare = StapelTransport(deps(), transport = wire)
+        repeat(2) { ok() }
+        val open = spec<Unit, Me>(auth = AuthRequirement.None, success = mapOf(200 to Me.serializer()))
+        assertIs<StapelResult.Ok<Me>>(withContext(CallAccount("a")) { bare.execute(open, OperationCall()) })
+        assertIs<StapelResult.Ok<Me>>(bare.execute(spec<Unit, Me>(auth = AuthRequirement.Optional, success = mapOf(200 to Me.serializer())), OperationCall()))
+        assertIs<TransportFailure.Unauthenticated>(bare.execute(getMe, OperationCall()).failure())
+        assertEquals(2, wire.requests.size)
+    }
+
     // --- the header ------------------------------------------------------------------------------
 
     @Test
@@ -217,6 +253,48 @@ class CallIdentityTest {
         transport(Session("a")).execute(getMe, OperationCall(headers = listOf("x-stapel-expected-account" to "b")))
         assertNull(lastExpected())
         assertTrue(isCredentialHeader(ExpectedAccount.DEFAULT_HEADER), "it never leaves the credential origins")
+    }
+
+    private fun byCall(): OperationCall<Unit> = OperationCall(headers = listOf("x-stapel-expected-account" to "secret-id"))
+
+    private val byPlugin = object : NetworkPlugin {
+        override val id: String = "host"
+        override val order: Int = 1
+
+        override suspend fun decorate(context: RequestContext) = context.setHeader(ExpectedAccount.DEFAULT_HEADER, "secret-id")
+    }
+
+    /** However the host sets it, on whatever call: it is taken off as before, and that is said once and shown. */
+    @Test
+    fun aHeaderOfTheHostsOwnIsTakenOffAndSaidSo() = runTest {
+        for (plugin in listOf(false, true)) {
+            for ((op, named) in listOf(getMe to null, write() to "a", write(AuthRequirement.Optional) to null, write(AuthRequirement.None) to null)) {
+                val log = LinesOf(LogLevel.Warn)
+                val config = ExpectedAccount(services = mapOf("auth" to true))
+                val switch = services(config, logger = log)
+                val t = StapelTransport(
+                    deps(), NetworkConfig(expectedAccount = config), Session("a"), null, if (plugin) listOf(byPlugin) else emptyList(), wire, switch,
+                )
+                repeat(3) {
+                    ok()
+                    t.execute(op, if (plugin) OperationCall() else byCall())
+                    assertEquals(named, lastExpected(), "what is sent does not change")
+                }
+                assertEquals(mapOf("auth" to ExpectedAccountState.HostHeaderRemoved), switch.states.value, "${op.id} ${op.auth}, plug-in: $plugin")
+                val line = log.lines.single()
+                assertTrue("'auth'" in line && ExpectedAccount.DEFAULT_HEADER in line && "secret-id" !in line, line)
+            }
+        }
+    }
+
+    @Test
+    fun aHeaderThatStaysOnIsNotReported() = runTest {
+        val log = LinesOf(LogLevel.Warn)
+        val switch = services(null, logger = log)
+        ok()
+        transport(Session("a"), NetworkConfig(expectedAccount = null), switch).execute(write(), byCall())
+        assertEquals("secret-id", lastExpected(), "with the check off the header is the app's own")
+        assertTrue(switch.states.value.isEmpty() && log.lines.isEmpty())
     }
 
     @Test

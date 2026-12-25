@@ -45,6 +45,13 @@ public enum class ExpectedAccountState {
 
     /** It is not: the host's configuration says so ([ExpectedAccount.services]). */
     ForcedOff,
+
+    /**
+     * A call set the header itself, and it was taken off: [ExpectedAccountServices] alone decides who is told. Stays until
+     * the process ends, over any other state, and changes nothing about what is sent. Remove the header from the app, and
+     * the state is the service's own again.
+     */
+    HostHeaderRemoved,
 }
 
 /**
@@ -166,6 +173,8 @@ public class ExpectedAccountServices internal constructor(
             }
         }
     }
+
+    internal fun hostHeaderRemoved(service: String) {}
 
     private fun versionAddress(service: String, path: String): String? = try {
         versionUrl(service, path, environment::url)

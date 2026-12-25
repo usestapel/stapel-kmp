@@ -134,6 +134,32 @@ class AccountChangeTest {
         }
     }
 
+    /** What a misplaced call inside a delivery answers: waiting would not cure it, so the person is told. */
+    @Test
+    fun anErrorOfTheAppsOwnIsShownAndDoesNotWaitForEver() = runTest {
+        val bug = TransportFailure.Unexpected("called without a session")
+        val fx = chat().apply { signIn() }
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(bug) }
+        val thread = open(fx)
+        thread.send("one")
+        val text = fx.chat.outbox.entries().single()
+        assertEquals(bug.code.value, text.failure, "it waits, and nobody is told")
+        assertNull(text.retryAt)
+        fx.accept()
+        thread.retry(text.clientMsgId)
+        assertEquals(emptyList(), fx.chat.outbox.entries(), "kept, and sent when asked again")
+
+        val files = AudioStorage.memory()
+        val handle = files.create("voice-1.m4a").also { files.write(it, byteArrayOf(7, 7, 7)) }
+        val uploader = object : MediaUploader {
+            override suspend fun upload(purpose: MediaPurpose, file: FilePart, onProgress: ((sent: Long, total: Long?) -> Unit)?): StapelResult<StoredMedia, StapelError> =
+                StapelResult.Err(bug)
+        }
+        val spoken = chat(media = uploader, recordings = files).apply { signIn() }
+        open(spoken).sendVoice(RecordedAudio(handle, AudioFileFormat.M4aAac, 4200.milliseconds, 3, listOf(0.5f), 100.milliseconds, files))
+        assertEquals(bug.code.value, spoken.chat.outbox.entries().single().failure)
+    }
+
     @Test
     fun anEntryStoredWithoutItsWriterIsItsPartitions() = runTest {
         val stores = KeptStores()
