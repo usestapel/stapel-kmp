@@ -156,6 +156,19 @@ class FeedAddressTest {
     }
 
     @Test
+    fun inTheDetailPaneAnItemOpensOverThePageAndBackReturnsToIt() = runComposeUiTest {
+        host(CategoryRoute("c10"), wide = true)
+        val page = navigator.state.value.visible.map { it.uid }
+        assertNotNull(feed).open(ItemRoute)
+        assertNotNull(feed).open(ItemRoute)
+        shown("the item")
+        assertEquals(page, navigator.state.value.visible.map { it.uid }.dropLast(1), "one item, over the page and not in its place")
+        navigator.back()
+        shown("feed ")
+        assertEquals(CategoryRoute("c10"), route())
+    }
+
+    @Test
     fun underAnotherScreenNothingIsWrittenAndAnItemIsOpenedByThePage() = runComposeUiTest {
         host(CategoryRoute("c10"))
         val page = assertNotNull(feed)

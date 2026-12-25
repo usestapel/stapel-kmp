@@ -17,7 +17,6 @@ import stapel.mvi.compose.PresenterFactory
 import stapel.mvi.compose.collectState
 import stapel.mvi.compose.rememberPresenter
 import stapel.navigation.NavCommand
-import stapel.navigation.Navigator
 import stapel.navigation.Route
 import stapel.navigation.StapelNavigator
 import stapel.navigation.compose.ScreenScope
@@ -71,10 +70,7 @@ public fun ScreenScope.CategoryPage(categories: StapelCategories, route: Categor
                         asked.copy(
                             params = route.params.flatMap { (name, values) -> values.map { name to it } },
                             onParams = { params ->
-                                // Under another screen the page has no address to write to: the write would open a second page.
-                                if (navigator.state.value.top?.uid == entry.uid) {
-                                    navigator.rewrite(route.copy(params = params.groupBy({ (name, _) -> name }, { (_, value) -> value })))
-                                }
+                                rewrite(route.copy(params = params.groupBy({ (name, _) -> name }, { (_, value) -> value })))
                             },
                             unselect = { presenter.dispatch(CategoryIntent.Select(null)) },
                             open = { navigator.navigate(it) },
@@ -86,9 +82,14 @@ public fun ScreenScope.CategoryPage(categories: StapelCategories, route: Categor
     }
 }
 
-/** Changes the route of the entry on top. In two panes a plain `navigate` would put a new page in its place. */
-private fun Navigator.rewrite(route: Route) {
-    if (this is StapelNavigator) dispatch(NavCommand.Push(route, singleTop = true)) else navigate(route, singleTop = true)
+/**
+ * Changes the route of this page while it is on top; dropped otherwise: under another screen the page has no address to
+ * write to. The command says nothing of two panes: told of them, one from the list pane would open a new page beside this one.
+ */
+private fun ScreenScope.rewrite(route: Route) {
+    val navigator = navigator
+    if (navigator is StapelNavigator) navigator.dispatch(NavCommand.Push(route, singleTop = true, from = entry.uid))
+    else if (navigator.state.value.top?.uid == entry.uid) navigator.navigate(route, singleTop = true)
 }
 
 /**

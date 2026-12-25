@@ -18,7 +18,6 @@ import stapel.mvi.compose.PresenterFactory
 import stapel.mvi.compose.collectState
 import stapel.mvi.compose.rememberPresenter
 import stapel.navigation.NavCommand
-import stapel.navigation.Navigator
 import stapel.navigation.Route
 import stapel.navigation.StapelNavigator
 import stapel.navigation.compose.ScreenScope
@@ -87,7 +86,7 @@ public fun ScreenScope.SearchPage(
 private fun ScreenScope.FollowAddress(presenter: SearchPresenter, address: String?, route: SearchRoute) {
     // Under or beside another screen the page has no address to write to: the write would open a second page.
     val onTop = navigator.state.collectAsState().value.top?.uid == entry.uid
-    Follow(presenter, address, route.address, writable = onTop) { navigator.rewrite(SearchRoute(it)) }
+    Follow(presenter, address, route.address, writable = onTop) { rewrite(SearchRoute(it)) }
 }
 
 /**
@@ -113,9 +112,15 @@ private fun Follow(presenter: SearchPresenter, address: String?, given: String, 
     }
 }
 
-/** Changes the route of the entry on top. In two panes a plain `navigate` would put a new page in its place, field and all. */
-private fun Navigator.rewrite(route: Route) {
-    if (this is StapelNavigator) dispatch(NavCommand.Push(route, singleTop = true)) else navigate(route, singleTop = true)
+/**
+ * Changes the route of this page while it is on top; dropped otherwise, also when the page was left a moment ago and
+ * is still drawn. The command says nothing of two panes: told of them, one from the list pane would open a new page
+ * beside this one.
+ */
+internal fun ScreenScope.rewrite(route: Route) {
+    val navigator = navigator
+    if (navigator is StapelNavigator) navigator.dispatch(NavCommand.Push(route, singleTop = true, from = entry.uid))
+    else navigator.navigate(route, singleTop = true)
 }
 
 /**

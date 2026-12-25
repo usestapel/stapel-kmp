@@ -38,6 +38,7 @@ import stapel.navigation.Route
 import stapel.navigation.StapelNavigator
 import stapel.navigation.Surface
 import stapel.navigation.WidthClass
+import stapel.navigation.compose.ScreenScope
 import stapel.navigation.compose.StapelNavHost
 import stapel.navigation.compose.navContribution
 import stapel.navigation.compose.rememberStapelNavigator
@@ -57,6 +58,7 @@ import stapel.ui.skin.FoundationSkin
 import stapel.ui.stapelLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 private const val QUERY = "search_api_v1_query_retrieve"
 private const val SUGGEST = "search_api_v1_suggest_retrieve"
@@ -77,6 +79,9 @@ class AddressTest {
     }
     private lateinit var navigator: StapelNavigator
 
+    /** The scope of the results page drawn last. */
+    private var page: ScreenScope? = null
+
     /** One row named after the text searched for. */
     private fun answer(text: String) = SearchResponse(
         items = listOf(SearchItem("row-$text", 0.0, false, "", null, card = JsonObject(mapOf("title" to JsonPrimitive("found $text"))))),
@@ -95,7 +100,10 @@ class AddressTest {
     }
 
     private suspend fun ComposeUiTest.host(tab: DestinationId? = null) {
-        val results = searchNavContribution("0") { route -> SearchPage(search, route, onOpen = null) }
+        val results = searchNavContribution("0") { route ->
+            page = this
+            SearchPage(search, route, onOpen = null)
+        }
         val contributions = listOf(results, item)
         val signedOut = MutableStateFlow<NavAuthState>(NavAuthState.Anonymous)
         val auth = NavAuthSource { signedOut }
@@ -198,6 +206,20 @@ class AddressTest {
         awaitUntil { address() == "q=lamp" }
         shown("lamp")
         assertEquals(2, queries(), "the address the page was left with is not searched for again")
+    }
+
+    @Test
+    fun aPageLeftAMomentAgoWritesNoAddress() = runComposeUiTest {
+        host()
+        val left = assertNotNull(page)
+        navigator.navigate(ItemRoute)
+        // The page is still drawn, and has not heard yet that it is not on top.
+        left.rewrite(SearchRoute.of(SearchQuery(text = "lamp")))
+        assertEquals(ItemRoute, navigator.state.value.top?.route)
+        navigator.back()
+        left.rewrite(SearchRoute.of(SearchQuery(text = "lamp")))
+        assertEquals("q=lamp", address(), "in front again it writes")
+        assertEquals(1, navigator.state.value.visible.size)
     }
 
     @Test
