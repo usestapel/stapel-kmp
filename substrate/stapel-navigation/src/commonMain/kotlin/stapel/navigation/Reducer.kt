@@ -129,8 +129,19 @@ public sealed interface NavCommand {
  *
  * @property state the new state.
  * @property refused why a guard refused, or null.
+ * @property dropped why the command was not applied at all, or null; [state] is then the one given.
  */
-public data class NavReduction(public val state: NavState, public val refused: GuardDecision? = null)
+public data class NavReduction(
+    public val state: NavState,
+    public val refused: GuardDecision? = null,
+    public val dropped: NavDrop? = null,
+)
+
+/** Why [reduceNav] dropped a command. */
+public enum class NavDrop {
+    /** A [NavCommand.Push] whose [NavCommand.Push.from] screen is no longer in front. */
+    OriginNotInFront,
+}
 
 /**
  * Start state for [auth] — the mobile image of the web flow order (`/` → `/login` → `/app`):
@@ -178,7 +189,7 @@ private enum class Layer { Tab, Root, Overlay }
 private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: RouteGuard) {
     fun reduce(state: NavState, command: NavCommand): NavReduction = when (command) {
         is NavCommand.Push -> if (isStale(state, command)) {
-            NavReduction(state)
+            NavReduction(state, dropped = NavDrop.OriginNotInFront)
         } else {
             guarded(state, listOf(command.route), nav.syntheticStack(command.route)) { push(state, command) }
         }

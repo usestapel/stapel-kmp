@@ -36,6 +36,16 @@ final enum class stapel.navigation/NavAuthState : kotlin/Enum<stapel.navigation/
     }
 }
 
+final enum class stapel.navigation/NavDrop : kotlin/Enum<stapel.navigation/NavDrop> { // stapel.navigation/NavDrop|null[0]
+    enum entry OriginNotInFront // stapel.navigation/NavDrop.OriginNotInFront|null[0]
+
+    final val entries // stapel.navigation/NavDrop.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.navigation/NavDrop> // stapel.navigation/NavDrop.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.navigation/NavDrop // stapel.navigation/NavDrop.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.navigation/NavDrop> // stapel.navigation/NavDrop.values|values#static(){}[0]
+}
+
 final enum class stapel.navigation/PaneRole : kotlin/Enum<stapel.navigation/PaneRole> { // stapel.navigation/PaneRole|null[0]
     enum entry Detail // stapel.navigation/PaneRole.Detail|null[0]
     enum entry List // stapel.navigation/PaneRole.List|null[0]
@@ -533,8 +543,10 @@ final class stapel.navigation/NavPolicy { // stapel.navigation/NavPolicy|null[0]
 }
 
 final class stapel.navigation/NavReduction { // stapel.navigation/NavReduction|null[0]
-    constructor <init>(stapel.navigation/NavState, stapel.navigation/GuardDecision? = ...) // stapel.navigation/NavReduction.<init>|<init>(stapel.navigation.NavState;stapel.navigation.GuardDecision?){}[0]
+    constructor <init>(stapel.navigation/NavState, stapel.navigation/GuardDecision? = ..., stapel.navigation/NavDrop? = ...) // stapel.navigation/NavReduction.<init>|<init>(stapel.navigation.NavState;stapel.navigation.GuardDecision?;stapel.navigation.NavDrop?){}[0]
 
+    final val dropped // stapel.navigation/NavReduction.dropped|{}dropped[0]
+        final fun <get-dropped>(): stapel.navigation/NavDrop? // stapel.navigation/NavReduction.dropped.<get-dropped>|<get-dropped>(){}[0]
     final val refused // stapel.navigation/NavReduction.refused|{}refused[0]
         final fun <get-refused>(): stapel.navigation/GuardDecision? // stapel.navigation/NavReduction.refused.<get-refused>|<get-refused>(){}[0]
     final val state // stapel.navigation/NavReduction.state|{}state[0]
@@ -542,7 +554,8 @@ final class stapel.navigation/NavReduction { // stapel.navigation/NavReduction|n
 
     final fun component1(): stapel.navigation/NavState // stapel.navigation/NavReduction.component1|component1(){}[0]
     final fun component2(): stapel.navigation/GuardDecision? // stapel.navigation/NavReduction.component2|component2(){}[0]
-    final fun copy(stapel.navigation/NavState = ..., stapel.navigation/GuardDecision? = ...): stapel.navigation/NavReduction // stapel.navigation/NavReduction.copy|copy(stapel.navigation.NavState;stapel.navigation.GuardDecision?){}[0]
+    final fun component3(): stapel.navigation/NavDrop? // stapel.navigation/NavReduction.component3|component3(){}[0]
+    final fun copy(stapel.navigation/NavState = ..., stapel.navigation/GuardDecision? = ..., stapel.navigation/NavDrop? = ...): stapel.navigation/NavReduction // stapel.navigation/NavReduction.copy|copy(stapel.navigation.NavState;stapel.navigation.GuardDecision?;stapel.navigation.NavDrop?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.navigation/NavReduction.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.navigation/NavReduction.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.navigation/NavReduction.toString|toString(){}[0]
@@ -783,7 +796,7 @@ final class stapel.navigation/StackEntry { // stapel.navigation/StackEntry|null[
 }
 
 final class stapel.navigation/StapelNavigator : stapel.navigation/Navigator { // stapel.navigation/StapelNavigator|null[0]
-    constructor <init>(stapel.navigation/ResolvedNav, stapel.navigation/NavPolicy, stapel.navigation/NavAuthSource, kotlinx.coroutines/CoroutineScope, stapel.navigation/DeepLinkResolver? = ..., stapel.navigation/RouteGuard = ..., stapel.navigation/NavState? = ...) // stapel.navigation/StapelNavigator.<init>|<init>(stapel.navigation.ResolvedNav;stapel.navigation.NavPolicy;stapel.navigation.NavAuthSource;kotlinx.coroutines.CoroutineScope;stapel.navigation.DeepLinkResolver?;stapel.navigation.RouteGuard;stapel.navigation.NavState?){}[0]
+    constructor <init>(stapel.navigation/ResolvedNav, stapel.navigation/NavPolicy, stapel.navigation/NavAuthSource, kotlinx.coroutines/CoroutineScope, stapel.navigation/DeepLinkResolver? = ..., stapel.navigation/RouteGuard = ..., stapel.navigation/NavState? = ..., stapel.runtime/StapelLogger = ...) // stapel.navigation/StapelNavigator.<init>|<init>(stapel.navigation.ResolvedNav;stapel.navigation.NavPolicy;stapel.navigation.NavAuthSource;kotlinx.coroutines.CoroutineScope;stapel.navigation.DeepLinkResolver?;stapel.navigation.RouteGuard;stapel.navigation.NavState?;stapel.runtime.StapelLogger){}[0]
 
     final val lastRefusal // stapel.navigation/StapelNavigator.lastRefusal|{}lastRefusal[0]
         final fun <get-lastRefusal>(): kotlinx.coroutines.flow/StateFlow<stapel.navigation/GuardDecision?> // stapel.navigation/StapelNavigator.lastRefusal.<get-lastRefusal>|<get-lastRefusal>(){}[0]

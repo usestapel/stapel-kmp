@@ -381,6 +381,13 @@ public final class stapel/navigation/NavContractException : java/lang/IllegalSta
 	public final fun getProblems ()Ljava/util/List;
 }
 
+public final class stapel/navigation/NavDrop : java/lang/Enum {
+	public static final field OriginNotInFront Lstapel/navigation/NavDrop;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/navigation/NavDrop;
+	public static fun values ()[Lstapel/navigation/NavDrop;
+}
+
 public final class stapel/navigation/NavIcon {
 	public static final synthetic fun box-impl (Ljava/lang/String;)Lstapel/navigation/NavIcon;
 	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
@@ -458,13 +465,15 @@ public final class stapel/navigation/NavPolicy {
 }
 
 public final class stapel/navigation/NavReduction {
-	public fun <init> (Lstapel/navigation/NavState;Lstapel/navigation/GuardDecision;)V
-	public synthetic fun <init> (Lstapel/navigation/NavState;Lstapel/navigation/GuardDecision;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/navigation/NavState;Lstapel/navigation/GuardDecision;Lstapel/navigation/NavDrop;)V
+	public synthetic fun <init> (Lstapel/navigation/NavState;Lstapel/navigation/GuardDecision;Lstapel/navigation/NavDrop;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/navigation/NavState;
 	public final fun component2 ()Lstapel/navigation/GuardDecision;
-	public final fun copy (Lstapel/navigation/NavState;Lstapel/navigation/GuardDecision;)Lstapel/navigation/NavReduction;
-	public static synthetic fun copy$default (Lstapel/navigation/NavReduction;Lstapel/navigation/NavState;Lstapel/navigation/GuardDecision;ILjava/lang/Object;)Lstapel/navigation/NavReduction;
+	public final fun component3 ()Lstapel/navigation/NavDrop;
+	public final fun copy (Lstapel/navigation/NavState;Lstapel/navigation/GuardDecision;Lstapel/navigation/NavDrop;)Lstapel/navigation/NavReduction;
+	public static synthetic fun copy$default (Lstapel/navigation/NavReduction;Lstapel/navigation/NavState;Lstapel/navigation/GuardDecision;Lstapel/navigation/NavDrop;ILjava/lang/Object;)Lstapel/navigation/NavReduction;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDropped ()Lstapel/navigation/NavDrop;
 	public final fun getRefused ()Lstapel/navigation/GuardDecision;
 	public final fun getState ()Lstapel/navigation/NavState;
 	public fun hashCode ()I
@@ -786,8 +795,8 @@ public final class stapel/navigation/StackEntry$Companion {
 }
 
 public final class stapel/navigation/StapelNavigator : stapel/navigation/Navigator {
-	public fun <init> (Lstapel/navigation/ResolvedNav;Lstapel/navigation/NavPolicy;Lstapel/navigation/NavAuthSource;Lkotlinx/coroutines/CoroutineScope;Lstapel/navigation/DeepLinkResolver;Lstapel/navigation/RouteGuard;Lstapel/navigation/NavState;)V
-	public synthetic fun <init> (Lstapel/navigation/ResolvedNav;Lstapel/navigation/NavPolicy;Lstapel/navigation/NavAuthSource;Lkotlinx/coroutines/CoroutineScope;Lstapel/navigation/DeepLinkResolver;Lstapel/navigation/RouteGuard;Lstapel/navigation/NavState;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/navigation/ResolvedNav;Lstapel/navigation/NavPolicy;Lstapel/navigation/NavAuthSource;Lkotlinx/coroutines/CoroutineScope;Lstapel/navigation/DeepLinkResolver;Lstapel/navigation/RouteGuard;Lstapel/navigation/NavState;Lstapel/runtime/StapelLogger;)V
+	public synthetic fun <init> (Lstapel/navigation/ResolvedNav;Lstapel/navigation/NavPolicy;Lstapel/navigation/NavAuthSource;Lkotlinx/coroutines/CoroutineScope;Lstapel/navigation/DeepLinkResolver;Lstapel/navigation/RouteGuard;Lstapel/navigation/NavState;Lstapel/runtime/StapelLogger;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun back ()Z
 	public fun backTo-ucCSUhI (Ljava/lang/String;Z)Z
 	public fun backWithResult (Lstapel/navigation/ResultKey;Ljava/lang/Object;)V

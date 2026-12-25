@@ -3,11 +3,11 @@ package stapel.navigation.compose
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -18,9 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -34,14 +34,17 @@ import stapel.navigation.NavOverrides
 import stapel.navigation.NavPolicy
 import stapel.navigation.NavStateCodec
 import stapel.navigation.PaneMetrics
+import stapel.navigation.PaneRole
 import stapel.navigation.Presentation
 import stapel.navigation.ResolvedDestination
-import stapel.navigation.StapelNavigator
-import stapel.navigation.PaneRole
 import stapel.navigation.StackEntry
+import stapel.navigation.StapelNavigator
 import stapel.navigation.WidthClass
 import stapel.navigation.compose.engine.NavEngine
 import stapel.navigation.resolveNav
+import stapel.runtime.LogLevel
+import stapel.runtime.StapelLogger
+import stapel.runtime.platformLogger
 
 /**
  * Draws a modal overlay ([Presentation.Sheet]) around `content`; `onDismiss` pops it. The shell
@@ -71,7 +74,7 @@ public val DefaultOverlay: OverlayHost = { _, onDismiss, content ->
 /**
  * Creates the app's navigator from the installed [contributions], saved and restored with the
  * process (the state is encoded with the contributions' route serializers). With [deepLinks], links
- * offered to `ExternalUris` are opened.
+ * offered to `ExternalUris` are opened. [logger] is told of a dropped push.
  */
 @Composable
 public fun rememberStapelNavigator(
@@ -80,6 +83,7 @@ public fun rememberStapelNavigator(
     auth: NavAuthSource,
     deepLinks: DeepLinkConfig? = null,
     overrides: NavOverrides = NavOverrides(),
+    logger: StapelLogger = remember { platformLogger(LogLevel.Info) },
 ): StapelNavigator {
     // Keyed by the overrides' content: a caller recomposing with an equal (new) NavOverrides, like the
     // default argument, must not rebuild the navigation and reset the navigator.
@@ -91,9 +95,9 @@ public fun rememberStapelNavigator(
         nav, policy, links,
         saver = Saver<StapelNavigator, String>(
             save = { codec.encode(it.state.value) },
-            restore = { StapelNavigator(nav, policy, auth, scope, links, initial = codec.decode(it)) },
+            restore = { StapelNavigator(nav, policy, auth, scope, links, initial = codec.decode(it), logger = logger) },
         ),
-    ) { StapelNavigator(nav, policy, auth, scope, links) }
+    ) { StapelNavigator(nav, policy, auth, scope, links, logger = logger) }
     if (links != null) {
         LaunchedEffect(navigator) { ExternalUris.incoming.collect { navigator.open(it) } }
     }

@@ -62,7 +62,7 @@ public fun StapelAppContent(app: StapelApp, modifier: Modifier = Modifier, onNav
         LocalStapelImages provides (images ?: LocalStapelImages.current),
     ) {
         app.theme {
-            val navigator = rememberStapelNavigator(app.contributions, app.policy, app.navAuth, app.deepLinks, app.navOverrides)
+            val navigator = rememberStapelNavigator(app.contributions, app.policy, app.navAuth, app.deepLinks, app.navOverrides, logger)
             DisposableEffect(navigator) {
                 app.attach(navigator)
                 onNavigator(navigator)

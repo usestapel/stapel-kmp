@@ -398,8 +398,8 @@ public fun PullRefreshSlot(
         val latest by rememberUpdatedState(pointerControl)
         val row: @Composable () -> Unit = remember(state) { { latest(state::start) } }
         DisposableEffect(barRow, control, row) {
-            if (control) barRow?.value = row
-            onDispose { if (barRow?.value === row) barRow.value = null }
+            if (control) barRow?.add(row)
+            onDispose { barRow?.remove(row) }
         }
         val inline = control && barRow == null
         Column {

@@ -48,9 +48,12 @@
   its pane; under a cover, dialog or sheet neither pane is. So two fast taps on two rows open one screen
   (in two panes the second row is selected: the list is still the top of its pane), and a request made by a
   coroutine that finishes after the screen was left opens nothing. A screen that asks twice in one handler,
-  or after its own `back()` / `finishFlow`, is dropped too: it pushes regardless with
-  `dispatch(NavCommand.Push(route, twoPane = twoPane))` or with the app's navigator. A push with no `from`
-  (shell, drawer, embeds, links, `dispatch`) is never dropped.
+  or after its own `back()` / `finishFlow`, is dropped too: it pushes regardless through the app's navigator, or, from the
+  screen's own, with `(navigator as? StapelNavigator)?.dispatch(NavCommand.Push(route, twoPane = navigator.twoPane))`
+  (`Navigator`, the type a screen gets, has no `dispatch`). A push with no `from` (shell, drawer, embeds,
+  links, `dispatch`) is never dropped. A dropped push changes nothing, `lastRefusal` included; it is
+  reported as `NavReduction.dropped` and one `stapel.navigation` line in the navigator's `StapelLogger`
+  (the route's type, no arguments).
 - **Replace** (`NavCommand.Replace(route, twoPane)`, `Navigator.replace`): a NEW entry (new uid: fresh
   saved state and presenter owner) in one reduction — `Push(singleTop)` keeps the entry instead. On a
   phone the top entry is replaced (a tab root never is: the route is pushed above it); in two panes

@@ -11,6 +11,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.kotlinx.coroutines.core)
+            // The logging seam (StapelLogger).
+            api(projects.stapelRuntime)
         }
     }
 }

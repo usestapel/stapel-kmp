@@ -109,6 +109,32 @@ class PullRefreshChromeTest {
         assertTrue(onNodeWithText("Refresh feed").getUnclippedBoundsInRoot().bottom <= 0.dp, "the control stayed when the bar left")
         onNodeWithTag(STAPEL_PAGE_CONTENT_TAG).performTouchInput { up() }
     }
+
+    @Test
+    fun whenTheSecondRefreshSlotLeavesAHidingBarTheFirstTakesItsRowBack() = runComposeUiTest {
+        var second by mutableStateOf(true)
+        setContent {
+            StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Pointer, 0.dp), reduceMotion = true) {
+                Box(Modifier.size(390.dp, 800.dp)) {
+                    StapelPage(
+                        title = "Feed", refresh = PullToRefreshSpec(false, {}, "Refresh feed", event = TestEvent),
+                        topBarBehavior = TopBarBehavior.HideOnScroll, insets = WindowInsets(0, 0, 0, 0),
+                    ) {
+                        if (second) {
+                            StapelTheme.skin.PullToRefresh(PullToRefreshSpec(false, {}, "Refresh list", event = TestEvent), Modifier.size(390.dp, 200.dp)) { StapelText("List") }
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        onNodeWithText("Refresh list").assertExists()
+        onNodeWithText("Refresh feed").assertDoesNotExist()
+        second = false
+        waitForIdle()
+        onNodeWithText("Refresh feed").assertExists()
+        onNodeWithText("Refresh list").assertDoesNotExist()
+    }
 }
 
 private val TestEvent: Tracking = Untracked("test")

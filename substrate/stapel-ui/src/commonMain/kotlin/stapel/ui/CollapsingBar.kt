@@ -1,7 +1,6 @@
 package stapel.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
@@ -11,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -149,8 +149,10 @@ public class CollapsingBarState internal constructor(
     internal fun settle() {
         if (snapping || heightPx <= 0f) return
         snapJob?.cancel()
-        val target = if (heightPx - offsetPx > heightPx / 2f) 0f else heightPx
-        if (offsetPx == target) {
+        val hide = heightPx - offsetPx <= heightPx / 2f
+        // Read each step: the bar's height can change while it moves (a row joins or leaves it).
+        fun target() = if (hide) heightPx else 0f
+        if (offsetPx == target()) {
             credit = creditPx
             return
         }
@@ -158,8 +160,9 @@ public class CollapsingBarState internal constructor(
             snapping = true
             try {
                 var last = withFrameNanos { it }
-                while (offsetPx != target) {
+                while (offsetPx != target()) {
                     val now = withFrameNanos { it }
+                    val target = target()
                     val step = min((now - last) / NANOS_PER_MS * snapSpeedPxPerMs, abs(target - offsetPx))
                     last = now
                     if (step > 0f) {
@@ -232,8 +235,8 @@ public fun rememberCollapsingBarState(): CollapsingBarState {
     }
 }
 
-/** Where a hiding page bar takes one more row from its content (the pointer refresh control); null = no such page. */
-internal val LocalPageBarRow: ProvidableCompositionLocal<MutableState<(@Composable () -> Unit)?>?> = staticCompositionLocalOf { null }
+/** Where a hiding page bar takes one more row from its content (the pointer refresh control), the last one shown; null = no such page. */
+internal val LocalPageBarRow: ProvidableCompositionLocal<SnapshotStateList<@Composable () -> Unit>?> = staticCompositionLocalOf { null }
 
 /** The hiding bar of the page this content is in, or null when the page's bar is pinned. */
 public val LocalStapelCollapsingBar: ProvidableCompositionLocal<CollapsingBarState?> = staticCompositionLocalOf { null }

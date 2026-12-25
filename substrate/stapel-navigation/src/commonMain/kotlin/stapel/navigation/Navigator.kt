@@ -11,6 +11,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.KSerializer
+import stapel.runtime.NoopLogger
+import stapel.runtime.StapelLogger
+import stapel.runtime.info
+
+private const val LOG_TAG = "stapel.navigation"
 
 /**
  * Typed name of a result passed back to the previous destination.
@@ -92,6 +97,7 @@ public class StapelNavigator private constructor(
      * A navigator over [nav] that follows [auth].
      *
      * @param initial a restored state (process death); it is reconciled with the live auth state.
+     * @param logger told of each dropped command.
      */
     public constructor(
         nav: ResolvedNav,
@@ -101,7 +107,8 @@ public class StapelNavigator private constructor(
         deepLinks: DeepLinkResolver? = null,
         guard: RouteGuard = DefaultRouteGuard,
         initial: NavState? = null,
-    ) : this(NavigatorCore(nav, policy, auth.authState(), deepLinks, guard, initial), null) {
+        logger: StapelLogger = NoopLogger,
+    ) : this(NavigatorCore(nav, policy, auth.authState(), deepLinks, guard, initial, logger), null) {
         dispatch(NavCommand.AuthChanged(core.auth.value))
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             core.auth.collect { dispatch(NavCommand.AuthChanged(it)) }
@@ -119,7 +126,7 @@ public class StapelNavigator private constructor(
 
     override val state: StateFlow<NavState> = core.state.asStateFlow()
 
-    /** The last guard refusal (null after a successful command); the shell names it. */
+    /** The last guard refusal (null after a successful command; a dropped one leaves it); the shell names it. */
     public val lastRefusal: StateFlow<GuardDecision?> = core.refusal.asStateFlow()
 
     /**
@@ -135,9 +142,17 @@ public class StapelNavigator private constructor(
             val old = mutableState.value
             val reduction = reduceNav(old, command, nav, policy, core.guard)
             if (mutableState.compareAndSet(old, reduction.state)) {
-                refusal.value = reduction.refused
+                if (reduction.dropped == null) refusal.value = reduction.refused else logDrop(command, reduction.dropped)
                 return reduction
             }
+        }
+    }
+
+    // The route's type only: its arguments may name a person.
+    private fun logDrop(command: NavCommand, reason: NavDrop) {
+        core.logger.info(LOG_TAG) {
+            val push = command as? NavCommand.Push
+            "stapel.navigation dropped ${push?.route?.let { it::class.simpleName } ?: command::class.simpleName}: $reason (from ${push?.from})"
         }
     }
 
@@ -215,6 +230,7 @@ private class NavigatorCore(
     val deepLinks: DeepLinkResolver?,
     val guard: RouteGuard,
     initial: NavState?,
+    val logger: StapelLogger,
 ) {
     val state = MutableStateFlow(initial ?: initialNavState(nav, policy, auth.value))
     val refusal = MutableStateFlow<GuardDecision?>(null)

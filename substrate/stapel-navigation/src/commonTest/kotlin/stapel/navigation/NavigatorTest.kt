@@ -12,6 +12,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.serializer
+import stapel.runtime.LogLevel
+import stapel.runtime.StapelLogger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -95,6 +97,28 @@ class NavigatorTest {
         assertEquals(listOf(InboxRoute, ThreadRoute("1"), ItemRoute("late"), ThreadRoute("2")), n.state.value.visibleRoutes())
         n.twoPane = true
         assertTrue(list.twoPane, "one layout, one state")
+        scope.cancel()
+    }
+
+    @Test
+    fun aDroppedPushKeepsTheLastRefusalAndIsLogged() = runTest {
+        val scope = owned()
+        val lines = mutableListOf<String>()
+        val logger = object : StapelLogger {
+            override fun isEnabled(level: LogLevel, tag: String) = true
+            override fun log(level: LogLevel, tag: String, message: String, error: Throwable?, fields: Map<String, String>) {
+                lines += "$tag: $message"
+            }
+        }
+        val n = StapelNavigator(testNav, redirectPolicy, { MutableStateFlow(NavAuthState.Member) }, scope, logger = logger)
+        n.navigate(HelpRoute)
+        val refusal = GuardDecision.Deny(REASON_UNKNOWN_DESTINATION)
+        assertEquals(refusal, n.lastRefusal.value)
+        assertTrue(lines.isEmpty())
+        val reduction = n.dispatch(NavCommand.Push(ThreadRoute("secret"), from = "gone"))
+        assertEquals(NavDrop.OriginNotInFront, reduction.dropped)
+        assertEquals(refusal, n.lastRefusal.value, "a drop erased the refusal")
+        assertEquals(listOf("stapel.navigation: stapel.navigation dropped ThreadRoute: OriginNotInFront (from gone)"), lines)
         scope.cancel()
     }
 
