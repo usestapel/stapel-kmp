@@ -404,6 +404,7 @@ class PipelineTest {
         repeat(3) { wire.enqueue(200, """{"id":"u1","name":"Ann"}""") }
         for (made in listOf("a", null)) {
             val write = object : DeferredWrite {
+                override val accountId = null
                 override val workspaceId = made
             }
             write.deliver { t.execute(getMe, OperationCall()) }

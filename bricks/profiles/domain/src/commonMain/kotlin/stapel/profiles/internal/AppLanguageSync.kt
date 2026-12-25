@@ -23,6 +23,7 @@ import stapel.runtime.NoopLogger
 import stapel.runtime.StapelLogger
 import stapel.runtime.warn
 import stapel.session.SessionState
+import stapel.wire.CallAccount
 
 /**
  * Keeps the app's locale on the signed-in person's app language (`app_language` /
@@ -66,12 +67,16 @@ internal class AppLanguageSync(
     private var appliedFromProfile = false
     private var seeded = false
 
+    /** The account whose profile is being followed. */
+    private var account: String? = null
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private val job: Job = if (supported.size == 1) Job() else scope.launch {
-        session.map { it is SessionState.Authenticated }.distinctUntilChanged()
+        session.map { it as? SessionState.Authenticated }.distinctUntilChanged()
             .flatMapLatest { signedIn ->
                 seeded = false
-                if (signedIn) {
+                account = signedIn?.accountId
+                if (signedIn != null) {
                     me.me()
                 } else {
                     leaveAccount()
@@ -99,7 +104,8 @@ internal class AppLanguageSync(
 
     private fun seed(chosen: LocaleTag) {
         seeded = true
-        scope.launch {
+        // Asked for this account's profile: never written into the next one's.
+        scope.launch(CallAccount(account)) {
             val r = me.update(ProfileUpdate(appLanguage = chosen.value, useDeviceLanguage = false))
             if (r is StapelResult.Err) logger.warn(TAG) { "the profile's language was not seeded with ${chosen.value}: ${r.error.code.value}" }
         }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalLayoutDirection
 import stapel.navigation.PaneLayout
+import stapel.navigation.PaneMetrics
 import stapel.navigation.PaneRole
 import stapel.navigation.StackEntry
 import stapel.navigation.compose.PaneFrame
@@ -191,16 +192,24 @@ public fun StapelShell(
         val state by navigator.state.collectAsState()
         val size = StapelTheme.layout.sizeClass
         val width = size.toWidthClass()
-        val rendered = slotsRendered(config.template, size)
+        val skinChrome = StapelTheme.skin.extension(SkinChromeKey)
+        val barWhenWide = when (config.wideLayout) {
+            WideLayout.ListDetail -> skinChrome.floatingNavigation
+            WideLayout.FullScreen -> true
+            WideLayout.SidePanel -> false
+        }
+        // One full-width screen is a phone's stack at any width: panes, back and the swipe back go by this.
+        val stackWidth = if (config.wideLayout == WideLayout.FullScreen) WidthClass.Phone else width
+        val rendered = slotsRendered(config.template, size, barWhenWide)
         // One stack, split by width: in two panes the list side keeps the primary navigation while a
         // drilled screen is open beside it; only a cover, dialog or sheet over both panes hides it.
-        // On a phone a drilled screen takes the whole window: the primary navigation is hidden until
+        // On a phone (and full screen) a drilled screen takes the whole window: the primary navigation is hidden until
         // the person is back at the tab's root (a composer or a form must not sit under the bar).
-        val panes = state.panes(navigator.nav, twoPane = width != WidthClass.Phone)
+        val panes = state.panes(navigator.nav, twoPane = stackWidth != WidthClass.Phone)
         val drilled = state.panes(navigator.nav, twoPane = true).detail.isNotEmpty()
         val chromeShown = state.tabHostActive &&
             if (panes.twoPane) panes.above.isEmpty() else state.root.isEmpty() && state.overlays.isEmpty() && !drilled
-        val chrome = if (chromeShown) chromeFor(config.template, size) else Chrome.None
+        val chrome = if (chromeShown) chromeFor(config.template, size, barWhenWide) else Chrome.None
         val embedFilter: (EmbedSpec) -> Boolean = { spec ->
             spec.slot in rendered && spec.id in config.slots.filled[spec.slot].orEmpty() && (spec.widths == null || width in spec.widths!!)
         }
@@ -211,9 +220,14 @@ public fun StapelShell(
         val side = windowInsets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
         val hasSide = chrome == Chrome.Rail || chrome == Chrome.Drawer
         val topBarShown = topBarShown(navigator, state)
+        // In two panes each pane has a bar of its own (its title, its back); one bar spans the
+        // window only for a single pane, or for a cover over both panes.
+        val perPane = topBarShown && panes.twoPane && panes.above.isEmpty()
         val bottomBarShown = chrome == Chrome.BottomBar
+        // A floating bar in two panes lies over the list pane alone; the detail pane keeps its own bottom inset.
+        val barInListPane = bottomBarShown && perPane && skinChrome.floatingNavigation
         val contentConsumes = when {
-            topBarShown && bottomBarShown -> windowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical)
+            topBarShown && bottomBarShown && !barInListPane -> windowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical)
             topBarShown -> windowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
             bottomBarShown -> windowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
             else -> WindowInsets(0, 0, 0, 0)
@@ -239,13 +253,9 @@ public fun StapelShell(
                 // The rail / drawer took the start side (and the vertical sides on its own column).
                 val main = if (hasSide) Modifier.consumeWindowInsets(windowInsets.only(WindowInsetsSides.Start)) else Modifier
                 Column(main.weight(1f).fillMaxHeight()) {
-                    val skinChrome = StapelTheme.skin.extension(SkinChromeKey)
-                    // In two panes each pane has a bar of its own (its title, its back); one bar spans the
-                    // window only on a phone, or for a cover over both panes.
-                    val perPane = topBarShown && panes.twoPane && panes.above.isEmpty()
                     val spanning = topBarShown && !perPane
                     val floatTop = spanning && skinChrome.floatingTopBar
-                    val floatBottom = chrome == Chrome.BottomBar && skinChrome.floatingNavigation
+                    val floatBottom = bottomBarShown && skinChrome.floatingNavigation
                     // The bar names the hosted screen (its StapelScreenTitle, else the destination's label) unless
                     // a top-bar-center embed takes the title's place; then the screen draws its own heading.
                     val hasCenter = navigator.nav.embeds.any { it.slot == Slots.TopbarCenter && embedFilter(it) }
@@ -264,7 +274,15 @@ public fun StapelShell(
                         PlainPaneFrame
                     } else {
                         { pane, entry, content ->
-                            PaneChrome(navigator, config, embedFilter, panes, pane, entry, topSides, hasSide, skinChrome, content)
+                            // The floating navigation lies over the list pane alone: only its content keeps that room, and
+                            // the bottom inset the bar already keeps, clear.
+                            val under = barInListPane && pane == PaneRole.List
+                            val consumed = if (under) windowInsets.only(WindowInsetsSides.Bottom) else WindowInsets(0, 0, 0, 0)
+                            CompositionLocalProvider(LocalStapelBottomChromeInset provides if (under) LocalStapelBottomChromeInset.current else 0.dp) {
+                                Box(Modifier.fillMaxSize().consumeWindowInsets(consumed)) {
+                                    PaneChrome(navigator, config, embedFilter, panes, pane, entry, topSides, hasSide, skinChrome, content)
+                                }
+                            }
                         }
                     }
                     val track = rememberTrack()
@@ -277,7 +295,7 @@ public fun StapelShell(
                             unavailable = { d, missing -> UnavailableScreen(d, missing) },
                             waiting = { WaitScreen() },
                             section = { SectionScreen(it.id) },
-                            width = width,
+                            width = stackWidth,
                             detailPlaceholder = { DetailPlaceholder() },
                             windowWidth = windowWidth,
                             swipeBack = !overlays.active,
@@ -321,10 +339,19 @@ public fun StapelShell(
                                         }
                                     }
                                     if (floatBottom) {
+                                        // Outside the panes, so a tab switch redraws the screens and never the bar in motion.
+                                        val direction = LocalLayoutDirection.current
+                                        val listPane = if (barInListPane) PaneMetrics.listPaneWidthDp(stackWidth, windowWidth.value)?.dp else null
+                                        val across = if (listPane == null) Modifier.fillMaxWidth() else Modifier.width(listPane)
+                                        val sides = PaddingValues(
+                                            start = bottomSides.calculateStartPadding(direction),
+                                            end = if (listPane == null) bottomSides.calculateEndPadding(direction) else 0.dp,
+                                            bottom = bottomSides.calculateBottomPadding(),
+                                        )
                                         Column(
-                                            Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { coveredBottom = with(density) { it.height.toDp() } },
+                                            Modifier.align(Alignment.BottomStart).then(across).onSizeChanged { coveredBottom = with(density) { it.height.toDp() } },
                                             horizontalAlignment = Alignment.CenterHorizontally,
-                                        ) { bottomBar(Modifier.padding(bottomSides)) }
+                                        ) { bottomBar(Modifier.padding(sides)) }
                                     }
                                 }
                             } else {
@@ -332,7 +359,7 @@ public fun StapelShell(
                             }
                         }
                     }
-                    if (chrome == Chrome.BottomBar && !floatBottom) {
+                    if (bottomBarShown && !floatBottom) {
                         bottomBar(Modifier.windowInsetsPadding(windowInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)))
                     }
                 }
@@ -381,7 +408,7 @@ private fun navigationSpec(
             badge = if (count > 0) BadgeSpec(count, contentDescription = count.toString()) else null,
             testTag = ShellTags.navItem(d.id.value),
         )
-    } + listOfNotNull(if (more) NavigationItemSpec(MORE_ID, label("shell.nav.more"), StapelIconIds.More, testTag = ShellTags.navItem(MORE_ID)) else null)
+    } + listOfNotNull(if (more) NavigationItemSpec(MORE_ID, label("shell.nav.more"), StapelIconIds.More, testTag = ShellTags.navItem(MORE_ID), opensMenu = true) else null)
     val actionSpec = action?.let {
         IconButtonSpec(it.icon, label(it.labelKey), it.onClick, testTag = ShellTags.Action, event = ShellEvents.ActionTapped.with("action" to it.labelKey))
     }

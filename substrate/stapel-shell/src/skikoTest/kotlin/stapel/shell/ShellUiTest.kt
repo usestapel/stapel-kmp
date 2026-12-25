@@ -3,6 +3,7 @@ package stapel.shell
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -45,6 +47,9 @@ import stapel.tokens.ThemeMode
 import stapel.ui.StapelInput
 import stapel.ui.StapelTheme
 import stapel.ui.skin.FoundationSkin
+import stapel.ui.skin.NavigationItemSpec
+import stapel.ui.skin.NavigationSpec
+import stapel.ui.skin.StapelSkin
 import stapel.ui.stapelLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -166,6 +171,29 @@ class ShellUiTest {
     }
 
     @Test
+    fun onlyTheMoreItemOfTheBarOpensAMenu() = runComposeUiTest {
+        var items = emptyList<NavigationItemSpec>()
+        val recording = object : StapelSkin by FoundationSkin {
+            @Composable
+            override fun NavigationBar(spec: NavigationSpec, modifier: Modifier) {
+                items = spec.items
+                FoundationSkin.NavigationBar(spec, modifier)
+            }
+        }
+        val config = ShellConfig(
+            contributions = listOf(app()), slots = SlotPlan(emptyMap()), policy = NavPolicy(signIn = null),
+            auth = NavAuthSource { MutableStateFlow(NavAuthState.Member) }, label = { it },
+        )
+        setContent {
+            StapelTheme(skin = recording, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp)) {
+                Box(Modifier.size(390.dp, 800.dp)) { StapelShell(rememberStapelNavigator(config.contributions, config.policy, config.auth), config) }
+            }
+        }
+        waitForIdle()
+        assertEquals(listOf("shell.nav.more"), items.filter { it.opensMenu }.map { it.label })
+    }
+
+    @Test
     fun slotEmbedsRenderInOrderOnlyWhenPlannedVisibleAndAtTheirWidth() = runComposeUiTest {
         val h = ShellHarness(this)
         h.start()
@@ -225,6 +253,23 @@ class ShellUiTest {
         waitForIdle()
         onNodeWithTag(ShellTags.Refusal).assertIsDisplayed()
         onNodeWithText("nav.no_mandate").assertIsDisplayed()
+    }
+
+    @Test
+    fun theToolbarArrowIsNoScreensAndTwoTapsCloseTwo() = runComposeUiTest {
+        val h = ShellHarness(this)
+        h.start()
+        runOnIdle {
+            h.navigator.navigate(ARoute)
+            h.navigator.navigate(PrivacyRoute)
+            h.navigator.navigate(CameraRoute)
+        }
+        waitForIdle()
+        onNodeWithContentDescription("shell.nav.back").performClick()
+        waitForIdle()
+        onNodeWithContentDescription("shell.nav.back").performClick()
+        waitForIdle()
+        assertEquals<Route?>(ARoute, h.navigator.state.value.top?.route)
     }
 
     @Test

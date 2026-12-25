@@ -76,14 +76,19 @@ class WorkspacesBrickTest {
         memberCount = 1, myRole = "member", createdAt = "2026-01-01T00:00:00Z", updatedAt = "2026-01-01T00:00:00Z",
     )
 
-    private fun app(brick: WorkspacesBrick, wire: FakeTransport? = null, canCreate: () -> Boolean = { false }): StapelApp = stapelApp(PlatformContext()) {
+    private fun app(
+        brick: WorkspacesBrick,
+        wire: FakeTransport? = null,
+        rows: List<String> = listOf("a", "b"),
+        canCreate: () -> Boolean = { false },
+    ): StapelApp = stapelApp(PlatformContext()) {
         environment(testEnvironment())
         bricks(brick)
         overrides(module {
             single<TokenVault> { InMemoryTokenVault() }
             if (wire != null) single<HttpTransport> { wire } else single<ApiTransport> {
                 FakeApiTransport().apply {
-                    on("workspaces_api_v1_retrieve") { FakeAnswer.Value(WorkspaceListResponse(listOf(row("a"), row("b")), canCreateWorkspace = canCreate())) }
+                    on("workspaces_api_v1_retrieve") { FakeAnswer.Value(WorkspaceListResponse(rows.map(::row), canCreateWorkspace = canCreate())) }
                     on("workspaces_api_v1_me_preferred_workspace_update") { FakeAnswer.Value(PreferredWorkspaceResponse("b")) }
                 }
             }
@@ -216,6 +221,29 @@ class WorkspacesBrickTest {
             onNodeWithTag(WorkspacesTestTags.item("b")).performClick()
             awaitUntil("the app did not move to the picked workspace") { (workspaces.active.value as? ActiveWorkspaceState.Active)?.workspace?.id == "b" }
             awaitUntil("the list stayed open after the pick") { !exists(WorkspacesTestTags.PICKER) }
+        }
+    }
+
+    @Test
+    fun theSwitcherOfASingleWorkspaceIsHiddenOnlyWhereTheAppAsks() {
+        for ((rows, hide, shown) in listOf(
+            Triple(listOf("a"), false, true),
+            Triple(listOf("a"), true, false),
+            Triple(listOf("a", "b"), true, true),
+        )) {
+            runComposeUiTest {
+                app(WorkspacesBrick(), rows = rows).use { app ->
+                    val workspaces = app.koin.get<StapelWorkspaces>()
+                    app.koin.get<SessionManager>().run {
+                        restore()
+                        adopt(TokenPair("access", "refresh"), SessionKind.Authenticated)
+                    }
+                    workspaces.active.first { it is ActiveWorkspaceState.Active }
+                    setContent { StapelTheme(skin = FoundationSkin, strings = app.strings) { WorkspaceSwitcher(workspaces, hideSingle = hide) } }
+                    waitForIdle()
+                    assertEquals(shown, exists(WorkspacesTestTags.SWITCHER), "$rows, hideSingle=$hide")
+                }
+            }
         }
     }
 

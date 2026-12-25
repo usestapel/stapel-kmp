@@ -11,9 +11,11 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -25,6 +27,7 @@ import stapel.auth.error.AuthError
 import stapel.auth.error.AuthErrorReason
 import stapel.auth.internal.LoginStep
 import stapel.auth.internal.kind
+import stapel.auth.internal.removedCredential
 import stapel.auth.internal.toDomain
 import stapel.auth.internal.toStep
 import stapel.auth.model.AuthUser
@@ -40,6 +43,9 @@ import stapel.session.SessionKind
 import stapel.session.SessionManager
 import stapel.session.SessionState
 import stapel.session.TokenPair
+import stapel.wire.CallAccount
+import stapel.wire.sameAccount
+import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
 import kotlin.time.Clock
 
@@ -60,12 +66,20 @@ internal class DefaultAuthSession(
     scope: CoroutineScope,
     private val clock: Clock,
     private val deviceId: suspend () -> String?,
+    private val notices: PendingNotices,
 ) : AuthSession {
     private val user = MutableStateFlow<AuthUser?>(null)
     private val changeFlow = MutableSharedFlow<SessionChange>(extraBufferCapacity = 64)
     private val adoptLock = Mutex()
     private val userLock = Mutex()
     private var actingUserId: String? = null
+
+    /** The account of the last sign-in made here, and whether it is still being adopted. */
+    @Volatile
+    private var signedInId: String? = null
+
+    @Volatile
+    private var adopting = false
     private val cookies: Boolean get() = sessions.mode == SessionMode.HttpOnlyCookies
 
     override val changes: SharedFlow<SessionChange> = changeFlow.asSharedFlow()
@@ -74,15 +88,20 @@ internal class DefaultAuthSession(
         when (session) {
             SessionState.Initializing -> AuthState.Restoring
             SessionState.Undetermined -> AuthState.Undetermined
-            is SessionState.Authenticated -> AuthState.SignedIn(known?.takeUnless { it.isGuest }, session.accountId)
-            is SessionState.Anonymous -> AuthState.Guest(known?.takeIf { it.isGuest }, session.accountId)
+            is SessionState.Authenticated -> AuthState.SignedIn(known?.takeIf { !it.isGuest && it.isOf(session) }, session.accountId)
+            is SessionState.Anonymous -> AuthState.Guest(known?.takeIf { it.isGuest && it.isOf(session) }, session.accountId)
             is SessionState.Unauthenticated -> AuthState.SignedOut(session.cause?.toReason())
         }
     }.stateIn(scope, SharingStarted.Eagerly, AuthState.Restoring)
 
     init {
         // Before the next account's session is published: its state never carries the previous account's user.
-        if (cookies) sessions.registerLogoutHook { cause -> if (cause == SessionEnd.AccountChanged) user.value = null }
+        sessions.registerLogoutHook { cause ->
+            if (cause == SessionEnd.AccountChanged && !adopting) {
+                user.value = null
+                signedInId = null
+            }
+        }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             sessions.events.collect { event ->
                 if (event is SessionEvent.Ended) {
@@ -91,10 +110,13 @@ internal class DefaultAuthSession(
                     if (sessions.state.value is SessionState.Unauthenticated) {
                         actingUserId = null
                         user.value = null
+                        notices.sessionEnded(ended, keep = event.cause == SessionEnd.AccountChanged)
                     }
                     changeFlow.emit(SessionChange.SignedOut(ended, event.cause.toReason()))
                 }
-                if (event is SessionEvent.AccountSwitched) {
+                // A sign-in made here says so itself ([adopt]).
+                if (event is SessionEvent.AccountSwitched && !(event.signedInHere && sameAccount(signedInId, event.accountId))) {
+                    notices.accountSwitched()
                     changeFlow.emit(SessionChange.Switched(event.previousAccountId, event.accountId))
                     scope.launch { currentUser() }
                 }
@@ -112,36 +134,63 @@ internal class DefaultAuthSession(
         }
     }
 
-    override suspend fun logout(): LogoutResult {
+    override suspend fun logout(): LogoutResult = logout(sessions.awaitReady())
+
+    /**
+     * The sign-out of the account signed in now, once [confirmed]; null when it is not. Another account that takes over
+     * while the person is asked stays signed in; when nobody was signed in and somebody is by now, the result is null too.
+     */
+    internal suspend fun signOut(everywhere: Boolean, confirmed: suspend () -> Boolean): SignOutEverywhereResult? {
+        val asked = sessions.awaitReady()
+        if (!confirmed()) return null
+        if (!asked.isLive() && sessions.state.value.isLive()) return null
+        return if (everywhere) logoutEverywhere(asked) else SignOutEverywhereResult(othersRevoked = false, self = logout(asked))
+    }
+
+    /** Signs out of the session [asked] shows and of no other: under cookies another account may take over at any await. */
+    private suspend fun logout(asked: SessionState): LogoutResult {
+        val session = asked.generation()
+        // Nobody was known when it was asked for: the call is about whatever cookies the browser holds.
+        fun stands() = session == null || sessions.state.value.generation() == session
+        fun overtaken() = session != null && sessions.state.value.generation().let { it != null && it != session }
         // Refresh first when the access token is past expiry, so the farewell calls and the logout
         // call are authenticated.
         sessions.accessToken()
+        if (overtaken()) return LogoutResult.LocalOnly
         // Farewell hooks (push unregister, …) while the bearer is valid: the server logout below
         // blacklists the access token. Bounded by SessionConfig.farewellTimeout; failures are logged.
         sessions.farewell()
         // Read after the farewell: a hook's call may have rotated the pair. A cookie session holds no pair: the
         // call carries the refresh cookie and the answer clears the cookies, whether or not this app knew of them.
         val revoked = if (cookies) {
-            api.logout(null) is StapelResult.Ok || api.logout(null) is StapelResult.Ok
+            stands() && revoke(asked, null) || stands() && revoke(asked, null)
         } else {
-            val live = sessions.state.value.isLive()
             val tokens = sessions.currentTokens()
-            live && api.logout(tokens?.let { LogoutRequest(refreshToken = it.refreshToken) }) is StapelResult.Ok
+            session != null && stands() && revoke(asked, tokens?.let { LogoutRequest(refreshToken = it.refreshToken) })
         }
-        sessions.logout()
+        if (session == null) sessions.logout() else sessions.logout(session)
         return if (revoked) LogoutResult.RevokedOnServer else LogoutResult.LocalOnly
     }
 
-    override suspend fun logoutEverywhere(): SignOutEverywhereResult {
-        val others = sessions.state.value.isLive() && api.deleteSessions() is StapelResult.Ok
-        return SignOutEverywhereResult(othersRevoked = others, self = logout())
+    /** The server's sign-out, sent as the account of [asked] or not at all; the session may have learnt whose it is since. */
+    private suspend fun revoke(asked: SessionState, body: LogoutRequest?): Boolean {
+        if (!asked.isLive()) return api.logout(body) is StapelResult.Ok
+        val account = asked.accountId() ?: sessions.state.value.takeIf { it.generation() == asked.generation() }?.accountId()
+        return withContext(CallAccount(account)) { api.logout(body) } is StapelResult.Ok
+    }
+
+    override suspend fun logoutEverywhere(): SignOutEverywhereResult = logoutEverywhere(sessions.awaitReady())
+
+    private suspend fun logoutEverywhere(asked: SessionState): SignOutEverywhereResult {
+        val others = asked.isLive() && withContext(CallAccount(asked.accountId())) { api.deleteSessions() } is StapelResult.Ok
+        return SignOutEverywhereResult(othersRevoked = others, self = logout(asked))
     }
 
     override suspend fun refreshUser(): StapelResult<AuthUser, AuthError> = when (val me = api.getMe()) {
         is StapelResult.Ok -> {
             val mapped = me.value.toDomain()
             val current = sessions.state.value
-            if (cookies && current.isLive() && current.accountId().let { it != null && it != mapped.id }) {
+            if (cookies && current.isLive() && current.accountId().let { it != null && !sameAccount(it, mapped.id) }) {
                 // The cookies and this session name different accounts: the session follows the cookies.
                 sessions.recheck()
             } else if (current.isLive()) {
@@ -196,7 +245,10 @@ internal class DefaultAuthSession(
             return user.value?.let { StapelResult.Ok(it) } ?: refreshUser()
         }
         return when (val minted = api.anonymous(AnonymousAuth(deviceId = deviceId()))) {
-            is StapelResult.Ok -> StapelResult.Ok(adopt(minted.value).user)
+            is StapelResult.Ok -> when (val adopted = adopt(minted.value)) {
+                is StapelResult.Ok -> StapelResult.Ok(adopted.value.user)
+                is StapelResult.Err -> adopted
+            }
             is StapelResult.Err -> StapelResult.Err(AuthError.of(minted.error))
         }
     }
@@ -215,28 +267,68 @@ internal class DefaultAuthSession(
         if (response.kind() == SignInKind.Rejected) {
             Completion.Refused(AuthError(AuthErrorReason.Other, null))
         } else {
-            Completion.Done(adopt(response))
+            when (val adopted = adopt(response)) {
+                is StapelResult.Ok -> Completion.Done(adopted.value)
+                is StapelResult.Err -> Completion.Refused(adopted.error)
+            }
         }
 
-    /** Persists the pair through the session manager, publishes the user and the identity change. */
-    internal suspend fun adopt(response: AuthResponse): SignInOutcome.Session = adoptLock.withLock {
-        val wasGuest = sessions.state.value is SessionState.Anonymous
+    /**
+     * Persists the pair through the session manager, publishes the user and the identity change. When another tab's sign-in
+     * turned out to own the browser's cookies, the outcome is that account's, or the reason its profile could not be read.
+     */
+    internal suspend fun adopt(response: AuthResponse): StapelResult<SignInOutcome.Session, AuthError> = adoptLock.withLock {
+        val before = sessions.state.value
+        val wasGuest = before is SessionState.Anonymous
         val previousId = actingUserId ?: sessions.state.value.accountId() ?: sessions.currentTokens()?.let { userIdClaim(it.accessToken) }
         val next = response.user.toDomain()
         val kind = response.kind()
-        user.value = next
-        actingUserId = next.id
-        sessions.adopt(
-            TokenPair(accessToken = response.tokens.access, refreshToken = response.tokens.refresh),
-            if (next.isGuest) SessionKind.Anonymous else SessionKind.Authenticated,
-        )
+        val removed = response.credentialsRemoved.orEmpty().map(::removedCredential).toSet()
+        // Before the session is published: whoever reacts to the new session already sees what was removed.
+        val released = response.contactReleasedFromAnotherAccount == true
+        notices.signingIn(next.id, previousId, removed, released) {
+            user.value = next
+            actingUserId = next.id
+            signedInId = next.id
+            adopting = true
+            try {
+                sessions.adopt(
+                    TokenPair(accessToken = response.tokens.access, refreshToken = response.tokens.refresh),
+                    if (next.isGuest) SessionKind.Anonymous else SessionKind.Authenticated,
+                )
+            } finally {
+                adopting = false
+            }
+        }
+        val acting = sessions.state.value.accountId()
+        if (cookies && acting != null && !sameAccount(acting, next.id)) return@withLock overtaken(next.id, acting)
+        // The former account's profile may have been answered while its session was ending.
+        if (sessions.state.value.isLive() && (acting == null || sameAccount(acting, next.id))) {
+            user.update { known -> known?.takeIf { sameAccount(it.id, next.id) } ?: next }
+            actingUserId = next.id
+        }
+        if (before is SessionState.Authenticated && previousId != null && !sameAccount(previousId, next.id)) {
+            changeFlow.emit(SessionChange.SignedOut(previousId, SignOutReason.AccountChanged))
+        }
         val change = when {
             wasGuest && !next.isGuest && previousId != null && previousId == next.id -> SessionChange.Promoted(next)
             wasGuest && !next.isGuest && previousId != null -> SessionChange.Merged(previousId, next)
             else -> SessionChange.SignedIn(next, kind)
         }
         changeFlow.emit(change)
-        SignInOutcome.Session(next, kind)
+        StapelResult.Ok(SignInOutcome.Session(next, kind, removed, released))
+    }
+
+    /** The cookies are [acting]'s and not those of the sign-in as [answered]; the session's own event tells of the change. */
+    private suspend fun overtaken(answered: String, acting: String): StapelResult<SignInOutcome.Session, AuthError> {
+        signedInId = null
+        actingUserId = acting
+        user.update { known -> known?.takeUnless { sameAccount(it.id, answered) } }
+        notices.accountSwitched()
+        return when (val found = currentUser()) {
+            is StapelResult.Ok -> StapelResult.Ok(SignInOutcome.Session(found.value, SignInKind.LoggedIn))
+            is StapelResult.Err -> found
+        }
     }
 }
 
@@ -255,7 +347,16 @@ private fun AuthState.matches(session: SessionState): Boolean = when (session) {
     is SessionState.Unauthenticated -> this is AuthState.SignedOut
 }
 
+/** Whether this is the profile of [session]'s account, as far as the session names one. */
+private fun AuthUser.isOf(session: SessionState): Boolean = session.accountId().let { it == null || sameAccount(it, id) }
+
 private fun SessionState.isLive(): Boolean = this is SessionState.Authenticated || this is SessionState.Anonymous
+
+private fun SessionState.generation(): Long? = when (this) {
+    is SessionState.Authenticated -> generation
+    is SessionState.Anonymous -> generation
+    else -> null
+}
 
 private fun SessionState.accountId(): String? = when (this) {
     is SessionState.Authenticated -> accountId

@@ -13,6 +13,8 @@ import stapel.push.RegistryError
 import stapel.push.ReportField
 import stapel.result.StapelError
 import stapel.result.StapelResult
+import stapel.result.TransportFailure
+import stapel.result.transportFailureOrNull
 
 /**
  * stapel-push's device registry over the notifications brick (the device report of stapel-notifications
@@ -94,9 +96,11 @@ public class NotificationsPushRegistry(private val api: NotificationsApi) : Push
         val NO_REGISTRY = setOf(404, 405, 410)
     }
 
-    private fun registryError(error: StapelError): RegistryError = when (error.status) {
-        409 -> RegistryError.HeldByAnotherAccount(error)
-        403 -> RegistryError.NotAllowed(error)
+    private fun registryError(error: StapelError): RegistryError = when {
+        // The request was refused as another account's: it says nothing about the token.
+        error.transportFailureOrNull() is TransportFailure.Unauthenticated -> RegistryError.Failed(error)
+        error.status == 409 -> RegistryError.HeldByAnotherAccount(error)
+        error.status == 403 -> RegistryError.NotAllowed(error)
         else -> RegistryError.Failed(error)
     }
 }

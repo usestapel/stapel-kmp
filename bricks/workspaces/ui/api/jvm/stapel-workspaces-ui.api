@@ -29,7 +29,7 @@ public final class stapel/workspaces/ui/WorkspacesActions {
 public final class stapel/workspaces/ui/WorkspacesBindingsKt {
 	public static final fun ProvideWorkspacesPresenters (Lstapel/workspaces/StapelWorkspaces;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun WorkspaceGate (Lstapel/workspaces/StapelWorkspaces;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun WorkspaceSwitcher (Lstapel/workspaces/StapelWorkspaces;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WorkspaceSwitcher (Lstapel/workspaces/StapelWorkspaces;ZLkotlin/jvm/functions/Function0;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun WorkspacesPage (Lstapel/workspaces/StapelWorkspaces;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
@@ -93,6 +93,8 @@ public final class stapel/workspaces/ui/WorkspacesStrings {
 	public final fun getNoneClosed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoneHint-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoneTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNotAdmitted-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNotAdmittedHint-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSecondFactorConfirm-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSecondFactorHint-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSecondFactorTitle-GpgQ0-4 ()Ljava/lang/String;
@@ -122,6 +124,7 @@ public final class stapel/workspaces/ui/WorkspacesTestTags {
 	public static final field INSTANCE Lstapel/workspaces/ui/WorkspacesTestTags;
 	public static final field PAGE Ljava/lang/String;
 	public static final field PICKER Ljava/lang/String;
+	public static final field RETRY Ljava/lang/String;
 	public static final field SECOND_FACTOR Ljava/lang/String;
 	public static final field SWITCHER Ljava/lang/String;
 	public final fun item (Ljava/lang/String;)Ljava/lang/String;
@@ -157,8 +160,8 @@ public final class stapel/workspaces/ui/di/WorkspaceNavigationReset$Companion {
 public final class stapel/workspaces/ui/di/WorkspacesBrick : stapel/app/di/NavigatingBrick {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (ZLjava/util/Set;Lkotlin/jvm/functions/Function1;Lstapel/workspaces/ui/di/WorkspaceNavigationReset;Ljava/util/Set;Ljava/lang/String;Ljava/util/Set;Ljava/util/Map;Lstapel/workspaces/ui/WorkspacesScreens;)V
-	public synthetic fun <init> (ZLjava/util/Set;Lkotlin/jvm/functions/Function1;Lstapel/workspaces/ui/di/WorkspaceNavigationReset;Ljava/util/Set;Ljava/lang/String;Ljava/util/Set;Ljava/util/Map;Lstapel/workspaces/ui/WorkspacesScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZLjava/util/Set;Lkotlin/jvm/functions/Function1;Lstapel/workspaces/ui/di/WorkspaceNavigationReset;Ljava/util/Set;Ljava/lang/String;Ljava/util/Set;Ljava/util/Map;Lstapel/workspaces/ui/WorkspacesScreens;Z)V
+	public synthetic fun <init> (ZLjava/util/Set;Lkotlin/jvm/functions/Function1;Lstapel/workspaces/ui/di/WorkspaceNavigationReset;Ljava/util/Set;Ljava/lang/String;Ljava/util/Set;Ljava/util/Map;Lstapel/workspaces/ui/WorkspacesScreens;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun attach (Lstapel/app/di/BrickContext;Lstapel/navigation/StapelNavigator;)V
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;

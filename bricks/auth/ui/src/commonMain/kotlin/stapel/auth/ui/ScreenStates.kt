@@ -163,6 +163,13 @@ public sealed interface SignInStep {
         val state: LockedState,
     ) : SignInStep
 
+    /**
+     * Signed in, and the sign-in removed the account's password: say so once, before going on
+     * ([SignInEvent.AcknowledgePasswordRemoved]). `AuthSignIn` does not produce this step: it shows the notice over the
+     * screen ([AuthScreens.AccountNotice]), so that a replaced screen cannot miss it.
+     */
+    public data object PasswordRemoved : SignInStep
+
     /** Signed in; the host navigates away. */
     public data object Done : SignInStep
 }
@@ -234,6 +241,9 @@ public sealed interface SignInEvent {
 
     /** Sign that account out and stay on the sign-in form. */
     public data object SignOut : SignInEvent
+
+    /** The person has read that the password was removed. */
+    public data object AcknowledgePasswordRemoved : SignInEvent
 
     /** Show [method]'s form. */
     public data class SelectMethod(
@@ -391,6 +401,14 @@ public data class SessionsState(
     val confirmRevokeOthers: Boolean = false,
     val revokingOthers: Boolean = false,
     val actionError: StapelError? = null,
+    /** A sign-in removed the password and the person has not been told. */
+    val passwordRemoved: Boolean = false,
+    /** A proved contact was removed from another account and the person has not been told. */
+    val contactReleased: Boolean = false,
+    /** Offer to set a password. */
+    val canSetPassword: Boolean = false,
+    /** Kinds of contact taken off this account, to be added again. */
+    val contactsToConfirm: List<SignInMethod> = emptyList(),
 )
 
 /** Events of the sessions screen. */
@@ -421,6 +439,112 @@ public sealed interface SessionsEvent {
 
     /** Hide the action error. */
     public data object DismissError : SessionsEvent
+
+    /** Open the set-password screen. */
+    public data object SetPassword : SessionsEvent
+
+    /** The person has read [notice]. */
+    public data class Acknowledge(
+        /** Which. */
+        val notice: AccountNotice,
+    ) : SessionsEvent
+}
+
+/** A one-time notice about the signed-in account. */
+public enum class AccountNotice {
+    /** A sign-in removed the password. */
+    PasswordRemoved,
+
+    /** A proved contact was removed from another account. */
+    ContactReleased,
+}
+
+/** The notice a screen other than sign-in shows. */
+@Immutable
+public data class AccountNoticeState(
+    /** Which notice. */
+    val notice: AccountNotice,
+)
+
+/** A verified contact a password code can be sent to. */
+@Immutable
+public data class SetPasswordTarget(
+    /** [SignInMethod.Email] or [SignInMethod.Phone]. */
+    val method: SignInMethod,
+    /** The masked address. */
+    val masked: String,
+)
+
+/** The set-password screen. */
+public sealed interface SetPasswordScreenState {
+    /** Reading where a code can go. */
+    public data object Loading : SetPasswordScreenState
+
+    /** That read failed. */
+    @Immutable
+    public data class LoadFailed(
+        /** Why. */
+        val error: StapelError,
+    ) : SetPasswordScreenState
+
+    /** No verified e-mail or phone to send a code to. */
+    public data object NoContact : SetPasswordScreenState
+
+    /** Pick where the code goes. */
+    @Immutable
+    public data class Choose(
+        /** The verified contacts. */
+        val targets: List<SetPasswordTarget>,
+        /** A code is being requested. */
+        val busy: Boolean = false,
+        /** The last request was refused. */
+        val error: StapelError? = null,
+    ) : SetPasswordScreenState
+
+    /** The code and the new password. */
+    @Immutable
+    public data class Code(
+        /** Where the code went, masked. */
+        val maskedTarget: String,
+        /** Digits of the code. */
+        val codeLength: Int,
+        /** The password is being set. */
+        val busy: Boolean = false,
+        /** The last attempt was refused. */
+        val error: StapelError? = null,
+    ) : SetPasswordScreenState
+
+    /** The password is set. */
+    public data object Done : SetPasswordScreenState
+}
+
+/** Events of the set-password screen. */
+public sealed interface SetPasswordEvent {
+    /** Send a code by [method]. */
+    public data class SendCode(
+        /** E-mail or phone. */
+        val method: SignInMethod,
+    ) : SetPasswordEvent
+
+    /** Set [password], proved by [code]. */
+    public data class Submit(
+        /** The code. */
+        val code: String,
+        /** The new password. */
+        val password: String,
+    ) : SetPasswordEvent {
+        /** Redacted. */
+        override fun toString(): String = "Submit"
+    }
+
+    /** From the code step back to the choice of contact. */
+    public data object Back : SetPasswordEvent
+
+    /** Read the contacts again after a failure. */
+    public data object Retry : SetPasswordEvent
+
+    /** Leave the screen. */
+    public data object Close : SetPasswordEvent
 }
 
 /** The sign-out confirmation. */

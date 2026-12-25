@@ -119,6 +119,8 @@ public fun MessageResponse.toChatMessage(): ChatMessage {
  *   queued or in flight.
  * @property rateLimited the server named the wait that ends at [retryAt]: only [retryAt] passing or the
  *   person's "try again" sends before it.
+ * @property accountId whose message it is: it is uploaded and posted as this account's or not at all, and waits
+ *   in this account's storage while another one is signed in. Null only for a session that names no account.
  * @property workspaceId the workspace it was written in, null for none: it is uploaded and posted as that
  *   one, whichever is active when it goes out.
  */
@@ -136,6 +138,7 @@ public data class OutboxEntry(
     val attempts: Int = 0,
     val retryAt: Instant? = null,
     val rateLimited: Boolean = false,
+    override val accountId: String?,
     override val workspaceId: String? = null,
 ) : DeferredWrite {
     /** A send failed for a reason that may pass: the entry is not in flight, it waits to be sent again. */

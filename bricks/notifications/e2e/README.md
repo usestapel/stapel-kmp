@@ -2,7 +2,7 @@
 
 Push registration against a real backend: `stand/stand.sh up` scaffolds a project with stapel-tools
 0.86.0 (`--type minimal --modules auth notifications --posture prototype`), pins stapel-notifications
-0.31.1, stapel-auth 0.54.1 and stapel-core 0.99.5, sets the mock push sender and serves on
+0.31.1, stapel-auth 0.58.0 and stapel-core 0.105.0, sets the mock push sender and serves on
 127.0.0.1:18771 natively (no Docker). Three stand-only probes (`stand/e2e_urls.py`): the server's
 device rows of an account, a real notification through `process_notification` answering what the
 mock sender captured, liveness. The suite wires the app the way a scaffolded `--mobile-push` app is

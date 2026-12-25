@@ -2,6 +2,7 @@ package stapel.auth.presentation
 
 import kotlinx.coroutines.delay
 import stapel.auth.StapelAuth
+import stapel.auth.api.error.AuthApiError
 import stapel.auth.api.model.EmailAuthRequest
 import stapel.auth.api.model.EmailAuthVerify
 import stapel.auth.api.model.PhoneAuthRequest
@@ -125,6 +126,14 @@ public sealed interface OtpSignInIntent {
         val channel: OtpChannel,
         /** E-mail address or phone number. */
         val identifier: String,
+        /**
+         * The code proves a contact for the account that is signed in (adding one, or confirming an unconfirmed
+         * one) instead of signing in: the request, its resend and the check carry `for_current_account: true`.
+         * Without a signed-in account (a guest is not one) the server refuses it
+         * ([AuthErrorReason.Unauthenticated]). A sign-in form leaves it false, and nothing is sent. A server
+         * whose capabilities say `currentAccountProof = false` ignores the flag.
+         */
+        val proveForCurrentAccount: Boolean = false,
     ) : OtpSignInIntent
 
     /** Requests another code; ignored while the resend timer runs. */
@@ -139,7 +148,10 @@ public sealed interface OtpSignInIntent {
     /** From [OtpSignInState.AlreadySignedIn]: adopt the held session ([OtpSignInState.Done]). */
     public data object ContinueSignedIn : OtpSignInIntent
 
-    /** From [OtpSignInState.AlreadySignedIn]: end the held session and return to the form. */
+    /**
+     * From [OtpSignInState.AlreadySignedIn]: end the held session and return to the form. The app is asked first
+     * ([stapel.auth.AuthConfig.confirmSignOut]); when it says no, the state stays.
+     */
     public data object SignOut : OtpSignInIntent
 
     /**
@@ -160,6 +172,8 @@ public sealed interface OtpSignInIntent {
  * member's session: that session is adopted instead of showing the refusal.
  * `Requesting | CodeSent(verifying) → AlreadySignedIn` on `error.409.already_signed_in`, then
  * `AlreadySignedIn → Done` ([OtpSignInIntent.ContinueSignedIn]) or `→ Idle` ([OtpSignInIntent.SignOut]).
+ * With [OtpSignInIntent.RequestCode.proveForCurrentAccount] the same flow proves a contact for the signed-in
+ * account; its refusals are shown as they are.
  * [OtpSignInIntent.EditIdentifier]: `CodeSent | RequestFailed | Locked | Challenge → Idle`.
  */
 public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
@@ -167,7 +181,10 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
 
     override suspend fun handle(intent: OtpSignInIntent) {
         when (intent) {
-            is OtpSignInIntent.RequestCode -> request(intent.channel, intent.identifier.trim())
+            is OtpSignInIntent.RequestCode -> {
+                forCurrentAccount = intent.proveForCurrentAccount
+                request(intent.channel, intent.identifier.trim())
+            }
             OtpSignInIntent.Resend -> (state.value as? OtpSignInState.CodeSent)?.takeIf { it.canResend && !it.verifying }?.let {
                 request(it.channel, it.identifier)
             }
@@ -193,8 +210,8 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
                 if (found != null) finish(found) else reduce { OtpSignInState.Idle(held.channel, held.identifier) }
             }
             OtpSignInIntent.SignOut -> whenSignedIn { held ->
-                auth.session.logout()
-                reduce { OtpSignInState.Idle(held.channel, held.identifier) }
+                val done = auth.signOut() != null
+                reduce { if (done) OtpSignInState.Idle(held.channel, held.identifier) else held }
             }
             is ChallengeIntent -> handleChallenge(intent)
         }
@@ -202,6 +219,9 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
 
     /** The channel and identifier of the last code request, for the way back from a challenge. */
     private var lastRequest: Pair<OtpChannel, String>? = null
+
+    /** The purpose of the code now in flight ([OtpSignInIntent.RequestCode.proveForCurrentAccount]). */
+    private var forCurrentAccount = false
 
     private fun whenSignedIn(action: suspend (OtpSignInState.AlreadySignedIn) -> Unit) {
         val held = (state.value as? OtpSignInState.AlreadySignedIn)?.takeIf { !it.busy } ?: return
@@ -215,7 +235,9 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
      * about turns out to exist ([OtpSignInState.Done]).
      */
     private suspend fun leftSignedIn(error: StapelError, channel: OtpChannel, identifier: String): Boolean {
-        if (error.code.value == ALREADY_SIGNED_IN) {
+        // A proof for the current account is made over its session: every refusal is about the contact.
+        if (forCurrentAccount) return false
+        if (error is AuthApiError.AlreadySignedIn) {
             val user = auth.sessionImpl.signedInUser()
             reduce { OtpSignInState.AlreadySignedIn(channel, identifier, user) }
             return true
@@ -230,9 +252,11 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
         launch(KEY_WORK) {
             val otp = auth.capabilities.get().let { (it as? StapelResult.Ok)?.value }
             val deviceId = auth.deviceIdSource()
+            // Null, not false: an omitted field leaves the server to ask an expired access token to be refreshed.
+            val proof = true.takeIf { forCurrentAccount }
             val answer = when (channel) {
-                OtpChannel.Email -> auth.api.emailRequest(EmailAuthRequest(email = identifier, deviceId = deviceId))
-                OtpChannel.Phone -> auth.api.phoneRequest(PhoneAuthRequest(phone = identifier, deviceId = deviceId))
+                OtpChannel.Email -> auth.api.emailRequest(EmailAuthRequest(email = identifier, deviceId = deviceId, forCurrentAccount = proof))
+                OtpChannel.Phone -> auth.api.phoneRequest(PhoneAuthRequest(phone = identifier, deviceId = deviceId, forCurrentAccount = proof))
             }
             when (answer) {
                 is StapelResult.Ok -> {
@@ -265,12 +289,23 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
         if (sent.verifying) return
         reduce { sent.copy(verifying = true, error = null) }
         launch(KEY_WORK) {
+            val proof = true.takeIf { forCurrentAccount }
             val answer = when (sent.channel) {
                 OtpChannel.Email -> auth.api.emailVerify(
-                    EmailAuthVerify(email = sent.identifier, code = code, attribution = auth.config.attribution()),
+                    EmailAuthVerify(
+                        email = sent.identifier,
+                        code = code,
+                        attribution = auth.config.attribution(),
+                        forCurrentAccount = proof,
+                    ),
                 )
                 OtpChannel.Phone -> auth.api.phoneVerify(
-                    PhoneAuthVerify(phone = sent.identifier, code = code, attribution = auth.config.attribution()),
+                    PhoneAuthVerify(
+                        phone = sent.identifier,
+                        code = code,
+                        attribution = auth.config.attribution(),
+                        forCurrentAccount = proof,
+                    ),
                 )
             }
             when (answer) {
@@ -315,9 +350,6 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
 
     private companion object {
         const val KEY_TIMER = "resend-timer"
-
-        /** A sign-in form sent over a live account session (auth 0.58); an older server never answers it. */
-        const val ALREADY_SIGNED_IN = "error.409.already_signed_in"
 
         /** Refusals that end in [OtpSignInState.Locked]: the user can only wait (or go back). */
         val LOCKING = setOf(AuthErrorReason.Blocked, AuthErrorReason.AccountLocked, AuthErrorReason.RateLimited)

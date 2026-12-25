@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -60,9 +61,16 @@ public class CollapsingBarState internal constructor(
     private val snapSpeedPxPerMs: Float,
     private val scope: CoroutineScope,
 ) {
+    private var height by mutableFloatStateOf(0f)
+
     /** The bar's height, px: the distance it travels and the inset the content keeps at its top. */
-    public var heightPx: Float by mutableFloatStateOf(0f)
-        internal set
+    public var heightPx: Float
+        get() = height
+        internal set(value) {
+            // A bar that grows or shrinks while hidden stays hidden.
+            offsetPx = if (height > 0f && offsetPx >= height) value else min(offsetPx, value)
+            height = value
+        }
 
     /** How far the bar is pushed up, px (0 shown, [heightPx] hidden): translate the bar by `-offsetPx`. */
     public var offsetPx: Float by mutableFloatStateOf(0f)
@@ -141,8 +149,10 @@ public class CollapsingBarState internal constructor(
     internal fun settle() {
         if (snapping || heightPx <= 0f) return
         snapJob?.cancel()
-        val target = if (heightPx - offsetPx > heightPx / 2f) 0f else heightPx
-        if (offsetPx == target) {
+        val hide = heightPx - offsetPx <= heightPx / 2f
+        // Read each step: the bar's height can change while it moves (a row joins or leaves it).
+        fun target() = if (hide) heightPx else 0f
+        if (offsetPx == target()) {
             credit = creditPx
             return
         }
@@ -150,8 +160,9 @@ public class CollapsingBarState internal constructor(
             snapping = true
             try {
                 var last = withFrameNanos { it }
-                while (offsetPx != target) {
+                while (offsetPx != target()) {
                     val now = withFrameNanos { it }
+                    val target = target()
                     val step = min((now - last) / NANOS_PER_MS * snapSpeedPxPerMs, abs(target - offsetPx))
                     last = now
                     if (step > 0f) {
@@ -223,6 +234,9 @@ public fun rememberCollapsingBarState(): CollapsingBarState {
         }
     }
 }
+
+/** Where a hiding page bar takes one more row from its content (the pointer refresh control), the last one shown; null = no such page. */
+internal val LocalPageBarRow: ProvidableCompositionLocal<SnapshotStateList<@Composable () -> Unit>?> = staticCompositionLocalOf { null }
 
 /** The hiding bar of the page this content is in, or null when the page's bar is pinned. */
 public val LocalStapelCollapsingBar: ProvidableCompositionLocal<CollapsingBarState?> = staticCompositionLocalOf { null }

@@ -18,8 +18,8 @@ import kotlin.js.Promise
  * is deleted and recreated empty and [onDiscarded] is told: the cache is disposable.
  *
  * Another tab deleting or upgrading a partition closes this tab's connection to it (IndexedDB's
- * `versionchange`); the next call reopens it. A handle whose partition was destroyed through this
- * factory stays closed and throws.
+ * `versionchange`); the next call reopens it. A handle closed or destroyed through this factory stays
+ * closed and throws. IndexedDB itself finishes the transactions that run when a connection closes.
  *
  * Payloads are stored as strings of one character per byte (`U+0000`–`U+00FF`), which browsers keep
  * at one byte per character. The data is the origin's: it lives until the site's storage is cleared
@@ -61,7 +61,7 @@ public class IndexedDbCacheStoreFactory(
     /** Closes the partition's connection if open and deletes its database. */
     override suspend fun destroy(partition: PartitionId): Unit = lock.withLock {
         open.remove(partition)?.let { handle ->
-            handle.destroyed = true
+            handle.closed = true
             idbClose(handle.db)
         }
         idbDelete(dbName(partition)).await<JsAny?>()
@@ -89,6 +89,7 @@ public class IndexedDbCacheStoreFactory(
         handle.refs--
         if (handle.refs == 0 && open[partition] === handle) {
             open.remove(partition)
+            handle.closed = true
             idbClose(handle.db)
         }
     }
@@ -126,14 +127,16 @@ public class IndexedDbCacheStoreFactory(
     /** The connection of one partition, shared by its open stores. */
     internal inner class Handle(private val partition: PartitionId, var db: JsAny) {
         var refs: Int = 0
-        var destroyed: Boolean = false
+
+        /** Closed by this factory: a late call is refused instead of opening the database again. */
+        var closed: Boolean = false
 
         /** The live connection: reopened when another tab's delete or upgrade closed it. */
         suspend fun connection(): JsAny {
-            check(!destroyed) { "partition ${partition.name} was destroyed" }
+            check(!closed) { "partition ${partition.name} is closed" }
             if (!idbIsClosed(db)) return db
             return lock.withLock {
-                check(!destroyed) { "partition ${partition.name} was destroyed" }
+                check(!closed) { "partition ${partition.name} is closed" }
                 if (idbIsClosed(db)) db = openChecked(partition)
                 db
             }

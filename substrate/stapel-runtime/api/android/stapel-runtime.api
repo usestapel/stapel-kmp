@@ -23,6 +23,11 @@ public final class stapel/runtime/AnalyticsKt {
 
 public abstract interface class stapel/runtime/AppLifecycle {
 	public abstract fun getPhase ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getReturns ()Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class stapel/runtime/AppLifecycle$DefaultImpls {
+	public static fun getReturns (Lstapel/runtime/AppLifecycle;)Lkotlinx/coroutines/flow/Flow;
 }
 
 public final class stapel/runtime/AppPhase : java/lang/Enum {

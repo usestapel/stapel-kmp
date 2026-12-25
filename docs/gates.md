@@ -84,6 +84,21 @@ all count. The list is `relevant` in `scripts/apple-proof.sh`.
 `--list`, `--only <step>` (no receipt), `--keep-going` (run past failures). The
 same jobs can be started by hand in `.github/workflows/ios.yml`.
 
+## One build at a time on a shared machine
+
+On a machine shared by several checkouts or agents, every Gradle, `xcodebuild` and
+simulator run takes one machine-wide lock:
+
+```sh
+lockf -k /tmp/stapel-gradle.lock ./gradlew stapelCheckFast
+```
+
+The wait blocks without a timeout. Hold the lock only while the build runs, keep the
+`-k` flag, and never delete the lock file. A private lock may be taken inside this one,
+never instead of it. Do not stop other checkouts' daemons (`./gradlew --stop`, killing
+`java`). `scripts/ios-gate.sh` still refuses to start beside another Gradle client, so
+run it under the same lock.
+
 ## Lifecycle tasks
 
 | Command | Runs | Where |

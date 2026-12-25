@@ -820,4 +820,20 @@ class ActiveWorkspaceTest {
         assertEquals("tasks-of-b", shown.last())
         assertEquals(listOf("b"), stores.workspaces(), "the data of the workspace left outlived the restart")
     }
+
+    @Test
+    fun aWorkspaceIsMadeAndChosenAsTheAccountThatAsked() = runTest {
+        val f = Fixture(this)
+        f.canCreate = true
+        f.signIn("one")
+        val created = f.hold(Ops.CREATE)
+        val making = async { f.workspaces.create("New") }
+        f.settle()
+        // The space exists; the choice of it is still to be sent when another account takes over.
+        f.signOut("one", SessionEnd.AccountChanged)
+        f.signIn("two", generation = 2)
+        created.complete(Unit)
+        making.await()
+        assertEquals(listOf<String?>("one"), f.sentAs.filter { it.first == Ops.PREFER }.map { it.second }, "the choice was made for another account")
+    }
 }

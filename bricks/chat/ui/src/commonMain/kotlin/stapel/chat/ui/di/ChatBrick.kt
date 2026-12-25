@@ -17,6 +17,7 @@ import stapel.image.edit.ImageEditRenderer
 import stapel.image.editor.ImageEditorBundle
 import stapel.chat.upload.ChatUploadsFactory
 import stapel.chat.upload.MediaUploaderQueue
+import stapel.wire.ActiveAccount
 import stapel.wire.MediaUploader
 import kotlin.time.Duration
 import stapel.chat.ui.ChatPeople
@@ -125,7 +126,7 @@ public class ChatBrick(
         }
         val uploads = remember(context) {
             context.koin.getOrNull<ChatUploadsFactory>()
-                ?: context.koin.getOrNull<MediaUploader>()?.let { uploader -> ChatUploadsFactory { scope -> MediaUploaderQueue(uploader, scope) } }
+                ?: context.koin.getOrNull<MediaUploader>()?.let { uploader -> ChatUploadsFactory { scope -> MediaUploaderQueue(uploader, scope, account = context.koin.getOrNull<ActiveAccount>()) } }
         }
         val renderer = remember(context) { context.koin.getOrNull<ImageEditRenderer>() }
         val names = remember(context) { peopleOf?.invoke(context) ?: people }

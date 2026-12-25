@@ -2511,8 +2511,8 @@ public final class stapel/cdn/media/CdnMediaUploader$Companion {
 }
 
 public final class stapel/cdn/upload/CdnUploader : stapel/wire/MediaUploader {
-	public fun <init> (Lstapel/cdn/api/CdnApi;Lstapel/image/ImageTranscoder;Ljava/lang/String;Lstapel/cdn/upload/IntakeLimits;Lstapel/image/DownscalePolicy;Lstapel/cdn/upload/SettlePolicy;Z)V
-	public synthetic fun <init> (Lstapel/cdn/api/CdnApi;Lstapel/image/ImageTranscoder;Ljava/lang/String;Lstapel/cdn/upload/IntakeLimits;Lstapel/image/DownscalePolicy;Lstapel/cdn/upload/SettlePolicy;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/cdn/api/CdnApi;Lstapel/image/ImageTranscoder;Ljava/lang/String;Lstapel/cdn/upload/IntakeLimits;Lstapel/image/DownscalePolicy;Lstapel/cdn/upload/SettlePolicy;ZLstapel/wire/ActiveAccount;)V
+	public synthetic fun <init> (Lstapel/cdn/api/CdnApi;Lstapel/image/ImageTranscoder;Ljava/lang/String;Lstapel/cdn/upload/IntakeLimits;Lstapel/image/DownscalePolicy;Lstapel/cdn/upload/SettlePolicy;ZLstapel/wire/ActiveAccount;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun job (Lstapel/cdn/upload/UploadTarget;Lstapel/image/ImageSource;)Lstapel/cdn/upload/UploadJob;
 	public fun upload-Q_qTOqE (Ljava/lang/String;Lstapel/wire/FilePart;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

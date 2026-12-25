@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 private val CHAT = DestinationId("chat.inbox")
@@ -91,6 +92,18 @@ class ReducerTest {
         assertEquals(a.visible.last().uid, b.visible.last().uid)
         val c = reduceNav(a, NavCommand.Push(ThreadRoute("2")), testNav, redirectPolicy).state
         assertEquals(3, c.visible.size)
+    }
+
+    @Test
+    fun aPushOfTheRouteAlreadyOnTopChangesNothingUnlessADuplicateIsAsked() {
+        val a = reduceAll(start(Member), redirectPolicy, NavCommand.Push(ThreadRoute("1"))).state
+        assertSame(a, reduceNav(a, NavCommand.Push(ThreadRoute("1")), testNav, redirectPolicy).state, "a second tap opened it twice")
+        val other = reduceNav(a, NavCommand.Push(ThreadRoute("2")), testNav, redirectPolicy).state
+        assertEquals(listOf(InboxRoute, ThreadRoute("1"), ThreadRoute("2")), other.visibleRoutes(), "other arguments are another screen")
+        val twice = reduceNav(a, NavCommand.Push(ThreadRoute("1"), duplicate = true), testNav, redirectPolicy).state
+        assertEquals(listOf(InboxRoute, ThreadRoute("1"), ThreadRoute("1")), twice.visibleRoutes())
+        val dialog = reduceAll(a, redirectPolicy, NavCommand.Push(ConfirmRoute), NavCommand.Push(ConfirmRoute)).state
+        assertEquals(listOf<Route>(ConfirmRoute), dialog.overlays.map { it.route })
     }
 
     @Test

@@ -6,6 +6,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 
 // The browser lets a page shadow these read-only properties on the instance; the tests use that to play
 // the part of the browser and fire the real events the actuals listen to.
@@ -51,6 +53,7 @@ private external fun captureConsole(method: String): JsAny
 @JsFun("(cap) => { cap.restore(); return cap.seen.join('\\n'); }")
 private external fun releaseConsole(capture: JsAny): String
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class BrowserPlatformTest {
     private val platform = PlatformContext()
 
@@ -92,6 +95,26 @@ class BrowserPlatformTest {
         fakeVisibility("visible")
         fire("document", "visibilitychange")
         assertEquals(AppPhase.Foreground, lifecycle.phase.value)
+    }
+
+    /** Two windows side by side: the page never becomes hidden, it only loses and gets the focus. */
+    @Test
+    fun aFocusedWindowIsAReturnWithoutAChangeOfPhase() = runTest {
+        fakeVisibility("visible")
+        val lifecycle = platformAppLifecycle(platform, backgroundScope)
+        var returns = 0
+        backgroundScope.launch { lifecycle.returns.collect { returns++ } }
+        runCurrent()
+        fire("window", "focus")
+        runCurrent()
+        assertEquals(1, returns)
+        assertEquals(AppPhase.Foreground, lifecycle.phase.value)
+        fakeVisibility("hidden")
+        fire("document", "visibilitychange")
+        fakeVisibility("visible")
+        fire("document", "visibilitychange")
+        runCurrent()
+        assertEquals(2, returns)
     }
 
     @Test

@@ -71,6 +71,9 @@ import stapel.wire.Maybe
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.withContext
+import stapel.wire.CallAccount
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * What a thread screen renders.
@@ -285,6 +288,9 @@ internal class ThreadCore(
     /** [StapelChat.accountChanges] when this thread was made: it serves that account only. */
     val account: Int = chat.accountChanges.value
     private val spec = ChatSpecs.thread(conversationId)
+
+    /** See [writtenBy]. */
+    private var writer: String? = chat.config.viewer()
 
     /** The workspace this conversation was opened in; what is written here is sent as it. */
     private val workspace: String? = chat.config.workspace()
@@ -532,7 +538,7 @@ internal class ThreadCore(
      */
     suspend fun send(body: String, replyTo: String? = null, attachments: List<JsonElement> = emptyList()): String {
         val id = deps.ids.uuid()
-        chat.outbox.add(OutboxEntry(id, conversationId, body, replyTo, attachments, deps.clock.now(), workspaceId = writtenIn()))
+        chat.outbox.add(OutboxEntry(id, conversationId, body, replyTo, attachments, deps.clock.now(), accountId = writtenBy(), workspaceId = writtenIn()))
         flush()
         return id
     }
@@ -550,9 +556,22 @@ internal class ThreadCore(
     }
 
     suspend fun sendVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) {
-        chat.outbox.add(OutboxEntry(clientMsgId, conversationId, "", replyTo, emptyList(), deps.clock.now(), voice = voice, workspaceId = writtenIn()))
+        chat.outbox.add(OutboxEntry(clientMsgId, conversationId, "", replyTo, emptyList(), deps.clock.now(), voice = voice, accountId = writtenBy(), workspaceId = writtenIn()))
         flush()
     }
+
+    /**
+     * Whose thread this is, and so whose every message written here: the account it was opened for. One opened
+     * before the session named the account takes the first that is named.
+     */
+    private suspend fun writtenBy(): String? = writer ?: chat.outbox.owner().also { writer = it }
+
+    /**
+     * What the person does here is done as the account this thread is of. A screen still up after another account
+     * took over marks, edits and deletes nothing as that one.
+     */
+    private suspend fun <T> asWriter(act: suspend () -> T): T =
+        withContext(writer?.let(::CallAccount) ?: EmptyCoroutineContext) { act() }
 
     /** A thread opened before the workspace was known takes the one active when it is written in. */
     private fun writtenIn(): String? = workspace ?: chat.config.workspace()
@@ -576,7 +595,7 @@ internal class ThreadCore(
 
     /** Edits the person's own message; the committed row (with a fresh `rev_seq`) is applied. */
     suspend fun edit(messageId: String, body: String): StapelResult<Unit, ChatApiError> =
-        when (val r = api.patchConversationsMessages(conversationId, messageId, PatchedEditMessageRequest(Maybe.Present(body)))) {
+        when (val r = asWriter { api.patchConversationsMessages(conversationId, messageId, PatchedEditMessageRequest(Maybe.Present(body))) }) {
             is StapelResult.Ok -> {
                 mutate { it.upsert(r.value.toChatMessage()) }
                 StapelResult.Ok(Unit)
@@ -586,7 +605,7 @@ internal class ThreadCore(
 
     /** Deletes the person's own message; the answer is its tombstone, which purges it here. */
     suspend fun delete(messageId: String): StapelResult<Unit, ChatApiError> =
-        when (val r = api.deleteConversationsMessages(conversationId, messageId)) {
+        when (val r = asWriter { api.deleteConversationsMessages(conversationId, messageId) }) {
             is StapelResult.Ok -> {
                 mutate { it.upsert(r.value.toChatMessage()) }
                 StapelResult.Ok(Unit)
@@ -604,7 +623,7 @@ internal class ThreadCore(
         chat.inbox.noteRead(conversationId, uptoSeq)
         viewer()?.let { me -> mutate { it.withRead(me, uptoSeq) } }
         val sent = subscription?.send(ChatWire.ClientFrames.READ, ChatSocket.encode(ClientReadPayload.serializer(), ClientReadPayload(uptoSeq))) == true
-        if (!sent) api.conversationsRead(conversationId, MarkReadRequest(uptoSeq.toInt()))
+        if (!sent) asWriter { api.conversationsRead(conversationId, MarkReadRequest(uptoSeq.toInt())) }
     }
 
     /** Moves the viewer's delivery marker ("this device holds it", distinct from read). */
@@ -612,7 +631,7 @@ internal class ThreadCore(
         if (uptoSeq <= localDelivered) return
         localDelivered = uptoSeq
         val sent = subscription?.send(ChatWire.ClientFrames.DELIVERED, ChatSocket.encode(ClientDeliveredPayload.serializer(), ClientDeliveredPayload(uptoSeq))) == true
-        if (!sent) api.conversationsRead(conversationId, MarkReadRequest(localRead.toInt(), deliveredUptoSeq = uptoSeq.toInt()))
+        if (!sent) asWriter { api.conversationsRead(conversationId, MarkReadRequest(localRead.toInt(), deliveredUptoSeq = uptoSeq.toInt())) }
     }
 
     /**
@@ -625,7 +644,7 @@ internal class ThreadCore(
         lastActivity = state to now
         val sent = subscription?.send(ChatWire.ClientFrames.ACTIVITY, ChatSocket.encode(ClientActivityPayload.serializer(), ClientActivityPayload(state))) == true
         if (!sent) {
-            val r = api.conversationsActivity(conversationId, ActivityRequest(state))
+            val r = asWriter { api.conversationsActivity(conversationId, ActivityRequest(state)) }
             if (r is StapelResult.Ok && r.value.ttlS > 0) activityTtl = r.value.ttlS.seconds
         }
     }

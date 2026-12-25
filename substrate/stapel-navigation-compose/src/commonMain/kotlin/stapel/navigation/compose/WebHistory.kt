@@ -189,6 +189,13 @@ internal class HistorySync(
         expected = null
         when {
             index == null -> {
+                val typed = stackOf(history.path())?.lastOrNull()
+                if (typed != null && typed == navigator.state.value.top?.route) {
+                    // The screen already shown: back onto its own entry, so one back still leaves it.
+                    expected = current
+                    history.go(-1)
+                    return
+                }
                 // A new entry the app did not write (a typed or followed address in the same page).
                 truncate(current + 1)
                 current += 1
@@ -196,7 +203,7 @@ internal class HistorySync(
                 paths += null
                 adoptAt = current
                 // Opened from here, like a link in the app: the page it was typed over stays below it.
-                stackOf(history.path())?.lastOrNull()?.let { navigator.navigate(it) }
+                typed?.let { navigator.navigate(it) }
                 onState(navigator.state.value)
             }
             index < current -> backTo(index)
@@ -242,8 +249,18 @@ internal class HistorySync(
 
     private fun forwardTo(index: Int) {
         for (i in current + 1..index) {
-            val route = paths.getOrNull(i)?.let(::stackOf)?.lastOrNull() ?: continue
-            navigator.navigate(route)
+            val path = paths.getOrNull(i) ?: continue
+            val route = stackOf(path)?.lastOrNull() ?: continue
+            // Pushed from the screen on top, so two panes rebuild the detail chain instead of replacing it;
+            // the same address twice running was a duplicate, and is one again.
+            navigator.dispatch(
+                NavCommand.Push(
+                    route,
+                    twoPane = navigator.twoPane,
+                    duplicate = path == paths.getOrNull(i - 1),
+                    from = navigator.state.value.top?.uid,
+                ),
+            )
         }
         adoptAt = index
         onState(navigator.state.value)

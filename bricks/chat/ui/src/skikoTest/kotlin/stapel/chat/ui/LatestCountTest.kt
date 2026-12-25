@@ -71,7 +71,7 @@ class LatestCountTest {
         onNodeWithTag(ChatTestTags.THREAD).performTouchInput { swipeDown(startY = centerY, endY = centerY + 60f, durationMillis = 100) }
         waitForIdle()
 
-        val sent = OutboxEntry("p1", "c1", "sent from above", createdAt = NOW)
+        val sent = OutboxEntry("p1", "c1", "sent from above", createdAt = NOW, accountId = "me")
         held = thread(messages(40), pending = listOf(sent))
         waitForIdle()
 

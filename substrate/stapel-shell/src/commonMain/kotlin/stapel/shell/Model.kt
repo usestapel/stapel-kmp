@@ -26,11 +26,36 @@ import stapel.ui.StapelSizeClass
 
 /** The app shell layouts; published in `shell-templates.json` for the scaffold. */
 public enum class ShellTemplate {
-    /** Primary navigation by width: bottom bar on a phone, rail on a tablet, drawer on a desktop. */
+    /**
+     * Primary navigation by width: bottom bar on a phone, rail on a tablet, drawer on a desktop. A skin
+     * whose navigation floats keeps its bar at every width; [ShellConfig.wideLayout] picks another layout
+     * for wide windows.
+     */
     AdaptiveTabs,
 
     /** No primary navigation chrome: single-purpose apps. */
     Stack,
+}
+
+/** What a wide window (tablet and desktop) shows under [ShellTemplate.AdaptiveTabs]; a phone is the same in all. */
+public enum class WideLayout {
+    /**
+     * Two panes, a list and the detail opened from it. A skin whose navigation floats
+     * (`SkinChrome.floatingNavigation`) keeps its bar, over the list pane; a docked skin has the side panel
+     * beside the panes. The default.
+     */
+    ListDetail,
+
+    /**
+     * One screen across the whole window, as on a phone: the skin's bar under every skin, no side panel, no
+     * second pane. A drilled screen covers the one that opened it, with a back arrow, and hides the bar. How much of the
+     * width a screen's content fills is the screen's choice (`StapelPage(measure = …)` keeps a reading width
+     * unless told otherwise).
+     */
+    FullScreen,
+
+    /** The side panel under every skin (a rail on a tablet, a drawer on a desktop) beside the two panes. */
+    SidePanel,
 }
 
 /** The chrome slots the shell renders and the page slot screens render; ids equal the web's. */
@@ -66,19 +91,20 @@ public object Slots {
 /** Which chrome draws the primary navigation. */
 internal enum class Chrome { BottomBar, Rail, Drawer, None }
 
-internal fun chromeFor(template: ShellTemplate, size: StapelSizeClass): Chrome = when (template) {
+/** [barWhenWide]: the bar stays at every width instead of giving way to the side panel. */
+internal fun chromeFor(template: ShellTemplate, size: StapelSizeClass, barWhenWide: Boolean = false): Chrome = when (template) {
     ShellTemplate.Stack -> Chrome.None
     ShellTemplate.AdaptiveTabs -> when (size) {
         StapelSizeClass.Phone -> Chrome.BottomBar
-        StapelSizeClass.Tablet -> Chrome.Rail
-        StapelSizeClass.Desktop -> Chrome.Drawer
+        StapelSizeClass.Tablet -> if (barWhenWide) Chrome.BottomBar else Chrome.Rail
+        StapelSizeClass.Desktop -> if (barWhenWide) Chrome.BottomBar else Chrome.Drawer
     }
 }
 
-/** The chrome slots [template] renders at [size] (the ARCH-NAV §3 table). */
-internal fun slotsRendered(template: ShellTemplate, size: StapelSizeClass): Set<SlotId> {
+/** The chrome slots [template] renders at [size] (the ARCH-NAV §3 table; the phone's at every width when [barWhenWide]). */
+internal fun slotsRendered(template: ShellTemplate, size: StapelSizeClass, barWhenWide: Boolean = false): Set<SlotId> {
     val top = setOf(Slots.TopbarStart, Slots.TopbarCenter, Slots.TopbarEnd)
-    return when (chromeFor(template, size)) {
+    return when (chromeFor(template, size, barWhenWide)) {
         Chrome.BottomBar -> top + Slots.Bottombar + Slots.SheetFoot
         Chrome.Rail, Chrome.Drawer -> top + Slots.SidenavHead + Slots.SidenavFoot
         Chrome.None -> top
@@ -146,6 +172,8 @@ public fun interface BadgeSource {
  * @property webHistory in a browser, the address bar and back / forward follow the navigation
  *   (`WebHistory()`: hash addresses, for static hosting); null: the page's history is left alone. Ignored
  *   on Android, iOS and desktop.
+ * @property wideLayout what a wide window shows: a list beside its detail (default), one full-width
+ *   screen, or the side panel beside the two panes.
  */
 public class ShellConfig(
     public val contributions: List<NavContribution>,
@@ -160,6 +188,7 @@ public class ShellConfig(
     public val label: @Composable (key: String) -> String,
     public val action: ShellAction? = null,
     public val webHistory: WebHistory? = null,
+    public val wideLayout: WideLayout = WideLayout.ListDetail,
 )
 
 /**
@@ -175,7 +204,11 @@ public class ShellAction(
     public val onClick: () -> Unit,
 )
 
-/** The `shell-templates.json` the scaffold mirrors: templates and the chrome slots each renders per width. */
+/**
+ * The `shell-templates.json` the scaffold mirrors: templates and the chrome slots each renders per width,
+ * with the side panel in wide windows. Where the bar stays instead ([WideLayout.FullScreen], a floating
+ * bar under [WideLayout.ListDetail]) the phone's column holds at every width.
+ */
 public fun shellTemplatesJson(): String {
     val root = buildJsonObject {
         put("version", 1)

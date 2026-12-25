@@ -1,12 +1,14 @@
 package stapel.auth
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import stapel.auth.api.AuthApiClient
@@ -34,6 +36,7 @@ import stapel.cache.StapelCacheConfig
 import stapel.mvi.PresenterContext
 import stapel.mvi.record
 import stapel.network.SessionMode
+import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.session.CookieStatus
@@ -41,10 +44,16 @@ import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
 import stapel.session.SessionKind
 import stapel.session.SessionManager
+import stapel.session.SessionState
+import stapel.session.TokenPair
 import stapel.session.vault.InMemoryTokenVault
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import stapel.testing.virtualTimeClock
+import stapel.wire.ApiTransport
+import stapel.wire.CallAccount
+import stapel.wire.OperationCall
+import stapel.wire.OperationSpec
 import stapel.wire.WireJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -64,7 +73,7 @@ private val NOBODY = FakeAnswer.Value(JWTStatus(authenticated = false, message =
 /** The library over the browser's cookies: the real refresher and session manager on a scripted transport. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CookieAuthTest {
-    private class Web(scope: TestScope) {
+    private class Web(scope: TestScope, config: AuthConfig = AuthConfig()) {
         val clock = scope.virtualTimeClock()
         val transport = FakeApiTransport()
         val api = AuthApiClient(transport)
@@ -75,7 +84,7 @@ class CookieAuthTest {
         )
         val auth = StapelAuth(
             api, sessions, StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock)),
-            scope.backgroundScope, clock = clock,
+            scope.backgroundScope, config, clock = clock,
         )
         val context = PresenterContext(scope.backgroundScope)
 
@@ -235,6 +244,54 @@ class CookieAuthTest {
         assertEquals<OtpSignInState>(OtpSignInState.Idle(OtpChannel.Email, "a@example.com"), p.state.value)
     }
 
+    /** u1 is signed in, another tab signed in as u3 while this tab's code was checked as u2's: the flow ends as u3's. */
+    @Test
+    fun aSignInOvertakenByAnotherTabEndsAsTheAccountOfTheCookies() = runTest {
+        for (readable in listOf(true, false)) {
+            val w = Web(this)
+            w.cookiesOf("u1")
+            w.auth.session.restore()
+            runCurrent()
+            w.transport.on(Ops.EMAIL_REQUEST) { FakeAnswer.Value(sent) }
+            w.transport.on(Ops.EMAIL_VERIFY) {
+                w.cookiesOf("u3")
+                if (!readable) w.transport.on(Ops.ME) { DOWN }
+                FakeAnswer.Value(session("u2", AuthResponseStatus.LoggedIn))
+            }
+            val changes = mutableListOf<SessionChange>()
+            backgroundScope.launch { w.auth.session.changes.toList(changes) }
+            val p = OtpSignInPresenter(w.auth, w.context)
+            p.dispatch(OtpSignInIntent.RequestCode(OtpChannel.Email, "a@example.com"))
+            runCurrent()
+            p.dispatch(OtpSignInIntent.SubmitCode("0000"))
+            runCurrent()
+            val state = assertIs<AuthState.SignedIn>(w.auth.session.state.value)
+            assertEquals("u3", state.accountId)
+            assertEquals(if (readable) "u3" else null, state.user?.id)
+            if (readable) assertEquals("u3", assertIs<OtpSignInState.Done>(p.state.value).outcome.user.id)
+            else assertIs<OtpSignInState.CodeSent>(p.state.value)
+            assertEquals(listOf<SessionChange>(SessionChange.Switched("u1", "u3")), changes)
+        }
+    }
+
+    /** The app asks about what was not sent; the way out of "already signed in" is a sign-out like any other. */
+    @Test
+    fun signingOutOfTheHeldSessionAsksTheAppFirst() = runTest {
+        val answers = mutableListOf(false, true)
+        val w = Web(this, AuthConfig(confirmSignOut = { answers.removeAt(0) }))
+        w.auth.session.restore()
+        w.transport.on(Ops.ME) { FakeAnswer.Value(user("u1")) }
+        val p = refusedAsSignedIn(w, onCodeStep = false)
+        p.dispatch(OtpSignInIntent.SignOut)
+        runCurrent()
+        assertEquals(0, w.calls(Ops.LOGOUT), "signed out without asking the app")
+        assertFalse(assertIs<OtpSignInState.AlreadySignedIn>(p.state.value).busy)
+        p.dispatch(OtpSignInIntent.SignOut)
+        runCurrent()
+        assertEquals(1, w.calls(Ops.LOGOUT))
+        assertIs<OtpSignInState.Idle>(p.state.value)
+    }
+
     @Test
     fun continuingAfterTheSessionEndedReturnsToTheForm() = runTest {
         val w = Web(this)
@@ -271,10 +328,78 @@ class CookieAuthTest {
             p.dispatch(OtpSignInIntent.SubmitCode("0000"))
             runCurrent()
             for (op in listOf(request, verify)) {
-                val body = wire(w.transport.calls.single { it.first == op }.second.body)
-                assertFalse("for_current_account" in body, "$op: $body")
+                val body = Json.parseToJsonElement(wire(w.transport.calls.single { it.first == op }.second.body)) as JsonObject
+                assertTrue(body.keys.any { it == "email" || it == "phone" }, "$op: $body")
+                assertNull(body["for_current_account"], "$op: $body")
             }
         }
+    }
+
+    /** The cookies become another account's at each step of a's sign-out; that account stays signed in. */
+    @Test
+    fun aSignOutIsOfTheAccountThatAskedAndOfNoOther() = runTest {
+        for (step in listOf("the renewal", "a farewell", "the server's answer")) {
+            val w = Web(this)
+            w.auth.session.restore()
+            w.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
+            runCurrent()
+            val overtake: suspend () -> Unit = {
+                w.cookiesOf("u2")
+                w.sessions.adopt(TokenPair(jwt("u2"), "r-u2"), SessionKind.Authenticated)
+            }
+            val seen = mutableListOf<String?>()
+            var farewells = 0
+            w.sessions.registerFarewellHook {
+                farewells++
+                if (step == "a farewell") overtake()
+            }
+            val auth = StapelAuth(
+                AuthApiClient(object : ApiTransport by w.transport {
+                    override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+                        if (spec.id == Ops.LOGOUT) {
+                            seen += currentCoroutineContext()[CallAccount]?.id
+                            overtake()
+                            return spec.errors.transport(TransportFailure.Unauthenticated(null)).let { StapelResult.Err(it) }
+                        }
+                        return w.transport.execute(spec, call)
+                    }
+                }),
+                object : SessionManager by w.sessions {
+                    override suspend fun accessToken(): String? {
+                        if (step == "the renewal") overtake()
+                        return w.sessions.accessToken()
+                    }
+                },
+                StapelCache(StapelCacheConfig(json = WireJson, scope = backgroundScope, clock = w.clock)), backgroundScope, clock = w.clock,
+            )
+            assertEquals(LogoutResult.LocalOnly, auth.session.logout(), step)
+            assertEquals(if (step == "the server's answer") listOf<String?>("u1") else emptyList(), seen, "$step: sent under u2's cookies")
+            if (step == "the renewal") assertEquals(0, farewells, "u2's device was unregistered")
+            assertEquals("u2", (w.sessions.state.value as? SessionState.Authenticated)?.accountId, step)
+        }
+    }
+
+    /** A session nobody had named is named by the sign-out's own renewal: the server's sign-out is that account's. */
+    @Test
+    fun aSignOutIsOfTheAccountItsOwnRenewalNamed() = runTest {
+        val w = Web(this)
+        w.auth.session.restore()
+        w.sessions.adopt(TokenPair("unnamed", "r", accessExpiresAt = w.clock.now() - 1.minutes), SessionKind.Authenticated)
+        runCurrent()
+        assertNull(assertIs<SessionState.Authenticated>(w.sessions.state.value).accountId)
+        w.cookiesOf("u1")
+        val seen = mutableListOf<String?>()
+        val auth = StapelAuth(
+            AuthApiClient(object : ApiTransport by w.transport {
+                override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+                    if (spec.id == Ops.LOGOUT) seen += currentCoroutineContext()[CallAccount]?.id
+                    return w.transport.execute(spec, call)
+                }
+            }),
+            w.sessions, StapelCache(StapelCacheConfig(json = WireJson, scope = backgroundScope, clock = w.clock)), backgroundScope, clock = w.clock,
+        )
+        assertEquals(LogoutResult.RevokedOnServer, auth.session.logout())
+        assertEquals(listOf<String?>("u1"), seen, "the call names nobody, and is refused once the session is u1's")
     }
 
     @Test

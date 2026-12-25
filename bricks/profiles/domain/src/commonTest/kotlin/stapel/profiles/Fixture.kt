@@ -24,6 +24,12 @@ import stapel.testing.FakeApiTransport
 import stapel.testing.virtualTimeClock
 import stapel.wire.FilePart
 import stapel.wire.WireJson
+import kotlinx.coroutines.currentCoroutineContext
+import stapel.result.StapelError
+import stapel.wire.ApiTransport
+import stapel.wire.CallAccount
+import stapel.wire.OperationCall
+import stapel.wire.OperationSpec
 
 /** Operation ids used by the tests. */
 internal object Ops {
@@ -87,7 +93,20 @@ internal class RecordingUploader(var answer: StapelResult<AvatarRef, ProfilesErr
 internal class Fixture(scope: TestScope, viewer: String? = "u1", val uploader: RecordingUploader = RecordingUploader()) {
     val transport = FakeApiTransport()
     val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = scope.virtualTimeClock()))
-    val profiles = StapelProfiles(ProfilesApiClient(transport), cache, uploader, viewer = { viewer })
+
+    /** Runs while a call is on the wire, before its answer. */
+    var onTheWire: suspend (operationId: String) -> Unit = {}
+
+    /** Every call and the account it is bound to; null = whoever is signed in. */
+    val sentAs = mutableListOf<Pair<String, String?>>()
+    private val wire = object : ApiTransport by transport {
+        override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+            sentAs += spec.id to currentCoroutineContext()[CallAccount]?.id
+            onTheWire(spec.id)
+            return transport.execute(spec, call)
+        }
+    }
+    val profiles = StapelProfiles(ProfilesApiClient(wire), cache, uploader, viewer = { viewer })
     val context = PresenterContext(scope.backgroundScope)
 
     suspend fun signIn(account: String = "u1") = cache.setAccount(account)

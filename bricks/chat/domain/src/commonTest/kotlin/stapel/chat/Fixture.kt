@@ -16,6 +16,7 @@ import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.audio.AudioStorage
 import stapel.wire.ApiTransport
+import stapel.wire.CallAccount
 import stapel.wire.CallWorkspace
 import stapel.wire.OperationCall
 import stapel.wire.OperationSpec
@@ -159,6 +160,9 @@ internal class Fixture(
     /** Every call in order: the operation and the workspace it names, by itself or as the one selected. */
     val sentAs = mutableListOf<Pair<String, String?>>()
 
+    /** The same calls and the account each is bound to; null = whoever is signed in. */
+    val sentBy = mutableListOf<Pair<String, CallAccount?>>()
+
     val api = FakeApiTransport().apply { on(Ops.CAPABILITIES) { FakeAnswer.Value(capabilities()) } }
     private val holds = mutableMapOf<String, ArrayDeque<CompletableDeferred<Unit>>>()
 
@@ -190,7 +194,7 @@ internal class Fixture(
     /** The selected workspace (stapel-network's `ActiveWorkspace`), read by the chat on every use. */
     var workspace: String? = null
     val chat = StapelChat(
-        ChatDependencies(ChatApiClient(HeldTransport(api, holds, stalled) { op, named -> sentAs += op to (if (named != null) named.id else workspace) }), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media, recordings, lifecycle = lifecycle, connectivity = connectivity),
+        ChatDependencies(ChatApiClient(HeldTransport(api, holds, stalled) { op, named, account -> sentBy += op to account; sentAs += op to (if (named != null) named.id else workspace) }), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media, recordings, lifecycle = lifecycle, connectivity = connectivity),
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }, workspace = { workspace }),
     )
 
@@ -206,10 +210,10 @@ private class HeldTransport(
     private val inner: FakeApiTransport,
     private val holds: MutableMap<String, ArrayDeque<CompletableDeferred<Unit>>>,
     private val stalled: Set<String>,
-    private val called: (String, CallWorkspace?) -> Unit,
+    private val called: (String, CallWorkspace?, CallAccount?) -> Unit,
 ) : ApiTransport by inner {
     override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
-        called(spec.id, currentCoroutineContext()[CallWorkspace])
+        called(spec.id, currentCoroutineContext()[CallWorkspace], currentCoroutineContext()[CallAccount])
         if (spec.id in stalled) awaitCancellation()
         val gate = holds[spec.id]?.removeFirstOrNull()
         if (gate != null) withContext(NonCancellable) { gate.await() }

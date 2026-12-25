@@ -177,6 +177,10 @@
   `PullRefreshState.start`) opens the gap: a `refreshing` that began elsewhere stays quiet and is only a
   named progress node. A spinner never outlives its load (closes when `refreshing` drops; 1.5 s grace
   when no load was seen; one minute at most). Under reduce motion the ring does not turn.
+  Under floating top chrome the pointer control and the ring sit below the bar (the control takes
+  `LocalStapelTopChromeInset`; the content below it sees zero). Under a `StapelPage`'s hiding bar the control
+  is drawn as the bar's last row, on its own ground, and hides and returns with the bar; a host of its own
+  `CollapsingBarState` gets it in the content, as before.
 - **A hiding top bar** (`CollapsingBar.kt`): `StapelPage(topBarBehavior = HideOnScroll)` lays the bar
   over the content and provides `LocalStapelCollapsingBar`; the content pushes the bar off 1:1 by what it
   actually scrolled, a fully hidden bar absorbs slow scroll back (`REVEAL_CREDIT`) but returns on a swipe
@@ -189,7 +193,8 @@
   at 1), the background keeps sliding opaque (contract duty `TopBar.contentAlpha`).
 - **Chrome seam** (`skin/Chrome.kt`): a host of chrome asks the skin for its `SkinChrome`
   (`StapelTheme.skin.extension(SkinChromeKey)`; `DockedChrome` by default). `floatingNavigation` makes the
-  host lay the bar over the content and publish the room it covers as `LocalStapelBottomChromeInset`;
+  host lay the bar over the content and publish the room it covers as `LocalStapelBottomChromeInset`
+  (the shell keeps such a bar in wide windows too, unless the app opts into the side panel);
   `Host` lets the skin capture the content area its chrome floats over. `StapelPage` keeps that room
   clear inside its scroll (plain padding when it does not scroll; an edge-to-edge, non-scrolling page
   leaves it to its content) and `LoadList` adds it to its content padding.

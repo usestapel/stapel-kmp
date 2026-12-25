@@ -127,7 +127,8 @@ public sealed interface TransportFailure : StapelError {
 
     /**
      * A 401 that survived the refresh seam, or a call that needs a session made without one
-     * ([envelope] null: nothing was sent).
+     * ([envelope] null: nothing was sent), or a write the server refused because it was made as another account
+     * than the one it authenticated as (then [status] is that refusal's, a 409).
      */
     public data class Unauthenticated(override val envelope: ErrorEnvelope? = null) : TransportFailure {
         override val code: ErrorCode get() = envelope?.code ?: CoreErrorCodes.http(401)

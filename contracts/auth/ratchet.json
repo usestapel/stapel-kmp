@@ -1,10 +1,11 @@
 {
     "diagnostics": {
         "W-BODY-UNDECLARED": 1,
-        "W-DOC-PARAM": 37,
-        "W-DOC-PROPERTY": 171,
-        "W-DOC-TYPE": 62,
-        "W-ERR-STATUS-UNBOUND": 7,
+        "W-DOC-PARAM": 38,
+        "W-DOC-PROPERTY": 174,
+        "W-DOC-TYPE": 64,
+        "W-ERR-STATUS-UNBOUND": 10,
+        "W-PAGINATION-UNRECOGNIZED": 1,
         "W-SECURITY-ABSENT": 1
     },
     "overlay_entries": 0

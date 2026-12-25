@@ -41,6 +41,10 @@ is `ready`, at most `SettlePolicy.attempts` × `interval` (8 × 750 ms, stapel-r
 - **Ladder wait** is bounded and its end (or a failed poll) is `Ladder.Pending` inside `Done`, never a failure.
 - A codec that throws never costs the upload (the picture goes as picked, `KeepReason.Undecodable`);
   an unreadable pick is `Unreadable`, retryable.
+- **Whose upload:** an `UploadJob` belongs to the account signed in when it was made (`CdnUploader.account`, bound by
+  `cdnModule()`; a `CallAccount` in the calling coroutine wins). Every step and retry runs as that account's; after a change
+  of account it fails without a request. Uploads are not stored, so nothing is held for later
+  (`everyStepOfAnUploadRunsAsTheAccountThatStartedIt`).
 - **Queue:** at most `parallelism` run at once; a cancelled waiting item never reaches the network
   and is retryable; refs keep the display order; over-capacity and refused files are admitted as
   failed items.

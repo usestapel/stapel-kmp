@@ -17,8 +17,9 @@ set -euo pipefail
 
 TOOLS_VERSION="0.86.0"
 # The backend the suite proves: the pinned contract's version (contracts/auth/pin.json) and its core.
-AUTH_VERSION="0.54.1"
-CORE_VERSION="0.99.5"
+AUTH_VERSION="$(sed -n 's/^ *"version": "\([^"]*\)".*/\1/p' "$(dirname "$0")/../../../../contracts/auth/pin.json")"
+: "${AUTH_VERSION:?no version in contracts/auth/pin.json}"
+CORE_VERSION="0.105.0"
 PYTHON="${K7_PYTHON:-python3.12}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 STAND="$(cd "$HERE/.." && pwd)/build/stand"
@@ -43,7 +44,8 @@ scaffold() {
             --modules auth --auth-model public --auth-kinds phone,email,password \
             --posture prototype --no-git --output-dir . >"$STAND/scaffold.log" 2>&1)
     fi
-    if [[ ! -x "$PROJECT/.venv/bin/python" ]]; then
+    local wanted="auth=$AUTH_VERSION core=$CORE_VERSION"
+    if [[ ! -x "$PROJECT/.venv/bin/python" || "$(cat "$STAND/installed.txt" 2>/dev/null)" != "$wanted" ]]; then
         log "installing the project's requirements (stapel-auth $AUTH_VERSION, stapel-core $CORE_VERSION)"
         # The scaffold's registry may cap a library below the pinned contract: the stand moves the two
         # lines it proves to exact versions and changes nothing else.
@@ -52,8 +54,9 @@ scaffold() {
             -e "s/^stapel-core(\[[a-z,]+\])?[<>=!~].*/stapel-core\1==$CORE_VERSION/" \
             "$PROJECT/requirements.txt"
         rm -f "$PROJECT/requirements.txt.bak"
-        "$PYTHON" -m venv "$PROJECT/.venv"
+        [[ -x "$PROJECT/.venv/bin/python" ]] || "$PYTHON" -m venv "$PROJECT/.venv"
         "$PROJECT/.venv/bin/pip" install -q -r "$PROJECT/requirements.txt" >"$STAND/pip.log" 2>&1
+        echo "$wanted" >"$STAND/installed.txt"
     fi
     cp "$HERE/e2e_settings.py" "$HERE/e2e_captcha_settings.py" "$HERE/e2e_probe.py" "$HERE/e2e_urls.py" "$PROJECT/"
 }

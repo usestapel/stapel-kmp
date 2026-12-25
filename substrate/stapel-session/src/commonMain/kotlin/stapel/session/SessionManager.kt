@@ -57,9 +57,24 @@ import kotlin.time.Duration.Companion.seconds
  *    access cookie is still valid; while it is, the session goes on without refreshing and is re-checked when
  *    that cookie expires.
  * 13. A cookie answer that names another account ends this account's session ([SessionEnd.AccountChanged], the
- *    logout hooks included) and adopts the other one under a new generation.
+ *    logout hooks included) and adopts the other one under a new generation. Every answer that names an account is
+ *    compared (ids without regard to letter case): a refresh, the status call, [recheck], rule 15 and a write the
+ *    server refused as another account's, which is sent once more when the answer is still this account.
+ *    A request made in the ended session is not sent again and gets no answer of the new one; one already on the
+ *    wire ends as the server saw it, and its answer finds the ended account's cache closed.
  * 14. A pair in [SessionDependencies.legacyVault] is deleted at the first cookie start with a verdict: unsent when
  *    a cookie session exists, else after its refresh token was sent once (the answer sets the cookies).
+ * 15. With cookies, each time the person comes back to the app ([AppLifecycle.returns]: the tab shown or focused
+ *    again) or the network is back, one status call asks whose the cookies are, at most one every [SessionConfig.returnProbePause]; an
+ *    answer without a verdict changes nothing. A deferred write made meanwhile waits for the answer. Between the
+ *    cookies changing and the next observation only a server that checks the expected account can tell.
+ * 16. [adopt] over a live session of another account ends that one as rule 13 does, once: [SessionEnd.AccountChanged] to
+ *    every [LogoutHook], a new generation, [SessionEvent.AccountSwitched]. No signed-out state comes between, and the new
+ *    account is published only after the hooks and the [SessionStartHook]s. The vault goes from one pair to the other in one
+ *    write, so a process that ends in between starts as the new account. The same account adopted again, or a pair that
+ *    names no account, ends nothing. With cookies, when another account is the current one or the person was away since the
+ *    last session ended, one status call (3 s at most) asks whose the cookies are first: if another tab's sign-in came
+ *    last, its account is the session, not the one of the pair. A caller reads [state] for who that is.
  */
 public interface SessionManager {
     /** Current state; starts at [SessionState.Initializing]. */
@@ -77,14 +92,18 @@ public interface SessionManager {
     /**
      * Asks the server now whose session the browser's cookies carry, adopts what it finds and returns the
      * state: a session unknown to this manager starts, another account replaces the current one (rule 13), and
-     * an answer without a verdict changes nothing. With [SessionMode.BearerTokens] nothing is asked.
+     * an answer without a verdict changes nothing. With [SessionMode.BearerTokens] nothing is asked. May be called
+     * while a deferred write is being sent (inside `deliver { }`).
      */
     public suspend fun recheck(): SessionState = awaitReady()
 
     /** Suspends until the state is no longer [SessionState.Initializing] (it may be [SessionState.Undetermined]). */
     public suspend fun awaitReady(): SessionState
 
-    /** Adopts a freshly issued pair (sign-in, guest, QR, deep link): persists, then publishes a new generation. */
+    /**
+     * Adopts a freshly issued pair (sign-in, guest, QR, deep link): persists, then publishes a new generation. A live session
+     * of another account is ended first (rule 16). Not cancellable once it began.
+     */
     public suspend fun adopt(tokens: TokenPair, kind: SessionKind)
 
     /** The access token for the next request (refreshing first when it is about to expire), or null. */
@@ -103,6 +122,13 @@ public interface SessionManager {
      * session ([SessionState.Undetermined]) as signed out.
      */
     public suspend fun logout()
+
+    /**
+     * [logout] of the session [generation] ([SessionState.Authenticated.generation]) only: when another session is
+     * the current one by now, nothing happens to it. For a caller that waited between the person's tap and this call.
+     * An implementation of your own whose account can change overrides it: by default it is [logout].
+     */
+    public suspend fun logout(generation: Long): Unit = logout()
 
     /**
      * Runs every [FarewellHook] now, concurrently, while the session's tokens are still valid; all
@@ -125,6 +151,12 @@ public interface SessionManager {
     /** Registers [hook] for every later session end; close the handle to unregister. */
     public fun registerLogoutHook(hook: LogoutHook): AutoCloseable
 
+    /**
+     * Registers [hook] to run before a session is published; close the handle to unregister. An implementation of your own
+     * that wraps another manager delegates it; by default nothing is registered.
+     */
+    public fun registerStartHook(hook: SessionStartHook): AutoCloseable = AutoCloseable {}
+
     /** The adapter `stapel-network` consumes. */
     public val authenticator: RequestAuthenticator
 }
@@ -145,7 +177,7 @@ public class SessionDependencies(
     public val telemetry: StapelTelemetry = StapelTelemetry.Noop,
     /** Whether a cookie session may exist ([SessionMode.HttpOnlyCookies], see [CookieProbe]). */
     public val hint: SessionHint = SessionHint.Absent,
-    /** When present, an undetermined cookie session is asked about as soon as the app is in front again. */
+    /** When present, a cookie session is asked about when the app is in front again (rules 11 and 15). */
     public val lifecycle: AppLifecycle? = null,
     /**
      * Where an earlier build of a cookie app kept a token pair: read and emptied by rule 14, never written.
@@ -188,6 +220,11 @@ public data class SessionConfig(
     val mode: SessionMode? = null,
     /** When a cookie session looks for its cookies at start ([SessionMode.HttpOnlyCookies] only). */
     val cookieProbe: CookieProbe = CookieProbe.HintThenStatus,
+    /**
+     * The least time between two questions about the cookies that the person's returns to the app cause
+     * ([SessionMode.HttpOnlyCookies] only, rule 15).
+     */
+    val returnProbePause: Duration = 2.seconds,
 )
 
 /** Creates the session manager. Plain function: usable without a DI container. */

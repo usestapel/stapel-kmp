@@ -2,6 +2,7 @@ package stapel.realtime
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -11,12 +12,18 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import stapel.network.CredentialOrigins
+import stapel.network.ExpectedAccount
+import stapel.network.ExpectedAccountServices
+import stapel.network.ExpectedAccountState
+import stapel.network.IdentityVerdict
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionCaller
 import stapel.network.SessionCredential
 import stapel.realtime.testing.FakeConnection
 import stapel.realtime.testing.FakeRealtimeServer
 import stapel.realtime.testing.ServerFrames
+import stapel.testing.testEnvironment
 import stapel.testing.virtualTimeClock
 import kotlin.random.Random
 import kotlin.test.Test
@@ -250,6 +257,359 @@ class RealtimeClientTest {
         runCurrent()
         assertEquals(RealtimeRefusal.Session, sub.status.value.refusal)
         assertNull(rig.server.pendingConnection(), "A's stream was reopened with B's token")
+    }
+
+    /** A dropped socket under a cookie session: the browser would open the next one with whatever cookies it holds. */
+    @Test
+    fun aStreamIsNotReopenedWithAnotherAccountsCookies() = runTest {
+        var account = "a"
+        val auth = object : RequestAuthenticator {
+            override suspend fun accessToken(): String? = null
+
+            override suspend fun credential(): SessionCredential = SessionCredential.Cookies(1, if (account == "a") 1 else 2, account)
+
+            override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.Unavailable
+        }
+        val server = FakeRealtimeServer()
+        val client = RealtimeClient(
+            RealtimeDependencies(server, auth, CredentialOrigins(setOf("https://host.test")), backgroundScope, virtualTimeClock(), Random(7)),
+        )
+        val sub = client.subscribe(STREAM, URL, lastSeq = { 0 }) {}
+        val first = server.nextConnection().accept().also { it.awaitHello() }
+        first.close(1006)
+        val again = server.nextConnection().accept().also { it.awaitHello() }
+        account = "b"
+        again.close(1006)
+        advanceTimeBy(60_000)
+        assertEquals(RealtimeRefusal.Session, sub.status.value.refusal)
+        assertNull(server.pendingConnection(), "a's stream was reopened with b's cookies")
+    }
+
+    /** A socket opened as one account does not go on once another one's session took over, or nobody's. */
+    @Test
+    fun anOpenSocketEndsWhenItsAccountIsGone() = runTest {
+        for (next in listOf(SessionCaller(2, "b"), null)) endsAs(next)
+    }
+
+    private suspend fun TestScope.endsAs(next: SessionCaller?) {
+        var now: SessionCaller? = SessionCaller(1, "a")
+        val auth = object : RequestAuthenticator {
+            override suspend fun accessToken(): String? = null
+
+            override suspend fun credential(): SessionCredential = SessionCredential.Cookies(1, 1, "a")
+
+            override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.Unavailable
+
+            override fun caller(): SessionCaller? = now
+        }
+        val server = FakeRealtimeServer()
+        val client = RealtimeClient(
+            RealtimeDependencies(server, auth, CredentialOrigins(setOf("https://host.test")), backgroundScope, virtualTimeClock(), Random(7)),
+        )
+        val sub = client.subscribe(STREAM, URL, lastSeq = { 0 }) {}
+        val open = server.nextConnection().accept().also { it.awaitHello(); it.welcome().push(ServerFrames.replayDone(STREAM, 0)) }
+        runCurrent()
+        assertEquals(StreamState.Live, sub.status.value.state)
+        now = next
+        assertEquals(false, sub.send("typing", JsonObject(emptyMap())), "sent on a's socket under $next")
+        assertEquals(false, sub.resubscribe(), "asked for a's stream under $next")
+        open.push(ServerFrames.ping(STREAM))
+        runCurrent()
+        assertEquals(RealtimeRefusal.Session, sub.status.value.refusal)
+        assertNull(server.pendingConnection())
+    }
+
+    /** A cookie session whose question is answered by [verdict]; every question is counted. */
+    private class CookieAuth(var verdict: suspend (asked: Int) -> IdentityVerdict) : RequestAuthenticator {
+        var asked = 0
+        var account: String? = "a b"
+
+        override suspend fun accessToken(): String? = null
+
+        override suspend fun credential(): SessionCredential? = account?.let { SessionCredential.Cookies(1, 1, it) }
+
+        override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.Unavailable
+
+        override suspend fun recheckIdentity(refused: SessionCredential): IdentityVerdict = verdict(++asked)
+    }
+
+    /** The switch of the app's writes, turned on for the services named. */
+    private fun TestScope.told(vararg services: String) = ExpectedAccountServices(
+        ExpectedAccount(services = services.associateWith { true }), testEnvironment(), null, backgroundScope, virtualTimeClock(),
+    )
+
+    private fun TestScope.client(
+        server: FakeRealtimeServer,
+        auth: RequestAuthenticator,
+        config: RealtimeConfig = RealtimeConfig(),
+        services: ExpectedAccountServices? = null,
+    ) = RealtimeClient(
+        RealtimeDependencies(
+            server, auth, CredentialOrigins(setOf("https://host.test")), backgroundScope, virtualTimeClock(), Random(7), expectedAccount = services,
+        ),
+        config,
+    )
+
+    /** What a server says about another account's cookies: nothing (a browser), a 403, or a close code. */
+    private val refusals: List<suspend (FakeConnection) -> Unit> = listOf(
+        { it.fail() },
+        { it.reject(403) },
+        { it.accept().also { open -> open.awaitHello() }.close(CloseCodes.ACCOUNT_MISMATCH) },
+    )
+
+    @Test
+    fun aSocketNamesItsAccount() = runTest {
+        val server = FakeRealtimeServer()
+        val auth = CookieAuth { IdentityVerdict.Same }
+        client(server, auth, services = told("chat")).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+        assertEquals("$URL?expected_account=a%20b", server.nextConnection().request.url)
+        client(server, auth, RealtimeConfig(expectedAccountParameter = null), told("chat")).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+        assertEquals(URL, server.nextConnection().request.url)
+    }
+
+    /** The switch is the service's: a socket names nobody where a write would not. */
+    @Test
+    fun aSocketOfAServiceThatIsNotToldNamesNobody() = runTest {
+        val server = FakeRealtimeServer()
+        val auth = CookieAuth { IdentityVerdict.Same }
+        for (services in listOf(null, told("profiles"))) {
+            client(server, auth, services = services).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+            assertEquals(URL, server.nextConnection().request.url)
+        }
+    }
+
+    /** 4400 is about what this client sent: the session has no part in it, and the same frames would be sent again. */
+    @Test
+    fun aProtocolErrorIsReportedAndNotRetried() = runTest {
+        for (auth in listOf(CookieAuth { IdentityVerdict.Same }, ScriptedAuth())) {
+            val server = FakeRealtimeServer()
+            val sub = client(server, auth).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+            server.nextConnection().accept().also { it.awaitHello() }.close(CloseCodes.PROTOCOL_ERROR, "expected_account_invalid")
+            advanceTimeBy(120_000)
+            assertEquals(StreamState.Refused, sub.status.value.state)
+            assertEquals(RealtimeRefusal.Protocol, sub.status.value.refusal)
+            assertEquals("expected_account_invalid", sub.status.value.reason)
+            assertNull(server.pendingConnection(), "tried again")
+            if (auth is CookieAuth) assertEquals(0, auth.asked)
+        }
+    }
+
+    /** The upgrade is answered after the account changed: the socket is not the new account's to speak on. */
+    @Test
+    fun aChangeDuringTheHandshakeIsNotForgotten() = runTest {
+        // The last: b came and went, and a is back in a new session, all before the upgrade was answered.
+        for ((next, announced) in listOf(SessionCaller(2, "b") to true, null to true, null to false, SessionCaller(3, "a b") to true)) {
+            var now: SessionCaller? = SessionCaller(1, "a b")
+            val changes = MutableSharedFlow<Unit>()
+            val auth = object : RequestAuthenticator by CookieAuth({ IdentityVerdict.Same }) {
+                override fun caller(): SessionCaller? = now
+
+                override val identityChanges = changes
+            }
+            val server = FakeRealtimeServer()
+            val sub = client(server, auth).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+            val attempt = server.nextConnection()
+            now = next.takeIf { it?.session != 3L }
+            if (announced) changes.emit(Unit)
+            runCurrent()
+            now = next
+            attempt.accept()
+            runCurrent()
+            assertEquals(RealtimeRefusal.Session, sub.status.value.refusal, "$next, announced: $announced")
+            assertNull(attempt.pendingFrame(), "said hello as the former account")
+            assertTrue(attempt.closedByClient)
+        }
+    }
+
+    /** The first socket to a service waits for what the service checks, and the account changes in that wait. */
+    @Test
+    fun aChangeBeforeTheHandshakeIsNotForgotten() = runTest {
+        // Whether the session was known when the stream was asked for, or only by the time of the first credential.
+        for (known in listOf(true, false)) {
+            val auth = Switching(SessionCaller(1, "a").takeIf { known })
+            val answer = CompletableDeferred<Boolean?>()
+            val services = ExpectedAccountServices(ExpectedAccount(), testEnvironment(), { _, _ -> answer.await() }, backgroundScope, virtualTimeClock())
+            val server = FakeRealtimeServer()
+            val sub = client(server, auth, services = services).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+            auth.now = SessionCaller(1, "a")
+            runCurrent()
+            // A page of another origin asks no service and waits for nothing: the socket is a's, and opening.
+            if (services.states.value["chat"] == ExpectedAccountState.InactiveCrossOrigin) return@runTest
+            assertNull(server.pendingConnection(), "opened before the service answered")
+            auth.now = SessionCaller(2, "b")
+            auth.identityChanges.emit(Unit)
+            answer.complete(true)
+            runCurrent()
+            assertNull(server.pendingConnection(), "a's stream is opened as b, known: $known")
+            assertEquals(RealtimeRefusal.Session, sub.status.value.refusal, "known: $known")
+        }
+    }
+
+    /** The subscription is of the account that asked for it, also when no credential of that account was ever read. */
+    @Test
+    fun aStreamAskedForByOneAccountIsNotOpenedByTheNext() = runTest {
+        val auth = Switching(SessionCaller(1, "a"))
+        val server = FakeRealtimeServer()
+        val sub = client(server, auth).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+        auth.now = SessionCaller(2, "b")
+        runCurrent()
+        assertNull(server.pendingConnection(), "a's stream is opened as b")
+        assertEquals(RealtimeRefusal.Session, sub.status.value.refusal)
+    }
+
+    /** A cookie session that is whoever [now] says, its credential included. */
+    private class Switching(var now: SessionCaller?) : RequestAuthenticator {
+        override val identityChanges = MutableSharedFlow<Unit>()
+
+        override fun caller(): SessionCaller? = now
+
+        override suspend fun accessToken(): String? = null
+
+        override suspend fun credential(): SessionCredential? = now?.let { SessionCredential.Cookies(it.session ?: 0, 1, it.accountId) }
+
+        override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.Unavailable
+    }
+
+    /** An authenticator that does not say whose the session is ([RequestAuthenticator.caller]) has not signed anybody out. */
+    @Test
+    fun aSessionThatNamesNoCallerKeepsItsSocket() = runTest {
+        val server = FakeRealtimeServer()
+        val sub = client(server, CookieAuth { IdentityVerdict.Same }).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+        server.nextConnection().accept().also { it.awaitHello(); it.welcome().push(ServerFrames.replayDone(STREAM, 0)) }
+        runCurrent()
+        assertEquals(StreamState.Live, sub.status.value.state)
+    }
+
+    @Test
+    fun aRefusedOpenOfAnotherAccountIsNotTriedAgain() = runTest {
+        for ((i, refuse) in refusals.withIndex()) {
+            val server = FakeRealtimeServer()
+            val auth = CookieAuth { IdentityVerdict.Changed }
+            val client = client(server, auth)
+            val sub = client.subscribe(STREAM, URL, lastSeq = { 0 }) {}
+            refuse(server.nextConnection())
+            advanceTimeBy(120_000)
+            assertNull(server.pendingConnection(), "refusal $i: opened again as the former account")
+            assertEquals(1, auth.asked)
+            assertEquals(RealtimeRefusal.Session, sub.status.value.refusal)
+            // Signed out, or woken by the network: still not opened, with nobody's name on it either.
+            auth.account = null
+            client.reconnect()
+            advanceTimeBy(120_000)
+            assertNull(server.pendingConnection(), "refusal $i: opened signed out")
+        }
+    }
+
+    @Test
+    fun aRefusedOpenOfTheSameAccountReconnectsWithBackoff() = runTest {
+        for (refuse in refusals) {
+            val server = FakeRealtimeServer()
+            val auth = CookieAuth { IdentityVerdict.Same }
+            val sub = client(server, auth).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+            repeat(3) { round ->
+                refuse(server.nextConnection())
+                runCurrent()
+                assertEquals(round + 1, auth.asked)
+                assertEquals(round + 1, sub.status.value.attempt)
+            }
+            server.nextConnection().accept().also { it.awaitHello() }.welcome()
+            runCurrent()
+            assertNull(sub.status.value.refusal)
+        }
+    }
+
+    @Test
+    fun withoutAnAnswerNothingIsOpened() = runTest {
+        val server = FakeRealtimeServer()
+        val auth = CookieAuth { asked -> if (asked < 4) IdentityVerdict.Unknown else IdentityVerdict.Same }
+        client(server, auth).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+        server.nextConnection().fail()
+        // Three backoffs, 30 s each at the very most.
+        repeat(1_000) {
+            if (auth.asked >= 4) return@repeat
+            assertNull(server.pendingConnection(), "opened while nobody knows whose the cookies are")
+            advanceTimeBy(100)
+        }
+        assertEquals(4, auth.asked, "no longer asked, and nothing opened")
+        server.nextConnection()
+    }
+
+    /** 4409 is the server's word: the stream is refused before the session has answered. */
+    @Test
+    fun aMismatchIsAnIdentityChangeAtOnce() = runTest {
+        val server = FakeRealtimeServer()
+        val answer = CompletableDeferred<IdentityVerdict>()
+        val sub = client(server, CookieAuth { answer.await() }).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+        server.nextConnection().accept().also { it.awaitHello() }.close(CloseCodes.ACCOUNT_MISMATCH)
+        runCurrent()
+        assertEquals(StreamState.Refused, sub.status.value.state)
+        assertEquals(RealtimeRefusal.Session, sub.status.value.refusal)
+        answer.complete(IdentityVerdict.Changed)
+        advanceTimeBy(120_000)
+        assertNull(server.pendingConnection())
+    }
+
+    @Test
+    fun anIdleOpenSocketEndsWithTheSession() = runTest {
+        for (next in listOf(SessionCaller(2, "b"), null)) {
+            var now: SessionCaller? = SessionCaller(1, "a b")
+            val changes = MutableSharedFlow<Unit>()
+            val auth = object : RequestAuthenticator by CookieAuth({ IdentityVerdict.Same }) {
+                override fun caller(): SessionCaller? = now
+
+                override val identityChanges = changes
+            }
+            val server = FakeRealtimeServer()
+            val sub = client(server, auth).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+            server.nextConnection().accept().also { it.awaitHello() }.welcome()
+            runCurrent()
+            changes.emit(Unit)
+            runCurrent()
+            assertNull(sub.status.value.refusal, "still the same account")
+            now = next
+            changes.emit(Unit)
+            runCurrent()
+            assertEquals(RealtimeRefusal.Session, sub.status.value.refusal, "$next")
+            assertNull(server.pendingConnection())
+        }
+    }
+
+    @Test
+    fun aStormOfFailuresAsksOnce() = runTest {
+        val server = FakeRealtimeServer()
+        val answer = CompletableDeferred<IdentityVerdict>()
+        val auth = CookieAuth { answer.await() }
+        val client = client(server, auth)
+        val subs = List(8) { n -> client.subscribe("$STREAM$n", URL, lastSeq = { 0 }) {} }
+        repeat(8) { server.nextConnection().fail() }
+        advanceTimeBy(120_000)
+        assertEquals(1, auth.asked)
+        assertNull(server.pendingConnection())
+        answer.complete(IdentityVerdict.Changed)
+        runCurrent()
+        assertEquals(1, auth.asked)
+        assertTrue(subs.all { it.status.value.refusal == RealtimeRefusal.Session })
+    }
+
+    /** A bearer is whose it is: nobody is asked, and a 4409 is final. */
+    @Test
+    fun aBearerSessionAsksNobody() = runTest {
+        val server = FakeRealtimeServer()
+        val auth = object : RequestAuthenticator {
+            override suspend fun accessToken(): String = "t"
+
+            override suspend fun credential(): SessionCredential = SessionCredential.Bearer("t", 1, "a")
+
+            override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.Unavailable
+
+            override suspend fun recheckIdentity(refused: SessionCredential): IdentityVerdict = throw AssertionError("asked")
+        }
+        val sub = client(server, auth).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+        server.nextConnection().fail()
+        server.nextConnection().accept().also { it.awaitHello() }.close(CloseCodes.ACCOUNT_MISMATCH)
+        advanceTimeBy(60_000)
+        assertEquals(RealtimeRefusal.Session, sub.status.value.refusal)
+        assertNull(server.pendingConnection())
     }
 
     @Test
@@ -565,7 +925,7 @@ class RealtimeClientTest {
         )
         val connections = rigs.map { rig ->
             rig.subscribe()
-            rig.server.nextConnection().accept().also { it.awaitHello(); it.welcome() }
+            rig.server.nextConnection().accept().also { it.awaitHello(); it.push(ServerFrames.welcome(STREAM, 0)) }
         }
         repeat(10) {
             advanceTimeBy(20.seconds)

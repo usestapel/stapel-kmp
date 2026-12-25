@@ -32,7 +32,7 @@ Every artifact targets Android, iOS (arm64, simulator arm64; minimum iOS 15.0) a
 
 | Brick | Domain / UI / extra | Backend contract pinned |
 |---|---|---|
-| auth | `stapel-auth`, `stapel-auth-ui`, `stapel-auth-testing` | stapel-auth 0.54.1 |
+| auth | `stapel-auth`, `stapel-auth-ui`, `stapel-auth-testing` | stapel-auth 0.58.0 |
 | profiles | `stapel-profiles`, `stapel-profiles-ui`, `stapel-profiles-testing` | stapel-profiles 0.23.3 |
 | workspaces | `stapel-workspaces`, `stapel-workspaces-ui` | stapel-workspaces 0.44.1 |
 | cdn | `stapel-cdn` (no UI: the app's `MediaUploader` for avatars and images) | stapel-cdn 0.31.3 |
