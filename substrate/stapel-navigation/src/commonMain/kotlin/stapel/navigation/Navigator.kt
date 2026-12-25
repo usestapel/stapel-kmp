@@ -53,7 +53,12 @@ public interface Navigator {
 
     /**
      * [navigate], saying whether it was taken: false when the push was dropped because the asking screen is
-     * no longer in front, or refused by the guard. A route already on top counts as taken.
+     * no longer in front, or the guard did not let it through now. A route already on top counts as taken.
+     *
+     * False does not mean nothing will happen: on [GuardDecision.SignIn] the sign-in screen opens and the
+     * target follows after it, on [GuardDecision.Wait] the target is kept until auth resolves. A fallback
+     * run on false would run on top of that. `StapelNavigator.lastRefusal` names the refusal; a drop leaves it
+     * as it was, so it can still show an earlier one.
      */
     public fun tryNavigate(route: Route, singleTop: Boolean = false, duplicate: Boolean = false): Boolean {
         navigate(route, singleTop, duplicate)
@@ -106,7 +111,7 @@ public interface Navigator {
 }
 
 /**
- * The navigator: holds [NavState], applies commands through [reduceNav] and follows [auth].
+ * The navigator: holds [NavState], applies commands through [reduceNav] and follows the session.
  * Thread-safe: every command is a compare-and-set over a pure reduction.
  *
  * The navigator a screen is given is this one bound to the screen's entry ([boundTo]): the same state,

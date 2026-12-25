@@ -47,8 +47,10 @@
   without running the guard, once that entry is no longer in front: not the top of the stack, or in two panes
   not the top of its pane; under a cover, dialog or sheet neither pane is. So two fast taps on two rows open
   one screen (in two panes the second row is selected: the list is still the top of its pane), two fast
-  `back()` calls close one screen, and a request made by a coroutine that finishes after its screen was left
-  does nothing.
+  `back()` calls from the screen on top close one screen, and a request made by a coroutine that finishes after
+  its screen was left does nothing. Not so for a list-pane screen with a detail open in two panes: its first
+  `back()` closes the detail beside it, the list is still in front, and a second fast call is applied too,
+  closing the list when there is a screen under it.
   - Dropped: `navigate` / `tryNavigate`, `back`, `backTo`, `backWithResult` (nothing popped, nothing
     delivered) and `finishFlow()` / `finishFlowWithResult()` without a flow once the screen has left every
     stack. Without a flow they finish the asking screen's own flow, also with another screen above it. With
