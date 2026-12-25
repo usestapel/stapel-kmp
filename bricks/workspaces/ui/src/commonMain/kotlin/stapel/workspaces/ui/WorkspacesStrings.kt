@@ -65,6 +65,12 @@ public object WorkspacesStrings {
     /** "Choose another workspace". */
     public val ChooseAnother: StringKey = StringKey("workspaces.ui.choose_another")
 
+    /** The person is in a workspace that does not let them in. */
+    public val NotAdmitted: StringKey = StringKey("workspaces.ui.not_admitted")
+
+    /** What to do about it. */
+    public val NotAdmittedHint: StringKey = StringKey("workspaces.ui.not_admitted.hint")
+
     /** "No access right now": a listed workspace that refused the person. */
     public val NoAccess: StringKey = StringKey("workspaces.ui.no_access")
 
@@ -111,6 +117,8 @@ private val EN: Map<String, String> = mapOf(
     "workspaces.ui.second_factor.hint" to "Confirm it is you to go on, or choose another workspace.",
     "workspaces.ui.second_factor.confirm" to "Confirm",
     "workspaces.ui.choose_another" to "Choose another workspace",
+    "workspaces.ui.not_admitted" to "You have not been let in",
+    "workspaces.ui.not_admitted.hint" to "This workspace does not admit you. Ask its administrator, then try again.",
     "workspaces.ui.no_access" to "No access right now",
     "workspaces.ui.asks_second_factor" to "Asks for a second factor",
     "workspaces.ui.suspended" to "Membership suspended",
@@ -148,6 +156,8 @@ private val RU: Map<String, String> = mapOf(
     "workspaces.ui.second_factor.hint" to "Подтвердите, что это вы, или выберите другое пространство.",
     "workspaces.ui.second_factor.confirm" to "Подтвердить",
     "workspaces.ui.choose_another" to "Выбрать другое пространство",
+    "workspaces.ui.not_admitted" to "Вас не пустили в пространство",
+    "workspaces.ui.not_admitted.hint" to "Это пространство вас не пускает. Обратитесь к его администратору и повторите.",
     "workspaces.ui.no_access" to "Сейчас нет доступа",
     "workspaces.ui.asks_second_factor" to "Требует второй фактор",
     "workspaces.ui.suspended" to "Участие приостановлено",

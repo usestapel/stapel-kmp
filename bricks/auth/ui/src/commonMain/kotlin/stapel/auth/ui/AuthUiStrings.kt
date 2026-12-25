@@ -238,6 +238,33 @@ public object AuthUiStrings {
     /** Go on after reading [PasswordRemoved]. */
     public val PasswordRemovedContinue: StringKey = StringKey("auth.ui.password_removed_continue")
 
+    /** Advice after [PasswordRemoved], where a password can be set here. */
+    public val PasswordRemovedAdvice: StringKey = StringKey("auth.ui.password_removed_advice")
+
+    /** A proved contact was removed from another account. */
+    public val ContactReleased: StringKey = StringKey("auth.ui.contact_released")
+
+    /** Opens the set-password screen; also its title. */
+    public val SetPassword: StringKey = StringKey("auth.ui.set_password")
+
+    /** Send a code to {target}. */
+    public val SetPasswordSendTo: StringKey = StringKey("auth.ui.set_password_send_to")
+
+    /** Sends the new password. */
+    public val SetPasswordSubmit: StringKey = StringKey("auth.ui.set_password_submit")
+
+    /** The password is set. */
+    public val SetPasswordDone: StringKey = StringKey("auth.ui.set_password_done")
+
+    /** No verified contact to send a code to. */
+    public val SetPasswordNoContact: StringKey = StringKey("auth.ui.set_password_no_contact")
+
+    /** The title of the contacts to add again. */
+    public val ContactsToConfirm: StringKey = StringKey("auth.ui.contacts_to_confirm")
+
+    /** Why they are listed. */
+    public val ContactsToConfirmHint: StringKey = StringKey("auth.ui.contacts_to_confirm_hint")
+
     /** Mobile: "Create an account to continue" — the guest wall title. */
     public val GuestTitle: StringKey = StringKey("auth.ui.guest_title")
 
@@ -304,7 +331,9 @@ public val AuthUiMobileOnlyKeys: Set<String> = setOf(
     "auth.ui.cancel", "auth.ui.sessions_refresh", "auth.ui.back", "auth.ui.time_just_now",
     "auth.ui.time_minutes_ago", "auth.ui.time_hours_ago", "auth.ui.time_days_ago",
     "auth.ui.already_signed_in", "auth.ui.already_signed_in_as", "auth.ui.already_signed_in_continue",
-    "auth.ui.password_removed", "auth.ui.password_removed_continue",
+    "auth.ui.password_removed", "auth.ui.password_removed_continue", "auth.ui.password_removed_advice", "auth.ui.contact_released",
+    "auth.ui.set_password", "auth.ui.set_password_send_to", "auth.ui.set_password_submit", "auth.ui.set_password_done",
+    "auth.ui.set_password_no_contact", "auth.ui.contacts_to_confirm", "auth.ui.contacts_to_confirm_hint",
 )
 
 /**
@@ -394,7 +423,16 @@ private val AUTH_UI_EN: Map<String, String> = mapOf(
     "auth.ui.already_signed_in" to "You are already signed in",
     "auth.ui.already_signed_in_as" to "Signed in as {identity}",
     "auth.ui.already_signed_in_continue" to "Continue",
-    "auth.ui.password_removed" to "Your password was removed: you confirmed a contact that had not been confirmed before. Set a new password if you want to keep signing in with one.",
+    "auth.ui.password_removed" to "Your password was removed: you confirmed a contact that had not been confirmed before.",
+    "auth.ui.password_removed_advice" to "Set a new password if you want to keep signing in with one.",
+    "auth.ui.contact_released" to "A contact you confirmed had been entered on another account without confirmation, and was removed from it. If that account is yours, sign in to it as before and add a contact again.",
+    "auth.ui.set_password" to "Set a password",
+    "auth.ui.set_password_send_to" to "Send a code to {target}",
+    "auth.ui.set_password_submit" to "Set password",
+    "auth.ui.set_password_done" to "Your password is set.",
+    "auth.ui.set_password_no_contact" to "A password is set with a code sent to a confirmed email or phone, and this account has none.",
+    "auth.ui.contacts_to_confirm" to "Contacts to add again",
+    "auth.ui.contacts_to_confirm_hint" to "Removed from this account because someone else confirmed theirs and this one never had been.",
     "auth.ui.password_removed_continue" to "Continue",
     "auth.ui.guest_title" to "Create an account to continue",
     "auth.ui.guest_body" to "You're using a guest account. Sign in or create an account to keep your data and continue.",
@@ -498,7 +536,16 @@ private val AUTH_UI_RU: Map<String, String> = mapOf(
     "auth.ui.already_signed_in" to "Вы уже вошли",
     "auth.ui.already_signed_in_as" to "Вы вошли как {identity}",
     "auth.ui.already_signed_in_continue" to "Продолжить",
-    "auth.ui.password_removed" to "Пароль удалён: вы подтвердили контакт, который раньше не был подтверждён. Задайте новый пароль, если хотите и дальше входить по паролю.",
+    "auth.ui.password_removed" to "Пароль удалён: вы подтвердили контакт, который раньше не был подтверждён.",
+    "auth.ui.password_removed_advice" to "Задайте новый пароль, если хотите и дальше входить по паролю.",
+    "auth.ui.contact_released" to "Контакт, который вы подтвердили, был указан в другом аккаунте без подтверждения и удалён оттуда. Если это ваш аккаунт, войдите в него как раньше и добавьте контакт заново.",
+    "auth.ui.set_password" to "Задать пароль",
+    "auth.ui.set_password_send_to" to "Отправить код на {target}",
+    "auth.ui.set_password_submit" to "Задать пароль",
+    "auth.ui.set_password_done" to "Пароль задан.",
+    "auth.ui.set_password_no_contact" to "Пароль задаётся по коду на подтверждённую почту или телефон, а в этом аккаунте их нет.",
+    "auth.ui.contacts_to_confirm" to "Контакты, которые нужно добавить снова",
+    "auth.ui.contacts_to_confirm_hint" to "Удалены из этого аккаунта: другой человек подтвердил их у себя, а здесь они не были подтверждены.",
     "auth.ui.password_removed_continue" to "Продолжить",
     "auth.ui.guest_title" to "Создайте аккаунт, чтобы продолжить",
     "auth.ui.guest_body" to "Вы используете гостевой аккаунт. Войдите или создайте аккаунт, чтобы сохранить данные и продолжить.",

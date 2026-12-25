@@ -8,8 +8,9 @@ import stapel.auth.model.RemovedCredential
 
 /**
  * The credentials a sign-in removed, kept until the person is told: the server says it once, and the screen that
- * signed in may be gone before it is read. Cleared by [acknowledge], by the end of the session and by another
- * account. Held in memory only.
+ * signed in may be gone before it is read. Cleared by [acknowledge] and by the end of the session; another account
+ * never sees it. Kept in the account's cache partition, so with a durable cache store it is back after a restart
+ * (with the memory store it lives as long as the process).
  *
  * The screen that tells the person registers itself with [attach]; while one is attached and [pending] is not
  * empty, the default navigation bridge keeps sign-in open.
@@ -17,6 +18,9 @@ import stapel.auth.model.RemovedCredential
 public class RemovedCredentialsNotice internal constructor() {
     private val removed = MutableStateFlow<Set<RemovedCredential>>(emptySet())
     private val attached = MutableStateFlow(0)
+
+    /** Told when the person has read the notice (or what it asked for is done). */
+    internal var onRead: () -> Unit = {}
 
     /** What was removed and not yet acknowledged; empty when there is nothing to tell. */
     public val pending: StateFlow<Set<RemovedCredential>> = removed.asStateFlow()
@@ -36,14 +40,11 @@ public class RemovedCredentialsNotice internal constructor() {
 
     /** The person has read the notice. */
     public fun acknowledge() {
+        onRead()
         removed.value = emptySet()
     }
 
-    internal fun post(credentials: Set<RemovedCredential>) {
+    internal fun show(credentials: Set<RemovedCredential>) {
         removed.value = credentials
-    }
-
-    internal fun clear() {
-        removed.value = emptySet()
     }
 }

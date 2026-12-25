@@ -4,7 +4,7 @@
   (`skikoTest` renders every screen with `FoundationSkin` and `Material3Skin`).
 - **Stateless screens:** `SignInScreen`, `OtpCodeScreen`, `TotpChallengeScreen`,
   `ForcedPasswordChangeScreen`, `LockedScreen`, `GuestUpgradeScreen`, `SessionsScreen`,
-  `SignOutConfirmDialog`, `AccountMenu` take a state class and emit events; only typed text lives in
+  `SignOutConfirmDialog`, `AccountMenu`, `SetPasswordScreen`, `AccountNoticeDialog` take a state class and emit events; only typed text lives in
   the composable. The binding to the domain presenters maps presenter state → these states.
 - **Bindings:** `AuthSignIn`, `AuthSessions`, `AuthAccountMenu`, `AuthGuestWall` map the domain
   presenters (`stapel.auth.presentation`) onto the screen states and events, through
@@ -18,10 +18,15 @@
 - **Already signed in:** `SignInStep.AlreadySignedIn` names the account and offers "Continue" and "Sign out". The
   navigation policy leaves sign-in when a session appears; `AuthBrick` goes back for a member who was on the screen
   already. A host that places `AuthSignIn` itself does that in `onSignedIn`.
-- **Password removed:** `SignInStep.PasswordRemoved` says once that the sign-in removed the password; `AuthSignIn`
-  calls `onSignedIn` after "Continue". While `AuthSignIn` is composed and the notice is unread, `AuthNavBridge` does
-  not publish the new session, so navigation keeps sign-in open. A host that drops `AuthSignIn` as soon as a session
-  appears reads `StapelAuth.removedCredentials` and tells the person itself.
+- **One-time notices:** `SignInStep.PasswordRemoved` and `SignInStep.ContactReleased` say what the sign-in did;
+  `AuthSignIn` calls `onSignedIn` after "Continue". While a screen that tells them is composed and one is unread,
+  `AuthNavBridge` does not publish the new session, so navigation keeps sign-in open. Where `AuthSignIn` is gone before
+  they were read (or after a restart), `AuthSessions` draws them as banners and `AuthAccountMenu` as a dialog
+  (`AuthScreens.AccountNotice`). A host with neither reads `StapelAuth.removedCredentials` and
+  `StapelAuth.releasedContact`, tells the person and calls `acknowledge()`.
+- **Set a password:** offered where the server has password management, from the removed-password step (before sign-in
+  closes) and from `AuthSessions`; it replaces the screen's content, no route of its own (`AuthScreens.SetPassword`).
+- **Contacts to add again:** `AuthSessions` lists the kinds as text; the brick has no add-contact screen.
 - **One visible refresh:** `SessionsScreen` draws its "Refresh" button under touch only; under a pointer
   `StapelPullToRefresh` draws the control itself.
 - **Override table:** `AuthScreens` / `DefaultAuthScreens` / `LocalAuthScreens`. The sign-in screen

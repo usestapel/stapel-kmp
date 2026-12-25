@@ -64,7 +64,7 @@ internal class DefaultAuthSession(
     scope: CoroutineScope,
     private val clock: Clock,
     private val deviceId: suspend () -> String?,
-    private val notice: RemovedCredentialsNotice,
+    private val notices: PendingNotices,
 ) : AuthSession {
     private val user = MutableStateFlow<AuthUser?>(null)
     private val changeFlow = MutableSharedFlow<SessionChange>(extraBufferCapacity = 64)
@@ -96,12 +96,12 @@ internal class DefaultAuthSession(
                     if (sessions.state.value is SessionState.Unauthenticated) {
                         actingUserId = null
                         user.value = null
-                        notice.clear()
+                        notices.sessionEnded(ended, keep = event.cause == SessionEnd.AccountChanged)
                     }
                     changeFlow.emit(SessionChange.SignedOut(ended, event.cause.toReason()))
                 }
                 if (event is SessionEvent.AccountSwitched) {
-                    notice.clear()
+                    notices.hide()
                     changeFlow.emit(SessionChange.Switched(event.previousAccountId, event.accountId))
                     scope.launch { currentUser() }
                 }
@@ -248,7 +248,8 @@ internal class DefaultAuthSession(
         val kind = response.kind()
         val removed = response.credentialsRemoved.orEmpty().map(::removedCredential).toSet()
         // Before the session is published: whoever reacts to the new session already sees what was removed.
-        if (removed.isNotEmpty()) notice.post(removed) else if (previousId != next.id) notice.clear()
+        val released = response.contactReleasedFromAnotherAccount == true
+        notices.signedIn(next.id, previousId, removed, released)
         user.value = next
         actingUserId = next.id
         sessions.adopt(
@@ -261,7 +262,7 @@ internal class DefaultAuthSession(
             else -> SessionChange.SignedIn(next, kind)
         }
         changeFlow.emit(change)
-        SignInOutcome.Session(next, kind, removed, response.contactReleasedFromAnotherAccount == true)
+        SignInOutcome.Session(next, kind, removed, released)
     }
 }
 

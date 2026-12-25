@@ -17,6 +17,7 @@ import stapel.auth.model.LoginChallenge
 import stapel.auth.model.MethodInteraction
 import stapel.auth.model.MethodPlacement
 import stapel.auth.model.OtpParameters
+import stapel.auth.model.OtpChannel
 import stapel.auth.model.PostureStage
 import stapel.auth.model.RemovedCredential
 import stapel.auth.model.SessionDevice
@@ -48,6 +49,13 @@ internal fun User.toDomain(): AuthUser = AuthUser(
     avatarUrl = avatar?.takeIf { it.isNotEmpty() },
     createdAt = createdAt,
     lastLogin = lastLogin,
+    contactsToConfirm = contactsToConfirm.mapNotNull {
+        when (it.wire) {
+            "email" -> OtpChannel.Email
+            "phone" -> OtpChannel.Phone
+            else -> null
+        }
+    },
 )
 
 internal fun AuthResponse.kind(): SignInKind = when (status.wire) {
@@ -143,6 +151,7 @@ internal fun AuthCapabilitiesDto.toDomain(): AuthCapabilities = AuthCapabilities
     ),
     delayedContactChange = contactChange.delayed,
     currentAccountProof = contactProof.currentAccount == true,
+    passwordManagement = password.management,
     stage = when (posture.stage) {
         "prototype" -> PostureStage.Prototype
         "live" -> PostureStage.Live

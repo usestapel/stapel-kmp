@@ -134,24 +134,55 @@ private fun Step(state: SignInState, method: SignInMethod, onEvent: (SignInEvent
             BackToForm(onEvent)
         }
         is SignInStep.AlreadySignedIn -> AlreadySignedInStep(step, onEvent)
-        SignInStep.PasswordRemoved -> PasswordRemovedStep(onEvent)
+        SignInStep.PasswordRemoved -> PasswordRemovedStep(state.canSetPassword, onEvent)
+        SignInStep.ContactReleased -> ContactReleasedStep(onEvent)
+        is SignInStep.SetPassword -> screens.SetPassword(step.state) { onEvent(SignInEvent.SetPassword(it)) }
         SignInStep.Done -> StapelProgress(label = stapelString(AuthUiStrings.VerificationSuccess))
     }
 }
 
 @Composable
-private fun PasswordRemovedStep(onEvent: (SignInEvent) -> Unit) {
+private fun PasswordRemovedStep(canSetPassword: Boolean, onEvent: (SignInEvent) -> Unit) {
     Column(
         Modifier.testTag(AuthTestTags.PASSWORD_REMOVED),
         verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
     ) {
-        StapelBanner(StapelTone.Warning, stapelString(AuthUiStrings.PasswordRemoved))
+        val removed = stapelString(AuthUiStrings.PasswordRemoved)
+        val advice = stapelString(AuthUiStrings.PasswordRemovedAdvice)
+        StapelBanner(StapelTone.Warning, if (canSetPassword) "$removed $advice" else removed)
+        if (canSetPassword) {
+            StapelButton(
+                stapelString(AuthUiStrings.SetPassword),
+                onClick = { onEvent(SignInEvent.ChooseNewPassword) },
+                variant = ButtonVariant.Secondary,
+                fillWidth = true,
+                testTag = AuthTestTags.SET_PASSWORD_OPEN,
+                event = AuthUiEvents.SetPasswordOpened.with("from" to "sign_in"),
+            )
+        }
         StapelButton(
             stapelString(AuthUiStrings.PasswordRemovedContinue),
             onClick = { onEvent(SignInEvent.AcknowledgePasswordRemoved) },
             fillWidth = true,
             testTag = AuthTestTags.PASSWORD_REMOVED_CONTINUE,
             event = AuthUiEvents.PasswordRemovalAcknowledged,
+        )
+    }
+}
+
+@Composable
+private fun ContactReleasedStep(onEvent: (SignInEvent) -> Unit) {
+    Column(
+        Modifier.testTag(AuthTestTags.CONTACT_RELEASED),
+        verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
+    ) {
+        StapelBanner(StapelTone.Info, stapelString(AuthUiStrings.ContactReleased))
+        StapelButton(
+            stapelString(AuthUiStrings.PasswordRemovedContinue),
+            onClick = { onEvent(SignInEvent.AcknowledgeContactReleased) },
+            fillWidth = true,
+            testTag = AuthTestTags.CONTACT_RELEASED_CONTINUE,
+            event = AuthUiEvents.ContactReleaseAcknowledged,
         )
     }
 }

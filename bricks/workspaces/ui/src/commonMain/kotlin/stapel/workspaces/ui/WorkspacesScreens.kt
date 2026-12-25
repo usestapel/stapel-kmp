@@ -118,6 +118,9 @@ public object WorkspacesTestTags {
     /** Opens the list from the screen in place of the content. */
     public const val CHOOSE_ANOTHER: String = "workspaces.choose_another"
 
+    /** "Retry" where a workspace did not let the person in. */
+    public const val RETRY: String = "workspaces.retry"
+
     /** A failed read or a refused action. */
     public const val ERROR: String = "workspaces.error"
 

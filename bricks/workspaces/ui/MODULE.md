@@ -6,7 +6,12 @@
   override table.
 - **Bound:** `WorkspaceSwitcher`, `WorkspacesPage`, `WorkspaceGate`; for a host's own place, no brick needed.
 - **What the host overrides:** `WorkspacesBrick(create, switcher, onSecondFactor, reset, accountWide,
-  headerName, extraOrigins, refusals, screens)`.
+  headerName, extraOrigins, refusals, screens, hideSingleSwitcher)`.
+- **One workspace:** the switcher is drawn by default. `hideSingleSwitcher` (brick) or `hideSingle`
+  (`WorkspaceSwitcher`) draws none while the person works in the only workspace listed; it stays while the list
+  is read, has failed or refuses them. "Create" is then on the list page only.
+- **Not admitted:** where every listed workspace refuses and one refuses admission (none suspended),
+  `WorkspaceBlockedScreen` says so and offers "Retry" (the list is read again), not "you have no workspace".
 - **Creating** is offered only when the app turns it on and the server lets this person create one.
 - **`WorkspaceNavigationReset`:** when a workspace is left every tab returns to its root (`TabRoots`,
   `NavCommand.StartOver`), before the new workspace's data is shown; `Keep` leaves the screens to the app. The

@@ -141,6 +141,39 @@ public object AuthTestTags {
     /** "Continue" after that notice. */
     public const val PASSWORD_REMOVED_CONTINUE: String = "auth.password_removed.continue"
 
+    /** "Set a new password" (the removed-password step) or "Set a password" (security). */
+    public const val SET_PASSWORD_OPEN: String = "auth.set_password.open"
+
+    /** The set-password screen. */
+    public const val SET_PASSWORD: String = "auth.set_password"
+
+    /** "Send a code to …": suffix `.<method>` in lower case. */
+    public const val SET_PASSWORD_SEND: String = "auth.set_password.send"
+
+    /** The code field of the set-password screen. */
+    public const val SET_PASSWORD_CODE: String = "auth.set_password.code"
+
+    /** Sends the new password. */
+    public const val SET_PASSWORD_SUBMIT: String = "auth.set_password.submit"
+
+    /** Leaves the set-password screen. */
+    public const val SET_PASSWORD_CLOSE: String = "auth.set_password.close"
+
+    /** The notice that a proved contact was removed from another account. */
+    public const val CONTACT_RELEASED: String = "auth.contact_released"
+
+    /** "Continue" after that notice. */
+    public const val CONTACT_RELEASED_CONTINUE: String = "auth.contact_released.continue"
+
+    /** A notice shown over another screen. */
+    public const val ACCOUNT_NOTICE: String = "auth.account_notice"
+
+    /** "Continue" of that notice. */
+    public const val ACCOUNT_NOTICE_CONTINUE: String = "auth.account_notice.continue"
+
+    /** The contacts to add again. */
+    public const val CONTACTS_TO_CONFIRM: String = "auth.security.contacts_to_confirm"
+
     /** "Back to sign in". */
     public const val BACK_TO_FORM: String = "auth.back_to_form"
 

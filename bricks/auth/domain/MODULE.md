@@ -20,7 +20,7 @@
 | `stapel.auth.error` | `AuthError` (a `StapelError`) with the typed `AuthErrorReason` flows branch on |
 | `stapel.auth.session` | `AuthSession` (identity state, guest, promotion/merge, sign-out reasons), `AuthTokenRefresher` (the `stapel-session` refresh seam), `StepUpController` (the `stapel-network` `VerificationHandler`) |
 | `stapel.auth.repo` | `CapabilitiesRepository` (app-scoped, cache-first), `AccountRepository` (`/me/`, user partition, SWR), `SessionsRepository` (user partition, memory only, online-only revocations) |
-| `stapel.auth.presentation` | presenters: method chooser, OTP (e-mail/phone), password sign-in, password registration, guest, sign-out (+ everywhere), sessions/devices, login challenge; the shared `ChallengeStep` tail (TOTP, forced password change) |
+| `stapel.auth.presentation` | presenters: method chooser, OTP (e-mail/phone), password sign-in, password registration, guest, sign-out (+ everywhere), sessions/devices, set password, login challenge; the shared `ChallengeStep` tail (TOTP, forced password change) |
 | `stapel.auth.platform` | seams only in v0: `ExternalUserAgent`, `PasskeyAuthenticator`, `NativeIdentityProvider`; `AuthPlatform.completable` |
 | `stapel.auth.di` | `authModule()` (the only Koin import) |
 | `stapel.auth.internal` | DTO → domain mapping (one file) |
@@ -61,9 +61,14 @@
   `error.401.sign_in_required` (`AuthErrorReason.Unauthenticated`). A sign-in form never sends the field: absent,
   not false, so that an expired access is refreshed rather than read as signed out. Check
   `AuthCapabilities.currentAccountProof` first: a server without it ignores the field. There is no screen for this.
-- What a sign-in removed. `SignInOutcome.Session.removedCredentials` (`credentials_removed`, sent once) and
-  `StapelAuth.removedCredentials`, which keeps it until `acknowledge()`, the end of the session or another account.
-  `contactReleasedFromAnotherAccount` is carried on the outcome only; nothing is shown for it.
+- What a sign-in removed or released. `credentials_removed` and `contact_released_from_another_account` are sent once.
+  They are on `SignInOutcome.Session` and are kept in `StapelAuth.removedCredentials` and `StapelAuth.releasedContact`
+  until `acknowledge()`. Each account's unread notices are a `local` entry of its cache partition: back after a restart
+  (with a durable cache store and `CacheSessionBinding`, which `sessionModule` apps have), never shown to another
+  account, kept when another account takes over, gone when the session ends (`PendingNoticesTest`).
+- `AuthUser.contactsToConfirm` (`user.contacts_to_confirm`): kinds only; a contact of that kind is added again.
+- Setting a password. `SetPasswordPresenter` proves it with a code to a verified contact (`password/change/otp/…`), so it
+  works without an old password. Offer it where `AuthCapabilities.passwordManagement` is true (`SetPasswordTest`).
 - **Server floor: auth 0.58.** The contract requires `user.contacts_to_confirm` and the capabilities
   `contact_change` and `contact_proof`, and a generated model does not decode an answer without a required field, so
   neither sign-in nor the method list works against an older server (`ContactProofTest`).
@@ -76,7 +81,7 @@
   substrate): single active session; the user snapshot is re-read from `/me/` after a cold start
   (`AuthState.SignedIn(user = null)` until then).
 - OAuth, magic link, SSO, passkeys, QR, biometrics: seams only (ruling R14).
-- Password reset, password change, TOTP setup, MFA enrolment, contact change, account closure,
+- Password reset, password change by the old password, TOTP setup, MFA enrolment, contact change, account closure,
   security log: later slices. `ChallengeStep.MfaEnrollRequired` is a dead-end state ("finish on the web").
 - Step-up covers code factors only; there is no UI sheet yet.
 ## Backend facts the contract does not state (found by the e2e suite)

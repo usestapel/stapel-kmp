@@ -38,8 +38,9 @@ public fun AuthState.toNavAuthState(): NavAuthState = when (this) {
  * Navigation's reducer resets the stack on every sign-out (it cannot tell the reasons apart); this
  * bridge is where the reason is known.
  *
- * A sign-in that removed the password is not published while a screen that says so is up
- * (`StapelAuth.removedCredentials`): navigation would close sign-in before the person read it.
+ * A sign-in with something to tell is not published while a screen that says so is up
+ * (`StapelAuth.removedCredentials`, `StapelAuth.releasedContact`): navigation would close sign-in before the person
+ * read it.
  */
 public class AuthNavBridge(private val auth: StapelAuth, private val scope: CoroutineScope) : NavAuthSource {
     private val nav = MutableStateFlow(auth.session.state.value.toNavAuthState())
@@ -58,12 +59,14 @@ public class AuthNavBridge(private val auth: StapelAuth, private val scope: Coro
 
     init {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            val notice = auth.removedCredentials
+            val removed = auth.removedCredentials
+            val released = auth.releasedContact
             // The values are read here, not taken from the flows: the latest ones decide.
-            combine(auth.session.state, notice.pending, notice.screens) { s, _, _ ->
+            combine(auth.session.state, removed.pending, removed.screens, released.pending, released.screens) { s, _, _, _, _ ->
                 s.takeUnless {
                     (it is AuthState.SignedIn || it is AuthState.Guest) &&
-                        notice.screens.value > 0 && RemovedCredential.Password in notice.pending.value
+                        (removed.screens.value > 0 && RemovedCredential.Password in removed.pending.value ||
+                            released.screens.value > 0 && released.pending.value)
                 }
             }.filterNotNull().distinctUntilChanged().collect { s ->
                 if (s is AuthState.SignedOut) {

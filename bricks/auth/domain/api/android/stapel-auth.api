@@ -25,6 +25,7 @@ public final class stapel/auth/StapelAuth {
 	public final fun getConfig ()Lstapel/auth/AuthConfig;
 	public final fun getDevices ()Lstapel/auth/repo/SessionsRepository;
 	public final fun getPlatform ()Lstapel/auth/platform/AuthPlatform;
+	public final fun getReleasedContact ()Lstapel/auth/session/ContactReleasedNotice;
 	public final fun getRemovedCredentials ()Lstapel/auth/session/RemovedCredentialsNotice;
 	public final fun getSession ()Lstapel/auth/session/AuthSession;
 	public final fun getStepUp ()Lstapel/auth/session/StepUpController;
@@ -9965,9 +9966,10 @@ public final class stapel/auth/error/AuthErrorReason : java/lang/Enum {
 }
 
 public final class stapel/auth/model/AuthCapabilities {
-	public fun <init> (Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;ZZ)V
-	public synthetic fun <init> (Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;ZZZ)V
+	public synthetic fun <init> (Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
+	public final fun component10 ()Z
 	public final fun component2 ()Z
 	public final fun component3 ()Z
 	public final fun component4 ()Z
@@ -9976,8 +9978,8 @@ public final class stapel/auth/model/AuthCapabilities {
 	public final fun component7 ()Lstapel/auth/model/PostureStage;
 	public final fun component8 ()Z
 	public final fun component9 ()Z
-	public final fun copy (Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;ZZ)Lstapel/auth/model/AuthCapabilities;
-	public static synthetic fun copy$default (Lstapel/auth/model/AuthCapabilities;Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;ZZILjava/lang/Object;)Lstapel/auth/model/AuthCapabilities;
+	public final fun copy (Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;ZZZ)Lstapel/auth/model/AuthCapabilities;
+	public static synthetic fun copy$default (Lstapel/auth/model/AuthCapabilities;Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;ZZZILjava/lang/Object;)Lstapel/auth/model/AuthCapabilities;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCurrentAccountProof ()Z
 	public final fun getDelayedContactChange ()Z
@@ -9985,6 +9987,7 @@ public final class stapel/auth/model/AuthCapabilities {
 	public final fun getGuestSessions ()Z
 	public final fun getMethods ()Ljava/util/List;
 	public final fun getOtp ()Lstapel/auth/model/OtpParameters;
+	public final fun getPasswordManagement ()Z
 	public final fun getPasswordRegistration ()Z
 	public final fun getPhoneMock ()Z
 	public final fun getStage ()Lstapel/auth/model/PostureStage;
@@ -10051,12 +10054,14 @@ public final class stapel/auth/model/AuthType : java/lang/Enum {
 }
 
 public final class stapel/auth/model/AuthUser {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()Ljava/lang/String;
 	public final fun component12 ()Lkotlin/time/Instant;
 	public final fun component13 ()Lkotlin/time/Instant;
+	public final fun component14 ()Ljava/util/List;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
@@ -10065,11 +10070,12 @@ public final class stapel/auth/model/AuthUser {
 	public final fun component7 ()Z
 	public final fun component8 ()Z
 	public final fun component9 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;)Lstapel/auth/model/AuthUser;
-	public static synthetic fun copy$default (Lstapel/auth/model/AuthUser;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;ILjava/lang/Object;)Lstapel/auth/model/AuthUser;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/util/List;)Lstapel/auth/model/AuthUser;
+	public static synthetic fun copy$default (Lstapel/auth/model/AuthUser;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/util/List;ILjava/lang/Object;)Lstapel/auth/model/AuthUser;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAuthType ()Lstapel/auth/model/AuthType;
 	public final fun getAvatarUrl ()Ljava/lang/String;
+	public final fun getContactsToConfirm ()Ljava/util/List;
 	public final fun getCreatedAt ()Lkotlin/time/Instant;
 	public final fun getEmail ()Ljava/lang/String;
 	public final fun getId ()Ljava/lang/String;
@@ -10766,6 +10772,19 @@ public final class stapel/auth/presentation/OtpSignInState$Requesting : stapel/a
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/auth/presentation/PasswordCodeTarget {
+	public fun <init> (Lstapel/auth/model/OtpChannel;Ljava/lang/String;)V
+	public final fun component1 ()Lstapel/auth/model/OtpChannel;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Lstapel/auth/model/OtpChannel;Ljava/lang/String;)Lstapel/auth/presentation/PasswordCodeTarget;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/PasswordCodeTarget;Lstapel/auth/model/OtpChannel;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/presentation/PasswordCodeTarget;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannel ()Lstapel/auth/model/OtpChannel;
+	public final fun getTarget ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class stapel/auth/presentation/PasswordRegisterIntent {
 }
 
@@ -11008,6 +11027,123 @@ public final class stapel/auth/presentation/SessionsState {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class stapel/auth/presentation/SetPasswordIntent {
+}
+
+public final class stapel/auth/presentation/SetPasswordIntent$Back : stapel/auth/presentation/SetPasswordIntent {
+	public static final field INSTANCE Lstapel/auth/presentation/SetPasswordIntent$Back;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordIntent$SendCode : stapel/auth/presentation/SetPasswordIntent {
+	public fun <init> (Lstapel/auth/model/OtpChannel;)V
+	public final fun component1 ()Lstapel/auth/model/OtpChannel;
+	public final fun copy (Lstapel/auth/model/OtpChannel;)Lstapel/auth/presentation/SetPasswordIntent$SendCode;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/SetPasswordIntent$SendCode;Lstapel/auth/model/OtpChannel;ILjava/lang/Object;)Lstapel/auth/presentation/SetPasswordIntent$SendCode;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannel ()Lstapel/auth/model/OtpChannel;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordIntent$Start : stapel/auth/presentation/SetPasswordIntent {
+	public static final field INSTANCE Lstapel/auth/presentation/SetPasswordIntent$Start;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordIntent$Submit : stapel/auth/presentation/SetPasswordIntent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/auth/presentation/SetPasswordIntent$Submit;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/SetPasswordIntent$Submit;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/presentation/SetPasswordIntent$Submit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getNewPassword ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordPresenter : stapel/mvi/Presenter {
+	public fun <init> (Lstapel/auth/StapelAuth;Lstapel/mvi/PresenterContext;)V
+	public synthetic fun handle (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class stapel/auth/presentation/SetPasswordState {
+}
+
+public final class stapel/auth/presentation/SetPasswordState$Choose : stapel/auth/presentation/SetPasswordState {
+	public fun <init> (Ljava/util/List;Lstapel/auth/model/OtpChannel;Lstapel/auth/error/AuthError;)V
+	public synthetic fun <init> (Ljava/util/List;Lstapel/auth/model/OtpChannel;Lstapel/auth/error/AuthError;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Lstapel/auth/model/OtpChannel;
+	public final fun component3 ()Lstapel/auth/error/AuthError;
+	public final fun copy (Ljava/util/List;Lstapel/auth/model/OtpChannel;Lstapel/auth/error/AuthError;)Lstapel/auth/presentation/SetPasswordState$Choose;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/SetPasswordState$Choose;Ljava/util/List;Lstapel/auth/model/OtpChannel;Lstapel/auth/error/AuthError;ILjava/lang/Object;)Lstapel/auth/presentation/SetPasswordState$Choose;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lstapel/auth/error/AuthError;
+	public final fun getSending ()Lstapel/auth/model/OtpChannel;
+	public final fun getTargets ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordState$CodeSent : stapel/auth/presentation/SetPasswordState {
+	public fun <init> (Lstapel/auth/model/OtpChannel;Ljava/lang/String;IZLstapel/auth/error/AuthError;)V
+	public synthetic fun <init> (Lstapel/auth/model/OtpChannel;Ljava/lang/String;IZLstapel/auth/error/AuthError;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/auth/model/OtpChannel;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()Z
+	public final fun component5 ()Lstapel/auth/error/AuthError;
+	public final fun copy (Lstapel/auth/model/OtpChannel;Ljava/lang/String;IZLstapel/auth/error/AuthError;)Lstapel/auth/presentation/SetPasswordState$CodeSent;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/SetPasswordState$CodeSent;Lstapel/auth/model/OtpChannel;Ljava/lang/String;IZLstapel/auth/error/AuthError;ILjava/lang/Object;)Lstapel/auth/presentation/SetPasswordState$CodeSent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannel ()Lstapel/auth/model/OtpChannel;
+	public final fun getCodeLength ()I
+	public final fun getError ()Lstapel/auth/error/AuthError;
+	public final fun getMaskedTarget ()Ljava/lang/String;
+	public final fun getSubmitting ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordState$Done : stapel/auth/presentation/SetPasswordState {
+	public static final field INSTANCE Lstapel/auth/presentation/SetPasswordState$Done;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordState$LoadFailed : stapel/auth/presentation/SetPasswordState {
+	public fun <init> (Lstapel/auth/error/AuthError;)V
+	public final fun component1 ()Lstapel/auth/error/AuthError;
+	public final fun copy (Lstapel/auth/error/AuthError;)Lstapel/auth/presentation/SetPasswordState$LoadFailed;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/SetPasswordState$LoadFailed;Lstapel/auth/error/AuthError;ILjava/lang/Object;)Lstapel/auth/presentation/SetPasswordState$LoadFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lstapel/auth/error/AuthError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordState$Loading : stapel/auth/presentation/SetPasswordState {
+	public static final field INSTANCE Lstapel/auth/presentation/SetPasswordState$Loading;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordState$NoContact : stapel/auth/presentation/SetPasswordState {
+	public static final field INSTANCE Lstapel/auth/presentation/SetPasswordState$NoContact;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract class stapel/auth/presentation/SignInPresenter : stapel/mvi/Presenter {
 }
 
@@ -11164,6 +11300,14 @@ public final class stapel/auth/session/AuthTokenRefresher : stapel/session/Token
 	public fun cookieStatus (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun refresh (Lstapel/session/TokenPair;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun refreshCookies (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/auth/session/ContactReleasedNotice {
+	public final fun acknowledge ()V
+	public final fun attach ()V
+	public final fun detach ()V
+	public final fun getPending ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getScreens ()Lkotlinx/coroutines/flow/StateFlow;
 }
 
 public final class stapel/auth/session/LogoutResult : java/lang/Enum {

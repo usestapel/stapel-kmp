@@ -3,6 +3,12 @@ package stapel.auth.ui.demo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import stapel.auth.ui.AccountMenu
+import stapel.auth.ui.AccountNotice
+import stapel.auth.ui.AccountNoticeDialog
+import stapel.auth.ui.AccountNoticeState
+import stapel.auth.ui.SetPasswordScreen
+import stapel.auth.ui.SetPasswordScreenState
+import stapel.auth.ui.SetPasswordTarget
 import stapel.auth.ui.AuthNotice
 import stapel.auth.ui.ForcedPasswordChangeState
 import stapel.auth.ui.GuestEntry
@@ -101,6 +107,36 @@ private val authStories: List<Story> = listOf(
     auth("sign_in.password_removed", "Password removed by this sign-in", "Sign-in", listOf("SignIn"),
         signIn(SignInState(three, step = SignInStep.PasswordRemoved)),
     ),
+    auth("sign_in.password_removed.set", "Password removed, a new one can be set", "Sign-in", listOf("SignIn"),
+        signIn(SignInState(three, step = SignInStep.PasswordRemoved, canSetPassword = true)),
+    ),
+    auth("sign_in.contact_released", "The proved contact was taken off another account", "Sign-in", listOf("SignIn"),
+        signIn(SignInState(three, step = SignInStep.ContactReleased)),
+    ),
+    auth("set_password.choose", "Set a password: where the code goes", "Account/Password", listOf("SetPassword")) {
+        SetPasswordScreen(SetPasswordScreenState.Choose(passwordTargets), { event(it.toString()) })
+    },
+    auth("set_password.code", "Set a password: code and password", "Account/Password", listOf("SetPassword")) {
+        SetPasswordScreen(SetPasswordScreenState.Code("a***@example.com", codeLength = 4), { event(it.toString()) })
+    },
+    auth("set_password.code.error", "Set a password: wrong code", "Account/Password", listOf("SetPassword")) {
+        SetPasswordScreen(
+            SetPasswordScreenState.Code("a***@example.com", codeLength = 4, error = refusal("error.400.invalid_code", 400)),
+            { event(it.toString()) },
+        )
+    },
+    auth("set_password.no_contact", "Set a password: no confirmed contact", "Account/Password", listOf("SetPassword")) {
+        SetPasswordScreen(SetPasswordScreenState.NoContact, { event(it.toString()) })
+    },
+    auth("set_password.done", "Set a password: done", "Account/Password", listOf("SetPassword")) {
+        SetPasswordScreen(SetPasswordScreenState.Done, { event(it.toString()) })
+    },
+    auth("notice.password_removed", "Unread notice: password removed", "Account/Notices", listOf("AccountNotice")) {
+        AccountNoticeDialog(AccountNoticeState(AccountNotice.PasswordRemoved), { event("acknowledge") })
+    },
+    auth("notice.contact_released", "Unread notice: contact released", "Account/Notices", listOf("AccountNotice")) {
+        AccountNoticeDialog(AccountNoticeState(AccountNotice.ContactReleased), { event("acknowledge") })
+    },
     auth("code.sent", "Code sent (prototype, cooldown)", "Sign-in/Steps", listOf("SignIn", "OtpCode"), withRtl, signIn(SignInState(three, step = SignInStep.Code(code)))),
     auth("code.verifying", "Code being checked", "Sign-in/Steps", listOf("SignIn", "OtpCode"), signIn(SignInState(three, step = SignInStep.Code(code.copy(verifying = true))))),
     auth("code.error", "Wrong code, attempts left", "Sign-in/Steps", listOf("SignIn", "OtpCode"),
@@ -125,9 +161,21 @@ private val authStories: List<Story> = listOf(
     },
     auth("sessions.loading", "Sessions loading", "Account/Sessions", listOf("Sessions")) { SessionsScreen(SessionsState(Resource.Loading, now), { event(it.toString()) }) },
     auth("sessions.failed", "Sessions failed", "Account/Sessions", listOf("Sessions")) { SessionsScreen(SessionsState(Resource.Failed(refusal("error.500.internal", 500)), now), { event(it.toString()) }) },
+    auth("sessions.account", "Security: unread notice, contacts to add, password", "Account/Sessions", listOf("Sessions")) {
+        val state = SessionsState(
+            Resource.Ready(sessions, Freshness.network(0)), now,
+            passwordRemoved = true, contactReleased = true, canSetPassword = true, contactsToConfirm = listOf(SignInMethod.Phone),
+        )
+        SessionsScreen(state, { event(it.toString()) })
+    },
     auth("sign_out", "Sign-out confirmation", "Account/Sign-out", listOf("SignOutConfirm")) { SignOutConfirmDialog(SignOutConfirmState(), { event(it.toString()) }) },
     auth("sign_out.guest", "Sign-out confirmation, guest", "Account/Sign-out", listOf("SignOutConfirm")) { SignOutConfirmDialog(SignOutConfirmState(isGuest = true), { event(it.toString()) }) },
     auth("account_menu", "Account control", "Account", emptyList()) { AccountMenu("ann@example.com", isGuest = false, onSignOut = { event("sign out") }) },
+)
+
+private val passwordTargets = listOf(
+    SetPasswordTarget(SignInMethod.Email, "a***@example.com"),
+    SetPasswordTarget(SignInMethod.Phone, "+7***00"),
 )
 
 private val sessions = listOf(

@@ -101,6 +101,29 @@ public object AuthUiEvents : EventCatalog("auth") {
         "The person read that signing in removed the account's password and went on",
     )
 
+    /** The person read that a proved contact was removed from another account. */
+    public val ContactReleaseAcknowledged: StapelEvent = event(
+        "auth.contact_released.acknowledged",
+        "The person read that the proved contact was removed from another account and went on",
+    )
+
+    /** The set-password screen was opened. */
+    public val SetPasswordOpened: StapelEvent = event(
+        "auth.set_password.opened",
+        "The person chose to set a password",
+        "from" to "sign_in or security",
+    )
+
+    /** A code for setting a password was requested. */
+    public val SetPasswordCodeRequested: StapelEvent = event(
+        "auth.set_password.code_requested",
+        "A code to set a password was requested",
+        "method" to "email or phone",
+    )
+
+    /** The new password was submitted with its code. */
+    public val SetPasswordSubmitted: StapelEvent = event("auth.set_password.submitted", "A new password was submitted with its code")
+
     /** The guest wall was answered. */
     public val GuestWallAnswered: StapelEvent = event(
         "auth.guest_wall.answered",

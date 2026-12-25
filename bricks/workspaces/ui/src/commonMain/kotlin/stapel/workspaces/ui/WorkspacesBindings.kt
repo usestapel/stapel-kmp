@@ -90,10 +90,19 @@ private fun Workspaces(
  *
  * @param create whether "create workspace" is offered (to those the server lets create one).
  * @param onSecondFactor starts the app's second-factor step; see [WorkspaceGate].
+ * @param hideSingle draws no switcher while the person works in the only workspace they have.
  */
 @Composable
-public fun WorkspaceSwitcher(workspaces: StapelWorkspaces, create: Boolean = false, onSecondFactor: (() -> Unit)? = null) {
-    Workspaces(workspaces, create, onSecondFactor) { state, actions -> LocalWorkspacesScreens.current.Switcher(state, actions) }
+public fun WorkspaceSwitcher(
+    workspaces: StapelWorkspaces,
+    create: Boolean = false,
+    onSecondFactor: (() -> Unit)? = null,
+    hideSingle: Boolean = false,
+) {
+    Workspaces(workspaces, create, onSecondFactor) { state, actions ->
+        val single = hideSingle && state.active is ActiveWorkspaceState.Active && state.list?.items?.size == 1
+        if (!single) LocalWorkspacesScreens.current.Switcher(state, actions)
+    }
 }
 
 /** `workspaces.list` bound to [workspaces]; the parameters are [WorkspaceSwitcher]'s. */

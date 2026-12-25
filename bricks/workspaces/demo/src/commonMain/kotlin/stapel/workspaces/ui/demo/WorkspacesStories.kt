@@ -59,6 +59,11 @@ private val suspended = WorkspacesState(
     WorkspaceList(listOf(garden), unavailable = mapOf("garden" to WorkspaceRefusal.Suspended("no_mfa"))), loading = false,
 )
 
+private val notAdmitted = WorkspacesState(
+    ActiveWorkspaceState.None(canCreate = false, isGuest = false),
+    WorkspaceList(listOf(garden), unavailable = mapOf("garden" to WorkspaceRefusal.NotAdmitted)), loading = false,
+)
+
 private fun StoryScope.actions(create: Boolean = true) = WorkspacesActions(
     onIntent = { event(it.toString()) },
     onChoose = { event("choose") },
@@ -89,6 +94,7 @@ private val stories: List<Story> = listOf(
     story("blocked.none", "No workspace, one can be created", "Blocked") { WorkspaceBlockedScreen(none, actions()) },
     story("blocked.none.closed", "No workspace, none can be created", "Blocked") { WorkspaceBlockedScreen(none, actions(create = false)) },
     story("blocked.suspended", "The only membership is suspended", "Blocked") { WorkspaceBlockedScreen(suspended, actions(create = false)) },
+    story("blocked.not_admitted", "The workspace does not admit the person", "Blocked") { WorkspaceBlockedScreen(notAdmitted, actions(create = false)) },
     story("blocked.second_factor", "The workspace asks for a second factor", "Blocked") { WorkspaceBlockedScreen(secondFactor, actions()) },
 )
 

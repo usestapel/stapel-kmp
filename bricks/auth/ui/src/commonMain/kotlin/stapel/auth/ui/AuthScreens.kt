@@ -55,6 +55,18 @@ public interface AuthScreens {
     /** The sign-out confirmation (a dialog). */
     @Composable
     public fun SignOutConfirm(state: SignOutConfirmState, onEvent: (SignOutEvent) -> Unit)
+
+    /** Setting a password with a code (from the removed-password step and from security). */
+    @Composable
+    public fun SetPassword(state: SetPasswordScreenState, onEvent: (SetPasswordEvent) -> Unit) {
+        SetPasswordScreen(state, onEvent)
+    }
+
+    /** A notice about the account over another screen (a dialog). */
+    @Composable
+    public fun AccountNotice(state: AccountNoticeState, onAcknowledge: () -> Unit) {
+        AccountNoticeDialog(state, onAcknowledge)
+    }
 }
 
 /** The default screens of this library. */

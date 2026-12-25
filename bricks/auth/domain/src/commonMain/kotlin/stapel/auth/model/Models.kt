@@ -34,6 +34,11 @@ public data class AuthUser(
     val createdAt: Instant,
     /** Last sign-in, if any. */
     val lastLogin: Instant?,
+    /**
+     * Kinds of contact taken off this account because somebody else confirmed theirs and this account never had
+     * (`contacts_to_confirm`). Offer to add one again; the server drops a kind once the account has it.
+     */
+    val contactsToConfirm: List<OtpChannel> = emptyList(),
 )
 
 /** How an account was created; [Unknown] for a value this client version does not know. */
@@ -118,7 +123,8 @@ public sealed interface SignInOutcome {
         val removedCredentials: Set<RemovedCredential> = emptySet(),
         /**
          * The contact just proved had been entered on another account without confirmation and was taken off it
-         * (`contact_released_from_another_account`). The library shows nothing for it; a host that wants to, does.
+         * (`contact_released_from_another_account`). [ContactReleasedNotice][stapel.auth.session.ContactReleasedNotice]
+         * keeps it until the person was told.
          */
         val contactReleasedFromAnotherAccount: Boolean = false,
     ) : SignInOutcome
@@ -319,6 +325,8 @@ public data class AuthCapabilities(
      * (`contact_proof.current_account`); where false the flag is ignored.
      */
     val currentAccountProof: Boolean = false,
+    /** Whether the account's password can be set and changed here (`password.management`). */
+    val passwordManagement: Boolean = false,
 ) {
     /** Whether [channel] is mocked. */
     public fun isMock(channel: OtpChannel): Boolean = when (channel) {
