@@ -134,6 +134,13 @@ class PaneTest {
     }
 
     @Test
+    fun inTwoPanesChoosingTheScreenOnTopOfADeeperDetailStillSelectsIt() {
+        // A detail built on a phone, then widened: the row of the screen on top is chosen in the list.
+        val s = start().then(push(ThreadRoute("1")), push(ItemRoute("x")), NavCommand.Push(ItemRoute("x"), twoPane = true))
+        assertEquals(listOf<Route>(ItemRoute("x")), s.panes(nav, true).detail.map { it.route })
+    }
+
+    @Test
     fun theBackArrowDependsOnThePane() {
         val first = start().then(push(ThreadRoute("1")))
         assertFalse(first.panes(nav, true).showsBack, "the first detail screen: the list is right there")
