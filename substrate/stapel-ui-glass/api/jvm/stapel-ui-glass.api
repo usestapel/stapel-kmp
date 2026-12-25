@@ -18,8 +18,11 @@ public final class stapel/ui/glass/GlassDefaults {
 	public final fun getBarHeight-D9Ej5fM ()F
 	public final fun getBarMargin-D9Ej5fM ()F
 	public final fun getButtonSize-D9Ej5fM ()F
+	public final fun getHighlightHeight-D9Ej5fM ()F
+	public final fun getHighlightWidth-D9Ej5fM ()F
 	public final fun getItemWidth-D9Ej5fM ()F
-	public final fun getMagnifierSize-D9Ej5fM ()F
+	public final fun getMagnifierHeight-D9Ej5fM ()F
+	public final fun getMagnifierWidth-D9Ej5fM ()F
 	public final fun getSegmentedHeight-D9Ej5fM ()F
 	public final fun getSwitchHeight-D9Ej5fM ()F
 	public final fun getSwitchWidth-D9Ej5fM ()F

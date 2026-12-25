@@ -45,6 +45,16 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.performSemanticsAction
 import stapel.ui.skin.IconButtonSpec
 import stapel.ui.skin.TopBarSpec
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import stapel.showcase.contract.assertSkinContract
 import stapel.tokens.StapelDefaultTokens
@@ -85,16 +95,24 @@ class GlassSkinTest {
         stripes: Boolean = false,
         action: IconButtonSpec? = null,
         reduceMotion: Boolean = true,
+        width: Dp = 390.dp,
+        items: List<NavigationItemSpec> = this@GlassSkinTest.items,
+        direction: LayoutDirection = LayoutDirection.Ltr,
+        takenAway: () -> Boolean = { false },
     ) = setContent {
         StapelTheme(skin = GlassSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = reduceMotion) {
-            Box(Modifier.size(390.dp, 300.dp).background(Color.White)) {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) { Box(Modifier.size(width, 300.dp).background(Color.White)) {
                 GlassSkin.extension(SkinChromeKey).Host { contentArea ->
                     Column(Modifier.fillMaxSize().then(contentArea)) {
                         if (stripes) repeat(30) { Box(Modifier.fillMaxWidth().height(10.dp).background(if (it % 2 == 0) Color.Red else Color.Blue)) }
                     }
-                    Box(Modifier.align(Alignment.BottomCenter)) { GlassSkin.NavigationBar(NavigationSpec(items, selected(), onSelect, "bar", action, event = TestEvent), Modifier) }
+                    // Something around the island may claim the gesture first, as the platform does when it cancels one.
+                    val outer = Modifier.pointerInput(Unit) {
+                        awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { if (takenAway()) it.consume() } }
+                    }
+                    Box(Modifier.align(Alignment.BottomCenter).then(outer)) { GlassSkin.NavigationBar(NavigationSpec(items, selected(), onSelect, "bar", action, event = TestEvent), Modifier) }
                 }
-            }
+            } }
         }
     }
 
@@ -162,6 +180,161 @@ class GlassSkinTest {
         onNodeWithTag("bar").performTouchInput { up() }
         waitForIdle()
         assertEquals("me", selected, "released over the third destination")
+    }
+
+    private fun ComposeUiTest.bounds(tag: String): DpRect = onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+    private fun ComposeUiTest.magnifierShown() = onAllNodesWithTag(MAGNIFIER_TAG, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    private fun DpRect.centreX(): Float = (left.value + right.value) / 2f
+
+    /** The centre of destination [id], in the island's own pixels. */
+    private fun ComposeUiTest.centreOf(id: String): Offset = with(density) {
+        val bar = bounds("bar")
+        val tab = bounds("tab.$id")
+        Offset((tab.centreX().dp - bar.left).toPx(), ((bar.bottom - bar.top) / 2).toPx())
+    }
+
+    @Test
+    fun theHighlightAndTheMagnifierAreOvalsOfTheSameProportions() = runComposeUiTest {
+        island({ "chat" }, {})
+        val highlight = bounds(HIGHLIGHT_TAG)
+        assertTrue(highlight.right - highlight.left > (highlight.bottom - highlight.top) * 1.25f, "the highlight is wider than tall ($highlight)")
+        assertEquals(bounds("tab.chat").centreX(), highlight.centreX(), 0.6f, "the highlight is on the selected destination")
+        val from = centreOf("chat")
+        onNodeWithTag("bar").performTouchInput { down(from); moveBy(Offset(viewConfiguration.touchSlop + 2f, 0f)) }
+        waitForIdle()
+        val magnifier = bounds(MAGNIFIER_TAG)
+        val aspect = (magnifier.right - magnifier.left) / (magnifier.bottom - magnifier.top)
+        assertTrue(aspect > 1.25f, "the magnifier is wider than tall ($magnifier)")
+        assertEquals((highlight.right - highlight.left) / (highlight.bottom - highlight.top), aspect, 0.05f, "the same oval, larger")
+        assertTrue(magnifier.top < bounds("bar").top && magnifier.bottom > bounds("bar").bottom, "it pokes out of the island")
+    }
+
+    @Test
+    fun aDragRaisesTheMagnifierAtOnceItFollowsTheFingerAndAReleaseSelectsTheTabUnderIt() = runComposeUiTest {
+        var selected by mutableStateOf("home")
+        val calls = mutableListOf<String>()
+        island({ selected }, { selected = it; calls += it })
+        val home = centreOf("home")
+        val me = centreOf("me")
+        val origin = bounds("bar").left.value
+        onNodeWithTag("bar").performTouchInput { down(home) }
+        waitForIdle()
+        assertTrue(!magnifierShown(), "a press alone raises nothing")
+        // No long press: the test clock moves by a frame per event.
+        for (step in 1..4) {
+            val x = home.x + (me.x - home.x) * step / 4f
+            onNodeWithTag("bar").performTouchInput { moveTo(Offset(x, home.y)) }
+            waitForIdle()
+            assertEquals(origin + with(density) { x.toDp().value }, bounds(MAGNIFIER_TAG).centreX(), 1f, "the magnifier is under the finger, step $step")
+        }
+        assertEquals(emptyList(), calls, "nothing is selected while the finger is down")
+        onNodeWithTag("bar").performTouchInput { moveTo(Offset(me.x + 400f, home.y)) }
+        waitForIdle()
+        assertEquals(bounds("tab.me").centreX(), bounds(MAGNIFIER_TAG).centreX(), 1f, "past the end it parks on the last destination")
+        onNodeWithTag("bar").performTouchInput { up() }
+        waitForIdle()
+        assertEquals(listOf("me"), calls, "one selection: the drag is not also a click")
+        assertTrue(!magnifierShown(), "the magnifier is gone after the release")
+    }
+
+    @Test
+    fun aCancelledDragSelectsNothingAndTheMagnifierReturns() = runComposeUiTest {
+        val calls = mutableListOf<String>()
+        var takenAway = false
+        island({ "home" }, { calls += it }, reduceMotion = false, takenAway = { takenAway })
+        val home = centreOf("home")
+        val me = centreOf("me")
+        onNodeWithTag("bar").performTouchInput { down(home); moveTo(me) }
+        waitForIdle()
+        val far = bounds(MAGNIFIER_TAG).centreX()
+        assertEquals(bounds("tab.me").centreX(), far, 1f)
+        mainClock.autoAdvance = false
+        takenAway = true // the test input has no cancel of its own on these targets; a cancel is a consumed change too
+        onNodeWithTag("bar").performTouchInput { moveBy(Offset(1f, 0f)) }
+        val path = mutableListOf<Float>()
+        while (path.size < 60 && magnifierShown()) {
+            path += bounds(MAGNIFIER_TAG).centreX()
+            mainClock.advanceTimeByFrame()
+        }
+        assertTrue(path.last() < far - 5f, "it fades out on its way back to the selected destination ($path)")
+        mainClock.autoAdvance = true
+        onNodeWithTag("bar").performTouchInput { up() }
+        takenAway = false
+        waitForIdle()
+        assertTrue(!magnifierShown(), "gone")
+        assertEquals(emptyList(), calls, "a cancelled gesture selects nothing")
+        onNodeWithTag("tab.chat").performClick()
+        waitForIdle()
+        assertEquals(listOf("chat"), calls, "the island still answers a tap")
+    }
+
+    @Test
+    fun aHeldPressMagnifiesTheTabUnderItAndSelectsItOnce() = runComposeUiTest {
+        var selected by mutableStateOf("home")
+        val calls = mutableListOf<String>()
+        island({ selected }, { selected = it; calls += it })
+        val chat = centreOf("chat")
+        // Off the destination's centre: the magnifier still stands on it.
+        onNodeWithTag("bar").performTouchInput { down(chat + Offset(12f, 0f)); advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100); move() }
+        waitForIdle()
+        assertEquals(bounds("tab.chat").centreX(), bounds(MAGNIFIER_TAG).centreX(), 1f)
+        onNodeWithTag("bar").performTouchInput { up() }
+        waitForIdle()
+        assertEquals(listOf("chat"), calls)
+        // Held and released on the selected destination: no reselect.
+        onNodeWithTag("bar").performTouchInput { down(chat); advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100); move(); up() }
+        waitForIdle()
+        assertEquals(listOf("chat"), calls)
+    }
+
+    @Test
+    fun aMouseDragsTheMagnifierToo() = runComposeUiTest {
+        var selected by mutableStateOf("home")
+        island({ selected }, { selected = it })
+        val home = centreOf("home")
+        val chat = centreOf("chat")
+        onNodeWithTag("bar").performMouseInput { moveTo(home); press(); moveTo(chat) }
+        waitForIdle()
+        assertEquals(bounds("tab.chat").centreX(), bounds(MAGNIFIER_TAG).centreX(), 1f)
+        assertEquals("home", selected)
+        onNodeWithTag("bar").performMouseInput { release() }
+        waitForIdle()
+        assertEquals("chat", selected)
+        onNodeWithTag("bar").performMouseInput { moveTo(chat); press(MouseButton.Secondary); moveTo(home) }
+        waitForIdle()
+        assertTrue(!magnifierShown(), "the secondary button drags nothing")
+        onNodeWithTag("bar").performMouseInput { release(MouseButton.Secondary) }
+    }
+
+    @Test
+    fun rightToLeftTheHighlightAndTheMagnifierSitOnTheirDestination() = runComposeUiTest {
+        var selected by mutableStateOf("home")
+        island({ selected }, { selected = it }, direction = LayoutDirection.Rtl)
+        assertTrue(bounds("tab.home").left > bounds("tab.me").left, "the first destination is on the right")
+        assertEquals(bounds("tab.home").centreX(), bounds(HIGHLIGHT_TAG).centreX(), 0.6f)
+        val home = centreOf("home")
+        val me = centreOf("me")
+        onNodeWithTag("bar").performTouchInput { down(home); moveTo(me) }
+        waitForIdle()
+        assertEquals(bounds("tab.me").centreX(), bounds(MAGNIFIER_TAG).centreX(), 1f)
+        onNodeWithTag("bar").performTouchInput { up() }
+        waitForIdle()
+        assertEquals("me", selected)
+        assertEquals(bounds("tab.me").centreX(), bounds(HIGHLIGHT_TAG).centreX(), 0.6f)
+    }
+
+    @Test
+    fun fiveDestinationsAndTheActionFitANarrowPane() = runComposeUiTest {
+        val five = (1..5).map { NavigationItemSpec("n$it", "N$it", StapelIconIds.Info, testTag = "tab.n$it") }
+        island({ "n5" }, {}, action = IconButtonSpec(StapelIconIds.Plus, "Create", {}, testTag = "create", event = TestEvent), width = 350.dp, items = five)
+        val create = bounds("create")
+        assertEquals(GlassDefaults.BarHeight.value, (create.right - create.left).value, 0.5f, "the action keeps its size")
+        assertTrue(bounds("bar").left >= (-0.5).dp && create.right <= 350.5.dp, "inside the pane ($create)")
+        val tab = bounds("tab.n5")
+        assertTrue(tab.right - tab.left >= 44.dp, "a destination stays a full touch target (${tab.right - tab.left})")
+        assertEquals(tab.centreX(), bounds(HIGHLIGHT_TAG).centreX(), 0.6f)
     }
 
     @Test

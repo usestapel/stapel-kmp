@@ -93,6 +93,7 @@ public fun StapelAppContent(app: StapelApp, modifier: Modifier = Modifier, onNav
                     overrides = app.navOverrides,
                     deepLinks = app.deepLinks,
                     webHistory = app.webHistory,
+                    wideLayout = app.wideLayout,
                     capabilities = app.capabilities,
                     label = { key -> stapelString(StringKey(key)) },
                 )

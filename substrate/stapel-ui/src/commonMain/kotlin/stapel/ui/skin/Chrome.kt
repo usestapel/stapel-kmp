@@ -24,6 +24,8 @@ public interface SkinChrome {
     /**
      * True: the navigation bar floats above the content instead of taking a row under it. The host then
      * lays the bar over the content and publishes the room it covers as [LocalStapelBottomChromeInset].
+     * The app shell keeps such a bar at every width (in two panes over the list pane) unless the app asks
+     * for a side panel.
      */
     public val floatingNavigation: Boolean
 

@@ -14,23 +14,31 @@
   drawn opaque (stapel-glass refuses self-sampling by the layout tree, whatever layers lie between):
   a page's actions under an outer chrome, icon buttons in content, cards, list rows, overlays drawn in
   place, `GlassChrome.Surface` in content. `GlassSkinTest` renders each inside a captured content area.
-- **Navigation island:** destinations are `GlassDefaults.ItemWidth` wide, the gestures live on the row
-  (tap by position; long press, drag, select on release), each destination carries its semantics
-  (`Role.Tab`, selected, label as text, a click action) without a pointer handler of its own. The
-  magnifier samples an unseen, accent-tinted copy of the glyphs — not the content under the island.
-  It appears only with full glass support; under reduce motion the tap flourish is skipped.
+- **Navigation island:** destinations are `GlassDefaults.ItemWidth` wide, narrower where the island (with
+  the action beside it) would not fit its host. The highlight behind the selected one and the magnifier are
+  ovals of the same proportions (`HighlightWidth` × `HighlightHeight`, `MagnifierWidth` × `MagnifierHeight`).
+  The magnifier samples an unseen, accent-tinted copy of the glyphs — not the content under the island — and
+  only fades, never scales. It needs a backdrop and the blur (Android 12+; the refracted rim 13+); without
+  them the island answers taps only.
+- **Drag** (`IslandMagnifier.kt`): a pointer (touch, stylus, primary mouse button) moving along the row past
+  the touch slop, or resting on it for a long press, raises the magnifier; it follows the pointer, parks at an
+  end while the pointer is past it, and selects the destination under it on release (nothing when that is the
+  selected one: no reselect). A cancelled gesture selects nothing and the magnifier returns to the selected
+  destination. The row then takes the pointer in the initial pass, so a drag is never also a click. A tap
+  still sends the magnifier from the old destination to the new one; under reduce motion it does not, and a
+  drag moves without the springs. One motion runs at a time: a finger takes over a ride in progress.
 - **Tabs:** every destination of the island is its own node (role tab, selected, click action, its
-  label, `NavigationItemSpec.testTag`) with its own circular hit target; the long press on the row and
-  select-on-release stay. `NavigationSpec.action` is a round glass island (58 dp) beside the tabs, a
+  label, `NavigationItemSpec.testTag`) with its own rounded hit target; the drag lives on the row. `NavigationSpec.action` is a round glass island (58 dp) beside the tabs, a
   plain button node.
 - **Top bar:** `SkinChrome.floatingTopBar` is true: over a glass host (`LocalGlassBackdrop`) `TopBar`
   draws round glass buttons and a 46 dp glass title pill (avatar, title, status line) over the content,
   which scrolls under them; with no backdrop, or for a collapsing bar, it is Foundation's docked bar.
   `SkinChrome.Surface` is a glass shape (the shell's bar title pill, the chat composer pill).
 - **Proven by:** `GlassSkinTest` — the skin contract (`assertSkinContract(GlassSkin)`), island width
-  and tap, a click action per tab node, the action island, long-press drag selecting on release, the
+  and tap, a click action per tab node, the action island, the oval geometry, the drag (follow, release, cancel, mouse, right to
+  left, a held press), the fit in a narrow pane, the
   floating vs docked top bar, pixels of the island over striped content. Gallery baselines under the
   `Glass` skin for the stories that name it (`Story.skins`): `page.bar_over_content`, the shell stories,
   the chat list / thread / replying / two-pane stories.
 - **Not here yet:** a glass text field (form fields stay Foundation's: they are content, not chrome);
-  a glass navigation rail (the foundation rail is used, the action at its top).
+  a glass navigation rail (with `WideLayout.SidePanel` the foundation rail is used, the action at its top).
