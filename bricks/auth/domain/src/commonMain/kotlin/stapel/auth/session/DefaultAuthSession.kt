@@ -138,11 +138,12 @@ internal class DefaultAuthSession(
 
     /**
      * The sign-out of the account signed in now, once [confirmed]; null when it is not. Another account that takes over
-     * while the person is asked stays signed in.
+     * while the person is asked stays signed in; when nobody was signed in and somebody is by now, the result is null too.
      */
     internal suspend fun signOut(everywhere: Boolean, confirmed: suspend () -> Boolean): SignOutEverywhereResult? {
         val asked = sessions.awaitReady()
         if (!confirmed()) return null
+        if (!asked.isLive() && sessions.state.value.isLive()) return null
         return if (everywhere) logoutEverywhere(asked) else SignOutEverywhereResult(othersRevoked = false, self = logout(asked))
     }
 
@@ -301,6 +302,11 @@ internal class DefaultAuthSession(
         }
         val acting = sessions.state.value.accountId()
         if (cookies && acting != null && !sameAccount(acting, next.id)) return@withLock overtaken(next.id, acting)
+        // The former account's profile may have been answered while its session was ending.
+        if (sessions.state.value.isLive() && (acting == null || sameAccount(acting, next.id))) {
+            user.update { known -> known?.takeIf { sameAccount(it.id, next.id) } ?: next }
+            actingUserId = next.id
+        }
         if (before is SessionState.Authenticated && previousId != null && !sameAccount(previousId, next.id)) {
             changeFlow.emit(SessionChange.SignedOut(previousId, SignOutReason.AccountChanged))
         }

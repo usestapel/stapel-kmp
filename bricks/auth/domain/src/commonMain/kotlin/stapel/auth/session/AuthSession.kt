@@ -90,8 +90,11 @@ public sealed interface SessionChange {
     ) : SessionChange
 
     /**
-     * The browser's cookies changed account outside this app (another front end signed in as someone else).
-     * [SignedOut] with [SignOutReason.AccountChanged] came first, for the previous account.
+     * Another account acts, and not by a sign-in through this library: the browser's cookies changed account (another front
+     * end signed in as someone else), or the app adopted a pair in the session manager itself. [SignedOut] with
+     * [SignOutReason.AccountChanged] comes first, for the previous account, only when a look at the cookies found the change;
+     * when a sign-in made here found it, or the app adopted the pair, this is the only event. What ends
+     * with the previous account ends on either.
      */
     public data class Switched(
         /** Id of the account whose session ended. */

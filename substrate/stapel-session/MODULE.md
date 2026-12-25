@@ -36,6 +36,7 @@ send the app to its sign-in screen), and the vault goes from pair to pair in one
 - **Overtaken** (cookies). When another account is current, or there was a return (rule 15) since the last session ended, a status
   call says whose the cookies are before anybody is named; no verdict within 3 s and the answer's own account stands. `adopt`
   returns either way: `state` says who is signed in.
+- The hook budget (`SessionConfig.logoutHookTimeout`) counts twice: once for the `LogoutHook`s, once for the `SessionStartHook`s.
 - One account change at a time: `adopt`, rule 13 and a late discovery take turns.
 
 ## Logout hooks: the contract

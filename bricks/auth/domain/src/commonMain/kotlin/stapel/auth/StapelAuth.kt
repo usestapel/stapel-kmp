@@ -95,7 +95,8 @@ public class StapelAuth(
 
     /**
      * The sign-out a person asks for: [AuthConfig.confirmSignOut] first, then [AuthSession.logout] (or
-     * [AuthSession.logoutEverywhere]). Null when the app said no: nothing happened. Every sign-out of this library's screens
+     * [AuthSession.logoutEverywhere]). Null when nothing happened: the app said no, or nobody was signed in when it was asked
+     * and somebody is by now. Every sign-out of this library's screens
      * goes through it; a button of the app's own should too.
      */
     public suspend fun signOut(everywhere: Boolean = false): SignOutEverywhereResult? = sessionImpl.signOut(everywhere, config.confirmSignOut)

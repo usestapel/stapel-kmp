@@ -58,11 +58,15 @@ public class CacheSessionBinding(
 
     /** A session is about to be named; its own state opens the partition, not a "signed out" still on its way here. */
     private var expecting = false
+
+    /** Sessions up to this generation are over: their state may get here after their end, and opens nothing. */
+    private var over = 0L
     private val hook: AutoCloseable = session.registerLogoutHook(LogoutHook { endSession(it) })
     private val start: AutoCloseable = session.registerStartHook(SessionStartHook { expect(it) })
     private val job: Job = scope.launch { session.state.collect { follow(it) } }
 
     private suspend fun follow(state: SessionState) = lock.withLock {
+        if (state.generation().let { it != null && it <= over }) return@withLock
         val account = when (state) {
             SessionState.Initializing, SessionState.Undetermined -> return@withLock
             is SessionState.Authenticated -> state.accountId
@@ -78,11 +82,16 @@ public class CacheSessionBinding(
         }
     }
 
-    private suspend fun expect(account: String?) = lock.withLock {
-        expecting = true
-        // Its data is wiped also when its session ends before its state got here.
-        current = account
-        cache.expectAccount()
+    private suspend fun expect(account: String?) {
+        // Read before waiting for the lock: the session that is still published is the one that is replaced.
+        val replaced = session.state.value.generation()
+        lock.withLock {
+            expecting = true
+            replaced?.let { over = maxOf(over, it) }
+            // Its data is wiped also when its session ends before its state got here.
+            current = account
+            cache.expectAccount()
+        }
     }
 
     /**
@@ -111,6 +120,8 @@ public class CacheSessionBinding(
     }
 
     private suspend fun endSession(cause: SessionEnd) {
+        // Its state is published until the hooks are done, and may not have got here yet. Read before waiting for the lock.
+        val ending = session.state.value
         var locked = false
         try {
             // The session cancels a hook that takes too long; one still waiting here would never get to the wipe.
@@ -119,7 +130,8 @@ public class CacheSessionBinding(
                 locked = true
             }
             expecting = false
-            val ended = current ?: return
+            ending.generation()?.let { over = maxOf(over, it) }
+            val ended = current ?: ending.accountId() ?: return
             current = null
             cache.wipe(WipeTarget.Account(ended, keepLocal = cause == SessionEnd.AccountChanged))
             cache.setAccount(null)
@@ -139,4 +151,16 @@ public class CacheSessionBinding(
         /** Longer than a store waits for the calls that keep a partition from being deleted. */
         val REOPEN_AFTER = 3.seconds
     }
+}
+
+private fun SessionState.generation(): Long? = when (this) {
+    is SessionState.Authenticated -> generation
+    is SessionState.Anonymous -> generation
+    else -> null
+}
+
+private fun SessionState.accountId(): String? = when (this) {
+    is SessionState.Authenticated -> accountId
+    is SessionState.Anonymous -> accountId
+    else -> null
 }

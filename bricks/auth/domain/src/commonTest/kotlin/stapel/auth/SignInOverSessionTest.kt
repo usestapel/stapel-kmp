@@ -107,6 +107,44 @@ class SignInOverSessionTest {
         }
     }
 
+    /** Nobody was signed in when the app was asked; the yes is about nobody. */
+    @Test
+    fun aYesAboutNobodyDoesNotSignOutWhoSignedInMeanwhile() = runTest {
+        for (everywhere in listOf(false, true)) {
+            lateinit var f: Fixture
+            f = Fixture(
+                this,
+                AuthConfig(confirmSignOut = { true.also { f.sessions.adopt(TokenPair(jwt("u2"), "r-u2"), SessionKind.Authenticated) } }),
+            ).start()
+            f.transport.on(Ops.LOGOUT) { FakeAnswer.Value(LogoutResponse("ok")) }
+            f.transport.on("auth_api_v1_sessions_destroy") { FakeAnswer.Value(Unit) }
+            assertIs<SessionState.Unauthenticated>(f.sessions.state.value)
+            assertNull(f.auth.signOut(everywhere))
+            assertEquals("u2", assertIs<SessionState.Authenticated>(f.sessions.state.value).accountId)
+            assertEquals(emptyList(), f.transport.calls.map { it.first })
+        }
+    }
+
+    /** u1's profile, asked for before, is answered while u1's data is being removed. */
+    @Test
+    fun aProfileAnsweredDuringTheChangeDoesNotTakeThePlaceOfTheNext() = runTest {
+        val f = signedIn()
+        f.transport.on(Ops.ME) { FakeAnswer.Value(user("u1")) }
+        val changes = mutableListOf<SessionChange>()
+        backgroundScope.launch { f.auth.session.changes.toList(changes) }
+        val hook = f.sessions.registerLogoutHook { f.auth.session.refreshUser() }
+        runCurrent()
+        f.auth.sessionImpl.adopt(session("u2", AuthResponseStatus.LoggedIn))
+        hook.close()
+        runCurrent()
+        assertEquals(1, f.calls(Ops.ME))
+        assertEquals("u2", assertIs<AuthState.SignedIn>(f.auth.session.state.value).user?.id)
+        changes.clear()
+        f.auth.sessionImpl.adopt(session("u3", AuthResponseStatus.LoggedIn))
+        runCurrent()
+        assertEquals(SessionChange.SignedOut("u2", SignOutReason.AccountChanged), changes.first())
+    }
+
     /** The person said yes about u1; u2 took over while they were asked. */
     @Test
     fun aYesAboutOneAccountDoesNotSignOutTheNext() = runTest {

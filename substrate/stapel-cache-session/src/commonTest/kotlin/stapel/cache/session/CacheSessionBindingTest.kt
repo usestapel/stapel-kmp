@@ -358,6 +358,134 @@ class CacheSessionBindingTest {
     }
 
     /**
+     * The binding hears of 7 only when 8 is already taking over: while 7's hooks run, or while 8 is being announced. 7's
+     * partition stays closed and is wiped as after any switch.
+     */
+    @Test
+    fun anAccountHeardOfLateIsNotOpenedForTheNext() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        for (duringHooks in listOf(true, false)) for (coldStart in listOf(true, false)) {
+            val case = "during the hooks: $duringHooks, cold start: $coldStart"
+            val factory = KeepingFactory()
+            val before = cache(backgroundScope, factory)
+            before.setAccount("7")
+            before.write(me, "me-7")
+            before.write(unsent, "from 7")
+            before.setAccount(null)
+
+            val queue = ArrayDeque<Runnable>()
+            val late = object : CoroutineDispatcher() {
+                override fun dispatch(context: CoroutineContext, block: Runnable) = queue.addLast(block)
+            }
+            val drain = { while (queue.isNotEmpty()) queue.removeFirst().run() }
+            val gate = CompletableDeferred<Unit>()
+            val named = mutableListOf<String?>()
+            var holds = false
+            val inner = cache(backgroundScope, factory)
+            val cache = object : ManagedStapelCache by inner {
+                override suspend fun expectAccount() {
+                    if (holds && !duringHooks) gate.await()
+                    inner.expectAccount()
+                }
+
+                override suspend fun setAccount(accountId: String?) {
+                    if (accountId != null) named += accountId
+                    inner.setAccount(accountId)
+                }
+            }
+            val session = session(stored = tokens(if (coldStart) 7 else 6))
+            val binding = CacheSessionBinding(cache, session, CoroutineScope(backgroundScope.coroutineContext + late))
+            session.restore()
+            if (!coldStart) {
+                // 6, then 7, then 8 in a row: the binding has followed 6 only, and 7's entries are of its own time.
+                repeat(3) { drain(); runCurrent() }
+                session.adopt(tokens(7), SessionKind.Authenticated)
+                inner.setAccount("7")
+                inner.write(me, "me-7")
+                inner.write(unsent, "from 7")
+                named.clear()
+            }
+            session.registerLogoutHook { if (duringHooks) gate.await() }
+            holds = true
+            val adopting = backgroundScope.launch { session.adopt(tokens(8), SessionKind.Authenticated) }
+            runCurrent()
+            drain()
+            runCurrent()
+            assertFalse(adopting.isCompleted, case)
+            gate.complete(Unit)
+            repeat(3) { runCurrent(); drain() }
+            assertTrue(adopting.isCompleted, case)
+
+            assertEquals<List<String?>>(listOf("8"), named, "7's partition is open under 8, $case")
+            assertNull(cache.peek(me), case)
+            assertNull(cache.peek(unsent), case)
+            assertEquals(listOf(PartitionId.held("7")), factory.listPartitions() - PartitionId.account("8"), case)
+            val back = backgroundScope.launch { session.adopt(tokens(7), SessionKind.Authenticated) }
+            repeat(3) { runCurrent(); drain() }
+            assertTrue(back.isCompleted, case)
+            assertEquals("from 7", cache.peek(unsent)?.data, "7's unsent entry is lost, $case")
+            assertNull(cache.peek(me), case)
+            binding.close()
+        }
+    }
+
+    /** A pair that names no account ends nothing, so no hook says that 7 is over; it still opens nothing for the next. */
+    @Test
+    fun anAccountHeardOfLateIsNotOpenedForASessionThatNamesNone() = runTest {
+        val queue = ArrayDeque<Runnable>()
+        val late = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = queue.addLast(block)
+        }
+        val drain = { while (queue.isNotEmpty()) queue.removeFirst().run() }
+        val gate = CompletableDeferred<Unit>()
+        val named = mutableListOf<String?>()
+        val inner = cache(backgroundScope, KeepingFactory())
+        val cache = object : ManagedStapelCache by inner {
+            override suspend fun expectAccount() {
+                gate.await()
+                inner.expectAccount()
+            }
+
+            override suspend fun setAccount(accountId: String?) {
+                named += accountId
+                inner.setAccount(accountId)
+            }
+        }
+        val session = session(stored = tokens(7))
+        CacheSessionBinding(cache, session, CoroutineScope(backgroundScope.coroutineContext + late))
+        session.restore()
+        backgroundScope.launch { session.adopt(TokenPair(jwt("{\"exp\":4102444800}"), "refresh"), SessionKind.Authenticated) }
+        runCurrent()
+        drain()
+        gate.complete(Unit)
+        repeat(3) { runCurrent(); drain() }
+        assertEquals(listOf<String?>(null), named)
+    }
+
+    /** The same lateness when the person signs out: what the start would have opened is wiped all the same. */
+    @Test
+    fun aSignOutBeforeTheBindingHeardOfTheAccountWipesIt() = runTest {
+        val factory = KeepingFactory()
+        val before = cache(backgroundScope, factory)
+        before.setAccount("7")
+        before.write(me, "me-7")
+        before.setAccount(null)
+        val cache = cache(backgroundScope, factory)
+        val session = session(stored = tokens(7))
+        val never = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = Unit
+        }
+        CacheSessionBinding(cache, session, CoroutineScope(backgroundScope.coroutineContext + never))
+        val seen = mutableListOf<List<PartitionId>>()
+        session.restore()
+        backgroundScope.launch(Dispatchers.Unconfined) {
+            session.state.collect { if (it is SessionState.Unauthenticated) seen += factory.listPartitions() }
+        }
+        session.logout()
+        assertEquals(listOf(emptyList()), seen, "signed out is published over 7's data")
+    }
+
+    /**
      * The limit of a cookie session, as it is: a read names no account, so between another tab's sign-in and this tab's next
      * look at the cookies the answer is the other account's and is kept as this one's. The look that finds it deletes it, and
      * an answer still on its way then lands nowhere.

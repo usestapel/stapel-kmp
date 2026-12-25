@@ -124,15 +124,16 @@ public sealed interface SessionEvent {
 
     /**
      * Another account acts now, under a new generation; the previous one's session has ended, its [LogoutHook]s included
-     * ([SessionEnd.AccountChanged]). Found in the cookies, [Ended] came first; a sign-in made here over the live session
-     * ([signedInHere]) goes from one account to the other without an [Ended] and without a signed-out state between.
+     * ([SessionEnd.AccountChanged]). When a look at the cookies found it, [Ended] came first. When [SessionManager.adopt]
+     * did, there is no [Ended] and no signed-out state between: neither for the account of its pair ([signedInHere]) nor for
+     * another one it found in the cookies.
      */
     public data class AccountSwitched(
         /** The account whose session ended. */
         val previousAccountId: String,
         /** The account now acting. */
         val accountId: String,
-        /** Whether [SessionManager.adopt] named it, rather than a look at the cookies. */
+        /** Whether it is the account of the pair given to [SessionManager.adopt]; false when the cookies named it. */
         val signedInHere: Boolean = false,
     ) : SessionEvent
 }
