@@ -25,6 +25,9 @@ import stapel.chat.api.ChatApi
 import stapel.chat.di.chatModule
 import stapel.chat.ui.di.ChatBrick
 import stapel.di.stapelKoin
+import stapel.gdpr.api.GdprApi
+import stapel.gdpr.di.GdprQualifiers
+import stapel.gdpr.ui.di.GdprBrick
 import stapel.navigation.NavAuthState
 import stapel.network.HttpTransport
 import stapel.network.WireBody
@@ -85,6 +88,7 @@ class AssembledSessionTest {
         "categories" to BrickCase("/categories/api/v1/categories/translation-keys/", "{}") { it.get<CategoriesApi>().collectTranslationKeys() },
         "cdn" to BrickCase("/cdn/api/v1/file/exists/", """{"exists":false,"file":null,"type":null}""") { it.get<CdnApi>().checkFileExistsGet("0".repeat(64)) },
         "chat" to BrickCase("/chat/api/v1/conversations", """{"items":[],"has_next":false,"has_prev":false,"count":0}""") { it.get<ChatApi>().listConversations() },
+        "gdpr" to BrickCase("/gdpr/api/v1/me/erasures", "[]") { it.get<GdprApi>().listMeErasures() },
         "notifications" to BrickCase("/notifications/api/v1/devices/", "[]") { it.get<NotificationsApi>().listDeviceTokens() },
         "profiles" to BrickCase("/profiles/api/v1/me/blocked", "[]") { it.get<ProfilesApi>().getMyBlocked() },
         "search" to BrickCase("/search/api/v1/health", """{"backend":"db","reachable":true,"detail":"","types":[]}""") { it.get<SearchApi>().getHealth() },
@@ -161,11 +165,12 @@ class AssembledSessionTest {
     /** The app as the reference app and the scaffold assemble it, over [server]. */
     private fun app(server: Server, configure: StapelAppBuilder.() -> Unit = {}): StapelApp = stapelApp(PlatformContext()) {
         environment(testEnvironment())
-        bricks(AuthBrick(), ProfilesBrick(), ChatBrick(), CategoriesBrick(), SearchBrick(), WorkspacesBrick())
+        bricks(AuthBrick(), ProfilesBrick(), ChatBrick(), CategoriesBrick(), SearchBrick(), WorkspacesBrick(), GdprBrick())
         modules(cdnModule(), notificationsPushModule())
         overrides(module {
             single<HttpTransport> { server }
             single<TokenVault> { InMemoryTokenVault() }
+            single<TokenVault>(GdprQualifiers.ClosureVault) { InMemoryTokenVault() }
         })
         global(false)
         configure()
@@ -208,15 +213,15 @@ class AssembledSessionTest {
     }
 
     @Test
-    fun eightConcurrent401sShareOneRefresh() = test {
+    fun nineConcurrent401sShareOneRefresh() = test {
         val server = Server().apply { refreshDelayMs = 200 }
         app(server).use { app ->
             app.signedInWithExpiredAccess()
             val calls = PROTECTED_BRICKS.map { cases.getValue(it) }
-            assertEquals(8, calls.size)
+            assertEquals(9, calls.size)
             val results = calls.map { case -> async { case.call(app.koin) } }.awaitAll()
             results.forEach { assertIs<StapelResult.Ok<*>>(it, "$it") }
-            assertEquals(1, server.refreshes, "eight parallel 401s, one refresh")
+            assertEquals(1, server.refreshes, "nine parallel 401s, one refresh")
             for (case in calls) assertEquals(listOf("access-1", "access-2"), server.seenOn(case.path).map { it.bearer }, case.path)
         }
     }
@@ -333,7 +338,7 @@ class AssembledSessionTest {
         assertTrue("stapel-chat" in bare.message.orEmpty() && "sessionModule()" in bare.message.orEmpty(), bare.message)
 
         val declaredNone = assertFailsWith<IllegalStateException> { app(Server()) { withoutSessions() } }
-        assertTrue(listOf("stapel-auth", "stapel-chat", "stapel-profiles", "stapel-cdn", "stapel-notifications", "stapel-workspaces").all { it in declaredNone.message.orEmpty() }, declaredNone.message)
+        assertTrue(listOf("stapel-auth", "stapel-chat", "stapel-profiles", "stapel-cdn", "stapel-notifications", "stapel-workspaces", "stapel-gdpr").all { it in declaredNone.message.orEmpty() }, declaredNone.message)
 
         val noSignIn = assertFailsWith<IllegalStateException> {
             stapelApp(PlatformContext()) {

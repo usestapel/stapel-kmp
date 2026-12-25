@@ -63,6 +63,10 @@ abstract fun interface stapel.session/SessionHint { // stapel.session/SessionHin
     }
 }
 
+abstract fun interface stapel.session/SignInIdentifiers { // stapel.session/SignInIdentifiers|null[0]
+    abstract suspend fun of(kotlin/String): kotlin.collections/Set<kotlin/String>? // stapel.session/SignInIdentifiers.of|of(kotlin.String){}[0]
+}
+
 abstract fun interface stapel.session/TokenRefresher { // stapel.session/TokenRefresher|null[0]
     abstract suspend fun refresh(stapel.session/TokenPair): stapel.session/RefreshOutcome // stapel.session/TokenRefresher.refresh|refresh(stapel.session.TokenPair){}[0]
     open suspend fun cookieStatus(): stapel.session/CookieStatus? // stapel.session/TokenRefresher.cookieStatus|cookieStatus(){}[0]

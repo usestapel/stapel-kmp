@@ -210,6 +210,17 @@ internal class DefaultAuthSession(
     internal suspend fun signedInUser(): AuthUser? =
         user.value?.takeUnless { it.isGuest } ?: (api.getMe() as? StapelResult.Ok)?.value?.toDomain()
 
+    /**
+     * What [account] signs in with, asked as that account or not at all: the server's word first, since a contact
+     * may have been changed elsewhere. Null when nobody can say.
+     */
+    internal suspend fun identifiersOf(account: String): Set<String>? {
+        val me = (withContext(CallAccount(account)) { api.getMe() } as? StapelResult.Ok)?.value?.toDomain() ?: user.value
+        return me?.takeIf { sameAccount(it.id, account) }
+            ?.let { listOfNotNull(it.email, it.phone, it.username).filter(String::isNotBlank).toSet() }
+            ?.takeIf { it.isNotEmpty() }
+    }
+
     override suspend fun ensureGuest(): StapelResult<AuthUser, AuthError> {
         val settled = sessions.awaitReady()
         val current = if (settled == SessionState.Undetermined) sessions.recheck() else settled

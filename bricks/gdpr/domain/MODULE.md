@@ -1,0 +1,48 @@
+# stapel-gdpr — module map
+
+- **Generated (do not edit):** `src/commonMain/generated/` — packages `stapel.gdpr.api`, `stapel.gdpr.api.model`,
+  `stapel.gdpr.api.error`. Inputs: `contracts/gdpr/` (pin to stapel-gdpr 0.10.3, cache plan, ratchet; no overlay).
+  Regenerate with `./gradlew :stapel-gdpr:stapelGenerate`; `stapelGenerateCheck` fails on any drift.
+- **Seams:** the session only through `SessionManager`; what an account signs in with only through `SignInIdentifiers`;
+  the token only through `TokenVault`.
+
+## Hand-written (`src/commonMain/kotlin`)
+
+| Package | What |
+|---|---|
+| `stapel.gdpr` | `AccountClosure`, its states, `ClosureOptions` (addresses, who cancels, the host's confirmation) |
+| `stapel.gdpr.error` | `GdprError` |
+| `stapel.gdpr.presentation` | `CloseAccountPresenter`, `SignInClosurePresenter` |
+| `stapel.gdpr.di` | `gdprModule()` (the only Koin import) |
+| `stapel.gdpr.internal` | the engine, the kept records, the three calls |
+
+## Invariants (each has a test)
+
+- A closing belongs to the account the question was asked about: `ClosureRequest` names its session, the call goes out as
+  that account or not at all, and another account's sign-in drops the flow. A fresh sign-in of the same account during
+  `confirmation` counts as the same person.
+- What was asked for is written before the request; the token is written before the session ends. A device that cannot
+  write asks for nothing.
+- One request per closing: a double tap, a lost answer and a restart ask for the state, never for a second closure.
+- The token is kept in a `TokenVault` of its own, outside the account's cache partition, with digests of the account and of
+  the names it signs in with. It is found by the refused name or by the session that ended, by nothing else.
+- The calls that carry the token carry no session, and go only to the app's own endpoints.
+- The date is `grace_ends_at`; without it no date is shown.
+- `deleting` and `deleted` are never told as "erased": cancelling is over, that is all this library says.
+- The session ends once, through `SessionManager.logout(generation)`.
+
+## What the host overrides
+
+- `ClosureOptions.addresses`: a wrapper in front of the service (same shapes and error keys).
+- `ClosureOptions.cancellation`: `DeviceToken` (default) or `Host(seam)`; with a host no token is kept.
+- `ClosureOptions.confirmation`: "confirm it is you", after the person confirmed on the screen.
+- `GdprQualifiers.ClosureVault`: another secure storage.
+
+## Known limits
+
+- An answer lost on the way took the token with it (the server gives it once): the closure shows, and cannot be cancelled
+  from the device.
+- In a browser the token is kept until the page is closed (`ClosureAvailability.Available.cancelOnlyWhileOpen`).
+- A phone number is found by its digits: one typed without the country code is not.
+- After a closing the sign-in screen shows it until it is dismissed or somebody signs in, on a shared device too.
+- The export of data, the erasure of parts and the requests of people without an account: generated, nothing hand-written.

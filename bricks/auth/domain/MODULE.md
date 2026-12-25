@@ -82,8 +82,9 @@
   substrate): single active session; the user snapshot is re-read from `/me/` after a cold start
   (`AuthState.SignedIn(user = null)` until then).
 - OAuth, magic link, SSO, passkeys, QR, biometrics: seams only (ruling R14).
-- Password reset, password change by the old password, TOTP setup, MFA enrolment, contact change, account closure,
-  security log: later slices. `ChallengeStep.MfaEnrollRequired` is a dead-end state ("finish on the web").
+- Password reset, password change by the old password, TOTP setup, MFA enrolment, contact change, security log:
+  later slices. Closing the account is `stapel-gdpr`; this library only says what an account signs in with
+  (`SignInIdentifiers`, bound by `authModule()`). `ChallengeStep.MfaEnrollRequired` is a dead-end state ("finish on the web").
 - Step-up covers code factors only; there is no UI sheet yet.
 ## Backend facts the contract does not state (found by the e2e suite)
 

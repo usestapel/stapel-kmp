@@ -122,6 +122,18 @@ class SessionTest {
     }
 
     @Test
+    fun whatAnAccountSignsInWithIsAskedAsThatAccountAndNamedForNoOther() = runTest {
+        val f = Fixture(this).start()
+        f.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
+        f.transport.on(Ops.ME) { FakeAnswer.Value(user("u1", email = "new@example.com")) }
+        assertEquals<Set<String>?>(setOf("new@example.com", "u-u1"), f.auth.sessionImpl.identifiersOf("u1"), "a contact changed elsewhere")
+        assertEquals(null, f.auth.sessionImpl.identifiersOf("u2"))
+        f.transport.on(Ops.ME) { FakeAnswer.Failure(TransportFailure.Offline("down")) }
+        assertEquals<Set<String>?>(setOf("a@example.com", "u-u1"), f.auth.sessionImpl.identifiersOf("u1"), "what is known here")
+        assertEquals(null, f.auth.sessionImpl.identifiersOf("u2"))
+    }
+
+    @Test
     fun logoutSendsTheCurrentRefreshTokenAndAlwaysClearsLocally() = runTest {
         val f = Fixture(this).start()
         f.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))

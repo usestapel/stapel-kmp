@@ -1,0 +1,79 @@
+{
+    "brick": "gdpr",
+    "contract": {
+        "module": "stapel-gdpr",
+        "profile": 2,
+        "ref": "0ffa24f5fb2ae37aba1f990bc53321f46b569c19",
+        "schema_sha256": "feeff1bbcb410bfffe54559e2a8f24bdcffce6dc2ee6386ad98f1667604dca88",
+        "version": "0.10.3"
+    },
+    "counts": {
+        "W-DOC-PARAM": 3,
+        "W-DOC-PROPERTY": 3,
+        "W-DOC-TYPE": 6
+    },
+    "diagnostics": [
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter dsar_id of gdpr_api_v1_dsar_retrieve has no description",
+            "pointer": "#/paths/~1gdpr~1api~1v1~1dsar~1{dsar_id}/get/parameters/dsar_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter dsar_id of gdpr_api_v1_dsar_partial_update has no description",
+            "pointer": "#/paths/~1gdpr~1api~1v1~1dsar~1{dsar_id}/patch/parameters/dsar_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter request_id of gdpr_api_v1_erasures_retrieve has no description",
+            "pointer": "#/paths/~1gdpr~1api~1v1~1erasures~1{request_id}/get/parameters/request_id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedGDPRDsarPatch.note has no description",
+            "pointer": "#/components/schemas/PatchedGDPRDsarPatch/properties/note"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedGDPRDsarPatch.state has no description",
+            "pointer": "#/components/schemas/PatchedGDPRDsarPatch/properties/state"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedGDPRDsarPatch.user_id has no description",
+            "pointer": "#/components/schemas/PatchedGDPRDsarPatch/properties/user_id"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type GDPRDownloadTokenRequest has no description",
+            "pointer": "#/components/schemas/GDPRDownloadTokenRequest"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type GDPRDsarRequest has no description",
+            "pointer": "#/components/schemas/GDPRDsarRequest"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type GDPRErasureRequest has no description",
+            "pointer": "#/components/schemas/GDPRErasureRequest"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Kind has no description",
+            "pointer": "#/components/schemas/KindEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type PatchedGDPRDsarPatch has no description",
+            "pointer": "#/components/schemas/PatchedGDPRDsarPatch"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type State has no description",
+            "pointer": "#/components/schemas/StateEnum"
+        }
+    ],
+    "operations": 14,
+    "types": 14
+}

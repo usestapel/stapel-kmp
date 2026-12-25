@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.koin.core.module.Module
 import stapel.app.di.BrickContext
 import stapel.app.di.BrickSession
+import stapel.app.di.DisabledAccountPanel
 import stapel.app.di.StapelBrick
 import stapel.auth.AuthConfig
 import stapel.auth.StapelAuth
@@ -63,7 +64,11 @@ public class AuthBrick(
             // The navigation policy leaves sign-in by itself once a session appears; for a member who was
             // sent here nothing appears, so "continue" goes back.
             val memberOnArrival = remember { auth.session.state.value is AuthState.SignedIn }
-            AuthSignIn(auth, onSignedIn = { if (memberOnArrival) navigator.back() })
+            AuthSignIn(
+                auth,
+                onSignedIn = { if (memberOnArrival) navigator.back() },
+                disabledAccount = remember(context) { context.koin.getOrNull<DisabledAccountPanel>() },
+            )
         },
         security = { AuthSessions(remember(context) { context.koin.get<StapelAuth>() }) },
         accountMenu = {

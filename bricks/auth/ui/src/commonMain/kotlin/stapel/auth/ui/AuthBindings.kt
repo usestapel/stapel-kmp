@@ -14,7 +14,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import stapel.auth.StapelAuth
+import stapel.app.di.DisabledAccountPanel
 import stapel.auth.error.AuthError
+import stapel.auth.error.AuthErrorReason
 import stapel.auth.model.AuthMethod
 import stapel.auth.model.AuthMethodId
 import stapel.auth.model.OtpChannel
@@ -156,6 +158,9 @@ private fun fieldOf(error: AuthError): Map<String, stapel.result.StapelError> = 
  * password and registration flows, guest entry, and the notice for how the last session ended.
  * [onSignedIn] runs once a session (or a guest session) exists; when there is something the person must be told
  * (the password was removed, a contact was taken off another account), only after they have read it.
+ *
+ * @param disabledAccount what another library shows about a disabled account (a closure that can be cancelled); it
+ *   is drawn at every step and told which sign-in is refused. Null: only this library's own notice.
  */
 @Composable
 public fun AuthSignIn(
@@ -163,12 +168,25 @@ public fun AuthSignIn(
     onSignedIn: () -> Unit,
     slots: AuthSlots = AuthSlots(),
     clock: Clock = auth.clock,
+    disabledAccount: DisabledAccountPanel? = null,
 ) {
-    ProvideAuthPresenters(auth) { BoundSignIn(auth, onSignedIn, slots, clock) }
+    ProvideAuthPresenters(auth) { BoundSignIn(auth, onSignedIn, slots, clock, disabledAccount) }
+}
+
+/** What was typed into a sign-in the server refused because the account is disabled, at the method in use. */
+internal fun disabledIdentifier(method: SignInMethod?, otp: OtpSignInState, password: PasswordSignInState): String? {
+    val (typed, error) = when {
+        method == null -> return null
+        method == SignInMethod.Password -> (password as? PasswordSignInState.Failed)?.let { it.login to it.error }
+        otp is OtpSignInState.RequestFailed && otp.channel.method() == method -> otp.identifier to otp.error
+        otp is OtpSignInState.CodeSent && otp.channel.method() == method -> otp.identifier to otp.error
+        else -> null
+    } ?: return null
+    return typed.takeIf { error?.reason == AuthErrorReason.AccountDisabled }
 }
 
 @Composable
-private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlots, clock: Clock) {
+private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlots, clock: Clock, disabledAccount: DisabledAccountPanel?) {
     val chooser = rememberPresenter<MethodChooserPresenter>()
     val otp = rememberPresenter<OtpSignInPresenter>()
     val password = rememberPresenter<PasswordSignInPresenter>()
@@ -293,7 +311,17 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
         SetPasswordPage(auth) { passwordFor = null }
         return
     }
-    screens.SignIn(state, onEvent, slots)
+    val refused = if (variant == SignInVariant.Login) disabledIdentifier(active, otpState, passwordState) else null
+    val withAccount = if (disabledAccount == null) slots else AuthSlots(slots.brand, slots.belowForm, slots.footer) {
+        slots.account?.invoke()
+        disabledAccount.Content(refused) {
+            // The refusal no longer holds: back to a form that says nothing of it.
+            noticeDismissed = true
+            password.dispatch(PasswordSignInIntent.Reset)
+            if (otpState is OtpSignInState.RequestFailed || otpState is OtpSignInState.CodeSent) otp.dispatch(OtpSignInIntent.EditIdentifier)
+        }
+    }
+    screens.SignIn(state, onEvent, withAccount)
     // Over the screen, not one of its steps: a replaced sign-in screen need not know of a notice for it to be read.
     val unread = when {
         passwordRemoved -> AccountNotice.PasswordRemoved

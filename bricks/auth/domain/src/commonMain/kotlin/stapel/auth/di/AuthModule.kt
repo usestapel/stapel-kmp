@@ -32,6 +32,7 @@ import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 import stapel.session.InstallationIdentity
 import stapel.session.SessionManager
+import stapel.session.SignInIdentifiers
 import stapel.session.TokenRefresher
 import stapel.session.platformInstallationIdentity
 import stapel.wire.ApiTransport
@@ -45,6 +46,7 @@ import stapel.di.requiresSession
  * - [TokenRefresher] = [AuthTokenRefresher] on the BARE transport (`NetworkQualifiers.Bare`), which
  *   `sessionModule()` needs;
  * - [StepUpController], also as the [VerificationHandler] `networkModule()` picks up;
+ * - [SignInIdentifiers] (what the signed-in account signs in with), for libraries that must know it again without a session;
  * - [InstallationIdentity] (the `device_id`), [StapelAuth], and every presenter as a factory taking a
  *   [PresenterContext] (`LoginChallengePresenter` also takes the [SignInOutcome] to answer);
  * - when [bindCacheToSession] is true, a [CacheSessionBinding] (created at start) so the cache
@@ -78,6 +80,10 @@ public fun authModule(
             stepUp = get(),
             clock = get<Clock>(),
         )
+    }
+    single<SignInIdentifiers> {
+        val auth = get<StapelAuth>()
+        SignInIdentifiers { account -> auth.sessionImpl.identifiersOf(account) }
     }
     if (bindCacheToSession) {
         single(createdAtStart = true) {
