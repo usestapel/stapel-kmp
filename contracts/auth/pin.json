@@ -1,11 +1,11 @@
 {
     "files": {
         "capabilities.json": {
-            "sha256": "56003b9c4d6a6acfdff6d3753d210ec28ad643696879d25edc29db5f1add204d",
+            "sha256": "c57c4b19fb63878793641213b4c4692902fdc6a7caf251ed990c54a01f47661b",
             "source": "docs/capabilities.json"
         },
         "errors.json": {
-            "sha256": "896e7393c51946b5cc4c3dbbefde5676768d1cd01c34843348fbffeb925e8df7",
+            "sha256": "ddd1b852fd9f3f55dcd2219e55e0f63985c6961ed0a4ccf9998c47afb73dde98",
             "source": "docs/errors.json"
         },
         "flows.json": {
@@ -13,13 +13,13 @@
             "source": "docs/flows.json"
         },
         "schema.json": {
-            "sha256": "2524e5a0905f114a5758a75bb9383b4cc5b97597b271d79685db384ba672337b",
+            "sha256": "6bc4bab2a6daaf3c406321ca754365d8436b7844f742f0378b063f50dbcee061",
             "source": "docs/schema.v2.json"
         }
     },
     "module": "stapel-auth",
-    "ref": "c951a4285cc76f36f72a0718e32eb4821c922b4f",
+    "ref": "9a7036b0a70734edf0df79533d3c4cb35c072aae",
     "repo": "https://github.com/usestapel/stapel-auth",
-    "tag": "v0.54.1",
-    "version": "0.54.1"
+    "tag": "v0.58.0",
+    "version": "0.58.0"
 }

@@ -242,6 +242,19 @@ private fun NoWorkspace(state: WorkspacesState, actions: WorkspacesActions) {
     val refused = none != null && !state.list?.items.isNullOrEmpty()
     val suspended = state.list?.takeIf { none != null }?.unavailable?.values?.firstNotNullOfOrNull { it as? WorkspaceRefusal.Suspended }
     val reason = suspended?.let { WorkspacesStrings.suspended(it.reason) }
+    // A member who is refused admission has a workspace; say so, and let them ask again.
+    if (refused && suspended == null && state.list?.unavailable?.containsValue(WorkspaceRefusal.NotAdmitted) == true) {
+        EmptyState(
+            stapelString(WorkspacesStrings.NotAdmitted),
+            description = stapelString(WorkspacesStrings.NotAdmittedHint),
+            action = ButtonSpec(
+                stapelString(CoreUiStrings.Retry), { actions.onIntent(WorkspacesIntent.Refresh) },
+                leadingIcon = StapelIconIds.Refresh, testTag = WorkspacesTestTags.RETRY, event = WorkspacesUiEvents.Retried,
+            ),
+            secondaryAction = chooseAnother(actions, ButtonVariant.Secondary),
+        )
+        return
+    }
     EmptyState(
         stapelString(if (suspended != null) WorkspacesStrings.Suspended else WorkspacesStrings.NoneTitle),
         description = stapelString(

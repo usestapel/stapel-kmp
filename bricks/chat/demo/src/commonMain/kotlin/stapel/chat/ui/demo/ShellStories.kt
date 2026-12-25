@@ -26,7 +26,7 @@ import stapel.showcase.StoryState
 import stapel.showcase.StoryTarget
 import stapel.ui.stapelString
 
-/** A tablet's width: the shell's rail, the list pane (350 dp) and the thread beside it. */
+/** A tablet's width: the list pane (350 dp) and the thread beside it. */
 private val TABLET = 1024.dp
 
 /**

@@ -113,7 +113,7 @@ class PaneTest {
         // From the list: one thread, then another one: the second takes the first one's place.
         var s = start().then(wide(ThreadRoute("1")), wide(ThreadRoute("2")))
         assertEquals(listOf<Route>(ThreadRoute("2")), s.panes(nav, true).detail.map { it.route })
-        // From inside the detail (a link in the thread): still one screen in the pane, no arrow.
+        // A push nobody signs (the shell, a drawer): still one screen in the pane, no arrow.
         s = s.then(wide(ItemRoute("x")))
         assertEquals(listOf<Route>(ItemRoute("x")), s.panes(nav, true).detail.map { it.route })
         assertFalse(s.panes(nav, true).showsBack)
@@ -134,12 +134,75 @@ class PaneTest {
     }
 
     @Test
+    fun inTwoPanesChoosingTheScreenOnTopOfADeeperDetailStillSelectsIt() {
+        // A detail built on a phone, then widened: the row of the screen on top is chosen in the list.
+        val s = start().then(push(ThreadRoute("1")), push(ItemRoute("x")), NavCommand.Push(ItemRoute("x"), twoPane = true))
+        assertEquals(listOf<Route>(ItemRoute("x")), s.panes(nav, true).detail.map { it.route })
+    }
+
+    /** A two-pane push asked for by the entry [from] picks in the state it is applied to. */
+    private fun NavState.ask(route: Route, twoPane: Boolean = true, from: (PaneLayout) -> StackEntry) =
+        then(NavCommand.Push(route, twoPane = twoPane, from = from(panes(nav, twoPane)).uid))
+
+    private val list: (PaneLayout) -> StackEntry = { it.list.last() }
+    private val detail: (PaneLayout) -> StackEntry = { it.detail.last() }
+
+    private fun NavState.detailRoutes() = panes(nav, true).detail.map { it.route }
+
+    @Test
+    fun aPushFromTheDetailStacksInItAndAPushFromTheListReplacesIt() {
+        var s = start().ask(ThreadRoute("1"), from = list).ask(ItemRoute("x"), from = detail).ask(ItemRoute("y"), from = detail)
+        assertEquals(listOf(ThreadRoute("1"), ItemRoute("x"), ItemRoute("y")), s.detailRoutes())
+        assertTrue(s.panes(nav, true).showsBack)
+        // Narrowed to one pane: the list, then the chain in order.
+        assertEquals(listOf(InboxRoute, ThreadRoute("1"), ItemRoute("x"), ItemRoute("y")), s.visibleRoutes())
+        s = s.then(NavCommand.Back)
+        assertEquals(listOf(ThreadRoute("1"), ItemRoute("x")), s.detailRoutes(), "back returns to the previous detail")
+        s = s.ask(ThreadRoute("2"), from = list)
+        assertEquals(listOf<Route>(ThreadRoute("2")), s.detailRoutes(), "a row of the list replaces the whole chain")
+    }
+
+    @Test
+    fun rowBAfterRowASelectsBInTwoPanesAndOpensOnlyAOnAPhone() {
+        val wide = start()
+        val row = wide.top!!.uid
+        val selected = wide.then(NavCommand.Push(ThreadRoute("a"), twoPane = true, from = row), NavCommand.Push(ThreadRoute("b"), twoPane = true, from = row))
+        assertEquals(listOf<Route>(ThreadRoute("b")), selected.detailRoutes(), "the list is still the top of its pane")
+        val phone = wide.then(NavCommand.Push(ThreadRoute("a"), from = row), NavCommand.Push(ThreadRoute("b"), from = row))
+        assertEquals(listOf(InboxRoute, ThreadRoute("a")), phone.visibleRoutes(), "two fast taps opened two screens")
+    }
+
+    @Test
+    fun aPushWhoseScreenIsNoLongerInFrontIsDropped() {
+        val open = start().then(push(ThreadRoute("1")))
+        val origin = open.top!!.uid
+        fun NavState.dropped(twoPane: Boolean, why: String) {
+            val command = NavCommand.Push(ItemRoute("late"), twoPane = twoPane, from = origin)
+            val reduction = reduceNav(this, command, nav, redirectPolicy)
+            assertSame(this, reduction.state, "$why (twoPane=$twoPane)")
+            assertNull(reduction.refused)
+        }
+        for (twoPane in listOf(false, true)) {
+            open.then(push(ConfirmRoute)).dropped(twoPane, "a dialog over it")
+            open.then(push(CoverRoute)).dropped(twoPane, "a cover over it")
+            open.then(NavCommand.SelectTab(DestinationId("profiles.settings"))).dropped(twoPane, "another tab selected")
+            open.then(NavCommand.Back).dropped(twoPane, "the screen was left")
+            open.then(push(ItemRoute("next"))).dropped(twoPane, "a screen over it")
+            // The same request without an origin is the app's, and goes through.
+            assertEquals(ItemRoute("late"), open.then(push(ConfirmRoute), NavCommand.Push(ItemRoute("late"), twoPane = twoPane)).top?.route)
+        }
+        // A dialog's own screen is the one in front.
+        val dialog = open.then(push(ConfirmRoute))
+        assertEquals(ItemRoute("y"), dialog.then(NavCommand.Push(ItemRoute("y"), from = dialog.top!!.uid)).top?.route)
+    }
+
+    @Test
     fun theBackArrowDependsOnThePane() {
         val first = start().then(push(ThreadRoute("1")))
         assertFalse(first.panes(nav, true).showsBack, "the first detail screen: the list is right there")
         assertTrue(first.panes(nav, false).showsBack, "on a phone every drilled screen shows back")
         val second = first.then(push(ItemRoute("2")))
-        assertFalse(second.panes(nav, true).showsBack, "two panes: no arrow in the detail pane, even over a stack built on a phone")
+        assertTrue(second.panes(nav, true).showsBack, "two panes: the detail pane has a screen of its own to return to")
         assertTrue(second.panes(nav, false).showsBack)
         assertFalse(start().panes(nav, true).showsBack, "the tab root alone")
         assertFalse(start().panes(nav, false).showsBack)

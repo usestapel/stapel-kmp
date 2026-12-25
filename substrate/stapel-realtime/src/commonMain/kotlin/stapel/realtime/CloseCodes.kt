@@ -10,7 +10,7 @@ import kotlin.time.Duration.Companion.seconds
  * Each mirrors the HTTP status it corresponds to.
  */
 public object CloseCodes {
-    /** The client sent frames that are not v1 envelopes, repeatedly. */
+    /** The client sent frames that are not v1 envelopes, repeatedly, or named a malformed expected account. A defect of the client: terminal. */
     public const val PROTOCOL_ERROR: Int = 4400
 
     /** No or invalid credential, or the token's `exp` passed while the socket was open. Not terminal. */
@@ -24,6 +24,12 @@ public object CloseCodes {
 
     /** No `pong` inside the heartbeat window. */
     public const val HEARTBEAT_TIMEOUT: Int = 4408
+
+    /**
+     * The socket authenticated as another account than the one it was opened as
+     * ([RealtimeConfig.expectedAccountParameter]). Neither terminal nor retried blindly: the session is asked first.
+     */
+    public const val ACCOUNT_MISMATCH: Int = 4409
 
     /** Rights withdrawn while connected; a `kick` frame precedes it. Terminal. */
     public const val REVOKED: Int = 4410
@@ -40,7 +46,7 @@ public object CloseCodes {
     /** What a client does about [code]. */
     public fun disposition(code: Int?): CloseDisposition = when {
         code == UNAUTHENTICATED -> CloseDisposition.Reauthenticate
-        code != null && code in TERMINAL -> CloseDisposition.Terminal
+        code != null && (code in TERMINAL || code == PROTOCOL_ERROR) -> CloseDisposition.Terminal
         else -> CloseDisposition.Reconnect
     }
 }

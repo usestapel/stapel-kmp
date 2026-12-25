@@ -1,5 +1,17 @@
 package stapel.auth.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertCountEquals
+import stapel.auth.api.model.PasswordOtpMethod
+import stapel.auth.api.model.PasswordChangedResponseStatus
+import stapel.auth.api.model.PasswordChangedResponse
+import stapel.auth.api.model.PasswordMethodsResponse
+import stapel.auth.api.model.PasswordMethodMethod
+import stapel.auth.api.model.PasswordMethod
+import stapel.auth.api.model.SessionResponse
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -61,6 +73,9 @@ import stapel.shell.ShellTags
 import stapel.session.vault.TokenVault
 import stapel.result.TransportFailure
 import stapel.testing.FakeAnswer
+import stapel.auth.api.model.AuthResponse
+import stapel.auth.api.model.AuthResponseStatus
+import stapel.auth.api.model.OtpSentResponse
 import stapel.testing.FakeApiTransport
 import stapel.testing.testEnvironment
 import stapel.wire.ApiTransport
@@ -83,13 +98,17 @@ private class OfflineTransport(private val fake: FakeApiTransport = FakeApiTrans
 private val MEMBER = User(
     id = "u1", username = "name-u1", email = "u1@example.com", authType = AuthType.Email, isEmailVerified = true,
     isPhoneVerified = false, isAnonymous = false, isStaff = false, isSuperuser = false, oauthProvider = null,
-    createdAt = Instant.parse("2026-01-01T00:00:00Z"), lastLogin = null,
+    createdAt = Instant.parse("2026-01-01T00:00:00Z"), lastLogin = null, contactsToConfirm = emptyList(),
 )
 
 private const val CAPABILITIES = """
-{"registration":{"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"anonymous":false,"email_mock":true,"phone_mock":true},
- "login":{"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"qr":false,"passkey":false,"magic_link":false,"email_mock":true,"phone_mock":true},
+{"registration":{"attribution":false,"closed_behavior":"silent","password_deanonymizes":false,"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"anonymous":false,"email_mock":true,"phone_mock":true},
+ "login":{"grant":false,"grant_existing_accounts":"login","legacy_token":false,"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"qr":false,"passkey":false,"magic_link":false,"email_mock":true,"phone_mock":true},
  "mfa":{"totp":false,"passkey":false},
+ "admin":{"api":false,"service_api_keys":false},"oauth_server":{"connections":false},
+ "openid":{"discovery":false,"introspection":false},"password":{"management":true,"reset":true},
+ "step_up":{"oauth":false,"password":false,"otp":true},
+ "contact_change":{"delayed":false},"contact_proof":{"current_account":true},
  "methods":[{"id":"email","enabled":true,"placement":"main","order":0,"interaction":"inline","icon_svg":"","mock":true,"can_login":true,"can_register":true}],
  "otp":{"email_code_length":4,"phone_code_length":4,"totp_code_length":6,"ttl_seconds":600,"resend_cooldown_seconds":30},
  "posture":{"preset":"public_space","stage":"prototype"}}
@@ -306,6 +325,253 @@ class AuthBrickTest {
             onNodeWithTag(AuthTestTags.CONTINUE_SIGNED_IN).performClick()
             awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().isEmpty() }
             assertEquals(listOf<Route>(HostHomeRoute), app.navigator.value!!.state.value.visible.map { it.route }, "back where they were")
+        } finally {
+            app.close()
+        }
+    }
+
+    /** A transport on which a code sign-in succeeds and the answer says the password was removed. */
+    private fun passwordRemovingApi(removed: List<String>? = listOf("password"), released: Boolean = false, me: User = MEMBER) = FakeApiTransport().apply {
+        val payload = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode("""{"user_id":"u1","exp":4000000000}""".encodeToByteArray())
+        on("auth_api_v1_capabilities_retrieve") { FakeAnswer.Value(WireJson.decodeFromString(AuthCapabilities.serializer(), CAPABILITIES)) }
+        on("auth_api_v1_me_retrieve") { FakeAnswer.Value(me) }
+        on("auth_api_v1_sessions_list") { FakeAnswer.Value(emptyList<SessionResponse>()) }
+        on("auth_api_v1_password_methods_retrieve") {
+            FakeAnswer.Value(PasswordMethodsResponse(listOf(PasswordMethod(PasswordMethodMethod.Email, "u***@example.com")), hasPassword = false))
+        }
+        on("auth_api_v1_password_change_otp_request_create") { FakeAnswer.Value(OtpSentResponse(message = "sent", target = "u***@example.com")) }
+        on("auth_api_v1_password_change_otp_verify_create") {
+            FakeAnswer.Value(PasswordChangedResponse(PasswordChangedResponseStatus.PasswordChanged))
+        }
+        on("auth_api_v1_email_request_create") { FakeAnswer.Value(OtpSentResponse(message = "sent", target = "u***@example.com")) }
+        on("auth_api_v1_email_verify_create") {
+            FakeAnswer.Value(
+                AuthResponse(
+                    me, AuthResponseStatus.LoggedIn, TokenPairResponse(refresh = "r", access = "h.$payload.sig"),
+                    credentialsRemoved = removed, contactReleasedFromAnotherAccount = released,
+                ),
+            )
+        }
+    }
+
+    private suspend fun androidx.compose.ui.test.ComposeUiTest.signInByCode() {
+        awaitUntil(10_000) { onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().isNotEmpty() }
+        onNode(hasTestTag(AuthTestTags.IDENTIFIER) and hasSetTextAction()).performTextInput("u1@example.com")
+        onNodeWithTag(AuthTestTags.SEND_CODE).performClick()
+        awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.CODE_FIELD)).fetchSemanticsNodes().isNotEmpty() }
+        onNode(hasTestTag(AuthTestTags.CODE_FIELD) and hasSetTextAction()).performTextInput("0000")
+    }
+
+    /** Navigation closes sign-in when a session appears; it must not do so before the person was told. */
+    @Test
+    fun aRemovedPasswordIsSaidBeforeSignInCloses() = runComposeUiTest {
+        val api = passwordRemovingApi()
+        val app = stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            bricks(AuthBrick(), HostHomeBrick)
+            overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
+            global(false)
+        }
+        try {
+            setContent { StapelAppContent(app) }
+            signInByCode()
+            val auth = app.koin.get<StapelAuth>()
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.PASSWORD_REMOVED)).fetchSemanticsNodes().isNotEmpty() }
+            awaitUntil(5_000) { auth.session.state.value is AuthState.SignedIn }
+            waitForIdle()
+            assertEquals(NavAuthState.Anonymous, app.navAuth.authState().value, "navigation waits")
+            onNodeWithTag(AuthTestTags.PASSWORD_REMOVED_CONTINUE).performClick()
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().isEmpty() }
+            assertEquals(NavAuthState.Member, app.navAuth.authState().value)
+            assertTrue(auth.removedCredentials.pending.value.isEmpty(), "said once")
+        } finally {
+            app.close()
+        }
+    }
+
+    @Test
+    fun aHostPlacingTheScreenIsToldOfTheSignInOnlyAfterTheNoticeIsRead() = runComposeUiTest {
+        val api = passwordRemovingApi()
+        val app = stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            bricks(AuthBrick())
+            overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
+            global(false)
+        }
+        try {
+            var bare by mutableStateOf(false)
+            var signedIn = 0
+            val h = Harness()
+            setContent { if (bare) h.Render() else StapelAppContent(app) }
+            val auth = app.koin.get<StapelAuth>()
+            awaitUntil(10_000) { auth.session.state.value == AuthState.SignedOut(null) }
+            h.content = { AuthSignIn(auth, onSignedIn = { signedIn++ }) }
+            bare = true
+            signInByCode()
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.PASSWORD_REMOVED)).fetchSemanticsNodes().isNotEmpty() }
+            waitForIdle()
+            assertEquals(0, signedIn)
+            onNodeWithTag(AuthTestTags.PASSWORD_REMOVED_CONTINUE).performClick()
+            awaitUntil(5_000) { signedIn == 1 }
+        } finally {
+            app.close()
+        }
+    }
+
+    private fun noticeApp(api: FakeApiTransport, vararg bricks: StapelBrick) = stapelApp(PlatformContext()) {
+        environment(testEnvironment())
+        bricks(AuthBrick(), *bricks)
+        overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
+        global(false)
+    }
+
+    private suspend fun androidx.compose.ui.test.ComposeUiTest.shown(tag: String) =
+        awaitUntil(5_000) { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.absent(tag: String) = onAllNodes(hasTestTag(tag)).assertCountEquals(0)
+
+    @Test
+    fun aReleasedContactIsSaidBeforeSignInCloses() = runComposeUiTest {
+        val app = noticeApp(passwordRemovingApi(removed = null, released = true), HostHomeBrick)
+        try {
+            setContent { StapelAppContent(app) }
+            signInByCode()
+            val auth = app.koin.get<StapelAuth>()
+            shown(AuthTestTags.CONTACT_RELEASED)
+            awaitUntil(5_000) { auth.session.state.value is AuthState.SignedIn }
+            waitForIdle()
+            assertEquals(NavAuthState.Anonymous, app.navAuth.authState().value, "navigation waits")
+            onNodeWithTag(AuthTestTags.CONTACT_RELEASED_CONTINUE).performClick()
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().isEmpty() }
+            assertEquals(NavAuthState.Member, app.navAuth.authState().value)
+            assertEquals(false, auth.releasedContact.pending.value, "said once")
+        } finally {
+            app.close()
+        }
+    }
+
+    /** The sign-in screen is gone before the notice was read: the account control of the next screen tells it. */
+    @Test
+    fun anUnreadNoticeIsShownByTheAccountControlOnce() = runComposeUiTest {
+        val app = noticeApp(passwordRemovingApi(released = true))
+        try {
+            var bare by mutableStateOf(false)
+            val h = Harness()
+            setContent { if (bare) h.Render() else StapelAppContent(app) }
+            val auth = app.koin.get<StapelAuth>()
+            awaitUntil(10_000) { auth.session.state.value == AuthState.SignedOut(null) }
+            h.content = {
+                val state by auth.session.state.collectAsState()
+                if (state is AuthState.SignedIn) AuthAccountMenu(auth) else AuthSignIn(auth, onSignedIn = {})
+            }
+            bare = true
+            signInByCode()
+            shown(AuthTestTags.PASSWORD_REMOVED)
+            onNodeWithTag(AuthTestTags.PASSWORD_REMOVED_CONTINUE).performClick()
+            awaitUntil(5_000) { auth.removedCredentials.pending.value.isEmpty() }
+            waitForIdle()
+            // The second notice follows the first.
+            shown(AuthTestTags.CONTACT_RELEASED)
+            onNodeWithTag(AuthTestTags.CONTACT_RELEASED_CONTINUE).performClick()
+            awaitUntil(5_000) { !auth.releasedContact.pending.value }
+            waitForIdle()
+            absent(AuthTestTags.ACCOUNT_NOTICE)
+        } finally {
+            app.close()
+        }
+    }
+
+    @Test
+    fun aNewPasswordIsSetFromTheNoticeBeforeSignInCloses() = runComposeUiTest {
+        val app = noticeApp(passwordRemovingApi(), HostHomeBrick)
+        try {
+            setContent { StapelAppContent(app) }
+            signInByCode()
+            val auth = app.koin.get<StapelAuth>()
+            shown(AuthTestTags.SET_PASSWORD_OPEN)
+            onNodeWithTag(AuthTestTags.SET_PASSWORD_OPEN).performClick()
+            setAPassword()
+            assertEquals(NavAuthState.Anonymous, app.navAuth.authState().value, "navigation waits for the screen")
+            onNodeWithTag(AuthTestTags.SET_PASSWORD_CLOSE).performScrollTo().performClick()
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().isEmpty() }
+            assertEquals(NavAuthState.Member, app.navAuth.authState().value)
+            assertTrue(auth.removedCredentials.pending.value.isEmpty())
+        } finally {
+            app.close()
+        }
+    }
+
+    private suspend fun androidx.compose.ui.test.ComposeUiTest.setAPassword() {
+        shown("${AuthTestTags.SET_PASSWORD_SEND}.email")
+        onNodeWithTag("${AuthTestTags.SET_PASSWORD_SEND}.email").performClick()
+        shown(AuthTestTags.SET_PASSWORD_CODE)
+        onNode(hasTestTag(AuthTestTags.SET_PASSWORD_CODE) and hasSetTextAction()).performTextInput("0000")
+        onNode(hasTestTag(AuthTestTags.PASSWORD) and hasSetTextAction()).performTextInput("correct horse")
+        onNode(hasTestTag(AuthTestTags.PASSWORD_CONFIRM) and hasSetTextAction()).performTextInput("correct horse")
+        onNodeWithTag(AuthTestTags.SET_PASSWORD_SUBMIT).performScrollTo().performClick()
+        shown(AuthTestTags.SET_PASSWORD_CLOSE)
+        awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.SET_PASSWORD_CODE)).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun securityListsTheContactsToAddAndSetsAPassword() = runComposeUiTest {
+        val user = MEMBER.copy(contactsToConfirm = listOf(PasswordOtpMethod.Phone))
+        val app = noticeApp(passwordRemovingApi(me = user))
+        try {
+            var bare by mutableStateOf(false)
+            var security by mutableStateOf(false)
+            val h = Harness()
+            setContent { if (bare) h.Render() else StapelAppContent(app) }
+            val auth = app.koin.get<StapelAuth>()
+            awaitUntil(10_000) { auth.session.state.value == AuthState.SignedOut(null) }
+            h.content = { if (security) AuthSessions(auth) else AuthSignIn(auth, onSignedIn = {}) }
+            bare = true
+            signInByCode()
+            shown(AuthTestTags.PASSWORD_REMOVED)
+            security = true
+            shown(AuthTestTags.CONTACTS_TO_CONFIRM)
+            shown(AuthTestTags.PASSWORD_REMOVED_CONTINUE)
+            onNodeWithTag(AuthTestTags.SET_PASSWORD_OPEN).performScrollTo().performClick()
+            setAPassword()
+            onNodeWithTag(AuthTestTags.SET_PASSWORD_CLOSE).performScrollTo().performClick()
+            shown(AuthTestTags.SESSIONS)
+            assertTrue(auth.removedCredentials.pending.value.isEmpty())
+            absent(AuthTestTags.PASSWORD_REMOVED)
+        } finally {
+            app.close()
+        }
+    }
+
+    /** A host's screen that draws the steps it knew of and nothing for any other. */
+    private object OldSignInScreen : AuthScreens by DefaultAuthScreens {
+        @Composable
+        override fun SignIn(state: SignInState, onEvent: (SignInEvent) -> Unit, slots: AuthSlots) {
+            when (state.step) {
+                is SignInStep.Form, is SignInStep.Code -> DefaultAuthScreens.SignIn(state, onEvent, slots)
+                else -> Unit
+            }
+        }
+    }
+
+    @Test
+    fun aReplacedSignInScreenStillGetsTheNoticesAndSignInCompletes() = runComposeUiTest {
+        val app = noticeApp(passwordRemovingApi(released = true))
+        try {
+            var bare by mutableStateOf(false)
+            var done = 0
+            val h = Harness()
+            setContent { if (bare) h.Render() else StapelAppContent(app) }
+            val auth = app.koin.get<StapelAuth>()
+            awaitUntil(10_000) { auth.session.state.value == AuthState.SignedOut(null) }
+            h.content = { CompositionLocalProvider(LocalAuthScreens provides OldSignInScreen) { AuthSignIn(auth, onSignedIn = { done++ }) } }
+            bare = true
+            signInByCode()
+            shown(AuthTestTags.PASSWORD_REMOVED)
+            assertEquals(0, done)
+            onNodeWithTag(AuthTestTags.PASSWORD_REMOVED_CONTINUE).performClick()
+            shown(AuthTestTags.CONTACT_RELEASED)
+            onNodeWithTag(AuthTestTags.CONTACT_RELEASED_CONTINUE).performClick()
+            awaitUntil(5_000) { done == 1 }
         } finally {
             app.close()
         }

@@ -24,6 +24,7 @@ import stapel.ui.ErrorState
 import stapel.ui.LoadList
 import stapel.ui.TrackedAction
 import stapel.ui.PaneMeasure
+import stapel.ui.StapelBanner
 import stapel.ui.StapelButton
 import stapel.ui.StapelDialog
 import stapel.ui.StapelIconButton
@@ -34,6 +35,8 @@ import stapel.ui.StapelListItem
 import stapel.ui.StapelPage
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
+import stapel.ui.StapelTone
+import stapel.ui.skin.ButtonSpec
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.PullToRefreshSpec
 import stapel.ui.stapelString
@@ -101,6 +104,7 @@ public fun SessionsScreen(state: SessionsState, onEvent: (SessionsEvent) -> Unit
             ) {
                 AuthHeading(stapelString(AuthUiStrings.SessionsTitle))
                 AuthHint(stapelString(AuthUiStrings.SessionsSubtitle))
+                AccountSecurity(state, onEvent)
                 // Under a pointer the pull-to-refresh slot draws its own control; a second one would repeat it.
                 if (StapelTheme.layout.input != StapelInput.Pointer) {
                     StapelButton(
@@ -166,6 +170,90 @@ public fun SessionsScreen(state: SessionsState, onEvent: (SessionsEvent) -> Unit
             busy = state.revokingOthers,
             testTag = AuthTestTags.REVOKE_CONFIRM,
             event = AuthUiEvents.SessionRevoked.with("scope" to "others"),
+        )
+    }
+}
+
+/** What the security screen says about the account itself: unread notices, contacts to add again, the password. */
+@Composable
+private fun AccountSecurity(state: SessionsState, onEvent: (SessionsEvent) -> Unit) {
+    if (state.passwordRemoved) {
+        val removed = stapelString(AuthUiStrings.PasswordRemoved)
+        val advice = stapelString(AuthUiStrings.PasswordRemovedAdvice)
+        StapelBanner(StapelTone.Warning, if (state.canSetPassword) "$removed $advice" else removed, testTag = AuthTestTags.PASSWORD_REMOVED)
+        StapelButton(
+            stapelString(AuthUiStrings.PasswordRemovedContinue),
+            onClick = { onEvent(SessionsEvent.Acknowledge(AccountNotice.PasswordRemoved)) },
+            variant = ButtonVariant.Text,
+            testTag = AuthTestTags.PASSWORD_REMOVED_CONTINUE,
+            event = AuthUiEvents.PasswordRemovalAcknowledged,
+        )
+    }
+    if (state.contactReleased) {
+        StapelBanner(StapelTone.Info, stapelString(AuthUiStrings.ContactReleased), testTag = AuthTestTags.CONTACT_RELEASED)
+        StapelButton(
+            stapelString(AuthUiStrings.PasswordRemovedContinue),
+            onClick = { onEvent(SessionsEvent.Acknowledge(AccountNotice.ContactReleased)) },
+            variant = ButtonVariant.Text,
+            testTag = AuthTestTags.CONTACT_RELEASED_CONTINUE,
+            event = AuthUiEvents.ContactReleaseAcknowledged,
+        )
+    }
+    if (state.contactsToConfirm.isNotEmpty()) {
+        Column(Modifier.fillMaxWidth().testTag(AuthTestTags.CONTACTS_TO_CONFIRM)) {
+            StapelText(stapelString(AuthUiStrings.ContactsToConfirm))
+            AuthHint(stapelString(AuthUiStrings.ContactsToConfirmHint))
+            for (method in state.contactsToConfirm) {
+                StapelListItem(headline = stapelString(method.labelKey()))
+            }
+        }
+    }
+    if (state.canSetPassword) {
+        StapelButton(
+            stapelString(AuthUiStrings.SetPassword),
+            onClick = { onEvent(SessionsEvent.SetPassword) },
+            variant = ButtonVariant.Secondary,
+            fillWidth = true,
+            testTag = AuthTestTags.SET_PASSWORD_OPEN,
+            event = AuthUiEvents.SetPasswordOpened.with("from" to "security"),
+        )
+    }
+}
+
+/**
+ * A notice about the account, over whatever screen the person is on; it closes only by being read.
+ *
+ * @param onSetPassword offered with the removed-password notice; null where no password can be set from here.
+ */
+@Composable
+public fun AccountNoticeDialog(state: AccountNoticeState, onAcknowledge: () -> Unit, onSetPassword: (() -> Unit)? = null) {
+    val removed = state.notice == AccountNotice.PasswordRemoved
+    val setPassword = onSetPassword?.takeIf { removed }
+    val fact = stapelString(if (removed) AuthUiStrings.PasswordRemoved else AuthUiStrings.ContactReleased)
+    val advice = stapelString(AuthUiStrings.PasswordRemovedAdvice)
+    val proceed = ButtonSpec(
+        stapelString(AuthUiStrings.PasswordRemovedContinue),
+        onAcknowledge,
+        testTag = if (removed) AuthTestTags.PASSWORD_REMOVED_CONTINUE else AuthTestTags.CONTACT_RELEASED_CONTINUE,
+        event = if (removed) AuthUiEvents.PasswordRemovalAcknowledged else AuthUiEvents.ContactReleaseAcknowledged,
+    )
+    val choose = setPassword?.let {
+        ButtonSpec(
+            stapelString(AuthUiStrings.SetPassword), it,
+            variant = ButtonVariant.Secondary,
+            testTag = AuthTestTags.SET_PASSWORD_OPEN,
+            event = AuthUiEvents.SetPasswordOpened.with("from" to "sign_in"),
+        )
+    }
+    StapelDialog(
+        onDismiss = {},
+        dismissible = false,
+        testTag = AuthTestTags.ACCOUNT_NOTICE,
+        actions = listOfNotNull(choose, proceed),
+    ) {
+        StapelText(
+            if (setPassword != null) "$fact $advice" else fact,
+            Modifier.testTag(if (removed) AuthTestTags.PASSWORD_REMOVED else AuthTestTags.CONTACT_RELEASED),
         )
     }
 }

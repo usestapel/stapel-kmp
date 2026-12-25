@@ -56,6 +56,12 @@
   module's: `StapelOverlayHost` / `StapelOverlay` live in stapel-ui (same rank, the viewer's module) and
   the shell installs the host at its root, passing `swipeBack = false` here while one is up. A bare
   `StapelNavHost` has no host: such content is drawn in place, inside the screen.
+- **A screen's navigator** (`ScreenScope.navigator`, `LocalNavigator` inside an entry) is the app's bound
+  to that entry (`StapelNavigator.boundTo`): a push from the detail pane stacks there, and a push or a pop
+  from a screen no longer in front is dropped (stapel-navigation, "Who asks"); `navigator.unbound` asks as no
+  screen. An embed in a page slot (`ScreenScope.PageSlot`) is part of that screen and gets the same bound
+  navigator. An embed in a chrome slot (`EmbedSlot`: app bar, drawer, rail) has no hosting screen and gets
+  the app's, as do the shell's toolbar arrow, platform back, the back gesture and browser history.
 - **Replace:** `Navigator.replace(route, twoPane = LocalPaneLayout.current.twoPane)` opens a new entry in
   one reduction (stapel-navigation's `NavCommand.Replace`): the detail pane's stack in two panes, the top
   on a phone. A list replacing what is open beside it calls it only in two panes (on a phone the list is
@@ -73,8 +79,9 @@
   there asks again and lands on it. Every push is one browser entry (`history.state.stapelIndex`); an in-app
   back moves the browser back (`history.go`); browser back is the app's back through the navigationevent
   channel (a `NavBackInterceptor` or sheet that takes it puts the browser forward again); back at the root
-  leaves the app; forward reopens the screen that was left; a typed address opens its screen over the
-  current one; a cold start or reload opens the address's stack (ancestors first, one entry each on a
+  leaves the app; forward reopens the screen that was left, rebuilding a detail chain of two panes (and a
+  duplicate as one); a typed address opens its screen over the current one, the address of the screen shown
+  only returning to its entry; a cold start or reload opens the address's stack (ancestors first, one entry each on a
   fresh load) and, after a reload, back to an older entry opens that entry's address. The rules are the
   pure `HistorySync` (common tests over a fake history that behaves like the browser's, including the
   asynchronous `popstate` of `history.go`); `BrowserHistoryTest` runs it on the real `window.history` in

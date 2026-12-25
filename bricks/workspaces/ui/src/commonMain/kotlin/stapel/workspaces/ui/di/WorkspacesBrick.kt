@@ -74,6 +74,8 @@ public fun interface WorkspaceNavigationReset {
  * @param refusals error keys of the app's own backend that say how a workspace refuses the person (not let in, a second
  *   factor, suspended), added to `DefaultWorkspaceRefusals`. The second-factor screen needs one: no default key asks for it.
  * @param screens the screen table (replace single screens by delegation to [DefaultWorkspacesScreens]).
+ * @param hideSingleSwitcher draws no top-bar switcher while the person works in the only workspace they have; creating
+ *   one is then offered on the list page only.
  */
 public class WorkspacesBrick(
     private val create: Boolean = false,
@@ -86,6 +88,7 @@ public class WorkspacesBrick(
     private val extraOrigins: Set<String> = emptySet(),
     private val refusals: Map<String, WorkspaceRefusalRule> = emptyMap(),
     private val screens: WorkspacesScreens = DefaultWorkspacesScreens,
+    private val hideSingleSwitcher: Boolean = false,
 ) : NavigatingBrick {
     private var leaving: AutoCloseable? = null
 
@@ -107,7 +110,7 @@ public class WorkspacesBrick(
             Screens(context) { WorkspacesPage(it, create, secondFactor(navigator)) }
         }
         val embed: @Composable EmbedScope.() -> Unit = {
-            Screens(context) { WorkspaceSwitcher(it, create, secondFactor(navigator)) }
+            Screens(context) { WorkspaceSwitcher(it, create, secondFactor(navigator), hideSingleSwitcher) }
         }
         return workspacesNavContribution(
             version = StapelBuildInfo.VERSION,

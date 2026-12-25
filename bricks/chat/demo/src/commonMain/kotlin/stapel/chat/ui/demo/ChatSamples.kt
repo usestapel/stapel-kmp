@@ -133,7 +133,7 @@ object ChatSamples {
         retryAt: Instant? = null,
     ) =
         OutboxEntry(
-            clientMsgId = id, conversationId = "c-ana", body = body, replyTo = replyTo, createdAt = now - 1.minutes, failure = failure, retryAt = retryAt,
+            clientMsgId = id, conversationId = "c-ana", body = body, replyTo = replyTo, createdAt = now - 1.minutes, accountId = "me", failure = failure, retryAt = retryAt,
             attachments = attachments.map { JsonObject(mapOf("key" to JsonPrimitive(it), "type" to JsonPrimitive("image"))) },
         )
 

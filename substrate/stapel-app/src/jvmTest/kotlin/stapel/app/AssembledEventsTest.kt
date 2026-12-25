@@ -197,9 +197,13 @@ class AssembledEventsTest {
         """
         val ANSWERS: Map<String, String> = mapOf(
             "/auth/api/v1/capabilities/" to """
-                {"registration":{"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"anonymous":false,"email_mock":true,"phone_mock":true},
-                 "login":{"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"qr":false,"passkey":false,"magic_link":false,"email_mock":true,"phone_mock":true},
+                {"registration":{"attribution":false,"closed_behavior":"silent","password_deanonymizes":false,"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"anonymous":false,"email_mock":true,"phone_mock":true},
+                 "login":{"grant":false,"grant_existing_accounts":"login","legacy_token":false,"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"qr":false,"passkey":false,"magic_link":false,"email_mock":true,"phone_mock":true},
                  "mfa":{"totp":false,"passkey":false},
+                 "admin":{"api":false,"service_api_keys":false},"oauth_server":{"connections":false},
+                 "openid":{"discovery":false,"introspection":false},"password":{"management":true,"reset":true},
+                 "step_up":{"oauth":false,"password":false,"otp":true},
+                 "contact_change":{"delayed":false},"contact_proof":{"current_account":true},
                  "methods":[{"id":"email","enabled":true,"placement":"main","order":0,"interaction":"inline","icon_svg":"","mock":true,"can_login":true,"can_register":true}],
                  "otp":{"email_code_length":4,"phone_code_length":4,"totp_code_length":6,"ttl_seconds":600,"resend_cooldown_seconds":30},
                  "posture":{"preset":"public_space","stage":"prototype"}}
@@ -209,7 +213,7 @@ class AssembledEventsTest {
                 {"status":"LOGGED_IN","tokens":{"refresh":"refresh-1","access":"$ACCESS"},
                  "user":{"id":"u-1","username":"ada","email":"ada@example.com","auth_type":"email","is_email_verified":true,
                   "is_phone_verified":false,"is_anonymous":false,"is_staff":false,"is_superuser":false,"oauth_provider":null,
-                  "created_at":"2026-01-01T00:00:00Z","last_login":null}}
+                  "created_at":"2026-01-01T00:00:00Z","last_login":null,"contacts_to_confirm":[]}}
             """.trimIndent(),
             "/auth/api/v1/sessions/" to "[]",
             "/profiles/api/v1/me" to PROFILE,

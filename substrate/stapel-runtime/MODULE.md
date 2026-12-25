@@ -10,7 +10,7 @@ Rank 1 substrate: `stapel-result`, `stapel-di`, coroutines.
 | `StapelDispatchers`, `Clock`, `IdGenerator` | `defaultDispatchers()`, `systemClock()`, `randomIdGenerator()`; tests: `stapel-testing` | network, session, cache |
 | `LocaleProvider` | `platformLocaleProvider` | `Accept-Language`, error text, UI |
 | `TimeZoneProvider` | `platformTimeZoneProvider` | formatters |
-| `AppLifecycle` | `platformAppLifecycle` | cache polling, realtime |
+| `AppLifecycle` (`phase`; `returns`: the person came back, in a browser also by the window's `focus`) | `platformAppLifecycle` | cache polling, realtime, the session's identity check |
 | `Connectivity` | `platformConnectivity` | network (feeds `reportReachable/Unreachable`, short-circuits on `Offline`), cache |
 | `StapelLogger`, `StapelTelemetry` | `platformLogger`, apps | everything |
 | `Analytics` | `stapel-analytics` (not bound here) | flow machines |

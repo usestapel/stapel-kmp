@@ -4926,8 +4926,10 @@ final class stapel.chat.model/ChatMessage { // stapel.chat.model/ChatMessage|nul
 }
 
 final class stapel.chat.model/OutboxEntry : stapel.wire/DeferredWrite { // stapel.chat.model/OutboxEntry|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ..., kotlin.time/Instant, kotlin/String? = ..., stapel.chat.model/OutboxVoice? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Int = ..., kotlin.time/Instant? = ..., kotlin/Boolean = ..., kotlin/String? = ...) // stapel.chat.model/OutboxEntry.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlinx.serialization.json.JsonElement>;kotlin.time.Instant;kotlin.String?;stapel.chat.model.OutboxVoice?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Int;kotlin.time.Instant?;kotlin.Boolean;kotlin.String?){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ..., kotlin.time/Instant, kotlin/String? = ..., stapel.chat.model/OutboxVoice? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Int = ..., kotlin.time/Instant? = ..., kotlin/Boolean = ..., kotlin/String?, kotlin/String? = ...) // stapel.chat.model/OutboxEntry.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlinx.serialization.json.JsonElement>;kotlin.time.Instant;kotlin.String?;stapel.chat.model.OutboxVoice?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Int;kotlin.time.Instant?;kotlin.Boolean;kotlin.String?;kotlin.String?){}[0]
 
+    final val accountId // stapel.chat.model/OutboxEntry.accountId|{}accountId[0]
+        final fun <get-accountId>(): kotlin/String? // stapel.chat.model/OutboxEntry.accountId.<get-accountId>|<get-accountId>(){}[0]
     final val attachments // stapel.chat.model/OutboxEntry.attachments|{}attachments[0]
         final fun <get-attachments>(): kotlin.collections/List<kotlinx.serialization.json/JsonElement> // stapel.chat.model/OutboxEntry.attachments.<get-attachments>|<get-attachments>(){}[0]
     final val attempts // stapel.chat.model/OutboxEntry.attempts|{}attempts[0]
@@ -4962,6 +4964,7 @@ final class stapel.chat.model/OutboxEntry : stapel.wire/DeferredWrite { // stape
     final fun component11(): kotlin.time/Instant? // stapel.chat.model/OutboxEntry.component11|component11(){}[0]
     final fun component12(): kotlin/Boolean // stapel.chat.model/OutboxEntry.component12|component12(){}[0]
     final fun component13(): kotlin/String? // stapel.chat.model/OutboxEntry.component13|component13(){}[0]
+    final fun component14(): kotlin/String? // stapel.chat.model/OutboxEntry.component14|component14(){}[0]
     final fun component2(): kotlin/String // stapel.chat.model/OutboxEntry.component2|component2(){}[0]
     final fun component3(): kotlin/String // stapel.chat.model/OutboxEntry.component3|component3(){}[0]
     final fun component4(): kotlin/String? // stapel.chat.model/OutboxEntry.component4|component4(){}[0]
@@ -4970,7 +4973,7 @@ final class stapel.chat.model/OutboxEntry : stapel.wire/DeferredWrite { // stape
     final fun component7(): kotlin/String? // stapel.chat.model/OutboxEntry.component7|component7(){}[0]
     final fun component8(): stapel.chat.model/OutboxVoice? // stapel.chat.model/OutboxEntry.component8|component8(){}[0]
     final fun component9(): kotlin.collections/Map<kotlin/String, kotlin/String> // stapel.chat.model/OutboxEntry.component9|component9(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ..., kotlin.time/Instant = ..., kotlin/String? = ..., stapel.chat.model/OutboxVoice? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Int = ..., kotlin.time/Instant? = ..., kotlin/Boolean = ..., kotlin/String? = ...): stapel.chat.model/OutboxEntry // stapel.chat.model/OutboxEntry.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlinx.serialization.json.JsonElement>;kotlin.time.Instant;kotlin.String?;stapel.chat.model.OutboxVoice?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Int;kotlin.time.Instant?;kotlin.Boolean;kotlin.String?){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ..., kotlin.time/Instant = ..., kotlin/String? = ..., stapel.chat.model/OutboxVoice? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Int = ..., kotlin.time/Instant? = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String? = ...): stapel.chat.model/OutboxEntry // stapel.chat.model/OutboxEntry.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlinx.serialization.json.JsonElement>;kotlin.time.Instant;kotlin.String?;stapel.chat.model.OutboxVoice?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Int;kotlin.time.Instant?;kotlin.Boolean;kotlin.String?;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat.model/OutboxEntry.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.chat.model/OutboxEntry.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.chat.model/OutboxEntry.toString|toString(){}[0]
@@ -5404,7 +5407,7 @@ final class stapel.chat.upload/LocalPicture { // stapel.chat.upload/LocalPicture
 }
 
 final class stapel.chat.upload/MediaUploaderQueue : stapel.chat.upload/ChatUploads { // stapel.chat.upload/MediaUploaderQueue|null[0]
-    constructor <init>(stapel.wire/MediaUploader, kotlinx.coroutines/CoroutineScope, stapel.wire/MediaPurpose = ..., kotlin/Int = ...) // stapel.chat.upload/MediaUploaderQueue.<init>|<init>(stapel.wire.MediaUploader;kotlinx.coroutines.CoroutineScope;stapel.wire.MediaPurpose;kotlin.Int){}[0]
+    constructor <init>(stapel.wire/MediaUploader, kotlinx.coroutines/CoroutineScope, stapel.wire/MediaPurpose = ..., kotlin/Int = ..., stapel.wire/ActiveAccount? = ...) // stapel.chat.upload/MediaUploaderQueue.<init>|<init>(stapel.wire.MediaUploader;kotlinx.coroutines.CoroutineScope;stapel.wire.MediaPurpose;kotlin.Int;stapel.wire.ActiveAccount?){}[0]
 
     final val items // stapel.chat.upload/MediaUploaderQueue.items|{}items[0]
         final fun <get-items>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/List<stapel.chat.upload/StagedPicture>> // stapel.chat.upload/MediaUploaderQueue.items.<get-items>|<get-items>(){}[0]

@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +50,7 @@ import stapel.session.vault.StoredSession
 import stapel.testing.FakeAppLifecycle
 import stapel.testing.RecordingLogger
 import stapel.testing.TestClock
+import stapel.wire.CallAccount
 import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
@@ -78,6 +80,7 @@ class PushControllerTest {
         var rationale: Boolean = true,
         /** What the controller sees of [sessions] (a wrapper standing in for another SessionManager implementation). */
         val seenSessions: (SessionManager) -> SessionManager = { it },
+        val watch: (PushDeviceRegistry, () -> String?) -> PushDeviceRegistry = { inner, _ -> inner },
     ) {
         val journal: MutableList<String> = provider.log
         val sessions: SessionManager = SessionManager(
@@ -112,7 +115,7 @@ class PushControllerTest {
             controller = PushController(
                 PushDependencies(
                     provider = provider,
-                    registry = registry,
+                    registry = watch(registry) { (sessions.state.value as? SessionState.Authenticated)?.accountId },
                     sessions = seenSessions(sessions),
                     identity = object : InstallationIdentity {
                         override suspend fun deviceId() = INSTALLATION
@@ -256,6 +259,38 @@ class PushControllerTest {
     private class FixedLocale(tag: String) : LocaleProvider {
         override val locale: StateFlow<LocaleTag> = MutableStateFlow(LocaleTag(tag))
         override fun setAppLocale(tag: LocaleTag?) = Unit
+    }
+
+    // --- whose device it is ----------------------------------------------------------------------
+
+    /** The account each request of the registry is bound to, beside who is signed in when it is made. */
+    private class WatchedRegistry(private val inner: PushDeviceRegistry, private val signedIn: () -> String?) : PushDeviceRegistry {
+        val calls = mutableListOf<Triple<String, String?, String?>>()
+
+        private suspend fun note(call: String) {
+            calls += Triple(call, currentCoroutineContext()[CallAccount]?.id, signedIn())
+        }
+
+        override suspend fun register(device: PushDevice) = note("register").let { inner.register(device) }
+
+        override suspend fun unregister(installationId: String) = note("unregister").let { inner.unregister(installationId) }
+
+        override suspend fun status(token: PushToken) = note("status").let { inner.status(token) }
+    }
+
+    @Test
+    fun everyRequestAboutTheDeviceIsBoundToTheAccountItIsMadeFor() = runTest {
+        lateinit var watched: WatchedRegistry
+        val h = Harness(this, osPermission = PushPermission.Granted, record = PushRecord(enabled = true), watch = { inner, who -> WatchedRegistry(inner, who).also { watched = it } }).start()
+        assertEquals(listOf(INSTALLATION), h.rowsOf("alice").map { it.installationId })
+        h.sessions.sessionLost(SessionEnd.AccountChanged)
+        h.signIn("bob")
+        assertEquals(listOf(INSTALLATION), h.rowsOf("bob").map { it.installationId }, "registered again for the new account")
+        h.controller.disable()
+        assertTrue(watched.calls.isNotEmpty())
+        assertTrue(watched.calls.all { it.second != null && it.second == it.third }, "${watched.calls}")
+        assertTrue(watched.calls.any { it.first == "register" && it.second == "alice" } && watched.calls.any { it.first == "register" && it.second == "bob" })
+        assertTrue(watched.calls.any { it.first == "unregister" && it.second == "bob" })
     }
 
     // --- permission: never at launch, rationale first -------------------------------------------

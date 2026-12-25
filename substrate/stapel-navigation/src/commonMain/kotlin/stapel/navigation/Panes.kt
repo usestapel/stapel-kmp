@@ -44,9 +44,8 @@ public object PaneMetrics {
  *   the detail pane's own back stack;
  * - [above]: a cover, dialog or sheet and everything above it, drawn over both panes.
  *
- * In two panes the detail pane holds one screen: a push replaces it (`NavCommand.Push` with
- * `twoPane`). A deeper [detail] exists only when the stack was built on a phone and the window then
- * widened; back pops it one entry at a time, but no arrow offers it.
+ * In two panes a push from the list pane replaces the detail; a push from the screen in the detail
+ * pane (`NavCommand.Push.from`) stacks inside it, and back pops that stack one entry at a time.
  *
  * @property twoPane the split is drawn side by side (a wide window and a non-empty [list]).
  * @property list entries of the list pane; the last one is drawn.
@@ -67,15 +66,15 @@ public data class PaneLayout(
     public val selected: StackEntry? get() = if (twoPane) detail.firstOrNull() else null
 
     /**
-     * Whether the screen on top shows a back arrow. In two panes the detail pane shows none: it holds
-     * one screen, replaced by whatever is opened next (`NavCommand.Push` with `twoPane`), and the list
-     * that opened it is right there. With the detail empty the list pane's own depth decides. On a
-     * phone (and for a cover above the panes) every screen above the first shows one.
+     * Whether the screen on top shows a back arrow. In two panes the detail pane shows one when its own
+     * stack has a screen to return to: the first detail screen has the list right there. With the detail
+     * empty the list pane's own depth decides. On a phone (and for a cover above the panes) every screen
+     * above the first shows one.
      */
     public val showsBack: Boolean
         get() = when {
             !twoPane || above.isNotEmpty() -> list.size + detail.size + above.size > 1
-            detail.isNotEmpty() -> false
+            detail.isNotEmpty() -> detail.size > 1
             else -> list.size > 1
         }
 }

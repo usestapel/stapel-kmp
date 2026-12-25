@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -685,6 +687,17 @@ public const val STAPEL_STATUS_BAR_SCRIM_TAG: String = "stapel.chrome.status_scr
 /** Scroll distance over which a large title collapses into the bar. */
 public val LARGE_TITLE_COLLAPSE_DISTANCE: Dp = 96.dp
 
+/** The content's row under a hiding bar, on a ground of its own: the content scrolls behind it. */
+@Composable
+private fun PageBarRow(rows: List<@Composable () -> Unit>, floating: Boolean) {
+    val content = rows.lastOrNull() ?: return
+    if (floating) {
+        StapelTheme.skin.extension(SkinChromeKey).Surface(RoundedCornerShape(50), Modifier, content)
+    } else {
+        Box(Modifier.fillMaxWidth().background(StapelTheme.colors.surface)) { content() }
+    }
+}
+
 /**
  * The root of every screen, wiring once what every screen would otherwise wire itself:
  *
@@ -763,6 +776,7 @@ public fun StapelPage(
     val ownTitle = if (!nested && topBar == null && title != null) remember { StapelChromeTitle() } else null
     val hiding = topBarBehavior == TopBarBehavior.HideOnScroll && !collapsing && !nested && (topBar != null || title != null)
     val hidingBar = if (hiding) rememberCollapsingBarState() else null
+    val barRow = remember { mutableStateListOf<@Composable () -> Unit>() }
     // A skin whose top bars float lays the page's own bar over the content, which scrolls under it.
     val skinChrome = StapelTheme.skin.extension(SkinChromeKey)
     val floatingBar = skinChrome.floatingTopBar && !collapsing && !nested && (topBar != null || title != null)
@@ -847,6 +861,7 @@ public fun StapelPage(
                         val covered = if (floatingBar && hidingBar == null) floatingBarHeight else 0.dp
                         CompositionLocalProvider(
                             LocalStapelCollapsingBar provides hidingBar,
+                            LocalPageBarRow provides barRow.takeIf { hidingBar != null },
                             LocalStapelTopChromeInset provides LocalStapelTopChromeInset.current + covered,
                         ) {
                             if (refresh != null) StapelTheme.skin.PullToRefresh(refresh, Modifier.fillMaxSize(), body) else body()
@@ -859,7 +874,12 @@ public fun StapelPage(
                                 .onSizeChanged { hidingBar.heightPx = it.height.toFloat() }
                                 .graphicsLayer { translationY = -hidingBar.offsetPx }
                                 .then(barInsets),
-                        ) { bar() }
+                        ) {
+                            Column {
+                                bar()
+                                PageBarRow(barRow, floatingBar)
+                            }
+                        }
                     } else if (floatingBar) {
                         skinChrome.StatusBarScrim(statusBarHeight, Modifier.testTag(STAPEL_STATUS_BAR_SCRIM_TAG))
                         Box(Modifier.fillMaxWidth().onSizeChanged { floatingBarHeight = with(density) { it.height.toDp() } }.then(barInsets)) { bar() }

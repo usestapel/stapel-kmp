@@ -6,6 +6,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
 import stapel.config.urlForMessage
+import stapel.network.ExpectedAccount
+import stapel.network.ExpectedAccountServices
 import stapel.network.CredentialOrigins
 import stapel.network.RequestAuthenticator
 import stapel.network.resolveUrl
@@ -31,7 +33,7 @@ import kotlin.time.Instant
  *    socket and reconnects.
  * 4. `resync` is a state, not an error: the subscriber re-hydrates over REST and calls
  *    [RealtimeSubscription.resubscribe].
- * 5. 4403/4404/4410 stop the stream ([StreamState.Refused]); 4401 (or a refused upgrade, HTTP 401/403) spends
+ * 5. 4400/4403/4404/4410 stop the stream ([StreamState.Refused]); 4401 (or, with a bearer, a refused upgrade, HTTP 401/403) spends
  *    one single-flight refresh of the credential and reconnects at once; a second one without a `welcome`
  *    in between refuses. A refresh without a verdict backs off and keeps the refresh armed.
  * 6. Everything else reconnects with full-jitter backoff and no attempt budget; the backoff resets on
@@ -43,6 +45,16 @@ import kotlin.time.Instant
  *    of the time it had left when the socket opened) and, given a new credential, reconnects with it and
  *    `hello{cursor}`; the stream stays `Live` through the swap. No verdict, or the same credential, leaves
  *    the socket as it is: the server's 4401 then takes rule 5's path.
+ * 9. A socket names the account it is opened as ([RealtimeConfig.expectedAccountParameter]) to a service that is told it
+ *    with its writes ([RealtimeDependencies.expectedAccount]). A server refuses another
+ *    account's cookies with a 403 before the upgrade, which a browser reports as any failed connection, or with 4409.
+ *    So under a cookie session every failed open and 4409 first ask the session whose it
+ *    is ([RequestAuthenticator.recheckIdentity]; one question at a time, shared by all streams): the same account
+ *    reconnects by rule 6, another one or nobody refuses with [RealtimeRefusal.Session], and without an answer nothing
+ *    is opened: the question is asked again after the backoff. After 4409 the stream is refused at once, before the
+ *    answer; only "the same account" brings it back. Such a stream is never reopened as another account, and an open
+ *    socket is closed when the session becomes another account's or nobody's
+ *    ([RequestAuthenticator.identityChanges]); its owner subscribes anew. A bearer session has nobody to ask: 4409 refuses, everything else is rules 5 and 6.
  *
  * Credential channel: the session's [RequestAuthenticator.credential]. A bearer travels as the
  * `Authorization: Bearer <token>` handshake header on Android, iOS and desktop (core's channel 1: never
@@ -158,7 +170,7 @@ public enum class RealtimeRefusal {
     Session,
 
     /**
-     * The server refused the upgrade itself (HTTP 401/403 before `accept`), again after a refreshed
+     * The server refused the upgrade of a bearer session itself (HTTP 401/403 before `accept`), again after a refreshed
      * credential: a first-connect `authorize()` refusal, or a credential the server will not take.
      */
     HandshakeRefused,
@@ -171,6 +183,9 @@ public enum class RealtimeRefusal {
 
     /** Rights withdrawn mid-socket (`kick`, 4410). */
     Revoked,
+
+    /** The server could not read what this client sent (4400), its account id included: a defect to report, not to retry. */
+    Protocol,
 
     /** The URL is not a socket URL of the app's own origins ([RealtimeDependencies.origins]); nothing was sent. */
     ForeignOrigin,
@@ -261,6 +276,9 @@ public data class RealtimeDegradation(
  * @property renewBeforeExpiry how long before the socket's credential expires it is renewed (rule 8),
  *   capped at a quarter of the time the credential had left when the socket opened; [Duration.ZERO]
  *   turns renewal off.
+ * @property expectedAccountParameter the query parameter that names the session's account when a socket is opened,
+ *   so that a server can refuse one that authenticated as another ([CloseCodes.ACCOUNT_MISMATCH]). Sent to the
+ *   services [RealtimeDependencies.expectedAccount] says; null sends none.
  */
 public data class RealtimeConfig(
     val heartbeatInterval: Duration = 25.seconds,
@@ -270,6 +288,7 @@ public data class RealtimeConfig(
     val neverConnectedAfter: Duration = 30.seconds,
     val reconnectingLongAfter: Duration = 60.seconds,
     val renewBeforeExpiry: Duration = 30.seconds,
+    val expectedAccountParameter: String? = ExpectedAccount.DEFAULT_SOCKET_PARAMETER,
 )
 
 /**
@@ -285,6 +304,9 @@ public data class RealtimeConfig(
  * @property random jitter source for the backoff.
  * @property credentialExpiry when a bearer the socket was opened with expires ([CredentialExpiry.Jwt]
  *   reads its `exp`), for renewal ahead of the server's 4401; [CredentialExpiry.None] turns it off.
+ * @property expectedAccount which services are told the account ([RealtimeConfig.expectedAccountParameter]): the instance
+ *   the app's transport has, so that a service's sockets and its writes follow one switch. A stream's service is the first
+ *   segment of its key (`chat:conv:7` is `chat`'s). Null tells none.
  */
 public class RealtimeDependencies(
     public val transport: RealtimeTransport,
@@ -294,6 +316,7 @@ public class RealtimeDependencies(
     public val clock: Clock,
     public val random: Random,
     public val credentialExpiry: CredentialExpiry = CredentialExpiry.Jwt,
+    public val expectedAccount: ExpectedAccountServices? = null,
 )
 
 /** Creates a realtime client. Plain function: usable without a DI container. */

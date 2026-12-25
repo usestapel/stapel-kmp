@@ -58,6 +58,24 @@ class AppLanguageSyncTest {
     }
 
     @Test
+    fun eachAccountIsSeededAsItself() = runTest {
+        val f = Fixture(this)
+        val session = MutableStateFlow<SessionState>(SessionState.Authenticated(1, "u1"))
+        val locale = FixedLocaleProvider(LocaleTag("en"))
+        val chosen = preference(locale, initial = "de")
+        f.transport.on(Ops.ME) { FakeAnswer.Value(profile()) }
+        f.transport.on(Ops.UPDATE) { FakeAnswer.Value(profile(language = "de")) }
+        f.signIn()
+        AppLanguageSync(f.profiles.me, session, locale, chosen, backgroundScope)
+        runCurrent()
+        // No state between the two: one account is replaced by the other.
+        f.cache.setAccount("u2")
+        session.value = SessionState.Authenticated(2, "u2")
+        runCurrent()
+        assertEquals(listOf<String?>("u1", "u2"), f.sentAs.filter { it.first == Ops.UPDATE }.map { it.second })
+    }
+
+    @Test
     fun aRestartPutsTheAppBackInTheStoredLanguage() = runTest {
         val f = Fixture(this)
         f.transport.on(Ops.ME) { FakeAnswer.Value(profile(language = "ru")) }

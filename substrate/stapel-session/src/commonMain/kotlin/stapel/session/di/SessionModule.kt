@@ -31,6 +31,8 @@ import stapel.session.platformSessionHint
 import stapel.session.vault.TokenVault
 import stapel.session.vault.TokenVaultConfig
 import stapel.session.vault.platformTokenVault
+import stapel.wire.ActiveAccount
+import stapel.wire.CallAccount
 import kotlin.time.Clock
 
 /** Qualifiers of [sessionModule]. */
@@ -46,7 +48,7 @@ public object SessionQualifiers {
  * Binds the graph's [SessionMode] ([SessionConfig.mode], else the platform's: [SessionMode.HttpOnlyCookies]
  * for a `ClientPlatform.Web` environment, [SessionMode.BearerTokens] elsewhere; `networkModule()` builds the
  * transport for it), the platform [SessionHint], [SessionManager] (with every contributed [LogoutHook] registered), the [RequestAuthenticator]
- * that turns bearer auth on in `networkModule()` (declared as [SessionSupport.Sessions]), the platform
+ * that turns bearer auth on in `networkModule()` (declared as [SessionSupport.Sessions]), the [ActiveAccount], the platform
  * [TokenVault] and the Koin [SessionScopeHandle] (a session scope per generation, closed when the
  * session ends). Needs `runtimeModule()` and a [TokenRefresher] binding (the authenticating brick's
  * module provides it); without one, `stapelKoin` fails at start saying so.
@@ -75,6 +77,16 @@ public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVa
         ).also { manager -> getAll<LogoutHook>().forEach { manager.registerLogoutHook(it) } }
     }
     single<RequestAuthenticator> { get<SessionManager>().authenticator }
+    single<ActiveAccount> {
+        val sessions = get<SessionManager>()
+        ActiveAccount {
+            when (val now = sessions.state.value) {
+                is SessionState.Authenticated -> CallAccount(now.accountId)
+                is SessionState.Anonymous -> CallAccount(now.accountId)
+                is SessionState.Unauthenticated, SessionState.Initializing, SessionState.Undetermined -> null
+            }
+        }
+    }
     single<SessionSupport> { SessionSupport.Sessions }
     contribute<GraphCheck>("session.refresher") {
         GraphCheck { koin -> if (koin.getOrNull<TokenRefresher>() == null) error(NO_REFRESHER) }

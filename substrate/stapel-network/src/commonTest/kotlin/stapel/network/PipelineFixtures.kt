@@ -13,6 +13,9 @@ import stapel.result.Remediation
 import stapel.result.StapelError
 import stapel.result.TransportCarrier
 import stapel.result.TransportFailure
+import stapel.runtime.LogLevel
+import stapel.runtime.NoopLogger
+import stapel.runtime.StapelLogger
 import stapel.wire.AuthRequirement
 import stapel.wire.BodyEncoding
 import stapel.wire.CaptchaRequirement
@@ -92,8 +95,23 @@ fun testEnvironment(base: String = "https://api.example.com/") =
 /** The first id [SequentialIdGenerator] hands out: the `X-Request-ID` of the first logical call. */
 const val FIRST_ID = "00000000-0000-4000-8000-000000000001"
 
-fun deps(env: StapelEnvironment = testEnvironment(), connectivity: stapel.runtime.Connectivity? = null) = NetworkDependencies(
-    environment = env, clock = TestClock(Instant.fromEpochSeconds(1_800_000_000)), ids = SequentialIdGenerator(), connectivity = connectivity, random = Random(7),
+/** Keeps what is logged at [level]. */
+class LinesOf(private val level: LogLevel) : StapelLogger {
+    val lines = mutableListOf<String>()
+
+    override fun isEnabled(level: LogLevel, tag: String): Boolean = true
+
+    override fun log(level: LogLevel, tag: String, message: String, error: Throwable?, fields: Map<String, String>) {
+        if (level == this.level) lines += message
+    }
+}
+
+fun deps(
+    env: StapelEnvironment = testEnvironment(),
+    connectivity: stapel.runtime.Connectivity? = null,
+    logger: StapelLogger = NoopLogger,
+) = NetworkDependencies(
+    environment = env, clock = TestClock(Instant.fromEpochSeconds(1_800_000_000)), ids = SequentialIdGenerator(), connectivity = connectivity, logger = logger, random = Random(7),
 )
 
 /** An authenticator over a mutable token with a scripted refresh. */

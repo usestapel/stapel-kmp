@@ -16,7 +16,8 @@ import stapel.wire.CacheScope
  * @property local this device is the only one that has the value (an outbox, a draft): no server answer brings
  *   it back. In an app with workspaces such an entry stays with the account whatever its namespace, so a move
  *   between workspaces never deletes it, and a value that belongs to one workspace names it itself. A write
- *   made before the account is known waits for it instead of being lost. User scope only.
+ *   made before the account is known waits for it instead of being lost. When another account takes over the
+ *   session, the entry is set aside for its own account ([WipeTarget.Account.keepLocal]). User scope only.
  */
 public class QuerySpec<T>(
     public val key: CacheKey,

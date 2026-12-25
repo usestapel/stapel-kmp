@@ -914,7 +914,7 @@ final class stapel.ui.skin/MenuSpec { // stapel.ui.skin/MenuSpec|null[0]
 }
 
 final class stapel.ui.skin/NavigationItemSpec { // stapel.ui.skin/NavigationItemSpec|null[0]
-    constructor <init>(kotlin/String, kotlin/String, stapel.ui/StapelIcon, stapel.ui.skin/BadgeSpec? = ..., kotlin/String? = ...) // stapel.ui.skin/NavigationItemSpec.<init>|<init>(kotlin.String;kotlin.String;stapel.ui.StapelIcon;stapel.ui.skin.BadgeSpec?;kotlin.String?){}[0]
+    constructor <init>(kotlin/String, kotlin/String, stapel.ui/StapelIcon, stapel.ui.skin/BadgeSpec? = ..., kotlin/String? = ..., kotlin/Boolean = ...) // stapel.ui.skin/NavigationItemSpec.<init>|<init>(kotlin.String;kotlin.String;stapel.ui.StapelIcon;stapel.ui.skin.BadgeSpec?;kotlin.String?;kotlin.Boolean){}[0]
 
     final val badge // stapel.ui.skin/NavigationItemSpec.badge|{}badge[0]
         final fun <get-badge>(): stapel.ui.skin/BadgeSpec? // stapel.ui.skin/NavigationItemSpec.badge.<get-badge>|<get-badge>(){}[0]
@@ -924,6 +924,8 @@ final class stapel.ui.skin/NavigationItemSpec { // stapel.ui.skin/NavigationItem
         final fun <get-id>(): kotlin/String // stapel.ui.skin/NavigationItemSpec.id.<get-id>|<get-id>(){}[0]
     final val label // stapel.ui.skin/NavigationItemSpec.label|{}label[0]
         final fun <get-label>(): kotlin/String // stapel.ui.skin/NavigationItemSpec.label.<get-label>|<get-label>(){}[0]
+    final val opensMenu // stapel.ui.skin/NavigationItemSpec.opensMenu|{}opensMenu[0]
+        final fun <get-opensMenu>(): kotlin/Boolean // stapel.ui.skin/NavigationItemSpec.opensMenu.<get-opensMenu>|<get-opensMenu>(){}[0]
     final val testTag // stapel.ui.skin/NavigationItemSpec.testTag|{}testTag[0]
         final fun <get-testTag>(): kotlin/String? // stapel.ui.skin/NavigationItemSpec.testTag.<get-testTag>|<get-testTag>(){}[0]
 }

@@ -68,9 +68,11 @@ public class MyProfileRepository(
     /** Applies [update] (`PATCH /me`) and stores the answer; an empty update sends nothing and re-reads. */
     public suspend fun update(update: ProfileUpdate): StapelResult<MyProfile, ProfilesError> {
         if (update.isEmpty) return get()
+        // The answer belongs to the account that asked, whoever is signed in when it comes.
+        val entry = cache.bind(spec)
         return when (val r = api.updateMyProfile(update.toRequest())) {
             is StapelResult.Ok -> {
-                cache.write(spec, r.value)
+                entry.write(r.value)
                 ProfilesInvalidation.after(ProfilesOperations.updateMyProfile.id)
                     .filterNot { it.matches(spec.key) }
                     .forEach { cache.invalidate(it) }

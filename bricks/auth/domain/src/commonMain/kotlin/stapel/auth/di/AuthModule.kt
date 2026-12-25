@@ -17,6 +17,7 @@ import stapel.auth.presentation.OtpSignInPresenter
 import stapel.auth.presentation.PasswordRegisterPresenter
 import stapel.auth.presentation.PasswordSignInPresenter
 import stapel.auth.presentation.SessionsPresenter
+import stapel.auth.presentation.SetPasswordPresenter
 import stapel.auth.presentation.SignOutPresenter
 import stapel.auth.session.AuthTokenRefresher
 import stapel.auth.session.StepUpController
@@ -90,5 +91,6 @@ public fun authModule(
     factory { (ctx: PresenterContext) -> GuestPresenter(get(), ctx) }
     factory { (ctx: PresenterContext) -> SignOutPresenter(get(), ctx) }
     factory { (ctx: PresenterContext) -> SessionsPresenter(get(), ctx) }
+    factory { (ctx: PresenterContext) -> SetPasswordPresenter(get(), ctx) }
     factory { (ctx: PresenterContext, outcome: SignInOutcome) -> LoginChallengePresenter(get(), ctx, outcome) }
 }

@@ -266,6 +266,61 @@ class CredentialOriginsTest {
         }
     }
 
+    /** Elsewhere no session's credential goes, so a call open to visitors is nobody's there, whoever's work it is part of. */
+    @Test
+    fun aBareCallElsewhereIsSentInsideADeferredWriteToo() = runTest {
+        val wire = stapel.testing.FakeTransport()
+        wire.enqueue(204)
+        val pipeline = Pipeline(
+            wire,
+            PipelineEnvironment(
+                resolve = { _, path -> "https://elsewhere.example$path" },
+                origins = origins,
+                defaultHeaders = { emptyList() },
+                ids = SequentialIdGenerator(),
+                clock = TestClock(Instant.fromEpochSeconds(0)),
+                connectivity = null,
+                telemetry = StapelTelemetry.Noop,
+                random = Random(1),
+            ),
+            NetworkConfig(), RequestAuthenticator.None, null, emptyList(), WireJson,
+        )
+        val open = spec<Unit, Unit>(auth = AuthRequirement.Optional, success = mapOf(204 to null), responseKind = ResponseKind.Empty)
+        kotlinx.coroutines.withContext(stapel.wire.CallAccount("a")) { pipeline.execute(open, OperationCall()) }
+        assertEquals(1, wire.requests.size)
+    }
+
+    /** It is off here like any credential header. Whether that is the check's doing, and its mark, depends on the check being on. */
+    @Test
+    fun aHostHeaderTakenOffElsewhereIsMarkedOnlyWhileTheCheckIsOn() = runTest {
+        for (check in listOf(null, ExpectedAccount())) {
+            val wire = stapel.testing.FakeTransport()
+            wire.enqueue(204)
+            val log = LinesOf(stapel.runtime.LogLevel.Warn)
+            val clock = TestClock(Instant.fromEpochSeconds(0))
+            val switch = ExpectedAccountServices(check, testEnvironment(), null, null, clock, log, null)
+            val pipeline = Pipeline(
+                wire,
+                PipelineEnvironment(
+                    resolve = { _, path -> "https://elsewhere.example$path" },
+                    origins = origins,
+                    defaultHeaders = { emptyList() },
+                    ids = SequentialIdGenerator(),
+                    clock = clock,
+                    connectivity = null,
+                    telemetry = StapelTelemetry.Noop,
+                    random = Random(1),
+                ),
+                NetworkConfig(expectedAccount = check), RequestAuthenticator.None, null, emptyList(), WireJson, switch,
+            )
+            val open = spec<Unit, Unit>(auth = AuthRequirement.None, success = mapOf(204 to null), responseKind = ResponseKind.Empty)
+            pipeline.execute(open, OperationCall(headers = listOf(ExpectedAccount.DEFAULT_HEADER to "a")))
+            assertNull(wire.requests.single().header(ExpectedAccount.DEFAULT_HEADER))
+            assertEquals(if (check == null) emptyMap() else mapOf("auth" to ExpectedAccountState.HostHeaderRemoved), switch.states.value)
+            assertEquals(if (check == null) 0 else 1, log.lines.size)
+        }
+    }
+
     @Test
     fun aCallCannotSetTheSessionsHeadersItself() = runTest {
         assertTrue(isCredentialHeader("authorization") && isCredentialHeader("COOKIE") && isCredentialHeader("X-Workspace-Id"))

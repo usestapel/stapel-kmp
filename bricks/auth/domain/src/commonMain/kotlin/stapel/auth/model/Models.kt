@@ -34,6 +34,11 @@ public data class AuthUser(
     val createdAt: Instant,
     /** Last sign-in, if any. */
     val lastLogin: Instant?,
+    /**
+     * Kinds of contact taken off this account because somebody else confirmed theirs and this account never had
+     * (`contacts_to_confirm`). Offer to add one again; the server drops a kind once the account has it.
+     */
+    val contactsToConfirm: List<OtpChannel> = emptyList(),
 )
 
 /** How an account was created; [Unknown] for a value this client version does not know. */
@@ -109,6 +114,19 @@ public sealed interface SignInOutcome {
         val user: AuthUser,
         /** How the sign-in ended. */
         val kind: SignInKind,
+        /**
+         * Credentials this sign-in removed from the account: it proved a contact the account had never confirmed,
+         * and what was set on it before is gone (`credentials_removed`). Sent once, by this answer only; the person
+         * has to be told. [RemovedCredentialsNotice][stapel.auth.session.RemovedCredentialsNotice] keeps it until
+         * acknowledged.
+         */
+        val removedCredentials: Set<RemovedCredential> = emptySet(),
+        /**
+         * The contact just proved had been entered on another account without confirmation and was taken off it
+         * (`contact_released_from_another_account`). [ContactReleasedNotice][stapel.auth.session.ContactReleasedNotice]
+         * keeps it until the person was told.
+         */
+        val contactReleasedFromAnotherAccount: Boolean = false,
     ) : SignInOutcome
 
     /** A TOTP code is required to finish. */
@@ -124,6 +142,24 @@ public sealed interface SignInOutcome {
         /** The challenge to answer. */
         val challenge: LoginChallenge,
     ) : SignInOutcome
+}
+
+/** A kind of credential a sign-in can remove from an account. */
+public enum class RemovedCredential {
+    /** The password. */
+    Password,
+
+    /** Passkeys. */
+    Passkeys,
+
+    /** The authenticator app. */
+    Totp,
+
+    /** Linked social accounts. */
+    OAuth,
+
+    /** A value this client does not know. */
+    Unknown,
 }
 
 /** Channel of a one-time code. */
@@ -282,6 +318,15 @@ public data class AuthCapabilities(
     val otp: OtpParameters,
     /** Deployment stage. */
     val stage: PostureStage,
+    /** Whether a phone or e-mail can be changed without access to the current one (`contact_change.delayed`). */
+    val delayedContactChange: Boolean = false,
+    /**
+     * Whether the server reads `for_current_account` on a one-time-code request and check
+     * (`contact_proof.current_account`); where false the flag is ignored.
+     */
+    val currentAccountProof: Boolean = false,
+    /** Whether the account's password can be set and changed here (`password.management`). */
+    val passwordManagement: Boolean = false,
 ) {
     /** Whether [channel] is mocked. */
     public fun isMock(channel: OtpChannel): Boolean = when (channel) {

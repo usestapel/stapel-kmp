@@ -4,7 +4,7 @@
 - `SessionManager` (+ `SessionDependencies`, `SessionConfig`, factory `SessionManager(...)`),
   `SessionState`, `SessionEnd`, `SessionKind`, `SessionEvent`, `TokenPair`, `jwtExpiry`.
 - Seams: `TokenRefresher` → `RefreshOutcome.Rotated | Rejected | Transient` (implemented by the
-  authenticating brick over the bare transport); `LogoutHook`.
+  authenticating brick over the bare transport); `LogoutHook`; `SessionStartHook` (before a sign-in or an account change is published).
 - Vault: `TokenVault`, `StoredSession`, `VaultRead`, `TokenVaultConfig`, `InMemoryTokenVault`,
   `platformTokenVault(platform, dispatchers, config)`.
 - `di.sessionModule(config, vault)`: `SessionManager`, `RequestAuthenticator`, `TokenVault`,
@@ -22,6 +22,23 @@ exists but cannot be read) = `StorageLost`, never plaintext; a wiped or never-wr
 iOS process with no Keychain at all (`errSecMissingEntitlement` / `errSecNotAvailable`: nothing can
 have been written) = `Empty`, no session and no "session lost" (a write there still fails and is logged).
 
+## A sign-in over a live session (rule 16, `AdoptOverLiveSessionTest`)
+`adopt()` of another account ends the live one through the same teardown as a change of the cookies: vault, `LogoutHook`s once
+with `SessionEnd.AccountChanged`, then the `SessionStartHook`s, then the new account under a new generation and
+`AccountSwitched(signedInHere = true)`. What differs: no `Unauthenticated` and no `Ended` in between (a guest's upgrade must not
+send the app to its sign-in screen), and the vault goes from pair to pair in one write.
+- **Interrupted.** Before that write the next start is the former account; after it, the new one, whose first settled state
+  sets the former account's unsent entries aside (`stapel-cache-session`). It is never "nobody", which would delete them. A
+  vault that refuses the write is emptied: then the next start is nobody.
+- **Not cancellable** once it began: a screen that closes with its account does not leave the app between two.
+- The same account again (ids without regard to letter case), or a pair or a session that names no account: nothing ends.
+- No farewell hook runs and the former account's session is not revoked on the server: nobody signed out.
+- **Overtaken** (cookies). When another account is current, or there was a return (rule 15) since the last session ended, a status
+  call says whose the cookies are before anybody is named; no verdict within 3 s and the answer's own account stands. `adopt`
+  returns either way: `state` says who is signed in.
+- The hook budget (`SessionConfig.logoutHookTimeout`) counts twice: once for the `LogoutHook`s, once for the `SessionStartHook`s.
+- One account change at a time: `adopt`, rule 13 and a late discovery take turns.
+
 ## Logout hooks: the contract
 - **Order.** Nothing orders the hooks among themselves: they all start at once, in the application scope. The
   cache's per-account partition wipe (`stapel-cache-session`'s `CacheSessionBinding`) is just one `LogoutHook`
@@ -35,7 +52,8 @@ have been written) = `Empty`, no session and no "session lost" (a write there st
 - **Hooks cancel, they do not wait.** A hook must not wait for in-flight work: a request awaiting the verdict
   of a refresh that was just rejected is held by that very teardown, so a hook waiting for the request deadlocks
   until the budget cuts it off. Cancel the work (scopes, jobs, the realtime connection) and return. A hook
-  may not call `adopt` (it waits for the teardown that runs the hook).
+  may not call `adopt` (it waits for the teardown that runs the hook), and neither may a `SessionStartHook`.
+- **Which end.** `AccountChanged` is also a sign-in made here over a live session: nobody asked to sign out.
 - **Not here.** Work that needs the bearer (unregistering a push token on the server) is a `FarewellHook`.
 
 ## Session modes (`SessionConfig.mode`, rule 10)
@@ -57,12 +75,25 @@ its transport for, and the platform `SessionHint` (the page's readable `stapel_a
 - States: `Initializing` → `Authenticated` / `Anonymous` (found), `Unauthenticated(null)` (a definite "nobody", no
   `SessionEvent.Ended`), or `Undetermined` (no verdict). `Undetermined` is asked again after 2, 5, 15, 30, then every
   60 s, at once when the network returns or the app comes to the front; a request made meanwhile does not wait.
-- `recheck()` asks now, whatever the hint says. A session found late is announced as `SessionEvent.Discovered`.
+- `recheck()` asks now, whatever the hint says, also inside a deferred write's `deliver { }`: the question is the session's, not a call of that account. A session found late is announced as `SessionEvent.Discovered`.
 - A refused refresh while `cookieStatus()` says the access cookie is valid keeps the session until that expires,
   without further proactive refreshes, and then asks again.
-- An answer that names another account: `SessionEnd.AccountChanged` through the whole teardown (logout hooks, so the
-  account's cache partition is wiped), then the new account under a new generation and `SessionEvent.AccountSwitched`.
-  It is noticed on a refresh or a `recheck()`; nothing polls for it.
+- **Whose cookies they are** (rules 13 and 15, `IdentityWatchTest`). Every answer that names an account is compared with the
+  session's: a refresh (one that names nobody is followed by a status call), a status call, `recheck()`, the server's
+  `error.409.account_mismatch` for a write (one question for all writes and sockets refused while it is open), and the status call made when the person comes back
+  (`AppLifecycle.returns`: the tab is visible or the window focused again, the app in the foreground again) or the network is back. That one is
+  asked by cookie sessions only, one at a time, at most every `SessionConfig.returnProbePause` (2 s); returns meanwhile are
+  one more question. No verdict (offline) changes nothing.
+- **Where the account id comes from.** Bearer mode: the `user_id` claim of the access token. Cookie mode: the `user_id` claim
+  of the pair in the body of the sign-in or refresh answer (read, then dropped), else the profile `id` of the status call.
+  Ids are compared without regard to letter case and kept as first given. Until one is known no request names an account, and
+  a deferred write is not even stored: it waits for the session (`stapel-cache`).
+- `logout(generation)` signs out of that session only: nothing happens to another one that took over meanwhile.
+- Another account: `SessionEnd.AccountChanged` through the whole teardown (logout hooks: the account's cache partition is
+  closed and wiped, its unsent `local` entries set aside, `stapel-cache-session`), then the new account under a new
+  generation and `SessionEvent.AccountSwitched`. Access is never adopted under the session of someone else. A call already
+  on the wire ends as the server saw it, and what it writes lands nowhere; a call still waiting, or due for a retry or a
+  recovery, is not sent.
 - `SessionDependencies.legacyVault` (Koin: `SessionQualifiers.LegacyVault`): the store an app's own earlier build kept
   a pair in. This library never stored one in a browser, so there is no default and no key to look for. With a cookie
   session the pair is deleted unsent; without one its refresh token is sent once, deleted first.
@@ -70,6 +101,14 @@ its transport for, and the platform `SessionHint` (the page's readable `stapel_a
 There is no persisted user snapshot: an offline start is `Undetermined`, not signed out.
 Tested on the JVM and in the browser (`CookieSessionTest`, `CookieDiscoveryTest`, common) and on the assembled graph
 (`stapel-app`'s `AssembledCookieSessionTest`).
+
+**Known limits.** The window between a change of the cookies and the next of these looks is closed only by a server that
+checks `X-Stapel-Expected-Account` (`stapel-network`); nothing polls. A tab that looks between the two sign-ins sees "nobody"
+first: that is an ordinary end of the session, and unsent entries go with it. A sign-in overtaken by another tab's while nothing
+says the person was away is named as answered until the next look. A hook cut off by the budget may leave the former
+account's work unfinished when the next one is named (`stapel-cache-session` still finishes the wipe). The refresh request itself carries no
+expected account. A refused write whose session is still this account's, with an expired access cookie, is repeated after a
+refresh. `Unauthenticated(AccountChanged)` is what an app shows a notice from; this module draws none.
 
 ## Platform vaults — what is measured
 | Platform | Mechanism | Proven by | Not proven |

@@ -210,8 +210,8 @@ class DirectThreadTest {
             val body = call.body as SendMessageRequest
             FakeAnswer.Value(rest(if (body.body == "one") 10 else 11, sender = ME, body = body.body.orEmpty(), clientMsgId = body.clientMsgId))
         }
-        fx.chat.outbox.add(stapel.chat.model.OutboxEntry("a", CONV, "one", null, emptyList(), T0))
-        fx.chat.outbox.add(stapel.chat.model.OutboxEntry("b", CONV, "two", null, emptyList(), T0))
+        fx.chat.outbox.add(stapel.chat.model.OutboxEntry("a", CONV, "one", null, emptyList(), T0, accountId = ME))
+        fx.chat.outbox.add(stapel.chat.model.OutboxEntry("b", CONV, "two", null, emptyList(), T0, accountId = ME))
         val gate = fx.hold(Ops.SEND)
         val thread = fx.chat.thread(CONV)
         backgroundScope.launch { thread.flush() }

@@ -326,6 +326,14 @@
     "owner": "stapel_auth"
   },
   {
+    "code": "error.400.new_value_proof_required",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "Confirm the new phone number or email with the code we sent to it.",
+    "owner": "stapel_auth"
+  },
+  {
     "code": "error.400.no_current_value",
     "status": 400,
     "params": [],
@@ -637,6 +645,14 @@
     "owner": "stapel_auth"
   },
   {
+    "code": "error.401.sign_in_required",
+    "status": 401,
+    "params": [],
+    "remediation": "reauthenticate",
+    "en": "Sign in to continue.",
+    "owner": "stapel_auth"
+  },
+  {
     "code": "error.401.token_invalid",
     "status": 401,
     "params": [],
@@ -682,6 +698,30 @@
     "params": [],
     "remediation": "verify",
     "en": "Changing a verified email or phone needs a code sent to the current one. Start the change flow instead.",
+    "owner": "stapel_auth"
+  },
+  {
+    "code": "error.403.delayed_change_disabled",
+    "status": 403,
+    "params": [],
+    "remediation": "retry",
+    "en": "Changing a phone number or email without access to the current one is not available here.",
+    "owner": "stapel_auth"
+  },
+  {
+    "code": "error.403.delegation_scope",
+    "status": 403,
+    "params": [],
+    "remediation": "bug",
+    "en": "This delegated access does not cover this request",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.403.first_party_session_required",
+    "status": 403,
+    "params": [],
+    "remediation": "reauthenticate",
+    "en": "Connected applications can be managed only from your own signed-in session, not by a connected application.",
     "owner": "stapel_auth"
   },
   {
@@ -939,6 +979,14 @@
     "remediation": "retry",
     "en": "Request timeout",
     "owner": "stapel_core"
+  },
+  {
+    "code": "error.409.already_signed_in",
+    "status": 409,
+    "params": [],
+    "remediation": "reauthenticate",
+    "en": "You are already signed in. Sign out to use another account.",
+    "owner": "stapel_auth"
   },
   {
     "code": "error.409.conflict",
@@ -1228,7 +1276,7 @@
     "status": 503,
     "params": [],
     "remediation": "wait_and_retry",
-    "en": "We could not check your sign-in right now. Please try again in a moment.",
+    "en": "We could not complete the check right now. Please try again in a moment.",
     "owner": "stapel_auth"
   }
 ]

@@ -67,6 +67,8 @@ abstract fun interface stapel.cache/WipeHook { // stapel.cache/WipeHook|null[0]
 }
 
 abstract interface <#A: kotlin/Any?> stapel.cache/BoundEntry { // stapel.cache/BoundEntry|null[0]
+    abstract val accountId // stapel.cache/BoundEntry.accountId|{}accountId[0]
+        abstract fun <get-accountId>(): kotlin/String? // stapel.cache/BoundEntry.accountId.<get-accountId>|<get-accountId>(){}[0]
     abstract val isOpen // stapel.cache/BoundEntry.isOpen|{}isOpen[0]
         abstract fun <get-isOpen>(): kotlin/Boolean // stapel.cache/BoundEntry.isOpen.<get-isOpen>|<get-isOpen>(){}[0]
 
@@ -122,6 +124,8 @@ abstract interface stapel.cache/ManagedStapelCache : stapel.cache/StapelCache { 
     abstract suspend fun close() // stapel.cache/ManagedStapelCache.close|close(){}[0]
     abstract suspend fun setAccount(kotlin/String?) // stapel.cache/ManagedStapelCache.setAccount|setAccount(kotlin.String?){}[0]
     abstract suspend fun wipe(stapel.cache/WipeTarget): stapel.cache/WipeReport // stapel.cache/ManagedStapelCache.wipe|wipe(stapel.cache.WipeTarget){}[0]
+    open suspend fun expectAccount() // stapel.cache/ManagedStapelCache.expectAccount|expectAccount(){}[0]
+    open suspend fun setAccountUnstored(kotlin/String) // stapel.cache/ManagedStapelCache.setAccountUnstored|setAccountUnstored(kotlin.String){}[0]
     open suspend fun setWorkspace(kotlin/String?, stapel.cache/WorkspaceScope?) // stapel.cache/ManagedStapelCache.setWorkspace|setWorkspace(kotlin.String?;stapel.cache.WorkspaceScope?){}[0]
 }
 
@@ -237,6 +241,22 @@ sealed interface stapel.cache/CacheEvent { // stapel.cache/CacheEvent|null[0]
         final fun toString(): kotlin/String // stapel.cache/CacheEvent.NotPersisted.toString|toString(){}[0]
     }
 
+    final class StorageFailed : stapel.cache/CacheEvent { // stapel.cache/CacheEvent.StorageFailed|null[0]
+        constructor <init>(kotlin/String, kotlin/Throwable) // stapel.cache/CacheEvent.StorageFailed.<init>|<init>(kotlin.String;kotlin.Throwable){}[0]
+
+        final val cause // stapel.cache/CacheEvent.StorageFailed.cause|{}cause[0]
+            final fun <get-cause>(): kotlin/Throwable // stapel.cache/CacheEvent.StorageFailed.cause.<get-cause>|<get-cause>(){}[0]
+        final val operation // stapel.cache/CacheEvent.StorageFailed.operation|{}operation[0]
+            final fun <get-operation>(): kotlin/String // stapel.cache/CacheEvent.StorageFailed.operation.<get-operation>|<get-operation>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.cache/CacheEvent.StorageFailed.component1|component1(){}[0]
+        final fun component2(): kotlin/Throwable // stapel.cache/CacheEvent.StorageFailed.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Throwable = ...): stapel.cache/CacheEvent.StorageFailed // stapel.cache/CacheEvent.StorageFailed.copy|copy(kotlin.String;kotlin.Throwable){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cache/CacheEvent.StorageFailed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.cache/CacheEvent.StorageFailed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.cache/CacheEvent.StorageFailed.toString|toString(){}[0]
+    }
+
     final class Wiped : stapel.cache/CacheEvent { // stapel.cache/CacheEvent.Wiped|null[0]
         constructor <init>(stapel.cache/WipeTarget, kotlin/Int) // stapel.cache/CacheEvent.Wiped.<init>|<init>(stapel.cache.WipeTarget;kotlin.Int){}[0]
 
@@ -316,26 +336,32 @@ sealed interface stapel.cache/ReadPolicy { // stapel.cache/ReadPolicy|null[0]
 
 sealed interface stapel.cache/WipeTarget { // stapel.cache/WipeTarget|null[0]
     final class Account : stapel.cache/WipeTarget { // stapel.cache/WipeTarget.Account|null[0]
-        constructor <init>(kotlin/String) // stapel.cache/WipeTarget.Account.<init>|<init>(kotlin.String){}[0]
+        constructor <init>(kotlin/String, kotlin/Boolean = ...) // stapel.cache/WipeTarget.Account.<init>|<init>(kotlin.String;kotlin.Boolean){}[0]
 
         final val accountId // stapel.cache/WipeTarget.Account.accountId|{}accountId[0]
             final fun <get-accountId>(): kotlin/String // stapel.cache/WipeTarget.Account.accountId.<get-accountId>|<get-accountId>(){}[0]
+        final val keepLocal // stapel.cache/WipeTarget.Account.keepLocal|{}keepLocal[0]
+            final fun <get-keepLocal>(): kotlin/Boolean // stapel.cache/WipeTarget.Account.keepLocal.<get-keepLocal>|<get-keepLocal>(){}[0]
 
         final fun component1(): kotlin/String // stapel.cache/WipeTarget.Account.component1|component1(){}[0]
-        final fun copy(kotlin/String = ...): stapel.cache/WipeTarget.Account // stapel.cache/WipeTarget.Account.copy|copy(kotlin.String){}[0]
+        final fun component2(): kotlin/Boolean // stapel.cache/WipeTarget.Account.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Boolean = ...): stapel.cache/WipeTarget.Account // stapel.cache/WipeTarget.Account.copy|copy(kotlin.String;kotlin.Boolean){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cache/WipeTarget.Account.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.cache/WipeTarget.Account.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.cache/WipeTarget.Account.toString|toString(){}[0]
     }
 
     final class AllAccountsExcept : stapel.cache/WipeTarget { // stapel.cache/WipeTarget.AllAccountsExcept|null[0]
-        constructor <init>(kotlin/String) // stapel.cache/WipeTarget.AllAccountsExcept.<init>|<init>(kotlin.String){}[0]
+        constructor <init>(kotlin/String, kotlin/Boolean = ...) // stapel.cache/WipeTarget.AllAccountsExcept.<init>|<init>(kotlin.String;kotlin.Boolean){}[0]
 
         final val accountId // stapel.cache/WipeTarget.AllAccountsExcept.accountId|{}accountId[0]
             final fun <get-accountId>(): kotlin/String // stapel.cache/WipeTarget.AllAccountsExcept.accountId.<get-accountId>|<get-accountId>(){}[0]
+        final val keepLocal // stapel.cache/WipeTarget.AllAccountsExcept.keepLocal|{}keepLocal[0]
+            final fun <get-keepLocal>(): kotlin/Boolean // stapel.cache/WipeTarget.AllAccountsExcept.keepLocal.<get-keepLocal>|<get-keepLocal>(){}[0]
 
         final fun component1(): kotlin/String // stapel.cache/WipeTarget.AllAccountsExcept.component1|component1(){}[0]
-        final fun copy(kotlin/String = ...): stapel.cache/WipeTarget.AllAccountsExcept // stapel.cache/WipeTarget.AllAccountsExcept.copy|copy(kotlin.String){}[0]
+        final fun component2(): kotlin/Boolean // stapel.cache/WipeTarget.AllAccountsExcept.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Boolean = ...): stapel.cache/WipeTarget.AllAccountsExcept // stapel.cache/WipeTarget.AllAccountsExcept.copy|copy(kotlin.String;kotlin.Boolean){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.cache/WipeTarget.AllAccountsExcept.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.cache/WipeTarget.AllAccountsExcept.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.cache/WipeTarget.AllAccountsExcept.toString|toString(){}[0]
@@ -475,6 +501,8 @@ final class stapel.cache/MemoryCacheStoreFactory : stapel.cache/CacheStoreFactor
 final class stapel.cache/PartitionId { // stapel.cache/PartitionId|null[0]
     final val isAccount // stapel.cache/PartitionId.isAccount|{}isAccount[0]
         final fun <get-isAccount>(): kotlin/Boolean // stapel.cache/PartitionId.isAccount.<get-isAccount>|<get-isAccount>(){}[0]
+    final val isHeld // stapel.cache/PartitionId.isHeld|{}isHeld[0]
+        final fun <get-isHeld>(): kotlin/Boolean // stapel.cache/PartitionId.isHeld.<get-isHeld>|<get-isHeld>(){}[0]
     final val isWorkspace // stapel.cache/PartitionId.isWorkspace|{}isWorkspace[0]
         final fun <get-isWorkspace>(): kotlin/Boolean // stapel.cache/PartitionId.isWorkspace.<get-isWorkspace>|<get-isWorkspace>(){}[0]
     final val name // stapel.cache/PartitionId.name|{}name[0]
@@ -489,6 +517,7 @@ final class stapel.cache/PartitionId { // stapel.cache/PartitionId|null[0]
             final fun <get-App>(): stapel.cache/PartitionId // stapel.cache/PartitionId.Companion.App.<get-App>|<get-App>(){}[0]
 
         final fun account(kotlin/String): stapel.cache/PartitionId // stapel.cache/PartitionId.Companion.account|account(kotlin.String){}[0]
+        final fun held(kotlin/String): stapel.cache/PartitionId // stapel.cache/PartitionId.Companion.held|held(kotlin.String){}[0]
         final fun parse(kotlin/String): stapel.cache/PartitionId? // stapel.cache/PartitionId.Companion.parse|parse(kotlin.String){}[0]
         final fun workspace(kotlin/String, kotlin/String): stapel.cache/PartitionId // stapel.cache/PartitionId.Companion.workspace|workspace(kotlin.String;kotlin.String){}[0]
     }

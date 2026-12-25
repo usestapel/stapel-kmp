@@ -53,6 +53,17 @@ class RepositoryTest {
     }
 
     @Test
+    fun anUpdateAnsweredAfterAnotherAccountTookOverIsNotItsProfile() = runTest {
+        val f = Fixture(this)
+        f.signIn()
+        f.transport.on(Ops.ME) { FakeAnswer.Value(profile(name = "Grace")) }
+        f.transport.on(Ops.UPDATE) { FakeAnswer.Value(profile(name = "Ada")) }
+        f.onTheWire = { if (it == Ops.UPDATE) f.cache.setAccount("u2") }
+        f.profiles.me.update(ProfileUpdate(displayName = "Ada"))
+        assertEquals("Grace", f.profiles.me.get().let { (it as StapelResult.Ok).value.displayName }, "the former account's profile is shown")
+    }
+
+    @Test
     fun notificationSwitchesAreSentAllFour() = runTest {
         val f = Fixture(this)
         f.signIn()

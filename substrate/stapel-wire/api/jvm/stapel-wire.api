@@ -1,3 +1,11 @@
+public final class stapel/wire/AccountKt {
+	public static final fun sameAccount (Ljava/lang/String;Ljava/lang/String;)Z
+}
+
+public abstract interface class stapel/wire/ActiveAccount {
+	public abstract fun current ()Lstapel/wire/CallAccount;
+}
+
 public abstract interface class stapel/wire/ApiTransport {
 	public abstract fun download (Lstapel/wire/OperationSpec;Lstapel/wire/OperationCall;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun execute (Lstapel/wire/OperationSpec;Lstapel/wire/OperationCall;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -76,6 +84,16 @@ public final class stapel/wire/CacheScope : java/lang/Enum {
 	public static fun values ()[Lstapel/wire/CacheScope;
 }
 
+public final class stapel/wire/CallAccount : kotlin/coroutines/AbstractCoroutineContextElement {
+	public static final field Key Lstapel/wire/CallAccount$Key;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getId ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/wire/CallAccount$Key : kotlin/coroutines/CoroutineContext$Key {
+}
+
 public final class stapel/wire/CallWorkspace : kotlin/coroutines/AbstractCoroutineContextElement {
 	public static final field Key Lstapel/wire/CallWorkspace$Key;
 	public fun <init> (Ljava/lang/String;)V
@@ -113,6 +131,7 @@ public final class stapel/wire/Decimal$Companion {
 }
 
 public abstract interface class stapel/wire/DeferredWrite {
+	public abstract fun getAccountId ()Ljava/lang/String;
 	public abstract fun getWorkspaceId ()Ljava/lang/String;
 }
 

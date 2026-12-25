@@ -222,7 +222,7 @@ class PicturesTest {
         val intents = Events<ThreadIntent>()
         val pending = OutboxEntry(
             "p1", "c1", "", attachments = listOf(JsonObject(mapOf("key" to JsonPrimitive("image/h4"), "type" to JsonPrimitive("image")))),
-            createdAt = NOW,
+            createdAt = NOW, accountId = "me",
         )
         // The picker gave no preview (a browser file, a desktop file dialog): only the size is known.
         val state = thread(pending = listOf(pending)).copy(localPictures = mapOf("image/h4" to LocalPicture(null, 4, 3)))
@@ -252,7 +252,7 @@ class PicturesTest {
         val second = message(2, ME, "caption").copy(attachments = listOf(attachment(3)))
         val pending = OutboxEntry(
             "p1", "c1", "", attachments = listOf(JsonObject(mapOf("key" to JsonPrimitive("image/h4"), "type" to JsonPrimitive("image")))),
-            createdAt = NOW,
+            createdAt = NOW, accountId = "me",
         )
         val base = thread(messages = listOf(first, second), pending = listOf(pending))
         val state = base.copy(localPictures = mapOf("image/h4" to LocalPicture("file:///h4.jpg", 4, 3)))
@@ -274,7 +274,7 @@ class PicturesTest {
         val deleted = message(2, ANA, "").copy(attachments = listOf(attachment(9)), deleted = true)
         val pending = OutboxEntry(
             "p1", "c1", "", attachments = listOf(JsonObject(mapOf("key" to JsonPrimitive("image/h4"), "type" to JsonPrimitive("image"))), JsonPrimitive("image/none")),
-            createdAt = NOW,
+            createdAt = NOW, accountId = "me",
         )
         val items = listOf(ThreadItem.Message(first, false, false), ThreadItem.Message(deleted, false, false), ThreadItem.Pending(pending))
         val pictures = threadPictures(items, mapOf("image/h4" to LocalPicture("file:///h4.jpg")))

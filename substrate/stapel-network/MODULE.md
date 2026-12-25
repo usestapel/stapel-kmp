@@ -28,8 +28,16 @@
   the app binds `ActiveWorkspace` (null = no selection); the header goes only to the environment's own endpoints (`WorkspaceHeaderPlugin(workspace, origins, headerName)`, `extraOrigins` adds more; a call to any other host never carries it) and is settled once per call, when it is made
   (`NetworkPlugin.begin`): every attempt carries it, "none" included, and a switch applies to the next call; never over a header the call set itself (`RequestContext.header` also reports the call's own header parameters) (`PipelineTest`). Off unless installed.
 - `CallWorkspace(id)` (`stapel-wire`), a coroutine context element: calls made under it are about that workspace, not the selected one.
-  `DeferredWrite` (`stapel-wire`) is a write kept to be sent later, with the workspace it was made in; `deliver { … }` sends
-  it as that workspace. Its storage is a `local` cache entry (`stapel-cache`).
+- **Deferred writes.** `DeferredWrite` (`stapel-wire`) is a write kept to be sent later, with the account and the workspace it
+  was made in; its storage is a `local` cache entry (`stapel-cache`), and `accountId` is that entry's `BoundEntry.accountId`.
+  `deliver { … }` sends it as those two and answers `Delivery.Settled(result)`, or `Delivery.Held(error)`: the session is not
+  the maker's (nothing was sent), or the server said so. A held write is kept as it is and tried again when its maker is
+  back; it is neither refused nor dropped.
+- `ExpectedAccount(header, mismatchCode, services, whenUnknown)` (`NetworkConfig.expectedAccount`; null = off), and
+  `ExpectedAccountSupport` (bind your own in Koin to answer for a service otherwise than by its version address; looked up with the first question, so it may need the bare transport or the session): see "Whose request it is".
+- `ExpectedAccountServices` (bound by `networkModule()`): the one switch per service of the header and of the sockets' query
+  parameter; `states: StateFlow<Map<String, ExpectedAccountState>>` shows it (`Active`, `InactiveNotReported`,
+  `InactiveUnknown`, `InactiveCrossOrigin`, `ForcedOn`, `ForcedOff`, `HostHeaderRemoved`), for the app's own capabilities screen.
 - `di.networkModule(environment, config)`; `di.NetworkQualifiers.Bare`; `di.noSessionsModule()`;
   `di.sessionAuthenticator(requiredBy)` (the bound authenticator or a named failure); `SessionSupport`.
 
@@ -71,6 +79,49 @@
   never leaves under the new account's token. `RequestAuthenticator.refresh(SessionCredential)` carries the
   session to the implementation (`RefreshVerdict.SessionEnded` for an ended one); the `String` form is
   unbound (`PipelineSessionTest`, in stapel-session).
+- **Whose request it is** (`CallIdentityTest`; `IdentityWatchTest` in stapel-session). `RequestAuthenticator.caller()` is asked
+  when the call is made, before anything suspends; a cookie session answers it, because its credential changes hands
+  without the client. A credential of another session than the caller's sends nothing (`Unauthenticated`, no envelope); an
+  `Optional` read whose caller signed out meanwhile goes anonymous, an `Optional` write does not. Under `CallAccount`
+  (every deferred write) the credential's `accountId` must be that account, in both modes and also for an `Optional`
+  operation, and the call first waits for an identity question that is open (`settleIdentity()`).
+- **No bare calls under `CallAccount`.** A transport without a session (`NetworkQualifiers.Bare`, `noSessionsModule()`) cannot
+  make a call as an account: it sends nothing and answers `TransportFailure.Unexpected` naming the call, logged as an error.
+  It is not `Unauthenticated`, so `deliver { }` settles it instead of holding the write for a session that never comes.
+  `AuthRequirement.None` calls go out as ever. To ask whose the cookies are inside a delivery, call `SessionManager.recheck()`:
+  when they are another account's the session changes hands and the write is held. Without a verdict (a 5xx) nothing changes, and the write goes.
+  A custom authenticator that never has a credential is not recognised as such: its deferred writes are answered `Held` for ever.
+- **The expected account.** Every mutation under `CallAccount` (a deferred write), and every other mutation whose operation is
+  `AuthRequirement.Required`, carries `X-Stapel-Expected-Account: <the account of its credential, as the server gave it>`, to
+  the credential origins only. Not a read ("who am I" is one), and not an `Optional` mutation made at once: the contract
+  marks every sign-in and the token refresh so (and with them a few that would do no harm: logout, an invitation's claim).
+  Without a known id nothing is sent. A call or a plug-in cannot set or change it: a header the app set itself is taken off,
+  on any call and on the bare transport too, with one warning a service and `HostHeaderRemoved` in `ExpectedAccountServices.states`.
+  The mark stands over the service's other state until the process ends and changes nothing about what is sent. A `StapelTransport`
+  you build yourself without the app's `ExpectedAccountServices` (`expectedAccount = get()`) logs the warning, but its mark is not in the
+  app's `states`. With a `header` name of your own, a header under the default name is not reported. With
+  `expectedAccount = null` the header is the app's own and stays on calls to the API's origins. `error.409.account_mismatch` goes to
+  `RequestAuthenticator.recheckIdentity` (the session asks whose it is, without the header): still this account, the write
+  is repeated once; anything else, no answer included, ends it as `Unauthenticated` with the envelope.
+  `error.400.expected_account_invalid` is the operation's own refusal.
+  A 401 is refreshed and repeated with the same header.
+- **Which services get it** (`ExpectedAccountServicesTest`). By itself, a service whose `GET <prefix>api/version/` says
+  `capabilities.expected_account: true` **and** whose requests CORS cannot break: any service outside a browser, in a browser
+  one on the page's own origin. **A service on another origin than the page never gets it by itself** and is not asked: it
+  needs `Access-Control-Allow-Headers: X-Stapel-Expected-Account` and then `ExpectedAccount(services = mapOf("chat" to true))`;
+  only the host knows of the first, and without it the browser refuses every write there. `services` decides for a module
+  either way without asking. `whenUnknown = true` adds the services that gave no answer, not the cross-origin ones.
+- **Unread means not sent, and said so**: a 404 for a non-staff caller, no answer, or a module with a base URL of its own, whose
+  version address cannot be derived, is `InactiveUnknown`, logged as a warning once a service (as `InactiveCrossOrigin` is).
+- **What a write waits for.** The address is asked with the first write that would name an account, in the app's scope: once a
+  process when it answers, again after a minute when it does not (5 s at most each, without a token or the header). That first
+  write waits for the answer at most 1 s under a cookie session, and not at all with a bearer (it is whose it is), with
+  `whenUnknown`, after an earlier question without an answer, or where the service is not asked. A write that did not get an
+  answer in time goes without the header.
+- **Your own optional writes.** An `Optional` mutation made at once names nobody (sign-ins are such). One made for the signed-in
+  person (an invitation's claim, an unsubscribe) goes under `withContext(CallAccount(accountId)) { … }`: as that account, or not sent.
+- **A custom `RequestAuthenticator`** names the account on its `SessionCredential`, in bearer mode too: a deferred write (a queued
+  chat message, a push token's report) is held for ever by a session that does not say whose it is.
 - **One retry layer.** Transport faults: a request that provably never left is retried; a query is
   retried after a timeout/drop, 502/503/504, or a 429 whose wait ≤ `maxHonouredRetryAfter`; a
   mutation is never re-sent once it may have arrived (no idempotency key on the backend yet).
@@ -99,3 +150,17 @@
 - Downloads are buffered in memory (`BinaryBody` over the whole body), not streamed.
 - OkHttp on an Android device or emulator is not exercised (no system image on the workstation);
   the JVM run covers the same OkHttp code (one source set compiled for both).
+
+## Known limits (identity)
+- Between a change of the browser's cookies and the session's next look at them, a write is sent under the new cookies with
+  the former account in `X-Stapel-Expected-Account`. Only a service that checks the header, and is
+  sent it, refuses it: where the flag cannot be read or the service is on another origin than the page, and the host said
+  nothing, that window is open; so it is for a first write whose service did not answer the version question within a second.
+- A read names no account, so in that window an answer may be the other account's; it is dropped with the partition when the
+  session sees the change. Answered while the session is asking (`settleIdentity()`: the person just came back), a cookie
+  session's read is handed over after the verdict, 1 s later at most (`IdentityWatchTest`). One answered earlier, in a hidden tab
+  that polls, is in the former account's partition until that look; if the cookies are the former account's again by then,
+  nothing finds out (`CacheSessionBindingTest`). Only an answer that says whose it is would close this.
+- A custom `RequestAuthenticator` must name the account on its credentials (`SessionCredential.accountId`), or no deferred
+  write of a named account is ever sent. The bearer mode binds an ordinary call to the first credential it gets, not to
+  the caller.

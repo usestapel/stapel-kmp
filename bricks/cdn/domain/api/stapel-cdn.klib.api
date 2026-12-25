@@ -2992,7 +2992,7 @@ final class stapel.cdn.media/CdnMediaUploader : stapel.wire/MediaUploader { // s
 }
 
 final class stapel.cdn.upload/CdnUploader : stapel.wire/MediaUploader { // stapel.cdn.upload/CdnUploader|null[0]
-    constructor <init>(stapel.cdn.api/CdnApi, stapel.image/ImageTranscoder = ..., kotlin/String? = ..., stapel.cdn.upload/IntakeLimits = ..., stapel.image/DownscalePolicy = ..., stapel.cdn.upload/SettlePolicy = ..., kotlin/Boolean = ...) // stapel.cdn.upload/CdnUploader.<init>|<init>(stapel.cdn.api.CdnApi;stapel.image.ImageTranscoder;kotlin.String?;stapel.cdn.upload.IntakeLimits;stapel.image.DownscalePolicy;stapel.cdn.upload.SettlePolicy;kotlin.Boolean){}[0]
+    constructor <init>(stapel.cdn.api/CdnApi, stapel.image/ImageTranscoder = ..., kotlin/String? = ..., stapel.cdn.upload/IntakeLimits = ..., stapel.image/DownscalePolicy = ..., stapel.cdn.upload/SettlePolicy = ..., kotlin/Boolean = ..., stapel.wire/ActiveAccount? = ...) // stapel.cdn.upload/CdnUploader.<init>|<init>(stapel.cdn.api.CdnApi;stapel.image.ImageTranscoder;kotlin.String?;stapel.cdn.upload.IntakeLimits;stapel.image.DownscalePolicy;stapel.cdn.upload.SettlePolicy;kotlin.Boolean;stapel.wire.ActiveAccount?){}[0]
 
     final fun job(stapel.cdn.upload/UploadTarget, stapel.image/ImageSource): stapel.cdn.upload/UploadJob // stapel.cdn.upload/CdnUploader.job|job(stapel.cdn.upload.UploadTarget;stapel.image.ImageSource){}[0]
     final suspend fun upload(stapel.wire/MediaPurpose, stapel.wire/FilePart, kotlin/Function2<kotlin/Long, kotlin/Long?, kotlin/Unit>?): stapel.result/StapelResult<stapel.wire/StoredMedia, stapel.result/StapelError> // stapel.cdn.upload/CdnUploader.upload|upload(stapel.wire.MediaPurpose;stapel.wire.FilePart;kotlin.Function2<kotlin.Long,kotlin.Long?,kotlin.Unit>?){}[0]

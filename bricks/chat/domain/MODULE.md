@@ -101,6 +101,15 @@ protocol; this file says how the client half keeps it.
    workspace to come back, but only an open conversation sends, so an entry left behind by a move goes out when its
    conversation is opened again. A thread that is still open after a move keeps what it learns in memory
    only (`WorkspaceMoveTest`).
+   **Whose message it is** (`AccountChangeTest`). An entry carries its writer (`OutboxEntry.accountId`: the account the
+   thread was opened for) and is uploaded and posted as that account or not at all. When another account takes over, the
+   entries are held for their writer: not shown to the other, not sent, and sent when the writer is signed in again
+   and opens the conversation. A send that finds the session changed, or stays refused with the account mismatch, waits
+   like a transient failure and is never marked refused. A message finished on the former account's screen after the
+   change is dropped. Edits, deletions, read markers and activity of such a screen are made as its account, so not made.
+   Staged pictures (`MediaUploaderQueue`) belong to the account that picked them; they live in memory with the screen,
+   and after a change their uploads and retries fail without a request. Known limits: held entries and their recordings stay
+   on the device until the writer is back; an ordinary sign-out deletes what is unsent.
    **Waiting and retries** (`OutboxRetryTest`). A transient failure sets `OutboxEntry.retryAt` (and
    counts `attempts`) on the conversation's queued entries: `waitingToRetry` is true until the next send
    starts. One timer per outbox sends them again, same `client_msg_id`: after 5, 10, 20, 40 and then every
@@ -110,7 +119,8 @@ protocol; this file says how the client half keeps it.
    and a new message send at once, except during a server-named wait; `ChatThread.retry` (the person)
    always does. Only conversations with a live thread are timed: closing the last handle, a sign-out or an
    account switch cancels, and the stored entry is sent when the thread is opened again. A refusal ends the
-   retries with `failure`.
+   retries with `failure`, and so does an error of the app's own (`TransportFailure.Unexpected`, as a call on the bare
+   transport inside a delivery answers): waiting would not cure it (`AccountChangeTest`).
 6. **Markers** move forward only, the other person's too: a conversation row read late never takes one back; over the socket (`read`/`delivered`) when it is open, REST otherwise.
 7. **Activity**: others' states are shown until their `ttl_s` lapses (no "stopped" event); the viewer's
    own are ignored; the viewer's same state is re-sent no faster than its ttl.

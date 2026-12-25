@@ -9,7 +9,11 @@ import stapel.auth.repo.AccountRepository
 import stapel.auth.repo.CapabilitiesRepository
 import stapel.auth.repo.SessionsRepository
 import stapel.auth.session.AuthSession
+import stapel.auth.session.ContactReleasedNotice
 import stapel.auth.session.DefaultAuthSession
+import stapel.auth.session.PendingNotices
+import stapel.auth.session.RemovedCredentialsNotice
+import stapel.auth.session.SignOutEverywhereResult
 import stapel.auth.session.StepUpController
 import stapel.cache.StapelCache
 import stapel.runtime.systemClock
@@ -32,11 +36,14 @@ public enum class GuestPolicy {
  * @property methods client-side fence over what the server enables (null = everything the client can
  *   complete); a backend misconfiguration cannot surface a method the app was not built for.
  * @property attribution forwarded on calls that can register an account.
+ * @property confirmSignOut asked before every sign-out a person asks this library's screens for ([StapelAuth.signOut]): the
+ *   place to ask about data that was not sent. False leaves the session as it is.
  */
 public class AuthConfig(
     public val guest: GuestPolicy = GuestPolicy.OnDemand,
     public val methods: Set<AuthMethodId>? = null,
     public val attribution: () -> SignupAttribution? = { null },
+    public val confirmSignOut: suspend () -> Boolean = { true },
 )
 
 /**
@@ -71,11 +78,28 @@ public class StapelAuth(
     /** Time source for challenge expiry, resend timers and freshness stamps. */
     public val clock: Clock = systemClock(),
 ) {
-    internal val sessionImpl: DefaultAuthSession = DefaultAuthSession(api, sessions, scope, clock, deviceId)
+    /** What the last sign-in removed from the account and the person has not been told yet. */
+    public val removedCredentials: RemovedCredentialsNotice = RemovedCredentialsNotice()
+
+    /** That a proved contact was taken off another account, while the person has not been told yet. */
+    public val releasedContact: ContactReleasedNotice = ContactReleasedNotice()
+
+    internal val sessionManager: SessionManager = sessions
+
+    internal val notices: PendingNotices = PendingNotices(cache, sessions, scope, removedCredentials, releasedContact)
+    internal val sessionImpl: DefaultAuthSession = DefaultAuthSession(api, sessions, scope, clock, deviceId, notices)
     internal val deviceIdSource: suspend () -> String? = deviceId
 
     /** Identity state, sign-out, guest. */
     public val session: AuthSession get() = sessionImpl
+
+    /**
+     * The sign-out a person asks for: [AuthConfig.confirmSignOut] first, then [AuthSession.logout] (or
+     * [AuthSession.logoutEverywhere]). Null when nothing happened: the app said no, or nobody was signed in when it was asked
+     * and somebody is by now. Every sign-out of this library's screens
+     * goes through it; a button of the app's own should too.
+     */
+    public suspend fun signOut(everywhere: Boolean = false): SignOutEverywhereResult? = sessionImpl.signOut(everywhere, config.confirmSignOut)
 
     /** `GET /capabilities/`. */
     public val capabilities: CapabilitiesRepository = CapabilitiesRepository(api, cache)
