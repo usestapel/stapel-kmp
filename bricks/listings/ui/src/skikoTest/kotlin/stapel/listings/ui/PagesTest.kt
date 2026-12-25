@@ -43,6 +43,7 @@ import stapel.navigation.NavAuthSource
 import stapel.navigation.NavAuthState
 import stapel.navigation.NavIcons
 import stapel.navigation.NavPolicy
+import stapel.navigation.Navigator
 import stapel.navigation.PathCodec
 import stapel.navigation.Route
 import stapel.navigation.StapelNavigator
@@ -51,6 +52,7 @@ import stapel.navigation.WidthClass
 import stapel.navigation.compose.StapelNavHost
 import stapel.navigation.compose.navContribution
 import stapel.navigation.compose.rememberStapelNavigator
+import stapel.result.TransportFailure
 import stapel.session.SessionState
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
@@ -98,6 +100,9 @@ class PagesTest {
     private lateinit var navigator: StapelNavigator
     private var signIns = 0
 
+    /** What the listing's page does for a heart pressed by nobody, with the page's own navigator. */
+    private var signIn: (Navigator) -> Unit = { signIns++ }
+
     private fun detail(id: Int) = ListingDetail(
         id = id, owner = "seller-1", categoryId = "12", title = "Listing $id", description = "Works.", price = Decimal("45.00"), currency = "EUR",
         images = emptyList(), locationLabel = "Riverside", geoPrecisionKm = 1.0, features = emptyList(), featuresTitle = emptyList(),
@@ -129,7 +134,7 @@ class PagesTest {
         cache.setAccount((sessions.value as? SessionState.Authenticated)?.accountId)
         val pages = listingsNavContribution(
             "0",
-            detail = { route -> ListingPage(listings, route, onSignInRequired = { signIns++ }) },
+            detail = { route -> ListingPage(listings, route, onSignInRequired = { signIn(navigator) }) },
             favourites = { FavouritesPage(listings, onSignInRequired = { signIns++ }) },
         )
         val contributions = listOf(pages, shelf)
@@ -194,6 +199,32 @@ class PagesTest {
         awaitUntil { signIns == 2 }
         assertTrue(!full(ListingsTestTags.HEART))
         assertEquals(0, api.calls.count { it.first == SAVE }, "nothing is asked in nobody's name")
+    }
+
+    @Test
+    fun aHeartRefusedAfterThePageWasLeftOpensNoSignInOverTheNextOne() = runComposeUiTest {
+        host()
+        api.on(SAVE) { FakeAnswer.Failure(TransportFailure.Unauthenticated(null)) }
+        signIn = { it.navigate(ListingRoute("sign-in")) }
+        navigator.navigate(ListingRoute("7"))
+        awaitUntil { exists(hasText("Listing 7")) }
+        onNodeWithTag(ListingsTestTags.HEART).performScrollTo().performClick()
+        awaitUntil { api.calls.any { it.first == SAVE } }
+        navigator.navigate(FavouritesRoute)
+        // Only now it is known that nobody follows, and the page, still drawn, is told to ask for the sign-in.
+        sessions.value = SessionState.Unauthenticated(null)
+        awaitIdle()
+        assertEquals(FavouritesRoute, navigator.state.value.top?.route)
+    }
+
+    @Test
+    fun aHeartPressedByNobodyOpensTheSignInOverItsPage() = runComposeUiTest {
+        host(NavAuthState.Anonymous)
+        signIn = { it.navigate(ListingRoute("sign-in")) }
+        navigator.navigate(ListingRoute("7"))
+        awaitUntil { exists(hasText("Listing 7")) }
+        onNodeWithTag(ListingsTestTags.HEART).performScrollTo().performClick()
+        awaitUntil { navigator.state.value.top?.route == ListingRoute("sign-in") }
     }
 
     @Test

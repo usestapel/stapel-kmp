@@ -18,6 +18,7 @@ import stapel.listings.api.model.ListingEngagementBatch
 import stapel.listings.error.ListingsErrorReason
 import stapel.listings.favourite.FavouriteOutcome
 import stapel.listings.internal.listingSpec
+import stapel.result.TransportFailure
 import stapel.session.SessionState
 import stapel.testing.FakeAnswer
 
@@ -143,6 +144,41 @@ class FavouritesTest {
         f.fake.on(Ops.SAVE) { refusal("error.401.unauthorized", 401) }
         assertEquals(FavouriteOutcome.SignInRequired, f.listings.favourites.set(7, true))
         assertNull(f.listings.favourites.marks.value[7])
+    }
+
+    @Test
+    fun aWriteIsMadeForTheAccountThatAskedForIt() = runTest {
+        val f = Fixture(this)
+        f.listings.favourites.set(7, true)
+        f.enter(SessionState.Anonymous(2, "guest"))
+        f.listings.favourites.set(7, true)
+        f.enter(SessionState.Authenticated(3))
+        f.listings.favourites.set(7, true)
+        assertEquals(listOf(Ops.SAVE to "u1", Ops.SAVE to "guest", Ops.SAVE to null), f.transport.madeFor)
+    }
+
+    /** A write refused while the session is ending, before anybody is told who follows. */
+    private suspend fun kotlinx.coroutines.test.TestScope.refusedBefore(next: SessionState): FavouriteOutcome {
+        val f = Fixture(this)
+        f.fake.on(Ops.SAVE) { FakeAnswer.Failure(TransportFailure.Unauthenticated(null)) }
+        val outcome = async { f.listings.favourites.set(7, true) }
+        runCurrent()
+        assertNull(f.listings.favourites.marks.value[7], "the heart is undone at once")
+        assertEquals(false, outcome.isCompleted)
+        f.enter(next)
+        runCurrent()
+        assertEquals(true, outcome.isCompleted)
+        return outcome.await()
+    }
+
+    @Test
+    fun whoHasJustSignedInOverASessionIsNotAskedToSignIn() = runTest {
+        assertEquals(FavouriteOutcome.Settled(false), refusedBefore(Fixture.member(2)))
+    }
+
+    @Test
+    fun aSessionThatEndedWithNobodyAfterItAsksForTheSignIn() = runTest {
+        assertEquals(FavouriteOutcome.SignInRequired, refusedBefore(SessionState.Unauthenticated(null)))
     }
 
     @Test

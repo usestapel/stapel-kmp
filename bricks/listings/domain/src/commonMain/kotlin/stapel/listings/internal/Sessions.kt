@@ -1,6 +1,7 @@
 package stapel.listings.internal
 
 import stapel.session.SessionState
+import stapel.wire.CallAccount
 
 /** Whose requests go out now. */
 internal sealed interface Reader {
@@ -22,3 +23,10 @@ internal fun SessionState.reader(): Reader = when (this) {
     is SessionState.Anonymous -> Reader.Someone("guest $generation")
     is SessionState.Unauthenticated -> Reader.Nobody
 }
+
+/** Whose a write made now is; null while the session names no account. */
+internal fun SessionState.account(): CallAccount? = when (this) {
+    is SessionState.Authenticated -> accountId
+    is SessionState.Anonymous -> accountId
+    SessionState.Initializing, SessionState.Undetermined, is SessionState.Unauthenticated -> null
+}?.let(::CallAccount)

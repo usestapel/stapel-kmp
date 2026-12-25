@@ -16,20 +16,26 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import stapel.cache.BoundEntry
 import stapel.listings.api.ListingsApi
 import stapel.listings.api.model.ListingDetail
 import stapel.listings.error.ListingsError
 import stapel.listings.error.ListingsErrorReason
 import stapel.listings.internal.Reader
+import stapel.listings.internal.account
 import stapel.listings.internal.reader
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.session.SessionState
+import stapel.wire.CallAccount
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.Duration.Companion.seconds
 
 /** How saving or unsaving a listing ended. */
 public sealed interface FavouriteOutcome {
-    /** The server holds what the reader wanted last. */
+    /** The server holds what the reader wanted last; or the reader is another one by now, and there is nothing to tell them. */
     public data class Settled(
         /** Whether the listing is saved. */
         val saved: Boolean,
@@ -51,7 +57,8 @@ public sealed interface FavouriteOutcome {
  * A change shows at once and is undone when the server refuses it. The writes of one listing go out one after
  * another and the last wish wins: a slow answer to an earlier tap never overrules a later one, and an answer to a
  * read that started before a write is not believed. Writes run in the app's scope, so leaving a screen does not
- * lose them. When the session changes, everything known about the previous reader is forgotten.
+ * lose them. A write is sent as the account that asked for it or not at all. When the session changes, everything
+ * known about the previous reader is forgotten.
  */
 public class Favourites internal constructor(
     private val api: ListingsApi,
@@ -79,6 +86,9 @@ public class Favourites internal constructor(
 
     private val lock = Mutex()
     private var reader: Reader = sessions.value.reader()
+
+    /** Whose writes go out now, for [reader]. */
+    private var account: CallAccount? = sessions.value.account()
     private var entries = HashMap<Int, Entry>()
     private var ticks = 0L
     private val mutable = MutableStateFlow<Map<Int, Boolean>>(emptyMap())
@@ -138,14 +148,26 @@ public class Favourites internal constructor(
         // that is not known yet has no row to wait for.
         val held = scope.async(start = CoroutineStart.UNDISPATCHED) { row(id) }
         var outcome: FavouriteOutcome? = null
+        var writer: Reader = Reader.Unsettled
         while (outcome == null) {
+            var by: CallAccount? = null
             val wish = lock.withLock {
-                next(id, entry).also { if (it == null) outcome = FavouriteOutcome.Settled(entry.held == true) }
+                next(id, entry).also {
+                    if (it == null) outcome = FavouriteOutcome.Settled(entry.held == true)
+                    by = account
+                    writer = reader
+                }
             } ?: break
-            val answer = if (wish) api.listingsFavorite(id) else api.listingsUnfavorite(id)
+            // Another account may sign in from here on: the call stays the writer's.
+            val answer = withContext(by ?: EmptyCoroutineContext) { if (wish) api.listingsFavorite(id) else api.listingsUnfavorite(id) }
             outcome = lock.withLock { settle(id, entry, wish, answer.saved { it.favorited }) }
         }
-        val end = outcome ?: FavouriteOutcome.Settled(entry.held == true)
+        var end = outcome ?: FavouriteOutcome.Settled(entry.held == true)
+        // Writes are refused from the moment a session ends, but who follows is said only after its hooks have run. When
+        // that is another account, somebody has just signed in and is not asked to again.
+        if (end == FavouriteOutcome.SignInRequired && withTimeoutOrNull(SUCCESSION) { readerOtherThan(writer) } is Reader.Someone) {
+            end = FavouriteOutcome.Settled(false)
+        }
         done.complete(end)
         if (end is FavouriteOutcome.Settled && lock.withLock { mine(id, entry) }) {
             if (end.saved) mutableSaves.tryEmit(id)
@@ -249,7 +271,9 @@ public class Favourites internal constructor(
 
     /** Forgets the previous reader when the session is another one. Under [lock]. */
     private fun follow() {
-        val now = sessions.value.reader()
+        val session = sessions.value
+        account = session.account()
+        val now = session.reader()
         if (now == reader) return
         if (reader != Reader.Unsettled) mutableRowsTrusted.value = false
         reader = now
@@ -265,6 +289,9 @@ public class Favourites internal constructor(
     private companion object {
         /** The most ids the server answers for in one call. */
         const val BATCH = 100
+
+        /** How long a refused write waits to hear who the next reader is. */
+        val SUCCESSION = 2.seconds
     }
 }
 

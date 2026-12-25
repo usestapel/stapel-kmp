@@ -3,6 +3,7 @@ package stapel.listings
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.withContext
@@ -35,6 +36,7 @@ import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import stapel.testing.virtualTimeClock
 import stapel.wire.ApiTransport
+import stapel.wire.CallAccount
 import stapel.wire.Decimal
 import stapel.wire.OperationCall
 import stapel.wire.OperationSpec
@@ -88,10 +90,14 @@ internal val offline: FakeAnswer = FakeAnswer.Failure(TransportFailure.Offline("
 internal class GatedTransport(private val fake: FakeApiTransport) : ApiTransport by fake {
     private val gates = mutableListOf<Pair<String, CompletableDeferred<Unit>>>()
 
+    /** The account each call was made for, by operation id; null where the call named none. */
+    val madeFor = mutableListOf<Pair<String, String?>>()
+
     /** Holds the next answer to [operationId] until the result is completed. */
     fun holdNext(operationId: String): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { gates += operationId to it }
 
     override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+        madeFor += spec.id to currentCoroutineContext()[CallAccount]?.id
         val gate = gates.firstOrNull { it.first == spec.id }?.also { gates -= it }?.second
         val answer = fake.execute(spec, call)
         gate?.let { withContext(NonCancellable) { it.await() } }
