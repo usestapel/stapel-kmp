@@ -38,10 +38,22 @@
   thread beside it. A push (`navigate`) stays "open from here": it drills on the current stack, like
   any child destination (`DrilledRouteTest`). `Navigator.open` of a link whose screen is already on top
   changes nothing (a second tap on the same push link, an address that does not follow the screen).
-- **A push is single-top.** `Push` of the route already on top (route equality: type and arguments, so
-  routes are data classes or objects) changes nothing: a double tap opens one screen. A screen that needs
-  the same route twice passes `navigate(route, duplicate = true)`. Links (`OpenStack`), `ReplaceAll`,
-  `Replace`, sign-in replay and a restored state are unaffected.
+- **A screen is not opened twice.** `Push` of the route already on top (route equality: type and
+  arguments, so routes are data classes or objects) changes nothing: a double tap opens one screen. A screen
+  that needs the same route twice passes `navigate(route, duplicate = true)`. Links (`OpenStack`),
+  `ReplaceAll`, `Replace`, sign-in replay and a restored state are unaffected.
+- **Who asks.** `Push.from` is the entry of the screen that asks; `StapelNavigator.boundTo(uid)` is the
+  navigator that fills it in, and a host gives each screen its own. Such a push is dropped, without running
+  the guard, once that entry is no longer in front: not the top of the stack, or in two panes not the top of
+  its pane; under a cover, dialog or sheet neither pane is. So two fast taps on two rows open one screen
+  (in two panes the second row is selected: the list is still the top of its pane), and a request made by a
+  coroutine that finishes after the screen was left opens nothing. A screen that asks twice in one handler,
+  or after its own `back()` / `finishFlow`, is dropped too: it pushes regardless through the app's navigator, or, from the
+  screen's own, with `(navigator as? StapelNavigator)?.dispatch(NavCommand.Push(route, twoPane = navigator.twoPane))`
+  (`Navigator`, the type a screen gets, has no `dispatch`). A push with no `from` (shell, drawer, embeds,
+  links, `dispatch`) is never dropped. A dropped push changes nothing, `lastRefusal` included; it is
+  reported as `NavReduction.dropped` and one `stapel.navigation` line in the navigator's `StapelLogger`
+  (the route's type, no arguments).
 - **Replace** (`NavCommand.Replace(route, twoPane)`, `Navigator.replace`): a NEW entry (new uid: fresh
   saved state and presenter owner) in one reduction — `Push(singleTop)` keeps the entry instead. On a
   phone the top entry is replaced (a tab root never is: the route is pushed above it); in two panes
@@ -85,7 +97,10 @@
   migration, no debounce, nothing to thrash. Back needs no command of its own — popping the top
   pops the detail stack, then clears the detail, then acts on the list. `PaneLayout.showsBack`:
   in two panes a detail screen shows back only when the detail stack is deeper than one (with the
-  detail empty, the list's own depth decides); on a phone every screen above the first does.
+  detail empty, the list's own depth decides); on a phone every screen above the first does. A push from
+  the list pane, or from nobody (`from` null), replaces the detail; a push from the detail's top screen
+  stacks in it, and back returns to the previous detail. Narrowed to one pane that is the list, then the
+  detail chain in order.
   `PaneLayout.selected` is the detail root (the row the list highlights), null on a phone. Without
   a tab host only leading `PaneRole.List` entries form a list (the sign-in screen is never split).
   Switching tabs swaps the detail with that tab's own drilled stack (drilled screens live on the

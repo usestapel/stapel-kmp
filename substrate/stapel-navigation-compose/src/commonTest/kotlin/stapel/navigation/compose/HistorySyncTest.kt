@@ -232,6 +232,43 @@ class HistorySyncTest {
     }
 
     @Test
+    fun forwardRebuildsTheDetailChainOfTwoPanes() {
+        val r = rig()
+        r.navigator.twoPane = true
+        r.navigator.navigate(HItem("7")); r.sync()
+        r.navigator.boundTo(r.navigator.state.value.top!!.uid).navigate(HItem("8")); r.sync()
+        r.history.userBack()
+        assertEquals(HItem("7"), r.top())
+        r.history.userForward()
+        assertEquals(listOf(HHome, HItem("7"), HItem("8")), r.navigator.state.value.visible.map { it.route })
+        r.history.userBack()
+        assertEquals(HItem("7"), r.top())
+    }
+
+    @Test
+    fun forwardReopensADuplicateAsOne() {
+        val r = rig()
+        r.navigator.navigate(HItem("7")); r.sync()
+        r.navigator.navigate(HItem("7"), duplicate = true); r.sync()
+        r.history.userBack()
+        assertEquals(2, r.navigator.state.value.visible.size)
+        r.history.userForward()
+        assertEquals(listOf(HHome, HItem("7"), HItem("7")), r.navigator.state.value.visible.map { it.route })
+    }
+
+    @Test
+    fun theAddressOfTheScreenShownTypedAgainCostsNoBack() {
+        val r = rig()
+        r.navigator.navigate(HItem("7")); r.sync()
+        r.history.userTypes("/app/home/i/7")
+        assertEquals(1, r.history.position, "back on the screen's own entry")
+        assertEquals(2, r.navigator.state.value.visible.size)
+        r.history.userBack()
+        assertEquals(HHome, r.top())
+        assertEquals(0, r.history.position)
+    }
+
+    @Test
     fun aTypedAddressOpensItsScreen() {
         val r = rig()
         r.history.userTypes("/app/home/i/9")

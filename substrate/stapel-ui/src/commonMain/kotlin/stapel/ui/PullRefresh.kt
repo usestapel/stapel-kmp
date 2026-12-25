@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -290,7 +291,8 @@ public fun rememberPullRefreshState(refreshing: Boolean, onRefresh: () -> Unit):
 
 /**
  * Lays [content] out under the gesture of [state]: the content slides down by the gap and [indicator]
- * (a [PullRefreshDefaults.RefreshHeight] strip) sits at the top, under a hiding page bar when there is one.
+ * (a [PullRefreshDefaults.RefreshHeight] strip) sits at the top, below a hiding page bar or floating top
+ * chrome when there is one.
  */
 @Composable
 public fun PullRefreshLayout(
@@ -307,7 +309,7 @@ public fun PullRefreshLayout(
             .drawWithContent { clipRect(left = -size.width, right = size.width * 2f) { this@drawWithContent.drawContent() } },
     ) {
         Box(Modifier.graphicsLayer { translationY = state.offsetPx }) { content() }
-        Box(Modifier.padding(top = stapelPageBarInset()).fillMaxWidth().height(PullRefreshDefaults.RefreshHeight)) { indicator() }
+        Box(Modifier.padding(top = stapelPageBarInset() + LocalStapelTopChromeInset.current).fillMaxWidth().height(PullRefreshDefaults.RefreshHeight)) { indicator() }
     }
 }
 
@@ -360,6 +362,7 @@ public fun PullRefreshRing(
  * action to run). The slot's duties are met here: the refresh as an accessibility action, a named
  * progress node while a refresh runs, the visible control for pointer input. Under a floating top bar
  * the control sits below it and [content] sees a zero [LocalStapelTopChromeInset] while it is shown.
+ * Under a `StapelPage`'s hiding bar the control is drawn as the bar's last row, and hides and returns with it.
  */
 @Composable
 public fun PullRefreshSlot(
@@ -390,9 +393,18 @@ public fun PullRefreshSlot(
         // content below it has none left to keep clear. The provider stays in the tree either way.
         val control = !busy && StapelTheme.layout.input == StapelInput.Pointer
         val covered = LocalStapelTopChromeInset.current
+        // A page with a hiding bar lies over the content: it draws the control under its bar instead.
+        val barRow = LocalPageBarRow.current
+        val latest by rememberUpdatedState(pointerControl)
+        val row: @Composable () -> Unit = remember(state) { { latest(state::start) } }
+        DisposableEffect(barRow, control, row) {
+            if (control) barRow?.add(row)
+            onDispose { barRow?.remove(row) }
+        }
+        val inline = control && barRow == null
         Column {
-            if (control) Column(Modifier.padding(top = covered)) { pointerControl(state::start) }
-            CompositionLocalProvider(LocalStapelTopChromeInset provides if (control) 0.dp else covered) { content() }
+            if (inline) Column(Modifier.padding(top = covered)) { pointerControl(state::start) }
+            CompositionLocalProvider(LocalStapelTopChromeInset provides if (inline) 0.dp else covered) { content() }
         }
     }
 }

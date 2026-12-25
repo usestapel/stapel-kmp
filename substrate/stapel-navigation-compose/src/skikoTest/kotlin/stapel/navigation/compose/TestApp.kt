@@ -198,6 +198,9 @@ val testContribution: NavContribution = navContribution("test:app-ui", "0") {
     ) { route ->
         Column {
             BasicText("mail ${route.id}", Modifier.testTag("mail-item"))
+            BasicText("next", Modifier.testTag("mail-next").clickable { navigator.navigate(MailItemRoute(route.id + "+")) })
+            val local = LocalNavigator.current
+            BasicText("related", Modifier.testTag("mail-related").clickable { local.navigate(MailItemRoute(route.id + "~")) })
             Counter("item")
         }
     }
