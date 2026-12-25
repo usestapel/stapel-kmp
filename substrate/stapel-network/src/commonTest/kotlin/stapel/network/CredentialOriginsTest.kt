@@ -266,6 +266,30 @@ class CredentialOriginsTest {
         }
     }
 
+    /** Elsewhere no session's credential goes, so a call open to visitors is nobody's there, whoever's work it is part of. */
+    @Test
+    fun aBareCallElsewhereIsSentInsideADeferredWriteToo() = runTest {
+        val wire = stapel.testing.FakeTransport()
+        wire.enqueue(204)
+        val pipeline = Pipeline(
+            wire,
+            PipelineEnvironment(
+                resolve = { _, path -> "https://elsewhere.example$path" },
+                origins = origins,
+                defaultHeaders = { emptyList() },
+                ids = SequentialIdGenerator(),
+                clock = TestClock(Instant.fromEpochSeconds(0)),
+                connectivity = null,
+                telemetry = StapelTelemetry.Noop,
+                random = Random(1),
+            ),
+            NetworkConfig(), RequestAuthenticator.None, null, emptyList(), WireJson,
+        )
+        val open = spec<Unit, Unit>(auth = AuthRequirement.Optional, success = mapOf(204 to null), responseKind = ResponseKind.Empty)
+        kotlinx.coroutines.withContext(stapel.wire.CallAccount("a")) { pipeline.execute(open, OperationCall()) }
+        assertEquals(1, wire.requests.size)
+    }
+
     @Test
     fun aCallCannotSetTheSessionsHeadersItself() = runTest {
         assertTrue(isCredentialHeader("authorization") && isCredentialHeader("COOKIE") && isCredentialHeader("X-Workspace-Id"))

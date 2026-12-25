@@ -85,7 +85,8 @@ public interface SessionManager {
     /**
      * Asks the server now whose session the browser's cookies carry, adopts what it finds and returns the
      * state: a session unknown to this manager starts, another account replaces the current one (rule 13), and
-     * an answer without a verdict changes nothing. With [SessionMode.BearerTokens] nothing is asked.
+     * an answer without a verdict changes nothing. With [SessionMode.BearerTokens] nothing is asked. May be called
+     * while a deferred write is being sent (inside `deliver { }`).
      */
     public suspend fun recheck(): SessionState = awaitReady()
 

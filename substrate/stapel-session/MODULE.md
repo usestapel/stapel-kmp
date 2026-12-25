@@ -57,7 +57,7 @@ its transport for, and the platform `SessionHint` (the page's readable `stapel_a
 - States: `Initializing` → `Authenticated` / `Anonymous` (found), `Unauthenticated(null)` (a definite "nobody", no
   `SessionEvent.Ended`), or `Undetermined` (no verdict). `Undetermined` is asked again after 2, 5, 15, 30, then every
   60 s, at once when the network returns or the app comes to the front; a request made meanwhile does not wait.
-- `recheck()` asks now, whatever the hint says. A session found late is announced as `SessionEvent.Discovered`.
+- `recheck()` asks now, whatever the hint says, also inside a deferred write's `deliver { }`: the question is the session's, not a call of that account. A session found late is announced as `SessionEvent.Discovered`.
 - A refused refresh while `cookieStatus()` says the access cookie is valid keeps the session until that expires,
   without further proactive refreshes, and then asks again.
 - **Whose cookies they are** (rules 13 and 15, `IdentityWatchTest`). Every answer that names an account is compared with the

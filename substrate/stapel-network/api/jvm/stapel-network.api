@@ -149,6 +149,7 @@ public final class stapel/network/ExpectedAccountState : java/lang/Enum {
 	public static final field Active Lstapel/network/ExpectedAccountState;
 	public static final field ForcedOff Lstapel/network/ExpectedAccountState;
 	public static final field ForcedOn Lstapel/network/ExpectedAccountState;
+	public static final field HostHeaderRemoved Lstapel/network/ExpectedAccountState;
 	public static final field InactiveCrossOrigin Lstapel/network/ExpectedAccountState;
 	public static final field InactiveNotReported Lstapel/network/ExpectedAccountState;
 	public static final field InactiveUnknown Lstapel/network/ExpectedAccountState;

@@ -612,7 +612,7 @@ internal class Outbox(private val deps: ChatDependencies) {
                         remove(entry.clientMsgId)
                     }
                     is StapelResult.Err -> {
-                        if (isTransient(result.error)) {
+                        if (!isAppError(result.error) && isTransient(result.error)) {
                             // Discarded while it was being sent: the walk goes on with the next one.
                             if (!holds(entry.clientMsgId)) continue
                             park(entry.clientMsgId, retryAfter(result.error))
@@ -691,7 +691,7 @@ private suspend fun Outbox.uploadVoice(entry: OutboxEntry): VoiceStep {
             if (replaceEntry(ready)) VoiceStep.Ready(ready) else VoiceStep.Gone
         }
         is StapelResult.Err -> {
-            if (uploadIsTransient(stored.error)) return VoiceStep.Wait(stored.error)
+            if (!isAppError(stored.error) && uploadIsTransient(stored.error)) return VoiceStep.Wait(stored.error)
             markFailed(entry.clientMsgId, stored.error.code.value, stored.error.params.asMap())
             VoiceStep.Refused
         }
@@ -706,6 +706,9 @@ internal fun voiceAttachment(key: String, durationMs: Long): JsonObject = JsonOb
         "duration_ms" to JsonPrimitive(durationMs),
     ),
 )
+
+/** A bug on this side, a call on a transport without a session for one: the same send would fail the same way for ever. */
+private fun isAppError(error: StapelError): Boolean = error.transportFailureOrNull() is TransportFailure.Unexpected
 
 /** No answer, a server fault, a timeout or a rate limit: the upload is tried again. */
 private fun uploadIsTransient(error: StapelError): Boolean {

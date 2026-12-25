@@ -119,7 +119,8 @@ protocol; this file says how the client half keeps it.
    and a new message send at once, except during a server-named wait; `ChatThread.retry` (the person)
    always does. Only conversations with a live thread are timed: closing the last handle, a sign-out or an
    account switch cancels, and the stored entry is sent when the thread is opened again. A refusal ends the
-   retries with `failure`.
+   retries with `failure`, and so does an error of the app's own (`TransportFailure.Unexpected`, as a call on the bare
+   transport inside a delivery answers): waiting would not cure it (`AccountChangeTest`).
 6. **Markers** move forward only, the other person's too: a conversation row read late never takes one back; over the socket (`read`/`delivered`) when it is open, REST otherwise.
 7. **Activity**: others' states are shown until their `ttl_s` lapses (no "stopped" event); the viewer's
    own are ignored; the viewer's same state is re-sent no faster than its ttl.

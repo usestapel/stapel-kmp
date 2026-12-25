@@ -10,6 +10,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -47,6 +48,7 @@ import stapel.runtime.info
 import stapel.runtime.warn
 import stapel.session.vault.StoredSession
 import stapel.session.vault.VaultRead
+import stapel.wire.CallAccount
 import stapel.wire.sameAccount
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -384,11 +386,14 @@ internal class DefaultSessionManager(
     override suspend fun recheck(): SessionState {
         awaitReady()
         if (!cookies) return state.value
-        checkLock.withLock {
-            val live = lock.withLock { current }
-            if (live == null) attempt(force = true, late = true) else recheckLive(live)
-        }
+        // The question is the session's, not a call of the account a deferred write is being sent as.
+        if (currentCoroutineContext()[CallAccount] == null) askNow() else deps.scope.async { askNow() }.await()
         return state.value
+    }
+
+    private suspend fun askNow() = checkLock.withLock {
+        val live = lock.withLock { current }
+        if (live == null) attempt(force = true, late = true) else recheckLive(live)
     }
 
     /**

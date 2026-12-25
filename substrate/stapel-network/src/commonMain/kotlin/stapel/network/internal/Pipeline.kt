@@ -23,6 +23,7 @@ import stapel.config.urlForMessage
 import stapel.network.CallEvent
 import stapel.network.CredentialOrigins
 import stapel.network.CredentialTarget
+import stapel.network.EXPECTED_ACCOUNT_HEADER
 import stapel.network.ExpectedAccountServices
 import stapel.network.HttpTransport
 import stapel.network.IdentityVerdict
@@ -51,7 +52,10 @@ import stapel.runtime.Connectivity
 import stapel.runtime.HttpCallEvent
 import stapel.runtime.IdGenerator
 import stapel.runtime.NetworkStatus
+import stapel.runtime.NoopLogger
+import stapel.runtime.StapelLogger
 import stapel.runtime.StapelTelemetry
+import stapel.runtime.error
 import stapel.wire.ApiTransport
 import stapel.wire.AuthRequirement
 import stapel.wire.BinaryBody
@@ -104,6 +108,7 @@ internal class Pipeline(
     plugins: List<NetworkPlugin>,
     private val json: Json,
     private val expectedAccounts: ExpectedAccountServices? = null,
+    private val logger: StapelLogger = NoopLogger,
 ) : ApiTransport {
     private val plugins = plugins.sortedBy { it.order }
 
@@ -177,6 +182,13 @@ internal class Pipeline(
 
         attempts@ while (true) {
             context.attempt++
+            if (made != null && isMisplaced(spec, target)) {
+                val detail = "${spec.id} was called inside CallAccount (a deferred write's delivery) on a transport without a session, " +
+                    "so it was not sent. Call it on the session's ApiTransport; to ask whose the session is, use SessionManager.recheck()"
+                logger.error(TAG) { detail }
+                final = Final.Failed(TransportFailure.Unexpected(detail), null)
+                break
+            }
             if (env.connectivity?.status?.value == NetworkStatus.Offline) {
                 final = Final.Failed(TransportFailure.Offline("device offline"), null)
                 break
@@ -330,6 +342,15 @@ internal class Pipeline(
         )
         return final
     }
+
+    /**
+     * A call made as an account on a transport that has no session, now or later. "Unauthenticated" would read as the
+     * session of a write that has to wait. A call that needs no credential is not one of these.
+     */
+    @Suppress("StapelSessionFallback") // compared with, never fallen back to
+    private fun isMisplaced(spec: OperationSpec<*, *, *>, target: CredentialTarget?): Boolean =
+        authenticator === RequestAuthenticator.None &&
+            (spec.auth == AuthRequirement.Required || spec.auth == AuthRequirement.Optional && target != null)
 
     private fun classify(outcome: WireOutcome, callId: String, errors: ErrorDecoder<*>): AttemptFailure? = when (outcome) {
         is WireOutcome.Failure -> AttemptFailure(outcome.error, null, outcome.requestSent)
@@ -512,17 +533,24 @@ internal class Pipeline(
             // call outside the credential origins carries no credential header at all.
             fun own(name: String) = name.equals(config.expectedAccount?.header, ignoreCase = true) ||
                 if (target == null) isCredentialHeader(name) else isSessionHeader(name)
-            for ((name, value) in headers.values) if (!own(name)) add(name, value)
+            var removed = false
+            fun addUnlessOwn(name: String, value: String) {
+                if (!own(name)) add(name, value) else if (name.equals(config.expectedAccount?.header ?: EXPECTED_ACCOUNT_HEADER, ignoreCase = true)) removed = true
+            }
+            for ((name, value) in headers.values) addUnlessOwn(name, value)
             if (token != null) target?.authorization(token)?.let { (name, value) -> add(name, value) }
             expected?.let { (name, value) -> add(name, value) }
             add("Accept", "application/json")
             add(REQUEST_ID_HEADER, callId)
             for ((name, value) in defaults) add(name, value)
-            for ((name, value) in callHeaders) if (!own(name)) value?.let { add(name, it) }
+            for ((name, value) in callHeaders) if (value != null) addUnlessOwn(name, value)
+            if (removed) expectedAccounts?.hostHeaderRemoved(operation.module)
             return WireRequest(operation.method.uppercase(), target?.url ?: url, lines, body.toWire(json), config.timeouts, onUpload)
         }
     }
 }
+
+private const val TAG = "stapel.network"
 
 /** The body of a call, kept structured so a recovery can add a field before the retry. */
 internal sealed interface BodyState {

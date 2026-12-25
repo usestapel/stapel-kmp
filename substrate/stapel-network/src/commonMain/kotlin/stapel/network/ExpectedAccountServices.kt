@@ -92,13 +92,16 @@ public class ExpectedAccountServices internal constructor(
     private val lock = Mutex()
     private val questions = mutableMapOf<String, Question>()
 
-    private val mutableStates = MutableStateFlow(
+    /** What was decided for each service; [mutableStates] is this under the marks of [hostHeaderRemoved]. */
+    private val decided = MutableStateFlow(
         config?.services.orEmpty().mapValues { (_, on) -> if (on) ExpectedAccountState.ForcedOn else ExpectedAccountState.ForcedOff },
     )
+    private val mutableStates = MutableStateFlow(decided.value)
 
     /**
      * By service (module name): the ones the host decided for, and every other one from the moment it is decided, which is
-     * around its first write or socket. Empty when the check is off.
+     * around its first write or socket. Empty when the check is off. [ExpectedAccountState.HostHeaderRemoved] stands over the
+     * decision of a service the app sets the header for itself.
      */
     public val states: StateFlow<Map<String, ExpectedAccountState>> = mutableStates.asStateFlow()
 
@@ -162,9 +165,12 @@ public class ExpectedAccountServices internal constructor(
 
     private fun settle(service: String, state: ExpectedAccountState, unsaid: String? = null) {
         var first = false
-        mutableStates.update { known ->
+        decided.update { known ->
             first = unsaid != null && known[service] != state
             if (known[service] == state) known else known + (service to state)
+        }
+        mutableStates.update { known ->
+            if (known[service] == state || known[service] == ExpectedAccountState.HostHeaderRemoved) known else known + (service to state)
         }
         if (first) {
             logger.warn(TAG) {
@@ -174,7 +180,21 @@ public class ExpectedAccountServices internal constructor(
         }
     }
 
-    internal fun hostHeaderRemoved(service: String) {}
+    /** A call to [service] set the header itself and it was taken off. Decides nothing: [tells] does not look at it. */
+    internal fun hostHeaderRemoved(service: String) {
+        var first = false
+        mutableStates.update { known ->
+            first = known[service] != ExpectedAccountState.HostHeaderRemoved
+            if (first) known + (service to ExpectedAccountState.HostHeaderRemoved) else known
+        }
+        if (first) {
+            logger.warn(TAG) {
+                "the app sets ${config?.header ?: ExpectedAccount.DEFAULT_HEADER} on calls to '$service' itself, and it is taken off: " +
+                    "only the library sends it, on writes, to services that are told. Remove it from the app; " +
+                    "ExpectedAccount(services = mapOf(\"$service\" to true)) tells '$service' whatever it reports"
+            }
+        }
+    }
 
     private fun versionAddress(service: String, path: String): String? = try {
         versionUrl(service, path, environment::url)

@@ -103,7 +103,7 @@ public fun networkModule(environment: StapelEnvironment, config: NetworkConfig =
             expectedAccount = get(),
         )
     }
-    single<ApiTransport>(NetworkQualifiers.Bare) { StapelTransport(deps = get(), config = config, transport = get()) }
+    single<ApiTransport>(NetworkQualifiers.Bare) { StapelTransport(deps = get(), config = config, transport = get(), expectedAccount = get()) }
     contribute<GraphCheck>("network.sessions") {
         GraphCheck { koin ->
             sessionWiringProblem(koin.getOrNull<SessionSupport>(), koin.getAll<SessionRequirement>())?.let { error(it) }

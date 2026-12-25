@@ -31,6 +31,10 @@ public sealed interface Delivery<out T, out E : StapelError> {
 /**
  * Runs [send], every request of it, as the account and the workspace this write was made in: under any other
  * session its requests fail before anything is sent.
+ *
+ * Call the session's transport in it. A call on a bare one (`NetworkQualifiers.Bare`) has no session to be the maker's:
+ * it is not sent and fails with [TransportFailure.Unexpected], which is [Delivery.Settled], not held. To ask whose the
+ * session is, `SessionManager.recheck()` may be called here; an answer that it is another account's holds the write.
  */
 public suspend fun <T, E : StapelError> DeferredWrite.deliver(send: suspend () -> StapelResult<T, E>): Delivery<T, E> {
     val result = withContext(CallAccount(accountId) + CallWorkspace(workspaceId)) { send() }
