@@ -281,7 +281,10 @@ public object GlassSkin : StapelSkin by FoundationSkin {
      * a click action): a tap or an accessibility click selects it. The drag lives on the row: it starts
      * when the pointer moves along the island or rests on it for a long press, the magnifier follows the
      * pointer across destinations, a release selects the one under it and a cancelled gesture selects
-     * nothing. Destinations are [GlassDefaults.ItemWidth] wide, narrower where the island would not fit.
+     * nothing, as does a release well above or below the island or over the action. Destinations are
+     * [GlassDefaults.ItemWidth] wide, narrower where the island would not fit.
+     *
+     * The bar measures its room by subcomposition, so it cannot be measured with intrinsics.
      */
     @Composable
     override fun NavigationBar(spec: NavigationSpec, modifier: Modifier) {
@@ -310,6 +313,11 @@ public object GlassSkin : StapelSkin by FoundationSkin {
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val still = LocalStapelReduceMotion.current
         val current by rememberUpdatedState(spec)
+        // Narrowed with the destinations, each oval keeps its proportions.
+        val highlightWidth = (itemWidth - (GlassDefaults.ItemWidth - GlassDefaults.HighlightWidth)).coerceAtLeast(0.dp)
+        val highlightHeight = highlightWidth * (GlassDefaults.HighlightHeight / GlassDefaults.HighlightWidth)
+        val magnifierWidth = (itemWidth + (GlassDefaults.MagnifierWidth - GlassDefaults.ItemWidth)).coerceAtLeast(0.dp)
+        val magnifierHeight = magnifierWidth * (GlassDefaults.MagnifierHeight / GlassDefaults.MagnifierWidth)
         val scope = rememberCoroutineScope()
         val magnify = LocalGlassBackdrop.current != null && glassSupport != GlassSupport.None
         val slide by animateFloatAsState(selectedIndex.coerceAtLeast(0).toFloat(), if (still) tween(0) else spring(stiffness = Spring.StiffnessMediumLow))
@@ -332,10 +340,21 @@ public object GlassSkin : StapelSkin by FoundationSkin {
                 detectIslandDrag(
                     onStart = { x, held -> magnifier.grab(unitsAt(x), held, last = n - 1) },
                     onMove = { x -> magnifier.follow(unitsAt(x)) },
-                    onRelease = {
-                        val target = magnifier.nearest
-                        magnifier.settle(target)
-                        if (target != selected()) current.items.getOrNull(target)?.let { current.onSelect(it.id) }
+                    onRelease = { at ->
+                        // Dragged clearly off the island, or onto the action beside it: nothing is chosen.
+                        val height = size.height.toFloat()
+                        val along = if (rtl) n * itemPx - at.x else at.x
+                        val actionStart = n * itemPx + (ISLAND_END_PADDING + GlassDefaults.ActionGap).toPx()
+                        val onAction = current.action != null && at.y in 0f..height &&
+                            along in actionStart..actionStart + GlassDefaults.BarHeight.toPx()
+                        if (onAction || at.y < -height || at.y > 2 * height) {
+                            magnifier.settle(selected().coerceAtLeast(0))
+                        } else {
+                            val target = magnifier.nearest
+                            magnifier.settle(target)
+                            val item = current.items.getOrNull(target)
+                            if (item != null && (target != selected() || item.opensMenu)) current.onSelect(item.id)
+                        }
                     },
                     onCancel = { magnifier.settle(selected().coerceAtLeast(0)) },
                 )
@@ -353,7 +372,7 @@ public object GlassSkin : StapelSkin by FoundationSkin {
                     Box(
                         Modifier
                             .offset { IntOffset(offsetOf(slide), 0) }
-                            .size(itemWidth - (GlassDefaults.ItemWidth - GlassDefaults.HighlightWidth), GlassDefaults.HighlightHeight)
+                            .size(highlightWidth, highlightHeight)
                             .testTag(HIGHLIGHT_TAG)
                             .background(colors.text.copy(alpha = if (dark) 0.14f else 0.07f), CircleShape),
                     )
@@ -368,7 +387,7 @@ public object GlassSkin : StapelSkin by FoundationSkin {
                 Box(
                     Modifier
                         .offset { IntOffset(offsetOf(magnifier.at.coerceIn(0f, (n - 1).toFloat())), 0) }
-                        .requiredSize(itemWidth + (GlassDefaults.MagnifierWidth - GlassDefaults.ItemWidth), GlassDefaults.MagnifierHeight)
+                        .requiredSize(magnifierWidth, magnifierHeight)
                         .testTag(MAGNIFIER_TAG)
                         // Fade, never scale: scaling would change what the lens samples frame by frame.
                         .graphicsLayer { alpha = magnifier.visibility }

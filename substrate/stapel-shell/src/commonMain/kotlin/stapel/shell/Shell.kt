@@ -408,7 +408,7 @@ private fun navigationSpec(
             badge = if (count > 0) BadgeSpec(count, contentDescription = count.toString()) else null,
             testTag = ShellTags.navItem(d.id.value),
         )
-    } + listOfNotNull(if (more) NavigationItemSpec(MORE_ID, label("shell.nav.more"), StapelIconIds.More, testTag = ShellTags.navItem(MORE_ID)) else null)
+    } + listOfNotNull(if (more) NavigationItemSpec(MORE_ID, label("shell.nav.more"), StapelIconIds.More, testTag = ShellTags.navItem(MORE_ID), opensMenu = true) else null)
     val actionSpec = action?.let {
         IconButtonSpec(it.icon, label(it.labelKey), it.onClick, testTag = ShellTags.Action, event = ShellEvents.ActionTapped.with("action" to it.labelKey))
     }

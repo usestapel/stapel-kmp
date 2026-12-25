@@ -338,6 +338,123 @@ class GlassSkinTest {
     }
 
     @Test
+    fun aSecondFingerDuringADragTapsNothing() = runComposeUiTest {
+        var selected by mutableStateOf("home")
+        val calls = mutableListOf<String>()
+        island({ selected }, { selected = it; calls += it })
+        val home = centreOf("home")
+        val chat = centreOf("chat")
+        val me = centreOf("me")
+        onNodeWithTag("bar").performTouchInput { down(0, home); moveTo(0, chat) }
+        waitForIdle()
+        onNodeWithTag("bar").performTouchInput { down(1, me); up(1) }
+        waitForIdle()
+        assertEquals(emptyList(), calls, "the second finger selects nothing")
+        assertEquals(bounds("tab.chat").centreX(), bounds(MAGNIFIER_TAG).centreX(), 1f, "the first finger keeps the magnifier")
+        onNodeWithTag("bar").performTouchInput { up(0) }
+        waitForIdle()
+        assertEquals(listOf("chat"), calls)
+    }
+
+    @Test
+    fun aDragReleasedOnTheSelectedMenuItemReportsIt() = runComposeUiTest {
+        val calls = mutableListOf<String>()
+        val withMenu = items + NavigationItemSpec("more", "More", StapelIconIds.More, testTag = "tab.more", opensMenu = true)
+        island({ "more" }, { calls += it }, items = withMenu)
+        val home = centreOf("home")
+        val more = centreOf("more")
+        onNodeWithTag("bar").performTouchInput { down(more); moveTo(home); moveTo(more); up() }
+        waitForIdle()
+        assertEquals(listOf("more"), calls)
+    }
+
+    @Test
+    fun aDragReleasedAwayFromTheIslandSelectsNothing() = runComposeUiTest {
+        val calls = mutableListOf<String>()
+        island({ "home" }, { calls += it })
+        val home = centreOf("home")
+        val me = centreOf("me")
+        val height = with(density) { GlassDefaults.BarHeight.toPx() }
+        // The row is the island's height: its top is 0.
+        for (y in listOf(-height - 4f, 2 * height + 4f)) {
+            onNodeWithTag("bar").performTouchInput { down(home); moveTo(me); moveTo(Offset(me.x, y)); up() }
+            waitForIdle()
+            assertEquals(emptyList(), calls, "released at y=$y")
+            assertTrue(!magnifierShown())
+        }
+        onNodeWithTag("bar").performTouchInput { down(home); moveTo(me); moveTo(Offset(me.x, -height + 4f)); up() }
+        waitForIdle()
+        assertEquals(listOf("me"), calls, "within one island height it still selects")
+    }
+
+    private fun ComposeUiTest.releaseOverTheAction(direction: LayoutDirection) {
+        val calls = mutableListOf<String>()
+        var created = 0
+        val action = IconButtonSpec(StapelIconIds.Plus, "Create", { created++ }, testTag = "create", event = TestEvent)
+        island({ "home" }, { calls += it }, action = action, direction = direction)
+        val home = centreOf("home")
+        // Each drag starts on the row and only then leaves it.
+        val centreOfLast = centreOf("me")
+        val create = with(density) { Offset((bounds("create").centreX().dp - bounds("bar").left).toPx(), home.y) }
+        onNodeWithTag("bar").performTouchInput { down(home); moveTo(centreOfLast); moveTo(create); up() }
+        waitForIdle()
+        assertEquals(emptyList(), calls, "nothing is selected over the action")
+        assertEquals(0, created, "and the action is not triggered")
+        // Past the end, short of the action: the end destination.
+        val towardsEnd = if (direction == LayoutDirection.Rtl) -1 else 1
+        val past = centreOf("me") + Offset(towardsEnd * with(density) { 36.dp.toPx() }, 0f)
+        onNodeWithTag("bar").performTouchInput { down(home); moveTo(centreOfLast); moveTo(past); up() }
+        waitForIdle()
+        assertEquals(listOf("me"), calls)
+    }
+
+    @Test
+    fun aDragReleasedOverTheActionSelectsNothing() = runComposeUiTest { releaseOverTheAction(LayoutDirection.Ltr) }
+
+    @Test
+    fun rightToLeftADragReleasedOverTheActionSelectsNothing() = runComposeUiTest { releaseOverTheAction(LayoutDirection.Rtl) }
+
+    private fun ComposeUiTest.narrowOvals(width: Dp) {
+        val five = (1..5).map { NavigationItemSpec("n$it", "N$it", StapelIconIds.Info, testTag = "tab.n$it") }
+        val action = IconButtonSpec(StapelIconIds.Plus, "Create", {}, testTag = "create", event = TestEvent)
+        island({ "n3" }, {}, action = action, width = width, items = five)
+        fun DpRect.ratio() = (right - left) / (bottom - top)
+        val highlight = bounds(HIGHLIGHT_TAG)
+        assertEquals(GlassDefaults.HighlightWidth / GlassDefaults.HighlightHeight, highlight.ratio(), 0.05f, "highlight at $width: $highlight")
+        val from = centreOf("n3")
+        onNodeWithTag("bar").performTouchInput { down(from); moveBy(Offset(viewConfiguration.touchSlop + 2f, 0f)) }
+        waitForIdle()
+        val magnifier = bounds(MAGNIFIER_TAG)
+        assertEquals(GlassDefaults.MagnifierWidth / GlassDefaults.MagnifierHeight, magnifier.ratio(), 0.05f, "magnifier at $width: $magnifier")
+    }
+
+    @Test
+    fun theOvalsKeepTheirShapeAt320Dp() = runComposeUiTest { narrowOvals(320.dp) }
+
+    @Test
+    fun theOvalsKeepTheirShapeAt360Dp() = runComposeUiTest { narrowOvals(360.dp) }
+
+    @Test
+    fun aTapRidesTheMagnifierToTheTappedDestination() = runComposeUiTest {
+        var selected by mutableStateOf("home")
+        island({ selected }, { selected = it }, reduceMotion = false)
+        waitForIdle()
+        val from = bounds("tab.home").centreX()
+        val to = bounds("tab.me").centreX()
+        mainClock.autoAdvance = false
+        onNodeWithTag("tab.me").performClick()
+        val path = mutableListOf<Float>()
+        for (frame in 1..600) {
+            mainClock.advanceTimeByFrame()
+            if (magnifierShown()) path += bounds(MAGNIFIER_TAG).centreX() else if (path.isNotEmpty()) break
+        }
+        assertEquals("me", selected)
+        assertTrue(path.any { it > from + 5f && it < to - 5f }, "it travels between the two ($path)")
+        assertEquals(to, path.last(), 2f, "it ends on the tapped destination ($path)")
+        assertTrue(!magnifierShown(), "and is gone")
+    }
+
+    @Test
     fun theIslandIsGlassOverTheContentBehindIt() = runComposeUiTest {
         var selected by mutableStateOf("home")
         island({ selected }, { selected = it }, stripes = true)

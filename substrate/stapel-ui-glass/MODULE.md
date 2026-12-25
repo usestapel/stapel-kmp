@@ -16,15 +16,17 @@
   place, `GlassChrome.Surface` in content. `GlassSkinTest` renders each inside a captured content area.
 - **Navigation island:** destinations are `GlassDefaults.ItemWidth` wide, narrower where the island (with
   the action beside it) would not fit its host. The highlight behind the selected one and the magnifier are
-  ovals of the same proportions (`HighlightWidth` × `HighlightHeight`, `MagnifierWidth` × `MagnifierHeight`).
+  ovals (`HighlightWidth` × `HighlightHeight`, `MagnifierWidth` × `MagnifierHeight`) that keep their proportions
+  when the destinations narrow.
   The magnifier samples an unseen, accent-tinted copy of the glyphs — not the content under the island — and
   only fades, never scales. It needs a backdrop and the blur (Android 12+; the refracted rim 13+); without
   them the island answers taps only.
 - **Drag** (`IslandMagnifier.kt`): a pointer (touch, stylus, primary mouse button) moving along the row past
   the touch slop, or resting on it for a long press, raises the magnifier; it follows the pointer, parks at an
   end while the pointer is past it, and selects the destination under it on release (nothing when that is the
-  selected one: no reselect). A cancelled gesture selects nothing and the magnifier returns to the selected
-  destination. The row then takes the pointer in the initial pass, so a drag is never also a click. A tap
+  selected one: no reselect, unless the item `opensMenu`, as "More" does). A cancelled gesture selects nothing
+  and the magnifier returns to the selected destination.
+  A release more than one island height above or below the island, or over the action, cancels; past either end it takes the end destination. The row then takes the pointer in the initial pass, so a drag is never also a click. A tap
   still sends the magnifier from the old destination to the new one; under reduce motion it does not, and a
   drag moves without the springs. One motion runs at a time: a finger takes over a ride in progress.
 - **Tabs:** every destination of the island is its own node (role tab, selected, click action, its

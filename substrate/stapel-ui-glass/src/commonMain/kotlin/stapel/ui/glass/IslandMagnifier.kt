@@ -12,6 +12,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerType
@@ -97,13 +98,13 @@ internal class IslandMagnifier(private val scope: CoroutineScope, private val st
 /**
  * A drag along the island by touch, stylus or the primary mouse button. It starts once the pointer moves
  * along the row past the touch slop, or rests on it for a long press ([onStart] with `held` true); from
- * then on the row takes the pointer from its destinations, so a release is never also their click. A press
- * that does neither stays theirs. Ends in exactly one of [onRelease] and [onCancel].
+ * then on the row takes every pointer on it from its destinations, so neither a release nor a second finger
+ * is their click. A press that does neither stays theirs. Ends in exactly one of [onRelease] and [onCancel].
  */
 internal suspend fun PointerInputScope.detectIslandDrag(
     onStart: (x: Float, held: Boolean) -> Unit,
     onMove: (x: Float) -> Unit,
-    onRelease: () -> Unit,
+    onRelease: (position: Offset) -> Unit,
     onCancel: () -> Unit,
 ) = awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -127,22 +128,23 @@ internal suspend fun PointerInputScope.detectIslandDrag(
         decided
     }
     if (moved == false) return@awaitEachGesture
-    var released = false
+    var released: Offset? = null
     try {
         onStart(x, moved == null)
         while (true) {
-            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
+            val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+            val change = changes.firstOrNull { it.id == down.id }
             // A cancelled gesture arrives as a consumed release.
             if (change == null || change.isConsumed) break
-            change.consume()
+            changes.forEach { it.consume() }
             onMove(change.position.x)
             if (!change.pressed) {
-                released = true
+                released = change.position
                 break
             }
         }
     } finally {
-        if (released) onRelease() else onCancel()
+        released?.let(onRelease) ?: onCancel()
     }
 }
 
