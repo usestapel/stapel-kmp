@@ -113,6 +113,13 @@ public interface SessionManager {
     public suspend fun logout()
 
     /**
+     * [logout] of the session [generation] ([SessionState.Authenticated.generation]) only: when another session is
+     * the current one by now, nothing happens to it. For a caller that waited between the person's tap and this call.
+     * An implementation of your own whose account can change overrides it: by default it is [logout].
+     */
+    public suspend fun logout(generation: Long): Unit = logout()
+
+    /**
      * Runs every [FarewellHook] now, concurrently, while the session's tokens are still valid; all
      * of them together get [SessionConfig.farewellTimeout], after which they are cancelled. A caller
      * that revokes the session on the server before [logout] calls this first, so the hooks'

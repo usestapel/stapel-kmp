@@ -36,12 +36,16 @@
   - `BoundEntry.accountId` is whose partition an entry is in: the maker's stamp of a `DeferredWrite`;
   - `WipeTarget.Account(id, keepLocal = true)` (another account took over) deletes the account's data and sets its `local`
     entries aside in the partition `<account>-held`. Nothing reads that one: `setAccount(id)` moves the entries back before it
-    opens, a write bound before the wipe lands nowhere, and `AllAccounts` / `AllAccountsExcept` pass it by. A plain
+    opens, a write bound before the wipe lands nowhere, and `AllAccounts` / `AllAccountsExcept` pass it by
+    (`AllAccountsExcept(id, keepLocal = true)` sets the others' entries aside the same way, one account after the other). A plain
     `Account(id)` wipe and `Everything` delete it (`HeldEntriesTest`). Order: the partition takes no new work, the entries are
     copied, only then is anything deleted. The copy waits 250 ms for a running write and at most 2 s for the store, never
     for the partition's lock, so a write that does not end costs neither the entries nor the sign-out; such a write answers
-    false. What an earlier sign-out still has to delete is not kept, nor is a held copy that was given back already;
-  - `setAccountUnstored(id)`: the account's partition does not open; it works in memory, and `BoundEntry.accountId` still names it;
+    false. What an earlier sign-out still has to delete is neither kept nor given back, nor is a held copy that was given back
+    already. Of several versions of an entry (memory, the partition's store, a copy another tab set aside) the newest by
+    `fetchedAtMillis` is kept, and the same rule gives it back;
+  - `setAccountUnstored(id)`: the account's partition does not open; it works in memory, and `BoundEntry.accountId` still names it.
+    `StorageFailed("opening <partition>")` reports it. The event's `cause` may name a file path: keep its message out of analytics;
   - a wipe closes what is open before it lists or deletes; when a wipe hook fails, the hooks run again with the next wipe;
   - **closing a partition** (sign-out, account switch, workspace move, `close`): new reads already go elsewhere, the
     store refuses new calls, waits for the running ones and only then closes (`PartitionStores.close`, `CacheStore.kt`).
@@ -99,6 +103,9 @@
 - **Do not:** add a retry loop around fetches (the transport owns retries); put credentials in a
   value; discover storage from the classpath.
 - **Known limits (held entries):** a process that ends during the copy leaves the account's partition as it was, and the next
-  start deletes it unsent entries included; held entries stay on the device until their account signs in on it again or `Everything` is wiped;
+  start copies it again under another account, or deletes it, unsent entries included, when nobody is signed in; a sign-out
+  cut off before the storage took note of it (IndexedDB keeps no such mark, Room does) leaves entries that a next start under
+  another account keeps for their writer; an entry is one value, so of two tabs' versions the older one's additions are lost,
+  and so are entries set aside before when the account then worked in memory only and wrote the same key; held entries stay on the device until their account signs in on it again or `Everything` is wiped;
   only entries stored as `local` by this version or later are found by a process that did not touch them itself; a store that
   refuses the copy loses them (the wipe still happens); with the memory store they live as long as the process.

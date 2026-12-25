@@ -1,6 +1,7 @@
 package stapel.network.di
 
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CoroutineScope
 import org.koin.core.module.Module
 import org.koin.core.qualifier.Qualifier
 import org.koin.core.scope.Scope
@@ -13,6 +14,7 @@ import stapel.di.SessionRequirement
 import stapel.di.StapelQualifiers
 import stapel.di.contribute
 import stapel.network.CredentialOrigins
+import stapel.network.ExpectedAccountServices
 import stapel.network.ExpectedAccountSupport
 import stapel.network.HttpTransport
 import stapel.network.NetworkConfig
@@ -52,7 +54,8 @@ public object NetworkQualifiers {
  * [VerificationHandler] and every contributed [NetworkPlugin] when other modules provide them —
  * adding `captchaModule()` turns captcha on), the bare transport under [NetworkQualifiers.Bare] and the picture
  * client under [NetworkQualifiers.Images] (the same pins; in [SessionMode.HttpOnlyCookies] a browser's pictures
- * of the page's own origin keep the session cookie).
+ * of the page's own origin keep the session cookie), and [ExpectedAccountServices], the switch of the expected-account
+ * check per service and its state.
  * Needs `runtimeModule()` and a declared [SessionSupport]: `sessionModule()` (bearer auth and refresh)
  * or [noSessionsModule]. The platform transport follows the bound [SessionMode]: in
  * [SessionMode.HttpOnlyCookies] the browser sends the session cookies to every origin [environment] names
@@ -79,6 +82,16 @@ public fun networkModule(environment: StapelEnvironment, config: NetworkConfig =
             telemetry = getOrNull<StapelTelemetry>() ?: StapelTelemetry.Noop,
         )
     }
+    single<ExpectedAccountServices> {
+        ExpectedAccountServices(
+            config = config.expectedAccount,
+            environment = get(),
+            support = getOrNull<ExpectedAccountSupport>() ?: ServiceVersions(get()),
+            scope = get<CoroutineScope>(StapelQualifiers.AppScope),
+            clock = get<Clock>(),
+            logger = getOrNull<StapelLogger>() ?: NoopLogger,
+        )
+    }
     single<ApiTransport> {
         StapelTransport(
             deps = get(),
@@ -87,7 +100,7 @@ public fun networkModule(environment: StapelEnvironment, config: NetworkConfig =
             verification = getOrNull<VerificationHandler>(),
             plugins = getAll<NetworkPlugin>(),
             transport = get(),
-            expectedAccount = getOrNull<ExpectedAccountSupport>() ?: ServiceVersions(get(), get<Clock>()),
+            expectedAccount = get(),
         )
     }
     single<ApiTransport>(NetworkQualifiers.Bare) { StapelTransport(deps = get(), config = config, transport = get()) }

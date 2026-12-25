@@ -92,8 +92,8 @@ the message it was about to deliver).
    `payloadSeq` (sort key); no field is called `seq`.
 4. A server `ping` gets a `pong` at once. No frame for heartbeat + timeout (35 s) drops the socket and
    reconnects.
-5. Close codes: 4403/4404/4410 → `Refused` (`Forbidden`/`StreamUnknown`/`Revoked`, a `kick` reason
-   kept); 4401 → one refresh, immediate reconnect, a second 4401 before a `welcome` → `Refused(Session)`;
+5. Close codes: 4400/4403/4404/4410 → `Refused` (`Protocol`/`Forbidden`/`StreamUnknown`/`Revoked`, a `kick` reason
+   kept; 4400 is a defect of this client, an unreadable account id included: report it); 4401 → one refresh, immediate reconnect, a second 4401 before a `welcome` → `Refused(Session)`;
    a refresh with no verdict → backoff with the refresh still armed; anything else → backoff.
 6. A refused upgrade (HTTP 401/403 — the backend closing before `accept`, which a native engine sees as a
    failed handshake with the close code lost) follows the 4401 path once, then
@@ -124,10 +124,13 @@ repository) fans frames out itself. Multiplexing waits for a server that routes 
 - Do not put a token in the URL or a subprotocol; do not install cookie storage on the transport's client.
 - Accounts: under a cookie session a subscription is the account's it was first opened as; it is not reopened with another
   account's cookies (`Refused(Session)`). An open socket is closed at once when the session becomes
-  another account's or nobody's (`RequestAuthenticator.identityChanges`); the owner subscribes anew as the new account. Every handshake names the session's account in the query
+  another account's or nobody's (`RequestAuthenticator.identityChanges`, or a `caller()` that named somebody and no longer
+  does), and one whose handshake was under way is closed before its `hello`; the owner subscribes anew as the new account.
+  A handshake names the session's account in the query when the stream's service (the first segment of its key) is told the
+  account with its writes, by the same `ExpectedAccountServices` (`RealtimeDependencies.expectedAccount`), never on its own
   (`RealtimeConfig.expectedAccountParameter`, `?expected_account=`; a browser cannot add a header to one). A server that
   refuses it does so before the upgrade (HTTP 403, which a browser does not tell from any failed connection), or closes with
-  4409 / 4400. So under a cookie session **every failed open and both codes first ask the session whose it is**
+  4409. So under a cookie session **every failed open and a 4409 first ask the session whose it is**
   (`RequestAuthenticator.recheckIdentity`, one question at a time for all streams): the same account reconnects with the
   normal backoff, another one or nobody is `Refused(Session)` and never opened again as the former one, and while there is
   no answer nothing is opened. 4409 (sent by servers that accept first) refuses the stream before the answer; only "the

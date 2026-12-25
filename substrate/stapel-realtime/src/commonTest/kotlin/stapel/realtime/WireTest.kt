@@ -59,8 +59,8 @@ class WireTest {
     @Test
     fun closeCodesHaveThreeDispositions() {
         assertEquals(CloseDisposition.Reauthenticate, CloseCodes.disposition(4401))
-        listOf(4403, 4404, 4410).forEach { assertEquals(CloseDisposition.Terminal, CloseCodes.disposition(it)) }
-        listOf(null, 1000, 1006, 1011, 1012, 4400, 4408, 4413, 4503).forEach {
+        listOf(4400, 4403, 4404, 4410).forEach { assertEquals(CloseDisposition.Terminal, CloseCodes.disposition(it)) }
+        listOf(null, 1000, 1006, 1011, 1012, 4408, 4413, 4503).forEach {
             assertEquals(CloseDisposition.Reconnect, CloseCodes.disposition(it))
         }
     }

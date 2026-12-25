@@ -10,7 +10,7 @@ import kotlin.time.Duration.Companion.seconds
  * Each mirrors the HTTP status it corresponds to.
  */
 public object CloseCodes {
-    /** The client sent frames that are not v1 envelopes, repeatedly, or named a malformed expected account. */
+    /** The client sent frames that are not v1 envelopes, repeatedly, or named a malformed expected account. A defect of the client: terminal. */
     public const val PROTOCOL_ERROR: Int = 4400
 
     /** No or invalid credential, or the token's `exp` passed while the socket was open. Not terminal. */
@@ -46,7 +46,7 @@ public object CloseCodes {
     /** What a client does about [code]. */
     public fun disposition(code: Int?): CloseDisposition = when {
         code == UNAUTHENTICATED -> CloseDisposition.Reauthenticate
-        code != null && code in TERMINAL -> CloseDisposition.Terminal
+        code != null && (code in TERMINAL || code == PROTOCOL_ERROR) -> CloseDisposition.Terminal
         else -> CloseDisposition.Reconnect
     }
 }

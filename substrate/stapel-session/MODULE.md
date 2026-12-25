@@ -62,7 +62,7 @@ its transport for, and the platform `SessionHint` (the page's readable `stapel_a
   without further proactive refreshes, and then asks again.
 - **Whose cookies they are** (rules 13 and 15, `IdentityWatchTest`). Every answer that names an account is compared with the
   session's: a refresh (one that names nobody is followed by a status call), a status call, `recheck()`, the server's
-  `error.409.account_mismatch` for a write, and the status call made when the person comes back
+  `error.409.account_mismatch` for a write (one question for all writes and sockets refused while it is open), and the status call made when the person comes back
   (`AppLifecycle.returns`: the tab is visible or the window focused again, the app in the foreground again) or the network is back. That one is
   asked by cookie sessions only, one at a time, at most every `SessionConfig.returnProbePause` (2 s); returns meanwhile are
   one more question. No verdict (offline) changes nothing.
@@ -70,6 +70,7 @@ its transport for, and the platform `SessionHint` (the page's readable `stapel_a
   of the pair in the body of the sign-in or refresh answer (read, then dropped), else the profile `id` of the status call.
   Ids are compared without regard to letter case and kept as first given. Until one is known no request names an account, and
   a deferred write is not even stored: it waits for the session (`stapel-cache`).
+- `logout(generation)` signs out of that session only: nothing happens to another one that took over meanwhile.
 - Another account: `SessionEnd.AccountChanged` through the whole teardown (logout hooks: the account's cache partition is
   closed and wiped, its unsent `local` entries set aside, `stapel-cache-session`), then the new account under a new
   generation and `SessionEvent.AccountSwitched`. Access is never adopted under the session of someone else. A call already

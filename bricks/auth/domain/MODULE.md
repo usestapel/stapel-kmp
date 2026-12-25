@@ -38,7 +38,8 @@
   hooks (`SessionManager.farewell()`: push unregister, …) while the bearer is valid — the server
   logout blacklists the access token — bounded by `SessionConfig.farewellTimeout`, a failing or hanging
   hook never blocking; then sends the current refresh token, and clears locally whatever the server
-  answers (`SessionTest`; on the wire: stapel-notifications-e2e E-1/E-4).
+  answers. It is the sign-out of the account that was signed in when it was called: once another one has taken over it stops
+  with `LocalOnly`, and neither that account's cookies nor its device registration is touched (`CookieAuthTest`) (`SessionTest`; on the wire: stapel-notifications-e2e E-1/E-4).
 - Cookie sessions (the web). `AuthTokenRefresher.cookieStatus()` is the one place that asks whose session the browser
   holds (`GET /jwt/status/`); another endpoint replaces it there. `AuthState.Undetermined` (no verdict yet) is never
   signed out: `ensureGuest()` mints nothing in it, `recheck()` asks at once. `logout()` always calls the server, with

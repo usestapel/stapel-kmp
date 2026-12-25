@@ -649,8 +649,19 @@ internal class DefaultSessionManager(
 
     override suspend fun logout() {
         awaitReady()
+        logout(lock.withLock { current?.generation })
+    }
+
+    override suspend fun logout(generation: Long) {
+        awaitReady()
+        logout(session = generation)
+    }
+
+    /** Signs out of [session] and of no other one that began meanwhile; null: nobody was signed in. */
+    private suspend fun logout(session: Long?) {
+        if (lock.withLock { current?.let { it.generation != session } == true }) return
         farewell()
-        if (teardown(SessionEnd.Logout, explicit = true, expected = null) || !cookies) return
+        if (teardown(SessionEnd.Logout, explicit = true, expected = null, session = session) || !cookies) return
         lock.withLock {
             if (current != null || ending) return
             // A question about the cookies asked before the sign-out must not bring the session back.
@@ -709,13 +720,14 @@ internal class DefaultSessionManager(
      * finds the account's data, and a hook that hangs delays that moment by the budget at most. The next
      * [adopt] waits for this to finish.
      */
-    private suspend fun teardown(cause: SessionEnd, explicit: Boolean, expected: Live?): Boolean {
+    private suspend fun teardown(cause: SessionEnd, explicit: Boolean, expected: Live?, session: Long? = null): Boolean {
         val finished = Job()
         val proceed = lock.withLock {
             when {
                 ending -> false
                 expected != null && current !== expected -> false
                 current == null -> false
+                session != null && current?.generation != session -> false
                 else -> {
                     ending = true
                     current = null
@@ -778,6 +790,10 @@ internal class DefaultSessionManager(
         return AutoCloseable { hooks.update { list -> list - hook } }
     }
 
+    /** The question after a refusal that is open now, and the session it is about. Guarded by [lock]. */
+    private var question: Deferred<Boolean>? = null
+    private var questionSession: Long? = null
+
     override val authenticator: RequestAuthenticator = object : RequestAuthenticator {
         override suspend fun accessToken(): String? = this@DefaultSessionManager.accessToken()
 
@@ -805,12 +821,19 @@ internal class DefaultSessionManager(
         override suspend fun recheckIdentity(refused: SessionCredential): IdentityVerdict {
             // A bearer token does not change hands, and there is no call that says whose a refused one is.
             if (!cookies) return IdentityVerdict.Unknown
-            // The caller may go away; the question is the session's.
-            val same = deps.scope.async {
-                checkLock.withLock {
-                    lock.withLock { current }?.takeIf { it.generation == refused.session }?.let { recheckLive(it, usable = true) } == true
+            // The caller may go away; the question is the session's, and every write and socket refused while it is open
+            // takes its answer: a page that comes back to twenty refusals asks once.
+            val open = lock.withLock {
+                question?.takeIf { it.isActive && questionSession == refused.session } ?: deps.scope.async {
+                    checkLock.withLock {
+                        lock.withLock { current }?.takeIf { it.generation == refused.session }?.let { recheckLive(it, usable = true) } == true
+                    }
+                }.also {
+                    question = it
+                    questionSession = refused.session
                 }
-            }.await()
+            }
+            val same = open.await()
             return when {
                 lock.withLock { current }?.generation != refused.session -> IdentityVerdict.Changed
                 same -> IdentityVerdict.Same

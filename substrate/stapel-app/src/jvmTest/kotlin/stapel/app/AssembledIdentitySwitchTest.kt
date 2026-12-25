@@ -1,6 +1,8 @@
 package stapel.app
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -20,6 +22,8 @@ import stapel.chat.StapelChat
 import stapel.chat.ui.di.ChatBrick
 import stapel.network.Delivery
 import stapel.network.ExpectedAccount
+import stapel.network.ExpectedAccountServices
+import stapel.network.ExpectedAccountState
 import stapel.network.HttpTransport
 import stapel.network.SessionMode
 import stapel.network.WireBody
@@ -32,6 +36,10 @@ import stapel.notifications.push.di.notificationsPushModule
 import stapel.profiles.api.ProfilesApi
 import stapel.profiles.api.model.PatchedProfileUpdateRequest
 import stapel.profiles.ui.di.ProfilesBrick
+import stapel.realtime.RealtimeClient
+import stapel.realtime.RealtimeTransport
+import stapel.realtime.SocketOpen
+import stapel.realtime.SocketRequest
 import stapel.result.StapelResult
 import stapel.runtime.AppLifecycle
 import stapel.runtime.AppPhase
@@ -64,7 +72,7 @@ class AssembledIdentitySwitchTest {
     private data class Write(val path: String, val asUser: String, val expected: String?, val text: String)
 
     /** Authenticates by the `who` cookie alone, as a browser's cookies do: the client is not told when it changes. */
-    private inner class Server(private val checksHeader: Boolean) : HttpTransport {
+    private inner class Server(private val checksHeader: Boolean, private val reportsFlag: Boolean = true) : HttpTransport {
         var who: String? = "a"
 
         /** Writes are answered with a 503 while true. */
@@ -92,7 +100,7 @@ class AssembledIdentitySwitchTest {
             )
             path == "/auth/api/v1/token/refresh/" -> if (user == null) envelope(401, "error.401.refresh_not_provided") else ok("""{"access":"${jwt(user)}","refresh":"r-$user"}""")
             path == "/auth/api/v1/logout/" -> ok("""{"message":"ok"}""").also { who = null }
-            path.endsWith("/api/version/") -> ok("""{"capabilities":{"expected_account":true}}""")
+            path.endsWith("/api/version/") -> ok("""{"capabilities":{"expected_account":$reportsFlag}}""")
             request.method != "GET" && user != null -> write(request, path, user)
             else -> envelope(404, "error.404.not_found")
         }
@@ -157,6 +165,7 @@ class AssembledIdentitySwitchTest {
                 })
             }
             single<AppLifecycle> { lifecycle }
+            single<RealtimeTransport> { sockets }
         })
         global(false)
     }
@@ -235,6 +244,40 @@ class AssembledIdentitySwitchTest {
         server.down = false
         assertEquals(false, renameNow(), "the refused write is held")
     }
+
+    /** One switch in the graph: what a service answers to the transport is what its sockets follow and what an app can show. */
+    @Test
+    fun aServicesSocketsAndWritesFollowTheSameSwitch() = test {
+        for (reports in listOf(true, false)) {
+            val server = Server(checksHeader = true, reportsFlag = reports).apply { down = false }
+            app(server).use { app ->
+                app.koin.get<StapelAuth>().session.restore()
+                app.waitFor("a")
+                val handshake = sockets.seen
+                app.koin.get<RealtimeClient>().subscribe("chat:conv:c1", testEnvironment().websocketOrigin("chat") + "/ws/chat/c1") {}
+                assertEquals(if (reports) "expected_account=a" else "", handshake.receive().substringAfter('?', ""))
+                app.koin.get<StapelChat>().thread("c1").send("from a")
+                until("the message") { server.arrivedNow().isNotEmpty() }
+                assertEquals(if (reports) "a" else null, server.arrivedNow().first { it.path == MESSAGES }.expected)
+                assertEquals(
+                    if (reports) ExpectedAccountState.Active else ExpectedAccountState.InactiveNotReported,
+                    app.koin.get<ExpectedAccountServices>().states.value["chat"],
+                )
+            }
+        }
+    }
+
+    /** Every handshake waits for an answer that does not come; its address is in [seen]. */
+    private class Sockets : RealtimeTransport {
+        val seen = Channel<String>(Channel.UNLIMITED)
+
+        override suspend fun open(request: SocketRequest): SocketOpen {
+            seen.send(request.url)
+            awaitCancellation()
+        }
+    }
+
+    private val sockets = Sockets()
 
     @Test
     fun theSwitchIsAnEventAndTheOldAccountsAnswersLandNowhere() = test {

@@ -50,8 +50,9 @@ public data class NetworkConfig(
     val pins: CertificatePins = CertificatePins.None,
     /**
      * How a write names the account it was made as, and to which services; null sends no such header and handles
-     * no such refusal. A web app whose API is on another origin needs [ExpectedAccount.header] in that API's
-     * `Access-Control-Allow-Headers` wherever it is sent: without it the browser refuses every write.
+     * no such refusal. For a web app whose API is on another origin it is off until that API has [ExpectedAccount.header] in
+     * its `Access-Control-Allow-Headers` and [ExpectedAccount.services] turns it on: in that order, for without the first
+     * the browser refuses every write.
      */
     val expectedAccount: ExpectedAccount? = ExpectedAccount(),
 )
@@ -65,9 +66,10 @@ public data class NetworkConfig(
  * and an ordinary write whose operation requires a session. Reads do not, "who am I" among them, nor do operations
  * open to a visitor: every sign-in and the token refresh are among those, and they are what changes the account.
  *
- * Which services get it: those that say they check it (`capabilities.expected_account` at their `api/version/`,
- * read once, before the first write that would carry it). [services] decides for a module without asking, for a
- * deployment that does not publish that address; a service that did not say gets it only with [whenUnknown].
+ * Which services get it ([ExpectedAccountServices], which also shows the outcome): by itself, one that says it checks it
+ * (`capabilities.expected_account` at its `api/version/`) and is reached without CORS, from outside a browser or from a
+ * page of its own origin. [services] decides for a module without asking, and is the only way on for a page whose API is
+ * on another origin. A service that did not say gets it only with [whenUnknown].
  *
  * A refusal makes the session ask whose it is ([RequestAuthenticator.recheckIdentity]). Still the same account: the
  * write is repeated once. Otherwise it ends as `TransportFailure.Unauthenticated`, never repeated as the other one.
@@ -80,7 +82,7 @@ public data class ExpectedAccount(
     val mismatchCode: String = DEFAULT_MISMATCH_CODE,
     /** By module name (`chat`, `profiles`): true sends the header to its service, false does not; neither asks it. */
     val services: Map<String, Boolean> = emptyMap(),
-    /** Whether a service whose flag could not be read gets the header. */
+    /** Whether a service whose flag could not be read gets the header; not one on another origin than the page, which takes [services]. */
     val whenUnknown: Boolean = false,
 ) {
     /** Holder of the defaults. */

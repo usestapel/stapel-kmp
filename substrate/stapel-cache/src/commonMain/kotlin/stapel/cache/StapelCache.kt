@@ -218,8 +218,9 @@ public sealed interface WipeTarget {
      * completed wipe, e.g. a process killed during logout). Held `local` entries stay.
      *
      * @property accountId the account whose partition stays.
+     * @property keepLocal the `local` entries of the others are set aside, as [Account.keepLocal] does.
      */
-    public data class AllAccountsExcept(val accountId: String) : WipeTarget
+    public data class AllAccountsExcept(val accountId: String, val keepLocal: Boolean = false) : WipeTarget
 
     /**
      * The partitions of one account's workspaces, not the account's own. Wiping the open one leaves
@@ -359,11 +360,15 @@ public sealed interface CacheEvent {
 
     /**
      * The storage did not do what the cache asked while a partition closed or opened: a call still ran when its
-     * store had to close (the store closes when the call ends), or a wiped partition could not be deleted yet (tried
-     * again before the next one opens).
+     * store had to close (the store closes when the call ends), a wiped partition could not be deleted yet (tried
+     * again before the next one opens), a partition did not open and its reads and writes stay in memory (the app's,
+     * or an account's: [ManagedStapelCache.setAccountUnstored]), or `local` entries could not be set aside.
+     *
+     * [cause] is the storage's own exception, and its message may name a file path of the device. Log it on the device;
+     * send analytics no more than [operation] and the exception's class.
      *
      * @property operation what was asked, naming the partition by its hashed name.
-     * @property cause the failure.
+     * @property cause the failure; its message is not for analytics.
      */
     public data class StorageFailed(val operation: String, val cause: Throwable) : CacheEvent
 

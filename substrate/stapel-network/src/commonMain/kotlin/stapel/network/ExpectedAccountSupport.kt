@@ -1,22 +1,16 @@
 package stapel.network
 
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import stapel.wire.WireJson
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
-/** Whether the service that answers a call checks the expected account. */
+/** Whether a service checks the expected account. */
 public fun interface ExpectedAccountSupport {
     /**
      * What the service of [module] says at [url], its `<prefix>api/version/` address; null when it did not say
-     * (no answer, or the address is not public there).
+     * (no answer, or the address is not public there). Asked by [ExpectedAccountServices], one question a service at a
+     * time, and cancelled when it takes too long.
      */
     public suspend fun checks(module: String, url: String): Boolean?
 }
@@ -33,25 +27,10 @@ internal fun versionUrl(module: String, path: String, resolve: (module: String, 
 
 private val MOUNT = Regex("^/[^/]+/api/")
 
-/**
- * Reads the flag `capabilities.expected_account` from each service's version address: once a process when it
- * answers, and again no sooner than a minute after when it did not. Sent without a token and without the header.
- */
-internal class ServiceVersions(private val transport: HttpTransport, private val clock: Clock) : ExpectedAccountSupport {
-    private class Read(val checks: Boolean?, val at: Instant)
-
-    private val lock = Mutex()
-    private val asking = mutableMapOf<String, Mutex>()
-    private val known = mutableMapOf<String, Read>()
-
-    override suspend fun checks(module: String, url: String): Boolean? = lock.withLock { asking.getOrPut(url) { Mutex() } }.withLock {
-        val before = lock.withLock { known[url] }
-        if (before != null && (before.checks != null || clock.now() - before.at < ASK_AGAIN)) return before.checks
-        ask(url).also { answer -> lock.withLock { known[url] = Read(answer, clock.now()) } }
-    }
-
-    private suspend fun ask(url: String): Boolean? {
-        val outcome = withTimeoutOrNull(PATIENCE) { transport.send(WireRequest("GET", url, listOf("Accept" to "application/json"))) }
+/** Reads the flag `capabilities.expected_account` from a service's version address, without a token and without the header. */
+internal class ServiceVersions(private val transport: HttpTransport) : ExpectedAccountSupport {
+    override suspend fun checks(module: String, url: String): Boolean? {
+        val outcome = transport.send(WireRequest("GET", url, listOf("Accept" to "application/json")))
         val response = (outcome as? WireOutcome.Response)?.takeIf { it.status == 200 } ?: return null
         val body = try {
             WireJson.parseToJsonElement(response.body.decodeToString()) as? JsonObject
@@ -60,10 +39,5 @@ internal class ServiceVersions(private val transport: HttpTransport, private val
         } ?: return null
         val flags = body["capabilities"] as? JsonObject ?: return false
         return (flags[ExpectedAccount.CAPABILITY] as? JsonPrimitive)?.booleanOrNull == true
-    }
-
-    private companion object {
-        val PATIENCE = 5.seconds
-        val ASK_AGAIN = 1.minutes
     }
 }

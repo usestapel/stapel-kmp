@@ -23,7 +23,7 @@ import stapel.config.urlForMessage
 import stapel.network.CallEvent
 import stapel.network.CredentialOrigins
 import stapel.network.CredentialTarget
-import stapel.network.ExpectedAccountSupport
+import stapel.network.ExpectedAccountServices
 import stapel.network.HttpTransport
 import stapel.network.IdentityVerdict
 import stapel.network.NetworkConfig
@@ -41,7 +41,6 @@ import stapel.network.WirePart
 import stapel.network.WireRequest
 import stapel.network.isCredentialHeader
 import stapel.network.isSessionHeader
-import stapel.network.versionUrl
 import stapel.result.ErrorEnvelope
 import stapel.result.ServerRefusal
 import stapel.result.StapelError
@@ -104,7 +103,7 @@ internal class Pipeline(
     private val verification: VerificationHandler?,
     plugins: List<NetworkPlugin>,
     private val json: Json,
-    private val expectedAccountSupport: ExpectedAccountSupport? = null,
+    private val expectedAccounts: ExpectedAccountServices? = null,
 ) : ApiTransport {
     private val plugins = plugins.sortedBy { it.order }
 
@@ -174,7 +173,7 @@ internal class Pipeline(
 
         // Not on an operation open to a visitor: those are what signs in and refreshes.
         val names = config.expectedAccount?.takeIf { spec.kind == OperationKind.Mutation && (made != null || spec.auth == AuthRequirement.Required) }
-        var checked: Boolean? = names?.services?.get(spec.module)
+        var checked: Boolean? = null
 
         attempts@ while (true) {
             context.attempt++
@@ -208,8 +207,9 @@ internal class Pipeline(
                 break
             }
             if (names != null && checked == null && !sent?.accountId.isNullOrBlank()) {
-                checked = versionUrl(spec.module, spec.path, env.resolve)?.let { expectedAccountSupport?.checks(spec.module, it) } ?: names.whenUnknown
-                // That took a while: the credential is asked for again, and must still be this session's.
+                val wait = if (sent is SessionCredential.Cookies) ExpectedAccountServices.COOKIE_WAIT else Duration.ZERO
+                checked = expectedAccounts?.tells(spec.module, spec.path, wait) == true
+                // That may have taken a while: the credential is asked for again, and must still be this session's.
                 context.attempt--
                 continue@attempts
             }

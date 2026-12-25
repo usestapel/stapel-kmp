@@ -6,6 +6,21 @@
 // - Show declarations: true
 
 // Library unique name: <io.github.usestapel:stapel-network>
+final enum class stapel.network/ExpectedAccountState : kotlin/Enum<stapel.network/ExpectedAccountState> { // stapel.network/ExpectedAccountState|null[0]
+    enum entry Active // stapel.network/ExpectedAccountState.Active|null[0]
+    enum entry ForcedOff // stapel.network/ExpectedAccountState.ForcedOff|null[0]
+    enum entry ForcedOn // stapel.network/ExpectedAccountState.ForcedOn|null[0]
+    enum entry InactiveCrossOrigin // stapel.network/ExpectedAccountState.InactiveCrossOrigin|null[0]
+    enum entry InactiveNotReported // stapel.network/ExpectedAccountState.InactiveNotReported|null[0]
+    enum entry InactiveUnknown // stapel.network/ExpectedAccountState.InactiveUnknown|null[0]
+
+    final val entries // stapel.network/ExpectedAccountState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.network/ExpectedAccountState> // stapel.network/ExpectedAccountState.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.network/ExpectedAccountState // stapel.network/ExpectedAccountState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.network/ExpectedAccountState> // stapel.network/ExpectedAccountState.values|values#static(){}[0]
+}
+
 final enum class stapel.network/IdentityVerdict : kotlin/Enum<stapel.network/IdentityVerdict> { // stapel.network/IdentityVerdict|null[0]
     enum entry Changed // stapel.network/IdentityVerdict.Changed|null[0]
     enum entry Same // stapel.network/IdentityVerdict.Same|null[0]
@@ -468,6 +483,13 @@ final class stapel.network/ExpectedAccount { // stapel.network/ExpectedAccount|n
     }
 }
 
+final class stapel.network/ExpectedAccountServices { // stapel.network/ExpectedAccountServices|null[0]
+    constructor <init>(stapel.network/ExpectedAccount?, stapel.config/StapelEnvironment, stapel.network/ExpectedAccountSupport?, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, stapel.runtime/StapelLogger = ...) // stapel.network/ExpectedAccountServices.<init>|<init>(stapel.network.ExpectedAccount?;stapel.config.StapelEnvironment;stapel.network.ExpectedAccountSupport?;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;stapel.runtime.StapelLogger){}[0]
+
+    final val states // stapel.network/ExpectedAccountServices.states|{}states[0]
+        final fun <get-states>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/Map<kotlin/String, stapel.network/ExpectedAccountState>> // stapel.network/ExpectedAccountServices.states.<get-states>|<get-states>(){}[0]
+}
+
 final class stapel.network/NetworkConfig { // stapel.network/NetworkConfig|null[0]
     constructor <init>(stapel.network/TimeoutPolicy = ..., stapel.network/RetryPolicy = ..., stapel.network/CertificatePins = ..., stapel.network/ExpectedAccount? = ...) // stapel.network/NetworkConfig.<init>|<init>(stapel.network.TimeoutPolicy;stapel.network.RetryPolicy;stapel.network.CertificatePins;stapel.network.ExpectedAccount?){}[0]
 
@@ -623,7 +645,7 @@ final fun stapel.network.di/apiOrigins(stapel.config/StapelEnvironment, kotlin.c
 final fun stapel.network.di/networkModule(stapel.config/StapelEnvironment, stapel.network/NetworkConfig = ...): org.koin.core.module/Module // stapel.network.di/networkModule|networkModule(stapel.config.StapelEnvironment;stapel.network.NetworkConfig){}[0]
 final fun stapel.network.di/noSessionsModule(): org.koin.core.module/Module // stapel.network.di/noSessionsModule|noSessionsModule(){}[0]
 final fun stapel.network.di/workspaceHeaderModule(kotlin/String = ..., kotlin.collections/Set<kotlin/String> = ...): org.koin.core.module/Module // stapel.network.di/workspaceHeaderModule|workspaceHeaderModule(kotlin.String;kotlin.collections.Set<kotlin.String>){}[0]
-final fun stapel.network/StapelTransport(stapel.network/NetworkDependencies, stapel.network/NetworkConfig = ..., stapel.network/RequestAuthenticator = ..., stapel.network/VerificationHandler? = ..., kotlin.collections/List<stapel.network/NetworkPlugin> = ..., stapel.network/HttpTransport = ..., stapel.network/ExpectedAccountSupport? = ...): stapel.wire/ApiTransport // stapel.network/StapelTransport|StapelTransport(stapel.network.NetworkDependencies;stapel.network.NetworkConfig;stapel.network.RequestAuthenticator;stapel.network.VerificationHandler?;kotlin.collections.List<stapel.network.NetworkPlugin>;stapel.network.HttpTransport;stapel.network.ExpectedAccountSupport?){}[0]
+final fun stapel.network/StapelTransport(stapel.network/NetworkDependencies, stapel.network/NetworkConfig = ..., stapel.network/RequestAuthenticator = ..., stapel.network/VerificationHandler? = ..., kotlin.collections/List<stapel.network/NetworkPlugin> = ..., stapel.network/HttpTransport = ..., stapel.network/ExpectedAccountServices? = ...): stapel.wire/ApiTransport // stapel.network/StapelTransport|StapelTransport(stapel.network.NetworkDependencies;stapel.network.NetworkConfig;stapel.network.RequestAuthenticator;stapel.network.VerificationHandler?;kotlin.collections.List<stapel.network.NetworkPlugin>;stapel.network.HttpTransport;stapel.network.ExpectedAccountServices?){}[0]
 final fun stapel.network/cookieScopedTransport(stapel.network/CredentialOrigins, stapel.network/HttpTransport, stapel.network/HttpTransport): stapel.network/HttpTransport // stapel.network/cookieScopedTransport|cookieScopedTransport(stapel.network.CredentialOrigins;stapel.network.HttpTransport;stapel.network.HttpTransport){}[0]
 final fun stapel.network/isCredentialHeader(kotlin/String): kotlin/Boolean // stapel.network/isCredentialHeader|isCredentialHeader(kotlin.String){}[0]
 final fun stapel.network/platformImageClient(stapel.network/CertificatePins = ..., kotlin/Boolean = ...): io.ktor.client/HttpClient // stapel.network/platformImageClient|platformImageClient(stapel.network.CertificatePins;kotlin.Boolean){}[0]

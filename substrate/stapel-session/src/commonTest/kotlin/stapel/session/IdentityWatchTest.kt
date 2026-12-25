@@ -293,6 +293,55 @@ class IdentityWatchTest {
         }
     }
 
+    /** A page that comes back as another account's: every write it had under way is refused at once. */
+    @Test
+    fun writesRefusedTogetherAskOnce() = runTest {
+        for ((cookies, sent) in listOf("a" to 16, "b" to 8)) {
+            val h = Harness(this).signedIn()
+            val answer = CompletableDeferred<Unit>()
+            val plain = h.status
+            h.status = { answer.await(); plain() }
+            h.cookies = cookies
+            val wire = FakeTransport()
+            repeat(8) { wire.enqueueEnvelope(409, ExpectedAccount.DEFAULT_MISMATCH_CODE, error = "no", language = "en") }
+            wire.fallback = { stapel.network.WireOutcome.Response(200, emptyList(), "\"done\"".encodeToByteArray()) }
+            val t = transport(h, wire)
+            val writes = List(8) { async { t.execute(WRITE, OperationCall()) } }
+            runCurrent()
+            answer.complete(Unit)
+            writes.forEach { assertEquals(cookies == "a", it.await() is StapelResult.Ok) }
+            assertEquals(listOf("status"), h.calls.filter { it == "status" }, cookies)
+            assertEquals(sent, wire.requests.size)
+            assertEquals(cookies, h.account)
+        }
+    }
+
+    /** The person tapped "sign out" on a's screen; b's session is not what they meant. */
+    @Test
+    fun aSignOutOfAFormerSessionLeavesTheCurrentOneAlone() = runTest {
+        val h = Harness(this).signedIn()
+        val former = (h.manager.state.value as SessionState.Authenticated).generation
+        h.cookies = "b"
+        h.manager.recheck()
+        h.manager.logout(former)
+        assertEquals("b", h.account)
+        h.manager.logout((h.manager.state.value as SessionState.Authenticated).generation)
+        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.Logout), h.manager.state.value)
+    }
+
+    @Test
+    fun aSignInThatOvertakesTheFarewellIsNotSignedOut() = runTest {
+        val h = Harness(this).signedIn()
+        val farewell = CompletableDeferred<Unit>()
+        h.manager.registerFarewellHook { farewell.await() }
+        val out = async { h.manager.logout() }
+        runCurrent()
+        h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
+        farewell.complete(Unit)
+        out.await()
+        assertEquals("b", h.account)
+    }
+
     /** What a socket that did not open asks. */
     @Test
     fun theQuestionAfterARefusalHasThreeAnswers() = runTest {
@@ -333,7 +382,7 @@ class IdentityWatchTest {
 
     private fun transport(h: Harness, wire: FakeTransport) = StapelTransport(
         NetworkDependencies(testEnvironment(), h.clock, SequentialIdGenerator()),
-        NetworkConfig(expectedAccount = ExpectedAccount(whenUnknown = true)), authenticator = h.manager.authenticator, transport = wire,
+        NetworkConfig(expectedAccount = ExpectedAccount(services = mapOf("chat" to true))), authenticator = h.manager.authenticator, transport = wire,
     )
 
     private companion object {

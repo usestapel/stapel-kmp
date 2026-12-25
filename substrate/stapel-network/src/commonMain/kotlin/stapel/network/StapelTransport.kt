@@ -50,7 +50,8 @@ public class NetworkDependencies(
  * returned as `Unauthenticated`; a refresh without verdict fails the call as a transient
  * `ConnectionFailed` and never as "signed out".
  *
- * [expectedAccount] says which services check [NetworkConfig.expectedAccount]; without it only the configuration does.
+ * [expectedAccount] decides which services are told [NetworkConfig.expectedAccount]; share one instance with the realtime
+ * client. Without it no service is asked, and only the configuration turns the header on.
  *
  * Pass [RequestAuthenticator.None] (the default) for the bare client a refresh call must use.
  */
@@ -61,7 +62,7 @@ public fun StapelTransport(
     verification: VerificationHandler? = null,
     plugins: List<NetworkPlugin> = emptyList(),
     transport: HttpTransport = platformTransport(config.pins),
-    expectedAccount: ExpectedAccountSupport? = null,
+    expectedAccount: ExpectedAccountServices? = null,
 ): ApiTransport {
     val environment = deps.environment
     if (environment.posture == stapel.config.Posture.Live && config.pins.isEmpty) {
@@ -84,7 +85,9 @@ public fun StapelTransport(
         telemetry = deps.telemetry,
         random = deps.random,
     )
-    return Pipeline(transport, pipelineEnvironment, config, authenticator, verification, plugins, WireJson, expectedAccount)
+    val services = expectedAccount
+        ?: ExpectedAccountServices(config.expectedAccount, environment, null, null, deps.clock, deps.logger, browserPageOrigin())
+    return Pipeline(transport, pipelineEnvironment, config, authenticator, verification, plugins, WireJson, services)
 }
 
 /** `ru-RU` → `ru-RU,ru;q=0.9`; a bare language is sent as is. The backend reads the primary subtag. */

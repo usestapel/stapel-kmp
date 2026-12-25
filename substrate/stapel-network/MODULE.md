@@ -35,6 +35,9 @@
   back; it is neither refused nor dropped.
 - `ExpectedAccount(header, mismatchCode, services, whenUnknown)` (`NetworkConfig.expectedAccount`; null = off), and
   `ExpectedAccountSupport` (bind your own in Koin to answer for a service otherwise than by its version address): see "Whose request it is".
+- `ExpectedAccountServices` (bound by `networkModule()`): the one switch per service of the header and of the sockets' query
+  parameter; `states: StateFlow<Map<String, ExpectedAccountState>>` shows it (`Active`, `InactiveNotReported`,
+  `InactiveUnknown`, `InactiveCrossOrigin`, `ForcedOn`, `ForcedOff`), for the app's own capabilities screen.
 - `di.networkModule(environment, config)`; `di.NetworkQualifiers.Bare`; `di.noSessionsModule()`;
   `di.sessionAuthenticator(requiredBy)` (the bound authenticator or a named failure); `SessionSupport`.
 
@@ -91,13 +94,23 @@
   is repeated once; anything else, no answer included, ends it as `Unauthenticated` with the envelope.
   `error.400.expected_account_invalid` is the operation's own refusal.
   A 401 is refreshed and repeated with the same header.
-- **Which services get it.** Those whose `GET <prefix>api/version/` says `capabilities.expected_account: true`. It is read before
-  the first write that would name an account: once a process when the service answers, again after a minute when it does not
-  (5 s at most, without a token or the header). **Unread means not sent**: a 404 for a non-staff caller, no answer, or a module
-  with a base URL of its own, whose version address cannot be derived. Such a deployment turns it on by module,
-  `ExpectedAccount(services = mapOf("chat" to true))`, or for all of them with `whenUnknown = true`; `false` turns a module
-  off. A module the host decided for is not asked. **A web app whose API is on another origin must have the header in that
-  API's `Access-Control-Allow-Headers`** wherever it is sent, else the browser refuses every write there.
+- **Which services get it** (`ExpectedAccountServicesTest`). By itself, a service whose `GET <prefix>api/version/` says
+  `capabilities.expected_account: true` **and** whose requests CORS cannot break: any service outside a browser, in a browser
+  one on the page's own origin. **A service on another origin than the page never gets it by itself** and is not asked: it
+  needs `Access-Control-Allow-Headers: X-Stapel-Expected-Account` and then `ExpectedAccount(services = mapOf("chat" to true))`;
+  only the host knows of the first, and without it the browser refuses every write there. `services` decides for a module
+  either way without asking. `whenUnknown = true` adds the services that gave no answer, not the cross-origin ones.
+- **Unread means not sent, and said so**: a 404 for a non-staff caller, no answer, or a module with a base URL of its own, whose
+  version address cannot be derived, is `InactiveUnknown`, logged as a warning once a service (as `InactiveCrossOrigin` is).
+- **What a write waits for.** The address is asked with the first write that would name an account, in the app's scope: once a
+  process when it answers, again after a minute when it does not (5 s at most each, without a token or the header). That first
+  write waits for the answer at most 1 s under a cookie session, and not at all with a bearer (it is whose it is), with
+  `whenUnknown`, after an earlier question without an answer, or where the service is not asked. A write that did not get an
+  answer in time goes without the header.
+- **Your own optional writes.** An `Optional` mutation made at once names nobody (sign-ins are such). One made for the signed-in
+  person (an invitation's claim, an unsubscribe) goes under `withContext(CallAccount(accountId)) { … }`: as that account, or not sent.
+- **A custom `RequestAuthenticator`** names the account on its `SessionCredential`, in bearer mode too: a deferred write (a queued
+  chat message, a push token's report) is held for ever by a session that does not say whose it is.
 - **One retry layer.** Transport faults: a request that provably never left is retried; a query is
   retried after a timeout/drop, 502/503/504, or a 429 whose wait ≤ `maxHonouredRetryAfter`; a
   mutation is never re-sent once it may have arrived (no idempotency key on the backend yet).
@@ -130,7 +143,8 @@
 ## Known limits (identity)
 - Between a change of the browser's cookies and the session's next look at them, a write is sent under the new cookies with
   the former account in `X-Stapel-Expected-Account`. Only a service that checks the header, and is
-  sent it, refuses it: where the flag cannot be read and the host said nothing, that window is open.
+  sent it, refuses it: where the flag cannot be read or the service is on another origin than the page, and the host said
+  nothing, that window is open; so it is for a first write whose service did not answer the version question within a second.
 - A read names no account, so in that window an answer may be the other account's; it is dropped with the partition.
 - A custom `RequestAuthenticator` must name the account on its credentials (`SessionCredential.accountId`), or no deferred
   write of a named account is ever sent. The bearer mode binds an ordinary call to the first credential it gets, not to

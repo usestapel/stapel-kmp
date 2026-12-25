@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -41,6 +42,7 @@ import stapel.session.SessionKind
 import stapel.session.SessionManager
 import stapel.session.SessionState
 import stapel.session.TokenPair
+import stapel.wire.CallAccount
 import stapel.wire.sameAccount
 import kotlin.io.encoding.Base64
 import kotlin.time.Clock
@@ -117,29 +119,41 @@ internal class DefaultAuthSession(
         }
     }
 
-    override suspend fun logout(): LogoutResult {
+    override suspend fun logout(): LogoutResult = logout(sessions.awaitReady())
+
+    /** Signs out of the session [asked] shows and of no other: under cookies another account may take over at any await. */
+    private suspend fun logout(asked: SessionState): LogoutResult {
+        val session = asked.generation()
+        // Nobody was known when it was asked for: the call is about whatever cookies the browser holds.
+        fun stands() = session == null || sessions.state.value.generation() == session
+        fun overtaken() = session != null && sessions.state.value.generation().let { it != null && it != session }
         // Refresh first when the access token is past expiry, so the farewell calls and the logout
         // call are authenticated.
         sessions.accessToken()
+        if (overtaken()) return LogoutResult.LocalOnly
         // Farewell hooks (push unregister, …) while the bearer is valid: the server logout below
         // blacklists the access token. Bounded by SessionConfig.farewellTimeout; failures are logged.
         sessions.farewell()
         // Read after the farewell: a hook's call may have rotated the pair. A cookie session holds no pair: the
         // call carries the refresh cookie and the answer clears the cookies, whether or not this app knew of them.
         val revoked = if (cookies) {
-            api.logout(null) is StapelResult.Ok || api.logout(null) is StapelResult.Ok
+            stands() && revoke(asked, null) || stands() && revoke(asked, null)
         } else {
-            val live = sessions.state.value.isLive()
             val tokens = sessions.currentTokens()
-            live && api.logout(tokens?.let { LogoutRequest(refreshToken = it.refreshToken) }) is StapelResult.Ok
+            session != null && stands() && revoke(asked, tokens?.let { LogoutRequest(refreshToken = it.refreshToken) })
         }
-        sessions.logout()
+        if (session == null) sessions.logout() else sessions.logout(session)
         return if (revoked) LogoutResult.RevokedOnServer else LogoutResult.LocalOnly
     }
 
+    /** The server's sign-out, sent as the account of [asked] or not at all. */
+    private suspend fun revoke(asked: SessionState, body: LogoutRequest?): Boolean =
+        if (asked.isLive()) withContext(CallAccount(asked.accountId())) { api.logout(body) } is StapelResult.Ok else api.logout(body) is StapelResult.Ok
+
     override suspend fun logoutEverywhere(): SignOutEverywhereResult {
-        val others = sessions.state.value.isLive() && api.deleteSessions() is StapelResult.Ok
-        return SignOutEverywhereResult(othersRevoked = others, self = logout())
+        val asked = sessions.awaitReady()
+        val others = asked.isLive() && withContext(CallAccount(asked.accountId())) { api.deleteSessions() } is StapelResult.Ok
+        return SignOutEverywhereResult(othersRevoked = others, self = logout(asked))
     }
 
     override suspend fun refreshUser(): StapelResult<AuthUser, AuthError> = when (val me = api.getMe()) {
@@ -264,6 +278,12 @@ private fun AuthState.matches(session: SessionState): Boolean = when (session) {
 }
 
 private fun SessionState.isLive(): Boolean = this is SessionState.Authenticated || this is SessionState.Anonymous
+
+private fun SessionState.generation(): Long? = when (this) {
+    is SessionState.Authenticated -> generation
+    is SessionState.Anonymous -> generation
+    else -> null
+}
 
 private fun SessionState.accountId(): String? = when (this) {
     is SessionState.Authenticated -> accountId

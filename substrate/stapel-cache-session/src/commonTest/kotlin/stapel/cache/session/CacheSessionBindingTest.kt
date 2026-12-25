@@ -276,6 +276,46 @@ class CacheSessionBindingTest {
         assertEquals(listOf(PartitionId.account("7")), factory.listPartitions())
     }
 
+    /** The account changed while the app was closed; with nobody signed in, a sign-out may have been cut off. */
+    @Test
+    fun aColdStartAsAnotherAccountKeepsWhatWasNotSentAndOneWithoutASessionDoesNot() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        for (starts in listOf(tokens(8), null)) {
+            val factory = KeepingFactory()
+            cache(backgroundScope, factory).apply { setAccount("7") }.write(unsent, "from 7")
+            val cache = cache(backgroundScope, factory)
+            val session = session(stored = starts)
+            val binding = CacheSessionBinding(cache, session, backgroundScope)
+            session.restore()
+            runCurrent()
+            assertNull(cache.peek(unsent), "8 reads what 7 wrote")
+            assertFalse(PartitionId.account("7") in factory.listPartitions())
+            session.adopt(tokens(7), SessionKind.Authenticated)
+            runCurrent()
+            assertEquals(if (starts != null) "from 7" else null, cache.peek(unsent)?.data)
+            binding.close()
+        }
+    }
+
+    @Test
+    fun anAccountThatWorksWithoutItsStoredCacheIsReported() = runTest {
+        val factory = KeepingFactory()
+        val failed = mutableListOf<stapel.cache.CacheEvent.StorageFailed>()
+        val cache = StapelCache(
+            StapelCacheConfig(
+                json = Json, scope = backgroundScope, clock = clock, storeFactory = factory,
+                observer = { if (it is stapel.cache.CacheEvent.StorageFailed) failed += it },
+            ),
+        )
+        val session = session(stored = tokens(7))
+        CacheSessionBinding(cache, session, backgroundScope)
+        factory.onOpen = { error("disk full") }
+        session.restore()
+        advanceTimeBy(4.seconds)
+        runCurrent()
+        assertEquals(listOf("opening ${PartitionId.account("7").name}"), failed.map { it.operation })
+    }
+
     @Test
     fun noSessionAtStartWipesEveryAccountPartition() = runTest {
         val factory = MemoryCacheStoreFactory()

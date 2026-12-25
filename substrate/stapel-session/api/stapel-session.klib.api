@@ -100,6 +100,7 @@ abstract interface stapel.session/SessionManager { // stapel.session/SessionMana
     abstract suspend fun refresh(kotlin/String? = ...): stapel.network/RefreshVerdict // stapel.session/SessionManager.refresh|refresh(kotlin.String?){}[0]
     abstract suspend fun restore() // stapel.session/SessionManager.restore|restore(){}[0]
     abstract suspend fun sessionLost(stapel.session/SessionEnd): kotlin/Boolean // stapel.session/SessionManager.sessionLost|sessionLost(stapel.session.SessionEnd){}[0]
+    open suspend fun logout(kotlin/Long) // stapel.session/SessionManager.logout|logout(kotlin.Long){}[0]
     open suspend fun recheck(): stapel.session/SessionState // stapel.session/SessionManager.recheck|recheck(){}[0]
 }
 

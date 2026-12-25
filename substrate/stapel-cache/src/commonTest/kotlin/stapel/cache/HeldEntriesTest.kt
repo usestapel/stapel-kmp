@@ -2,6 +2,7 @@
 
 package stapel.cache
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -269,6 +270,192 @@ class HeldEntriesTest {
         factory.onOpen = {}
         cache.setAccount("a")
         assertEquals("from a", cache.peek(unsent)?.data)
+    }
+
+    /** A storage may answer with a cancellation of its own; it is one more way to fail, not the end of the wipe. */
+    @Test
+    fun aCancellationMadeUpByTheStorageStopsNeitherTheDeletionNorTheHooks() = runTest {
+        val factory = DurableMemoryFactory()
+        val cache = cache(factory)
+        var hooks = 0
+        cache.addWipeHook { hooks++ }
+        cache.setAccount("a")
+        cache.write(unsent, "from a")
+        factory.onOpen = { if (it.isHeld) throw CancellationException("the transaction was aborted") }
+        val wiped = runCatching { cache.wipe(WipeTarget.Account("a", keepLocal = true)) }
+        assertFalse(PartitionId.account("a") in factory.listPartitions(), "a's data is still stored")
+        assertEquals(1, hooks, "the hooks did not run")
+        assertTrue(wiped.isSuccess)
+    }
+
+    /** Whatever ends the copy, the partition is on the list of what to delete before anything opens. */
+    @Test
+    fun aCopyThatThrowsLeavesThePartitionOwed() = runTest {
+        val factory = DurableMemoryFactory()
+        val cache = newCache(
+            backgroundScope, clock, factory,
+            observer = { if (it is CacheEvent.StorageFailed && "keeping" in it.operation) error("the app's observer") },
+        )
+        cache.setAccount("a")
+        cache.write(rooms, "rooms of a")
+        cache.write(unsent, "from a")
+        factory.onOpen = { if (it.isHeld) error("disk full") }
+        assertFails { cache.wipe(WipeTarget.Account("a", keepLocal = true)) }
+        factory.onOpen = {}
+        cache.setAccount("a")
+        assertNull(cache.peek(rooms), "the data of the session that ended is back")
+    }
+
+    /** Two tabs of one browser: one storage, two memories, and both leave the account. */
+    private suspend fun TestScope.twoTabs(factory: DurableMemoryFactory, first: String, second: String): Pair<ManagedStapelCache, ManagedStapelCache> {
+        val one = cache(factory).apply { setAccount("a") }
+        one.write(unsent, first)
+        clock.advance(1.seconds)
+        val two = cache(factory).apply { setAccount("a") }
+        two.write(unsent, second)
+        clock.advance(1.seconds)
+        return one to two
+    }
+
+    @Test
+    fun ofTwoTabsTheNewestEntryIsKeptWhicheverLeavesFirst() = runTest {
+        // The second tab queued m2, then the second tab sent m1: neither is lost, neither is sent again.
+        for ((before, newest) in listOf("m1" to "m1,m2", "m1" to "")) {
+            for (olderFirst in listOf(true, false)) {
+                val factory = DurableMemoryFactory()
+                val (older, newer) = twoTabs(factory, before, newest)
+                for (tab in if (olderFirst) listOf(older, newer) else listOf(newer, older)) tab.taken("a", by = "b")
+                older.setAccount("a")
+                assertEquals(newest, older.peek(unsent)?.data, "older first: $olderFirst")
+            }
+        }
+    }
+
+    /** One tab left the account and set its copy aside; the other goes on as the account and stores something newer. */
+    @Test
+    fun whatIsGivenBackDoesNotReplaceWhatIsNewer() = runTest {
+        for (heldIsNewer in listOf(true, false)) {
+            val factory = DurableMemoryFactory()
+            val held = StoredEntry(unsent.key.storageKey, "chat", "\"held\"".encodeToByteArray(), "h1", clock.millis + if (heldIsNewer) 3 else 1, false)
+            val own = StoredEntry(unsent.key.storageKey, "chat", "\"own\"".encodeToByteArray(), "h1", clock.millis + 2, false)
+            factory.open(PartitionId.held("a")).entries.put(held)
+            factory.open(PartitionId.account("a")).entries.put(own)
+            val cache = cache(factory)
+            cache.setAccount("a")
+            assertEquals(if (heldIsNewer) "held" else "own", cache.peek(unsent)?.data)
+        }
+    }
+
+    /** The index of local entries is one row that both tabs write. */
+    @Test
+    fun aLocalEntryOfAnotherTabIsKeptToo() = runTest {
+        val factory = DurableMemoryFactory()
+        val drafts = spec("chat", "drafts", local = true)
+        val one = cache(factory).apply { setAccount("a") }
+        assertNull(one.peek(unsent))
+        one.write(unsent, "from one")
+        val two = cache(factory).apply { setAccount("a") }
+        two.write(drafts, "from two")
+        one.write(spec("chat", "third", local = true), "x")
+        one.taken("a", by = "b")
+        one.setAccount("a")
+        assertEquals("from two", one.peek(drafts)?.data)
+    }
+
+    /** The app was closed as a, and the browser's session is b's when it starts again. */
+    @Test
+    fun aColdStartAsAnotherAccountKeepsThemWhenAsked() = runTest {
+        for (keep in listOf(true, false)) {
+            val factory = DurableMemoryFactory()
+            cache(factory).apply { setAccount("a") }.apply { write(unsent, "from a") }.apply { write(rooms, "rooms of a") }.close()
+            val cache = cache(factory)
+            cache.setAccount("b")
+            cache.wipe(WipeTarget.AllAccountsExcept("b", keepLocal = keep))
+            assertFalse(PartitionId.account("a") in factory.listPartitions())
+            assertNull(cache.peek(unsent), "b reads a's outbox")
+            cache.setAccount("a")
+            assertEquals(if (keep) "from a" else null, cache.peek(unsent)?.data)
+            assertNull(cache.peek(rooms))
+        }
+    }
+
+    @Test
+    fun aColdStartDoesNotKeepWhatASignOutStillHasToDelete() = runTest {
+        val factory = DurableMemoryFactory()
+        val cache = cache(factory)
+        cache.setAccount("a")
+        cache.write(unsent, "from a")
+        factory.onDestroy = { if (it == PartitionId.account("a")) error("the file is busy") }
+        assertFails { cache.wipe(WipeTarget.Account("a")) }
+        cache.setAccount("b")
+        runCatching { cache.wipe(WipeTarget.AllAccountsExcept("b", keepLocal = true)) }
+        factory.onDestroy = {}
+        cache.setAccount("a")
+        assertNull(cache.peek(unsent), "signed out, and back all the same")
+    }
+
+    /** A sign-out deleted what was held, and the storage has not done it yet. */
+    @Test
+    fun aHeldCopyThatIsOwedIsNotGivenBack() = runTest {
+        val factory = DurableMemoryFactory()
+        val cache = cache(factory)
+        cache.setAccount("a")
+        cache.write(unsent, "from a")
+        cache.taken("a", by = "b")
+        factory.onDestroy = { if (it.isHeld) error("the file is busy") }
+        assertFails { cache.wipe(WipeTarget.Account("a")) }
+        cache.setAccount("a")
+        assertNull(cache.peek(unsent), "signed out, and back all the same")
+    }
+
+    /** The partition is still to be deleted, so the account works from memory; what it writes there is not what was given up. */
+    @Test
+    fun whatAnAccountWithoutAStoreWroteIsKeptThoughItsPartitionIsOwed() = runTest {
+        val factory = DurableMemoryFactory()
+        val cache = cache(factory)
+        cache.setAccount("a")
+        cache.write(unsent, "given up")
+        factory.onDestroy = { if (it == PartitionId.account("a")) error("the file is busy") }
+        assertFails { cache.wipe(WipeTarget.Account("a")) }
+        assertFails { cache.setAccount("a") }
+        cache.setAccountUnstored("a")
+        cache.write(spec("chat", "drafts", local = true), "new")
+        runCatching { cache.taken("a", by = "b") }
+        factory.onDestroy = {}
+        cache.setAccount("a")
+        assertEquals("new", cache.peek(spec("chat", "drafts", local = true))?.data)
+        assertNull(cache.peek(unsent), "signed out, and back all the same")
+    }
+
+    @Test
+    fun whatTheStorageHasOfAnAccountThatWorkedWithoutItIsKeptToo() = runTest {
+        val factory = DurableMemoryFactory()
+        cache(factory).apply { setAccount("a") }.apply { write(unsent, "from a") }.close()
+        val cache = cache(factory)
+        factory.onOpen = { if (it == PartitionId.account("a")) error("busy") }
+        assertFails { cache.setAccount("a") }
+        cache.setAccountUnstored("a")
+        factory.onOpen = {}
+        cache.taken("a", by = "b")
+        cache.setAccount("a")
+        assertEquals("from a", cache.peek(unsent)?.data)
+    }
+
+    @Test
+    fun anAccountThatFallsBackToMemoryIsReportedWithTheCause() = runTest {
+        val factory = DurableMemoryFactory()
+        val seen = RecordingObserver()
+        val cache = newCache(backgroundScope, clock, factory, observer = seen)
+        factory.onOpen = { error("disk full") }
+        assertFails { cache.setAccount("a") }
+        cache.setAccountUnstored("a")
+        val failed = seen.events.filterIsInstance<CacheEvent.StorageFailed>().single()
+        assertEquals("opening ${PartitionId.account("a").name}", failed.operation)
+        assertEquals("disk full", failed.cause.message)
+        // Asked for without a failure of its own, there is nothing to report.
+        assertFails { cache.setAccount("a2") }
+        cache.setAccountUnstored("b")
+        assertEquals(1, seen.events.filterIsInstance<CacheEvent.StorageFailed>().size)
     }
 
     @Test

@@ -1,3 +1,5 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.realtime
 
 import kotlinx.coroutines.CancellationException
@@ -24,11 +26,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import stapel.network.CredentialTarget
+import stapel.network.ExpectedAccountServices
 import stapel.network.IdentityVerdict
 import stapel.network.RefreshVerdict
 import stapel.network.SessionCredential
 import stapel.wire.sameAccount
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 internal class DefaultRealtimeClient(
@@ -269,6 +273,11 @@ internal class DefaultRealtimeClient(
                 }
                 if (firstAttemptAt == null) firstAttemptAt = now()
                 publish()
+                // From here on a change of the account ends this attempt, whichever step it lands in.
+                evicted = false
+                callerNamed = deps.authenticator.caller()?.accountId != null
+                val named = namesAccount(deps.authenticator.credential())
+                // Whether the service is told may have been asked: the credential is read after that.
                 val credential = deps.authenticator.credential()
                 if (maker == null && credential is SessionCredential.Cookies) maker = credential.accountId
                 if (maker != null && !sameAccount(credential?.accountId, maker)) {
@@ -282,7 +291,7 @@ internal class DefaultRealtimeClient(
                 // The stamp names the credential to the single-flight refresh; for a bearer it is the token.
                 val token = credential?.stamp
                 val bearer = (credential as? SessionCredential.Bearer)?.token
-                val outcome = when (val opened = deps.transport.open(SocketRequest(addressed(target, credential), bearer))) {
+                val outcome = when (val opened = deps.transport.open(SocketRequest(if (named) addressed(target, credential) else target, bearer))) {
                     is SocketOpen.Opened -> session(opened.socket, token)
                     is SocketOpen.Rejected ->
                         // Under a cookie session a mismatch is a 403 as well: whose it is comes first.
@@ -305,6 +314,9 @@ internal class DefaultRealtimeClient(
         }
 
         private var evicted = false
+
+        /** The authenticator says whose the session is ([RequestAuthenticator.caller]): from here on nobody is an answer too. */
+        private var callerNamed = false
         private var events: Channel<SocketEvent>? = null
 
         /** The session became another account's or nobody's: an open socket of the former one ends now. */
@@ -315,12 +327,18 @@ internal class DefaultRealtimeClient(
             events?.trySend(SocketEvent.Closed(null, null))
         }
 
-        /** Another account's cookie session took over while the socket was open: it goes on as the former one's. */
+        /** The cookie session this attempt was made in is another account's or nobody's now: the socket is the former one's. */
         private fun overtaken(): Boolean {
             if (evicted) return true
             val opened = maker ?: return false
-            val now = deps.authenticator.caller()?.accountId ?: return false
-            return !sameAccount(now, opened)
+            return callerNamed && !sameAccount(deps.authenticator.caller()?.accountId, opened)
+        }
+
+        /** Whether the stream's service is told the account: the switch its writes follow, never one of the socket's own. */
+        private suspend fun namesAccount(credential: SessionCredential?): Boolean {
+            if (config.expectedAccountParameter == null || credential?.accountId.isNullOrBlank()) return false
+            val wait = if (credential is SessionCredential.Cookies) ExpectedAccountServices.COOKIE_WAIT else Duration.ZERO
+            return deps.expectedAccount?.tells(stream.substringBefore(':'), wait = wait) == true
         }
 
         /** [target] naming the account of [credential], where the session names one. */
@@ -406,8 +424,12 @@ internal class DefaultRealtimeClient(
         }
 
         private suspend fun session(socket: RealtimeSocket, token: String?): Outcome {
+            if (overtaken()) {
+                // The handshake was under way when the account changed: nothing is said on it.
+                withContext(NonCancellable) { socket.close() }
+                return Outcome.Refuse(RealtimeRefusal.Session, null)
+            }
             this.socket = socket
-            evicted = false
             opened = true
             everOpened = true
             everConnected = true
@@ -489,14 +511,13 @@ internal class DefaultRealtimeClient(
 
         private fun closeOutcome(event: SocketEvent.Closed, token: String?): Outcome {
             kickReason?.let { return Outcome.Refuse(RealtimeRefusal.Revoked, it) }
-            if (event.code == CloseCodes.ACCOUNT_MISMATCH || event.code == CloseCodes.PROTOCOL_ERROR) {
-                return Outcome.Doubtful(event.reason, mismatch = event.code == CloseCodes.ACCOUNT_MISMATCH)
-            }
+            if (event.code == CloseCodes.ACCOUNT_MISMATCH) return Outcome.Doubtful(event.reason, mismatch = true)
             return when (CloseCodes.disposition(event.code)) {
                 CloseDisposition.Terminal -> Outcome.Refuse(
                     when (event.code) {
                         CloseCodes.STREAM_UNKNOWN -> RealtimeRefusal.StreamUnknown
                         CloseCodes.REVOKED -> RealtimeRefusal.Revoked
+                        CloseCodes.PROTOCOL_ERROR -> RealtimeRefusal.Protocol
                         else -> RealtimeRefusal.Forbidden
                     },
                     event.reason,
@@ -585,7 +606,7 @@ internal class DefaultRealtimeClient(
         }
 
         override suspend fun resubscribe(): Boolean = withContext(confined) {
-            val open = socket?.takeIf { opened } ?: return@withContext false
+            val open = socket?.takeIf { opened && !overtaken() } ?: return@withContext false
             open.send(RealtimeWire.hello(stream, resumeCursor()))
         }
 

@@ -4,11 +4,14 @@ package stapel.network
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
+import stapel.runtime.NoopLogger
 import stapel.testing.FakeTransport
 import stapel.wire.AuthRequirement
 import stapel.wire.CallAccount
@@ -82,9 +85,16 @@ class CallIdentityTest {
 
     private fun transport(
         session: RequestAuthenticator,
-        config: NetworkConfig = NetworkConfig(expectedAccount = ExpectedAccount(whenUnknown = true)),
-        support: ExpectedAccountSupport? = null,
-    ) = StapelTransport(deps(), config, session, null, emptyList(), wire, support)
+        config: NetworkConfig = NetworkConfig(expectedAccount = ExpectedAccount(services = mapOf("auth" to true))),
+        services: ExpectedAccountServices? = null,
+    ) = StapelTransport(deps(), config, session, null, emptyList(), wire, services)
+
+    /** The switch as the app has it, outside a browser unless [page] says otherwise. */
+    private fun TestScope.services(
+        config: ExpectedAccount?,
+        page: String? = null,
+        support: ExpectedAccountSupport = ServiceVersions(wire),
+    ) = ExpectedAccountServices(config, deps().environment, support, backgroundScope, FixedClock, NoopLogger, page)
 
     private fun write(auth: AuthRequirement = AuthRequirement.Required): OperationSpec<Unit, Me, TestError> =
         spec(id = "write", method = "POST", auth = auth, success = mapOf(200 to Me.serializer()))
@@ -219,7 +229,7 @@ class CallIdentityTest {
     @Test
     fun theNamesAreConfigurationAndTheHeaderCanBeLeftOut() = runTest {
         ok()
-        transport(Session("a"), NetworkConfig(expectedAccount = ExpectedAccount("X-Who", "error.409.who", whenUnknown = true))).execute(write(), OperationCall())
+        transport(Session("a"), NetworkConfig(expectedAccount = ExpectedAccount("X-Who", "error.409.who", services = mapOf("auth" to true)))).execute(write(), OperationCall())
         assertEquals("a", wire.requests.last().header("X-Who"))
         assertNull(lastExpected())
         ok()
@@ -242,7 +252,7 @@ class CallIdentityTest {
         val body = mapOf("""{"capabilities":{"expected_account":true}}""" to "a", """{"capabilities":{"expected_account":false}}""" to null, "{}" to null)
         for ((answer, named) in body) {
             val before = wire.requests.size
-            val t = transport(Session("a"), NetworkConfig(), ServiceVersions(wire, FixedClock))
+            val t = transport(Session("a"), NetworkConfig(), services(ExpectedAccount()))
             val asked = wire.versionRequests.size
             wire.version = { WireOutcome.Response(200, emptyList(), answer.encodeToByteArray()) }
             repeat(3) { ok() }
@@ -264,8 +274,9 @@ class CallIdentityTest {
         )) {
             val before = wire.versionRequests.size
             repeat(2) { ok() }
-            val t = transport(Session("a"), NetworkConfig(expectedAccount = config), ServiceVersions(wire, FixedClock))
+            val t = transport(Session("a"), NetworkConfig(expectedAccount = config), services(config))
             repeat(2) { t.execute(write(), OperationCall()) }
+            runCurrent()
             assertEquals(1, wire.versionRequests.size - before, "not asked again at once")
             assertEquals(named, lastExpected())
         }
@@ -273,7 +284,7 @@ class CallIdentityTest {
             val before = wire.versionRequests.size
             ok()
             val config = ExpectedAccount(services = mapOf(write().module to on), whenUnknown = !on)
-            transport(Session("a"), NetworkConfig(expectedAccount = config), ServiceVersions(wire, FixedClock)).execute(write(), OperationCall())
+            transport(Session("a"), NetworkConfig(expectedAccount = config), services(config)).execute(write(), OperationCall())
             assertEquals(0, wire.versionRequests.size - before, "a service the host decided for is not asked")
             assertEquals(named, lastExpected())
         }
@@ -283,13 +294,46 @@ class CallIdentityTest {
     fun aSwitchWhileTheServiceIsAskedSendsNothing() = runTest {
         val session = Session("a")
         val asked = CompletableDeferred<Unit>()
-        val t = transport(session, NetworkConfig(), { _, _ -> asked.await(); true })
+        val t = transport(session, NetworkConfig(), services(ExpectedAccount()) { _, _ -> asked.await(); true })
         val call = async { t.execute(write(), OperationCall()) }
         runCurrent()
         session.become("b")
         asked.complete(Unit)
         assertIs<TransportFailure.Unauthenticated>(call.await().failure())
         assertTrue(wire.requests.isEmpty())
+    }
+
+    /** A web page and an API on another origin, or an API that did not say: a later write is not told, and nothing waited. */
+    @Test
+    fun aWriteThatWouldNotNameItsAccountAnywayWaitsForNoAnswer() = runTest {
+        for ((page, config) in listOf(
+            "https://elsewhere.test" to ExpectedAccount(),
+            null to ExpectedAccount(services = mapOf("auth" to false)),
+            null to null,
+        )) {
+            ok()
+            var asked = 0
+            val config2 = NetworkConfig(expectedAccount = config)
+            val t = transport(Session("a"), config2, services(config, page) { _, _ -> asked++; awaitCancellation() })
+            val before = testScheduler.currentTime
+            assertIs<StapelResult.Ok<Me>>(t.execute(write(), OperationCall()))
+            assertEquals(before, testScheduler.currentTime)
+            assertEquals(0, asked)
+            assertNull(lastExpected())
+        }
+    }
+
+    @Test
+    fun aVersionAddressThatHangsCostsACookieSessionsFirstWriteASecondAndABearersNothing() = runTest {
+        for (cookies in listOf(true, false)) {
+            repeat(2) { ok() }
+            val t = transport(Session("a", cookies), NetworkConfig(), services(ExpectedAccount()) { _, _ -> awaitCancellation() })
+            val before = testScheduler.currentTime
+            t.execute(write(), OperationCall())
+            assertEquals(if (cookies) 1_000 else 0, testScheduler.currentTime - before)
+            t.execute(write(), OperationCall())
+            assertNull(lastExpected())
+        }
     }
 
     @Test

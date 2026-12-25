@@ -58,7 +58,10 @@ public class PartitionId private constructor(public val name: String) {
         }
 
         /** Where the `local` entries of [accountId] wait while another account is signed in. */
-        public fun held(accountId: String): PartitionId = PartitionId(account(accountId).name + HELD_MARK)
+        public fun held(accountId: String): PartitionId = heldOf(account(accountId))
+
+        /** [held] of the account whose own partition is [account]: storage names partitions, never accounts. */
+        internal fun heldOf(account: PartitionId): PartitionId = PartitionId(account.name + HELD_MARK)
 
         /** Parses a name produced by [name]; `null` for anything else (foreign directories are ignored). */
         public fun parse(name: String): PartitionId? = when {

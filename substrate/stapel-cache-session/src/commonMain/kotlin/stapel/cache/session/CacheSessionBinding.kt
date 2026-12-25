@@ -28,10 +28,13 @@ import kotlin.time.Duration.Companion.seconds
  *   [LogoutHook], which the session runs before it publishes "signed out" — no opt-out. Under
  *   [SessionEnd.AccountChanged] (another account took over, nobody signed out here) what the account has not
  *   sent yet, its `local` entries, is set aside and is back when that account signs in again;
- * - first settled state: partitions of other accounts (left by a process killed mid-logout) are wiped;
+ * - first settled state: partitions of other accounts are wiped. With a session of an account, what the others had not
+ *   sent yet is set aside first, as under [SessionEnd.AccountChanged]: the account may have changed while the app was
+ *   closed. Without one, all of it goes: a sign-out may have been cut off;
  * - an account whose partition does not open (its last wipe is still unfinished) waits a moment and is tried once more;
  *   if it still does not open, the account works without a stored cache until the session changes again or the app
- *   restarts, and what it writes, its `local` entries included, lives in memory only.
+ *   restarts, and what it writes, its `local` entries included, lives in memory only; the cache reports it as
+ *   `CacheEvent.StorageFailed`.
  *
  * @param cache the app's cache.
  * @param session the app's session.
@@ -63,7 +66,7 @@ public class CacheSessionBinding(
         if (!attempt { cache.setAccount(account) }) reopenLater(account)
         if (!settledOnce) {
             settledOnce = true
-            attempt { cache.wipe(if (account == null) WipeTarget.AllAccounts else WipeTarget.AllAccountsExcept(account)) }
+            attempt { cache.wipe(if (account == null) WipeTarget.AllAccounts else WipeTarget.AllAccountsExcept(account, keepLocal = true)) }
         }
     }
 
