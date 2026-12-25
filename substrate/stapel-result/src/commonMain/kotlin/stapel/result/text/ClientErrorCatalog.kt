@@ -5,12 +5,12 @@ import stapel.result.ErrorCode
 /**
  * The floor: display text for the codes the client synthesizes (`stapel.http.*`,
  * `stapel.transport.failed`, `stapel.error.*`, `stapel.action.blocked.*`,
- * `stapel.contract.decode`) in en/ru/es.
+ * `stapel.contract.decode`, `stapel.media.source_unreadable`) in en/ru/es.
  *
  * The sentences are deliberately generic and never carry a protocol number; the status goes to the
- * separate detail line. The table mirrors `@stapel/core`'s `coreErrors.ts`; the two keys it adds
- * (`stapel.error.detail_with_request`, `stapel.contract.decode`) exist because the native client
- * keeps the request id and decodes against generated models. Any catalog passed to
+ * separate detail line. The table mirrors `@stapel/core`'s `coreErrors.ts`; the keys it adds
+ * (`stapel.error.detail_with_request`, `stapel.contract.decode`, `stapel.media.source_unreadable`) exist
+ * because the native client keeps the request id, decodes against generated models and reads files itself. Any catalog passed to
  * [ErrorTextResolver] overrides an entry here by defining the same key.
  */
 public object ClientErrorCatalog : ErrorCatalog {
@@ -35,6 +35,7 @@ public object ClientErrorCatalog : ErrorCatalog {
             "stapel.error.detail_with_request" to "HTTP {status} · {request_id}",
             "stapel.action.blocked.loading" to "Still loading. One moment.",
             "stapel.action.blocked.load_failed" to "We could not load what this needs. Reload the page to try again.",
+            "stapel.media.source_unreadable" to "The file could not be read. Choose it again or pick another one.",
             "stapel.http.4xx" to "That request could not be completed.",
             "stapel.http.400" to "That request could not be completed.",
             "stapel.http.401" to "Your session has expired. Please sign in again.",
@@ -59,6 +60,7 @@ public object ClientErrorCatalog : ErrorCatalog {
             "stapel.action.blocked.loading" to "Ещё загружаем. Один момент.",
             "stapel.action.blocked.load_failed" to
                 "Не удалось загрузить то, что нужно для этого действия. Обновите страницу и попробуйте ещё раз.",
+            "stapel.media.source_unreadable" to "Не удалось прочитать файл. Выберите его заново или возьмите другой.",
             "stapel.http.4xx" to "Не удалось выполнить запрос.",
             "stapel.http.400" to "Не удалось выполнить запрос.",
             "stapel.http.401" to "Сессия истекла. Войдите снова.",
@@ -83,6 +85,7 @@ public object ClientErrorCatalog : ErrorCatalog {
             "stapel.action.blocked.loading" to "Todavía se está cargando. Un momento.",
             "stapel.action.blocked.load_failed" to
                 "No pudimos cargar lo que esta acción necesita. Recarga la página para intentarlo de nuevo.",
+            "stapel.media.source_unreadable" to "No se pudo leer el archivo. Selecciónalo de nuevo o elige otro.",
             "stapel.http.4xx" to "No se pudo completar la solicitud.",
             "stapel.http.400" to "No se pudo completar la solicitud.",
             "stapel.http.401" to "Tu sesión ha caducado. Inicia sesión de nuevo.",

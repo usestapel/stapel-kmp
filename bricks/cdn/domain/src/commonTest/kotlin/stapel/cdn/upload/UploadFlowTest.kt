@@ -254,6 +254,7 @@ class UploadFlowTest {
         val unreadable = uploader(CountingTranscoder(failure = IOException("revoked"))).job(product, UploadKit.source())
         val failed = assertIs<UploadPhase.Failed>(unreadable.run())
         assertIs<UploadFailure.Unreadable>(failed.failure)
+        assertIs<stapel.wire.MediaSourceUnreadable>(failed.failure.error)
         assertTrue(unreadable.canRetry)
     }
 

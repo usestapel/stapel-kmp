@@ -1981,6 +1981,7 @@ final val stapel.ui/stapel_ui_TrackedAction$stableprop // stapel.ui/stapel_ui_Tr
 
 final fun (androidx.compose.ui.input.key/KeyEvent).stapel.ui/isFromHardwareKeyboard(): kotlin/Boolean? // stapel.ui/isFromHardwareKeyboard|isFromHardwareKeyboard@androidx.compose.ui.input.key.KeyEvent(){}[0]
 final fun (androidx.compose.ui.text.input/TextFieldValue).stapel.ui/withLineBreak(): androidx.compose.ui.text.input/TextFieldValue // stapel.ui/withLineBreak|withLineBreak@androidx.compose.ui.text.input.TextFieldValue(){}[0]
+final fun (androidx.compose.ui/Modifier).stapel.ui.skin/dialogGapAbove(androidx.compose.ui.unit/Dp): androidx.compose.ui/Modifier // stapel.ui.skin/dialogGapAbove|dialogGapAbove@androidx.compose.ui.Modifier(androidx.compose.ui.unit.Dp){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui.skin/maxWidthFraction(kotlin/Float): androidx.compose.ui/Modifier // stapel.ui.skin/maxWidthFraction|maxWidthFraction@androidx.compose.ui.Modifier(kotlin.Float){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui.skin/optionalTestTag(kotlin/String?): androidx.compose.ui/Modifier // stapel.ui.skin/optionalTestTag|optionalTestTag@androidx.compose.ui.Modifier(kotlin.String?){}[0]
 final fun (androidx.compose.ui/Modifier).stapel.ui.skin/refreshAction(stapel.ui.skin/PullToRefreshSpec): androidx.compose.ui/Modifier // stapel.ui.skin/refreshAction|refreshAction@androidx.compose.ui.Modifier(stapel.ui.skin.PullToRefreshSpec){}[0]

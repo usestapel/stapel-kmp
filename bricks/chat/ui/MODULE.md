@@ -41,6 +41,15 @@
       if (conversation?.kind == ConversationResponseKind.Direct) listOf(IconButtonSpec(icon, label, onClick, event = AppEvents.Search)) else emptyList()
   })
   ```
+- **Header avatar** (`ChatThreadSlots.headerAvatar`): an `AvatarSpec` from the conversation (a room's own
+  picture or icon); null = the default.
+- **Direct and rooms:** only a `direct` conversation is drawn as a person (their avatar, their presence). Any
+  other, two people included, has its title and, in the header, a room glyph.
+- **Failed first load:** the error's words with a retry (`ThreadIntent.Reload`, `ChatTestTags.THREAD_ERROR`)
+  under a neutral title.
+- **Text length** (`ThreadViewState.maxBodyLength`, capability `max_body_length`): the composer counts near the
+  limit (`LENGTH_COUNTER`), over it sends nothing and says why (`TOO_LONG`); the text is never cut. Unknown
+  capability = no limit.
 - **Message actions** (`ChatThreadSlots.messageActions`, `ChatMessageAction`): the app adds its own items
   (a "Report", a "Forward") to every message's menu, after the built-in ones, in the same menu under every
   skin. Each action has an `id` (analytics `chat.message.action_chosen`, test tag
@@ -181,7 +190,7 @@
 - **People** (`ChatPeople`, `LocalChatPeople`): the chat backend knows ids only; an unknown person is
   "Name unavailable" with the person glyph, never an id. Avatars (list rows, the thread header) take one
   ladder: the counterpart's picture (the image ladder variant for the avatar size, as `StapelAvatar`
-  requests it), else initials of a known name or of the room's title, else the person glyph.
+  requests it), else initials of a known name or of the room's title, else the person glyph; a room's header: the room glyph.
 - **Header:** the skin's top bar through `StapelPage(title, subtitle, avatar, navigation)`: back (when
   given), the conversation's avatar (`ChatTestTags.HEADER_AVATAR`), the title and the status line
   (transport word, typing, presence). Under the shell's top bar the page hands title, status line and

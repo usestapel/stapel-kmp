@@ -1,5 +1,6 @@
 package stapel.ui.skin
 
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.unit.IntOffset
@@ -444,7 +445,6 @@ public object FoundationSkin : StapelSkin {
                         }
                         .optionalTestTag(spec.testTag)
                         .padding(StapelTheme.spacing.s5),
-                    verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4),
                 ) {
                     if (spec.hasHero) {
                         DialogHeroHeader(spec, close = { IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss, event = SkinDrawn), it) }) { title, align, m ->
@@ -460,11 +460,19 @@ public object FoundationSkin : StapelSkin {
                             }
                         }
                     }
-                    CompositionLocalProvider(LocalStapelContentColor provides colors.text) { content() }
-                    spec.footer?.let { footer ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2, Alignment.End)) { footer() }
+                    val headed = spec.hasHero || spec.title != null || spec.dismissible
+                    val gap = StapelTheme.spacing.s4
+                    // Measured after the header and the actions: the content gets what is left and scrolls in it.
+                    Column(
+                        Modifier.weight(1f, fill = false).dialogGapAbove(if (headed) gap else 0.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4),
+                    ) {
+                        CompositionLocalProvider(LocalStapelContentColor provides colors.text) { content() }
                     }
-                    DialogActions(spec) { action, m -> Button(action, m) }
+                    spec.footer?.let { footer ->
+                        Row(Modifier.dialogGapAbove(gap).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2, Alignment.End)) { footer() }
+                    }
+                    Box(Modifier.dialogGapAbove(gap)) { DialogActions(spec) { action, m -> Button(action, m) } }
                 }
             }
         }

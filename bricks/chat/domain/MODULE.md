@@ -57,9 +57,9 @@ protocol; this file says how the client half keeps it.
 - **Capabilities** (`StapelChat.capabilities`): `chat_kinds` without `direct` offers no new direct conversation,
   `attachments` false offers no pictures and no voice, and no more than `max_attachments` pictures are staged
   (`ThreadViewState.attachmentRoom`). Until the answer is known (loading, failed) nothing that needs it is
-  offered; a failed read is tried again every 30 s (`UploadsTest`, `VoiceTest`). `max_body_length` and
-  `edit_window_s` are left to the server: a refused message stays with its reason, a refused edit keeps its text
-  and shows the error's text. The edit window is not timed here because the client has no server clock to time it by.
+  offered; a failed read is tried again every 30 s (`UploadsTest`, `VoiceTest`). A text over `max_body_length` (code points of the
+  trimmed text) is not sent (`ThreadViewState.canSend`); one already queued that the server refuses stays with its
+  reason. `edit_window_s` is left to the server: a refused edit keeps its text and shows the error's text. The edit window is not timed here because the client has no server clock to time it by.
 - **A linked message** (`ChatThread.find`, `ThreadIntent.ShowMessage`, `LinkedMessageTest`): looked for among the
   held messages, then in the socket's first replay, then by its own `seq` (`GET …/messages/<id>`): the newest
   page, or the older pages up to it, at most 1000 messages back. `focus` stays until it is shown or known not to
@@ -120,7 +120,8 @@ protocol; this file says how the client half keeps it.
    always does. Only conversations with a live thread are timed: closing the last handle, a sign-out or an
    account switch cancels, and the stored entry is sent when the thread is opened again. A refusal ends the
    retries with `failure`, and so does an error of the app's own (`TransportFailure.Unexpected`, as a call on the bare
-   transport inside a delivery answers): waiting would not cure it (`AccountChangeTest`).
+   transport inside a delivery answers) or an unreadable file (`MediaSourceUnreadable`): waiting would not cure it
+   (`AccountChangeTest`, `VoiceTest`).
 6. **Markers** move forward only, the other person's too: a conversation row read late never takes one back; over the socket (`read`/`delivered`) when it is open, REST otherwise.
 7. **Activity**: others' states are shown until their `ttl_s` lapses (no "stopped" event); the viewer's
    own are ignored; the viewer's same state is re-sent no faster than its ttl.
@@ -128,7 +129,8 @@ protocol; this file says how the client half keeps it.
    person's sockets, never this client's transport state.
 9. **Inbox**: a `chat.inbox` signal for a row on the page moves it to the top with the drawn last line and
    one more unread when someone else wrote it (system lines never raise a badge); an edit, a tombstone,
-   an unknown row or a cleared history refetches; every (re)`welcome` refetches. **Paging:**
+   an unknown row or a cleared history refetches; a system line's words are the server's alone, so its row is read
+   again (one `GET` per burst) and its last line taken; every (re)`welcome` refetches. **Paging:**
    `ChatInbox.loadMore(filter)` appends the next page by the server's anchor (rows already held are not
    repeated; `paging(filter)` says `hasMore` / `loading`); a refetch returns to the first page. **Filters:**
    `ConversationFilter` (pinned, membership, unread, search: the operation's own query parameters, nothing

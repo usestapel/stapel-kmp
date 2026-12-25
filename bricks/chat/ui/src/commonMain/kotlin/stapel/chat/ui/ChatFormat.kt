@@ -67,19 +67,23 @@ internal fun momentLabel(instant: Instant, clock: ChatClock): String {
 internal fun ConversationResponse.others(viewer: String?): List<ParticipantResponse> =
     participants.orEmpty().filter { it.userId != viewer && it.leftAt == null }
 
-/** The row / header title: the room's topic, else the counterpart's name, else "Name unavailable". */
+/**
+ * The row / header title: the room's topic, else the other people's names, else "Name unavailable"; a neutral
+ * word while the conversation itself is not known.
+ */
 @Composable
 internal fun conversationTitle(conversation: ConversationResponse?, viewer: String?): String {
-    conversation?.title?.takeIf { it.isNotBlank() }?.let { return it }
+    if (conversation == null) return stapelString(ChatUiStrings.ThreadUnknownTitle)
+    conversation.title?.takeIf { it.isNotBlank() }?.let { return it }
     val people = LocalChatPeople.current
     val unnamed = stapelString(ChatStrings.PersonUnnamed)
-    val names = conversation?.others(viewer).orEmpty().map { people.person(it.userId)?.name ?: unnamed }
+    val names = conversation.others(viewer).map { people.person(it.userId)?.name ?: unnamed }
     return if (names.isEmpty()) unnamed else names.joinToString(", ")
 }
 
 /** The counterpart of a direct conversation (the one other participant), or null. */
 internal fun ConversationResponse.counterpart(viewer: String?): ParticipantResponse? =
-    others(viewer).singleOrNull()?.takeIf { kind == ConversationResponseKind.Direct || participants.orEmpty().size == 2 }
+    others(viewer).singleOrNull()?.takeIf { kind == ConversationResponseKind.Direct }
 
 /** The presence line of a direct conversation: online, last seen, offline; null for a group. */
 @Composable

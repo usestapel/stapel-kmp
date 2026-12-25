@@ -1,5 +1,7 @@
 package stapel.chat.ui
 
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -128,6 +130,7 @@ internal fun Composer(
     pictures: ComposerPictures = ComposerPictures(),
     canSend: Boolean = text.isNotBlank(),
     voice: ComposerVoice? = null,
+    maxLength: Int? = null,
 ) {
     val skin = chatSkin()
     val palette = skin.palette()
@@ -167,6 +170,7 @@ internal fun Composer(
         if (full != null) {
             StapelText(full, Modifier.padding(horizontal = 8.dp).testTag(ChatTestTags.ATTACH_LIMIT), style = metaTextStyle(), color = colors.textMuted)
         }
+        if (maxLength != null) LengthLine(textLength(text), maxLength)
         if (voice != null) VoiceHintStrip(voice)
         // While recording or holding a draft the pill stays laid out (invisible, inert) under what covers
         // it, so the row keeps exactly the pill's height whatever the font scale.
@@ -260,6 +264,28 @@ internal fun Composer(
     }
 }
 
+/** How many characters a send of [text] carries, counted as the server counts them (trimmed, in code points). */
+internal fun textLength(text: String): Int = text.trim().let { trimmed -> trimmed.count { !it.isLowSurrogate() } }
+
+/** From how many characters before [max] the composer counts them. */
+internal fun lengthWarningRoom(max: Int): Int = (max / 10).coerceIn(1, 200)
+
+/** The counter near the limit; over it, why the message cannot be sent. Nothing while the text is well under. */
+@Composable
+private fun LengthLine(length: Int, max: Int) {
+    if (length < max - lengthWarningRoom(max)) return
+    val over = length > max
+    val key = if (over) ChatUiStrings.BodyTooLong else ChatUiStrings.BodyCounter
+    StapelText(
+        stapelString(key, "count" to length.toString(), "max" to max.toString()),
+        Modifier.padding(horizontal = 8.dp)
+            .then(if (over) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier)
+            .testTag(if (over) ChatTestTags.TOO_LONG else ChatTestTags.LENGTH_COUNTER),
+        style = metaTextStyle(),
+        color = if (over) StapelTheme.colors.error else StapelTheme.colors.textMuted,
+    )
+}
+
 /**
  * The thread's composer for a screen of the app's own (a discussion drawn inline in another page): the
  * same islands, geometry, skin and keyboard canon as the composer of [ThreadScreen], without the reply
@@ -272,6 +298,8 @@ internal fun Composer(
  * @param onSend sends the draft: the send button, or a hardware Enter while [canSend].
  * @param modifier applied to the composer's column.
  * @param canSend whether the draft can be sent; an empty or whitespace-only draft never is.
+ * @param maxLength how many characters a message takes (capability `max_body_length`), or null for no limit:
+ *   near it the composer counts, over it nothing is sent and a line says why.
  */
 @Composable
 public fun ChatComposer(
@@ -280,8 +308,10 @@ public fun ChatComposer(
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
     canSend: Boolean = text.isNotBlank(),
+    maxLength: Int? = null,
 ) {
-    Composer(text, null, onTextChange, onSend, {}, modifier, canSend = canSend && text.isNotBlank())
+    val fits = maxLength == null || textLength(text) <= maxLength
+    Composer(text, null, onTextChange, onSend, {}, modifier, canSend = canSend && fits && text.isNotBlank(), maxLength = maxLength)
 }
 
 /**

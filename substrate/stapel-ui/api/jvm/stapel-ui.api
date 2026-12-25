@@ -1008,6 +1008,7 @@ public final class stapel/ui/skin/DialogPartsKt {
 	public static final fun DialogActions (Lstapel/ui/skin/DialogSpec;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;I)V
 	public static final fun DialogHeroHeader (Lstapel/ui/skin/DialogSpec;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;I)V
 	public static final fun DialogIconDisc (Lstapel/ui/skin/DialogIcon;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun dialogGapAbove-3ABfNKs (Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
 	public static final fun getHasHero (Lstapel/ui/skin/DialogSpec;)Z
 }
 

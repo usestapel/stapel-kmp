@@ -1,5 +1,7 @@
 package stapel.chat
 
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 import stapel.chat.api.model.LastMessageResponseKind
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
@@ -82,6 +84,9 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
     private val observed = HashMap<String, ConversationFilter>()
     private val observedIn = HashMap<String, String?>()
     private val pagingLock = Mutex()
+
+    /** The pending re-reads of rows whose last line only the server can word, by conversation. */
+    private val captions = HashMap<String, Job>()
 
     /**
      * The conversations, newest activity first: the first page, plus every page [loadMore] added.
@@ -193,6 +198,27 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
         observed.clear()
         observedIn.clear()
         pagingState.values.forEach { it.value = InboxPaging() }
+        captions.values.forEach { it.cancel() }
+        captions.clear()
+    }
+
+    /**
+     * A system line's frame carries its marker; the words a row draws for it are the server's alone. The row is
+     * read again, once for a burst ([CAPTION_DEBOUNCE]), and only its last line is taken.
+     */
+    private fun readCaption(conversationId: String) {
+        val list = spec(ConversationFilter.None)
+        captions.remove(conversationId)?.cancel()
+        captions[conversationId] = deps.scope.launch {
+            delay(CAPTION_DEBOUNCE)
+            val read = (deps.api.getConversations(conversationId) as? StapelResult.Ok)?.value ?: return@launch
+            val line = read.lastMessage ?: return@launch
+            deps.cache.update(list) { rows ->
+                rows.map { row ->
+                    if (row.id == conversationId && line.seq >= (row.lastMessage?.seq ?: 0)) row.copy(lastMessage = line) else row
+                }
+            }
+        }
     }
 
     /**
@@ -289,7 +315,7 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
                     found = true
                     listOf(applyInbox(row, message, chat.config.viewer(), readUpTo)) + rows.filterNot { it.id == row.id }
                 }
-                if (!found) refresh()
+                if (!found) refresh() else if (message.kind == "system") readCaption(signal.conversationId)
                 refreshFiltered()
             }
             ChatWire.ServerFrames.CHAT_INBOX_ROOM_UPDATED -> {
@@ -358,3 +384,4 @@ internal fun applyRoom(row: ConversationResponse, room: ChatInboxRoomUpdatedPayl
 )
 
 private const val PREVIEW_MAX = 140
+private val CAPTION_DEBOUNCE = 300.milliseconds

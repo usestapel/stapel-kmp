@@ -1,5 +1,8 @@
 package stapel.ui.skin
 
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +58,17 @@ public fun DialogHeroHeader(
         }
         if (spec.dismissible) Box(Modifier.align(Alignment.TopEnd)) { close(Modifier) }
     }
+}
+
+/**
+ * [gap] above a part of a dialog, or nothing while the part draws nothing: a skin stacks its parts with this
+ * in place of a column's own spacing, which would also space an empty scrolling body.
+ */
+public fun Modifier.dialogGapAbove(gap: Dp): Modifier = layout { measurable, constraints ->
+    val px = gap.roundToPx()
+    val placeable = measurable.measure(constraints.offset(vertical = -px))
+    val top = if (placeable.height > 0) px else 0
+    layout(placeable.width, placeable.height + top) { placeable.place(0, top) }
 }
 
 /** The hero glyph on its disc (64 dp, glyph 32 dp): decorative, no accessible name. */

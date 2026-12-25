@@ -47,6 +47,9 @@ public object ChatUiEvents : EventCatalog("chat") {
     /** The thread was left with its back button. */
     public val ThreadClosed: StapelEvent = event("chat.thread.closed", "The thread's back button was tapped")
 
+    /** The retry of a thread that failed to load was tapped. */
+    public val ThreadReloadTapped: StapelEvent = event("chat.thread.reload_tapped", "The retry of a thread that failed to load was tapped")
+
     /** A message was sent from the composer. */
     public val MessageSent: StapelEvent = event(
         "chat.message.sent",
