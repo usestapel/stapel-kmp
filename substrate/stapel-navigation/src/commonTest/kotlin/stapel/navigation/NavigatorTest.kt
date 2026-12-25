@@ -68,6 +68,20 @@ class NavigatorTest {
     }
 
     @Test
+    fun aDoubleTapOpensOneScreen() = runTest {
+        val scope = owned()
+        val n = StapelNavigator(testNav, redirectPolicy, { MutableStateFlow(NavAuthState.Member) }, scope)
+        n.navigate(ThreadRoute("1"))
+        n.navigate(ThreadRoute("1"))
+        assertTrue(n.back())
+        assertEquals(listOf<Route>(InboxRoute), n.state.value.visibleRoutes(), "one back returns to the list")
+        n.navigate(ThreadRoute("1"))
+        n.navigate(ThreadRoute("1"), duplicate = true)
+        assertEquals(listOf(InboxRoute, ThreadRoute("1"), ThreadRoute("1")), n.state.value.visibleRoutes())
+        scope.cancel()
+    }
+
+    @Test
     fun openUsesDeepLinksAndRefusesForeignLinks() = runTest {
         val scope = owned()
         val n = StapelNavigator(testNav, redirectPolicy, { MutableStateFlow(NavAuthState.Member) }, scope, links)
