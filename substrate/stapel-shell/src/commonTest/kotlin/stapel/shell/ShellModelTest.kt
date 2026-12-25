@@ -30,6 +30,12 @@ class ShellModelTest {
         assertEquals(Chrome.Rail, chromeFor(ShellTemplate.AdaptiveTabs, StapelSizeClass.Tablet))
         assertEquals(Chrome.Drawer, chromeFor(ShellTemplate.AdaptiveTabs, StapelSizeClass.Desktop))
         for (size in StapelSizeClass.entries) assertEquals(Chrome.None, chromeFor(ShellTemplate.Stack, size))
+        // A bar that stays when wide: the phone's chrome and slots at every width; the stack template still has none.
+        for (size in StapelSizeClass.entries) {
+            assertEquals(Chrome.BottomBar, chromeFor(ShellTemplate.AdaptiveTabs, size, barWhenWide = true))
+            assertEquals(slotsRendered(ShellTemplate.AdaptiveTabs, StapelSizeClass.Phone), slotsRendered(ShellTemplate.AdaptiveTabs, size, barWhenWide = true))
+            assertEquals(Chrome.None, chromeFor(ShellTemplate.Stack, size, barWhenWide = true))
+        }
     }
 
     @Test

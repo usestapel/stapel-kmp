@@ -189,7 +189,8 @@
   at 1), the background keeps sliding opaque (contract duty `TopBar.contentAlpha`).
 - **Chrome seam** (`skin/Chrome.kt`): a host of chrome asks the skin for its `SkinChrome`
   (`StapelTheme.skin.extension(SkinChromeKey)`; `DockedChrome` by default). `floatingNavigation` makes the
-  host lay the bar over the content and publish the room it covers as `LocalStapelBottomChromeInset`;
+  host lay the bar over the content and publish the room it covers as `LocalStapelBottomChromeInset`
+  (the shell keeps such a bar in wide windows too, unless the app opts into the side panel);
   `Host` lets the skin capture the content area its chrome floats over. `StapelPage` keeps that room
   clear inside its scroll (plain padding when it does not scroll; an edge-to-edge, non-scrolling page
   leaves it to its content) and `LoadList` adds it to its content padding.

@@ -17,6 +17,18 @@ final enum class stapel.shell/ShellTemplate : kotlin/Enum<stapel.shell/ShellTemp
     final fun values(): kotlin/Array<stapel.shell/ShellTemplate> // stapel.shell/ShellTemplate.values|values#static(){}[0]
 }
 
+final enum class stapel.shell/WideLayout : kotlin/Enum<stapel.shell/WideLayout> { // stapel.shell/WideLayout|null[0]
+    enum entry FullScreen // stapel.shell/WideLayout.FullScreen|null[0]
+    enum entry ListDetail // stapel.shell/WideLayout.ListDetail|null[0]
+    enum entry SidePanel // stapel.shell/WideLayout.SidePanel|null[0]
+
+    final val entries // stapel.shell/WideLayout.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.shell/WideLayout> // stapel.shell/WideLayout.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.shell/WideLayout // stapel.shell/WideLayout.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.shell/WideLayout> // stapel.shell/WideLayout.values|values#static(){}[0]
+}
+
 abstract fun interface stapel.shell/BadgeSource { // stapel.shell/BadgeSource|null[0]
     abstract fun count(): kotlinx.coroutines.flow/Flow<kotlin/Int> // stapel.shell/BadgeSource.count|count(){}[0]
 }
@@ -33,7 +45,7 @@ final class stapel.shell/ShellAction { // stapel.shell/ShellAction|null[0]
 }
 
 final class stapel.shell/ShellConfig { // stapel.shell/ShellConfig|null[0]
-    constructor <init>(kotlin.collections/List<stapel.navigation.compose/NavContribution>, stapel.shell/ShellTemplate = ..., stapel.shell/SlotPlan, stapel.navigation/NavPolicy, stapel.navigation/NavAuthSource, stapel.navigation/NavOverrides = ..., stapel.navigation/DeepLinkConfig? = ..., kotlin.collections/Map<stapel.navigation/DestinationId, stapel.shell/BadgeSource> = ..., kotlin.collections/Set<stapel.navigation/CapabilityKey> = ..., kotlin/Function3<kotlin/String, androidx.compose.runtime/Composer, kotlin/Int, kotlin/String>, stapel.shell/ShellAction? = ..., stapel.navigation.compose/WebHistory? = ...) // stapel.shell/ShellConfig.<init>|<init>(kotlin.collections.List<stapel.navigation.compose.NavContribution>;stapel.shell.ShellTemplate;stapel.shell.SlotPlan;stapel.navigation.NavPolicy;stapel.navigation.NavAuthSource;stapel.navigation.NavOverrides;stapel.navigation.DeepLinkConfig?;kotlin.collections.Map<stapel.navigation.DestinationId,stapel.shell.BadgeSource>;kotlin.collections.Set<stapel.navigation.CapabilityKey>;kotlin.Function3<kotlin.String,androidx.compose.runtime.Composer,kotlin.Int,kotlin.String>;stapel.shell.ShellAction?;stapel.navigation.compose.WebHistory?){}[0]
+    constructor <init>(kotlin.collections/List<stapel.navigation.compose/NavContribution>, stapel.shell/ShellTemplate = ..., stapel.shell/SlotPlan, stapel.navigation/NavPolicy, stapel.navigation/NavAuthSource, stapel.navigation/NavOverrides = ..., stapel.navigation/DeepLinkConfig? = ..., kotlin.collections/Map<stapel.navigation/DestinationId, stapel.shell/BadgeSource> = ..., kotlin.collections/Set<stapel.navigation/CapabilityKey> = ..., kotlin/Function3<kotlin/String, androidx.compose.runtime/Composer, kotlin/Int, kotlin/String>, stapel.shell/ShellAction? = ..., stapel.navigation.compose/WebHistory? = ..., stapel.shell/WideLayout = ...) // stapel.shell/ShellConfig.<init>|<init>(kotlin.collections.List<stapel.navigation.compose.NavContribution>;stapel.shell.ShellTemplate;stapel.shell.SlotPlan;stapel.navigation.NavPolicy;stapel.navigation.NavAuthSource;stapel.navigation.NavOverrides;stapel.navigation.DeepLinkConfig?;kotlin.collections.Map<stapel.navigation.DestinationId,stapel.shell.BadgeSource>;kotlin.collections.Set<stapel.navigation.CapabilityKey>;kotlin.Function3<kotlin.String,androidx.compose.runtime.Composer,kotlin.Int,kotlin.String>;stapel.shell.ShellAction?;stapel.navigation.compose.WebHistory?;stapel.shell.WideLayout){}[0]
 
     final val action // stapel.shell/ShellConfig.action|{}action[0]
         final fun <get-action>(): stapel.shell/ShellAction? // stapel.shell/ShellConfig.action.<get-action>|<get-action>(){}[0]
@@ -59,6 +71,8 @@ final class stapel.shell/ShellConfig { // stapel.shell/ShellConfig|null[0]
         final fun <get-template>(): stapel.shell/ShellTemplate // stapel.shell/ShellConfig.template.<get-template>|<get-template>(){}[0]
     final val webHistory // stapel.shell/ShellConfig.webHistory|{}webHistory[0]
         final fun <get-webHistory>(): stapel.navigation.compose/WebHistory? // stapel.shell/ShellConfig.webHistory.<get-webHistory>|<get-webHistory>(){}[0]
+    final val wideLayout // stapel.shell/ShellConfig.wideLayout|{}wideLayout[0]
+        final fun <get-wideLayout>(): stapel.shell/WideLayout // stapel.shell/ShellConfig.wideLayout.<get-wideLayout>|<get-wideLayout>(){}[0]
 }
 
 final class stapel.shell/SlotPlan { // stapel.shell/SlotPlan|null[0]

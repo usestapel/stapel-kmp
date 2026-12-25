@@ -1,8 +1,6 @@
 package stapel.ui.glass
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -18,7 +16,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.heading
 import stapel.ui.skin.TopBarSpec
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -54,7 +51,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -69,6 +65,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -82,7 +79,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import stapel.glass.GlassBackdrop
 import stapel.glass.GlassLens
 import stapel.glass.GlassStyle
@@ -122,8 +118,17 @@ public object GlassDefaults {
     /** Room above and below the island. */
     public val BarMargin: Dp = 10.dp
 
-    /** Diameter of the magnifier (it pokes out of the island). */
-    public val MagnifierSize: Dp = 64.dp
+    /** Width of the oval behind the selected destination, at the full [ItemWidth]. */
+    public val HighlightWidth: Dp = 56.dp
+
+    /** Height of the oval behind the selected destination. */
+    public val HighlightHeight: Dp = 42.dp
+
+    /** Width of the oval magnifier, at the full [ItemWidth]: the highlight's proportions, one destination enlarged. */
+    public val MagnifierWidth: Dp = 84.dp
+
+    /** Height of the oval magnifier (it pokes out of the island). */
+    public val MagnifierHeight: Dp = 64.dp
 
     /** How much the magnifier enlarges. */
     public const val MAGNIFICATION: Float = 1.45f
@@ -189,8 +194,8 @@ public object GlassChrome : SkinChrome {
 
 /**
  * The glass skin: chrome is glass, content stays flat. The navigation bar is a floating island as wide
- * as its destinations (a neutral pill slides to the selected one; a long press raises a magnifier that
- * follows the finger and selects on release) and icon buttons are round glass discs; every other slot is
+ * as its destinations (a neutral oval slides to the selected one; dragging along it, or a long press,
+ * raises an oval magnifier that follows the finger and selects on release) and icon buttons are round glass discs; every other slot is
  * [FoundationSkin]'s. Where there is no backdrop to sample (outside a host that uses [GlassChrome], inside
  * the captured content itself, or on a platform without the effect) the same shapes are drawn opaque.
  */
@@ -268,122 +273,139 @@ public object GlassSkin : StapelSkin by FoundationSkin {
     }
 
     /**
-     * The floating island: icons only, a sliding selection pill, a magnifier on long press; with
-     * [NavigationSpec.action] a round island of the same height beside it.
+     * The floating island: icons only, an oval sliding to the selected one, an oval magnifier while a finger
+     * (or a pressed mouse) drags along it; with [NavigationSpec.action] a round island of the same height
+     * beside it.
      *
      * Every destination is its own hit target and accessibility node (`Role.Tab`, selected, its label,
-     * a click action): a tap or an accessibility click selects it. The long press lives on the row: the
-     * magnifier follows the finger across destinations and selects on release.
+     * a click action): a tap or an accessibility click selects it. The drag lives on the row: it starts
+     * when the pointer moves along the island or rests on it for a long press, the magnifier follows the
+     * pointer across destinations, a release selects the one under it and a cancelled gesture selects
+     * nothing, as does a release well above or below the island or over the action. Destinations are
+     * [GlassDefaults.ItemWidth] wide, narrower where the island would not fit.
+     *
+     * The bar measures its room by subcomposition, so it cannot be measured with intrinsics.
      */
     @Composable
     override fun NavigationBar(spec: NavigationSpec, modifier: Modifier) {
+        BoxWithConstraints(
+            // As tall as the island plus its margins whatever the magnifier does: it overflows, it does not push.
+            modifier.padding(vertical = GlassDefaults.BarMargin).height(GlassDefaults.BarHeight).optionalTestTag(spec.testTag),
+        ) {
+            val beside = if (spec.action == null) 0.dp else GlassDefaults.ActionGap + GlassDefaults.BarHeight
+            val room = (maxWidth - ISLAND_END_PADDING * 2 - beside) / spec.items.size.coerceAtLeast(1)
+            val itemWidth = room.coerceIn(0.dp, GlassDefaults.ItemWidth)
+            Row(horizontalArrangement = Arrangement.spacedBy(GlassDefaults.ActionGap), verticalAlignment = Alignment.CenterVertically) {
+                TabsIsland(spec, itemWidth)
+                spec.action?.let { ActionIsland(it) }
+            }
+        }
+    }
+
+    @Composable
+    private fun TabsIsland(spec: NavigationSpec, itemWidth: Dp) {
         val colors = StapelTheme.colors
         val dark = StapelTheme.mode == ThemeMode.Dark
         val items = spec.items
         val n = items.size.coerceAtLeast(1)
         val selectedIndex = items.indexOfFirst { it.id == spec.selectedId }
-        val itemPx = with(LocalDensity.current) { GlassDefaults.ItemWidth.toPx() }
+        val itemPx = with(LocalDensity.current) { itemWidth.toPx() }
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val still = LocalStapelReduceMotion.current
         val current by rememberUpdatedState(spec)
+        // Narrowed with the destinations, each oval keeps its proportions.
+        val highlightWidth = (itemWidth - (GlassDefaults.ItemWidth - GlassDefaults.HighlightWidth)).coerceAtLeast(0.dp)
+        val highlightHeight = highlightWidth * (GlassDefaults.HighlightHeight / GlassDefaults.HighlightWidth)
+        val magnifierWidth = (itemWidth + (GlassDefaults.MagnifierWidth - GlassDefaults.ItemWidth)).coerceAtLeast(0.dp)
+        val magnifierHeight = magnifierWidth * (GlassDefaults.MagnifierHeight / GlassDefaults.MagnifierWidth)
         val scope = rememberCoroutineScope()
-        val backdrop = LocalGlassBackdrop.current
-        val magnify = backdrop != null && glassSupport == GlassSupport.Full
+        val magnify = LocalGlassBackdrop.current != null && glassSupport != GlassSupport.None
         val slide by animateFloatAsState(selectedIndex.coerceAtLeast(0).toFloat(), if (still) tween(0) else spring(stiffness = Spring.StiffnessMediumLow))
-        val lens = remember { Animatable(0f) }
-        var lensAt by remember { mutableFloatStateOf(0f) }
+        val magnifier = remember(scope, still) { IslandMagnifier(scope, still) }
         val accentIcons = rememberGlassBackdrop()
 
-        // Positions are in destination units along the reading direction; a pointer's x is mirrored in RTL.
-        fun indexAt(x: Float): Int = ((if (rtl) n * itemPx - x else x) / itemPx).toInt().coerceIn(0, n - 1)
+        fun selected(): Int = current.items.indexOfFirst { it.id == current.selectedId }
         fun select(index: Int) {
             val item = current.items.getOrNull(index) ?: return
-            val from = current.items.indexOfFirst { it.id == current.selectedId }
+            val from = selected()
             current.onSelect(item.id)
-            if (magnify && !still && from >= 0 && from != index) {
-                // The magnifier pops up and rides from the old destination to the new one.
-                scope.launch {
-                    lensAt = from.toFloat()
-                    launch { lens.animateTo(1f, spring(stiffness = Spring.StiffnessHigh)) }
-                    animate(from.toFloat(), index.toFloat(), animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { v, _ -> lensAt = v }
-                    lens.animateTo(0f, tween(LENS_OUT_MS))
-                }
-            }
+            if (magnify && from >= 0 && from != index) magnifier.ride(from, index)
         }
-        val longPress = if (!magnify) {
+        val drag = if (!magnify) {
             Modifier
         } else {
-            Modifier.pointerInput(n, itemPx, rtl) {
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { at ->
-                        lensAt = indexAt(at.x).toFloat()
-                        scope.launch { lens.animateTo(1f, spring(stiffness = Spring.StiffnessMedium)) }
+            Modifier.pointerInput(n, itemPx, rtl, magnifier) {
+                // Destination units along the reading direction, a whole number at a destination's centre.
+                fun unitsAt(x: Float): Float = (if (rtl) n * itemPx - x else x) / itemPx - 0.5f
+                detectIslandDrag(
+                    onStart = { x, held -> magnifier.grab(unitsAt(x), held, last = n - 1) },
+                    onMove = { x -> magnifier.follow(unitsAt(x)) },
+                    onRelease = { at ->
+                        // Dragged clearly off the island, or onto the action beside it: nothing is chosen.
+                        val height = size.height.toFloat()
+                        val along = if (rtl) n * itemPx - at.x else at.x
+                        val actionStart = n * itemPx + (ISLAND_END_PADDING + GlassDefaults.ActionGap).toPx()
+                        val onAction = current.action != null && at.y in 0f..height &&
+                            along in actionStart..actionStart + GlassDefaults.BarHeight.toPx()
+                        if (onAction || at.y < -height || at.y > 2 * height) {
+                            magnifier.settle(selected().coerceAtLeast(0))
+                        } else {
+                            val target = magnifier.nearest
+                            magnifier.settle(target)
+                            val item = current.items.getOrNull(target)
+                            if (item != null && (target != selected() || item.opensMenu)) current.onSelect(item.id)
+                        }
                     },
-                    onDrag = { change, drag ->
-                        change.consume()
-                        // Unclamped: past an edge the magnifier parks there until the finger returns.
-                        lensAt += (if (rtl) -drag.x else drag.x) / itemPx
-                    },
-                    onDragEnd = {
-                        val target = lensAt.coerceIn(0f, (n - 1).toFloat()).roundToInt()
-                        current.items.getOrNull(target)?.let { current.onSelect(it.id) }
-                        scope.launch { lens.animateTo(0f, tween(LENS_OUT_MS)) }
-                    },
-                    onDragCancel = { scope.launch { lens.animateTo(0f, tween(LENS_OUT_MS)) } },
+                    onCancel = { magnifier.settle(selected().coerceAtLeast(0)) },
                 )
             }
         }
 
-        Row(
-            // As tall as the island plus its margins whatever the magnifier does: it overflows, it does not push.
-            modifier.padding(vertical = GlassDefaults.BarMargin).height(GlassDefaults.BarHeight).optionalTestTag(spec.testTag),
-            horizontalArrangement = Arrangement.spacedBy(GlassDefaults.ActionGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Box(Modifier.height(GlassDefaults.BarHeight).chromeGlass(blur = 20.dp, lens = GlassLens(6.dp, 9.dp), input = false).padding(horizontal = ISLAND_END_PADDING)) {
-                    if (selectedIndex >= 0) {
-                        Box(
-                            Modifier
-                                .offset { IntOffset(((if (rtl) n - 1 - slide else slide) * itemPx).roundToInt(), 0) }
-                                .width(GlassDefaults.ItemWidth)
-                                .height(GlassDefaults.BarHeight)
-                                .padding(vertical = 8.dp, horizontal = 9.dp)
-                                .background(colors.text.copy(alpha = if (dark) 0.14f else 0.07f), CircleShape),
-                        )
-                    }
-                    IconsRow(items, spec.selectedId, accent = false, Modifier.selectableGroup().then(longPress)) { select(it) }
-                    if (magnify) {
-                        // An unseen copy with every glyph in the accent colour: what the magnifier shows.
-                        IconsRow(items, spec.selectedId, accent = true, Modifier.clearAndSetSemantics {}.alpha(0f).glassBackdrop(accentIcons)) {}
-                    }
-                }
-                if (magnify && lens.value > LENS_VISIBLE) {
-                    val at = lensAt.coerceIn(0f, (n - 1).toFloat())
-                    val fromCentre = (at - (n - 1) / 2f) * if (rtl) -1f else 1f
+        // From the island's centre along the reading direction (`Modifier.offset` mirrors it in RTL).
+        fun offsetOf(units: Float): Int = ((units - (n - 1) / 2f) * itemPx).roundToInt()
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.height(GlassDefaults.BarHeight).chromeGlass(blur = 20.dp, lens = GlassLens(6.dp, 9.dp), input = false).padding(horizontal = ISLAND_END_PADDING),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selectedIndex >= 0) {
                     Box(
                         Modifier
-                            .offset { IntOffset((fromCentre * itemPx).roundToInt(), 0) }
-                            .requiredSize(GlassDefaults.MagnifierSize)
-                            // Fade, never scale: scaling would change what the lens samples frame by frame.
-                            .graphicsLayer { alpha = lens.value }
-                            .glass(
-                                accentIcons,
-                                GlassStyle(
-                                    cornerRadius = GlassDefaults.MagnifierSize,
-                                    tint = Color.Transparent,
-                                    fallback = colors.surfaceRaised,
-                                    blur = 0.dp,
-                                    lens = GlassLens(5.dp, 8.dp),
-                                    border = colors.border,
-                                    magnification = GlassDefaults.MAGNIFICATION,
-                                    underlay = colors.surfaceRaised,
-                                ),
-                            ),
+                            .offset { IntOffset(offsetOf(slide), 0) }
+                            .size(highlightWidth, highlightHeight)
+                            .testTag(HIGHLIGHT_TAG)
+                            .background(colors.text.copy(alpha = if (dark) 0.14f else 0.07f), CircleShape),
                     )
                 }
+                IconsRow(items, spec.selectedId, itemWidth, accent = false, Modifier.selectableGroup().then(drag)) { select(it) }
+                if (magnify) {
+                    // An unseen copy with every glyph in the accent colour: what the magnifier shows.
+                    IconsRow(items, spec.selectedId, itemWidth, accent = true, Modifier.clearAndSetSemantics {}.alpha(0f).glassBackdrop(accentIcons)) {}
+                }
             }
-            spec.action?.let { ActionIsland(it) }
+            if (magnify && magnifier.shown) {
+                Box(
+                    Modifier
+                        .offset { IntOffset(offsetOf(magnifier.at.coerceIn(0f, (n - 1).toFloat())), 0) }
+                        .requiredSize(magnifierWidth, magnifierHeight)
+                        .testTag(MAGNIFIER_TAG)
+                        // Fade, never scale: scaling would change what the lens samples frame by frame.
+                        .graphicsLayer { alpha = magnifier.visibility }
+                        .glass(
+                            accentIcons,
+                            GlassStyle(
+                                cornerRadius = FULL_RADIUS,
+                                tint = Color.Transparent,
+                                fallback = colors.surfaceRaised,
+                                blur = 0.dp,
+                                lens = GlassLens(5.dp, 8.dp),
+                                border = colors.border,
+                                magnification = GlassDefaults.MAGNIFICATION,
+                                underlay = colors.surfaceRaised,
+                            ),
+                        ),
+                )
+            }
         }
     }
 
@@ -506,7 +528,7 @@ public object GlassSkin : StapelSkin by FoundationSkin {
     }
 
     @Composable
-    private fun IconsRow(items: List<NavigationItemSpec>, selectedId: String?, accent: Boolean, modifier: Modifier, onSelect: (Int) -> Unit) {
+    private fun IconsRow(items: List<NavigationItemSpec>, selectedId: String?, itemWidth: Dp, accent: Boolean, modifier: Modifier, onSelect: (Int) -> Unit) {
         val colors = StapelTheme.colors
         Row(modifier.height(GlassDefaults.BarHeight)) {
             items.forEachIndexed { index, item ->
@@ -523,7 +545,7 @@ public object GlassSkin : StapelSkin by FoundationSkin {
                         .semantics { text = AnnotatedString(item.label) }
                         .optionalTestTag(item.testTag)
                 }
-                Box(Modifier.width(GlassDefaults.ItemWidth).fillMaxHeight().then(target), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(itemWidth).fillMaxHeight().then(target), contentAlignment = Alignment.Center) {
                     val icon: @Composable () -> Unit = { StapelIconView(item.icon, null, tint = if (accent || selected) colors.brand else colors.textMuted) }
                     val badge = item.badge
                     if (badge != null && !accent) FoundationSkin.Badge(badge, Modifier, icon) else icon()
@@ -564,8 +586,6 @@ private fun Modifier.chromeGlass(blur: Dp, lens: GlassLens, input: Boolean, radi
 private const val DISABLED_ALPHA = 0.5f
 private const val HALO_ALPHA = 0.6f
 private const val HALO_SQUEEZE = 41.5f / 44f
-private const val LENS_OUT_MS = 130
-private const val LENS_VISIBLE = 0.001f
 private val ISLAND_END_PADDING = 8.dp
 private val SWITCH_INSET = 4.dp
 private val SEGMENT_INSET = 4.dp

@@ -71,6 +71,8 @@ import kotlin.test.assertTrue
 private val FAKE = WindowInsets(left = 10.dp, top = 24.dp, right = 12.dp, bottom = 16.dp)
 // Below the test window's height, so the shell's box is exactly this tall.
 private val HEIGHT = 700.dp
+/** The test window's width: a wider shell is cut to it. */
+private val TEST_WINDOW = 1024.dp
 
 private val contribution = navContribution("test:insets-ui", "0") {
     // A screen that applies the same insets itself, the way StapelPage applies the system ones.
@@ -96,7 +98,12 @@ private val contribution = navContribution("test:insets-ui", "0") {
 }
 
 @OptIn(ExperimentalTestApi::class)
-private class InsetsHarness(val test: ComposeUiTest, template: ShellTemplate = ShellTemplate.AdaptiveTabs) {
+private class InsetsHarness(
+    val test: ComposeUiTest,
+    template: ShellTemplate = ShellTemplate.AdaptiveTabs,
+    private val skin: StapelSkin = FoundationSkin,
+    wideLayout: WideLayout = WideLayout.ListDetail,
+) {
     var width by mutableStateOf(390.dp)
     lateinit var navigator: StapelNavigator
     val config = ShellConfig(
@@ -106,12 +113,13 @@ private class InsetsHarness(val test: ComposeUiTest, template: ShellTemplate = S
         policy = NavPolicy(signIn = null),
         auth = NavAuthSource { MutableStateFlow(NavAuthState.Member) },
         label = { it },
+        wideLayout = wideLayout,
     )
 
     fun start() {
         test.setContent {
             val layout = stapelLayout(StapelDefaultTokens, width, StapelInput.Touch, 44.dp)
-            StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, layout = layout) {
+            StapelTheme(skin = skin, mode = ThemeMode.Light, layout = layout) {
                 Box(Modifier.size(width, HEIGHT)) {
                     val n = rememberStapelNavigator(config.contributions, config.policy, config.auth)
                     navigator = n
@@ -284,6 +292,124 @@ class ShellInsetsAndPanesUiTest {
         h.at(390.dp)
         onNodeWithTag(ShellTags.TopBar).assertIsDisplayed()
         assertEquals(0, onAllNodesWithTag(ShellTags.ListTopBar).fetchSemanticsNodes().size, "a phone has one bar")
+    }
+
+    @Test
+    fun aFloatingBarStaysAtEveryWidthCentredOnTheListPane() = runComposeUiTest {
+        val h = InsetsHarness(this, skin = FloatingTestSkin)
+        h.start()
+        onNodeWithTag(ShellTags.BottomBar).assertIsDisplayed()
+        // The desktop layout class in a test window 1024 dp wide: the list pane is sized by the window.
+        val pane = 350.dp
+        for (w in listOf(900.dp, 1400.dp)) {
+            h.at(w)
+            for (side in listOf(ShellTags.Rail, ShellTags.Drawer)) assertEquals(0, onAllNodesWithTag(side).fetchSemanticsNodes().size, "$w: no $side")
+            val bar = h.bounds(ShellTags.BottomBar)
+            assertTrue(bar.left >= 10.dp - 0.5.dp && bar.right <= pane + 0.5.dp, "$w: inside the list pane ($bar)")
+            assertNear((10.dp + pane) / 2, (bar.left + bar.right) / 2, "$w: centred on the pane clear of the start inset")
+            assertNear(HEIGHT - 16.dp, bar.bottom, "$w: above the navigation bar")
+            onNodeWithTag(ShellTags.DetailPlaceholder).assertIsDisplayed()
+            // The pane under the bar has the bottom inset consumed: its own safe-area padding adds nothing.
+            assertNear(HEIGHT, h.bounds("inner").bottom, "$w: the list runs under the bar")
+        }
+        // A tab from the bar, then a screen beside it: the bar stays; a phone gives the screen the window.
+        onNodeWithTag(ShellTags.navItem("i.other")).performClick()
+        waitForIdle()
+        onNodeWithTag(ShellTags.navItem("i.other")).assertIsSelected()
+        runOnIdle { h.navigator.navigate(DrillRoute(1)) }
+        waitForIdle()
+        onNodeWithTag("drill-1").assertIsDisplayed()
+        onNodeWithTag(ShellTags.BottomBar).assertIsDisplayed()
+        h.at(390.dp)
+        assertEquals(0, onAllNodesWithTag(ShellTags.BottomBar).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun theSidePanelUnderAFloatingSkinIsOptIn() = runComposeUiTest {
+        val h = InsetsHarness(this, skin = FloatingTestSkin, wideLayout = WideLayout.SidePanel)
+        h.start()
+        onNodeWithTag(ShellTags.BottomBar).assertIsDisplayed()
+        h.at(900.dp)
+        onNodeWithTag(ShellTags.Rail).assertIsDisplayed()
+        assertEquals(0, onAllNodesWithTag(ShellTags.BottomBar).fetchSemanticsNodes().size)
+        h.at(1400.dp)
+        onNodeWithTag(ShellTags.Drawer).assertIsDisplayed()
+        assertEquals(0, onAllNodesWithTag(ShellTags.BottomBar).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun fullScreenIsOneFullWidthPaneWithTheFloatingBarAndAPhonesBack() = runComposeUiTest { assertFullScreen(FloatingTestSkin) }
+
+    @Test
+    fun fullScreenUnderADockedSkinHasItsBarAndNoPanel() = runComposeUiTest { assertFullScreen(FoundationSkin) }
+
+    private fun ComposeUiTest.assertFullScreen(skin: StapelSkin) {
+        val h = InsetsHarness(this, skin = skin, wideLayout = WideLayout.FullScreen)
+        h.start()
+        for (w in listOf(900.dp, 1400.dp)) {
+            h.at(w)
+            for (tag in listOf(ShellTags.Rail, ShellTags.Drawer, ShellTags.DetailPlaceholder, ShellTags.ListTopBar, ShellTags.DetailTopBar)) {
+                assertEquals(0, onAllNodesWithTag(tag).fetchSemanticsNodes().size, "$w: no $tag")
+            }
+            onNodeWithTag(ShellTags.BottomBar).assertIsDisplayed()
+            val content = h.bounds(ShellTags.Content)
+            val window = minOf(w, TEST_WINDOW)
+            assertNear(window, content.right - content.left, "the content area is the window's width")
+            val inner = h.bounds("inner")
+            assertTrue(inner.left <= 10.5.dp && inner.right >= window - 12.5.dp, "$w: the screen spans the window ($inner)")
+        }
+        runOnIdle { h.navigator.navigate(DrillRoute(1)) }
+        waitForIdle()
+        runOnIdle { h.navigator.navigate(DrillRoute(2)) }
+        waitForIdle()
+        onNodeWithTag("drill-2").assertIsDisplayed()
+        assertEquals(0, onAllNodesWithTag("inner").fetchSemanticsNodes().size, "the drilled screen has the window")
+        assertEquals(0, onAllNodesWithTag(ShellTags.BottomBar).fetchSemanticsNodes().size)
+        assertEquals(1, backArrows())
+        onNodeWithContentDescription("shell.nav.back").performClick()
+        waitForIdle()
+        onNodeWithTag("drill-1").assertIsDisplayed() // the screen that opened it, not the tab's root
+        onNodeWithContentDescription("shell.nav.back").performClick()
+        waitForIdle()
+        onNodeWithTag("inner").assertIsDisplayed()
+        onNodeWithTag(ShellTags.BottomBar).assertIsDisplayed()
+    }
+
+    @Test
+    fun onlyTheListPaneKeepsTheFloatingBarsRoomClear() = runComposeUiTest {
+        var list = (-1).dp
+        var detail = (-1).dp
+        val rooms = navContribution("test:rooms-ui", "0") {
+            destination<InsetHomeRoute>(id = "r.home", path = "home", labelKey = "r.home", icon = NavIcons.Home, codec = PathCodec.constant(InsetHomeRoute), order = 1) {
+                list = LocalStapelBottomChromeInset.current
+            }
+            destination<InsetOtherRoute>(
+                id = "r.other", path = "/other", labelKey = "r.other", icon = NavIcons.Bell, codec = PathCodec.constant(InsetOtherRoute), menuVisibleDefault = false,
+            ) {
+                detail = LocalStapelBottomChromeInset.current
+                Box(Modifier.fillMaxSize().windowInsetsPadding(FAKE)) { Box(Modifier.fillMaxSize().testTag("detail-inner")) }
+            }
+        }
+        val config = ShellConfig(
+            contributions = listOf(rooms), slots = SlotPlan(emptyMap()), policy = NavPolicy(signIn = null),
+            auth = NavAuthSource { MutableStateFlow(NavAuthState.Member) }, label = { it },
+        )
+        lateinit var navigator: StapelNavigator
+        setContent {
+            StapelTheme(skin = FloatingTestSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 900.dp, StapelInput.Touch, 44.dp)) {
+                Box(Modifier.size(900.dp, HEIGHT)) {
+                    navigator = rememberStapelNavigator(config.contributions, config.policy, config.auth)
+                    StapelShell(navigator, config, windowInsets = FAKE)
+                }
+            }
+        }
+        waitForIdle()
+        runOnIdle { navigator.navigate(InsetOtherRoute) }
+        waitForIdle()
+        val bar = onNodeWithTag(ShellTags.BottomBar).getUnclippedBoundsInRoot()
+        assertNear(HEIGHT - bar.top, list, "the list pane is told the room")
+        assertEquals(0.dp, detail, "nothing lies over the detail pane")
+        assertNear(HEIGHT - 16.dp, onNodeWithTag("detail-inner").getUnclippedBoundsInRoot().bottom, "the detail pane keeps the bottom inset to itself")
     }
 
     @Test

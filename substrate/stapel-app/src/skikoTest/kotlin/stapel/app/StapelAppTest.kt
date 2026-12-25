@@ -1,5 +1,7 @@
 package stapel.app
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -8,6 +10,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -38,7 +41,9 @@ import stapel.runtime.PlatformContext
 import stapel.session.TokenRefresher
 import stapel.session.vault.TokenVault
 import stapel.session.vault.InMemoryTokenVault
+import stapel.shell.ShellTags
 import stapel.shell.Slots
+import stapel.shell.WideLayout
 import stapel.testing.RecordingLogger
 import stapel.testing.testEnvironment
 import stapel.ui.LocalStapelImages
@@ -119,6 +124,29 @@ class StapelAppTest {
         modules(*extra.toTypedArray())
         overrides(memoryVault)
         global(false)
+    }
+
+    @Test
+    fun theWideLayoutOfTheBuilderReachesTheShell() = runComposeUiTest {
+        val brick = DemoBrick()
+        brick.auth.value = NavAuthState.Member
+        val app = stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            logger(RecordingLogger())
+            bricks(brick)
+            navigation(wideLayout = WideLayout.FullScreen)
+            overrides(memoryVault)
+            global(false)
+        }
+        try {
+            // A tablet's width: the default layout would have the rail here.
+            setContent { Box(Modifier.requiredSize(900.dp, 700.dp)) { StapelAppContent(app) } }
+            awaitUntil(10_000) { onAllNodes(hasTestTag("demo.home")).fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(0, onAllNodes(hasTestTag(ShellTags.Rail)).fetchSemanticsNodes().size)
+            assertEquals(1, onAllNodes(hasTestTag(ShellTags.BottomBar)).fetchSemanticsNodes().size)
+        } finally {
+            app.close()
+        }
     }
 
     @Test
