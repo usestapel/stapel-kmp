@@ -2,6 +2,7 @@
 
 package stapel.session
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
@@ -20,6 +21,7 @@ import stapel.network.NetworkDependencies
 import stapel.network.RefreshVerdict
 import stapel.network.SessionMode
 import stapel.network.StapelTransport
+import stapel.network.deliver
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.runtime.AppPhase
@@ -33,6 +35,7 @@ import stapel.testing.virtualTimeClock
 import stapel.wire.AuthRequirement
 import stapel.wire.BodyEncoding
 import stapel.wire.CallAccount
+import stapel.wire.DeferredWrite
 import stapel.wire.ErrorDecoder
 import stapel.wire.OperationCall
 import stapel.wire.OperationKind
@@ -182,6 +185,47 @@ class IdentityWatchTest {
         withContext(CallAccount("a")) { h.manager.recheck() }
         assertEquals("b", h.account)
         assertEquals(listOf<String?>(null, null), askedAs)
+    }
+
+    @Test
+    fun aDeliveryCancelledDuringItsRecheckEndsAndTheQuestionIsStillAnswered() = runTest {
+        val h = Harness(this).signedIn()
+        val answer = CompletableDeferred<Unit>()
+        val status = h.status
+        h.status = { answer.await(); status() }
+        h.cookies = "b"
+        val kept = object : DeferredWrite {
+            override val accountId = "a"
+            override val workspaceId: String? = null
+        }
+        var ended: Throwable? = null
+        var sent = false
+        val delivery = launch {
+            try {
+                kept.deliver<Unit, TransportFailure> {
+                    h.manager.recheck()
+                    sent = true
+                    StapelResult.Ok(Unit)
+                }
+            } catch (e: Throwable) {
+                ended = e
+                throw e
+            }
+        }
+        runCurrent()
+        delivery.cancel()
+        runCurrent()
+        assertTrue(delivery.isCompleted && delivery.isCancelled, "the caller does not wait for the answer")
+        assertIs<CancellationException>(ended)
+        assertFalse(sent)
+        assertEquals("a", h.account)
+        answer.complete(Unit)
+        runCurrent()
+        assertEquals("b", h.account)
+        assertEquals<List<SessionEvent>>(switched, h.events, "one switch, not a half of one")
+        h.cookies = "a"
+        h.manager.recheck()
+        assertEquals("a", h.account, "the next question is not blocked")
     }
 
     @Test

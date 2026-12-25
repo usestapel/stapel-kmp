@@ -23,7 +23,6 @@ import stapel.config.urlForMessage
 import stapel.network.CallEvent
 import stapel.network.CredentialOrigins
 import stapel.network.CredentialTarget
-import stapel.network.EXPECTED_ACCOUNT_HEADER
 import stapel.network.ExpectedAccountServices
 import stapel.network.HttpTransport
 import stapel.network.IdentityVerdict
@@ -535,7 +534,7 @@ internal class Pipeline(
                 if (target == null) isCredentialHeader(name) else isSessionHeader(name)
             var removed = false
             fun addUnlessOwn(name: String, value: String) {
-                if (!own(name)) add(name, value) else if (name.equals(config.expectedAccount?.header ?: EXPECTED_ACCOUNT_HEADER, ignoreCase = true)) removed = true
+                if (!own(name)) add(name, value) else if (name.equals(config.expectedAccount?.header, ignoreCase = true)) removed = true
             }
             for ((name, value) in headers.values) addUnlessOwn(name, value)
             if (token != null) target?.authorization(token)?.let { (name, value) -> add(name, value) }

@@ -34,7 +34,7 @@
   the maker's (nothing was sent), or the server said so. A held write is kept as it is and tried again when its maker is
   back; it is neither refused nor dropped.
 - `ExpectedAccount(header, mismatchCode, services, whenUnknown)` (`NetworkConfig.expectedAccount`; null = off), and
-  `ExpectedAccountSupport` (bind your own in Koin to answer for a service otherwise than by its version address): see "Whose request it is".
+  `ExpectedAccountSupport` (bind your own in Koin to answer for a service otherwise than by its version address; looked up with the first question, so it may need the bare transport or the session): see "Whose request it is".
 - `ExpectedAccountServices` (bound by `networkModule()`): the one switch per service of the header and of the sockets' query
   parameter; `states: StateFlow<Map<String, ExpectedAccountState>>` shows it (`Active`, `InactiveNotReported`,
   `InactiveUnknown`, `InactiveCrossOrigin`, `ForcedOn`, `ForcedOff`, `HostHeaderRemoved`), for the app's own capabilities screen.
@@ -89,14 +89,17 @@
   make a call as an account: it sends nothing and answers `TransportFailure.Unexpected` naming the call, logged as an error.
   It is not `Unauthenticated`, so `deliver { }` settles it instead of holding the write for a session that never comes.
   `AuthRequirement.None` calls go out as ever. To ask whose the cookies are inside a delivery, call `SessionManager.recheck()`:
-  when they are another account's the session changes hands and the write is held.
+  when they are another account's the session changes hands and the write is held. Without a verdict (a 5xx) nothing changes, and the write goes.
+  A custom authenticator that never has a credential is not recognised as such: its deferred writes are answered `Held` for ever.
 - **The expected account.** Every mutation under `CallAccount` (a deferred write), and every other mutation whose operation is
   `AuthRequirement.Required`, carries `X-Stapel-Expected-Account: <the account of its credential, as the server gave it>`, to
   the credential origins only. Not a read ("who am I" is one), and not an `Optional` mutation made at once: the contract
   marks every sign-in and the token refresh so (and with them a few that would do no harm: logout, an invitation's claim).
   Without a known id nothing is sent. A call or a plug-in cannot set or change it: a header the app set itself is taken off,
   on any call and on the bare transport too, with one warning a service and `HostHeaderRemoved` in `ExpectedAccountServices.states`.
-  The mark stands over the service's other state until the process ends and changes nothing about what is sent. With
+  The mark stands over the service's other state until the process ends and changes nothing about what is sent. A `StapelTransport`
+  you build yourself without the app's `ExpectedAccountServices` (`expectedAccount = get()`) logs the warning, but its mark is not in the
+  app's `states`. With a `header` name of your own, a header under the default name is not reported. With
   `expectedAccount = null` the header is the app's own and stays on calls to the API's origins. `error.409.account_mismatch` goes to
   `RequestAuthenticator.recheckIdentity` (the session asks whose it is, without the header): still this account, the write
   is repeated once; anything else, no answer included, ends it as `Unauthenticated` with the envelope.

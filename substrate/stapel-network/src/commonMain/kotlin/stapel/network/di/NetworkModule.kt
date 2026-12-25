@@ -83,10 +83,12 @@ public fun networkModule(environment: StapelEnvironment, config: NetworkConfig =
         )
     }
     single<ExpectedAccountServices> {
+        // Looked up with the first question: an app's own support may be built on the bare transport or the session, and both need this.
+        val support = lazy { getOrNull<ExpectedAccountSupport>() ?: ServiceVersions(get()) }
         ExpectedAccountServices(
             config = config.expectedAccount,
             environment = get(),
-            support = getOrNull<ExpectedAccountSupport>() ?: ServiceVersions(get()),
+            support = { service, url -> support.value.checks(service, url) },
             scope = get<CoroutineScope>(StapelQualifiers.AppScope),
             clock = get<Clock>(),
             logger = getOrNull<StapelLogger>() ?: NoopLogger,
