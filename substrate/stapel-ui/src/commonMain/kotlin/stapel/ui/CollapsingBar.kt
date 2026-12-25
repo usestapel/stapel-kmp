@@ -1,6 +1,7 @@
 package stapel.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
@@ -60,9 +61,16 @@ public class CollapsingBarState internal constructor(
     private val snapSpeedPxPerMs: Float,
     private val scope: CoroutineScope,
 ) {
+    private var height by mutableFloatStateOf(0f)
+
     /** The bar's height, px: the distance it travels and the inset the content keeps at its top. */
-    public var heightPx: Float by mutableFloatStateOf(0f)
-        internal set
+    public var heightPx: Float
+        get() = height
+        internal set(value) {
+            // A bar that grows or shrinks while hidden stays hidden.
+            offsetPx = if (height > 0f && offsetPx >= height) value else min(offsetPx, value)
+            height = value
+        }
 
     /** How far the bar is pushed up, px (0 shown, [heightPx] hidden): translate the bar by `-offsetPx`. */
     public var offsetPx: Float by mutableFloatStateOf(0f)
@@ -223,6 +231,9 @@ public fun rememberCollapsingBarState(): CollapsingBarState {
         }
     }
 }
+
+/** Where a hiding page bar takes one more row from its content (the pointer refresh control); null = no such page. */
+internal val LocalPageBarRow: ProvidableCompositionLocal<MutableState<(@Composable () -> Unit)?>?> = staticCompositionLocalOf { null }
 
 /** The hiding bar of the page this content is in, or null when the page's bar is pinned. */
 public val LocalStapelCollapsingBar: ProvidableCompositionLocal<CollapsingBarState?> = staticCompositionLocalOf { null }

@@ -177,12 +177,13 @@ public val PlainPaneFrame: PaneFrame = { _, _, content -> content() }
 /** Unskinned section screen: one row per child, opening it. */
 @Composable
 private fun DefaultSection(navigator: StapelNavigator, destination: ResolvedDestination) {
+    val screen = LocalNavigator.current
     Column {
         for (child in destination.children) {
             val route = navigator.nav.defaultRoute(child.id) ?: continue
             // The unskinned fallback below every skin (no analytics seam at this layer); the shell's SectionScreen records the open.
             @Suppress("StapelUntrackedInteraction")
-            BasicText(child.labelKey, Modifier.clickable { navigator.navigate(route) })
+            BasicText(child.labelKey, Modifier.clickable { screen.navigate(route) })
         }
     }
 }

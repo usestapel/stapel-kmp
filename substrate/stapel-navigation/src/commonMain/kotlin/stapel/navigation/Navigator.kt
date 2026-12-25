@@ -26,8 +26,8 @@ public interface Navigator {
     public val state: StateFlow<NavState>
 
     /**
-     * Opens [route] (guarded; a refusal is reported, not thrown). In two panes a screen replaces the
-     * detail pane's screen instead of stacking on it ([NavCommand.Push]).
+     * Opens [route] (guarded; a refusal is reported, not thrown). Where it lands in two panes, and when
+     * it is dropped, depends on the screen that asks ([NavCommand.Push]).
      *
      * A route equal to the one already on top is not opened twice; [duplicate] pushes it again.
      */
@@ -81,41 +81,59 @@ public interface Navigator {
  * The navigator: holds [NavState], applies commands through [reduceNav] and follows [auth].
  * Thread-safe: every command is a compare-and-set over a pure reduction.
  *
- * @property nav the resolved navigation.
- * @property policy the app's policy.
- * @param initial a restored state (process death); it is reconciled with the live auth state.
+ * The navigator a screen is given is this one bound to the screen's entry ([boundTo]): the same state,
+ * but its [navigate] says who asks. A command handed to [dispatch] is applied as it is.
  */
-public class StapelNavigator(
-    public val nav: ResolvedNav,
-    public val policy: NavPolicy,
-    auth: NavAuthSource,
-    scope: CoroutineScope,
-    private val deepLinks: DeepLinkResolver? = null,
-    private val guard: RouteGuard = DefaultRouteGuard,
-    initial: NavState? = null,
+public class StapelNavigator private constructor(
+    private val core: NavigatorCore,
+    private val origin: String?,
 ) : Navigator {
-    private val authFlow = auth.authState()
-    private val mutableState = MutableStateFlow(initial ?: initialNavState(nav, policy, authFlow.value))
-    private val refusal = MutableStateFlow<GuardDecision?>(null)
-    private val resultChannels = HashMap<String, Channel<Any>>()
-
-    override val state: StateFlow<NavState> = mutableState.asStateFlow()
-
-    /** The last guard refusal (null after a successful command); the shell names it. */
-    public val lastRefusal: StateFlow<GuardDecision?> = refusal.asStateFlow()
-
-    init {
-        dispatch(NavCommand.AuthChanged(authFlow.value))
+    /**
+     * A navigator over [nav] that follows [auth].
+     *
+     * @param initial a restored state (process death); it is reconciled with the live auth state.
+     */
+    public constructor(
+        nav: ResolvedNav,
+        policy: NavPolicy,
+        auth: NavAuthSource,
+        scope: CoroutineScope,
+        deepLinks: DeepLinkResolver? = null,
+        guard: RouteGuard = DefaultRouteGuard,
+        initial: NavState? = null,
+    ) : this(NavigatorCore(nav, policy, auth.authState(), deepLinks, guard, initial), null) {
+        dispatch(NavCommand.AuthChanged(core.auth.value))
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            authFlow.collect { dispatch(NavCommand.AuthChanged(it)) }
+            core.auth.collect { dispatch(NavCommand.AuthChanged(it)) }
         }
     }
+
+    /** The resolved navigation. */
+    public val nav: ResolvedNav get() = core.nav
+
+    /** The app's policy. */
+    public val policy: NavPolicy get() = core.policy
+
+    private val mutableState get() = core.state
+    private val refusal get() = core.refusal
+
+    override val state: StateFlow<NavState> = core.state.asStateFlow()
+
+    /** The last guard refusal (null after a successful command); the shell names it. */
+    public val lastRefusal: StateFlow<GuardDecision?> = core.refusal.asStateFlow()
+
+    /**
+     * This navigator as the screen of entry [entryUid] sees it: [navigate] pushes with
+     * `NavCommand.Push.from = entryUid`, so it stacks inside the detail pane from there and is dropped once
+     * that screen is no longer in front. Everything else is shared. The host binds one per entry.
+     */
+    public fun boundTo(entryUid: String): StapelNavigator = StapelNavigator(core, entryUid)
 
     /** Applies [command] and returns the reduction. */
     public fun dispatch(command: NavCommand): NavReduction {
         while (true) {
             val old = mutableState.value
-            val reduction = reduceNav(old, command, nav, policy, guard)
+            val reduction = reduceNav(old, command, nav, policy, core.guard)
             if (mutableState.compareAndSet(old, reduction.state)) {
                 refusal.value = reduction.refused
                 return reduction
@@ -127,11 +145,14 @@ public class StapelNavigator(
      * Whether the host draws two panes (list and detail) now; the host sets it as the window crosses the
      * breakpoint. In two panes [navigate] replaces the detail pane instead of pushing onto it ([NavCommand.Push]).
      */
-    @kotlin.concurrent.Volatile
-    public var twoPane: Boolean = false
+    public var twoPane: Boolean
+        get() = core.twoPane
+        set(value) {
+            core.twoPane = value
+        }
 
     override fun navigate(route: Route, singleTop: Boolean, duplicate: Boolean) {
-        dispatch(NavCommand.Push(route, singleTop, twoPane, duplicate))
+        dispatch(NavCommand.Push(route, singleTop, twoPane, duplicate, origin))
     }
 
     override fun replace(route: Route, twoPane: Boolean) {
@@ -151,10 +172,10 @@ public class StapelNavigator(
     }
 
     /** The destination [open] would show for [uri], or null when it is not one of the app's links. */
-    public fun linkTarget(uri: String): DestinationId? = deepLinks?.resolve(uri)?.target
+    public fun linkTarget(uri: String): DestinationId? = core.deepLinks?.resolve(uri)?.target
 
     override fun open(uri: String): Boolean {
-        val match = deepLinks?.resolve(uri) ?: return false
+        val match = core.deepLinks?.resolve(uri) ?: return false
         // The link's screen is already on top (a second tap, a push link for the open screen): nothing to do.
         if (mutableState.value.top?.route == match.stack.last()) return true
         dispatch(NavCommand.OpenStack(match.stack))
@@ -162,8 +183,9 @@ public class StapelNavigator(
     }
 
     override fun <T : Any> backWithResult(key: ResultKey<T>, value: T) {
-        channel(key.name).trySend(value)
+        // Popped first: a collector resumed by the send must already be the screen in front.
         back()
+        channel(key.name).trySend(value)
     }
 
     override fun finishFlow(flow: FlowId?): Boolean = changed { dispatch(NavCommand.FinishFlow(flow)) }
@@ -177,10 +199,27 @@ public class StapelNavigator(
     @Suppress("UNCHECKED_CAST")
     override fun <T : Any> results(key: ResultKey<T>): Flow<T> = channel(key.name).receiveAsFlow().map { it as T }
 
-    private fun channel(name: String): Channel<Any> = resultChannels.getOrPut(name) { Channel(Channel.UNLIMITED) }
+    private fun channel(name: String): Channel<Any> = core.results.getOrPut(name) { Channel(Channel.UNLIMITED) }
 
     private inline fun changed(block: () -> NavReduction): Boolean {
         val before = mutableState.value
         return block().state != before
     }
+}
+
+/** What a [StapelNavigator] and its bound views share. */
+private class NavigatorCore(
+    val nav: ResolvedNav,
+    val policy: NavPolicy,
+    val auth: StateFlow<NavAuthState>,
+    val deepLinks: DeepLinkResolver?,
+    val guard: RouteGuard,
+    initial: NavState?,
+) {
+    val state = MutableStateFlow(initial ?: initialNavState(nav, policy, auth.value))
+    val refusal = MutableStateFlow<GuardDecision?>(null)
+    val results = HashMap<String, Channel<Any>>()
+
+    @kotlin.concurrent.Volatile
+    var twoPane: Boolean = false
 }

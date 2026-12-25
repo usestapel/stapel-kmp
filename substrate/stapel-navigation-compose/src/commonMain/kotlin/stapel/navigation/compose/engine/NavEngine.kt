@@ -264,14 +264,18 @@ private fun navEntry(
         }
     }
     return NavEntry(key = entry, contentKey = entry.uid, metadata = metadata) {
-        val scope = ScreenScopeImpl(navigator, destination!!, entry, nav, embeds)
+        // The screen's navigator says which entry asks, so a push knows the pane it came from.
+        val bound = remember(navigator, entry.uid) { navigator.boundTo(entry.uid) }
+        val scope = ScreenScopeImpl(bound, destination!!, entry, nav, embeds, navigator)
         val missing = destination.spec?.requires.orEmpty() - capabilities
         val content = screens[destination.id]
-        when {
-            missing.isNotEmpty() -> unavailable(destination, missing)
-            content != null -> scope.content(entry.route)
-            entry.route is SectionRoute -> section(destination)
-            else -> unavailable(destination, emptySet())
+        CompositionLocalProvider(LocalNavigator provides bound) {
+            when {
+                missing.isNotEmpty() -> unavailable(destination, missing)
+                content != null -> scope.content(entry.route)
+                entry.route is SectionRoute -> section(destination)
+                else -> unavailable(destination, emptySet())
+            }
         }
     }
 }
@@ -282,6 +286,7 @@ internal class ScreenScopeImpl(
     override val entry: StackEntry,
     private val nav: ResolvedNav,
     private val embeds: Map<stapel.navigation.EmbedId, EmbedContent>,
+    private val app: Navigator,
 ) : ScreenScope {
     @Composable
     override fun PageSlot(slot: SlotId, modifier: Modifier) {
@@ -291,7 +296,8 @@ internal class ScreenScopeImpl(
             if (spec.slot != slot || spec.scope != destination.id) continue
             if (auth != null && !visibleTo(spec, auth)) continue
             val content = embeds[spec.id] ?: continue
-            EmbedScopeImpl(navigator, spec, paramsFor(spec, address)).content()
+            // Another library's embed: the app's navigator, bound to no screen.
+            CompositionLocalProvider(LocalNavigator provides app) { EmbedScopeImpl(app, spec, paramsFor(spec, address)).content() }
         }
     }
 

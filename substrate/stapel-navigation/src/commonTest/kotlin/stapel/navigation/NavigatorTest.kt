@@ -82,6 +82,23 @@ class NavigatorTest {
     }
 
     @Test
+    fun aBoundNavigatorSaysWhichScreenAsks() = runTest {
+        val scope = owned()
+        val n = StapelNavigator(testNav, redirectPolicy, { MutableStateFlow(NavAuthState.Member) }, scope)
+        val list = n.boundTo(n.state.value.top!!.uid)
+        list.navigate(ThreadRoute("1"))
+        list.navigate(ThreadRoute("2"))
+        assertEquals(listOf(InboxRoute, ThreadRoute("1")), n.state.value.visibleRoutes(), "the list is no longer in front")
+        // A command dispatched as it is, and the app's navigator, push regardless.
+        list.dispatch(NavCommand.Push(ItemRoute("late")))
+        n.navigate(ThreadRoute("2"))
+        assertEquals(listOf(InboxRoute, ThreadRoute("1"), ItemRoute("late"), ThreadRoute("2")), n.state.value.visibleRoutes())
+        n.twoPane = true
+        assertTrue(list.twoPane, "one layout, one state")
+        scope.cancel()
+    }
+
+    @Test
     fun openUsesDeepLinksAndRefusesForeignLinks() = runTest {
         val scope = owned()
         val n = StapelNavigator(testNav, redirectPolicy, { MutableStateFlow(NavAuthState.Member) }, scope, links)

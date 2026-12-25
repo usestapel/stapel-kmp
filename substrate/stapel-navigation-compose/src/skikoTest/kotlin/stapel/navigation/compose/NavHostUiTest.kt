@@ -542,6 +542,33 @@ class FlowAndPaneUiTest {
     }
 
     @Test
+    fun inTwoPanesALinkInTheDetailStacksThereAndARowReplacesTheChain() = runComposeUiTest {
+        val h = Harness(this)
+        h.width = WidthClass.Tablet
+        h.start()
+        h.open(MailRoute)
+        onNodeWithTag("open-m1").performClick()
+        waitForIdle()
+        onNodeWithTag("item-count").performClick()
+        onNodeWithTag("mail-next").performClick()
+        waitForIdle()
+        onNodeWithTag("mail-item").assertTextEquals("mail m1+")
+        onNodeWithTag("mail-related").performClick() // through LocalNavigator: the same screen asks
+        waitForIdle()
+        onNodeWithTag("mail-item").assertTextEquals("mail m1+~")
+        h.shows("mail-list")
+        h.systemBack()
+        h.systemBack()
+        onNodeWithTag("mail-item").assertTextEquals("mail m1")
+        onNodeWithTag("item-count").assertTextEquals("item:1")
+        onNodeWithTag("mail-next").performClick()
+        waitForIdle()
+        onNodeWithTag("open-m1").performClick()
+        waitForIdle()
+        assertEquals(listOf(HomeRoute, MailRoute, MailItemRoute("m1")), h.routes())
+    }
+
+    @Test
     fun theSwipeIsPhoneOnlyAndCanBeTurnedOff() = runComposeUiTest {
         val h = Harness(this)
         h.start()
