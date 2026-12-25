@@ -116,6 +116,8 @@ abstract fun interface stapel.navigation/RouteGuard { // stapel.navigation/Route
 abstract interface stapel.navigation/Navigator { // stapel.navigation/Navigator|null[0]
     abstract val state // stapel.navigation/Navigator.state|{}state[0]
         abstract fun <get-state>(): kotlinx.coroutines.flow/StateFlow<stapel.navigation/NavState> // stapel.navigation/Navigator.state.<get-state>|<get-state>(){}[0]
+    open val unbound // stapel.navigation/Navigator.unbound|{}unbound[0]
+        open fun <get-unbound>(): stapel.navigation/Navigator // stapel.navigation/Navigator.unbound.<get-unbound>|<get-unbound>(){}[0]
 
     abstract fun <#A1: kotlin/Any> backWithResult(stapel.navigation/ResultKey<#A1>, #A1) // stapel.navigation/Navigator.backWithResult|backWithResult(stapel.navigation.ResultKey<0:0>;0:0){0§<kotlin.Any>}[0]
     abstract fun <#A1: kotlin/Any> finishFlowWithResult(stapel.navigation/ResultKey<#A1>, #A1, stapel.navigation/FlowId? = ...): kotlin/Boolean // stapel.navigation/Navigator.finishFlowWithResult|finishFlowWithResult(stapel.navigation.ResultKey<0:0>;0:0;stapel.navigation.FlowId?){0§<kotlin.Any>}[0]
@@ -128,6 +130,7 @@ abstract interface stapel.navigation/Navigator { // stapel.navigation/Navigator|
     abstract fun replace(stapel.navigation/Route, kotlin/Boolean = ...) // stapel.navigation/Navigator.replace|replace(stapel.navigation.Route;kotlin.Boolean){}[0]
     abstract fun replaceAll(stapel.navigation/Route) // stapel.navigation/Navigator.replaceAll|replaceAll(stapel.navigation.Route){}[0]
     abstract fun selectTab(stapel.navigation/DestinationId) // stapel.navigation/Navigator.selectTab|selectTab(stapel.navigation.DestinationId){}[0]
+    open fun tryNavigate(stapel.navigation/Route, kotlin/Boolean = ..., kotlin/Boolean = ...): kotlin/Boolean // stapel.navigation/Navigator.tryNavigate|tryNavigate(stapel.navigation.Route;kotlin.Boolean;kotlin.Boolean){}[0]
 }
 
 abstract interface stapel.navigation/Route // stapel.navigation/Route|null[0]
@@ -806,6 +809,8 @@ final class stapel.navigation/StapelNavigator : stapel.navigation/Navigator { //
         final fun <get-policy>(): stapel.navigation/NavPolicy // stapel.navigation/StapelNavigator.policy.<get-policy>|<get-policy>(){}[0]
     final val state // stapel.navigation/StapelNavigator.state|{}state[0]
         final fun <get-state>(): kotlinx.coroutines.flow/StateFlow<stapel.navigation/NavState> // stapel.navigation/StapelNavigator.state.<get-state>|<get-state>(){}[0]
+    final val unbound // stapel.navigation/StapelNavigator.unbound|{}unbound[0]
+        final fun <get-unbound>(): stapel.navigation/StapelNavigator // stapel.navigation/StapelNavigator.unbound.<get-unbound>|<get-unbound>(){}[0]
 
     final var twoPane // stapel.navigation/StapelNavigator.twoPane|{}twoPane[0]
         final fun <get-twoPane>(): kotlin/Boolean // stapel.navigation/StapelNavigator.twoPane.<get-twoPane>|<get-twoPane>(){}[0]
@@ -825,6 +830,7 @@ final class stapel.navigation/StapelNavigator : stapel.navigation/Navigator { //
     final fun replace(stapel.navigation/Route, kotlin/Boolean) // stapel.navigation/StapelNavigator.replace|replace(stapel.navigation.Route;kotlin.Boolean){}[0]
     final fun replaceAll(stapel.navigation/Route) // stapel.navigation/StapelNavigator.replaceAll|replaceAll(stapel.navigation.Route){}[0]
     final fun selectTab(stapel.navigation/DestinationId) // stapel.navigation/StapelNavigator.selectTab|selectTab(stapel.navigation.DestinationId){}[0]
+    final fun tryNavigate(stapel.navigation/Route, kotlin/Boolean, kotlin/Boolean): kotlin/Boolean // stapel.navigation/StapelNavigator.tryNavigate|tryNavigate(stapel.navigation.Route;kotlin.Boolean;kotlin.Boolean){}[0]
 }
 
 final value class stapel.navigation/CapabilityKey { // stapel.navigation/CapabilityKey|null[0]

@@ -266,7 +266,7 @@ private fun navEntry(
     return NavEntry(key = entry, contentKey = entry.uid, metadata = metadata) {
         // The screen's navigator says which entry asks, so a push knows the pane it came from.
         val bound = remember(navigator, entry.uid) { navigator.boundTo(entry.uid) }
-        val scope = ScreenScopeImpl(bound, destination!!, entry, nav, embeds, navigator)
+        val scope = ScreenScopeImpl(bound, destination!!, entry, nav, embeds)
         val missing = destination.spec?.requires.orEmpty() - capabilities
         val content = screens[destination.id]
         CompositionLocalProvider(LocalNavigator provides bound) {
@@ -286,7 +286,6 @@ internal class ScreenScopeImpl(
     override val entry: StackEntry,
     private val nav: ResolvedNav,
     private val embeds: Map<stapel.navigation.EmbedId, EmbedContent>,
-    private val app: Navigator,
 ) : ScreenScope {
     @Composable
     override fun PageSlot(slot: SlotId, modifier: Modifier) {
@@ -296,8 +295,8 @@ internal class ScreenScopeImpl(
             if (spec.slot != slot || spec.scope != destination.id) continue
             if (auth != null && !visibleTo(spec, auth)) continue
             val content = embeds[spec.id] ?: continue
-            // Another library's embed: the app's navigator, bound to no screen.
-            CompositionLocalProvider(LocalNavigator provides app) { EmbedScopeImpl(app, spec, paramsFor(spec, address)).content() }
+            // Part of this screen, so it asks as this screen.
+            CompositionLocalProvider(LocalNavigator provides navigator) { EmbedScopeImpl(navigator, spec, paramsFor(spec, address)).content() }
         }
     }
 

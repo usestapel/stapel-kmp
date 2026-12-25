@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -252,6 +253,23 @@ class ShellUiTest {
         waitForIdle()
         onNodeWithTag(ShellTags.Refusal).assertIsDisplayed()
         onNodeWithText("nav.no_mandate").assertIsDisplayed()
+    }
+
+    @Test
+    fun theToolbarArrowIsNoScreensAndTwoTapsCloseTwo() = runComposeUiTest {
+        val h = ShellHarness(this)
+        h.start()
+        runOnIdle {
+            h.navigator.navigate(ARoute)
+            h.navigator.navigate(PrivacyRoute)
+            h.navigator.navigate(CameraRoute)
+        }
+        waitForIdle()
+        onNodeWithContentDescription("shell.nav.back").performClick()
+        waitForIdle()
+        onNodeWithContentDescription("shell.nav.back").performClick()
+        waitForIdle()
+        assertEquals<Route?>(ARoute, h.navigator.state.value.top?.route)
     }
 
     @Test

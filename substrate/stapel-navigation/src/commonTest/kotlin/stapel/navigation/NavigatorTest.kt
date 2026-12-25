@@ -122,6 +122,47 @@ class NavigatorTest {
         scope.cancel()
     }
 
+    private fun TestScope.member(scope: CoroutineScope) =
+        StapelNavigator(testNav, redirectPolicy, { MutableStateFlow(NavAuthState.Member) }, scope)
+
+    @Test
+    fun aScreenNoLongerInFrontPopsNothingAndDeliversNothing() = runTest {
+        val scope = owned()
+        val n = member(scope)
+        n.navigate(ThreadRoute("1"))
+        n.navigate(ThreadRoute("2"))
+        val top = n.boundTo(n.state.value.top!!.uid)
+        assertTrue(top.back())
+        assertFalse(top.back(), "the second back of one screen")
+        assertFalse(top.backTo(testNav.destinationOf(InboxRoute)!!.id))
+        val picked = ResultKey("picked", String.serializer())
+        top.backWithResult(picked, "late")
+        assertEquals(listOf(InboxRoute, ThreadRoute("1")), n.state.value.visibleRoutes())
+        var got: String? = null
+        val collector = scope.launch { got = n.results(picked).first() }
+        advanceUntilIdle()
+        assertNull(got, "a dropped result arrived")
+        collector.cancel()
+        // The app's navigator, and the screen asking as no screen, pop as ever.
+        assertTrue(top.unbound.back())
+        assertEquals(listOf<Route>(InboxRoute), n.state.value.visibleRoutes())
+        scope.cancel()
+    }
+
+    @Test
+    fun aScreenSaysWhetherItsPushWasTakenAndCanAskAsNoScreen() = runTest {
+        val scope = owned()
+        val n = member(scope)
+        val list: Navigator = n.boundTo(n.state.value.top!!.uid)
+        assertTrue(list.tryNavigate(ThreadRoute("1")))
+        assertFalse(list.tryNavigate(ThreadRoute("2")), "dropped")
+        assertFalse(n.tryNavigate(HelpRoute), "refused")
+        assertTrue(list.unbound.tryNavigate(ThreadRoute("2")))
+        list.unbound.navigate(ItemRoute("late"))
+        assertEquals(listOf(InboxRoute, ThreadRoute("1"), ThreadRoute("2"), ItemRoute("late")), n.state.value.visibleRoutes())
+        scope.cancel()
+    }
+
     @Test
     fun openUsesDeepLinksAndRefusesForeignLinks() = runTest {
         val scope = owned()

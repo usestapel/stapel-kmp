@@ -139,7 +139,7 @@ public data class NavReduction(
 
 /** Why [reduceNav] dropped a command. */
 public enum class NavDrop {
-    /** A [NavCommand.Push] whose [NavCommand.Push.from] screen is no longer in front. */
+    /** The screen that asked ([NavCommand.Push.from], [StapelNavigator.boundTo]) is no longer in front. */
     OriginNotInFront,
 }
 
@@ -184,11 +184,23 @@ public fun reduceNav(
     guard: RouteGuard = DefaultRouteGuard,
 ): NavReduction = Reducer(nav, policy, guard).reduce(state, command)
 
+/**
+ * Whether the screen of entry [uid] is in front: the top entry of the stack, or in two panes the top of its
+ * pane (under a cover, dialog or sheet neither pane is). What it asks for is dropped otherwise.
+ */
+internal fun isInFront(state: NavState, nav: ResolvedNav, uid: String, twoPane: Boolean): Boolean {
+    if (twoPane) {
+        val split = state.panes(nav, twoPane = true)
+        if (split.twoPane && split.above.isEmpty()) return uid == split.list.lastOrNull()?.uid || uid == split.detail.lastOrNull()?.uid
+    }
+    return uid == state.top?.uid
+}
+
 private enum class Layer { Tab, Root, Overlay }
 
 private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: RouteGuard) {
     fun reduce(state: NavState, command: NavCommand): NavReduction = when (command) {
-        is NavCommand.Push -> if (isStale(state, command)) {
+        is NavCommand.Push -> if (command.from != null && !isInFront(state, nav, command.from, command.twoPane)) {
             NavReduction(state, dropped = NavDrop.OriginNotInFront)
         } else {
             guarded(state, listOf(command.route), nav.syntheticStack(command.route)) { push(state, command) }
@@ -233,16 +245,6 @@ private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: Ro
         if (already) return NavReduction(withReturn, decision)
         val layer = if (mode == UnauthenticatedMode.Wall) Layer.Overlay else Layer.Root
         return NavReduction(withReturn.pushTo(layer, route), decision)
-    }
-
-    /** Whether the screen that asked for [command] is no longer in front ([NavCommand.Push.from]). */
-    private fun isStale(state: NavState, command: NavCommand.Push): Boolean {
-        val from = command.from ?: return false
-        if (command.twoPane) {
-            val split = state.panes(nav, twoPane = true)
-            if (split.twoPane && split.above.isEmpty()) return from != split.list.lastOrNull()?.uid && from != split.detail.lastOrNull()?.uid
-        }
-        return from != state.top?.uid
     }
 
     private fun push(state: NavState, command: NavCommand.Push): NavState {

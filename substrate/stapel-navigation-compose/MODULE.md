@@ -57,9 +57,11 @@
   the shell installs the host at its root, passing `swipeBack = false` here while one is up. A bare
   `StapelNavHost` has no host: such content is drawn in place, inside the screen.
 - **A screen's navigator** (`ScreenScope.navigator`, `LocalNavigator` inside an entry) is the app's bound
-  to that entry (`StapelNavigator.boundTo`): a push from the detail pane stacks there, and a push from a
-  screen no longer in front is dropped (stapel-navigation's `Push.from`). Chrome and page-slot embeds get the
-  app's navigator, bound to no screen.
+  to that entry (`StapelNavigator.boundTo`): a push from the detail pane stacks there, and a push or a pop
+  from a screen no longer in front is dropped (stapel-navigation, "Who asks"); `navigator.unbound` asks as no
+  screen. An embed in a page slot (`ScreenScope.PageSlot`) is part of that screen and gets the same bound
+  navigator. An embed in a chrome slot (`EmbedSlot`: app bar, drawer, rail) has no hosting screen and gets
+  the app's, as do the shell's toolbar arrow, platform back, the back gesture and browser history.
 - **Replace:** `Navigator.replace(route, twoPane = LocalPaneLayout.current.twoPane)` opens a new entry in
   one reduction (stapel-navigation's `NavCommand.Replace`): the detail pane's stack in two panes, the top
   on a phone. A list replacing what is open beside it calls it only in two panes (on a phone the list is

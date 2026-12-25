@@ -30,7 +30,7 @@ import stapel.navigation.StackEntry
 /** What a destination's content can reach. */
 @Stable
 public interface ScreenScope {
-    /** The app's navigator. */
+    /** The app's navigator, asking as this screen ([Navigator.unbound] to ask as none). */
     public val navigator: Navigator
 
     /** This destination after resolution (path, labels, parent). */
@@ -47,7 +47,7 @@ public interface ScreenScope {
 /** What an embed's content can reach. */
 @Stable
 public interface EmbedScope {
-    /** The app's navigator. */
+    /** The app's navigator: in a page slot it asks as the hosting screen, in a chrome slot as none. */
     public val navigator: Navigator
 
     /** The embed's declaration. */

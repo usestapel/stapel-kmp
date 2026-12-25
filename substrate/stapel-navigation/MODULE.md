@@ -43,17 +43,26 @@
   that needs the same route twice passes `navigate(route, duplicate = true)`. Links (`OpenStack`),
   `ReplaceAll`, `Replace`, sign-in replay and a restored state are unaffected.
 - **Who asks.** `Push.from` is the entry of the screen that asks; `StapelNavigator.boundTo(uid)` is the
-  navigator that fills it in, and a host gives each screen its own. Such a push is dropped, without running
-  the guard, once that entry is no longer in front: not the top of the stack, or in two panes not the top of
-  its pane; under a cover, dialog or sheet neither pane is. So two fast taps on two rows open one screen
-  (in two panes the second row is selected: the list is still the top of its pane), and a request made by a
-  coroutine that finishes after the screen was left opens nothing. A screen that asks twice in one handler,
-  or after its own `back()` / `finishFlow`, is dropped too: it pushes regardless through the app's navigator, or, from the
-  screen's own, with `(navigator as? StapelNavigator)?.dispatch(NavCommand.Push(route, twoPane = navigator.twoPane))`
-  (`Navigator`, the type a screen gets, has no `dispatch`). A push with no `from` (shell, drawer, embeds,
-  links, `dispatch`) is never dropped. A dropped push changes nothing, `lastRefusal` included; it is
-  reported as `NavReduction.dropped` and one `stapel.navigation` line in the navigator's `StapelLogger`
-  (the route's type, no arguments).
+  navigator that fills it in, and a host gives each screen its own. What such a navigator is told is dropped,
+  without running the guard, once that entry is no longer in front: not the top of the stack, or in two panes
+  not the top of its pane; under a cover, dialog or sheet neither pane is. So two fast taps on two rows open
+  one screen (in two panes the second row is selected: the list is still the top of its pane), two fast
+  `back()` calls close one screen, and a request made by a coroutine that finishes after its screen was left
+  does nothing.
+  - Dropped: `navigate` / `tryNavigate`, `back`, `backTo`, `backWithResult` (nothing popped, nothing
+    delivered) and `finishFlow()` / `finishFlowWithResult()` without a flow once the screen has left every
+    stack. Without a flow they finish the asking screen's own flow, also with another screen above it. With
+    a flow they are never dropped: the flow says what closes. `replace`, `replaceAll`, `selectTab` and
+    `open` are not dropped.
+  - A screen acts regardless with `navigator.unbound`: `navigator.unbound.navigate(route)`,
+    `navigator.unbound.back()`. It lands as a request with no origin (in two panes a push replaces the
+    detail). It works from a `ScreenScope` without a cast, and on a test's own `Navigator` it is that
+    navigator.
+  - Never dropped: anything with no origin (shell, toolbar arrow, drawer, platform back, the back gesture,
+    web history, links, `dispatch`).
+  - To know: `tryNavigate` returns false for a dropped or refused push; `back`, `backTo`, `finishFlow*`
+    return false; `dispatch` returns `NavReduction.dropped`. A drop leaves `lastRefusal` as it was and is
+    one `stapel.navigation` line in the navigator's `StapelLogger` (the route's type, no arguments).
 - **Replace** (`NavCommand.Replace(route, twoPane)`, `Navigator.replace`): a NEW entry (new uid: fresh
   saved state and presenter owner) in one reduction — `Push(singleTop)` keeps the entry instead. On a
   phone the top entry is replaced (a tab root never is: the route is pushed above it); in two panes
