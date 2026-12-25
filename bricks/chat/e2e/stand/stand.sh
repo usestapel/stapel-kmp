@@ -23,9 +23,10 @@ TOOLS_VERSION="0.89.1"
 # The backends the suite proves (versions.txt records what ran): stapel-chat 0.19.1, the release
 # contracts/chat pins (direct conversations, the `viewing` frame, capabilities; sockets close 4401 when
 # their token expires), with the floors it declares (stapel-core 0.105.0, stapel-realtime 0.2.4);
-# stapel-auth stays on the pinned auth contract (contracts/auth/pin.json), whose release admits core 0.105 (>=0.99.5,<1.0).
+# stapel-auth stays on the pinned auth contract (contracts/auth/pin.json), whose release admits core 0.105 (>=0.104.1,<1.0).
 CHAT_VERSION="0.19.1"
-AUTH_VERSION="0.54.1"
+AUTH_VERSION="$(sed -n 's/^ *"version": "\([^"]*\)".*/\1/p' "$(dirname "$0")/../../../../contracts/auth/pin.json")"
+: "${AUTH_VERSION:?no version in contracts/auth/pin.json}"
 CORE_VERSION="0.105.0"
 REALTIME_VERSION="0.2.4"
 PYTHON="${CHAT_PYTHON:-python3.12}"
