@@ -12021,10 +12021,12 @@ final class stapel.auth.session/StepUpController : stapel.network/VerificationHa
 }
 
 final class stapel.auth/AuthConfig { // stapel.auth/AuthConfig|null[0]
-    constructor <init>(stapel.auth/GuestPolicy = ..., kotlin.collections/Set<stapel.auth.model/AuthMethodId>? = ..., kotlin/Function0<stapel.auth.api.model/SignupAttribution?> = ...) // stapel.auth/AuthConfig.<init>|<init>(stapel.auth.GuestPolicy;kotlin.collections.Set<stapel.auth.model.AuthMethodId>?;kotlin.Function0<stapel.auth.api.model.SignupAttribution?>){}[0]
+    constructor <init>(stapel.auth/GuestPolicy = ..., kotlin.collections/Set<stapel.auth.model/AuthMethodId>? = ..., kotlin/Function0<stapel.auth.api.model/SignupAttribution?> = ..., kotlin.coroutines/SuspendFunction0<kotlin/Boolean> = ...) // stapel.auth/AuthConfig.<init>|<init>(stapel.auth.GuestPolicy;kotlin.collections.Set<stapel.auth.model.AuthMethodId>?;kotlin.Function0<stapel.auth.api.model.SignupAttribution?>;kotlin.coroutines.SuspendFunction0<kotlin.Boolean>){}[0]
 
     final val attribution // stapel.auth/AuthConfig.attribution|{}attribution[0]
         final fun <get-attribution>(): kotlin/Function0<stapel.auth.api.model/SignupAttribution?> // stapel.auth/AuthConfig.attribution.<get-attribution>|<get-attribution>(){}[0]
+    final val confirmSignOut // stapel.auth/AuthConfig.confirmSignOut|{}confirmSignOut[0]
+        final fun <get-confirmSignOut>(): kotlin.coroutines/SuspendFunction0<kotlin/Boolean> // stapel.auth/AuthConfig.confirmSignOut.<get-confirmSignOut>|<get-confirmSignOut>(){}[0]
     final val guest // stapel.auth/AuthConfig.guest|{}guest[0]
         final fun <get-guest>(): stapel.auth/GuestPolicy // stapel.auth/AuthConfig.guest.<get-guest>|<get-guest>(){}[0]
     final val methods // stapel.auth/AuthConfig.methods|{}methods[0]
@@ -12056,6 +12058,8 @@ final class stapel.auth/StapelAuth { // stapel.auth/StapelAuth|null[0]
         final fun <get-session>(): stapel.auth.session/AuthSession // stapel.auth/StapelAuth.session.<get-session>|<get-session>(){}[0]
     final val stepUp // stapel.auth/StapelAuth.stepUp|{}stepUp[0]
         final fun <get-stepUp>(): stapel.auth.session/StepUpController? // stapel.auth/StapelAuth.stepUp.<get-stepUp>|<get-stepUp>(){}[0]
+
+    final suspend fun signOut(kotlin/Boolean = ...): stapel.auth.session/SignOutEverywhereResult? // stapel.auth/StapelAuth.signOut|signOut(kotlin.Boolean){}[0]
 }
 
 final object stapel.auth.api.error/AuthErrorCatalog : stapel.result.text/ErrorCatalog { // stapel.auth.api.error/AuthErrorCatalog|null[0]

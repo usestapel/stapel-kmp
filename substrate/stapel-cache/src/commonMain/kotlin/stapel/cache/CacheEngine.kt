@@ -434,6 +434,18 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
         }
     }
 
+    override suspend fun expectAccount(): Unit = adminLock.withLock {
+        val current = user.value
+        user.value = Target.Waiting
+        try {
+            unstored = false
+            accountId = null
+            if (current is Target.Live) shutDown(current.runtime)
+        } finally {
+            followWorkspace()
+        }
+    }
+
     override suspend fun setAccountUnstored(accountId: String): Unit = adminLock.withLock {
         val current = user.value
         if (current is Target.Live && this.accountId == accountId) return@withLock

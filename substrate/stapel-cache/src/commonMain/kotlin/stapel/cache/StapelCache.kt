@@ -119,6 +119,12 @@ public interface ManagedStapelCache : StapelCache {
     public suspend fun setAccount(accountId: String?)
 
     /**
+     * A session is about to be named: closes what is open for an account and lets user-scoped reads and `local` writes wait,
+     * as before the first [setAccount], until [setAccount] says whose it is. Deletes nothing.
+     */
+    public suspend fun expectAccount() {}
+
+    /**
      * [accountId] works without a stored cache, when its partition does not open ([setAccount] threw): reads go to the
      * network, what is written lives in memory, and [BoundEntry.accountId] still names the account. It stays so until
      * another account, or none, is set.

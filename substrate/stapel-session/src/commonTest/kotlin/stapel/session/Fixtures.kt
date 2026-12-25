@@ -37,15 +37,19 @@ internal class RecordingVault(initial: StoredSession? = null) : TokenVault {
     var unreadable: String? = null
     var holdWriteOf: String? = null
     val writeGate = CompletableDeferred<Unit>()
+    var readGate: CompletableDeferred<Unit>? = null
+    var refuseWriteOf: String? = null
 
     override suspend fun read(): VaultRead {
         log += "read"
+        readGate?.await()
         unreadable?.let { return VaultRead.Unreadable(it) }
         return record?.let { VaultRead.Present(it) } ?: VaultRead.Empty
     }
 
     override suspend fun write(session: StoredSession) {
         if (holdWriteOf != null && session.tokens.accessToken == holdWriteOf) writeGate.await()
+        check(session.tokens.accessToken != refuseWriteOf) { "the store is full" }
         log += "write:${session.tokens.refreshToken}:${if (session.rotationStartedAt != null) "marker" else "clean"}"
         record = session
     }

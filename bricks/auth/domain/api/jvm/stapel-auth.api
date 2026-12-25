@@ -1,8 +1,9 @@
 public final class stapel/auth/AuthConfig {
 	public fun <init> ()V
-	public fun <init> (Lstapel/auth/GuestPolicy;Ljava/util/Set;Lkotlin/jvm/functions/Function0;)V
-	public synthetic fun <init> (Lstapel/auth/GuestPolicy;Ljava/util/Set;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/auth/GuestPolicy;Ljava/util/Set;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lstapel/auth/GuestPolicy;Ljava/util/Set;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAttribution ()Lkotlin/jvm/functions/Function0;
+	public final fun getConfirmSignOut ()Lkotlin/jvm/functions/Function1;
 	public final fun getGuest ()Lstapel/auth/GuestPolicy;
 	public final fun getMethods ()Ljava/util/Set;
 }
@@ -29,6 +30,8 @@ public final class stapel/auth/StapelAuth {
 	public final fun getRemovedCredentials ()Lstapel/auth/session/RemovedCredentialsNotice;
 	public final fun getSession ()Lstapel/auth/session/AuthSession;
 	public final fun getStepUp ()Lstapel/auth/session/StepUpController;
+	public final fun signOut (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun signOut$default (Lstapel/auth/StapelAuth;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public abstract interface class stapel/auth/api/AuthApi {

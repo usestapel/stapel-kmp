@@ -44,6 +44,8 @@
     false. What an earlier sign-out still has to delete is neither kept nor given back, nor is a held copy that was given back
     already. Of several versions of an entry (memory, the partition's store, a copy another tab set aside) the newest by
     `fetchedAtMillis` is kept, and the same rule gives it back;
+  - `expectAccount()`: another account is about to be named; what is open for the last one closes (nothing is deleted), and
+    reads and `local` writes wait as before the first `setAccount`;
   - `setAccountUnstored(id)`: the account's partition does not open; it works in memory, and `BoundEntry.accountId` still names it.
     `StorageFailed("opening <partition>")` reports it. The event's `cause` may name a file path: keep its message out of analytics;
   - a wipe closes what is open before it lists or deletes; when a wipe hook fails, the hooks run again with the next wipe;
