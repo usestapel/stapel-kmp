@@ -373,4 +373,22 @@ class WorkspacePartitionsTest {
         gate.complete(Unit)
         closing.await()
     }
+
+    /** The wipe itself opens the workspace that did not open before: what it deletes is still its own to report. */
+    @Test
+    fun aWipeThatOpensTheWorkspaceKeptReportsWhatItDeleted() = runTest {
+        val cache = cache()
+        val hooked = mutableListOf<WipeTarget>()
+        cache.addWipeHook { hooked += it }
+        cache.setAccount("me")
+        cache.setWorkspace("me", WorkspaceScope.Of("a"))
+        cache.write(rooms, "rooms-of-a")
+        factory.onOpen = { error("no space left") }
+        assertFailsWith<IllegalStateException> { cache.setWorkspace("me", WorkspaceScope.Of("b")) }
+        factory.onOpen = {}
+        val target = WipeTarget.Workspaces("me", except = "b")
+        assertEquals(1, cache.wipe(target).partitions)
+        assertEquals(listOf<WipeTarget>(target), hooked)
+        assertFalse(PartitionId.workspace("me", "a") in factory.listPartitions())
+    }
 }
