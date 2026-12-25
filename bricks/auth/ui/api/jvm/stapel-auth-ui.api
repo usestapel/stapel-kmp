@@ -20,7 +20,7 @@ public final class stapel/auth/ui/AccountNoticeState {
 
 public final class stapel/auth/ui/AccountScreensKt {
 	public static final fun AccountMenu (Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/runtime/Composer;II)V
-	public static final fun AccountNoticeDialog (Lstapel/auth/ui/AccountNoticeState;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static final fun AccountNoticeDialog (Lstapel/auth/ui/AccountNoticeState;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun GuestUpgradeScreen (Lstapel/auth/ui/GuestUpgradeState;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SessionsScreen (Lstapel/auth/ui/SessionsState;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SignOutConfirmDialog (Lstapel/auth/ui/SignOutConfirmState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
@@ -94,7 +94,7 @@ public final class stapel/auth/ui/AuthPresenterFactory : stapel/mvi/compose/Pres
 }
 
 public abstract interface class stapel/auth/ui/AuthScreens {
-	public fun AccountNotice (Lstapel/auth/ui/AccountNoticeState;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public fun AccountNotice (Lstapel/auth/ui/AccountNoticeState;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun ForcedPasswordChange (Lstapel/auth/ui/ForcedPasswordChangeState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun GuestUpgrade (Lstapel/auth/ui/GuestUpgradeState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun Locked (Lstapel/auth/ui/LockedState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
@@ -107,7 +107,7 @@ public abstract interface class stapel/auth/ui/AuthScreens {
 }
 
 public final class stapel/auth/ui/AuthScreens$DefaultImpls {
-	public static fun AccountNotice (Lstapel/auth/ui/AuthScreens;Lstapel/auth/ui/AccountNoticeState;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static fun AccountNotice (Lstapel/auth/ui/AuthScreens;Lstapel/auth/ui/AccountNoticeState;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public static fun SetPassword (Lstapel/auth/ui/AuthScreens;Lstapel/auth/ui/SetPasswordScreenState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
 }
 
@@ -136,7 +136,6 @@ public final class stapel/auth/ui/AuthTestTags {
 	public static final field ACCOUNT_MENU Ljava/lang/String;
 	public static final field ACCOUNT_MENU_SIGN_OUT Ljava/lang/String;
 	public static final field ACCOUNT_NOTICE Ljava/lang/String;
-	public static final field ACCOUNT_NOTICE_CONTINUE Ljava/lang/String;
 	public static final field ALREADY_SIGNED_IN Ljava/lang/String;
 	public static final field ALREADY_SIGN_OUT Ljava/lang/String;
 	public static final field BACK_TO_FORM Ljava/lang/String;
@@ -337,7 +336,7 @@ public final class stapel/auth/ui/CommonKt {
 public final class stapel/auth/ui/DefaultAuthScreens : stapel/auth/ui/AuthScreens {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/auth/ui/DefaultAuthScreens;
-	public fun AccountNotice (Lstapel/auth/ui/AccountNoticeState;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public fun AccountNotice (Lstapel/auth/ui/AccountNoticeState;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public fun ForcedPasswordChange (Lstapel/auth/ui/ForcedPasswordChangeState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
 	public fun GuestUpgrade (Lstapel/auth/ui/GuestUpgradeState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
 	public fun Locked (Lstapel/auth/ui/LockedState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
@@ -794,14 +793,6 @@ public final class stapel/auth/ui/SetPasswordTarget {
 public abstract interface class stapel/auth/ui/SignInEvent {
 }
 
-public final class stapel/auth/ui/SignInEvent$AcknowledgeContactReleased : stapel/auth/ui/SignInEvent {
-	public static final field $stable I
-	public static final field INSTANCE Lstapel/auth/ui/SignInEvent$AcknowledgeContactReleased;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class stapel/auth/ui/SignInEvent$AcknowledgePasswordRemoved : stapel/auth/ui/SignInEvent {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/auth/ui/SignInEvent$AcknowledgePasswordRemoved;
@@ -813,14 +804,6 @@ public final class stapel/auth/ui/SignInEvent$AcknowledgePasswordRemoved : stape
 public final class stapel/auth/ui/SignInEvent$BackToForm : stapel/auth/ui/SignInEvent {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/auth/ui/SignInEvent$BackToForm;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class stapel/auth/ui/SignInEvent$ChooseNewPassword : stapel/auth/ui/SignInEvent {
-	public static final field $stable I
-	public static final field INSTANCE Lstapel/auth/ui/SignInEvent$ChooseNewPassword;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -910,18 +893,6 @@ public final class stapel/auth/ui/SignInEvent$SelectMethod : stapel/auth/ui/Sign
 	public static synthetic fun copy$default (Lstapel/auth/ui/SignInEvent$SelectMethod;Lstapel/auth/ui/SignInMethod;ILjava/lang/Object;)Lstapel/auth/ui/SignInEvent$SelectMethod;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getMethod ()Lstapel/auth/ui/SignInMethod;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class stapel/auth/ui/SignInEvent$SetPassword : stapel/auth/ui/SignInEvent {
-	public static final field $stable I
-	public fun <init> (Lstapel/auth/ui/SetPasswordEvent;)V
-	public final fun component1 ()Lstapel/auth/ui/SetPasswordEvent;
-	public final fun copy (Lstapel/auth/ui/SetPasswordEvent;)Lstapel/auth/ui/SignInEvent$SetPassword;
-	public static synthetic fun copy$default (Lstapel/auth/ui/SignInEvent$SetPassword;Lstapel/auth/ui/SetPasswordEvent;ILjava/lang/Object;)Lstapel/auth/ui/SignInEvent$SetPassword;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getEvent ()Lstapel/auth/ui/SetPasswordEvent;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1022,10 +993,9 @@ public final class stapel/auth/ui/SignInScreenKt {
 
 public final class stapel/auth/ui/SignInState {
 	public static final field $stable I
-	public fun <init> (Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;Z)V
-	public synthetic fun <init> (Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;)V
+	public synthetic fun <init> (Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/auth/ui/MethodZones;
-	public final fun component10 ()Z
 	public final fun component2 ()Lstapel/auth/ui/SignInMethod;
 	public final fun component3 ()Lstapel/auth/ui/SignInVariant;
 	public final fun component4 ()Z
@@ -1034,12 +1004,11 @@ public final class stapel/auth/ui/SignInState {
 	public final fun component7 ()Z
 	public final fun component8 ()Lstapel/result/StapelError;
 	public final fun component9 ()Lstapel/auth/ui/SignInStep;
-	public final fun copy (Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;Z)Lstapel/auth/ui/SignInState;
-	public static synthetic fun copy$default (Lstapel/auth/ui/SignInState;Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;ZILjava/lang/Object;)Lstapel/auth/ui/SignInState;
+	public final fun copy (Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;)Lstapel/auth/ui/SignInState;
+	public static synthetic fun copy$default (Lstapel/auth/ui/SignInState;Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;ILjava/lang/Object;)Lstapel/auth/ui/SignInState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActiveMethod ()Lstapel/auth/ui/SignInMethod;
 	public final fun getCanRegister ()Z
-	public final fun getCanSetPassword ()Z
 	public final fun getGuest ()Lstapel/auth/ui/GuestEntry;
 	public final fun getLoadError ()Lstapel/result/StapelError;
 	public final fun getLoading ()Z
@@ -1078,14 +1047,6 @@ public final class stapel/auth/ui/SignInStep$Code : stapel/auth/ui/SignInStep {
 	public static synthetic fun copy$default (Lstapel/auth/ui/SignInStep$Code;Lstapel/auth/ui/OtpCodeState;ILjava/lang/Object;)Lstapel/auth/ui/SignInStep$Code;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getState ()Lstapel/auth/ui/OtpCodeState;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class stapel/auth/ui/SignInStep$ContactReleased : stapel/auth/ui/SignInStep {
-	public static final field $stable I
-	public static final field INSTANCE Lstapel/auth/ui/SignInStep$ContactReleased;
-	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1154,18 +1115,6 @@ public final class stapel/auth/ui/SignInStep$PasswordRemoved : stapel/auth/ui/Si
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/auth/ui/SignInStep$PasswordRemoved;
 	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class stapel/auth/ui/SignInStep$SetPassword : stapel/auth/ui/SignInStep {
-	public static final field $stable I
-	public fun <init> (Lstapel/auth/ui/SetPasswordScreenState;)V
-	public final fun component1 ()Lstapel/auth/ui/SetPasswordScreenState;
-	public final fun copy (Lstapel/auth/ui/SetPasswordScreenState;)Lstapel/auth/ui/SignInStep$SetPassword;
-	public static synthetic fun copy$default (Lstapel/auth/ui/SignInStep$SetPassword;Lstapel/auth/ui/SetPasswordScreenState;ILjava/lang/Object;)Lstapel/auth/ui/SignInStep$SetPassword;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getState ()Lstapel/auth/ui/SetPasswordScreenState;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

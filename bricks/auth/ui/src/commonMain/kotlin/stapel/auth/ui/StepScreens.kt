@@ -1,5 +1,6 @@
 package stapel.auth.ui
 
+import androidx.compose.foundation.text.input.TextFieldState
 import stapel.ui.HandlerRecords
 import stapel.ui.tracked
 import androidx.compose.foundation.layout.Arrangement
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,7 +51,7 @@ import kotlin.math.ceil
  */
 @Composable
 public fun OtpCodeScreen(state: OtpCodeState, onEvent: (SignInEvent) -> Unit, modifier: Modifier = Modifier) {
-    val code = rememberTextFieldState()
+    val code = remember { TextFieldState() }
     val focus = remember { FocusRequester() }
     var submitted by remember { mutableStateOf(false) }
     LaunchedEffect(state.error) {
@@ -109,7 +109,7 @@ public fun OtpCodeScreen(state: OtpCodeState, onEvent: (SignInEvent) -> Unit, mo
 @Composable
 public fun TotpChallengeScreen(state: TotpChallengeState, onEvent: (SignInEvent) -> Unit, modifier: Modifier = Modifier) {
     var backup by rememberSaveable { mutableStateOf(false) }
-    val value = rememberTextFieldState()
+    val value = remember { TextFieldState() }
     val submit = tracked(AuthUiEvents.TotpSubmitted.with("backup" to backup.toString())) {
         if (value.text.isNotBlank()) onEvent(SignInEvent.SubmitTotp(value.text.toString().trim(), backup))
     }
@@ -156,8 +156,8 @@ public fun TotpChallengeScreen(state: TotpChallengeState, onEvent: (SignInEvent)
  */
 @Composable
 public fun ForcedPasswordChangeScreen(state: ForcedPasswordChangeState, onEvent: (SignInEvent) -> Unit, modifier: Modifier = Modifier) {
-    val password = rememberTextFieldState()
-    val confirm = rememberTextFieldState()
+    val password = remember { TextFieldState() }
+    val confirm = remember { TextFieldState() }
     var mismatch by rememberSaveable { mutableStateOf(false) }
     val ready = password.text.isNotEmpty() && confirm.text.isNotEmpty()
     val submit = tracked(AuthUiEvents.NewPasswordSubmitted) {

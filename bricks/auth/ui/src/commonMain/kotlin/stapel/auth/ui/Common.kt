@@ -168,9 +168,6 @@ public object AuthTestTags {
     /** A notice shown over another screen. */
     public const val ACCOUNT_NOTICE: String = "auth.account_notice"
 
-    /** "Continue" of that notice. */
-    public const val ACCOUNT_NOTICE_CONTINUE: String = "auth.account_notice.continue"
-
     /** The contacts to add again. */
     public const val CONTACTS_TO_CONFIRM: String = "auth.security.contacts_to_confirm"
 

@@ -80,6 +80,8 @@ public class StapelAuth(
     /** That a proved contact was taken off another account, while the person has not been told yet. */
     public val releasedContact: ContactReleasedNotice = ContactReleasedNotice()
 
+    internal val sessionManager: SessionManager = sessions
+
     internal val notices: PendingNotices = PendingNotices(cache, sessions, scope, removedCredentials, releasedContact)
     internal val sessionImpl: DefaultAuthSession = DefaultAuthSession(api, sessions, scope, clock, deviceId, notices)
     internal val deviceIdSource: suspend () -> String? = deviceId

@@ -68,7 +68,8 @@
   account, kept when another account takes over, gone when the session ends (`PendingNoticesTest`).
 - `AuthUser.contactsToConfirm` (`user.contacts_to_confirm`): kinds only; a contact of that kind is added again.
 - Setting a password. `SetPasswordPresenter` proves it with a code to a verified contact (`password/change/otp/…`), so it
-  works without an old password. Offer it where `AuthCapabilities.passwordManagement` is true (`SetPasswordTest`).
+  works without an old password. It refuses where `AuthCapabilities.passwordManagement` is false, and sends each call as
+  the account that started it or not at all (`SetPasswordTest`, `PendingNoticesTest`).
 - **Server floor: auth 0.58.** The contract requires `user.contacts_to_confirm` and the capabilities
   `contact_change` and `contact_proof`, and a generated model does not decode an answer without a required field, so
   neither sign-in nor the method list works against an older server (`ContactProofTest`).

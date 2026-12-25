@@ -1,5 +1,6 @@
 package stapel.auth.presentation
 
+import kotlinx.coroutines.withContext
 import stapel.auth.StapelAuth
 import stapel.auth.api.model.AuthResponse
 import stapel.auth.api.model.PasswordChangedResponse
@@ -13,6 +14,9 @@ import stapel.auth.session.Completion
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.result.StapelResult
+import stapel.session.SessionState
+import stapel.wire.CallAccount
+import stapel.wire.sameAccount
 
 /** A verified contact of the signed-in account a password code can be sent to. */
 public data class PasswordCodeTarget(
@@ -61,7 +65,10 @@ public sealed interface SetPasswordState {
     ) : SetPasswordState
 
     /** The password is set. */
-    public data object Done : SetPasswordState
+    public data class Done(
+        /** The account it was set for; null when the session named none. */
+        val accountId: String?,
+    ) : SetPasswordState
 }
 
 /** Intents of [SetPasswordPresenter]. */
@@ -93,26 +100,50 @@ public sealed interface SetPasswordIntent {
 /**
  * Sets the signed-in account's password, proved by a code to one of its verified contacts
  * (`password/change/otp/…`), so it works for an account that has none. Offer it only where
- * `AuthCapabilities.passwordManagement` is true. Starts on [SetPasswordIntent.Start].
+ * `AuthCapabilities.passwordManagement` is true; anywhere else [SetPasswordIntent.Start] fails with
+ * `AuthErrorReason.Unsupported` and nothing is sent.
+ *
+ * What [SetPasswordIntent.Start] found signed in is who the password is for: every call is made as that account or not
+ * at all, and once its session is over the state returns to [SetPasswordState.Loading] and the answer is dropped.
  */
 public class SetPasswordPresenter(private val auth: StapelAuth, context: PresenterContext) :
     Presenter<SetPasswordState, SetPasswordIntent, Nothing>(SetPasswordState.Loading, context) {
 
     private var targets: List<PasswordCodeTarget> = emptyList()
 
+    /** The session [SetPasswordIntent.Start] was asked in. */
+    private class Asker(val generation: Long, val accountId: String?)
+
+    private var asker: Asker? = null
+
     override suspend fun handle(intent: SetPasswordIntent) {
         when (intent) {
             SetPasswordIntent.Start -> load()
             is SetPasswordIntent.SendCode -> send(intent.channel)
             is SetPasswordIntent.Submit -> submit(intent.code.trim(), intent.newPassword)
-            SetPasswordIntent.Back -> if (state.value is SetPasswordState.CodeSent) reduce { SetPasswordState.Choose(targets) }
+            SetPasswordIntent.Back -> if (state.value is SetPasswordState.CodeSent) {
+                if (asker?.let(::stands) == true) reduce { SetPasswordState.Choose(targets) } else drop()
+            }
         }
     }
 
     private fun load() {
+        asker = null
+        targets = emptyList()
         reduce { SetPasswordState.Loading }
         launch(KEY) {
-            when (val r = auth.api.getPasswordMethods()) {
+            val session = auth.sessionManager.awaitReady()
+            val generation = session.generation()
+            if (generation == null) return@launch fail(AuthError(AuthErrorReason.Unauthenticated, null))
+            val who = Asker(generation, session.accountId())
+            when (val capabilities = auth.capabilities.get()) {
+                is StapelResult.Err -> return@launch fail(capabilities.error)
+                is StapelResult.Ok -> if (!capabilities.value.passwordManagement) return@launch fail(AuthError(AuthErrorReason.Unsupported, null))
+            }
+            asker = who
+            val r = asAsker(who) { auth.api.getPasswordMethods() } ?: return@launch drop()
+            if (!stands(who)) return@launch drop()
+            when (r) {
                 is StapelResult.Ok -> {
                     targets = r.value.methods.mapNotNull { m ->
                         when (m.method.wire) {
@@ -123,7 +154,7 @@ public class SetPasswordPresenter(private val auth: StapelAuth, context: Present
                     }
                     reduce { if (targets.isEmpty()) SetPasswordState.NoContact else SetPasswordState.Choose(targets) }
                 }
-                is StapelResult.Err -> reduce { SetPasswordState.LoadFailed(AuthError.of(r.error)) }
+                is StapelResult.Err -> fail(AuthError.of(r.error))
             }
         }
     }
@@ -131,10 +162,13 @@ public class SetPasswordPresenter(private val auth: StapelAuth, context: Present
     private fun send(channel: OtpChannel) {
         val current = state.value as? SetPasswordState.Choose ?: return
         if (current.sending != null) return
+        val who = asker ?: return drop()
         reduce { current.copy(sending = channel, error = null) }
         launch(KEY) {
             val otp = (auth.capabilities.get() as? StapelResult.Ok)?.value?.otp
-            when (val r = auth.api.passwordChangeOtpRequest(PasswordOtpRequest(channel.method()))) {
+            val r = asAsker(who) { auth.api.passwordChangeOtpRequest(PasswordOtpRequest(channel.method())) } ?: return@launch drop()
+            if (!stands(who)) return@launch drop()
+            when (r) {
                 is StapelResult.Ok -> reduce {
                     SetPasswordState.CodeSent(channel, r.value.target, otp?.codeLength(channel) ?: FALLBACK_CODE_LENGTH)
                 }
@@ -146,10 +180,18 @@ public class SetPasswordPresenter(private val auth: StapelAuth, context: Present
     private fun submit(code: String, newPassword: String) {
         val sent = state.value as? SetPasswordState.CodeSent ?: return
         if (sent.submitting) return
+        val who = asker ?: return drop()
         reduce { sent.copy(submitting = true, error = null) }
         launch(KEY) {
-            val refused: AuthError? = when (val r = auth.api.passwordChangeOtpVerify(PasswordOtpVerify(sent.channel.method(), code, newPassword))) {
-                is StapelResult.Ok -> when (val answer = r.value) {
+            val r = asAsker(who) {
+                auth.api.passwordChangeOtpVerify(PasswordOtpVerify(sent.channel.method(), code, newPassword))
+            } ?: return@launch drop()
+            val answer = (r as? StapelResult.Ok)?.value
+            // Set on the server, whoever is signed in by now.
+            if (answer is PasswordChangedResponse || answer is AuthResponse) auth.notices.passwordSet(who.accountId)
+            if (!stands(who)) return@launch drop()
+            val refused: AuthError? = when (r) {
+                is StapelResult.Ok -> when (answer) {
                     is PasswordChangedResponse -> null
                     // A guest promoted by the proof comes back signed in again.
                     is AuthResponse -> (auth.sessionImpl.sessionOrRefusal(answer) as? Completion.Refused)?.error
@@ -158,12 +200,49 @@ public class SetPasswordPresenter(private val auth: StapelAuth, context: Present
                 is StapelResult.Err -> AuthError.of(r.error)
             }
             if (refused == null) {
-                auth.notices.passwordSet()
-                reduce { SetPasswordState.Done }
+                val account = who.accountId ?: auth.sessionManager.state.value.accountId()
+                reduce { SetPasswordState.Done(account) }
             } else {
                 reduce { sent.copy(submitting = false, error = refused) }
             }
         }
+    }
+
+    /** [call] made as [who] or not at all; null when that session is already over. */
+    private suspend fun <T> asAsker(who: Asker, call: suspend () -> T): T? {
+        if (!stands(who)) return null
+        // A cookie session may learn whose it is after it was asked about.
+        val account = who.accountId ?: auth.sessionManager.state.value.accountId()
+        return withContext(CallAccount(account)) { call() }
+    }
+
+    private fun stands(who: Asker): Boolean {
+        val session = auth.sessionManager.state.value
+        if (session.generation() != who.generation) return false
+        val now = session.accountId()
+        return who.accountId == null || now == null || sameAccount(who.accountId, now)
+    }
+
+    private fun drop() {
+        asker = null
+        targets = emptyList()
+        reduce { SetPasswordState.Loading }
+    }
+
+    private fun fail(error: AuthError) {
+        reduce { SetPasswordState.LoadFailed(error) }
+    }
+
+    private fun SessionState.generation(): Long? = when (this) {
+        is SessionState.Authenticated -> generation
+        is SessionState.Anonymous -> generation
+        else -> null
+    }
+
+    private fun SessionState.accountId(): String? = when (this) {
+        is SessionState.Authenticated -> accountId
+        is SessionState.Anonymous -> accountId
+        else -> null
     }
 
     private fun OtpChannel.method(): PasswordOtpMethod = if (this == OtpChannel.Phone) PasswordOtpMethod.Phone else PasswordOtpMethod.Email

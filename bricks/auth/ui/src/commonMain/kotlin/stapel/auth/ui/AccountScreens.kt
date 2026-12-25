@@ -220,24 +220,41 @@ private fun AccountSecurity(state: SessionsState, onEvent: (SessionsEvent) -> Un
     }
 }
 
-/** A notice about the account, over whatever screen the person is on; it closes only by being read. */
+/**
+ * A notice about the account, over whatever screen the person is on; it closes only by being read.
+ *
+ * @param onSetPassword offered with the removed-password notice; null where no password can be set from here.
+ */
 @Composable
-public fun AccountNoticeDialog(state: AccountNoticeState, onAcknowledge: () -> Unit) {
+public fun AccountNoticeDialog(state: AccountNoticeState, onAcknowledge: () -> Unit, onSetPassword: (() -> Unit)? = null) {
     val removed = state.notice == AccountNotice.PasswordRemoved
+    val setPassword = onSetPassword?.takeIf { removed }
+    val fact = stapelString(if (removed) AuthUiStrings.PasswordRemoved else AuthUiStrings.ContactReleased)
+    val advice = stapelString(AuthUiStrings.PasswordRemovedAdvice)
+    val proceed = ButtonSpec(
+        stapelString(AuthUiStrings.PasswordRemovedContinue),
+        onAcknowledge,
+        testTag = if (removed) AuthTestTags.PASSWORD_REMOVED_CONTINUE else AuthTestTags.CONTACT_RELEASED_CONTINUE,
+        event = if (removed) AuthUiEvents.PasswordRemovalAcknowledged else AuthUiEvents.ContactReleaseAcknowledged,
+    )
+    val choose = setPassword?.let {
+        ButtonSpec(
+            stapelString(AuthUiStrings.SetPassword), it,
+            variant = ButtonVariant.Secondary,
+            testTag = AuthTestTags.SET_PASSWORD_OPEN,
+            event = AuthUiEvents.SetPasswordOpened.with("from" to "sign_in"),
+        )
+    }
     StapelDialog(
         onDismiss = {},
         dismissible = false,
         testTag = AuthTestTags.ACCOUNT_NOTICE,
-        actions = listOf(
-            ButtonSpec(
-                stapelString(AuthUiStrings.PasswordRemovedContinue),
-                onAcknowledge,
-                testTag = AuthTestTags.ACCOUNT_NOTICE_CONTINUE,
-                event = if (removed) AuthUiEvents.PasswordRemovalAcknowledged else AuthUiEvents.ContactReleaseAcknowledged,
-            ),
-        ),
+        actions = listOfNotNull(choose, proceed),
     ) {
-        StapelText(stapelString(if (removed) AuthUiStrings.PasswordRemoved else AuthUiStrings.ContactReleased))
+        StapelText(
+            if (setPassword != null) "$fact $advice" else fact,
+            Modifier.testTag(if (removed) AuthTestTags.PASSWORD_REMOVED else AuthTestTags.CONTACT_RELEASED),
+        )
     }
 }
 

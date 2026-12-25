@@ -1,5 +1,10 @@
 package stapel.auth
 
+import stapel.session.TokenPair
+import stapel.session.SessionKind
+import stapel.auth.error.AuthErrorReason
+import stapel.auth.api.model.AuthResponseStatus
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -34,7 +39,7 @@ class SetPasswordTest {
 
     @Test
     fun aPasswordIsSetByACodeToAVerifiedContact() = runTest {
-        val f = Fixture(this).start()
+        val f = signedIn()
         f.transport.on(methods) {
             FakeAnswer.Value(
                 PasswordMethodsResponse(
@@ -65,18 +70,60 @@ class SetPasswordTest {
         code = "1111"
         p.dispatch(SetPasswordIntent.Submit(code, "correct horse"))
         runCurrent()
-        assertEquals(SetPasswordState.Done, p.state.value)
+        assertEquals<SetPasswordState>(SetPasswordState.Done("u1"), p.state.value)
         assertEquals<Any?>(PasswordOtpVerify(PasswordOtpMethod.Email, "1111", "correct horse"), f.bodies(verify).last())
     }
 
     @Test
     fun anAccountWithNoVerifiedContactIsToldSo() = runTest {
-        val f = Fixture(this).start()
+        val f = signedIn()
         f.transport.on(methods) { FakeAnswer.Value(PasswordMethodsResponse(emptyList(), hasPassword = false)) }
         val p = SetPasswordPresenter(f.auth, f.context)
         p.dispatch(SetPasswordIntent.Start)
         runCurrent()
         assertEquals(SetPasswordState.NoContact, p.state.value)
+    }
+
+    private suspend fun TestScope.signedIn(): Fixture = Fixture(this).start().also {
+        it.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
+        runCurrent()
+    }
+
+    @Test
+    fun withoutPasswordManagementNothingIsSent() = runTest {
+        val f = signedIn()
+        f.transport.on(Ops.CAPABILITIES) {
+            FakeAnswer.Value(capabilities().let { it.copy(password = it.password.copy(management = false)) })
+        }
+        val p = SetPasswordPresenter(f.auth, f.context)
+        p.dispatch(SetPasswordIntent.Start)
+        runCurrent()
+        assertEquals(AuthErrorReason.Unsupported, assertIs<SetPasswordState.LoadFailed>(p.state.value).error.reason)
+        p.dispatch(SetPasswordIntent.SendCode(OtpChannel.Email))
+        runCurrent()
+        assertEquals(0, f.calls(methods) + f.calls(request))
+    }
+
+    @Test
+    fun aCodeAskedForByOneAccountIsNotSubmittedByAnother() = runTest {
+        val f = signedIn()
+        f.transport.on(methods) {
+            FakeAnswer.Value(PasswordMethodsResponse(listOf(PasswordMethod(PasswordMethodMethod.Email, "a***@example.com")), hasPassword = false))
+        }
+        f.transport.on(request) { FakeAnswer.Value(OtpSentResponse(message = "sent", target = "a***@example.com")) }
+        f.transport.on(verify) { FakeAnswer.Value(PasswordChangedResponse(PasswordChangedResponseStatus.PasswordChanged)) }
+        val p = SetPasswordPresenter(f.auth, f.context)
+        p.dispatch(SetPasswordIntent.Start)
+        runCurrent()
+        p.dispatch(SetPasswordIntent.SendCode(OtpChannel.Email))
+        runCurrent()
+        assertIs<SetPasswordState.CodeSent>(p.state.value)
+
+        f.sessions.adopt(TokenPair(jwt("u2"), "r-u2"), SessionKind.Authenticated)
+        p.dispatch(SetPasswordIntent.Submit("1111", "correct horse"))
+        runCurrent()
+        assertEquals(0, f.calls(verify))
+        assertEquals<SetPasswordState>(SetPasswordState.Loading, p.state.value)
     }
 
     @Test
@@ -88,7 +135,7 @@ class SetPasswordTest {
     @Test
     fun theUserCarriesTheContactsToAddAgain() = runTest {
         val f = Fixture(this).start()
-        val answer = session("u1", stapel.auth.api.model.AuthResponseStatus.LoggedIn)
+        val answer = session("u1", AuthResponseStatus.LoggedIn)
         val outcome = f.auth.sessionImpl.adopt(
             answer.copy(user = answer.user.copy(contactsToConfirm = listOf(PasswordOtpMethod.Phone, PasswordOtpMethod.of("pigeon")))),
         )

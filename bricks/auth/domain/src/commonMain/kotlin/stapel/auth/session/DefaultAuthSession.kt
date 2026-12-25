@@ -101,7 +101,7 @@ internal class DefaultAuthSession(
                     changeFlow.emit(SessionChange.SignedOut(ended, event.cause.toReason()))
                 }
                 if (event is SessionEvent.AccountSwitched) {
-                    notices.hide()
+                    notices.accountSwitched()
                     changeFlow.emit(SessionChange.Switched(event.previousAccountId, event.accountId))
                     scope.launch { currentUser() }
                 }
@@ -249,13 +249,14 @@ internal class DefaultAuthSession(
         val removed = response.credentialsRemoved.orEmpty().map(::removedCredential).toSet()
         // Before the session is published: whoever reacts to the new session already sees what was removed.
         val released = response.contactReleasedFromAnotherAccount == true
-        notices.signedIn(next.id, previousId, removed, released)
-        user.value = next
-        actingUserId = next.id
-        sessions.adopt(
-            TokenPair(accessToken = response.tokens.access, refreshToken = response.tokens.refresh),
-            if (next.isGuest) SessionKind.Anonymous else SessionKind.Authenticated,
-        )
+        notices.signingIn(next.id, previousId, removed, released) {
+            user.value = next
+            actingUserId = next.id
+            sessions.adopt(
+                TokenPair(accessToken = response.tokens.access, refreshToken = response.tokens.refresh),
+                if (next.isGuest) SessionKind.Anonymous else SessionKind.Authenticated,
+            )
+        }
         val change = when {
             wasGuest && !next.isGuest && previousId != null && previousId == next.id -> SessionChange.Promoted(next)
             wasGuest && !next.isGuest && previousId != null -> SessionChange.Merged(previousId, next)

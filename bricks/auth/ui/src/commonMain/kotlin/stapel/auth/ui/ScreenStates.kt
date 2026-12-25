@@ -99,8 +99,6 @@ public data class SignInState(
     val loadError: StapelError? = null,
     /** Where the flow of the selected method stands. */
     val step: SignInStep = SignInStep.Form(),
-    /** The deployment lets a password be set, so the removed-password step offers it. */
-    val canSetPassword: Boolean = false,
 ) {
     /** The method actually shown. */
     val activeMethod: SignInMethod? get() = selected?.takeIf { it in zones.all } ?: zones.main.firstOrNull() ?: zones.all.firstOrNull()
@@ -167,22 +165,10 @@ public sealed interface SignInStep {
 
     /**
      * Signed in, and the sign-in removed the account's password: say so once, before going on
-     * ([SignInEvent.AcknowledgePasswordRemoved]).
+     * ([SignInEvent.AcknowledgePasswordRemoved]). `AuthSignIn` does not produce this step: it shows the notice over the
+     * screen ([AuthScreens.AccountNotice]), so that a replaced screen cannot miss it.
      */
     public data object PasswordRemoved : SignInStep
-
-    /**
-     * Signed in, and the proved contact was removed from another account: say so once
-     * ([SignInEvent.AcknowledgeContactReleased]).
-     */
-    public data object ContactReleased : SignInStep
-
-    /** Setting a new password, reached from [PasswordRemoved] ([state]). */
-    @Immutable
-    public data class SetPassword(
-        /** The screen. */
-        val state: SetPasswordScreenState,
-    ) : SignInStep
 
     /** Signed in; the host navigates away. */
     public data object Done : SignInStep
@@ -258,18 +244,6 @@ public sealed interface SignInEvent {
 
     /** The person has read that the password was removed. */
     public data object AcknowledgePasswordRemoved : SignInEvent
-
-    /** The person has read that the contact was removed from another account. */
-    public data object AcknowledgeContactReleased : SignInEvent
-
-    /** Open the set-password screen. */
-    public data object ChooseNewPassword : SignInEvent
-
-    /** Something happened on the set-password screen. */
-    public data class SetPassword(
-        /** What. */
-        val event: SetPasswordEvent,
-    ) : SignInEvent
 
     /** Show [method]'s form. */
     public data class SelectMethod(

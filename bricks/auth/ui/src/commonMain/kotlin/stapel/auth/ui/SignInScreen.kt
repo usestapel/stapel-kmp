@@ -1,5 +1,6 @@
 package stapel.auth.ui
 
+import androidx.compose.runtime.remember
 import stapel.ui.TrackedAction
 import stapel.ui.HandlerRecords
 import stapel.ui.tracked
@@ -134,55 +135,24 @@ private fun Step(state: SignInState, method: SignInMethod, onEvent: (SignInEvent
             BackToForm(onEvent)
         }
         is SignInStep.AlreadySignedIn -> AlreadySignedInStep(step, onEvent)
-        SignInStep.PasswordRemoved -> PasswordRemovedStep(state.canSetPassword, onEvent)
-        SignInStep.ContactReleased -> ContactReleasedStep(onEvent)
-        is SignInStep.SetPassword -> screens.SetPassword(step.state) { onEvent(SignInEvent.SetPassword(it)) }
+        SignInStep.PasswordRemoved -> PasswordRemovedStep(onEvent)
         SignInStep.Done -> StapelProgress(label = stapelString(AuthUiStrings.VerificationSuccess))
     }
 }
 
 @Composable
-private fun PasswordRemovedStep(canSetPassword: Boolean, onEvent: (SignInEvent) -> Unit) {
+private fun PasswordRemovedStep(onEvent: (SignInEvent) -> Unit) {
     Column(
         Modifier.testTag(AuthTestTags.PASSWORD_REMOVED),
         verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
     ) {
-        val removed = stapelString(AuthUiStrings.PasswordRemoved)
-        val advice = stapelString(AuthUiStrings.PasswordRemovedAdvice)
-        StapelBanner(StapelTone.Warning, if (canSetPassword) "$removed $advice" else removed)
-        if (canSetPassword) {
-            StapelButton(
-                stapelString(AuthUiStrings.SetPassword),
-                onClick = { onEvent(SignInEvent.ChooseNewPassword) },
-                variant = ButtonVariant.Secondary,
-                fillWidth = true,
-                testTag = AuthTestTags.SET_PASSWORD_OPEN,
-                event = AuthUiEvents.SetPasswordOpened.with("from" to "sign_in"),
-            )
-        }
+        StapelBanner(StapelTone.Warning, stapelString(AuthUiStrings.PasswordRemoved))
         StapelButton(
             stapelString(AuthUiStrings.PasswordRemovedContinue),
             onClick = { onEvent(SignInEvent.AcknowledgePasswordRemoved) },
             fillWidth = true,
             testTag = AuthTestTags.PASSWORD_REMOVED_CONTINUE,
             event = AuthUiEvents.PasswordRemovalAcknowledged,
-        )
-    }
-}
-
-@Composable
-private fun ContactReleasedStep(onEvent: (SignInEvent) -> Unit) {
-    Column(
-        Modifier.testTag(AuthTestTags.CONTACT_RELEASED),
-        verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
-    ) {
-        StapelBanner(StapelTone.Info, stapelString(AuthUiStrings.ContactReleased))
-        StapelButton(
-            stapelString(AuthUiStrings.PasswordRemovedContinue),
-            onClick = { onEvent(SignInEvent.AcknowledgeContactReleased) },
-            fillWidth = true,
-            testTag = AuthTestTags.CONTACT_RELEASED_CONTINUE,
-            event = AuthUiEvents.ContactReleaseAcknowledged,
         )
     }
 }
@@ -252,7 +222,7 @@ private fun IdentifierForm(method: SignInMethod, step: SignInStep.Form, onEvent:
 @Composable
 private fun PasswordForm(step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) {
     val login = rememberTextFieldState(step.identifier)
-    val password = rememberTextFieldState()
+    val password = remember { TextFieldState() }
     val ready = login.text.isNotBlank() && password.text.isNotEmpty()
     val submit = tracked(AuthUiEvents.PasswordSubmitted) {
         if (ready) onEvent(SignInEvent.SignInWithPassword(login.text.toString().trim(), password.text.toString()))
@@ -293,8 +263,8 @@ private fun PasswordForm(step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) 
 @Composable
 private fun RegisterForm(step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) {
     val email = rememberTextFieldState(step.identifier)
-    val password = rememberTextFieldState()
-    val confirm = rememberTextFieldState()
+    val password = remember { TextFieldState() }
+    val confirm = remember { TextFieldState() }
     var mismatch by rememberSaveable { mutableStateOf(false) }
     val ready = email.text.isNotBlank() && password.text.isNotEmpty() && confirm.text.isNotEmpty()
     val submit = tracked(AuthUiEvents.RegistrationSubmitted) {

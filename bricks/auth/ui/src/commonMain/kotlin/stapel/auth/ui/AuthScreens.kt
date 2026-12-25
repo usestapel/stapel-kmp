@@ -62,10 +62,14 @@ public interface AuthScreens {
         SetPasswordScreen(state, onEvent)
     }
 
-    /** A notice about the account over another screen (a dialog). */
+    /**
+     * A one-time notice about the account, over sign-in or another screen (a dialog).
+     *
+     * @param onSetPassword offered with the removed-password notice; null where no password can be set from here.
+     */
     @Composable
-    public fun AccountNotice(state: AccountNoticeState, onAcknowledge: () -> Unit) {
-        AccountNoticeDialog(state, onAcknowledge)
+    public fun AccountNotice(state: AccountNoticeState, onAcknowledge: () -> Unit, onSetPassword: (() -> Unit)?) {
+        AccountNoticeDialog(state, onAcknowledge, onSetPassword)
     }
 }
 

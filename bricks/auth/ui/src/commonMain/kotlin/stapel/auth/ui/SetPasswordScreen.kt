@@ -1,9 +1,10 @@
 package stapel.auth.ui
 
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,9 +70,9 @@ public fun SetPasswordScreen(state: SetPasswordScreenState, onEvent: (SetPasswor
 
 @Composable
 private fun CodeAndPassword(state: SetPasswordScreenState.Code, onEvent: (SetPasswordEvent) -> Unit) {
-    val code = rememberTextFieldState()
-    val password = rememberTextFieldState()
-    val confirm = rememberTextFieldState()
+    val code = remember { TextFieldState() }
+    val password = remember { TextFieldState() }
+    val confirm = remember { TextFieldState() }
     var mismatch by rememberSaveable { mutableStateOf(false) }
     val ready = code.text.length == state.codeLength && password.text.isNotEmpty() && confirm.text.isNotEmpty()
     val submit = tracked(AuthUiEvents.SetPasswordSubmitted) {

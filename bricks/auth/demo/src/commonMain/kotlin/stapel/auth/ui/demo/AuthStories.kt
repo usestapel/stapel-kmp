@@ -107,12 +107,6 @@ private val authStories: List<Story> = listOf(
     auth("sign_in.password_removed", "Password removed by this sign-in", "Sign-in", listOf("SignIn"),
         signIn(SignInState(three, step = SignInStep.PasswordRemoved)),
     ),
-    auth("sign_in.password_removed.set", "Password removed, a new one can be set", "Sign-in", listOf("SignIn"),
-        signIn(SignInState(three, step = SignInStep.PasswordRemoved, canSetPassword = true)),
-    ),
-    auth("sign_in.contact_released", "The proved contact was taken off another account", "Sign-in", listOf("SignIn"),
-        signIn(SignInState(three, step = SignInStep.ContactReleased)),
-    ),
     auth("set_password.choose", "Set a password: where the code goes", "Account/Password", listOf("SetPassword")) {
         SetPasswordScreen(SetPasswordScreenState.Choose(passwordTargets), { event(it.toString()) })
     },
@@ -133,6 +127,9 @@ private val authStories: List<Story> = listOf(
     },
     auth("notice.password_removed", "Unread notice: password removed", "Account/Notices", listOf("AccountNotice")) {
         AccountNoticeDialog(AccountNoticeState(AccountNotice.PasswordRemoved), { event("acknowledge") })
+    },
+    auth("notice.password_removed.set", "Unread notice: a new password can be set", "Account/Notices", listOf("AccountNotice")) {
+        AccountNoticeDialog(AccountNoticeState(AccountNotice.PasswordRemoved), { event("acknowledge") }, { event("set password") })
     },
     auth("notice.contact_released", "Unread notice: contact released", "Account/Notices", listOf("AccountNotice")) {
         AccountNoticeDialog(AccountNoticeState(AccountNotice.ContactReleased), { event("acknowledge") })

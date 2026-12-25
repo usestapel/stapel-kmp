@@ -1,5 +1,7 @@
 package stapel.auth.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertCountEquals
@@ -464,13 +466,13 @@ class AuthBrickTest {
             }
             bare = true
             signInByCode()
-            shown(AuthTestTags.ACCOUNT_NOTICE)
-            onNodeWithTag(AuthTestTags.ACCOUNT_NOTICE_CONTINUE).performClick()
+            shown(AuthTestTags.PASSWORD_REMOVED)
+            onNodeWithTag(AuthTestTags.PASSWORD_REMOVED_CONTINUE).performClick()
             awaitUntil(5_000) { auth.removedCredentials.pending.value.isEmpty() }
             waitForIdle()
             // The second notice follows the first.
-            shown(AuthTestTags.ACCOUNT_NOTICE)
-            onNodeWithTag(AuthTestTags.ACCOUNT_NOTICE_CONTINUE).performClick()
+            shown(AuthTestTags.CONTACT_RELEASED)
+            onNodeWithTag(AuthTestTags.CONTACT_RELEASED_CONTINUE).performClick()
             awaitUntil(5_000) { !auth.releasedContact.pending.value }
             waitForIdle()
             absent(AuthTestTags.ACCOUNT_NOTICE)
@@ -535,6 +537,41 @@ class AuthBrickTest {
             shown(AuthTestTags.SESSIONS)
             assertTrue(auth.removedCredentials.pending.value.isEmpty())
             absent(AuthTestTags.PASSWORD_REMOVED)
+        } finally {
+            app.close()
+        }
+    }
+
+    /** A host's screen that draws the steps it knew of and nothing for any other. */
+    private object OldSignInScreen : AuthScreens by DefaultAuthScreens {
+        @Composable
+        override fun SignIn(state: SignInState, onEvent: (SignInEvent) -> Unit, slots: AuthSlots) {
+            when (state.step) {
+                is SignInStep.Form, is SignInStep.Code -> DefaultAuthScreens.SignIn(state, onEvent, slots)
+                else -> Unit
+            }
+        }
+    }
+
+    @Test
+    fun aReplacedSignInScreenStillGetsTheNoticesAndSignInCompletes() = runComposeUiTest {
+        val app = noticeApp(passwordRemovingApi(released = true))
+        try {
+            var bare by mutableStateOf(false)
+            var done = 0
+            val h = Harness()
+            setContent { if (bare) h.Render() else StapelAppContent(app) }
+            val auth = app.koin.get<StapelAuth>()
+            awaitUntil(10_000) { auth.session.state.value == AuthState.SignedOut(null) }
+            h.content = { CompositionLocalProvider(LocalAuthScreens provides OldSignInScreen) { AuthSignIn(auth, onSignedIn = { done++ }) } }
+            bare = true
+            signInByCode()
+            shown(AuthTestTags.PASSWORD_REMOVED)
+            assertEquals(0, done)
+            onNodeWithTag(AuthTestTags.PASSWORD_REMOVED_CONTINUE).performClick()
+            shown(AuthTestTags.CONTACT_RELEASED)
+            onNodeWithTag(AuthTestTags.CONTACT_RELEASED_CONTINUE).performClick()
+            awaitUntil(5_000) { done == 1 }
         } finally {
             app.close()
         }

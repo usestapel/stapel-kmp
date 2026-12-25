@@ -5799,6 +5799,19 @@ sealed interface stapel.auth.presentation/SetPasswordState { // stapel.auth.pres
         final fun toString(): kotlin/String // stapel.auth.presentation/SetPasswordState.CodeSent.toString|toString(){}[0]
     }
 
+    final class Done : stapel.auth.presentation/SetPasswordState { // stapel.auth.presentation/SetPasswordState.Done|null[0]
+        constructor <init>(kotlin/String?) // stapel.auth.presentation/SetPasswordState.Done.<init>|<init>(kotlin.String?){}[0]
+
+        final val accountId // stapel.auth.presentation/SetPasswordState.Done.accountId|{}accountId[0]
+            final fun <get-accountId>(): kotlin/String? // stapel.auth.presentation/SetPasswordState.Done.accountId.<get-accountId>|<get-accountId>(){}[0]
+
+        final fun component1(): kotlin/String? // stapel.auth.presentation/SetPasswordState.Done.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): stapel.auth.presentation/SetPasswordState.Done // stapel.auth.presentation/SetPasswordState.Done.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.presentation/SetPasswordState.Done.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.auth.presentation/SetPasswordState.Done.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.auth.presentation/SetPasswordState.Done.toString|toString(){}[0]
+    }
+
     final class LoadFailed : stapel.auth.presentation/SetPasswordState { // stapel.auth.presentation/SetPasswordState.LoadFailed|null[0]
         constructor <init>(stapel.auth.error/AuthError) // stapel.auth.presentation/SetPasswordState.LoadFailed.<init>|<init>(stapel.auth.error.AuthError){}[0]
 
@@ -5810,12 +5823,6 @@ sealed interface stapel.auth.presentation/SetPasswordState { // stapel.auth.pres
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.presentation/SetPasswordState.LoadFailed.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.auth.presentation/SetPasswordState.LoadFailed.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.auth.presentation/SetPasswordState.LoadFailed.toString|toString(){}[0]
-    }
-
-    final object Done : stapel.auth.presentation/SetPasswordState { // stapel.auth.presentation/SetPasswordState.Done|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.presentation/SetPasswordState.Done.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // stapel.auth.presentation/SetPasswordState.Done.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // stapel.auth.presentation/SetPasswordState.Done.toString|toString(){}[0]
     }
 
     final object Loading : stapel.auth.presentation/SetPasswordState { // stapel.auth.presentation/SetPasswordState.Loading|null[0]

@@ -31,7 +31,7 @@ class AuthStoriesTest {
     @Test
     fun theCatalogueCoversTheScreenTable() {
         assertEquals("auth", storyCatalog.id)
-        assertEquals(42, storyCatalog.stories.size)
+        assertEquals(41, storyCatalog.stories.size)
         val covered = storyCatalog.stories.flatMap { it.covers }.filterIsInstance<StoryTarget.Screen>().map { it.name }.toSet()
         assertEquals(
             setOf("SignIn", "OtpCode", "TotpChallenge", "ForcedPasswordChange", "Locked", "GuestUpgrade", "Sessions", "SignOutConfirm", "SetPassword", "AccountNotice"),
