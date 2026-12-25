@@ -1,8 +1,6 @@
 package stapel.ui.material3
 
-import stapel.ui.skin.dialogGapAbove
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
+import stapel.ui.skin.DialogColumn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.ui.draw.alpha
@@ -153,7 +151,6 @@ import stapel.ui.skin.ButtonSpec
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.CodeFieldSpec
 import stapel.ui.skin.ControlSize
-import stapel.ui.skin.DialogActions
 import stapel.ui.skin.DialogHeroHeader
 import stapel.ui.skin.DialogSpec
 import stapel.ui.skin.hasHero
@@ -395,7 +392,7 @@ public object Material3Skin : StapelSkin {
                     color = c.surfaceOverlay,
                     contentColor = c.text,
                 ) {
-                    Column(Modifier.padding(StapelTheme.spacing.s5)) {
+                    val header: @Composable () -> Unit = {
                         if (spec.hasHero) {
                             DialogHeroHeader(spec, close = { IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss, event = SkinDrawn), it) }) { title, align, m ->
                                 Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = align, modifier = m.semantics { heading() })
@@ -408,18 +405,12 @@ public object Material3Skin : StapelSkin {
                                 if (spec.dismissible) IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss, event = SkinDrawn), Modifier)
                             }
                         }
-                        val headed = spec.hasHero || spec.title != null || spec.dismissible
-                        val gap = StapelTheme.spacing.s4
-                        // Measured after the header and the actions: the content gets what is left and scrolls in it.
-                        Column(
-                            Modifier.weight(1f, fill = false).dialogGapAbove(if (headed) gap else 0.dp).verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4),
-                        ) { content() }
-                        spec.footer?.let { f ->
-                            Row(Modifier.dialogGapAbove(gap).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2, Alignment.End)) { f() }
-                        }
-                        Box(Modifier.dialogGapAbove(gap)) { DialogActions(spec) { action, m -> Button(action, m) } }
                     }
+                    DialogColumn(
+                        spec, StapelTheme.spacing.s4, { action, m -> Button(action, m) }, header,
+                        modifier = Modifier.padding(StapelTheme.spacing.s5),
+                        content = content,
+                    )
                 }
             }
         }

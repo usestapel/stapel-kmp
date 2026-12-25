@@ -1,6 +1,5 @@
 package stapel.ui.skin
 
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.unit.IntOffset
@@ -434,18 +433,7 @@ public object FoundationSkin : StapelSkin {
             ),
         ) {
             Box(Modifier.then(if (sheet) Modifier.fillMaxSize() else Modifier), contentAlignment = if (sheet) Alignment.BottomCenter else Alignment.Center) {
-                Column(
-                    modifier = Modifier
-                        .then(if (sheet) Modifier.fillMaxWidth() else Modifier.widthIn(min = 280.dp, max = 560.dp))
-                        .stapelShadow(StapelTheme.elevation.high, shape)
-                        .background(colors.surfaceOverlay, shape)
-                        .semantics {
-                            paneTitle = spec.title ?: spec.accessibleName ?: ""
-                            if (spec.dismissible) dismiss { spec.onDismiss(); true }
-                        }
-                        .optionalTestTag(spec.testTag)
-                        .padding(StapelTheme.spacing.s5),
-                ) {
+                val header: @Composable () -> Unit = {
                     if (spec.hasHero) {
                         DialogHeroHeader(spec, close = { IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss, event = SkinDrawn), it) }) { title, align, m ->
                             StapelText(title, style = StapelTheme.type.title, textAlign = align, modifier = m.semantics { heading() })
@@ -460,19 +448,21 @@ public object FoundationSkin : StapelSkin {
                             }
                         }
                     }
-                    val headed = spec.hasHero || spec.title != null || spec.dismissible
-                    val gap = StapelTheme.spacing.s4
-                    // Measured after the header and the actions: the content gets what is left and scrolls in it.
-                    Column(
-                        Modifier.weight(1f, fill = false).dialogGapAbove(if (headed) gap else 0.dp).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4),
-                    ) {
-                        CompositionLocalProvider(LocalStapelContentColor provides colors.text) { content() }
-                    }
-                    spec.footer?.let { footer ->
-                        Row(Modifier.dialogGapAbove(gap).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2, Alignment.End)) { footer() }
-                    }
-                    Box(Modifier.dialogGapAbove(gap)) { DialogActions(spec) { action, m -> Button(action, m) } }
+                }
+                DialogColumn(
+                    spec, StapelTheme.spacing.s4, { action, m -> Button(action, m) }, header,
+                    modifier = Modifier
+                        .then(if (sheet) Modifier.fillMaxWidth() else Modifier.widthIn(min = 280.dp, max = 560.dp))
+                        .stapelShadow(StapelTheme.elevation.high, shape)
+                        .background(colors.surfaceOverlay, shape)
+                        .semantics {
+                            paneTitle = spec.title ?: spec.accessibleName ?: ""
+                            if (spec.dismissible) dismiss { spec.onDismiss(); true }
+                        }
+                        .optionalTestTag(spec.testTag)
+                        .padding(StapelTheme.spacing.s5),
+                ) {
+                    CompositionLocalProvider(LocalStapelContentColor provides colors.text) { content() }
                 }
             }
         }

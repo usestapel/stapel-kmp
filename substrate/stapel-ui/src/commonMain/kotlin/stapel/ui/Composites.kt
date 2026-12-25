@@ -137,6 +137,7 @@ public fun ConfirmDialog(
         title = title,
         dismissible = !busy,
         testTag = testTag,
+        scrollContent = true,
         footer = {
             StapelButton(cancelLabel, onDismiss, variant = ButtonVariant.Text, enabled = !busy, event = Untracked("a dismissal"))
             StapelButton(confirmLabel, onConfirm, variant = if (danger) ButtonVariant.Danger else ButtonVariant.Primary, loading = busy, event = event)

@@ -1,8 +1,14 @@
 package stapel.ui.skin
 
-import androidx.compose.ui.unit.offset
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -61,15 +67,59 @@ public fun DialogHeroHeader(
 }
 
 /**
- * [gap] above a part of a dialog, or nothing while the part draws nothing: a skin stacks its parts with this
- * in place of a column's own spacing, which would also space an empty scrolling body.
+ * The column a skin draws a dialog in: [header], [content], [DialogSpec.footer] and [DialogSpec.actions],
+ * [gap] apart (a part that draws nothing takes no gap). Everything but the content is measured first, and
+ * the content gets the height that is left, so the buttons stay on screen; with [DialogSpec.scrollContent]
+ * it scrolls in that room. [button] draws one action through the skin.
  */
-public fun Modifier.dialogGapAbove(gap: Dp): Modifier = layout { measurable, constraints ->
-    val px = gap.roundToPx()
-    val placeable = measurable.measure(constraints.offset(vertical = -px))
-    val top = if (placeable.height > 0) px else 0
-    layout(placeable.width, placeable.height + top) { placeable.place(0, top) }
+@Composable
+public fun DialogColumn(
+    spec: DialogSpec,
+    gap: Dp,
+    button: @Composable (ButtonSpec, Modifier) -> Unit,
+    header: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val body: @Composable () -> Unit = {
+        Column(
+            if (spec.scrollContent) Modifier.verticalScroll(rememberScrollState()) else Modifier,
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) { content() }
+    }
+    val footer: @Composable () -> Unit = {
+        spec.footer?.let { footer ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2, Alignment.End)) { footer() }
+        }
+    }
+    Layout(listOf(header, body, footer, { DialogActions(spec, button) }), modifier) { (heads, bodies, feet, buttons), constraints ->
+        val space = gap.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        var taken = 0
+        fun measure(parts: List<Measurable>, unbounded: Int = Constraints.Infinity): List<Placeable> = parts.map { part ->
+            val room = if (loose.hasBoundedHeight) (loose.maxHeight - taken).coerceAtLeast(0) else unbounded
+            part.measure(loose.copy(maxHeight = room)).also { if (it.height > 0) taken += it.height + space }
+        }
+        val top = measure(heads)
+        val bottom = measure(feet) + measure(buttons)
+        // A scroll refuses an unbounded height; a measurement of the dialog's natural size asks with one.
+        val middle = measure(bodies, if (spec.scrollContent) UNBOUNDED_SCROLL else Constraints.Infinity)
+        val placed = top + middle + bottom
+        val drawn = placed.filter { it.height > 0 }
+        val width = constraints.constrainWidth(placed.maxOfOrNull { it.width } ?: 0)
+        val height = constraints.constrainHeight(drawn.sumOf { it.height } + space * (drawn.size - 1).coerceAtLeast(0))
+        layout(width, height) {
+            var y = 0
+            for (part in placed) {
+                part.placeRelative(0, y)
+                if (part.height > 0) y += part.height + space
+            }
+        }
+    }
 }
+
+/** The height a scrolling body is offered when the dialog itself is measured without a bound. */
+private const val UNBOUNDED_SCROLL = 1 shl 17
 
 /** The hero glyph on its disc (64 dp, glyph 32 dp): decorative, no accessible name. */
 @Composable

@@ -249,6 +249,7 @@ public fun AccountNoticeDialog(state: AccountNoticeState, onAcknowledge: () -> U
         onDismiss = {},
         dismissible = false,
         testTag = AuthTestTags.ACCOUNT_NOTICE,
+        scrollContent = true,
         actions = listOfNotNull(choose, proceed),
     ) {
         StapelText(
@@ -336,7 +337,7 @@ public fun AccountMenu(
         event = Untracked("opens the account menu; its choices are recorded"),
     )
     if (open) {
-        StapelDialog(onDismiss = { open = false }, dismissLabel = stapelString(AuthUiStrings.Close), title = identity) {
+        StapelDialog(onDismiss = { open = false }, dismissLabel = stapelString(AuthUiStrings.Close), title = identity, scrollContent = true) {
             Column(verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
                 onOpen?.let {
                     StapelButton(stapelString(AuthUiStrings.AccountMenuOpen), {

@@ -213,7 +213,7 @@ private val shortScreenDialog = Story(
     StapelButton("Open dialog", { open = true; event("open") }, variant = ButtonVariant.Secondary, event = StoryEvent)
     if (open) {
         StapelDialog(
-            { open = false; event("dismiss") }, title = "Why are you leaving?",
+            { open = false; event("dismiss") }, title = "Why are you leaving?", scrollContent = true,
             actions = listOf(
                 ButtonSpec("Cancel", { open = false; event("cancel") }, variant = ButtonVariant.Secondary, event = StoryEvent),
                 ButtonSpec("Send", { open = false; event("send") }, event = StoryEvent),

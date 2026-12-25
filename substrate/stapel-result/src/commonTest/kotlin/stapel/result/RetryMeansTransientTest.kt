@@ -56,6 +56,12 @@ class RetryMeansTransientTest {
     private class Wrapped(cause: StapelError) : StapelError by cause
 
     @Test
+    fun aStoredSnapshotOfAnUnexpectedFailureThatAskedToRetryIsNotRetried() {
+        val stored = ErrorSnapshot(CoreErrorCodes.Unknown.value, status = null, params = emptyMap(), remediation = Remediation.Retry, transient = false)
+        assertFalse(stored.toError().isTransient)
+    }
+
+    @Test
     fun aStoredSnapshotAndAWrappingErrorOfEveryCase() {
         for (case in cases()) {
             check(case.snapshot().toError(), "snapshot of ${name(case)} ${case.status}")

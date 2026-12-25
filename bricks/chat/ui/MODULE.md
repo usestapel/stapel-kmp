@@ -43,8 +43,9 @@
   ```
 - **Header avatar** (`ChatThreadSlots.headerAvatar`): an `AvatarSpec` from the conversation (a room's own
   picture or icon); null = the default.
-- **Direct and rooms:** only a `direct` conversation is drawn as a person (their avatar, their presence). Any
-  other, two people included, has its title and, in the header, a room glyph.
+- **A person or a room:** a `direct` conversation, and a `support` one of two, show the other person (picture,
+  presence) in the header and the inbox row. A `group`, an unknown kind and a `membership=scope` room, two
+  people included, show their title and, in the header, a room glyph.
 - **Failed first load:** the error's words with a retry (`ThreadIntent.Reload`, `ChatTestTags.THREAD_ERROR`)
   under a neutral title.
 - **Text length** (`ThreadViewState.maxBodyLength`, capability `max_body_length`): the composer counts near the

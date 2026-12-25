@@ -106,7 +106,9 @@ internal fun shortened(name: String): String {
 /** The list to pick from as a dialog. */
 @Composable
 public fun WorkspacePicker(state: WorkspacesState, actions: WorkspacesActions, onDismiss: () -> Unit) {
-    StapelDialog(onDismiss, title = stapelString(WorkspacesStrings.Title), testTag = WorkspacesTestTags.PICKER) { WorkspaceRows(state, actions) }
+    StapelDialog(onDismiss, title = stapelString(WorkspacesStrings.Title), testTag = WorkspacesTestTags.PICKER, scrollContent = true) {
+        WorkspaceRows(state, actions)
+    }
 }
 
 /** The list as a page (`workspaces.list`). */
@@ -183,6 +185,7 @@ public fun CreateWorkspaceDialog(state: WorkspacesState, onIntent: (WorkspacesIn
         title = stapelString(WorkspacesStrings.CreateTitle),
         dismissible = !state.creating,
         testTag = WorkspacesTestTags.CREATE_DIALOG,
+        scrollContent = true,
         actionsLayout = DialogActionsLayout.Stacked,
         actions = listOf(
             ButtonSpec(

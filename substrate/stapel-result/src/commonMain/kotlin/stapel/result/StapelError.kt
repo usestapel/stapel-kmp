@@ -261,11 +261,13 @@ public fun StapelError.hasCode(code: ErrorCode): Boolean = this.code == code
  *
  * An error that neither is nor carries a [TransportFailure] (an error type of a library that answers with
  * its cause's members, a stored [ErrorSnapshot]) is transient when its remediation asks to try again and
- * nothing but time stands in the way: no status, a 408, a 429 or a server-side status.
+ * nothing but time stands in the way: no status, a 408, a 429 or a server-side status. An unknown error
+ * (`stapel.error.unknown`, as a stored [TransportFailure.Unexpected]) is not, whatever it asks.
  */
 public val StapelError.isTransient: Boolean
     get() = when (val failure = transportFailureOrNull()) {
-        null -> (remediation == Remediation.Retry || remediation == Remediation.WaitAndRetry) &&
+        null -> code != CoreErrorCodes.Unknown &&
+            (remediation == Remediation.Retry || remediation == Remediation.WaitAndRetry) &&
             status.let { it == null || it == 408 || it == 429 || it >= 500 }
         is TransportFailure.TlsRejected -> !failure.pinMismatch
         is TransportFailure.NoResponse -> true

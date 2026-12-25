@@ -171,7 +171,7 @@ public fun ThreadScreen(
     val title = conversationTitle(conversation, state.viewer)
     val navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it, event = ChatUiEvents.ThreadClosed) }
     val avatar = LocalChatThreadSlots.current.headerAvatar?.invoke(conversation) ?: conversation?.let {
-        conversationAvatar(it, state.viewer, AvatarSize.Medium, ChatTestTags.HEADER_AVATAR, roomGlyph = it.kind != ConversationResponseKind.Direct)
+        conversationAvatar(it, state.viewer, AvatarSize.Medium, ChatTestTags.HEADER_AVATAR, roomGlyph = it.kind != ConversationResponseKind.Direct && it.counterpart(state.viewer) == null)
     }
     val renderer = LocalChatImageEditRenderer.current
     val confirmOpen = renderer != null && pictureConfirm.isOpen

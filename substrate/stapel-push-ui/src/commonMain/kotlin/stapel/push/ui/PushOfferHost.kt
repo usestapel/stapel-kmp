@@ -125,6 +125,7 @@ private fun OfferDialog(
         onDismiss = { onChoice(OfferChoice.Later) },
         title = title,
         testTag = testTag,
+        scrollContent = true,
         icon = DialogIcon(icon),
         headerAlignment = DialogHeaderAlignment.Center,
         actions = listOfNotNull(
