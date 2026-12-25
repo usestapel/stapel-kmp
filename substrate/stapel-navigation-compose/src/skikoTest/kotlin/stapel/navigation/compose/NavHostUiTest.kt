@@ -499,6 +499,17 @@ class FlowAndPaneUiTest {
     }
 
     @Test
+    fun theBackGestureIsNoScreensAndTwoSwipesCloseTwo() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        h.open(DetailRoute("7"))
+        h.open(DetailRoute("8"))
+        h.swipe("screen-detail", 120.dp)
+        h.swipe("screen-detail", 120.dp)
+        assertEquals(listOf<stapel.navigation.Route>(HomeRoute), h.routes())
+    }
+
+    @Test
     fun aChildThatConsumesTheDragWinsOverTheSwipe() = runComposeUiTest {
         val h = Harness(this)
         h.start()
@@ -566,6 +577,44 @@ class FlowAndPaneUiTest {
         onNodeWithTag("open-m1").performClick()
         waitForIdle()
         assertEquals(listOf(HomeRoute, MailRoute, MailItemRoute("m1")), h.routes())
+    }
+
+    @Test
+    fun aPageSlotEmbedAsksAsTheScreenThatHostsIt() = runComposeUiTest {
+        val h = Harness(this)
+        h.start()
+        h.select(PROFILE)
+        onNodeWithTag("embed-action").performClick()
+        waitForIdle()
+        assertEquals(listOf(ProfileRoute, PickerRoute), h.routes())
+        val embed = checkNotNull(embedNavigator)
+        // The second of two fast taps, one on a row and one on the embed: the page is no longer in front.
+        runOnIdle { embed.navigate(DetailRoute("late")) }
+        assertEquals(listOf(ProfileRoute, PickerRoute), h.routes())
+    }
+
+    @Test
+    fun aScreenCanPushAsNoScreenAndItsBackStopsOnceItHasLeft() = runComposeUiTest {
+        val h = Harness(this)
+        h.width = WidthClass.Tablet
+        h.start()
+        h.open(MailRoute)
+        onNodeWithTag("open-m1").performClick()
+        waitForIdle()
+        onNodeWithTag("mail-regardless").performClick()
+        waitForIdle()
+        assertEquals(listOf(HomeRoute, MailRoute, MailItemRoute("m1!")), h.routes(), "lands as a push with no origin")
+        onNodeWithTag("mail-next").performClick()
+        waitForIdle()
+        onNodeWithTag("mail-back").performClick()
+        waitForIdle()
+        assertEquals(listOf(HomeRoute, MailRoute, MailItemRoute("m1!")), h.routes())
+        // Platform back is nobody's screen: two in a row close two.
+        onNodeWithTag("mail-next").performClick()
+        waitForIdle()
+        h.systemBack()
+        h.systemBack()
+        assertEquals(listOf(HomeRoute, MailRoute), h.routes())
     }
 
     @Test

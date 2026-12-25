@@ -175,6 +175,23 @@ class FinishFlowTest {
         assertSame(start, reduceNav(start, NavCommand.FinishFlow(), flowNav, flowPolicy).state, "top entry has no flow")
     }
 
+    @Test
+    fun aScreenFinishesItsOwnFlowOnceAndKeepsDoingSoUnderAnotherScreen() = runTest {
+        val scope = CoroutineScope(coroutineContext + Job(coroutineContext[Job]))
+        val n = StapelNavigator(flowNav, flowPolicy, { MutableStateFlow(Member) }, scope)
+        n.navigate(FlCart)
+        val cart = n.boundTo(n.state.value.top!!.uid)
+        n.navigate(FlHelp)
+        assertTrue(cart.finishFlow(), "a screen above it does not strand the flow")
+        assertEquals(listOf<Route>(FlInbox), n.state.value.visibleRoutes())
+        // A late second call must not finish whatever is in front by then.
+        n.navigate(FlPick)
+        assertFalse(cart.finishFlow())
+        assertEquals(listOf(FlInbox, FlPick), n.state.value.visibleRoutes())
+        assertTrue(n.finishFlow(), "the app's navigator finishes the topmost flow")
+        scope.cancel()
+    }
+
     // ── redirect and return: a guard opened the sign-in flow ────────────────────────────────
 
     private fun refusedThenSignInFlow(): NavState {

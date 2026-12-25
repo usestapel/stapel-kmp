@@ -63,6 +63,9 @@ val ORDERED = ResultKey("t.ordered", String.serializer())
 /** Plain `remember` births of detail screens: the same number after a width flip = not recreated. */
 var detailBirths: Int = 0
 
+/** The navigator the page-slot embed was last given. */
+var embedNavigator: stapel.navigation.Navigator? = null
+
 /** Horizontal travel the swipe-to-reply row consumed (it drags in either direction). */
 var replyDrag: Float = 0f
 
@@ -171,6 +174,7 @@ val testContribution: NavContribution = navContribution("test:app-ui", "0") {
         val presenter = rememberPresenter<DetailPresenter>("order")
         Column {
             BasicText("cart ${presenter.state.value}", Modifier.testTag("order-cart"))
+            BasicText("finish late", Modifier.testTag("cart-finish").clickable { navigator.finishFlow() })
             Counter("cart")
         }
     }
@@ -201,6 +205,9 @@ val testContribution: NavContribution = navContribution("test:app-ui", "0") {
             BasicText("next", Modifier.testTag("mail-next").clickable { navigator.navigate(MailItemRoute(route.id + "+")) })
             val local = LocalNavigator.current
             BasicText("related", Modifier.testTag("mail-related").clickable { local.navigate(MailItemRoute(route.id + "~")) })
+            BasicText("back", Modifier.testTag("mail-back").clickable { navigator.back() })
+            // MODULE.md and the Upgrade note quote this line: it has to compile inside a ScreenScope.
+            BasicText("regardless", Modifier.testTag("mail-regardless").clickable { navigator.unbound.navigate(MailItemRoute(route.id + "!")) })
             Counter("item")
         }
     }
@@ -212,7 +219,8 @@ val testContribution: NavContribution = navContribution("test:app-ui", "0") {
         BasicText("canvas", Modifier.testTag("canvas"))
     }
     embed(id = "t.profile_action", slot = SlotId("page.actions"), order = 1, scope = PROFILE) {
-        BasicText("edit profile", Modifier.testTag("embed-action"))
+        embedNavigator = LocalNavigator.current.also { check(it === navigator) }
+        BasicText("edit profile", Modifier.testTag("embed-action").clickable { navigator.navigate(PickerRoute) })
     }
 }
 

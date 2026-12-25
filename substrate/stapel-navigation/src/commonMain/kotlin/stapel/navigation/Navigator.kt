@@ -44,10 +44,34 @@ public interface Navigator {
      */
     public fun replace(route: Route, twoPane: Boolean = false)
 
-    /** Pops one entry; false when there is nothing to pop (the platform may then close the app). */
+    /**
+     * This navigator asking as no particular screen: nothing it is told is dropped. For a screen that acts
+     * after it has stopped being in front (`navigator.unbound.back()`, `navigator.unbound.navigate(route)`).
+     * The app's navigator is already unbound.
+     */
+    public val unbound: Navigator get() = this
+
+    /**
+     * [navigate], saying whether it was taken: false when the push was dropped because the asking screen is
+     * no longer in front, or the guard did not let it through now. A route already on top counts as taken.
+     *
+     * False does not mean nothing will happen: on [GuardDecision.SignIn] the sign-in screen opens and the
+     * target follows after it, on [GuardDecision.Wait] the target is kept until auth resolves. A fallback
+     * run on false would run on top of that. `StapelNavigator.lastRefusal` names the refusal; a drop leaves it
+     * as it was, so it can still show an earlier one.
+     */
+    public fun tryNavigate(route: Route, singleTop: Boolean = false, duplicate: Boolean = false): Boolean {
+        navigate(route, singleTop, duplicate)
+        return true
+    }
+
+    /**
+     * Pops one entry; false when nothing was popped: there is nothing to pop (the platform may then close
+     * the app), or the asking screen is no longer in front.
+     */
     public fun back(): Boolean
 
-    /** Pops to [id]; false when [id] is not on screen. */
+    /** Pops to [id]; false when [id] is not on screen, or the asking screen is no longer in front. */
     public fun backTo(id: DestinationId, inclusive: Boolean = false): Boolean
 
     /** Replaces everything above the tab host with [route]. */
@@ -62,7 +86,10 @@ public interface Navigator {
      */
     public fun open(uri: String): Boolean
 
-    /** Delivers [value] under [key] to the destination below, then pops. */
+    /**
+     * Pops, then delivers [value] under [key] to the destination below, which is in front by then. When the
+     * asking screen is no longer in front nothing is popped and nothing delivered.
+     */
     public fun <T : Any> backWithResult(key: ResultKey<T>, value: T)
 
     /** Results delivered under [key]; each result reaches one collector exactly once. */
@@ -70,7 +97,8 @@ public interface Navigator {
 
     /**
      * Finishes [flow] (null = the flow of the topmost entry) in one step; see [NavCommand.FinishFlow].
-     * False when no entry of the flow was on any stack.
+     * False when no entry of the flow was on any stack. Asked by a screen with null, [flow] is that screen's
+     * own flow, and the call is dropped once the screen has left every stack.
      */
     public fun finishFlow(flow: FlowId? = null): Boolean
 
@@ -83,11 +111,13 @@ public interface Navigator {
 }
 
 /**
- * The navigator: holds [NavState], applies commands through [reduceNav] and follows [auth].
+ * The navigator: holds [NavState], applies commands through [reduceNav] and follows the session.
  * Thread-safe: every command is a compare-and-set over a pure reduction.
  *
  * The navigator a screen is given is this one bound to the screen's entry ([boundTo]): the same state,
- * but its [navigate] says who asks. A command handed to [dispatch] is applied as it is.
+ * but what it is told says who asks, and is dropped once that screen is no longer in front ([navigate],
+ * [back], [backTo], [backWithResult]; [finishFlow] as documented there). A command handed to [dispatch]
+ * is applied as it is, and [unbound] asks as no screen.
  */
 public class StapelNavigator private constructor(
     private val core: NavigatorCore,
@@ -131,18 +161,32 @@ public class StapelNavigator private constructor(
 
     /**
      * This navigator as the screen of entry [entryUid] sees it: [navigate] pushes with
-     * `NavCommand.Push.from = entryUid`, so it stacks inside the detail pane from there and is dropped once
-     * that screen is no longer in front. Everything else is shared. The host binds one per entry.
+     * `NavCommand.Push.from = entryUid`, so it stacks inside the detail pane from there; a push or a pop is
+     * dropped once that screen is no longer in front. Everything else is shared. The host binds one per entry.
      */
     public fun boundTo(entryUid: String): StapelNavigator = StapelNavigator(core, entryUid)
 
+    override val unbound: StapelNavigator get() = if (origin == null) this else StapelNavigator(core, null)
+
     /** Applies [command] and returns the reduction. */
-    public fun dispatch(command: NavCommand): NavReduction {
+    public fun dispatch(command: NavCommand): NavReduction = commit(command) { reduce(it, command) }
+
+    private fun reduce(state: NavState, command: NavCommand): NavReduction = reduceNav(state, command, nav, policy, core.guard)
+
+    /** A pop asked for by this navigator's screen, if it has one: dropped when that screen is not in front. */
+    private fun pop(command: NavCommand): NavReduction = commit(command) { state ->
+        if (origin != null && !isInFront(state, nav, origin, twoPane)) dropped(state) else reduce(state, command)
+    }
+
+    private fun dropped(state: NavState) = NavReduction(state, dropped = NavDrop.OriginNotInFront)
+
+    private inline fun commit(command: NavCommand, next: (NavState) -> NavReduction): NavReduction {
         while (true) {
             val old = mutableState.value
-            val reduction = reduceNav(old, command, nav, policy, core.guard)
+            val reduction = next(old)
             if (mutableState.compareAndSet(old, reduction.state)) {
-                if (reduction.dropped == null) refusal.value = reduction.refused else logDrop(command, reduction.dropped)
+                val dropped = reduction.dropped
+                if (dropped == null) refusal.value = reduction.refused else logDrop(command, dropped)
                 return reduction
             }
         }
@@ -152,7 +196,7 @@ public class StapelNavigator private constructor(
     private fun logDrop(command: NavCommand, reason: NavDrop) {
         core.logger.info(LOG_TAG) {
             val push = command as? NavCommand.Push
-            "stapel.navigation dropped ${push?.route?.let { it::class.simpleName } ?: command::class.simpleName}: $reason (from ${push?.from})"
+            "stapel.navigation dropped ${push?.route?.let { it::class.simpleName } ?: command::class.simpleName}: $reason (from ${push?.from ?: origin})"
         }
     }
 
@@ -167,16 +211,24 @@ public class StapelNavigator private constructor(
         }
 
     override fun navigate(route: Route, singleTop: Boolean, duplicate: Boolean) {
-        dispatch(NavCommand.Push(route, singleTop, twoPane, duplicate, origin))
+        push(route, singleTop, duplicate)
     }
+
+    override fun tryNavigate(route: Route, singleTop: Boolean, duplicate: Boolean): Boolean {
+        val reduction = push(route, singleTop, duplicate)
+        return reduction.dropped == null && reduction.refused == null
+    }
+
+    private fun push(route: Route, singleTop: Boolean, duplicate: Boolean): NavReduction =
+        dispatch(NavCommand.Push(route, singleTop, twoPane, duplicate, origin))
 
     override fun replace(route: Route, twoPane: Boolean) {
         dispatch(NavCommand.Replace(route, twoPane))
     }
 
-    override fun back(): Boolean = changed { dispatch(NavCommand.Back) }
+    override fun back(): Boolean = changed { pop(NavCommand.Back) }
 
-    override fun backTo(id: DestinationId, inclusive: Boolean): Boolean = changed { dispatch(NavCommand.BackTo(id, inclusive)) }
+    override fun backTo(id: DestinationId, inclusive: Boolean): Boolean = changed { pop(NavCommand.BackTo(id, inclusive)) }
 
     override fun replaceAll(route: Route) {
         dispatch(NavCommand.ReplaceAll(route))
@@ -199,11 +251,24 @@ public class StapelNavigator private constructor(
 
     override fun <T : Any> backWithResult(key: ResultKey<T>, value: T) {
         // Popped first: a collector resumed by the send must already be the screen in front.
-        back()
-        channel(key.name).trySend(value)
+        if (pop(NavCommand.Back).dropped == null) channel(key.name).trySend(value)
     }
 
-    override fun finishFlow(flow: FlowId?): Boolean = changed { dispatch(NavCommand.FinishFlow(flow)) }
+    override fun finishFlow(flow: FlowId?): Boolean = changed {
+        if (flow != null || origin == null) {
+            dispatch(NavCommand.FinishFlow(flow))
+        } else {
+            // A screen finishes its own flow, not whatever is topmost by now.
+            commit(NavCommand.FinishFlow()) { state ->
+                val asking = (state.tabStacks.values.flatten() + state.root + state.overlays).firstOrNull { it.uid == origin }
+                if (asking == null) {
+                    dropped(state)
+                } else {
+                    nav.destinationOf(asking.route)?.spec?.flow?.let { reduce(state, NavCommand.FinishFlow(it)) } ?: NavReduction(state)
+                }
+            }
+        }
+    }
 
     override fun <T : Any> finishFlowWithResult(key: ResultKey<T>, value: T, flow: FlowId?): Boolean {
         val finished = finishFlow(flow)
