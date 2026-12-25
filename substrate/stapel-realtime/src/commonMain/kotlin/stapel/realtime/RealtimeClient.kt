@@ -49,9 +49,10 @@ import kotlin.time.Instant
  *    (4400: a malformed id). So under a cookie session every failed open and both codes first ask the session whose it
  *    is ([RequestAuthenticator.recheckIdentity]; one question at a time, shared by all streams): the same account
  *    reconnects by rule 6, another one or nobody refuses with [RealtimeRefusal.Session], and without an answer nothing
- *    is opened: the question is asked again after the backoff. Such a stream is never reopened as another account, and
- *    a socket still open when another one takes over is closed at its next frame, a ping at the latest; its owner
- *    subscribes anew. A bearer session has nobody to ask: 4409 refuses, everything else is rules 5 and 6.
+ *    is opened: the question is asked again after the backoff. After 4409 the stream is refused at once, before the
+ *    answer; only "the same account" brings it back. Such a stream is never reopened as another account, and an open
+ *    socket is closed when the session becomes another account's or nobody's
+ *    ([RequestAuthenticator.identityChanges]); its owner subscribes anew. A bearer session has nobody to ask: 4409 refuses, everything else is rules 5 and 6.
  *
  * Credential channel: the session's [RequestAuthenticator.credential]. A bearer travels as the
  * `Authorization: Bearer <token>` handshake header on Android, iOS and desktop (core's channel 1: never

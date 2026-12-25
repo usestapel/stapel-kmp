@@ -70,6 +70,7 @@ internal fun user(id: String, guest: Boolean = false, email: String? = "a@exampl
     oauthProvider = null,
     createdAt = Instant.fromEpochSeconds(1_700_000_000),
     lastLogin = null,
+    contactsToConfirm = emptyList(),
 )
 
 internal fun session(id: String, status: AuthResponseStatus, guest: Boolean = false, salt: String = ""): AuthResponse =
@@ -86,12 +87,18 @@ internal fun capabilities(
     passwordRegistration: Boolean = false,
     guest: Boolean = true,
     cooldown: Int = 30,
+    delayedContactChange: Boolean = false,
+    currentAccountProof: Boolean = true,
 ): AuthCapabilities = WireJson.decodeFromString(
     AuthCapabilities.serializer(),
     """
-    {"registration":{"oauth":[],"phone":true,"email":true,"password":$passwordRegistration,"sso":false,"anonymous":$guest,"email_mock":true,"phone_mock":true},
-     "login":{"oauth":[],"phone":true,"email":true,"password":true,"sso":false,"qr":false,"passkey":false,"magic_link":false,"email_mock":true,"phone_mock":true},
+    {"registration":{"attribution":false,"closed_behavior":"silent","password_deanonymizes":false,"oauth":[],"phone":true,"email":true,"password":$passwordRegistration,"sso":false,"anonymous":$guest,"email_mock":true,"phone_mock":true},
+     "login":{"grant":false,"grant_existing_accounts":"login","legacy_token":false,"oauth":[],"phone":true,"email":true,"password":true,"sso":false,"qr":false,"passkey":false,"magic_link":false,"email_mock":true,"phone_mock":true},
      "mfa":{"totp":true,"passkey":false},
+     "admin":{"api":false,"service_api_keys":false},"oauth_server":{"connections":false},
+     "openid":{"discovery":false,"introspection":false},"password":{"management":true,"reset":true},
+     "step_up":{"oauth":false,"password":false,"otp":true},
+     "contact_change":{"delayed":$delayedContactChange},"contact_proof":{"current_account":$currentAccountProof},
      "methods":[
        {"id":"email","enabled":true,"placement":"main","order":0,"interaction":"inline","icon_svg":"","mock":true,"can_login":true,"can_register":true},
        {"id":"phone","enabled":true,"placement":"main","order":1,"interaction":"inline","icon_svg":"","mock":true,"can_login":true,"can_register":true},

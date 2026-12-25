@@ -4,7 +4,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -21,6 +24,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
@@ -37,6 +42,7 @@ import stapel.wire.KeyPattern
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** A value held in memory for one key. */
 internal class Held(
@@ -78,13 +84,26 @@ internal class Runtime(val partition: PartitionId?, val stores: PartitionStores?
     val revisions = mutableMapOf<String, RevisionHolder>()
 
     /** Storage keys of the stored `local` entries, as [CacheEngine] keeps them under [LOCAL_INDEX]; null until read. */
+    @Volatile
     var localKeys: Set<String>? = null
+
+    /** Slots of `local` entries by storage key: readable while a write that does not end holds [lock]. */
+    val locals = MutableStateFlow<Map<String, Slot>>(emptyMap())
 
     @Volatile
     var alive = true
 
+    /** The `local` entries were copied for their account: a write that ends after this is in no copy. */
+    @Volatile
+    var copied = false
+
     /** Scope of the keys this partition holds. */
     val cacheScope: CacheScope get() = if (partition == PartitionId.App) CacheScope.App else CacheScope.User
+
+    fun local(slot: Slot, spec: QuerySpec<*>) {
+        slot.spec = slot.spec ?: spec
+        locals.update { if (slot.storageKey in it) it else it + (slot.storageKey to slot) }
+    }
 
     suspend fun slot(key: CacheKey): Slot {
         val storageKey = key.storageKey
@@ -108,6 +127,9 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     private val app = MutableStateFlow<Target>(Target.Waiting)
     private var accountId: String? = null
 
+    /** [accountId] works in memory only ([setAccountUnstored]). */
+    private var unstored = false
+
     /** Where workspace data goes: a workspace's own runtime ([ownWorkspace]) or, signed out, [user]'s. */
     private val workspace = MutableStateFlow<Target>(Target.Waiting)
     private var ownWorkspace: Runtime? = null
@@ -117,6 +139,10 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     private var wantedWorkspace: Pair<String?, WorkspaceScope>? = null
     private val hooks = mutableListOf<WipeHook>()
     private val hooksLock = Mutex()
+
+    /** What a wipe has not deleted yet, and the wipes whose partitions could not be listed: finished before anything opens. */
+    private val owed = mutableSetOf<PartitionId>()
+    private val unlisted = mutableSetOf<WipeTarget>()
 
     /** Data was deleted and a wipe hook did not finish: the next wipe runs the hooks even if it deletes nothing. */
     @Volatile
@@ -165,35 +191,121 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
         }
     }
 
+    /** The app partition; when it does not open, reads and writes of this process stay in memory: none of them throws. */
     private suspend fun ensureApp(): Runtime = adminLock.withLock {
-        (app.value as? Target.Live)?.runtime ?: openRuntime(PartitionId.App).also { app.value = Target.Live(it) }
+        (app.value as? Target.Live)?.runtime ?: try {
+            openRuntime(PartitionId.App)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            config.observer.onEvent(CacheEvent.StorageFailed("opening ${PartitionId.App.name}", e))
+            Runtime(PartitionId.App, null, config.scope)
+        }.also { app.value = Target.Live(it) }
     }
 
-    private suspend fun openRuntime(partition: PartitionId?, account: String? = null): Runtime =
-        Runtime(partition, partition?.let { factory.open(it) }, config.scope, account)
+    private suspend fun openRuntime(partition: PartitionId?, account: String? = null): Runtime {
+        finishWipes(partition)
+        return Runtime(partition, partition?.let { factory.open(it) }, config.scope, account)
+    }
+
+    /** Tries again what earlier wipes left; fails only when [opening] itself is still to be deleted. Under [adminLock]. */
+    private suspend fun finishWipes(opening: PartitionId?) {
+        for (target in unlisted.toList()) {
+            try {
+                list(target)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                if (opening != null && target.covers(opening)) throw e
+                config.observer.onEvent(CacheEvent.StorageFailed("listing wiped partitions", e))
+            }
+        }
+        deleteOwed { it == opening }
+    }
+
+    /** The partitions of [target] that hold data; they are [owed] from here on. */
+    private suspend fun list(target: WipeTarget): Set<PartitionId> {
+        unlisted += target
+        val found = factory.listPartitions().filter { target.covers(it) }.toSet()
+        owed += found
+        unlisted -= target
+        return found
+    }
+
+    /** Deletes every partition [owed]. One that fails stays owed and does not keep the others; throws when it is [needed]. */
+    private suspend fun deleteOwed(needed: (PartitionId) -> Boolean) {
+        // All at once: one that waits for a running call does not keep the store from recording the others.
+        val outcomes = coroutineScope {
+            owed.toList().map { partition ->
+                async {
+                    try {
+                        factory.destroy(partition)
+                        partition to null
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        partition to e
+                    }
+                }
+            }.awaitAll()
+        }
+        owed -= outcomes.filter { it.second == null }.map { it.first }.toSet()
+        outcomes.firstNotNullOfOrNull { it.second }?.let {
+            if (owed.any(needed)) throw it
+            config.observer.onEvent(CacheEvent.StorageFailed("deleting wiped partitions", it))
+        }
+    }
 
     /** Held partitions this process filled: a store that forgets on close is kept open until its account is back. */
     private val heldStores = mutableMapOf<PartitionId, PartitionStores>()
 
-    /** Sets [runtime]'s `local` entries aside for [account]. [runtime] is closed to writes and its stores still open. */
-    private suspend fun hold(account: String, runtime: Runtime) {
-        val stores = runtime.stores ?: return
-        // Memory first: it is newer than the store, which another process may have wiped meanwhile.
-        val inMemory = runtime.lock.withLock { runtime.slots.values.toList() }.mapNotNull { slot ->
-            val spec = slot.spec?.takeIf { it.local } ?: return@mapNotNull null
-            slot.state.value.held?.takeIf { it.schemaHash == spec.schemaHash }?.let { encode(slot.storageKey, spec, it) }
-        }.associateBy { it.storageKey }
-        val stored = runtime.lock.withLock { localKeysOf(runtime) }.filter { it !in inMemory }
-            .mapNotNull { key -> runCatchingStore { stores.entries.get(key) } }
-        val entries = inMemory.values + stored
-        if (entries.isEmpty()) return
+    /**
+     * Sets the `local` entries of [account] aside before its partition is deleted. [runtime] is what was open of it, already
+     * retired; without one the partition was left by another process and is opened here, past the wipes [owed]. Every wait
+     * is bounded, and a failure is reported: what was not copied is lost, the wipe is not. Under [adminLock].
+     */
+    private suspend fun hold(account: String, runtime: Runtime?) {
+        try {
+            val own = PartitionId.account(account)
+            val from = runtime
+                ?: if (own in factory.listPartitions()) Runtime(own, factory.open(own), config.scope, account).also { retire(it) } else return
+            // A write that is running ends first and is copied; one that does not end holds the lock, and is not waited for.
+            withTimeoutOrNull(WRITE_PATIENCE) { from.lock.withLock { } }
+            from.copied = true
+            withTimeoutOrNull(COPY_PATIENCE) { copyLocal(account, from) }
+                ?: config.observer.onEvent(CacheEvent.StorageFailed("keeping unsent entries", IllegalStateException("not done within $COPY_PATIENCE")))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            config.observer.onEvent(CacheEvent.StorageFailed("keeping unsent entries", e))
+        }
+    }
+
+    /** Not under [Runtime.lock]: a write that does not end holds it. */
+    private suspend fun copyLocal(account: String, runtime: Runtime) {
         val partition = PartitionId.held(account)
-        val target = heldStores[partition] ?: factory.open(partition).also { heldStores[partition] = it }
-        entries.forEach { target.entries.put(it) }
+        if (partition in owed) {
+            // Given back already: its old copy must not come back with the new one.
+            factory.destroy(partition)
+            owed -= partition
+        }
+        suspend fun keep(entries: List<StoredEntry>) {
+            if (entries.isEmpty()) return
+            val target = heldStores[partition] ?: factory.open(partition).also { heldStores[partition] = it }
+            entries.forEach { target.entries.put(it) }
+        }
+        // Memory first: it is never older than the store, which another process may have wiped or may not answer.
+        val inMemory = runtime.locals.value.values.mapNotNull { slot ->
+            val spec = slot.spec ?: return@mapNotNull null
+            slot.state.value.held?.takeIf { it.schemaHash == spec.schemaHash }?.let { encode(slot.storageKey, spec, it) }
+        }
+        keep(inMemory)
+        val taken = inMemory.mapTo(mutableSetOf()) { it.storageKey }
+        keep(localKeysOf(runtime).filter { it !in taken }.mapNotNull { key -> runCatchingStore { runtime.stores?.entries?.get(key) } })
         if (factory.durable) heldStores.remove(partition)?.close?.invoke()
     }
 
-    /** Puts what was held for [account] back into its partition, then drops the held copy. */
+    /** Puts what was held for [account] back into its partition, then drops the held copy. Under [adminLock]. */
     private suspend fun release(account: String, runtime: Runtime) {
         val own = runtime.stores ?: return
         val partition = PartitionId.held(account)
@@ -206,8 +318,10 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
             runtime.lock.withLock { rememberLocal(runtime, entries.mapTo(mutableSetOf()) { it.storageKey }) }
         } != null
         if (!done) return
+        // Owed from here on: a copy that outlived its deletion would bring back what is sent by then.
+        owed += partition
         heldStores.remove(partition)?.let { runCatchingStore { it.close() } }
-        runCatchingStore { factory.destroy(partition) }
+        deleteOwed { false }
     }
 
     private fun encode(storageKey: String, spec: QuerySpec<*>, held: Held): StoredEntry {
@@ -216,7 +330,7 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
         return StoredEntry(storageKey, spec.key.namespace, bytes, spec.schemaHash, held.fetchedAt, held.invalidated)
     }
 
-    /** The stored `local` keys of [runtime]. Under its lock. */
+    /** The stored `local` keys of [runtime]. */
     private suspend fun localKeysOf(runtime: Runtime): Set<String> = runtime.localKeys ?: run {
         val index = runCatchingStore { runtime.stores?.entries?.get(LOCAL_INDEX) }
         index?.let { decode(LOCAL_KEYS, it.payload) }?.value.orEmpty().also { runtime.localKeys = it }
@@ -242,22 +356,67 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     private fun liveRuntimes(): List<Runtime> =
         listOf(user.value, workspace.value, app.value).mapNotNull { (it as? Target.Live)?.runtime }.distinct()
 
-    private suspend fun shutDown(runtime: Runtime, holdFor: String? = null) {
-        runtime.lock.withLock { runtime.alive = false }
+    /**
+     * No new work, then the store closes under no running call ([PartitionStores.close]). Not under [Runtime.lock]: a
+     * write that does not end holds it. A store that does not close in time is reported and left to itself.
+     */
+    private suspend fun shutDown(runtime: Runtime) {
+        retire(runtime)
+        try {
+            runtime.stores?.close?.invoke()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            config.observer.onEvent(CacheEvent.StorageFailed("closing ${runtime.partition?.name}", e))
+        }
+    }
+
+    /** Ends the work of [runtime]; what still runs in it answers nothing and is not kept. */
+    private fun retire(runtime: Runtime) {
+        runtime.alive = false
         runtime.scope.cancel()
-        if (holdFor != null) hold(holdFor, runtime)
-        runtime.stores?.close?.invoke()
     }
 
     override suspend fun setAccount(accountId: String?): Unit = adminLock.withLock {
         val current = user.value
+        if (current is Target.Live && this.accountId == accountId) {
+            // Signed out nothing opens for long: a deletion that failed is tried again here.
+            if (accountId == null) finishWipes(null)
+            return@withLock
+        }
+        // Left before anything that can wait or fail, as in [followWorkspace].
+        user.value = Target.Waiting
+        try {
+            if (current is Target.Live) shutDown(current.runtime)
+            unstored = false
+            this.accountId = accountId
+            val opened = openRuntime(accountId?.let { PartitionId.account(it) }, accountId)
+            if (accountId != null) {
+                try {
+                    release(accountId, opened)
+                } catch (e: CancellationException) {
+                    withContext(NonCancellable) { shutDown(opened) }
+                    throw e
+                }
+            }
+            user.value = Target.Live(opened)
+        } finally {
+            followWorkspace()
+        }
+    }
+
+    override suspend fun setAccountUnstored(accountId: String): Unit = adminLock.withLock {
+        val current = user.value
         if (current is Target.Live && this.accountId == accountId) return@withLock
-        if (current is Target.Live) shutDown(current.runtime)
-        this.accountId = accountId
-        val opened = openRuntime(accountId?.let { PartitionId.account(it) }, accountId)
-        if (accountId != null) release(accountId, opened)
-        user.value = Target.Live(opened)
-        followWorkspace()
+        user.value = Target.Waiting
+        try {
+            if (current is Target.Live) shutDown(current.runtime)
+            unstored = true
+            this.accountId = accountId
+            user.value = Target.Live(Runtime(null, null, config.scope, accountId))
+        } finally {
+            followWorkspace()
+        }
     }
 
     override suspend fun setWorkspace(accountId: String?, scope: WorkspaceScope?): Unit = adminLock.withLock {
@@ -281,7 +440,7 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
             wanted != null -> {
                 val account = wanted.first
                 val scope = wanted.second as? WorkspaceScope.Of
-                val opened = openRuntime(if (account != null && scope != null) PartitionId.workspace(account, scope.workspaceId) else null, account)
+                val opened = openRuntime(if (account != null && scope != null && !unstored) PartitionId.workspace(account, scope.workspaceId) else null, account)
                 ownWorkspace = opened
                 ownScope = wanted
                 Target.Live(opened)
@@ -293,54 +452,75 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     }
 
     override suspend fun wipe(target: WipeTarget): WipeReport {
-        val count = adminLock.withLock {
-            // What is open closes first: a store that fails to list or delete never leaves a wiped session readable.
-            val open = listOfNotNull((user.value as? Target.Live)?.runtime, ownWorkspace, (app.value as? Target.Live)?.runtime)
-                .filter { runtime -> runtime.partition?.let { target.covers(it) } == true }
-            for (runtime in open) {
-                when (runtime) {
-                    ownWorkspace -> wantedWorkspace = null
-                    (user.value as? Target.Live)?.runtime -> {
-                        user.value = Target.Live(openRuntime(null))
-                        accountId = null
-                        try {
-                            shutDown(runtime, holdFor = (target as? WipeTarget.Account)?.takeIf { it.keepLocal }?.accountId)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            // The store refused the copy: what was unsent is lost, the wipe is not.
-                            runCatchingStore { runtime.stores?.close?.invoke() }
-                        }
-                    }
-                    else -> {
-                        app.value = Target.Waiting
-                        shutDown(runtime)
-                    }
+        var failure: Throwable? = null
+        // Not cancellable, the wait for the lock included: a sign-out gives its hooks a few seconds, and one cut off here
+        // would leave the data with nobody asked to delete it. Every wait inside is bounded; the hooks stay cancellable.
+        val count = withContext(NonCancellable) {
+            adminLock.withLock {
+                try {
+                    delete(target)
+                } catch (e: CancellationException) {
+                    hooksOwed = true
+                    throw e
+                } catch (e: Throwable) {
+                    failure = e
+                    hooksOwed = true
+                    0
                 }
             }
-            if (target is WipeTarget.Account && target.keepLocal) {
-                val own = PartitionId.account(target.accountId)
-                // Not open here (left by another process): held all the same.
-                if (open.none { it.partition == own }) {
-                    runCatchingStore { if (own in factory.listPartitions()) shutDown(openRuntime(own, target.accountId), holdFor = target.accountId) }
-                }
-            }
-            followWorkspace()
-            val existing = factory.listPartitions().filter { target.covers(it) }.toSet()
-            if (target !is WipeTarget.Account || !target.keepLocal) {
-                heldStores.keys.filter { target.covers(it) }.forEach { held -> runCatchingStore { heldStores.remove(held)?.close?.invoke() } }
-            }
-            val named = if (target is WipeTarget.Account) listOf(PartitionId.account(target.accountId)) else emptyList()
-            val partitions = existing + open.mapNotNull { it.partition } + named
-            if (target is WipeTarget.Workspaces && partitions.isEmpty() && !hooksOwed) return WipeReport(0)
-            partitions.forEach { factory.destroy(it) }
-            hooksOwed = true
-            existing.size
-        }
+        } ?: return WipeReport(0)
+        // Also when the partitions could not be deleted: what the hooks clear must not outlive the session either.
         hooksLock.withLock { hooks.toList() }.forEach { it.onWipe(target) }
         hooksOwed = false
+        failure?.let { throw it }
         config.observer.onEvent(CacheEvent.Wiped(target, count))
         return WipeReport(count)
+    }
+
+    /** Closes and deletes the partitions of [target]; how many held data, null when there was nothing to do. Under [adminLock]. */
+    private suspend fun delete(target: WipeTarget): Int? {
+        // Nothing reads what is open from here on: a store that fails to list or delete never leaves a wiped session readable.
+        // Its stores are closed by the deletion itself, which records what it is about to delete before it waits.
+        val own = (user.value as? Target.Live)?.runtime
+        val shared = (app.value as? Target.Live)?.runtime
+        val open = listOfNotNull(own, ownWorkspace, shared).distinct().filter { runtime ->
+            (runtime.partition ?: runtime.accountId?.let { PartitionId.account(it) })?.let { target.covers(it) } == true
+        }
+        open.forEach { retire(it) }
+        if (own in open) {
+            user.value = Target.Live(Runtime(null, null, config.scope))
+            accountId = null
+            unstored = false
+        }
+        if (ownWorkspace in open) {
+            wantedWorkspace = null
+            ownWorkspace = null
+            ownScope = null
+            workspace.value = Target.Waiting
+        }
+        if (shared in open) app.value = Target.Waiting
+        if (target is WipeTarget.Account && target.keepLocal && PartitionId.account(target.accountId) !in owed) {
+            // Before anything is owed: from then on whatever opens a partition deletes this one first. One that is owed
+            // already was given up by a sign-out: nothing of it is kept.
+            hold(target.accountId, own?.takeIf { it in open })
+        }
+        owed += open.mapNotNull { it.partition }
+        if (target is WipeTarget.Account) owed += PartitionId.account(target.accountId)
+        heldStores.keys.filter { target.covers(it) }.forEach { held ->
+            owed += held
+            heldStores -= held
+        }
+        followWorkspace()
+        val existing = try {
+            list(target)
+        } catch (e: Throwable) {
+            deleteOwed { false }
+            throw e
+        }
+        if (target is WipeTarget.Workspaces && owed.isEmpty() && !hooksOwed) return null
+        hooksOwed = true
+        deleteOwed { target.covers(it) }
+        return existing.size
     }
 
     /** The partitions this wipe is about. */
@@ -378,14 +558,15 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
 
     override suspend fun close(): Unit = adminLock.withLock {
         reconnect?.cancel()
-        liveRuntimes().forEach { shutDown(it) }
-        heldStores.values.forEach { it.close() }
-        heldStores.clear()
+        val open = liveRuntimes()
         user.value = Target.Waiting
         workspace.value = Target.Waiting
         ownWorkspace = null
         ownScope = null
         app.value = Target.Waiting
+        open.forEach { shutDown(it) }
+        heldStores.values.forEach { held -> runCatchingStore { held.close() } }
+        heldStores.clear()
     }
 
     // ---------------------------------------------------------------- reads
@@ -511,7 +692,7 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     /** Reads the store once per slot: schema hash and decoding are checked; a bad entry is deleted. */
     private suspend fun <T> load(runtime: Runtime, slot: Slot, spec: QuerySpec<T>) {
         slot.loadLock.withLock {
-            if (spec.local) slot.spec = slot.spec ?: spec
+            if (spec.local) runtime.local(slot, spec)
             if (slot.state.value.loaded) return
             val store = runtime.stores?.entries
             var held: Held? = null
@@ -625,6 +806,11 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
                 // Named first: an entry that is stored is always known as local.
                 if (spec.local) rememberLocal(runtime, setOf(slot.storageKey))
                 store.put(entry)
+                if (spec.local) {
+                    // Under the lock, so that a copy made after this write has it, and one made before says so.
+                    slot.state.update { it.copy(held = Held(value, at, false, Origin.Network, spec.schemaHash, true), loaded = true) }
+                    check(!runtime.copied) { "the partition was given up" }
+                }
             } != null
         }
         if (!ok && runtime.alive) config.observer.onEvent(CacheEvent.NotPersisted(spec.key, NotPersistedReason.StoreError))
@@ -665,6 +851,7 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     private suspend fun <T> peekIn(runtime: Runtime, spec: QuerySpec<T>): Resource.Ready<T>? {
         val slot = runtime.slot(spec.key)
         load(runtime, slot, spec)
+        if (!runtime.alive) return null
         @Suppress("UNCHECKED_CAST")
         return render(slot.state.value.copy(refreshing = false), spec, spec.policy, null) as? Resource.Ready<T>
     }
@@ -672,10 +859,11 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
     /** Whether [runtime] was still open when the value was taken. */
     private suspend fun <T> writeIn(runtime: Runtime, spec: QuerySpec<T>, value: T): Boolean {
         val slot = runtime.slot(spec.key)
-        if (spec.local) slot.spec = slot.spec ?: spec
+        if (spec.local) runtime.local(slot, spec)
         val at = now()
         val persisted = persist(runtime, slot, spec, value, at)
-        if (!runtime.alive) return false
+        // A write that was running when the partition closed is on disk.
+        if (!runtime.alive) return persisted
         slot.state.update {
             it.copy(
                 held = Held(value, at, false, Origin.Network, spec.schemaHash, persisted),
@@ -810,6 +998,10 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
 }
 
 private const val INDEX_NAMESPACE = "stapel.cache"
+
+/** How long a wipe that keeps `local` entries waits for a write that is running, and then for the copy. */
+private val WRITE_PATIENCE = 250.milliseconds
+private val COPY_PATIENCE = 2.seconds
 
 private val LOCAL_KEYS = SetSerializer(String.serializer())
 

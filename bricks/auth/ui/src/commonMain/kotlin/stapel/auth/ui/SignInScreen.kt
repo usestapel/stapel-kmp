@@ -134,7 +134,25 @@ private fun Step(state: SignInState, method: SignInMethod, onEvent: (SignInEvent
             BackToForm(onEvent)
         }
         is SignInStep.AlreadySignedIn -> AlreadySignedInStep(step, onEvent)
+        SignInStep.PasswordRemoved -> PasswordRemovedStep(onEvent)
         SignInStep.Done -> StapelProgress(label = stapelString(AuthUiStrings.VerificationSuccess))
+    }
+}
+
+@Composable
+private fun PasswordRemovedStep(onEvent: (SignInEvent) -> Unit) {
+    Column(
+        Modifier.testTag(AuthTestTags.PASSWORD_REMOVED),
+        verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
+    ) {
+        StapelBanner(StapelTone.Warning, stapelString(AuthUiStrings.PasswordRemoved))
+        StapelButton(
+            stapelString(AuthUiStrings.PasswordRemovedContinue),
+            onClick = { onEvent(SignInEvent.AcknowledgePasswordRemoved) },
+            fillWidth = true,
+            testTag = AuthTestTags.PASSWORD_REMOVED_CONTINUE,
+            event = AuthUiEvents.PasswordRemovalAcknowledged,
+        )
     }
 }
 

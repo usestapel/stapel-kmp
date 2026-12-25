@@ -25,6 +25,7 @@ import stapel.auth.error.AuthError
 import stapel.auth.error.AuthErrorReason
 import stapel.auth.internal.LoginStep
 import stapel.auth.internal.kind
+import stapel.auth.internal.removedCredential
 import stapel.auth.internal.toDomain
 import stapel.auth.internal.toStep
 import stapel.auth.model.AuthUser
@@ -61,6 +62,7 @@ internal class DefaultAuthSession(
     scope: CoroutineScope,
     private val clock: Clock,
     private val deviceId: suspend () -> String?,
+    private val notice: RemovedCredentialsNotice,
 ) : AuthSession {
     private val user = MutableStateFlow<AuthUser?>(null)
     private val changeFlow = MutableSharedFlow<SessionChange>(extraBufferCapacity = 64)
@@ -92,10 +94,12 @@ internal class DefaultAuthSession(
                     if (sessions.state.value is SessionState.Unauthenticated) {
                         actingUserId = null
                         user.value = null
+                        notice.clear()
                     }
                     changeFlow.emit(SessionChange.SignedOut(ended, event.cause.toReason()))
                 }
                 if (event is SessionEvent.AccountSwitched) {
+                    notice.clear()
                     changeFlow.emit(SessionChange.Switched(event.previousAccountId, event.accountId))
                     scope.launch { currentUser() }
                 }
@@ -225,6 +229,9 @@ internal class DefaultAuthSession(
         val previousId = actingUserId ?: sessions.state.value.accountId() ?: sessions.currentTokens()?.let { userIdClaim(it.accessToken) }
         val next = response.user.toDomain()
         val kind = response.kind()
+        val removed = response.credentialsRemoved.orEmpty().map(::removedCredential).toSet()
+        // Before the session is published: whoever reacts to the new session already sees what was removed.
+        if (removed.isNotEmpty()) notice.post(removed) else if (previousId != next.id) notice.clear()
         user.value = next
         actingUserId = next.id
         sessions.adopt(
@@ -237,7 +244,7 @@ internal class DefaultAuthSession(
             else -> SessionChange.SignedIn(next, kind)
         }
         changeFlow.emit(change)
-        SignInOutcome.Session(next, kind)
+        SignInOutcome.Session(next, kind, removed, response.contactReleasedFromAnotherAccount == true)
     }
 }
 

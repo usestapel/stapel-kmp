@@ -194,6 +194,8 @@ class AssembledIdentitySwitchTest {
             server.who = "b"
             app.notice(server)
             app.waitFor("b")
+            // The chat follows the cache a moment later; a screen opened before that is still a's.
+            app.koin.get<StapelChat>().accountChanges.first { it == 1 }
             server.down = false
             val before = server.arrivedNow().size
             // Everything that could still send it: the screen left open, the entry a brick holds in memory, b's own screen.
@@ -211,6 +213,7 @@ class AssembledIdentitySwitchTest {
             server.who = "a"
             app.koin.get<SessionManager>().adopt(TokenPair(jwt("a"), "r-a"), SessionKind.Authenticated)
             app.waitFor("a")
+            app.koin.get<StapelChat>().accountChanges.first { it == 2 }
             app.koin.get<StapelChat>().thread("c1").flush()
             assertEquals(true, app.renameNow())
             val back = server.doneNow().filter { SECRET in it.text }

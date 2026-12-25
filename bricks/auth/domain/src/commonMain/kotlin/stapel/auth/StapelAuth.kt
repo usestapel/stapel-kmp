@@ -10,6 +10,7 @@ import stapel.auth.repo.CapabilitiesRepository
 import stapel.auth.repo.SessionsRepository
 import stapel.auth.session.AuthSession
 import stapel.auth.session.DefaultAuthSession
+import stapel.auth.session.RemovedCredentialsNotice
 import stapel.auth.session.StepUpController
 import stapel.cache.StapelCache
 import stapel.runtime.systemClock
@@ -71,7 +72,10 @@ public class StapelAuth(
     /** Time source for challenge expiry, resend timers and freshness stamps. */
     public val clock: Clock = systemClock(),
 ) {
-    internal val sessionImpl: DefaultAuthSession = DefaultAuthSession(api, sessions, scope, clock, deviceId)
+    /** What the last sign-in removed from the account and the person has not been told yet. */
+    public val removedCredentials: RemovedCredentialsNotice = RemovedCredentialsNotice()
+
+    internal val sessionImpl: DefaultAuthSession = DefaultAuthSession(api, sessions, scope, clock, deviceId, removedCredentials)
     internal val deviceIdSource: suspend () -> String? = deviceId
 
     /** Identity state, sign-out, guest. */

@@ -179,6 +179,10 @@ internal class DefaultRealtimeClient(
         }
     }
 
+    init {
+        serial.launch { deps.authenticator.identityChanges.collect { subs.values.toList().forEach { it.evict() } } }
+    }
+
     /** The question about the identity that is open now: every stream that fails meanwhile takes its answer. */
     private var question: Deferred<IdentityVerdict>? = null
     private var questionSession: Long? = null
@@ -300,8 +304,20 @@ internal class DefaultRealtimeClient(
             }
         }
 
+        private var evicted = false
+        private var events: Channel<SocketEvent>? = null
+
+        /** The session became another account's or nobody's: an open socket of the former one ends now. */
+        fun evict() {
+            val opened = maker ?: return
+            if (sameAccount(deps.authenticator.caller()?.accountId, opened)) return
+            evicted = true
+            events?.trySend(SocketEvent.Closed(null, null))
+        }
+
         /** Another account's cookie session took over while the socket was open: it goes on as the former one's. */
         private fun overtaken(): Boolean {
+            if (evicted) return true
             val opened = maker ?: return false
             val now = deps.authenticator.caller()?.accountId ?: return false
             return !sameAccount(now, opened)
@@ -321,12 +337,16 @@ internal class DefaultRealtimeClient(
                 if (outcome.mismatch) refuseAndWait(RealtimeRefusal.Session, null) else backoff(outcome.reason)
                 return
             }
-            setStatus { it.copy(state = StreamState.Reconnecting) }
+            // 4409 is said about cookies the server read: they are another account's now, whatever the answer turns out to be.
+            setStatus {
+                if (outcome.mismatch) it.copy(state = StreamState.Refused, refusal = RealtimeRefusal.Session) else it.copy(state = StreamState.Reconnecting)
+            }
             publish()
             var waited = false
             while (true) {
                 when (identityOf(refused)) {
                     IdentityVerdict.Same -> {
+                        if (outcome.mismatch) setStatus { it.copy(refusal = null) }
                         if (!waited) backoff(outcome.reason)
                         return
                     }
@@ -335,16 +355,16 @@ internal class DefaultRealtimeClient(
                         return
                     }
                     IdentityVerdict.Unknown -> {
-                        backoff(outcome.reason)
+                        backoff(outcome.reason, state = if (outcome.mismatch) StreamState.Refused else StreamState.Reconnecting)
                         waited = true
                     }
                 }
             }
         }
 
-        private suspend fun backoff(reason: String?) {
+        private suspend fun backoff(reason: String?, state: StreamState = StreamState.Reconnecting) {
             attempt += 1
-            setStatus { it.copy(state = StreamState.Reconnecting, attempt = attempt, reason = reason) }
+            setStatus { it.copy(state = state, attempt = attempt, reason = reason) }
             publish()
             val woken = withTimeoutOrNull(config.backoff.delay(attempt, deps.random)) { wake.receive() }
             if (woken != null) attempt = 0
@@ -387,6 +407,7 @@ internal class DefaultRealtimeClient(
 
         private suspend fun session(socket: RealtimeSocket, token: String?): Outcome {
             this.socket = socket
+            evicted = false
             opened = true
             everOpened = true
             everConnected = true
@@ -397,7 +418,7 @@ internal class DefaultRealtimeClient(
                 return coroutineScope {
                     // The socket is read by its own coroutine: a timer below never cancels a pending
                     // platform receive (NSURLSessionWebSocketTask drops the message of a cancelled one).
-                    val inbound = Channel<SocketEvent>(Channel.UNLIMITED)
+                    val inbound = Channel<SocketEvent>(Channel.UNLIMITED).also { events = it }
                     val pump = launch {
                         while (true) {
                             val event = socket.receive()
@@ -413,6 +434,7 @@ internal class DefaultRealtimeClient(
                 }
             } finally {
                 this.socket = null
+                events = null
                 opened = false
                 withContext(NonCancellable) { socket.close() }
             }

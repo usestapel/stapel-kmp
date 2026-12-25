@@ -91,7 +91,9 @@ public interface CacheStore {
  * @property entries the generic document cache of the partition.
  * @property lists the lists (paged windows, revision-synced collections) and cursors of the partition.
  * @property close releases the partition's resources (database connections). Data of a durable
- *   store survives; a non-durable store forgets it.
+ *   store survives; a non-durable store forgets it. The cache calls it while reads and writes may still run on these
+ *   stores: it refuses new calls (they throw), lets the running ones end first, and throws, releasing nothing under
+ *   a running call, when one does not end in a bounded time.
  */
 public class PartitionStores(
     public val entries: CacheStore,
@@ -111,7 +113,11 @@ public interface CacheStoreFactory {
     /** Open (creating when needed) the stores of [partition]. One open handle per partition at a time. */
     public suspend fun open(partition: PartitionId): PartitionStores
 
-    /** Close the partition if open and delete every trace of it (files included); no-op when absent. */
+    /**
+     * Close the partition if open (as [PartitionStores.close] does) and delete every trace of it (files included);
+     * no-op when absent. When it throws, the cache asks again before it opens any partition; a durable store also
+     * finishes the deletion by itself in a later process, before it opens anything.
+     */
     public suspend fun destroy(partition: PartitionId)
 
     /** Partitions that currently hold data, open or not. */

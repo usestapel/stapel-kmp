@@ -73,7 +73,7 @@ class GeneratedContractTest {
 
     @Test
     fun loginUnionSelectsByTheStatusWireValueNotTheDeclaredMapping() {
-        val user = """{"id":"u1","username":"a","auth_type":"email","is_email_verified":true,"is_phone_verified":false,"is_anonymous":false,"is_staff":false,"is_superuser":false,"oauth_provider":null,"created_at":"2026-01-02T03:04:05.123456Z","last_login":null}"""
+        val user = """{"id":"u1","username":"a","auth_type":"email","is_email_verified":true,"is_phone_verified":false,"is_anonymous":false,"is_staff":false,"is_superuser":false,"oauth_provider":null,"created_at":"2026-01-02T03:04:05.123456Z","last_login":null,"contacts_to_confirm":[]}"""
         val ok = json.decodeFromString(LoginResponse.serializer(), """{"status":"LOGGED_IN","user":$user,"tokens":{"access":"a","refresh":"r"}}""")
         assertIs<AuthResponse>(ok)
         assertEquals("LOGGED_IN", ok.status.wire)
@@ -90,7 +90,7 @@ class GeneratedContractTest {
     fun unknownEnumValuesAndAddedKeysAreTolerated() {
         val user = json.decodeFromString(
             User.serializer(),
-            """{"id":"u1","username":"a","auth_type":"carrier_pigeon","is_email_verified":true,"is_phone_verified":false,"is_anonymous":false,"is_staff":false,"is_superuser":false,"oauth_provider":null,"created_at":"2026-01-02T03:04:05+03:00","last_login":null,"added_later":{"x":1}}""",
+            """{"id":"u1","username":"a","auth_type":"carrier_pigeon","is_email_verified":true,"is_phone_verified":false,"is_anonymous":false,"is_staff":false,"is_superuser":false,"oauth_provider":null,"created_at":"2026-01-02T03:04:05+03:00","last_login":null,"contacts_to_confirm":[],"added_later":{"x":1}}""",
         )
         assertEquals(AuthType.Unknown("carrier_pigeon"), user.authType)
         assertEquals("\"carrier_pigeon\"", json.encodeToString(AuthType.serializer(), user.authType))

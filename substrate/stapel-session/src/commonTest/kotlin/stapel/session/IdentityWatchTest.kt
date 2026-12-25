@@ -315,6 +315,22 @@ class IdentityWatchTest {
         assertTrue(bearer.calls.isEmpty())
     }
 
+    @Test
+    fun anIdentityChangeIsAnnouncedAndARotationIsNot() = runTest {
+        val h = Harness(this).signedIn()
+        var changes = 0
+        backgroundScope.launch { h.manager.authenticator.identityChanges.collect { changes++ } }
+        runCurrent()
+        h.manager.recheck()
+        runCurrent()
+        assertEquals(0, changes)
+        h.cookies = "b"
+        h.manager.recheck()
+        runCurrent()
+        assertTrue(changes >= 1)
+        assertEquals("b", h.manager.authenticator.caller()?.accountId)
+    }
+
     private fun transport(h: Harness, wire: FakeTransport) = StapelTransport(
         NetworkDependencies(testEnvironment(), h.clock, SequentialIdGenerator()),
         NetworkConfig(expectedAccount = ExpectedAccount(whenUnknown = true)), authenticator = h.manager.authenticator, transport = wire,

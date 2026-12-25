@@ -131,6 +131,8 @@ public final class stapel/auth/ui/AuthTestTags {
 	public static final field NOTICE Ljava/lang/String;
 	public static final field PASSWORD Ljava/lang/String;
 	public static final field PASSWORD_CONFIRM Ljava/lang/String;
+	public static final field PASSWORD_REMOVED Ljava/lang/String;
+	public static final field PASSWORD_REMOVED_CONTINUE Ljava/lang/String;
 	public static final field RESEND Ljava/lang/String;
 	public static final field REVOKE_CONFIRM Ljava/lang/String;
 	public static final field SEND_CODE Ljava/lang/String;
@@ -160,6 +162,7 @@ public final class stapel/auth/ui/AuthUiEvents : stapel/runtime/EventCatalog {
 	public final fun getMethodSelected ()Lstapel/runtime/StapelEvent;
 	public final fun getMethodsRetried ()Lstapel/runtime/StapelEvent;
 	public final fun getNewPasswordSubmitted ()Lstapel/runtime/StapelEvent;
+	public final fun getPasswordRemovalAcknowledged ()Lstapel/runtime/StapelEvent;
 	public final fun getPasswordSubmitted ()Lstapel/runtime/StapelEvent;
 	public final fun getRegistrationSubmitted ()Lstapel/runtime/StapelEvent;
 	public final fun getSessionConfirmed ()Lstapel/runtime/StapelEvent;
@@ -227,6 +230,8 @@ public final class stapel/auth/ui/AuthUiStrings {
 	public final fun getOtpSentTo-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPasswordLabel-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPasswordPlaceholder-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPasswordRemoved-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPasswordRemovedContinue-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPhoneLabel-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPhonePlaceholder-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getRegisterConfirmLabel-GpgQ0-4 ()Ljava/lang/String;
@@ -561,6 +566,14 @@ public final class stapel/auth/ui/SessionsState {
 public abstract interface class stapel/auth/ui/SignInEvent {
 }
 
+public final class stapel/auth/ui/SignInEvent$AcknowledgePasswordRemoved : stapel/auth/ui/SignInEvent {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/auth/ui/SignInEvent$AcknowledgePasswordRemoved;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/auth/ui/SignInEvent$BackToForm : stapel/auth/ui/SignInEvent {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/auth/ui/SignInEvent$BackToForm;
@@ -866,6 +879,14 @@ public final class stapel/auth/ui/SignInStep$Locked : stapel/auth/ui/SignInStep 
 public final class stapel/auth/ui/SignInStep$MfaEnrollRequired : stapel/auth/ui/SignInStep {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/auth/ui/SignInStep$MfaEnrollRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/ui/SignInStep$PasswordRemoved : stapel/auth/ui/SignInStep {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/auth/ui/SignInStep$PasswordRemoved;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

@@ -2,6 +2,7 @@ package stapel.realtime
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -397,6 +398,46 @@ class RealtimeClientTest {
             advanceTimeBy(100)
         }
         server.nextConnection()
+    }
+
+    /** 4409 is the server's word: the stream is refused before the session has answered. */
+    @Test
+    fun aMismatchIsAnIdentityChangeAtOnce() = runTest {
+        val server = FakeRealtimeServer()
+        val answer = CompletableDeferred<IdentityVerdict>()
+        val sub = client(server, CookieAuth { answer.await() }).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+        server.nextConnection().accept().also { it.awaitHello() }.close(CloseCodes.ACCOUNT_MISMATCH)
+        runCurrent()
+        assertEquals(StreamState.Refused, sub.status.value.state)
+        assertEquals(RealtimeRefusal.Session, sub.status.value.refusal)
+        answer.complete(IdentityVerdict.Changed)
+        advanceTimeBy(120_000)
+        assertNull(server.pendingConnection())
+    }
+
+    @Test
+    fun anIdleOpenSocketEndsWithTheSession() = runTest {
+        for (next in listOf(SessionCaller(2, "b"), null)) {
+            var now: SessionCaller? = SessionCaller(1, "a b")
+            val changes = MutableSharedFlow<Unit>()
+            val auth = object : RequestAuthenticator by CookieAuth({ IdentityVerdict.Same }) {
+                override fun caller(): SessionCaller? = now
+
+                override val identityChanges = changes
+            }
+            val server = FakeRealtimeServer()
+            val sub = client(server, auth).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+            server.nextConnection().accept().also { it.awaitHello() }.welcome()
+            runCurrent()
+            changes.emit(Unit)
+            runCurrent()
+            assertNull(sub.status.value.refusal, "still the same account")
+            now = next
+            changes.emit(Unit)
+            runCurrent()
+            assertEquals(RealtimeRefusal.Session, sub.status.value.refusal, "$next")
+            assertNull(server.pendingConnection())
+        }
     }
 
     @Test

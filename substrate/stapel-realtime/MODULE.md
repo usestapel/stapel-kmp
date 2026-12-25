@@ -123,17 +123,18 @@ repository) fans frames out itself. Multiplexing waits for a server that routes 
   transport only.
 - Do not put a token in the URL or a subprotocol; do not install cookie storage on the transport's client.
 - Accounts: under a cookie session a subscription is the account's it was first opened as; it is not reopened with another
-  account's cookies (`Refused(Session)`). A socket that is open when another account takes over sends nothing more and is
-  closed at its next frame, the server's ping at the latest; the owner subscribes anew as the new account. Every handshake names the session's account in the query
+  account's cookies (`Refused(Session)`). An open socket is closed at once when the session becomes
+  another account's or nobody's (`RequestAuthenticator.identityChanges`); the owner subscribes anew as the new account. Every handshake names the session's account in the query
   (`RealtimeConfig.expectedAccountParameter`, `?expected_account=`; a browser cannot add a header to one). A server that
   refuses it does so before the upgrade (HTTP 403, which a browser does not tell from any failed connection), or closes with
   4409 / 4400. So under a cookie session **every failed open and both codes first ask the session whose it is**
   (`RequestAuthenticator.recheckIdentity`, one question at a time for all streams): the same account reconnects with the
   normal backoff, another one or nobody is `Refused(Session)` and never opened again as the former one, and while there is
-  no answer nothing is opened. A cookie session therefore never says `HandshakeRefused`. A bearer session asks nobody: 4409
+  no answer nothing is opened. 4409 (sent by servers that accept first) refuses the stream before the answer; only "the
+  same account" brings it back. A cookie session therefore never says `HandshakeRefused`. A bearer session asks nobody: 4409
   is `Refused(Session)`, the rest is as without accounts. A server that ignores the parameter opens the socket as whoever
   the cookies are of.
-- Sessions: a sign-out alone is not watched for. The owner of a subscription closes it on sign-out
+- Sessions: a bearer session's end is not watched for. The owner of a subscription closes it on sign-out
   (a socket left open is refused with `Session` at its next 4401 anyway).
 
 ## What the backend does not enforce mid-socket (not worked around here)

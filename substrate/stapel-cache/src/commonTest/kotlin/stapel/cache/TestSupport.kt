@@ -58,11 +58,13 @@ class DurableMemoryFactory : CacheStoreFactory {
 
     override val durable: Boolean get() = true
 
-    /** Runs before a partition is read from, opened, deleted or listed: throw to fail, suspend to hold. */
+    /** Runs before a partition is read from, written to, opened, deleted, listed or closed: throw to fail, suspend to hold. */
     var onGet: suspend () -> Unit = {}
+    var onPut: suspend (StoredEntry) -> Unit = {}
     var onOpen: suspend (PartitionId) -> Unit = {}
     var onDestroy: suspend (PartitionId) -> Unit = {}
     var onList: suspend () -> Unit = {}
+    var onClose: suspend () -> Unit = {}
 
     override suspend fun open(partition: PartitionId): PartitionStores {
         onOpen(partition)
@@ -77,6 +79,7 @@ class DurableMemoryFactory : CacheStoreFactory {
                     }
 
                     override suspend fun put(entry: StoredEntry) {
+                        onPut(entry)
                         if (raw in destroyed) lateWrites++
                         raw.put(entry)
                     }
@@ -85,7 +88,7 @@ class DurableMemoryFactory : CacheStoreFactory {
                 close = {},
             ).also { wrapped -> rawOf[wrapped.entries] = raw }
         }
-        return PartitionStores(stores.entries, stores.lists, close = {})
+        return PartitionStores(stores.entries, stores.lists, close = { onClose() })
     }
 
     private val rawOf = mutableMapOf<CacheStore, CacheStore>()

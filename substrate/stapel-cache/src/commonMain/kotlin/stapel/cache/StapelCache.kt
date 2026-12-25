@@ -40,7 +40,10 @@ public interface StapelCache {
         fetch: suspend () -> StapelResult<T, E>,
     ): StapelResult<T, StapelError>
 
-    /** What is held now (memory or store) within the policy's retention, with no request. */
+    /**
+     * What is held now (memory or store) within the policy's retention, with no request; null when the partition
+     * closes while this reads.
+     */
     public suspend fun <T> peek(spec: QuerySpec<T>): Resource.Ready<T>?
 
     /**
@@ -116,6 +119,13 @@ public interface ManagedStapelCache : StapelCache {
     public suspend fun setAccount(accountId: String?)
 
     /**
+     * [accountId] works without a stored cache, when its partition does not open ([setAccount] threw): reads go to the
+     * network, what is written lives in memory, and [BoundEntry.accountId] still names the account. It stays so until
+     * another account, or none, is set.
+     */
+    public suspend fun setAccountUnstored(accountId: String): Unit = setAccount(null)
+
+    /**
      * In an app with [WorkspacePartitions]: where the workspace data of [accountId] is read from now on.
      * [WorkspaceScope.Of] opens that workspace's partition (closing the previous one's, which keeps its
      * files: [wipe] with [WipeTarget.Workspaces] drops them); every observed key moves to it and refetches.
@@ -129,7 +139,11 @@ public interface ManagedStapelCache : StapelCache {
     public suspend fun setWorkspace(accountId: String?, scope: WorkspaceScope?): Unit =
         error("this cache has no workspace partitions")
 
-    /** Delete the targeted partitions physically, cancel their in-flight fetches, run wipe hooks. */
+    /**
+     * Delete the targeted partitions physically, cancel their in-flight fetches, run wipe hooks. When this throws,
+     * the data is closed already, and what is left of it is deleted before any partition opens again; a partition
+     * that still cannot be deleted does not open ([setAccount] and [setWorkspace] throw).
+     */
     public suspend fun wipe(target: WipeTarget): WipeReport
 
     /** Register [hook] to run after every wipe (image caches, typed stores). Close the handle to remove. */
@@ -342,6 +356,16 @@ public sealed interface CacheEvent {
      * @property partitions how many partitions were deleted.
      */
     public data class Wiped(val target: WipeTarget, val partitions: Int) : CacheEvent
+
+    /**
+     * The storage did not do what the cache asked while a partition closed or opened: a call still ran when its
+     * store had to close (the store closes when the call ends), or a wiped partition could not be deleted yet (tried
+     * again before the next one opens).
+     *
+     * @property operation what was asked, naming the partition by its hashed name.
+     * @property cause the failure.
+     */
+    public data class StorageFailed(val operation: String, val cause: Throwable) : CacheEvent
 
     /**
      * Emitted once at construction when the storage is not durable.

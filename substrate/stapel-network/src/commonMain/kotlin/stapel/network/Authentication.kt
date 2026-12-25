@@ -1,5 +1,7 @@
 package stapel.network
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import stapel.result.TransportFailure
 import stapel.result.VerificationChallenge
 
@@ -44,6 +46,12 @@ public interface RequestAuthenticator {
      * known; null (the default) binds the call to the session of its first credential.
      */
     public fun caller(): SessionCaller? = null
+
+    /**
+     * Emits when [caller] became another account or nobody, for what stays open as an account: a socket. Empty by
+     * default and for a session whose credential does not change hands.
+     */
+    public val identityChanges: Flow<Unit> get() = emptyFlow()
 
     /** Waits for a question about the session's identity that is being asked right now. Does nothing by default. */
     public suspend fun settleIdentity() {}

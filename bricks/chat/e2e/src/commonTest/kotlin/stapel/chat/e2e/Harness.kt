@@ -213,6 +213,8 @@ internal class CountingAuthenticator(private val inner: RequestAuthenticator) : 
 
     override suspend fun settleIdentity() = inner.settleIdentity()
 
+    override val identityChanges get() = inner.identityChanges
+
     override suspend fun recheckIdentity(refused: stapel.network.SessionCredential) = inner.recheckIdentity(refused)
 
     override suspend fun refresh(failedToken: String?): stapel.network.RefreshVerdict {

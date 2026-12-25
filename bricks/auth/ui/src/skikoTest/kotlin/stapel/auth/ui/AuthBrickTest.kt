@@ -61,6 +61,9 @@ import stapel.shell.ShellTags
 import stapel.session.vault.TokenVault
 import stapel.result.TransportFailure
 import stapel.testing.FakeAnswer
+import stapel.auth.api.model.AuthResponse
+import stapel.auth.api.model.AuthResponseStatus
+import stapel.auth.api.model.OtpSentResponse
 import stapel.testing.FakeApiTransport
 import stapel.testing.testEnvironment
 import stapel.wire.ApiTransport
@@ -83,13 +86,17 @@ private class OfflineTransport(private val fake: FakeApiTransport = FakeApiTrans
 private val MEMBER = User(
     id = "u1", username = "name-u1", email = "u1@example.com", authType = AuthType.Email, isEmailVerified = true,
     isPhoneVerified = false, isAnonymous = false, isStaff = false, isSuperuser = false, oauthProvider = null,
-    createdAt = Instant.parse("2026-01-01T00:00:00Z"), lastLogin = null,
+    createdAt = Instant.parse("2026-01-01T00:00:00Z"), lastLogin = null, contactsToConfirm = emptyList(),
 )
 
 private const val CAPABILITIES = """
-{"registration":{"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"anonymous":false,"email_mock":true,"phone_mock":true},
- "login":{"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"qr":false,"passkey":false,"magic_link":false,"email_mock":true,"phone_mock":true},
+{"registration":{"attribution":false,"closed_behavior":"silent","password_deanonymizes":false,"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"anonymous":false,"email_mock":true,"phone_mock":true},
+ "login":{"grant":false,"grant_existing_accounts":"login","legacy_token":false,"oauth":[],"phone":false,"email":true,"password":false,"sso":false,"qr":false,"passkey":false,"magic_link":false,"email_mock":true,"phone_mock":true},
  "mfa":{"totp":false,"passkey":false},
+ "admin":{"api":false,"service_api_keys":false},"oauth_server":{"connections":false},
+ "openid":{"discovery":false,"introspection":false},"password":{"management":true,"reset":true},
+ "step_up":{"oauth":false,"password":false,"otp":true},
+ "contact_change":{"delayed":false},"contact_proof":{"current_account":true},
  "methods":[{"id":"email","enabled":true,"placement":"main","order":0,"interaction":"inline","icon_svg":"","mock":true,"can_login":true,"can_register":true}],
  "otp":{"email_code_length":4,"phone_code_length":4,"totp_code_length":6,"ttl_seconds":600,"resend_cooldown_seconds":30},
  "posture":{"preset":"public_space","stage":"prototype"}}
@@ -306,6 +313,83 @@ class AuthBrickTest {
             onNodeWithTag(AuthTestTags.CONTINUE_SIGNED_IN).performClick()
             awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().isEmpty() }
             assertEquals(listOf<Route>(HostHomeRoute), app.navigator.value!!.state.value.visible.map { it.route }, "back where they were")
+        } finally {
+            app.close()
+        }
+    }
+
+    /** A transport on which a code sign-in succeeds and the answer says the password was removed. */
+    private fun passwordRemovingApi() = FakeApiTransport().apply {
+        val payload = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode("""{"user_id":"u1","exp":4000000000}""".encodeToByteArray())
+        on("auth_api_v1_capabilities_retrieve") { FakeAnswer.Value(WireJson.decodeFromString(AuthCapabilities.serializer(), CAPABILITIES)) }
+        on("auth_api_v1_me_retrieve") { FakeAnswer.Value(MEMBER) }
+        on("auth_api_v1_email_request_create") { FakeAnswer.Value(OtpSentResponse(message = "sent", target = "u***@example.com")) }
+        on("auth_api_v1_email_verify_create") {
+            FakeAnswer.Value(
+                AuthResponse(MEMBER, AuthResponseStatus.LoggedIn, TokenPairResponse(refresh = "r", access = "h.$payload.sig"), credentialsRemoved = listOf("password")),
+            )
+        }
+    }
+
+    private suspend fun androidx.compose.ui.test.ComposeUiTest.signInByCode() {
+        awaitUntil(10_000) { onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().isNotEmpty() }
+        onNode(hasTestTag(AuthTestTags.IDENTIFIER) and hasSetTextAction()).performTextInput("u1@example.com")
+        onNodeWithTag(AuthTestTags.SEND_CODE).performClick()
+        awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.CODE_FIELD)).fetchSemanticsNodes().isNotEmpty() }
+        onNode(hasTestTag(AuthTestTags.CODE_FIELD) and hasSetTextAction()).performTextInput("0000")
+    }
+
+    /** Navigation closes sign-in when a session appears; it must not do so before the person was told. */
+    @Test
+    fun aRemovedPasswordIsSaidBeforeSignInCloses() = runComposeUiTest {
+        val api = passwordRemovingApi()
+        val app = stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            bricks(AuthBrick(), HostHomeBrick)
+            overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
+            global(false)
+        }
+        try {
+            setContent { StapelAppContent(app) }
+            signInByCode()
+            val auth = app.koin.get<StapelAuth>()
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.PASSWORD_REMOVED)).fetchSemanticsNodes().isNotEmpty() }
+            awaitUntil(5_000) { auth.session.state.value is AuthState.SignedIn }
+            waitForIdle()
+            assertEquals(NavAuthState.Anonymous, app.navAuth.authState().value, "navigation waits")
+            onNodeWithTag(AuthTestTags.PASSWORD_REMOVED_CONTINUE).performClick()
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().isEmpty() }
+            assertEquals(NavAuthState.Member, app.navAuth.authState().value)
+            assertTrue(auth.removedCredentials.pending.value.isEmpty(), "said once")
+        } finally {
+            app.close()
+        }
+    }
+
+    @Test
+    fun aHostPlacingTheScreenIsToldOfTheSignInOnlyAfterTheNoticeIsRead() = runComposeUiTest {
+        val api = passwordRemovingApi()
+        val app = stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            bricks(AuthBrick())
+            overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
+            global(false)
+        }
+        try {
+            var bare by mutableStateOf(false)
+            var signedIn = 0
+            val h = Harness()
+            setContent { if (bare) h.Render() else StapelAppContent(app) }
+            val auth = app.koin.get<StapelAuth>()
+            awaitUntil(10_000) { auth.session.state.value == AuthState.SignedOut(null) }
+            h.content = { AuthSignIn(auth, onSignedIn = { signedIn++ }) }
+            bare = true
+            signInByCode()
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.PASSWORD_REMOVED)).fetchSemanticsNodes().isNotEmpty() }
+            waitForIdle()
+            assertEquals(0, signedIn)
+            onNodeWithTag(AuthTestTags.PASSWORD_REMOVED_CONTINUE).performClick()
+            awaitUntil(5_000) { signedIn == 1 }
         } finally {
             app.close()
         }

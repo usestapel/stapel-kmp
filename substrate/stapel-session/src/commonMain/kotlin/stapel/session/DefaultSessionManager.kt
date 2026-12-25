@@ -11,6 +11,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -792,6 +793,9 @@ internal class DefaultSessionManager(
             is SessionState.Anonymous -> SessionCaller(now.generation, now.accountId)
             else -> null
         }
+
+        override val identityChanges: Flow<Unit>
+            get() = if (!cookies) emptyFlow() else mutableState.map { caller()?.accountId }.distinctUntilChanged().drop(1).map { }
 
         override suspend fun settleIdentity() {
             val seen = returnsSeen.value

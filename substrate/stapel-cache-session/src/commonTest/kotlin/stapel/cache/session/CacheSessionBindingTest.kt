@@ -2,7 +2,10 @@
 
 package stapel.cache.session
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -40,6 +43,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class CacheSessionBindingTest {
@@ -201,6 +205,46 @@ class CacheSessionBindingTest {
     }
 
     @Test
+    fun aStuckWriteDoesNotKeepTheNextAccountWaiting() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        val factory = KeepingFactory()
+        val cache = cache(backgroundScope, factory)
+        val session = session(stored = tokens(7))
+        CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        runCurrent()
+        cache.write(unsent, "from 7")
+        val stuck = CompletableDeferred<Unit>()
+        factory.onPut = { if ("late" in it.payload.decodeToString()) stuck.await() }
+        backgroundScope.launch { cache.write(unsent, "late") }
+        runCurrent()
+        val before = testScheduler.currentTime
+        assertTrue(session.sessionLost(SessionEnd.AccountChanged))
+        val took = testScheduler.currentTime - before
+        val left = factory.listPartitions()
+        stuck.complete(Unit)
+        assertTrue(took < stapel.session.SessionConfig().logoutHookTimeout.inWholeMilliseconds, "cut off by the budget")
+        assertEquals(listOf(PartitionId.held("7")), left)
+        session.adopt(tokens(7), SessionKind.Authenticated)
+        runCurrent()
+        assertEquals("from 7", cache.peek(unsent)?.data)
+    }
+
+    /** What it queues carries its name: an entry of nobody would never be sent. */
+    @Test
+    fun anAccountWithoutAStoredCacheIsStillNamed() = runTest {
+        val factory = KeepingFactory()
+        val cache = cache(backgroundScope, factory)
+        val session = session(stored = tokens(7))
+        CacheSessionBinding(cache, session, backgroundScope)
+        factory.onOpen = { error("disk full") }
+        session.restore()
+        advanceTimeBy(4.seconds)
+        runCurrent()
+        assertEquals("7", cache.bind(QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)).accountId)
+    }
+
+    @Test
     fun signingInAsAnotherAccountSwitchesThePartition() = runTest {
         val factory = KeepingFactory()
         val cache = cache(backgroundScope, factory)
@@ -248,6 +292,76 @@ class CacheSessionBindingTest {
     }
 
     @Test
+    fun anAccountWhoseLastWipeCannotBeFinishedWorksWithoutItsOldData() = runTest {
+        val factory = KeepingFactory()
+        val cache = cache(backgroundScope, factory)
+        val session = session(stored = tokens(7))
+        CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        runCurrent()
+        cache.write(me, "me v1")
+        factory.onDestroy = { error("the file is busy") }
+        session.logout()
+        runCurrent()
+        session.adopt(tokens(7), SessionKind.Authenticated)
+        runCurrent()
+        assertNull(cache.peek(me), "the data of the session that ended is back")
+        advanceTimeBy(4.seconds)
+        runCurrent()
+        assertEquals(StapelResult.Ok("me v2"), cache.get(me) { StapelResult.Ok("me v2") })
+
+        factory.onDestroy = {}
+        session.logout()
+        runCurrent()
+        assertEquals(emptyList(), factory.listPartitions())
+    }
+
+    @Test
+    fun anAccountWhoseLastWipeEndsLateGetsItsStoredCacheBackAndLosesNoWrite() = runTest {
+        val factory = KeepingFactory()
+        val cache = cache(backgroundScope, factory)
+        val session = session(stored = tokens(7))
+        CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        runCurrent()
+        cache.write(me, "me v1")
+        factory.onDestroy = { error("the file is busy") }
+        session.logout()
+        runCurrent()
+        session.adopt(tokens(7), SessionKind.Authenticated)
+        runCurrent()
+        val outbox = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o1", local = true)
+        val queued = backgroundScope.launch { cache.write(outbox, "queued") }
+        runCurrent()
+        factory.onDestroy = {}
+        advanceTimeBy(4.seconds)
+        runCurrent()
+        assertTrue(queued.isCompleted)
+        assertEquals("queued", cache.peek(outbox)?.data, "what was written meanwhile is lost")
+        val stored = factory.open(PartitionId.account("7")).entries
+        assertTrue(outbox.key.storageKey in stored.keys(""), "the session goes on without a stored cache")
+    }
+
+    @Test
+    fun aLogoutThatRunsOutOfTimeWhileThePartitionOpensStillWipes() = runTest {
+        val factory = KeepingFactory()
+        factory.open(PartitionId.account("7")).entries.put(StoredEntry("auth\u001Fme\u001F", "auth", "me v1".encodeToByteArray(), "me-v1", 1, false))
+        val cache = cache(backgroundScope, factory)
+        val session = session(stored = tokens(7))
+        CacheSessionBinding(cache, session, backgroundScope)
+        factory.onOpen = { delay(10.seconds) }
+        session.restore()
+        runCurrent()
+        val out = backgroundScope.launch { session.logout() }
+        advanceTimeBy(4.seconds)
+        runCurrent()
+        assertTrue(out.isCompleted, "inversion guard: the session waited for the wipe")
+        advanceTimeBy(30.seconds)
+        runCurrent()
+        assertEquals(emptyList(), factory.listPartitions(), "a sign-out cut off left the account's data")
+    }
+
+    @Test
     fun closedBindingNoLongerFollows() = runTest {
         val factory = MemoryCacheStoreFactory()
         val cache = cache(backgroundScope, factory)
@@ -277,10 +391,25 @@ class CacheSessionBindingTest {
 private class KeepingFactory : stapel.cache.CacheStoreFactory {
     private val inner = MemoryCacheStoreFactory()
     private val open = mutableMapOf<PartitionId, stapel.cache.PartitionStores>()
+    var onDestroy: () -> Unit = {}
+    var onOpen: suspend () -> Unit = {}
+    var onPut: suspend (StoredEntry) -> Unit = {}
     override val durable: Boolean get() = true
-    override suspend fun open(partition: PartitionId): stapel.cache.PartitionStores =
-        open.getOrPut(partition) { inner.open(partition) }.let { stapel.cache.PartitionStores(it.entries, it.lists, close = {}) }
+    override suspend fun open(partition: PartitionId): stapel.cache.PartitionStores {
+        onOpen()
+        return open.getOrPut(partition) { inner.open(partition) }.let {
+            val entries = object : stapel.cache.CacheStore by it.entries {
+                override suspend fun put(entry: StoredEntry) {
+                    onPut(entry)
+                    it.entries.put(entry)
+                }
+            }
+            stapel.cache.PartitionStores(entries, it.lists, close = {})
+        }
+    }
+
     override suspend fun destroy(partition: PartitionId) {
+        onDestroy()
         open.remove(partition)
         inner.destroy(partition)
     }

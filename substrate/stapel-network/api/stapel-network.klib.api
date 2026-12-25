@@ -73,6 +73,9 @@ abstract interface stapel.network/NetworkPlugin { // stapel.network/NetworkPlugi
 }
 
 abstract interface stapel.network/RequestAuthenticator { // stapel.network/RequestAuthenticator|null[0]
+    open val identityChanges // stapel.network/RequestAuthenticator.identityChanges|{}identityChanges[0]
+        open fun <get-identityChanges>(): kotlinx.coroutines.flow/Flow<kotlin/Unit> // stapel.network/RequestAuthenticator.identityChanges.<get-identityChanges>|<get-identityChanges>(){}[0]
+
     abstract suspend fun accessToken(): kotlin/String? // stapel.network/RequestAuthenticator.accessToken|accessToken(){}[0]
     abstract suspend fun refresh(kotlin/String?): stapel.network/RefreshVerdict // stapel.network/RequestAuthenticator.refresh|refresh(kotlin.String?){}[0]
     open fun caller(): stapel.network/SessionCaller? // stapel.network/RequestAuthenticator.caller|caller(){}[0]
