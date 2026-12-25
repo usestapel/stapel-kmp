@@ -543,9 +543,9 @@ public fun AuthGuestWall(onSignIn: () -> Unit, onRegister: () -> Unit, onNotNow:
     }
 }
 
-/** Signs out from code (a "sign out" button of the app's own); never throws. */
+/** Signs out from code (a "sign out" button of the app's own), as [StapelAuth.signOut]. */
 @Composable
 public fun rememberSignOut(auth: StapelAuth): () -> Unit {
     val scope = rememberCoroutineScope()
-    return remember(auth, scope) { { scope.launch { auth.session.logout() } } }
+    return remember(auth, scope) { { scope.launch { auth.signOut() } } }
 }

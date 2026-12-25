@@ -7,6 +7,7 @@ import io.ktor.http.encodeURLPathPart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Buffer
 import kotlinx.io.RawSink
 import kotlinx.io.buffered
@@ -242,6 +243,11 @@ internal class Pipeline(
                 ),
             )
             if (failed == null) {
+                // Read while the session asks whose the cookies are (the person just came back): the answer may be another
+                // account's, and is handed over once it is known whether the caller's session goes on.
+                if (caller != null && spec.kind == OperationKind.Query) {
+                    withTimeoutOrNull(ExpectedAccountServices.COOKIE_WAIT) { authenticator.settleIdentity() }
+                }
                 final = Final.Succeeded(outcome as WireOutcome.Response)
                 break
             }

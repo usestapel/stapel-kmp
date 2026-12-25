@@ -73,7 +73,7 @@ private val NOBODY = FakeAnswer.Value(JWTStatus(authenticated = false, message =
 /** The library over the browser's cookies: the real refresher and session manager on a scripted transport. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CookieAuthTest {
-    private class Web(scope: TestScope) {
+    private class Web(scope: TestScope, config: AuthConfig = AuthConfig()) {
         val clock = scope.virtualTimeClock()
         val transport = FakeApiTransport()
         val api = AuthApiClient(transport)
@@ -84,7 +84,7 @@ class CookieAuthTest {
         )
         val auth = StapelAuth(
             api, sessions, StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock)),
-            scope.backgroundScope, clock = clock,
+            scope.backgroundScope, config, clock = clock,
         )
         val context = PresenterContext(scope.backgroundScope)
 
@@ -242,6 +242,54 @@ class CookieAuthTest {
         runCurrent()
         assertEquals(1, w.calls(Ops.LOGOUT))
         assertEquals<OtpSignInState>(OtpSignInState.Idle(OtpChannel.Email, "a@example.com"), p.state.value)
+    }
+
+    /** u1 is signed in, another tab signed in as u3 while this tab's code was checked as u2's: the flow ends as u3's. */
+    @Test
+    fun aSignInOvertakenByAnotherTabEndsAsTheAccountOfTheCookies() = runTest {
+        for (readable in listOf(true, false)) {
+            val w = Web(this)
+            w.cookiesOf("u1")
+            w.auth.session.restore()
+            runCurrent()
+            w.transport.on(Ops.EMAIL_REQUEST) { FakeAnswer.Value(sent) }
+            w.transport.on(Ops.EMAIL_VERIFY) {
+                w.cookiesOf("u3")
+                if (!readable) w.transport.on(Ops.ME) { DOWN }
+                FakeAnswer.Value(session("u2", AuthResponseStatus.LoggedIn))
+            }
+            val changes = mutableListOf<SessionChange>()
+            backgroundScope.launch { w.auth.session.changes.toList(changes) }
+            val p = OtpSignInPresenter(w.auth, w.context)
+            p.dispatch(OtpSignInIntent.RequestCode(OtpChannel.Email, "a@example.com"))
+            runCurrent()
+            p.dispatch(OtpSignInIntent.SubmitCode("0000"))
+            runCurrent()
+            val state = assertIs<AuthState.SignedIn>(w.auth.session.state.value)
+            assertEquals("u3", state.accountId)
+            assertEquals(if (readable) "u3" else null, state.user?.id)
+            if (readable) assertEquals("u3", assertIs<OtpSignInState.Done>(p.state.value).outcome.user.id)
+            else assertIs<OtpSignInState.CodeSent>(p.state.value)
+            assertEquals(listOf<SessionChange>(SessionChange.Switched("u1", "u3")), changes)
+        }
+    }
+
+    /** The app asks about what was not sent; the way out of "already signed in" is a sign-out like any other. */
+    @Test
+    fun signingOutOfTheHeldSessionAsksTheAppFirst() = runTest {
+        val answers = mutableListOf(false, true)
+        val w = Web(this, AuthConfig(confirmSignOut = { answers.removeAt(0) }))
+        w.auth.session.restore()
+        w.transport.on(Ops.ME) { FakeAnswer.Value(user("u1")) }
+        val p = refusedAsSignedIn(w, onCodeStep = false)
+        p.dispatch(OtpSignInIntent.SignOut)
+        runCurrent()
+        assertEquals(0, w.calls(Ops.LOGOUT), "signed out without asking the app")
+        assertFalse(assertIs<OtpSignInState.AlreadySignedIn>(p.state.value).busy)
+        p.dispatch(OtpSignInIntent.SignOut)
+        runCurrent()
+        assertEquals(1, w.calls(Ops.LOGOUT))
+        assertIs<OtpSignInState.Idle>(p.state.value)
     }
 
     @Test

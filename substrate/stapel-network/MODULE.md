@@ -156,7 +156,11 @@
   the former account in `X-Stapel-Expected-Account`. Only a service that checks the header, and is
   sent it, refuses it: where the flag cannot be read or the service is on another origin than the page, and the host said
   nothing, that window is open; so it is for a first write whose service did not answer the version question within a second.
-- A read names no account, so in that window an answer may be the other account's; it is dropped with the partition.
+- A read names no account, so in that window an answer may be the other account's; it is dropped with the partition when the
+  session sees the change. Answered while the session is asking (`settleIdentity()`: the person just came back), a cookie
+  session's read is handed over after the verdict, 1 s later at most (`IdentityWatchTest`). One answered earlier, in a hidden tab
+  that polls, is in the former account's partition until that look; if the cookies are the former account's again by then,
+  nothing finds out (`CacheSessionBindingTest`). Only an answer that says whose it is would close this.
 - A custom `RequestAuthenticator` must name the account on its credentials (`SessionCredential.accountId`), or no deferred
   write of a named account is ever sent. The bearer mode binds an ordinary call to the first credential it gets, not to
   the caller.

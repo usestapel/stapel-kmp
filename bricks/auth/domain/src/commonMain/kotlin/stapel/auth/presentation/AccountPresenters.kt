@@ -215,7 +215,10 @@ public sealed interface SignOutIntent {
     public data object SignOutEverywhere : SignOutIntent
 }
 
-/** Sign-out and sign-out-everywhere. Local state is cleared in every case. */
+/**
+ * Sign-out and sign-out-everywhere ([StapelAuth.signOut]). Local state is cleared in every case, unless
+ * [stapel.auth.AuthConfig.confirmSignOut] said no: then the state is [SignOutState.Idle] again.
+ */
 public class SignOutPresenter(private val auth: StapelAuth, context: PresenterContext) :
     Presenter<SignOutState, SignOutIntent, Nothing>(SignOutState.Idle, context) {
 
@@ -224,12 +227,8 @@ public class SignOutPresenter(private val auth: StapelAuth, context: PresenterCo
         val everywhere = intent == SignOutIntent.SignOutEverywhere
         reduce { SignOutState.SigningOut(everywhere) }
         launch("sign-out") {
-            val result = if (everywhere) {
-                auth.session.logoutEverywhere()
-            } else {
-                SignOutEverywhereResult(othersRevoked = false, self = auth.session.logout())
-            }
-            reduce { SignOutState.Done(result) }
+            val result = auth.signOut(everywhere)
+            reduce { if (result == null) SignOutState.Idle else SignOutState.Done(result) }
         }
     }
 

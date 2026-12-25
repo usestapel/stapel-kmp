@@ -300,6 +300,79 @@ class IdentityWatchTest {
         assertEquals("b", h.account)
     }
 
+    /**
+     * The answer to this tab's sign-in as b comes after another tab signed in as c: whose the session is, the cookies say.
+     * The person was away, so the tab knows that somebody may have.
+     */
+    @Test
+    fun aSignInAnsweredAfterAnotherTabsIsTheAccountOfTheCookies() = runTest {
+        for (signedOut in listOf(true, false)) for (last in listOf("c", "b")) {
+            val h = Harness(this).signedIn()
+            if (signedOut) {
+                h.cookies = null
+                h.manager.logout()
+            }
+            h.cookies = "c"
+            h.comeBack()
+            assertEquals(if (signedOut) null else "c", h.account)
+            h.cookies = last
+            h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
+            runCurrent()
+            assertEquals(last, h.account, "signed out before: $signedOut")
+            assertEquals(last, h.manager.authenticator.credential()?.accountId)
+        }
+    }
+
+    @Test
+    fun aSignInOnAPageNobodyLeftAsksNothing() = runTest {
+        val h = Harness(this).signedIn()
+        h.cookies = null
+        h.manager.logout()
+        h.calls.clear()
+        h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
+        h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
+        assertEquals("b", h.account)
+        assertTrue(h.calls.isEmpty(), "${h.calls}")
+    }
+
+    @Test
+    fun aSignInGoesOnWhenNobodySaysWhoseTheCookiesAre() = runTest {
+        val h = Harness(this).signedIn()
+        h.status = { kotlinx.coroutines.awaitCancellation() }
+        h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
+        assertEquals("b", h.account)
+    }
+
+    /** What the person sees on their return is asked for together with whose the cookies are: the answer to that comes first. */
+    @Test
+    fun aReadAnsweredWhileTheCookiesAreAskedAboutWaitsForTheVerdict() = runTest {
+        for (answered in listOf(true, false)) {
+            val h = Harness(this).signedIn()
+            val answer = CompletableDeferred<Unit>()
+            val plain = h.status
+            h.status = { answer.await(); plain() }
+            h.cookies = "b"
+            h.comeBack()
+            val wire = FakeTransport()
+            wire.enqueueJson(200, "\"b's\"")
+            val seenAs = async {
+                transport(h, wire).execute(READ, OperationCall())
+                h.account
+            }
+            runCurrent()
+            assertEquals(1, wire.requests.size)
+            assertFalse(seenAs.isCompleted, "b's data was handed over while the session is still a's")
+            if (answered) {
+                answer.complete(Unit)
+                runCurrent()
+                assertEquals("b", seenAs.await())
+            } else {
+                advanceTimeBy(1001.milliseconds)
+                assertTrue(seenAs.isCompleted, "a question without an answer holds a read for ever")
+            }
+        }
+    }
+
     @Test
     fun aCallMadeBeforeTheSwitchIsNotSentWhenTheSwitchLandsWhileItsCredentialIsRefreshed() = runTest {
         val h = Harness(this).signedIn()
@@ -398,6 +471,7 @@ class IdentityWatchTest {
         h.manager.registerFarewellHook { farewell.await() }
         val out = async { h.manager.logout() }
         runCurrent()
+        h.cookies = "b"
         h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
         farewell.complete(Unit)
         out.await()
@@ -448,8 +522,11 @@ class IdentityWatchTest {
     )
 
     private companion object {
-        val WRITE: OperationSpec<Unit, String, TransportFailure> = OperationSpec(
-            id = "write", module = "chat", method = "POST", path = "/chat/api/v1/write", kind = OperationKind.Mutation, auth = AuthRequirement.Required,
+        val WRITE = operation("write", "POST", OperationKind.Mutation)
+        val READ = operation("read", "GET", OperationKind.Query)
+
+        fun operation(id: String, method: String, kind: OperationKind): OperationSpec<Unit, String, TransportFailure> = OperationSpec(
+            id = id, module = "chat", method = method, path = "/chat/api/v1/write", kind = kind, auth = AuthRequirement.Required,
             bodyEncoding = BodyEncoding.None, body = null, responseKind = ResponseKind.Json, success = mapOf(200 to String.serializer()),
             errors = object : ErrorDecoder<TransportFailure> {
                 override fun domain(envelope: stapel.result.ErrorEnvelope): TransportFailure = TransportFailure.HttpStatus(envelope)

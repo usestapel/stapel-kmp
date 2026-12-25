@@ -3,7 +3,11 @@
 package stapel.cache.session
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -33,6 +37,7 @@ import stapel.session.TokenPair
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.StoredSession
 import stapel.wire.CacheKey
+import kotlin.coroutines.CoroutineContext
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -244,6 +249,155 @@ class CacheSessionBindingTest {
         assertEquals("7", cache.bind(QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)).accountId)
     }
 
+    /** Nothing of the binding has run yet when [SessionManager.adopt] returns: the narrowest look at the new account. */
+    @Test
+    fun aSignInOverALiveSessionIsNamedOnlyWhenNothingReadsOrWritesTheAccountBefore() = runTest {
+        val factory = KeepingFactory()
+        val cache = cache(backgroundScope, factory)
+        val session = session(stored = tokens(7))
+        CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        runCurrent()
+        cache.write(me, "me-7")
+        val seen = mutableListOf<String?>()
+        backgroundScope.launch(Dispatchers.Unconfined) {
+            session.state.collect { if ((it as? SessionState.Authenticated)?.accountId == "8") seen += cache.peek(me)?.data }
+        }
+
+        session.adopt(tokens(8), SessionKind.Authenticated)
+        assertEquals(listOf<String?>(null), seen, "8 reads 7's entry the moment it is named")
+        assertNull(cache.peek(me), "8 reads 7's entry")
+    }
+
+    @Test
+    fun whatTheNewAccountWritesAtOnceIsInItsOwnPartition() = runTest {
+        val draft = QuerySpec(CacheKey.of("chat", "draft"), String.serializer(), "d-v1", local = true)
+        val factory = KeepingFactory()
+        val cache = cache(backgroundScope, factory)
+        val session = session(stored = tokens(7))
+        CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        runCurrent()
+        cache.write(me, "me-7")
+
+        session.adopt(tokens(8), SessionKind.Authenticated)
+        val answer = backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { cache.get(me) { StapelResult.Ok("me-8") } }
+        val writing = backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { cache.write(draft, "from 8") }
+        runCurrent()
+        assertTrue(answer.isCompleted && writing.isCompleted)
+        for (key in listOf(me.key, draft.key)) {
+            val old = factory.open(PartitionId.account("7")).entries.get(key.storageKey)
+            assertTrue("8" !in old?.payload?.decodeToString().orEmpty(), "$key of 8 is in 7's partition")
+        }
+        assertEquals("me-8", cache.peek(me)?.data)
+        assertEquals("from 8", cache.peek(draft)?.data, "8's draft is lost")
+    }
+
+    @Test
+    fun aSignInOverALiveSessionEndsItWithItsHooks() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        val factory = KeepingFactory()
+        val cache = cache(backgroundScope, factory)
+        val session = session(stored = tokens(7))
+        val ends = mutableListOf<SessionEnd>()
+        session.registerLogoutHook { ends += it }
+        CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        runCurrent()
+        cache.write(me, "me-7")
+        cache.write(unsent, "from 7")
+
+        session.adopt(tokens(8), SessionKind.Authenticated)
+        runCurrent()
+        assertEquals(listOf(SessionEnd.AccountChanged), ends)
+        assertFalse(PartitionId.account("7") in factory.listPartitions(), "7's data is still on the device")
+        assertNull(cache.peek(unsent), "8 reads what 7 wrote")
+
+        session.adopt(tokens(7), SessionKind.Authenticated)
+        runCurrent()
+        assertEquals("from 7", cache.peek(unsent)?.data, "7's unsent entry is lost")
+        assertNull(cache.peek(me))
+    }
+
+    /** "Signed out" reaches the binding while the next account is being announced: it is over, and opens nothing for nobody. */
+    @Test
+    fun aSignedOutThatComesLateDoesNotUndoTheWaitForTheNextAccount() = runTest {
+        val queue = ArrayDeque<Runnable>()
+        val late = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = queue.addLast(block)
+        }
+        val drain = { while (queue.isNotEmpty()) queue.removeFirst().run() }
+        val closing = CompletableDeferred<Unit>()
+        val named = mutableListOf<String?>()
+        val inner = cache(backgroundScope, KeepingFactory())
+        val cache = object : ManagedStapelCache by inner {
+            override suspend fun expectAccount() {
+                closing.await()
+                named.clear()
+                inner.expectAccount()
+            }
+
+            override suspend fun setAccount(accountId: String?) {
+                named += accountId
+                inner.setAccount(accountId)
+            }
+        }
+        val session = session(stored = tokens(7))
+        CacheSessionBinding(cache, session, CoroutineScope(backgroundScope.coroutineContext + late))
+        session.restore()
+        repeat(3) { drain(); runCurrent() }
+        assertEquals<List<String?>>(listOf("7"), named)
+        session.logout()
+        val adopting = backgroundScope.launch { session.adopt(tokens(8), SessionKind.Authenticated) }
+        runCurrent()
+        drain()
+        closing.complete(Unit)
+        repeat(3) { runCurrent(); drain() }
+        assertTrue(adopting.isCompleted)
+        assertEquals<List<String?>>(listOf("8"), named)
+    }
+
+    /**
+     * The limit of a cookie session, as it is: a read names no account, so between another tab's sign-in and this tab's next
+     * look at the cookies the answer is the other account's and is kept as this one's. The look that finds it deletes it, and
+     * an answer still on its way then lands nowhere.
+     */
+    @Test
+    fun aReadBetweenAnotherTabsSignInAndTheNextLookIsGoneWithTheLook() = runTest {
+        val factory = KeepingFactory()
+        val cache = cache(backgroundScope, factory)
+        var cookies = 7
+        val session = SessionManager(
+            SessionDependencies(vault = InMemoryTokenVault(), scope = backgroundScope, clock = clock),
+            object : stapel.session.TokenRefresher {
+                override suspend fun refresh(current: TokenPair): RefreshOutcome = RefreshOutcome.Transient("not a cookie")
+                override suspend fun refreshCookies(): RefreshOutcome = RefreshOutcome.Rotated(tokens(cookies))
+                override suspend fun cookieStatus() = stapel.session.CookieStatus.Live("$cookies", SessionKind.Authenticated, true, null)
+            },
+            stapel.session.SessionConfig(mode = stapel.network.SessionMode.HttpOnlyCookies),
+        )
+        CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        runCurrent()
+        val late = CompletableDeferred<Unit>()
+        val other = QuerySpec(CacheKey.of("auth", "other"), String.serializer(), "o-v1")
+        cookies = 8
+        cache.get(me) { StapelResult.Ok("of $cookies") }
+        assertEquals("of 8", cache.peek(me)?.data, "closed by a server that says whose an answer is: this limit can go")
+        val reading = backgroundScope.launch { cache.observe(other) { late.await(); StapelResult.Ok("of 8") }.collect {} }
+        runCurrent()
+        session.recheck()
+        reading.cancel()
+        late.complete(Unit)
+        runCurrent()
+        assertNull(cache.peek(me))
+        cookies = 7
+        session.recheck()
+        runCurrent()
+        assertNull(cache.peek(me), "8's data is back as 7's")
+        assertNull(cache.peek(other))
+    }
+
     @Test
     fun signingInAsAnotherAccountSwitchesThePartition() = runTest {
         val factory = KeepingFactory()
@@ -258,8 +412,7 @@ class CacheSessionBindingTest {
         runCurrent()
         assertNull(cache.peek(me), "account 8 sees account 7's data")
         cache.write(me, "me-8")
-        // The switch is not a session end: account 7's partition is not wiped.
-        assertEquals(setOf(PartitionId.account("7"), PartitionId.account("8")), factory.listPartitions().toSet())
+        assertEquals(listOf(PartitionId.account("8")), factory.listPartitions(), "7's data stays on the device")
     }
 
     @Test

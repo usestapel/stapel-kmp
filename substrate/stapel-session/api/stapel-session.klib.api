@@ -63,6 +63,10 @@ abstract fun interface stapel.session/SessionHint { // stapel.session/SessionHin
     }
 }
 
+abstract fun interface stapel.session/SessionStartHook { // stapel.session/SessionStartHook|null[0]
+    abstract suspend fun beforeSession(kotlin/String?) // stapel.session/SessionStartHook.beforeSession|beforeSession(kotlin.String?){}[0]
+}
+
 abstract fun interface stapel.session/TokenRefresher { // stapel.session/TokenRefresher|null[0]
     abstract suspend fun refresh(stapel.session/TokenPair): stapel.session/RefreshOutcome // stapel.session/TokenRefresher.refresh|refresh(stapel.session.TokenPair){}[0]
     open suspend fun cookieStatus(): stapel.session/CookieStatus? // stapel.session/TokenRefresher.cookieStatus|cookieStatus(){}[0]
@@ -100,6 +104,7 @@ abstract interface stapel.session/SessionManager { // stapel.session/SessionMana
     abstract suspend fun refresh(kotlin/String? = ...): stapel.network/RefreshVerdict // stapel.session/SessionManager.refresh|refresh(kotlin.String?){}[0]
     abstract suspend fun restore() // stapel.session/SessionManager.restore|restore(){}[0]
     abstract suspend fun sessionLost(stapel.session/SessionEnd): kotlin/Boolean // stapel.session/SessionManager.sessionLost|sessionLost(stapel.session.SessionEnd){}[0]
+    open fun registerStartHook(stapel.session/SessionStartHook): kotlin/AutoCloseable // stapel.session/SessionManager.registerStartHook|registerStartHook(stapel.session.SessionStartHook){}[0]
     open suspend fun logout(kotlin/Long) // stapel.session/SessionManager.logout|logout(kotlin.Long){}[0]
     open suspend fun recheck(): stapel.session/SessionState // stapel.session/SessionManager.recheck|recheck(){}[0]
 }
@@ -218,16 +223,19 @@ sealed interface stapel.session/RefreshOutcome { // stapel.session/RefreshOutcom
 
 sealed interface stapel.session/SessionEvent { // stapel.session/SessionEvent|null[0]
     final class AccountSwitched : stapel.session/SessionEvent { // stapel.session/SessionEvent.AccountSwitched|null[0]
-        constructor <init>(kotlin/String, kotlin/String) // stapel.session/SessionEvent.AccountSwitched.<init>|<init>(kotlin.String;kotlin.String){}[0]
+        constructor <init>(kotlin/String, kotlin/String, kotlin/Boolean = ...) // stapel.session/SessionEvent.AccountSwitched.<init>|<init>(kotlin.String;kotlin.String;kotlin.Boolean){}[0]
 
         final val accountId // stapel.session/SessionEvent.AccountSwitched.accountId|{}accountId[0]
             final fun <get-accountId>(): kotlin/String // stapel.session/SessionEvent.AccountSwitched.accountId.<get-accountId>|<get-accountId>(){}[0]
         final val previousAccountId // stapel.session/SessionEvent.AccountSwitched.previousAccountId|{}previousAccountId[0]
             final fun <get-previousAccountId>(): kotlin/String // stapel.session/SessionEvent.AccountSwitched.previousAccountId.<get-previousAccountId>|<get-previousAccountId>(){}[0]
+        final val signedInHere // stapel.session/SessionEvent.AccountSwitched.signedInHere|{}signedInHere[0]
+            final fun <get-signedInHere>(): kotlin/Boolean // stapel.session/SessionEvent.AccountSwitched.signedInHere.<get-signedInHere>|<get-signedInHere>(){}[0]
 
         final fun component1(): kotlin/String // stapel.session/SessionEvent.AccountSwitched.component1|component1(){}[0]
         final fun component2(): kotlin/String // stapel.session/SessionEvent.AccountSwitched.component2|component2(){}[0]
-        final fun copy(kotlin/String = ..., kotlin/String = ...): stapel.session/SessionEvent.AccountSwitched // stapel.session/SessionEvent.AccountSwitched.copy|copy(kotlin.String;kotlin.String){}[0]
+        final fun component3(): kotlin/Boolean // stapel.session/SessionEvent.AccountSwitched.component3|component3(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ...): stapel.session/SessionEvent.AccountSwitched // stapel.session/SessionEvent.AccountSwitched.copy|copy(kotlin.String;kotlin.String;kotlin.Boolean){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/SessionEvent.AccountSwitched.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.session/SessionEvent.AccountSwitched.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.session/SessionEvent.AccountSwitched.toString|toString(){}[0]

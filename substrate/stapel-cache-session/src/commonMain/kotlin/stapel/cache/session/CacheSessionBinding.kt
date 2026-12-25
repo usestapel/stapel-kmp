@@ -14,6 +14,7 @@ import stapel.cache.WipeTarget
 import stapel.session.LogoutHook
 import stapel.session.SessionEnd
 import stapel.session.SessionManager
+import stapel.session.SessionStartHook
 import stapel.session.SessionState
 import kotlin.time.Duration.Companion.seconds
 
@@ -23,7 +24,9 @@ import kotlin.time.Duration.Companion.seconds
  * - `Initializing`, `Undetermined`: nothing happens, so user-scoped reads wait in `Loading` (the session-ready gate);
  * - a session (signed in or guest): the account's partition opens — at cold start from the stored
  *   tokens, before any request, so the last known values paint first;
- * - a new sign-in as another account: that account's partition opens; the previous one is kept;
+ * - a sign-in over a live session of another account: that session ends first, as below under [SessionEnd.AccountChanged];
+ * - before a sign-in or an account change is published ([SessionStartHook]) whatever is open closes and reads wait, so the
+ *   first thing the new account reads or writes is in its own partition;
  * - session end (logout, expiry, revocation, any cause): the account's partition is wiped from a
  *   [LogoutHook], which the session runs before it publishes "signed out" — no opt-out. Under
  *   [SessionEnd.AccountChanged] (another account took over, nobody signed out here) what the account has not
@@ -52,7 +55,11 @@ public class CacheSessionBinding(
     private val lock = Mutex()
     private var current: String? = null
     private var settledOnce = false
+
+    /** A session is about to be named; its own state opens the partition, not a "signed out" still on its way here. */
+    private var expecting = false
     private val hook: AutoCloseable = session.registerLogoutHook(LogoutHook { endSession(it) })
+    private val start: AutoCloseable = session.registerStartHook(SessionStartHook { expect(it) })
     private val job: Job = scope.launch { session.state.collect { follow(it) } }
 
     private suspend fun follow(state: SessionState) = lock.withLock {
@@ -60,14 +67,22 @@ public class CacheSessionBinding(
             SessionState.Initializing, SessionState.Undetermined -> return@withLock
             is SessionState.Authenticated -> state.accountId
             is SessionState.Anonymous -> state.accountId
-            is SessionState.Unauthenticated -> null
+            is SessionState.Unauthenticated -> if (expecting) return@withLock else null
         }
+        expecting = false
         current = account
         if (!attempt { cache.setAccount(account) }) reopenLater(account)
         if (!settledOnce) {
             settledOnce = true
             attempt { cache.wipe(if (account == null) WipeTarget.AllAccounts else WipeTarget.AllAccountsExcept(account, keepLocal = true)) }
         }
+    }
+
+    private suspend fun expect(account: String?) = lock.withLock {
+        expecting = true
+        // Its data is wiped also when its session ends before its state got here.
+        current = account
+        cache.expectAccount()
     }
 
     /**
@@ -103,6 +118,7 @@ public class CacheSessionBinding(
                 lock.lock()
                 locked = true
             }
+            expecting = false
             val ended = current ?: return
             current = null
             cache.wipe(WipeTarget.Account(ended, keepLocal = cause == SessionEnd.AccountChanged))
@@ -116,6 +132,7 @@ public class CacheSessionBinding(
     override fun close() {
         job.cancel()
         hook.close()
+        start.close()
     }
 
     private companion object {
