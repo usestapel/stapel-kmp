@@ -146,9 +146,12 @@ internal class DefaultAuthSession(
         return if (revoked) LogoutResult.RevokedOnServer else LogoutResult.LocalOnly
     }
 
-    /** The server's sign-out, sent as the account of [asked] or not at all. */
-    private suspend fun revoke(asked: SessionState, body: LogoutRequest?): Boolean =
-        if (asked.isLive()) withContext(CallAccount(asked.accountId())) { api.logout(body) } is StapelResult.Ok else api.logout(body) is StapelResult.Ok
+    /** The server's sign-out, sent as the account of [asked] or not at all; the session may have learnt whose it is since. */
+    private suspend fun revoke(asked: SessionState, body: LogoutRequest?): Boolean {
+        if (!asked.isLive()) return api.logout(body) is StapelResult.Ok
+        val account = asked.accountId() ?: sessions.state.value.takeIf { it.generation() == asked.generation() }?.accountId()
+        return withContext(CallAccount(account)) { api.logout(body) } is StapelResult.Ok
+    }
 
     override suspend fun logoutEverywhere(): SignOutEverywhereResult {
         val asked = sessions.awaitReady()

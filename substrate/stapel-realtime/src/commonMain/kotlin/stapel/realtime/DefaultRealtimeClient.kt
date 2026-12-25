@@ -254,8 +254,8 @@ internal class DefaultRealtimeClient(
         /** The credential of the current attempt: a refresh is asked for it, so another session's never answers it. */
         private var attemptCredential: SessionCredential? = null
 
-        /** The account a cookie session first opened this stream as. */
-        private var maker: String? = null
+        /** The account a cookie session subscribed as; where nobody was known then, the one of its first credential. */
+        private var maker: String? = deps.authenticator.caller()?.accountId
 
         /** Where the socket may open; null = outside the app's origins, refused before any handshake. */
         private val target: CredentialTarget? = deps.origins.target(url)?.takeIf { it.isSocket }
@@ -273,13 +273,13 @@ internal class DefaultRealtimeClient(
                 }
                 if (firstAttemptAt == null) firstAttemptAt = now()
                 publish()
-                // From here on a change of the account ends this attempt, whichever step it lands in.
+                // From here on a change of the account ends this attempt, whichever step it lands in: [maker] is known before
+                // the first wait that a change can land in.
                 evicted = false
                 callerNamed = deps.authenticator.caller()?.accountId != null
-                val named = namesAccount(deps.authenticator.credential())
+                val named = namesAccount(deps.authenticator.credential().also(::subscribedAs))
                 // Whether the service is told may have been asked: the credential is read after that.
-                val credential = deps.authenticator.credential()
-                if (maker == null && credential is SessionCredential.Cookies) maker = credential.accountId
+                val credential = deps.authenticator.credential().also(::subscribedAs)
                 if (maker != null && !sameAccount(credential?.accountId, maker)) {
                     // The subscription is the first account's: it does not come back under another one's cookies, nor
                     // signed out, when the browser may still attach somebody's.
@@ -311,6 +311,10 @@ internal class DefaultRealtimeClient(
                     Outcome.Renew -> Unit
                 }
             }
+        }
+
+        private fun subscribedAs(credential: SessionCredential?) {
+            if (maker == null && credential is SessionCredential.Cookies) maker = credential.accountId
         }
 
         private var evicted = false

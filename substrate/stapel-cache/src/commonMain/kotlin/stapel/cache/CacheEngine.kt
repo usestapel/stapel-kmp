@@ -535,6 +535,7 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
             // Before anything is owed: from then on whatever opens a partition deletes this one first.
             holdFor(target, own?.takeIf { it in open })
         } finally {
+            unlisted += target
             owed += open.mapNotNull { it.partition }
             if (target is WipeTarget.Account) owed += PartitionId.account(target.accountId)
         }

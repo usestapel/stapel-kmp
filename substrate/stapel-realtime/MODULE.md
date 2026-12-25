@@ -122,7 +122,7 @@ repository) fans frames out itself. Multiplexing waits for a server that routes 
 - **Do not render the other person's presence from this module's state**: it describes this client's
   transport only.
 - Do not put a token in the URL or a subprotocol; do not install cookie storage on the transport's client.
-- Accounts: under a cookie session a subscription is the account's it was first opened as; it is not reopened with another
+- Accounts: under a cookie session a subscription is the account's that asked for it; it is not opened with another
   account's cookies (`Refused(Session)`). An open socket is closed at once when the session becomes
   another account's or nobody's (`RequestAuthenticator.identityChanges`, or a `caller()` that named somebody and no longer
   does), and one whose handshake was under way is closed before its `hello`; the owner subscribes anew as the new account.

@@ -331,6 +331,29 @@ class CookieAuthTest {
         }
     }
 
+    /** A session nobody had named is named by the sign-out's own renewal: the server's sign-out is that account's. */
+    @Test
+    fun aSignOutIsOfTheAccountItsOwnRenewalNamed() = runTest {
+        val w = Web(this)
+        w.auth.session.restore()
+        w.sessions.adopt(TokenPair("unnamed", "r", accessExpiresAt = w.clock.now() - 1.minutes), SessionKind.Authenticated)
+        runCurrent()
+        assertNull(assertIs<SessionState.Authenticated>(w.sessions.state.value).accountId)
+        w.cookiesOf("u1")
+        val seen = mutableListOf<String?>()
+        val auth = StapelAuth(
+            AuthApiClient(object : ApiTransport by w.transport {
+                override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+                    if (spec.id == Ops.LOGOUT) seen += currentCoroutineContext()[CallAccount]?.id
+                    return w.transport.execute(spec, call)
+                }
+            }),
+            w.sessions, StapelCache(StapelCacheConfig(json = WireJson, scope = backgroundScope, clock = w.clock)), backgroundScope, clock = w.clock,
+        )
+        assertEquals(LogoutResult.RevokedOnServer, auth.session.logout())
+        assertEquals(listOf<String?>("u1"), seen, "the call names nobody, and is refused once the session is u1's")
+    }
+
     @Test
     fun signOutReachesTheServerWithoutALocalSessionAndIsRepeatedOnce() = runTest {
         val w = Web(this)

@@ -306,6 +306,23 @@ class HeldEntriesTest {
         assertNull(cache.peek(rooms), "the data of the session that ended is back")
     }
 
+    /** The same of accounts whose partitions are only stored: none of them is open, so only the list names them. */
+    @Test
+    fun aCopyThatThrowsLeavesTheStoredPartitionsOwedToo() = runTest {
+        val factory = DurableMemoryFactory()
+        cache(factory).apply { setAccount("a") }.apply { write(rooms, "rooms of a") }.apply { write(unsent, "from a") }.close()
+        val cache = newCache(
+            backgroundScope, clock, factory,
+            observer = { if (it is CacheEvent.StorageFailed && "keeping" in it.operation) error("the app's observer") },
+        )
+        cache.setAccount("b")
+        factory.onOpen = { if (it.isHeld) error("disk full") }
+        assertFails { cache.wipe(WipeTarget.AllAccountsExcept("b", keepLocal = true)) }
+        factory.onOpen = {}
+        cache.setAccount("a")
+        assertNull(cache.peek(rooms), "the data of the session that ended is back")
+    }
+
     /** Two tabs of one browser: one storage, two memories, and both leave the account. */
     private suspend fun TestScope.twoTabs(factory: DurableMemoryFactory, first: String, second: String): Pair<ManagedStapelCache, ManagedStapelCache> {
         val one = cache(factory).apply { setAccount("a") }

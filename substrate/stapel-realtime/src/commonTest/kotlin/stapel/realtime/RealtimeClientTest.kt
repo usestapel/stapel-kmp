@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import stapel.network.CredentialOrigins
 import stapel.network.ExpectedAccount
 import stapel.network.ExpectedAccountServices
+import stapel.network.ExpectedAccountState
 import stapel.network.IdentityVerdict
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
@@ -418,6 +419,55 @@ class RealtimeClientTest {
             assertNull(attempt.pendingFrame(), "said hello as the former account")
             assertTrue(attempt.closedByClient)
         }
+    }
+
+    /** The first socket to a service waits for what the service checks, and the account changes in that wait. */
+    @Test
+    fun aChangeBeforeTheHandshakeIsNotForgotten() = runTest {
+        // Whether the session was known when the stream was asked for, or only by the time of the first credential.
+        for (known in listOf(true, false)) {
+            val auth = Switching(SessionCaller(1, "a").takeIf { known })
+            val answer = CompletableDeferred<Boolean?>()
+            val services = ExpectedAccountServices(ExpectedAccount(), testEnvironment(), { _, _ -> answer.await() }, backgroundScope, virtualTimeClock())
+            val server = FakeRealtimeServer()
+            val sub = client(server, auth, services = services).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+            auth.now = SessionCaller(1, "a")
+            runCurrent()
+            // A page of another origin asks no service and waits for nothing: the socket is a's, and opening.
+            if (services.states.value["chat"] == ExpectedAccountState.InactiveCrossOrigin) return@runTest
+            assertNull(server.pendingConnection(), "opened before the service answered")
+            auth.now = SessionCaller(2, "b")
+            auth.identityChanges.emit(Unit)
+            answer.complete(true)
+            runCurrent()
+            assertNull(server.pendingConnection(), "a's stream is opened as b, known: $known")
+            assertEquals(RealtimeRefusal.Session, sub.status.value.refusal, "known: $known")
+        }
+    }
+
+    /** The subscription is of the account that asked for it, also when no credential of that account was ever read. */
+    @Test
+    fun aStreamAskedForByOneAccountIsNotOpenedByTheNext() = runTest {
+        val auth = Switching(SessionCaller(1, "a"))
+        val server = FakeRealtimeServer()
+        val sub = client(server, auth).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+        auth.now = SessionCaller(2, "b")
+        runCurrent()
+        assertNull(server.pendingConnection(), "a's stream is opened as b")
+        assertEquals(RealtimeRefusal.Session, sub.status.value.refusal)
+    }
+
+    /** A cookie session that is whoever [now] says, its credential included. */
+    private class Switching(var now: SessionCaller?) : RequestAuthenticator {
+        override val identityChanges = MutableSharedFlow<Unit>()
+
+        override fun caller(): SessionCaller? = now
+
+        override suspend fun accessToken(): String? = null
+
+        override suspend fun credential(): SessionCredential? = now?.let { SessionCredential.Cookies(it.session ?: 0, 1, it.accountId) }
+
+        override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.Unavailable
     }
 
     /** An authenticator that does not say whose the session is ([RequestAuthenticator.caller]) has not signed anybody out. */
