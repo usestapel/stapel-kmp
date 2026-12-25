@@ -121,22 +121,24 @@ public final class stapel/session/RefreshOutcome$Transient : stapel/session/Refr
 
 public final class stapel/session/SessionConfig {
 	public fun <init> ()V
-	public synthetic fun <init> (JJJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (JJJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-UwyO8pc ()J
 	public final fun component2-UwyO8pc ()J
 	public final fun component3-UwyO8pc ()J
 	public final fun component4-UwyO8pc ()J
 	public final fun component5 ()Lstapel/network/SessionMode;
 	public final fun component6 ()Lstapel/session/CookieProbe;
-	public final fun copy-iegRE6s (JJJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;)Lstapel/session/SessionConfig;
-	public static synthetic fun copy-iegRE6s$default (Lstapel/session/SessionConfig;JJJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;ILjava/lang/Object;)Lstapel/session/SessionConfig;
+	public final fun component7-UwyO8pc ()J
+	public final fun copy-8xQvPqE (JJJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;J)Lstapel/session/SessionConfig;
+	public static synthetic fun copy-8xQvPqE$default (Lstapel/session/SessionConfig;JJJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;JILjava/lang/Object;)Lstapel/session/SessionConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCookieProbe ()Lstapel/session/CookieProbe;
 	public final fun getFarewellTimeout-UwyO8pc ()J
 	public final fun getLogoutHookTimeout-UwyO8pc ()J
 	public final fun getMode ()Lstapel/network/SessionMode;
 	public final fun getProactiveRefreshWindow-UwyO8pc ()J
+	public final fun getReturnProbePause-UwyO8pc ()J
 	public final fun getRotationHandoffWindow-UwyO8pc ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -252,6 +254,7 @@ public abstract interface class stapel/session/SessionManager {
 	public abstract fun getEvents ()Lkotlinx/coroutines/flow/SharedFlow;
 	public fun getMode ()Lstapel/network/SessionMode;
 	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun logout (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun logout (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun recheck (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun refresh (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -264,6 +267,7 @@ public abstract interface class stapel/session/SessionManager {
 
 public final class stapel/session/SessionManager$DefaultImpls {
 	public static fun getMode (Lstapel/session/SessionManager;)Lstapel/network/SessionMode;
+	public static fun logout (Lstapel/session/SessionManager;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun recheck (Lstapel/session/SessionManager;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun refresh$default (Lstapel/session/SessionManager;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }

@@ -11,11 +11,21 @@ public sealed interface NavCommand {
      * opening another item (from the list or from the detail itself) shows that item in place of the last.
      * On a phone, and for covers, dialogs and sheets, it is pushed.
      *
+     * A push of the route already on top (equal type and arguments) changes nothing, so a second tap on
+     * the row that opened a screen does not open it twice; [duplicate] pushes it again.
+     *
      * @property route the target.
-     * @property singleTop replace the top entry when it is the same destination.
+     * @property singleTop replace the top entry when it is the same destination (other arguments too).
      * @property twoPane the caller's layout: whether the host draws two panes (`StapelNavigator.twoPane`).
+     * @property duplicate push [route] even when it is equal to the top entry's. No effect where the push
+     *   replaces the detail pane, or with [singleTop].
      */
-    public data class Push(public val route: Route, public val singleTop: Boolean = false, public val twoPane: Boolean = false) : NavCommand
+    public data class Push(
+        public val route: Route,
+        public val singleTop: Boolean = false,
+        public val twoPane: Boolean = false,
+        public val duplicate: Boolean = false,
+    ) : NavCommand
 
     /**
      * Replaces with [route] in one step, as a NEW entry (a new uid: fresh saved state, a fresh
@@ -212,6 +222,8 @@ private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: Ro
             val split = state.panes(nav, twoPane = true)
             if (split.twoPane && split.above.isEmpty()) return replaceDetail(state, split, command.route)
         }
+        // After the detail replacement: choosing in the list the screen on top of a deeper detail still selects it.
+        if (!command.duplicate && state.top?.route == command.route) return state
         val layer = layerFor(state, dest.presentation)
         if (command.singleTop) {
             val stack = state.stackOf(layer)

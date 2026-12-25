@@ -90,9 +90,9 @@ class ModerationScreensTest {
 
     @Test
     fun aSendRefusedByTheRoomSaysWhyUnderItsBubble() = runComposeUiTest {
-        val closed = OutboxEntry("p1", "c1", "late", createdAt = NOW, failure = SendRefusal.REST_ROOM_CLOSED)
-        val forbidden = OutboxEntry("p2", "c1", "no", createdAt = NOW, failure = "write_forbidden")
-        val other = OutboxEntry("p3", "c1", "long", createdAt = NOW, failure = "error.400.chat_body_too_long")
+        val closed = OutboxEntry("p1", "c1", "late", createdAt = NOW, accountId = "me", failure = SendRefusal.REST_ROOM_CLOSED)
+        val forbidden = OutboxEntry("p2", "c1", "no", createdAt = NOW, accountId = "me", failure = "write_forbidden")
+        val other = OutboxEntry("p3", "c1", "long", createdAt = NOW, accountId = "me", failure = "error.400.chat_body_too_long")
         val h = harness { ThreadScreen(thread(pending = listOf(closed, forbidden, other)), {}, {}) }
         h.locale = "ru"
         waitForIdle()
@@ -107,7 +107,7 @@ class ModerationScreensTest {
     @Test
     fun everyRefusedSendShowsAReasonAndAnUnknownOneTheNeutralLine() = runComposeUiTest {
         fun refused(id: String, code: String, params: Map<String, String> = emptyMap()) =
-            OutboxEntry(id, "c1", "b $id", createdAt = NOW, failure = code, failureParams = params)
+            OutboxEntry(id, "c1", "b $id", createdAt = NOW, accountId = "me", failure = code, failureParams = params)
         var pending by mutableStateOf(emptyList<OutboxEntry>())
         harness { ThreadScreen(thread(pending = pending), {}, {}) }
         assertTrue(SEND_CODES.all { ChatErrorCatalog.spec(ErrorCode(it)) != null }, "every code of the send is in the catalog")

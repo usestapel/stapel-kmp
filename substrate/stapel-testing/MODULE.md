@@ -13,7 +13,7 @@ main code.
 | `RecordingLogger` | `StapelLogger` |
 | `FakeConnectivity`, `FixedLocaleProvider`, `FixedTimeZoneProvider`, `FakeAppLifecycle` | the runtime observers |
 | `testEnvironment()`, `testClientInfo()` | `StapelEnvironment`, `ClientInfo` |
-| `FakeTransport` | `stapel-network`'s `HttpTransport`: scripted responses, envelopes, no-response failures, under the real pipeline |
+| `FakeTransport` | `stapel-network`'s `HttpTransport`: scripted responses, envelopes, no-response failures, under the real pipeline; `version` answers `<prefix>api/version/` (404 by default) outside the script and `requests` |
 | `FakeApiTransport` + `FakeAnswer` | `stapel-wire`'s `ApiTransport`, by operation id, errors built through each operation's own `ErrorDecoder` (presenter / UI tests only) |
 | `testOverridesModule(...)` | every binding of `runtimeModule`, plus the `HttpTransport` of `networkModule` and the `TokenVault` of `sessionModule` when given |
 

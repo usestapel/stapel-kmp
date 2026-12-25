@@ -1,7 +1,7 @@
 # stapel-shell — module map
 
 - **Provides:** `StapelShell` (from a `ShellConfig`, or around an existing navigator),
-  `ShellTemplate`, `Slots`, `SlotPlan` (+ `offered`), `ShellConfig`, `BadgeSource`, `SectionScreen`,
+  `ShellTemplate`, `WideLayout`, `Slots`, `SlotPlan` (+ `offered`), `ShellConfig`, `BadgeSource`, `SectionScreen`,
   `UnavailableScreen`, `ShellTags`, `shellTemplatesJson()` (committed as `shell-templates.json`).
 - **Seams:** the skin (`StapelSkin.NavigationBar` / `NavigationRail`, wrappers for list rows,
   surfaces, banners, progress); `SlotPlan` (the scaffold's slot decision); `BadgeSource`;
@@ -26,6 +26,16 @@
 - **A drilled screen on a phone has the whole window:** the bottom bar is hidden while a screen is
   drilled from the tab and returns at the tab's root, so a composer or a form never sits under it. In
   two panes the navigation stays.
+- **Wide windows** (`ShellConfig.wideLayout`, one of three): `ListDetail` (default) — two panes; a docked
+  skin has the rail / drawer of the template table beside them; a skin with `floatingNavigation` keeps its bar at every width, with the
+  phone's column of the table (`bottombar`, `sheet.foot`, "More" past `maxTabs`; no `sidenav.*` embeds). In
+  two panes the bar lies over the list pane, centred on it: that pane alone gets
+  `LocalStapelBottomChromeInset` and has the bottom inset consumed, the detail pane keeps its own.
+  `FullScreen` — one screen across the window and the skin's bar under every skin, no panel, no second pane:
+  the shell draws a phone's stack at any width (a drilled screen covers the window with a back arrow, back
+  returns to the screen that opened it, the bar hides meanwhile), while embeds' `widths` still see the real
+  width; a `StapelPage` keeps its reading measure unless it passes another `measure`. `SidePanel` — the rail / drawer beside two panes under every skin. `shell-templates.json` is the side
+  panel's table.
 - **Floating bar:** when the skin's `SkinChrome.floatingNavigation` is true the bottom bar is laid over
   the content (bottom centre, with its window insets), the content area gets the skin's capture
   modifier through `SkinChrome.Host`, and the height the bar covers is published as
@@ -50,17 +60,17 @@
   `StapelNavHost`; from `Tablet` up the tab root (plus `PaneRole.List` screens above it) sits in the
   fixed-width list pane (`PaneMetrics`) and drilled screens open in the detail pane beside it, with
   `ShellTags.DetailPlaceholder` (label key `shell.detail.empty`) while it is empty. The primary
-  navigation (rail / drawer by the template table) stays while a detail is open; only a cover,
+  navigation (rail / drawer, or the floating bar) stays while a detail is open; only a cover,
   dialog or sheet over both panes hides it. The top bar's back arrow follows `PaneLayout.showsBack`:
   none on the first detail screen, one when the detail pane has its own screen to return to, every
-  drilled screen on a phone. The list side keeps the per-width chrome of `shell-templates.json`
-  (rail at tablet, drawer at desktop), not the phone's bottom bar.
+  drilled screen on a phone. The primary navigation beside or over the list side is `wideLayout`'s; `FullScreen` has no panes.
 - **Window overlays:** the shell is the window's `StapelOverlayHost` (stapel-ui): a `StapelOverlay`
   composed by any screen (the media viewer) is drawn above both panes, the bars and the rail, gets the
   window's insets unconsumed, takes platform back before anything else, and turns the phone swipe back
   off while it is up (`ShellOverlayUiTest`, tablet and phone widths).
 - **Baselines:** `showcase/stories/shell` (`shell.tab_root`: phone, and a 1024 dp tablet state with the
-  rail, the tab root in the list pane and the detail placeholder; `shell.detail_open`: a drilled screen,
+  rail — the island under `Glass` —, the tab root in the list pane and the detail placeholder; `shell.side_panel`
+  and `shell.full_screen`: the other two wide layouts at 1024 dp; `shell.detail_open`: a drilled screen,
   per-pane bars at 1024 dp; `shell.action`; each also under the `Glass` skin); the chat demo's
   `panes.thread_beside_list` shows the bar naming a thread with its avatar and status line.
 - **Not here yet:** baselines of the drawer (desktop width) and of every template; the shell's own

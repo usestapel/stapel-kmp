@@ -40,7 +40,10 @@ public interface StapelCache {
         fetch: suspend () -> StapelResult<T, E>,
     ): StapelResult<T, StapelError>
 
-    /** What is held now (memory or store) within the policy's retention, with no request. */
+    /**
+     * What is held now (memory or store) within the policy's retention, with no request; null when the partition
+     * closes while this reads.
+     */
     public suspend fun <T> peek(spec: QuerySpec<T>): Resource.Ready<T>?
 
     /**
@@ -83,6 +86,12 @@ public interface StapelCache {
 
 /** One entry in the partition it was taken from ([StapelCache.bind]). */
 public interface BoundEntry<T> {
+    /**
+     * The account whose partition this is; null when the session named none (or the entry is not user-scoped).
+     * The maker of a `DeferredWrite` stored here.
+     */
+    public val accountId: String?
+
     /** Whether that partition is open: false once another account or workspace took over, or the data was wiped. */
     public val isOpen: Boolean
 
@@ -104,9 +113,17 @@ public interface ManagedStapelCache : StapelCache {
     /**
      * Open the partition of [accountId] (closing the previous account's, which keeps its files), or
      * none for `null` (anonymous: user-scoped reads go to the network and are not kept).
-     * Until the first call, user-scoped reads wait in `Loading`.
+     * Until the first call, user-scoped reads wait in `Loading`. The `local` entries held for [accountId]
+     * ([WipeTarget.Account.keepLocal]) are back in its partition before anything reads it.
      */
     public suspend fun setAccount(accountId: String?)
+
+    /**
+     * [accountId] works without a stored cache, when its partition does not open ([setAccount] threw): reads go to the
+     * network, what is written lives in memory, and [BoundEntry.accountId] still names the account. It stays so until
+     * another account, or none, is set.
+     */
+    public suspend fun setAccountUnstored(accountId: String): Unit = setAccount(null)
 
     /**
      * In an app with [WorkspacePartitions]: where the workspace data of [accountId] is read from now on.
@@ -122,7 +139,11 @@ public interface ManagedStapelCache : StapelCache {
     public suspend fun setWorkspace(accountId: String?, scope: WorkspaceScope?): Unit =
         error("this cache has no workspace partitions")
 
-    /** Delete the targeted partitions physically, cancel their in-flight fetches, run wipe hooks. */
+    /**
+     * Delete the targeted partitions physically, cancel their in-flight fetches, run wipe hooks. When this throws,
+     * the data is closed already, and what is left of it is deleted before any partition opens again; a partition
+     * that still cannot be deleted does not open ([setAccount] and [setWorkspace] throw).
+     */
     public suspend fun wipe(target: WipeTarget): WipeReport
 
     /** Register [hook] to run after every wipe (image caches, typed stores). Close the handle to remove. */
@@ -182,19 +203,24 @@ public sealed interface WipeTarget {
      * One account's partition and its workspaces' (logout, session revoked or expired).
      *
      * @property accountId the account whose data goes.
+     * @property keepLocal the account's `local` entries ([QuerySpec.local]: what it has not sent yet) are set
+     *   aside instead of deleted. Nobody reads them until [ManagedStapelCache.setAccount] names that account
+     *   again; [AllAccounts] and [AllAccountsExcept] leave them, a wipe of the account without this flag and
+     *   [Everything] delete them.
      */
-    public data class Account(val accountId: String) : WipeTarget
+    public data class Account(val accountId: String, val keepLocal: Boolean = false) : WipeTarget
 
-    /** Every account partition; the app partition is kept. */
+    /** Every account partition except held `local` entries; the app partition is kept. */
     public data object AllAccounts : WipeTarget
 
     /**
      * Every account partition except [accountId]'s (orphans of sessions that ended without a
-     * completed wipe, e.g. a process killed during logout).
+     * completed wipe, e.g. a process killed during logout). Held `local` entries stay.
      *
      * @property accountId the account whose partition stays.
+     * @property keepLocal the `local` entries of the others are set aside, as [Account.keepLocal] does.
      */
-    public data class AllAccountsExcept(val accountId: String) : WipeTarget
+    public data class AllAccountsExcept(val accountId: String, val keepLocal: Boolean = false) : WipeTarget
 
     /**
      * The partitions of one account's workspaces, not the account's own. Wiping the open one leaves
@@ -331,6 +357,20 @@ public sealed interface CacheEvent {
      * @property partitions how many partitions were deleted.
      */
     public data class Wiped(val target: WipeTarget, val partitions: Int) : CacheEvent
+
+    /**
+     * The storage did not do what the cache asked while a partition closed or opened: a call still ran when its
+     * store had to close (the store closes when the call ends), a wiped partition could not be deleted yet (tried
+     * again before the next one opens), a partition did not open and its reads and writes stay in memory (the app's,
+     * or an account's: [ManagedStapelCache.setAccountUnstored]), or `local` entries could not be set aside.
+     *
+     * [cause] is the storage's own exception, and its message may name a file path of the device. Log it on the device;
+     * send analytics no more than [operation] and the exception's class.
+     *
+     * @property operation what was asked, naming the partition by its hashed name.
+     * @property cause the failure; its message is not for analytics.
+     */
+    public data class StorageFailed(val operation: String, val cause: Throwable) : CacheEvent
 
     /**
      * Emitted once at construction when the storage is not durable.

@@ -52,6 +52,8 @@ import stapel.workspaces.internal.WorkspacesEngine
 import stapel.workspaces.model.ActiveWorkspaceState
 import stapel.workspaces.model.WorkspaceChange
 import stapel.workspaces.model.WorkspaceRefusal
+import kotlinx.coroutines.currentCoroutineContext
+import stapel.wire.CallAccount
 
 /** Operation ids used by the tests. */
 internal object Ops {
@@ -101,8 +103,12 @@ internal class Fixture(private val scope: TestScope, val cache: ManagedStapelCac
         gates.remove(operation)
     }
 
+    /** Every call and the account it is bound to; null = whoever is signed in. */
+    val sentAs = mutableListOf<Pair<String, String?>>()
+
     private val slow = object : ApiTransport by transport {
         override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+            sentAs += spec.id to currentCoroutineContext()[CallAccount]?.id
             val gate = gates[spec.id]
             return transport.execute(spec, call).also { gate?.await() }
         }

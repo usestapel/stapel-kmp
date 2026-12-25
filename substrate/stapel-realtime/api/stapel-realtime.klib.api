@@ -37,6 +37,7 @@ final enum class stapel.realtime/RealtimeRefusal : kotlin/Enum<stapel.realtime/R
     enum entry Forbidden // stapel.realtime/RealtimeRefusal.Forbidden|null[0]
     enum entry ForeignOrigin // stapel.realtime/RealtimeRefusal.ForeignOrigin|null[0]
     enum entry HandshakeRefused // stapel.realtime/RealtimeRefusal.HandshakeRefused|null[0]
+    enum entry Protocol // stapel.realtime/RealtimeRefusal.Protocol|null[0]
     enum entry Revoked // stapel.realtime/RealtimeRefusal.Revoked|null[0]
     enum entry Session // stapel.realtime/RealtimeRefusal.Session|null[0]
     enum entry StreamUnknown // stapel.realtime/RealtimeRefusal.StreamUnknown|null[0]
@@ -190,10 +191,12 @@ final class stapel.realtime/KtorRealtimeTransport : stapel.realtime/RealtimeTran
 }
 
 final class stapel.realtime/RealtimeConfig { // stapel.realtime/RealtimeConfig|null[0]
-    constructor <init>(kotlin.time/Duration = ..., kotlin.time/Duration = ..., stapel.realtime/BackoffPolicy = ..., kotlin/Int = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ...) // stapel.realtime/RealtimeConfig.<init>|<init>(kotlin.time.Duration;kotlin.time.Duration;stapel.realtime.BackoffPolicy;kotlin.Int;kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration){}[0]
+    constructor <init>(kotlin.time/Duration = ..., kotlin.time/Duration = ..., stapel.realtime/BackoffPolicy = ..., kotlin/Int = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin/String? = ...) // stapel.realtime/RealtimeConfig.<init>|<init>(kotlin.time.Duration;kotlin.time.Duration;stapel.realtime.BackoffPolicy;kotlin.Int;kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration;kotlin.String?){}[0]
 
     final val backoff // stapel.realtime/RealtimeConfig.backoff|{}backoff[0]
         final fun <get-backoff>(): stapel.realtime/BackoffPolicy // stapel.realtime/RealtimeConfig.backoff.<get-backoff>|<get-backoff>(){}[0]
+    final val expectedAccountParameter // stapel.realtime/RealtimeConfig.expectedAccountParameter|{}expectedAccountParameter[0]
+        final fun <get-expectedAccountParameter>(): kotlin/String? // stapel.realtime/RealtimeConfig.expectedAccountParameter.<get-expectedAccountParameter>|<get-expectedAccountParameter>(){}[0]
     final val heartbeatInterval // stapel.realtime/RealtimeConfig.heartbeatInterval|{}heartbeatInterval[0]
         final fun <get-heartbeatInterval>(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.heartbeatInterval.<get-heartbeatInterval>|<get-heartbeatInterval>(){}[0]
     final val heartbeatTimeout // stapel.realtime/RealtimeConfig.heartbeatTimeout|{}heartbeatTimeout[0]
@@ -214,7 +217,8 @@ final class stapel.realtime/RealtimeConfig { // stapel.realtime/RealtimeConfig|n
     final fun component5(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.component5|component5(){}[0]
     final fun component6(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.component6|component6(){}[0]
     final fun component7(): kotlin.time/Duration // stapel.realtime/RealtimeConfig.component7|component7(){}[0]
-    final fun copy(kotlin.time/Duration = ..., kotlin.time/Duration = ..., stapel.realtime/BackoffPolicy = ..., kotlin/Int = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ...): stapel.realtime/RealtimeConfig // stapel.realtime/RealtimeConfig.copy|copy(kotlin.time.Duration;kotlin.time.Duration;stapel.realtime.BackoffPolicy;kotlin.Int;kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration){}[0]
+    final fun component8(): kotlin/String? // stapel.realtime/RealtimeConfig.component8|component8(){}[0]
+    final fun copy(kotlin.time/Duration = ..., kotlin.time/Duration = ..., stapel.realtime/BackoffPolicy = ..., kotlin/Int = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin/String? = ...): stapel.realtime/RealtimeConfig // stapel.realtime/RealtimeConfig.copy|copy(kotlin.time.Duration;kotlin.time.Duration;stapel.realtime.BackoffPolicy;kotlin.Int;kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.realtime/RealtimeConfig.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.realtime/RealtimeConfig.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.realtime/RealtimeConfig.toString|toString(){}[0]
@@ -255,7 +259,7 @@ final class stapel.realtime/RealtimeDegradation { // stapel.realtime/RealtimeDeg
 }
 
 final class stapel.realtime/RealtimeDependencies { // stapel.realtime/RealtimeDependencies|null[0]
-    constructor <init>(stapel.realtime/RealtimeTransport, stapel.network/RequestAuthenticator, stapel.network/CredentialOrigins, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, kotlin.random/Random, stapel.realtime/CredentialExpiry = ...) // stapel.realtime/RealtimeDependencies.<init>|<init>(stapel.realtime.RealtimeTransport;stapel.network.RequestAuthenticator;stapel.network.CredentialOrigins;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;kotlin.random.Random;stapel.realtime.CredentialExpiry){}[0]
+    constructor <init>(stapel.realtime/RealtimeTransport, stapel.network/RequestAuthenticator, stapel.network/CredentialOrigins, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock, kotlin.random/Random, stapel.realtime/CredentialExpiry = ..., stapel.network/ExpectedAccountServices? = ...) // stapel.realtime/RealtimeDependencies.<init>|<init>(stapel.realtime.RealtimeTransport;stapel.network.RequestAuthenticator;stapel.network.CredentialOrigins;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock;kotlin.random.Random;stapel.realtime.CredentialExpiry;stapel.network.ExpectedAccountServices?){}[0]
 
     final val authenticator // stapel.realtime/RealtimeDependencies.authenticator|{}authenticator[0]
         final fun <get-authenticator>(): stapel.network/RequestAuthenticator // stapel.realtime/RealtimeDependencies.authenticator.<get-authenticator>|<get-authenticator>(){}[0]
@@ -263,6 +267,8 @@ final class stapel.realtime/RealtimeDependencies { // stapel.realtime/RealtimeDe
         final fun <get-clock>(): kotlin.time/Clock // stapel.realtime/RealtimeDependencies.clock.<get-clock>|<get-clock>(){}[0]
     final val credentialExpiry // stapel.realtime/RealtimeDependencies.credentialExpiry|{}credentialExpiry[0]
         final fun <get-credentialExpiry>(): stapel.realtime/CredentialExpiry // stapel.realtime/RealtimeDependencies.credentialExpiry.<get-credentialExpiry>|<get-credentialExpiry>(){}[0]
+    final val expectedAccount // stapel.realtime/RealtimeDependencies.expectedAccount|{}expectedAccount[0]
+        final fun <get-expectedAccount>(): stapel.network/ExpectedAccountServices? // stapel.realtime/RealtimeDependencies.expectedAccount.<get-expectedAccount>|<get-expectedAccount>(){}[0]
     final val origins // stapel.realtime/RealtimeDependencies.origins|{}origins[0]
         final fun <get-origins>(): stapel.network/CredentialOrigins // stapel.realtime/RealtimeDependencies.origins.<get-origins>|<get-origins>(){}[0]
     final val random // stapel.realtime/RealtimeDependencies.random|{}random[0]
@@ -373,6 +379,8 @@ final class stapel.realtime/StreamStatus { // stapel.realtime/StreamStatus|null[
 }
 
 final object stapel.realtime/CloseCodes { // stapel.realtime/CloseCodes|null[0]
+    final const val ACCOUNT_MISMATCH // stapel.realtime/CloseCodes.ACCOUNT_MISMATCH|{}ACCOUNT_MISMATCH[0]
+        final fun <get-ACCOUNT_MISMATCH>(): kotlin/Int // stapel.realtime/CloseCodes.ACCOUNT_MISMATCH.<get-ACCOUNT_MISMATCH>|<get-ACCOUNT_MISMATCH>(){}[0]
     final const val DATA_HOME_UNAVAILABLE // stapel.realtime/CloseCodes.DATA_HOME_UNAVAILABLE|{}DATA_HOME_UNAVAILABLE[0]
         final fun <get-DATA_HOME_UNAVAILABLE>(): kotlin/Int // stapel.realtime/CloseCodes.DATA_HOME_UNAVAILABLE.<get-DATA_HOME_UNAVAILABLE>|<get-DATA_HOME_UNAVAILABLE>(){}[0]
     final const val FORBIDDEN // stapel.realtime/CloseCodes.FORBIDDEN|{}FORBIDDEN[0]

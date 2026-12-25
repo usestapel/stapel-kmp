@@ -1,12 +1,14 @@
 package stapel.cdn.upload
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -22,10 +24,13 @@ import stapel.image.KeepReason
 import stapel.image.PreparedImage
 import stapel.result.StapelError
 import stapel.result.StapelResult
+import stapel.wire.ActiveAccount
+import stapel.wire.CallAccount
 import stapel.wire.FilePart
 import stapel.wire.MediaPurpose
 import stapel.wire.MediaUploader
 import stapel.wire.StoredMedia
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * The picture upload flow over [CdnApi], written once:
@@ -51,6 +56,9 @@ import stapel.wire.StoredMedia
  * @param policy the downscale policy handed to [transcoder].
  * @param settle how long to wait for the variant ladder.
  * @param dedup whether to ask `file/exists/` before sending bytes.
+ * @param account who is signed in (`sessionModule()` binds it). A job belongs to the account it was made for:
+ *   every step and every retry runs as that account's, and once another one is signed in it fails without
+ *   sending anything. Null = each request belongs to the session of its moment.
  */
 public class CdnUploader(
     internal val api: CdnApi,
@@ -60,6 +68,7 @@ public class CdnUploader(
     internal val policy: DownscalePolicy = DownscalePolicy.FullHd,
     internal val settle: SettlePolicy = SettlePolicy(),
     internal val dedup: Boolean = true,
+    internal val account: ActiveAccount? = null,
 ) : MediaUploader {
     /** A job for [source] to [target]; nothing runs until [UploadJob.run]. */
     public fun job(target: UploadTarget, source: ImageSource): UploadJob = UploadJob(this, target, source, listener = null)
@@ -77,7 +86,9 @@ public class CdnUploader(
         file: FilePart,
         onProgress: ((sent: Long, total: Long?) -> Unit)?,
     ): StapelResult<StoredMedia, StapelError> {
-        if (purpose == MediaPurpose.Audio) return uploadAudio(api, file, onProgress)
+        if (purpose == MediaPurpose.Audio) {
+            return withContext(currentCoroutineContext()[CallAccount] ?: account?.current() ?: EmptyCoroutineContext) { uploadAudio(api, file, onProgress) }
+        }
         val target = when (purpose) {
             MediaPurpose.Avatar -> UploadTarget.Avatar
             MediaPurpose.Image -> UploadTarget.Image(imageType)
@@ -125,6 +136,9 @@ public class UploadJob internal constructor(
     private val state = MutableStateFlow<UploadPhase>(UploadPhase.Queued)
     private val running = Mutex()
 
+    /** Whose upload this is, unless the coroutine that runs it says so itself. */
+    private val maker: CallAccount? = uploader.account?.current()
+
     private var prepared: PreparedImage? = null
     private var hash: String? = null
     private var checked = false
@@ -165,7 +179,7 @@ public class UploadJob internal constructor(
         val now = state.value
         if (now is UploadPhase.Done) return@withLock now
         try {
-            steps()
+            withContext(currentCoroutineContext()[CallAccount] ?: maker ?: EmptyCoroutineContext) { steps() }
         } catch (e: CancellationException) {
             enter(UploadPhase.Cancelled)
             throw e

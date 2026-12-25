@@ -9,8 +9,6 @@ import stapel.di.StapelQualifiers
 import stapel.di.requiresSession
 import stapel.mvi.PresenterContext
 import stapel.network.ActiveWorkspace
-import stapel.session.SessionManager
-import stapel.session.SessionState
 import stapel.tasks.StapelTasks
 import stapel.tasks.TasksConfig
 import stapel.tasks.TasksPermission
@@ -19,6 +17,7 @@ import stapel.tasks.api.TasksApiClient
 import stapel.tasks.presentation.BoardPresenter
 import stapel.tasks.presentation.BoardsPresenter
 import stapel.tasks.presentation.TaskPresenter
+import stapel.wire.ActiveAccount
 import stapel.wire.ApiTransport
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -45,14 +44,14 @@ public fun tasksModule(
     single<TasksApi> { TasksApiClient(get<ApiTransport>()) }
     requiresSession("stapel-tasks")
     single {
-        val sessions: StateFlow<SessionState> = get<SessionManager>().state
+        val account = get<ActiveAccount>()
         val defaults = TasksConfig()
         StapelTasks(
             get(),
             get<ManagedStapelCache>(),
             TasksConfig(
                 workspace = { getOrNull<ActiveWorkspace>()?.current() },
-                viewer = { sessions.value.accountId() },
+                viewer = { account.current()?.id },
                 permission = permission ?: defaults.permission,
                 cardsPollEvery = cardsPollEvery,
                 isPollPaused = isPollPaused,
@@ -63,10 +62,4 @@ public fun tasksModule(
     factory { (ctx: PresenterContext) -> BoardsPresenter(get(), ctx) }
     factory { (ctx: PresenterContext, boardId: String) -> BoardPresenter(get(), ctx, boardId) }
     factory { (ctx: PresenterContext, boardId: String, taskId: String) -> TaskPresenter(get(), ctx, boardId, taskId) }
-}
-
-private fun SessionState.accountId(): String? = when (this) {
-    is SessionState.Authenticated -> accountId
-    is SessionState.Anonymous -> accountId
-    else -> null
 }

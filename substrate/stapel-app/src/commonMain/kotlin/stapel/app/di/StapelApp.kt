@@ -44,6 +44,7 @@ import stapel.session.di.sessionModule
 import stapel.session.vault.TokenVaultConfig
 import stapel.shell.ShellTemplate
 import stapel.shell.SlotPlan
+import stapel.shell.WideLayout
 import stapel.tokens.StapelDefaultTokens
 import stapel.ui.StapelTheme
 import stapel.ui.skin.FoundationSkin
@@ -99,6 +100,7 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
     private var slots: SlotPlan? = null
     private var deepLinks: DeepLinkConfig? = null
     private var webHistory: WebHistory? = null
+    private var wideLayout = WideLayout.ListDetail
     private var navOverrides = NavOverrides()
     private var unauthenticated = UnauthenticatedMode.Redirect
     private var publicStart = false
@@ -186,6 +188,8 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
      *   embedded hosts need. Ignored on Android, iOS and desktop.
      * @param publicStart a signed-out user starts in the app, on [home] with the public destinations, instead of
      *   on the sign-in screen ([NavPolicy.publicStart]); sign-out returns there.
+     * @param wideLayout what a wide window shows: a list beside its detail (default), one full-width screen
+     *   (`WideLayout.FullScreen`), or the side panel beside the two panes (`WideLayout.SidePanel`).
      */
     public fun navigation(
         home: DestinationId? = null,
@@ -196,7 +200,9 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
         unauthenticated: UnauthenticatedMode = UnauthenticatedMode.Redirect,
         webHistory: WebHistory? = null,
         publicStart: Boolean = false,
+        wideLayout: WideLayout = WideLayout.ListDetail,
     ) {
+        this.wideLayout = wideLayout
         this.publicStart = publicStart
         this.webHistory = webHistory
         this.home = home
@@ -266,6 +272,7 @@ public class StapelAppBuilder internal constructor(private val platform: Platfor
             slots = slots ?: SlotPlan(embedsBySlot),
             deepLinks = deepLinks,
             webHistory = webHistory,
+            wideLayout = wideLayout,
             navOverrides = navOverrides,
             capabilities = capabilities.toSet(),
             theme = theme,
@@ -293,6 +300,7 @@ public class StapelApp internal constructor(
     public val slots: SlotPlan,
     internal val deepLinks: DeepLinkConfig?,
     internal val webHistory: WebHistory?,
+    internal val wideLayout: WideLayout,
     internal val navOverrides: NavOverrides,
     /** Capabilities the app provides. */
     public val capabilities: Set<CapabilityKey>,

@@ -45,9 +45,6 @@ public data class TasksError(
         /** A call that was not sent, or an answer that was dropped, because the workspace changed meanwhile. */
         internal fun workspaceChanged(): TasksError =
             TasksError(TasksErrorReason.WorkspaceChanged, TransportFailure.Unexpected("the workspace changed during the call"))
-
-        /** A write that was not sent, because it is not known whose it is or who is signed in now. */
-        internal fun accountUnknown(): TasksError = of(TransportFailure.Unauthenticated())
     }
 }
 
@@ -59,7 +56,7 @@ public enum class TasksErrorReason {
     /** The board, card or column is not there for this person (404). */
     NotFound,
 
-    /** No session (401), or a write while the account is not known. Not a refusal: what was loaded stays. */
+    /** No session (401), or a write whose account is not the signed-in one. Not a refusal: what was loaded stays. */
     SignedOut,
 
     /** A column with this key exists (`error.409.tasks_column_exists`). */

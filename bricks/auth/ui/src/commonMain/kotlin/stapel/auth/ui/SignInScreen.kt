@@ -1,5 +1,6 @@
 package stapel.auth.ui
 
+import androidx.compose.runtime.remember
 import stapel.ui.TrackedAction
 import stapel.ui.HandlerRecords
 import stapel.ui.tracked
@@ -134,7 +135,25 @@ private fun Step(state: SignInState, method: SignInMethod, onEvent: (SignInEvent
             BackToForm(onEvent)
         }
         is SignInStep.AlreadySignedIn -> AlreadySignedInStep(step, onEvent)
+        SignInStep.PasswordRemoved -> PasswordRemovedStep(onEvent)
         SignInStep.Done -> StapelProgress(label = stapelString(AuthUiStrings.VerificationSuccess))
+    }
+}
+
+@Composable
+private fun PasswordRemovedStep(onEvent: (SignInEvent) -> Unit) {
+    Column(
+        Modifier.testTag(AuthTestTags.PASSWORD_REMOVED),
+        verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
+    ) {
+        StapelBanner(StapelTone.Warning, stapelString(AuthUiStrings.PasswordRemoved))
+        StapelButton(
+            stapelString(AuthUiStrings.PasswordRemovedContinue),
+            onClick = { onEvent(SignInEvent.AcknowledgePasswordRemoved) },
+            fillWidth = true,
+            testTag = AuthTestTags.PASSWORD_REMOVED_CONTINUE,
+            event = AuthUiEvents.PasswordRemovalAcknowledged,
+        )
     }
 }
 
@@ -203,7 +222,7 @@ private fun IdentifierForm(method: SignInMethod, step: SignInStep.Form, onEvent:
 @Composable
 private fun PasswordForm(step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) {
     val login = rememberTextFieldState(step.identifier)
-    val password = rememberTextFieldState()
+    val password = remember { TextFieldState() }
     val ready = login.text.isNotBlank() && password.text.isNotEmpty()
     val submit = tracked(AuthUiEvents.PasswordSubmitted) {
         if (ready) onEvent(SignInEvent.SignInWithPassword(login.text.toString().trim(), password.text.toString()))
@@ -244,8 +263,8 @@ private fun PasswordForm(step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) 
 @Composable
 private fun RegisterForm(step: SignInStep.Form, onEvent: (SignInEvent) -> Unit) {
     val email = rememberTextFieldState(step.identifier)
-    val password = rememberTextFieldState()
-    val confirm = rememberTextFieldState()
+    val password = remember { TextFieldState() }
+    val confirm = remember { TextFieldState() }
     var mismatch by rememberSaveable { mutableStateOf(false) }
     val ready = email.text.isNotBlank() && password.text.isNotEmpty() && confirm.text.isNotEmpty()
     val submit = tracked(AuthUiEvents.RegistrationSubmitted) {

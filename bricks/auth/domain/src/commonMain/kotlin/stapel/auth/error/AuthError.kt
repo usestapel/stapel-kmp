@@ -157,6 +157,7 @@ private fun classify(error: StapelError): AuthErrorReason {
         code == "error.400.first_login_challenge_invalid" || code == "error.401.token_invalid" -> AuthErrorReason.ChallengeExpired
         code == "error.403.password_change_required" -> AuthErrorReason.PasswordChangeRequired
         code == "error.401.account_disabled" -> AuthErrorReason.AccountDisabled
+        code == "error.401.sign_in_required" -> AuthErrorReason.Unauthenticated
         code == "error.403.mock_otp_admin" -> AuthErrorReason.MockOtpAdmin
         failure is TransportFailure.NoResponse -> AuthErrorReason.Network
         failure is TransportFailure.RateLimited -> AuthErrorReason.RateLimited

@@ -3,6 +3,7 @@ package stapel.shell
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -45,6 +46,9 @@ import stapel.tokens.ThemeMode
 import stapel.ui.StapelInput
 import stapel.ui.StapelTheme
 import stapel.ui.skin.FoundationSkin
+import stapel.ui.skin.NavigationItemSpec
+import stapel.ui.skin.NavigationSpec
+import stapel.ui.skin.StapelSkin
 import stapel.ui.stapelLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -163,6 +167,29 @@ class ShellUiTest {
         assertTrue(!h.exists(ShellTags.MoreSheet))
         h.at(900.dp)
         onNode(hasText("t.f") and hasAnyAncestor(hasTestTag(ShellTags.Rail))).assertIsDisplayed() // a rail shows every tab, no More
+    }
+
+    @Test
+    fun onlyTheMoreItemOfTheBarOpensAMenu() = runComposeUiTest {
+        var items = emptyList<NavigationItemSpec>()
+        val recording = object : StapelSkin by FoundationSkin {
+            @Composable
+            override fun NavigationBar(spec: NavigationSpec, modifier: Modifier) {
+                items = spec.items
+                FoundationSkin.NavigationBar(spec, modifier)
+            }
+        }
+        val config = ShellConfig(
+            contributions = listOf(app()), slots = SlotPlan(emptyMap()), policy = NavPolicy(signIn = null),
+            auth = NavAuthSource { MutableStateFlow(NavAuthState.Member) }, label = { it },
+        )
+        setContent {
+            StapelTheme(skin = recording, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp)) {
+                Box(Modifier.size(390.dp, 800.dp)) { StapelShell(rememberStapelNavigator(config.contributions, config.policy, config.auth), config) }
+            }
+        }
+        waitForIdle()
+        assertEquals(listOf("shell.nav.more"), items.filter { it.opensMenu }.map { it.label })
     }
 
     @Test

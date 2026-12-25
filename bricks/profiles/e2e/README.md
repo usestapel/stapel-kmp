@@ -2,7 +2,7 @@
 
 The profiles brick against a real backend: `stand/stand.sh up` scaffolds a project with stapel-tools
 0.86.0 (`--type minimal --modules auth profiles cdn --posture prototype`), pins stapel-profiles 0.23.3,
-stapel-auth 0.54.1, stapel-cdn 0.31.3 and stapel-core 0.99.5 (the pinned contracts), migrates, fills
+stapel-auth 0.58.0, stapel-cdn 0.31.3 and stapel-core 0.105.0 (the pinned contracts), migrates, fills
 the language catalogue (`manage.py sync_languages`; a fresh deployment has none) and serves on
 127.0.0.1:18761. The suite wires the app the way a generated app does:
 `stapelApp { bricks(AuthBrick(), ProfilesBrick()); modules(cdnModule()) }`.

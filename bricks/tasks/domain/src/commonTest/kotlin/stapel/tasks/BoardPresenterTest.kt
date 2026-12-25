@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.launch
 import stapel.tasks.presentation.BoardState
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import stapel.mvi.record
 import stapel.result.TransportFailure
@@ -348,6 +349,20 @@ class BoardPresenterTest {
         assertTrue(theirs.state.value.loaded, "${theirs.state.value}")
     }
 
+    @Test
+    fun aReadStillAskedForByOneAccountIsNotMadeAsTheNext() = runTest {
+        val f = Fixture(this)
+        f.signIn()
+        val mine = f.tasks.boards.board(BOARD_ID)
+        backgroundScope.launch { f.tasks.boards.cards(mine).collect {} }
+        f.settle()
+        val before = f.count(Ops.CARDS)
+        f.transport.on(Ops.CARDS) { forbidden }
+        f.signInAs("other")
+        assertEquals(before, f.count(Ops.CARDS))
+        assertNull(f.tasks.boards.refusal(mine).first(), "what the next account may not see is not refused to this one")
+    }
+
     // ---- the open card
 
     @Test
@@ -482,6 +497,19 @@ class BoardPresenterTest {
         assertEquals(listOf("theirs"), s.cards.getValue("todo").map { it.id })
         f.act(board, BoardIntent.Move("theirs", "done"))
         assertEquals(MoveOutcome.Applied, board.state.value.move?.outcome, "it writes as the account that is signed in")
+    }
+
+    @Test
+    fun theNextAccountIsNotShownWhatIsHeldBeforeItsOwnDataOpens() = runTest {
+        val f = Fixture(this, pollEvery = null)
+        val board = open(f)
+        val gate = f.held.hold(Ops.CARDS)
+        // A sign-in over a live session: the account is named, the cache has not followed yet.
+        f.viewer = "other"
+        f.act(board, BoardIntent.Refresh)
+        assertEquals("other", board.state.value.viewer)
+        assertEquals(emptyMap(), board.state.value.cards)
+        gate.complete(Unit)
     }
 
     @Test

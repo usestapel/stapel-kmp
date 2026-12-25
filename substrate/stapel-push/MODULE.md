@@ -92,6 +92,9 @@ the server refuses is dropped there; a malformed locale (`und`) is left out too.
   another generation. Every other session end (expired, revoked, storage lost): `deleteToken()` in the
   `LogoutHook`, drained the same way while the other logout hooks run. A token minted after the farewell
   is always deleted at the session end. The next account on the installation gets a fresh token.
+- Every registry request runs as the account it is made for (`CallAccount`): under another account's session it is not sent.
+  When another account takes over, the old token is deleted and the new account is registered with a fresh one; the old
+  account's row cannot be unregistered any more (its session is gone) and dies with the token.
 - A cancelled sign-out: an app that calls `SessionManager.farewell()` itself and then keeps the session (its
   server revoke failed and the person stays signed in) calls `pushController.resume()`; the controller
   reports again at once (the row is registered again). `stapel-session` runs the farewell hooks once per

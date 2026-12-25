@@ -43,6 +43,7 @@ import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import stapel.testing.virtualTimeClock
 import stapel.wire.ApiTransport
+import stapel.wire.CallAccount
 import stapel.wire.CallWorkspace
 import stapel.wire.OperationCall
 import stapel.wire.OperationSpec
@@ -113,8 +114,11 @@ internal val signedOut: FakeAnswer = FakeAnswer.Failure(TransportFailure.Unauthe
 internal fun accessTokenOf(account: String): String =
     "e30." + Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode("{\"user_id\":\"$account\"}".encodeToByteArray()) + ".sig"
 
-/** Holds the answers of an operation until its gate opens; the answer is decided when it is released. */
-internal class HeldTransport(private val inner: FakeApiTransport) : ApiTransport by inner {
+/**
+ * Holds the answers of an operation until its gate opens. As the pipeline does, it sends a call made as an account
+ * only while [signedIn] is that one (`WorkspaceHeaderTest` has the real pipeline).
+ */
+internal class HeldTransport(private val inner: FakeApiTransport, private val signedIn: () -> String?) : ApiTransport by inner {
     private val gates = mutableMapOf<String, CompletableDeferred<Unit>>()
 
     /** Every call with the workspace it was made as; "not said" = the header would name whichever is selected. */
@@ -123,6 +127,9 @@ internal class HeldTransport(private val inner: FakeApiTransport) : ApiTransport
     fun hold(operationId: String): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { gates[operationId] = it }
 
     override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
+        currentCoroutineContext()[CallAccount]?.let { made ->
+            if (made.id != signedIn()) return StapelResult.Err(spec.errors.transport(TransportFailure.Unauthenticated()))
+        }
         sentAs += spec.id to currentCoroutineContext()[CallWorkspace].let { if (it == null) "not said" else it.id }
         // Decided when the request arrives, answered when the gate opens: what a slow server does.
         val answer = inner.execute(spec, call)
@@ -152,7 +159,7 @@ internal class Fixture(
     var boards: List<BoardResponse> = listOf(board(), board(OTHER_BOARD_ID, "Other"))
 
     val transport = FakeApiTransport()
-    val held = HeldTransport(transport)
+    val held = HeldTransport(transport) { viewer }
     val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = scope.virtualTimeClock(), workspaces = WorkspacePartitions().takeIf { partitions }))
     val tasks = StapelTasks(
         TasksApiClient(held), cache,

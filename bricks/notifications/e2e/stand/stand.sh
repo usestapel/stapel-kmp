@@ -12,10 +12,11 @@ set -euo pipefail
 
 TOOLS_VERSION="0.86.0"
 # The backends the suite proves: the pinned contract's version (contracts/notifications/pin.json) and its
-# siblings (auth 0.54.1 mints the session claim the device rows are bound by).
+# siblings (auth mints the session claim the device rows are bound by).
 NOTIFICATIONS_VERSION="0.31.1"
-AUTH_VERSION="0.54.1"
-CORE_VERSION="0.99.5"
+AUTH_VERSION="$(sed -n 's/^ *"version": "\([^"]*\)".*/\1/p' "$(dirname "$0")/../../../../contracts/auth/pin.json")"
+: "${AUTH_VERSION:?no version in contracts/auth/pin.json}"
+CORE_VERSION="0.105.0"
 PYTHON="${KP_PYTHON:-python3.12}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 STAND="$(cd "$HERE/.." && pwd)/build/stand"
@@ -39,15 +40,17 @@ scaffold() {
             --modules auth notifications --auth-model public --auth-kinds email \
             --posture prototype --no-git --output-dir . >"$STAND/scaffold.log" 2>&1)
     fi
-    if [[ ! -x "$PROJECT/.venv/bin/python" ]]; then
+    local wanted="auth=$AUTH_VERSION core=$CORE_VERSION notifications=$NOTIFICATIONS_VERSION"
+    if [[ ! -x "$PROJECT/.venv/bin/python" || "$(cat "$STAND/installed.txt" 2>/dev/null)" != "$wanted" ]]; then
         log "installing (stapel-notifications $NOTIFICATIONS_VERSION, stapel-auth $AUTH_VERSION, stapel-core $CORE_VERSION)"
         sed -E -i '' \
             -e "s/^stapel-notifications(\[[a-z,]+\])?[<>=!~].*/stapel-notifications\1==$NOTIFICATIONS_VERSION/" \
             -e "s/^stapel-auth(\[[a-z,]+\])?[<>=!~].*/stapel-auth\1==$AUTH_VERSION/" \
             -e "s/^stapel-core(\[[a-z,]+\])?[<>=!~].*/stapel-core\1==$CORE_VERSION/" \
             "$PROJECT/requirements.txt"
-        "$PYTHON" -m venv "$PROJECT/.venv"
+        [[ -x "$PROJECT/.venv/bin/python" ]] || "$PYTHON" -m venv "$PROJECT/.venv"
         "$PROJECT/.venv/bin/pip" install -q -r "$PROJECT/requirements.txt" >"$STAND/pip.log" 2>&1
+        echo "$wanted" >"$STAND/installed.txt"
     fi
     cp "$HERE/e2e_settings.py" "$HERE/e2e_urls.py" "$PROJECT/"
 }

@@ -38,6 +38,10 @@
   thread beside it. A push (`navigate`) stays "open from here": it drills on the current stack, like
   any child destination (`DrilledRouteTest`). `Navigator.open` of a link whose screen is already on top
   changes nothing (a second tap on the same push link, an address that does not follow the screen).
+- **A push is single-top.** `Push` of the route already on top (route equality: type and arguments, so
+  routes are data classes or objects) changes nothing: a double tap opens one screen. A screen that needs
+  the same route twice passes `navigate(route, duplicate = true)`. Links (`OpenStack`), `ReplaceAll`,
+  `Replace`, sign-in replay and a restored state are unaffected.
 - **Replace** (`NavCommand.Replace(route, twoPane)`, `Navigator.replace`): a NEW entry (new uid: fresh
   saved state and presenter owner) in one reduction — `Push(singleTop)` keeps the entry instead. On a
   phone the top entry is replaced (a tab root never is: the route is pushed above it); in two panes

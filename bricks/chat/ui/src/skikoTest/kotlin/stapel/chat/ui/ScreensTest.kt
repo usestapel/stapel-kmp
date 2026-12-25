@@ -145,8 +145,8 @@ class ScreensTest {
     @Test
     fun aRefusedSendOffersRetryAndDiscard() = runComposeUiTest {
         val intents = Events<ThreadIntent>()
-        val refused = OutboxEntry("p1", "c1", "late", createdAt = NOW, failure = "error.400.chat_body_too_long")
-        harness { ThreadScreen(thread(pending = listOf(refused, OutboxEntry("p2", "c1", "next", createdAt = NOW))), intents.sink, {}) }
+        val refused = OutboxEntry("p1", "c1", "late", createdAt = NOW, accountId = "me", failure = "error.400.chat_body_too_long")
+        harness { ThreadScreen(thread(pending = listOf(refused, OutboxEntry("p2", "c1", "next", createdAt = NOW, accountId = "me"))), intents.sink, {}) }
         waitForIdle()
         assertFalse(exists(ChatTestTags.pendingFailed("p2")), "a waiting send has no error marker")
         onNode(hasTestTag(ChatTestTags.pendingFailed("p1"))).performClick()
@@ -163,8 +163,8 @@ class ScreensTest {
     @Test
     fun aWaitingSendSaysSoAndOffersRetryNowAndDiscard() = runComposeUiTest {
         val intents = Events<ThreadIntent>()
-        val waiting = OutboxEntry("p1", "c1", "late", createdAt = NOW, attempts = 1, retryAt = NOW)
-        val h = harness { ThreadScreen(thread(pending = listOf(waiting, OutboxEntry("p2", "c1", "next", createdAt = NOW))), intents.sink, {}) }
+        val waiting = OutboxEntry("p1", "c1", "late", createdAt = NOW, accountId = "me", attempts = 1, retryAt = NOW)
+        val h = harness { ThreadScreen(thread(pending = listOf(waiting, OutboxEntry("p2", "c1", "next", createdAt = NOW, accountId = "me"))), intents.sink, {}) }
         eachSkinAndLocale(h) { skin, locale ->
             val words = if (locale == "ru") "Пока не отправлено. Отправим ещё раз." else "Not sent yet. It will be retried."
             assertTrue(hasTextAnywhere(words), "$skin $locale")
@@ -223,7 +223,7 @@ class ScreensTest {
 
     @Test
     fun bothScreensResolveEveryKeyAtDoubleTextInBothSkinsAndLocales() = runComposeUiTest {
-        val h = harness { ThreadScreen(thread(pending = listOf(OutboxEntry("p", "c1", "x", createdAt = NOW))).copy(replyTo = "m1"), {}, {}) }
+        val h = harness { ThreadScreen(thread(pending = listOf(OutboxEntry("p", "c1", "x", createdAt = NOW, accountId = "me"))).copy(replyTo = "m1"), {}, {}) }
         h.fontScale = 2f
         eachSkinAndLocale(h) { skin, locale ->
             assertFalse(hasTextAnywhere("chat.", substring = true), "$skin/$locale thread: an unresolved key")

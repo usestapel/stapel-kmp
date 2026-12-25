@@ -78,7 +78,7 @@ class BindingsTest {
     private class Moves : Navigator {
         val went = mutableListOf<Route>()
         override val state: StateFlow<NavState> get() = error("not read")
-        override fun navigate(route: Route, singleTop: Boolean) {
+        override fun navigate(route: Route, singleTop: Boolean, duplicate: Boolean) {
             went += route
         }
         override fun replace(route: Route, twoPane: Boolean) {

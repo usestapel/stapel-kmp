@@ -11,6 +11,10 @@
     reference (profiles: the avatar) and the media library that stores the file (stapel-cdn binds it).
   - `CacheKey` / `KeyPattern` / `CacheHint` — consumed by `stapel-cache`; produced only by generated
     `<Brick>Keys` / `<Brick>Invalidation`.
+  - `CallAccount` / `CallWorkspace` — whose and about what the calls of a coroutine are; `ActiveAccount` — who is signed
+    in now, for a library that keeps work for later (bound by `sessionModule()`).
+  - `DeferredWrite` — a write kept to be sent later. `accountId` (its maker) and `workspaceId` are abstract: an entry
+    cannot be declared without saying whose it is.
 - **Invariants:**
   - Models are encoded and decoded with `WireJson` only (unknown keys ignored, defaults not encoded:
     that is what makes an omitted optional field and `Maybe.Absent` stay off the wire).

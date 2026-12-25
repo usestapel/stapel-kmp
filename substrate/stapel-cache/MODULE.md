@@ -33,7 +33,34 @@
   - a `local` entry (`QuerySpec.local`: an outbox, a draft; nothing on the server brings it back) is the account's
     whatever its namespace, so no move deletes it; a write before the account is known waits for it. A value in it
     that belongs to a workspace carries its id (`stapel-wire`'s `DeferredWrite`) and is sent as it (`stapel-network`'s `deliver`);
+  - `BoundEntry.accountId` is whose partition an entry is in: the maker's stamp of a `DeferredWrite`;
+  - `WipeTarget.Account(id, keepLocal = true)` (another account took over) deletes the account's data and sets its `local`
+    entries aside in the partition `<account>-held`. Nothing reads that one: `setAccount(id)` moves the entries back before it
+    opens, a write bound before the wipe lands nowhere, and `AllAccounts` / `AllAccountsExcept` pass it by
+    (`AllAccountsExcept(id, keepLocal = true)` sets the others' entries aside the same way, one account after the other). A plain
+    `Account(id)` wipe and `Everything` delete it (`HeldEntriesTest`). Order: the partition takes no new work, the entries are
+    copied, only then is anything deleted. The copy waits 250 ms for a running write and at most 2 s for the store, never
+    for the partition's lock, so a write that does not end costs neither the entries nor the sign-out; such a write answers
+    false. What an earlier sign-out still has to delete is neither kept nor given back, nor is a held copy that was given back
+    already. Of several versions of an entry (memory, the partition's store, a copy another tab set aside) the newest by
+    `fetchedAtMillis` is kept, and the same rule gives it back;
+  - `setAccountUnstored(id)`: the account's partition does not open; it works in memory, and `BoundEntry.accountId` still names it.
+    `StorageFailed("opening <partition>")` reports it. The event's `cause` may name a file path: keep its message out of analytics;
   - a wipe closes what is open before it lists or deletes; when a wipe hook fails, the hooks run again with the next wipe;
+  - **closing a partition** (sign-out, account switch, workspace move, `close`): new reads already go elsewhere, the
+    store refuses new calls, waits for the running ones and only then closes (`PartitionStores.close`, `CacheStore.kt`).
+    A caller caught by it gets no exception: `peek` answers null, `observe` and a revision collection show `Loading`
+    until they follow to the new partition, `update` and a bound `write`/`update` answer false (true when the write was
+    already running and reached the disk). A call that does not end in time is never closed under: the move goes on,
+    `CacheEvent.StorageFailed` says so, and the store closes when that call ends;
+  - **a wipe cannot be cut off**: cancelling its caller (the session gives sign-out hooks 3 s) cancels the wipe hooks only.
+    Every partition it covers is handed to the store at once (after the copy of held entries, if any), so the store records them all before it waits for any;
+  - **a wipe that fails** runs its hooks, then throws, with the data closed. What it left is deleted before any partition
+    opens again and on `setAccount(null)`, whoever calls; a partition that still cannot be deleted does not open (`setAccount`/`setWorkspace` throw for it), the
+    others do and `StorageFailed` is reported. An app partition that does not open is served from memory until the app
+    restarts, so an app-scoped read never throws. Across a restart the durable store keeps that promise itself
+    (`stapel-cache-room`: a mark on disk). On the web the browser queues a deletion and orders a later open after it;
+    a deletion the browser refused is retried in the same page, and after a reload by the session binding's first wipe;
   - `Persistence.Never` values never reach a store and are dropped with the last collector;
   - storage is explicit wiring (memory default, `Degraded` event once); `capabilities.offlineQueue`
     is `false` until the outbox exists;
@@ -50,7 +77,9 @@
   are `[p, successor(p))` by UTF-16 code unit (exact for any key, `\uFFFF` tails included); payloads
   are one character per byte; cursors are decimal strings (a `Long` does not fit a JS number); a newer
   schema version or another store format is deleted and recreated (`onDiscarded`); another tab's
-  delete closes this tab's connection and the next call reopens it; a handle destroyed here throws.
+  delete closes this tab's connection and the next call reopens it; a handle closed or destroyed here throws and never
+  reopens the database. No waiting for running calls is needed: IndexedDB finishes a connection's transactions
+  before it closes, and there is no native handle to crash on.
   `listPartitions` reads `indexedDB.databases()` (without it: the partitions this factory opened).
   Tests (Chrome): both contract suites (`stapel-cache-testing`'s `IndexedDbContractTest`), data across
   factory instances and through `StapelCache`, destroy, another tab's delete, discard
@@ -73,3 +102,10 @@
   checking it is back in the same account and workspace (`ThreadCore.store` in stapel-chat).
 - **Do not:** add a retry loop around fetches (the transport owns retries); put credentials in a
   value; discover storage from the classpath.
+- **Known limits (held entries):** a process that ends during the copy leaves the account's partition as it was, and the next
+  start copies it again under another account, or deletes it, unsent entries included, when nobody is signed in; a sign-out
+  cut off before the storage took note of it (IndexedDB keeps no such mark, Room does) leaves entries that a next start under
+  another account keeps for their writer; an entry is one value, so of two tabs' versions the older one's additions are lost,
+  and so are entries set aside before when the account then worked in memory only and wrote the same key; held entries stay on the device until their account signs in on it again or `Everything` is wiped;
+  only entries stored as `local` by this version or later are found by a process that did not touch them itself; a store that
+  refuses the copy loses them (the wipe still happens); with the memory store they live as long as the process.

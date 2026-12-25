@@ -28,8 +28,10 @@ public interface Navigator {
     /**
      * Opens [route] (guarded; a refusal is reported, not thrown). In two panes a screen replaces the
      * detail pane's screen instead of stacking on it ([NavCommand.Push]).
+     *
+     * A route equal to the one already on top is not opened twice; [duplicate] pushes it again.
      */
-    public fun navigate(route: Route, singleTop: Boolean = false)
+    public fun navigate(route: Route, singleTop: Boolean = false, duplicate: Boolean = false)
 
     /**
      * Replaces with [route] as a new entry in one step ([NavCommand.Replace]): the top entry on a phone,
@@ -128,8 +130,8 @@ public class StapelNavigator(
     @kotlin.concurrent.Volatile
     public var twoPane: Boolean = false
 
-    override fun navigate(route: Route, singleTop: Boolean) {
-        dispatch(NavCommand.Push(route, singleTop, twoPane))
+    override fun navigate(route: Route, singleTop: Boolean, duplicate: Boolean) {
+        dispatch(NavCommand.Push(route, singleTop, twoPane, duplicate))
     }
 
     override fun replace(route: Route, twoPane: Boolean) {

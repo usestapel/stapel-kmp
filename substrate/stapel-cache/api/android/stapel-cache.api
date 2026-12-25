@@ -1,4 +1,5 @@
 public abstract interface class stapel/cache/BoundEntry {
+	public abstract fun getAccountId ()Ljava/lang/String;
 	public abstract fun isOpen ()Z
 	public abstract fun peek (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun update (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -93,6 +94,19 @@ public final class stapel/cache/CacheEvent$NotPersisted : stapel/cache/CacheEven
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/cache/CacheEvent$StorageFailed : stapel/cache/CacheEvent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Throwable;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Throwable;)Lstapel/cache/CacheEvent$StorageFailed;
+	public static synthetic fun copy$default (Lstapel/cache/CacheEvent$StorageFailed;Ljava/lang/String;Ljava/lang/Throwable;ILjava/lang/Object;)Lstapel/cache/CacheEvent$StorageFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/Throwable;
+	public final fun getOperation ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/cache/CacheEvent$Wiped : stapel/cache/CacheEvent {
 	public fun <init> (Lstapel/cache/WipeTarget;I)V
 	public final fun component1 ()Lstapel/cache/WipeTarget;
@@ -152,11 +166,13 @@ public abstract interface class stapel/cache/ManagedStapelCache : stapel/cache/S
 	public abstract fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun onForeground ()V
 	public abstract fun setAccount (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setAccountUnstored (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun setWorkspace (Ljava/lang/String;Lstapel/cache/WorkspaceScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun wipe (Lstapel/cache/WipeTarget;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/cache/ManagedStapelCache$DefaultImpls {
+	public static fun setAccountUnstored (Lstapel/cache/ManagedStapelCache;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun setWorkspace (Lstapel/cache/ManagedStapelCache;Ljava/lang/String;Lstapel/cache/WorkspaceScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -192,6 +208,7 @@ public final class stapel/cache/PartitionId {
 	public final fun getName ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun isAccount ()Z
+	public final fun isHeld ()Z
 	public final fun isWorkspace ()Z
 	public fun toString ()Ljava/lang/String;
 }
@@ -199,6 +216,7 @@ public final class stapel/cache/PartitionId {
 public final class stapel/cache/PartitionId$Companion {
 	public final fun account (Ljava/lang/String;)Lstapel/cache/PartitionId;
 	public final fun getApp ()Lstapel/cache/PartitionId;
+	public final fun held (Ljava/lang/String;)Lstapel/cache/PartitionId;
 	public final fun parse (Ljava/lang/String;)Lstapel/cache/PartitionId;
 	public final fun workspace (Ljava/lang/String;Ljava/lang/String;)Lstapel/cache/PartitionId;
 }
@@ -461,12 +479,15 @@ public abstract interface class stapel/cache/WipeTarget {
 }
 
 public final class stapel/cache/WipeTarget$Account : stapel/cache/WipeTarget {
-	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Lstapel/cache/WipeTarget$Account;
-	public static synthetic fun copy$default (Lstapel/cache/WipeTarget$Account;Ljava/lang/String;ILjava/lang/Object;)Lstapel/cache/WipeTarget$Account;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Lstapel/cache/WipeTarget$Account;
+	public static synthetic fun copy$default (Lstapel/cache/WipeTarget$Account;Ljava/lang/String;ZILjava/lang/Object;)Lstapel/cache/WipeTarget$Account;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAccountId ()Ljava/lang/String;
+	public final fun getKeepLocal ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -479,12 +500,15 @@ public final class stapel/cache/WipeTarget$AllAccounts : stapel/cache/WipeTarget
 }
 
 public final class stapel/cache/WipeTarget$AllAccountsExcept : stapel/cache/WipeTarget {
-	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Lstapel/cache/WipeTarget$AllAccountsExcept;
-	public static synthetic fun copy$default (Lstapel/cache/WipeTarget$AllAccountsExcept;Ljava/lang/String;ILjava/lang/Object;)Lstapel/cache/WipeTarget$AllAccountsExcept;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Lstapel/cache/WipeTarget$AllAccountsExcept;
+	public static synthetic fun copy$default (Lstapel/cache/WipeTarget$AllAccountsExcept;Ljava/lang/String;ZILjava/lang/Object;)Lstapel/cache/WipeTarget$AllAccountsExcept;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAccountId ()Ljava/lang/String;
+	public final fun getKeepLocal ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

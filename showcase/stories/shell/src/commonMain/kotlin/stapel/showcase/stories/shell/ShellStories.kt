@@ -28,6 +28,7 @@ import stapel.ui.StapelTheme
 import stapel.shell.SlotPlan
 import stapel.shell.ShellTemplate
 import stapel.shell.StapelShell
+import stapel.shell.WideLayout
 import stapel.showcase.Story
 import stapel.showcase.StoryCatalog
 import stapel.showcase.StoryKind
@@ -91,14 +92,15 @@ private val demoContribution = navContribution("io.github.usestapel:stapel-shell
     }
 }
 
-/** A tablet's width: two panes (the list pane 350 dp, the detail the rest), the rail on the start side. */
+/** A tablet's width: two panes (the list pane 350 dp, the detail the rest). */
 private val TABLET = 1024.dp
 
 private val shellStories: List<Story> = listOf(
     Story(
         "shell.tab_root", "Shell, a tab root", "Shell", StoryKind.Screen,
-        description = "The adaptive-tabs shell around a tab root: the bottom bar on a phone; on a tablet the rail, " +
-            "the tab root in the list pane and the detail placeholder beside it.",
+        description = "The adaptive-tabs shell around a tab root: the bottom bar on a phone; on a tablet the " +
+            "tab root in the list pane and the detail placeholder beside it, with a docked skin's rail or the glass " +
+            "skin's island over the list pane.",
         states = listOf(StoryState.Default, StoryState("tablet", "Tablet, two panes", width = TABLET)),
         skins = setOf("Glass"),
     ) {
@@ -118,6 +120,24 @@ private val shellStories: List<Story> = listOf(
         StapelShell(navigator, config, windowInsets = WindowInsets(0, 0, 0, 0))
     },
     Story(
+        "shell.side_panel", "Shell, the side panel in a wide window", "Shell", StoryKind.Screen,
+        description = "WideLayout.SidePanel: the primary navigation moves to a panel on the start side of a wide " +
+            "window under every skin, the glass one included.",
+        states = listOf(StoryState("tablet", "Tablet, two panes", width = TABLET)),
+        skins = setOf("Glass"),
+    ) {
+        StapelShell(demoConfig(wideLayout = WideLayout.SidePanel), windowInsets = WindowInsets(0, 0, 0, 0))
+    },
+    Story(
+        "shell.full_screen", "Shell, one full-width screen in a wide window", "Shell", StoryKind.Screen,
+        description = "WideLayout.FullScreen: the screen takes the whole width and the navigation is the bar (the glass " +
+            "skin's island), with no side panel and no second pane.",
+        states = listOf(StoryState("tablet", "Tablet, one pane", width = TABLET)),
+        skins = setOf("Glass"),
+    ) {
+        StapelShell(demoConfig(wideLayout = WideLayout.FullScreen), windowInsets = WindowInsets(0, 0, 0, 0))
+    },
+    Story(
         "shell.action", "Shell, an action beside the navigation", "Shell", StoryKind.Screen,
         description = "The app's one action (ShellConfig.action) beside the destinations: a round island beside the " +
             "glass navigation island, a button at the end of a docked bar.",
@@ -128,7 +148,7 @@ private val shellStories: List<Story> = listOf(
 )
 
 @Composable
-private fun demoConfig(action: ShellAction? = null): ShellConfig {
+private fun demoConfig(action: ShellAction? = null, wideLayout: WideLayout = WideLayout.ListDetail): ShellConfig {
     val member = remember { MutableStateFlow(NavAuthState.Member) }
     return remember {
         ShellConfig(
@@ -139,6 +159,7 @@ private fun demoConfig(action: ShellAction? = null): ShellConfig {
             auth = NavAuthSource { member },
             label = { LABELS[it] ?: it },
             action = action,
+            wideLayout = wideLayout,
         )
     }
 }

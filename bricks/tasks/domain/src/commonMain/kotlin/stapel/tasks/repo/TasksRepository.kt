@@ -16,6 +16,7 @@ import kotlinx.serialization.json.put
 import stapel.cache.BoundEntry
 import stapel.cache.QuerySpec
 import stapel.cache.StapelCache
+import stapel.network.Delivery
 import stapel.network.deliver
 import stapel.result.StapelError
 import stapel.result.StapelResult
@@ -109,7 +110,7 @@ public sealed interface MoveAnswer {
  *
  * Every cache key but the vocabulary's starts with the workspace. A read is made in the selected workspace only,
  * and its answer is dropped when the workspace changed meanwhile. A write is sent as the workspace it was made
- * in, whichever is selected by then, and never by another account or while the account is not known. A 403 or 404 on
+ * in, whichever is selected by then, and under a session of its account or not at all (`DeferredWrite.deliver`). A 403 or 404 on
  * a board or its cards drops everything held about that board in that workspace ([refusal]); its reads are not sent again until [reread]. Any other failure keeps what
  * is held. A read of a board never answers with a state older than a write made through this class.
  */
@@ -372,24 +373,21 @@ public class TasksRepository internal constructor(
     }
 
     /**
-     * Sends this write as the workspace it was made in, also when another one is selected by now. Not sent for
-     * another account, nor while either account is not known (it could be another one), nor when it was made before
-     * a workspace was selected: a call without the header is the server's guess.
+     * Sends this write as the account and the workspace it was made in; held back by the network layer, it is refused as
+     * signed out. Not sent when it was made before a workspace was selected: a call without the header is the server's guess.
      */
     private suspend fun <T> StartedWrite.sent(send: suspend () -> StapelResult<T, StapelError>): StapelResult<T, TasksError> {
-        val now = config.viewer()
-        if (viewer == null || now == null) return StapelResult.Err(TasksError.accountUnknown())
-        if (viewer != now || workspaceId == null && workspace != null) return StapelResult.Err(TasksError.workspaceChanged())
-        val answer = deliver(send)
-        return if (isBy(viewer)) answer.typed() else StapelResult.Err(TasksError.workspaceChanged())
+        if (workspaceId == null && workspace != null) return StapelResult.Err(TasksError.workspaceChanged())
+        return when (val sent = deliver(send)) {
+            is Delivery.Held -> StapelResult.Err(TasksError.of(sent.error))
+            is Delivery.Settled -> sent.result.typed()
+        }
     }
 
-    private fun isCurrent(workspace: String?, viewer: String?): Boolean = this.workspace == workspace && isBy(viewer)
-
-    /** For reads: an account id that is not known yet does not count as another account. */
-    private fun isBy(viewer: String?): Boolean {
+    /** An account id that is not known yet does not count as another account. */
+    private fun isCurrent(workspace: String?, viewer: String?): Boolean {
         val now = config.viewer()
-        return viewer == null || now == null || viewer == now
+        return this.workspace == workspace && (viewer == null || now == null || viewer == now)
     }
 
     private suspend fun <T> boardRead(ref: BoardRef, send: suspend () -> StapelResult<T, StapelError>): StapelResult<T, TasksError> {
@@ -463,7 +461,7 @@ public class TasksRepository internal constructor(
      * dispatcher, so two writes of one card queue in the order they were made, not in the order a pool runs them.
      */
     private suspend fun <T> detached(workspace: String?, viewer: String? = config.viewer(), block: suspend (StartedWrite) -> T): T {
-        val write = StartedWrite(workspace, viewer)
+        val write = StartedWrite(viewer, workspace)
         return scope.async(start = CoroutineStart.UNDISPATCHED) { block(write) }.await()
     }
 

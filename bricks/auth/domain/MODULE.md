@@ -20,7 +20,7 @@
 | `stapel.auth.error` | `AuthError` (a `StapelError`) with the typed `AuthErrorReason` flows branch on |
 | `stapel.auth.session` | `AuthSession` (identity state, guest, promotion/merge, sign-out reasons), `AuthTokenRefresher` (the `stapel-session` refresh seam), `StepUpController` (the `stapel-network` `VerificationHandler`) |
 | `stapel.auth.repo` | `CapabilitiesRepository` (app-scoped, cache-first), `AccountRepository` (`/me/`, user partition, SWR), `SessionsRepository` (user partition, memory only, online-only revocations) |
-| `stapel.auth.presentation` | presenters: method chooser, OTP (e-mail/phone), password sign-in, password registration, guest, sign-out (+ everywhere), sessions/devices, login challenge; the shared `ChallengeStep` tail (TOTP, forced password change) |
+| `stapel.auth.presentation` | presenters: method chooser, OTP (e-mail/phone), password sign-in, password registration, guest, sign-out (+ everywhere), sessions/devices, set password, login challenge; the shared `ChallengeStep` tail (TOTP, forced password change) |
 | `stapel.auth.platform` | seams only in v0: `ExternalUserAgent`, `PasskeyAuthenticator`, `NativeIdentityProvider`; `AuthPlatform.completable` |
 | `stapel.auth.di` | `authModule()` (the only Koin import) |
 | `stapel.auth.internal` | DTO → domain mapping (one file) |
@@ -38,7 +38,8 @@
   hooks (`SessionManager.farewell()`: push unregister, …) while the bearer is valid — the server
   logout blacklists the access token — bounded by `SessionConfig.farewellTimeout`, a failing or hanging
   hook never blocking; then sends the current refresh token, and clears locally whatever the server
-  answers (`SessionTest`; on the wire: stapel-notifications-e2e E-1/E-4).
+  answers. It is the sign-out of the account that was signed in when it was called: once another one has taken over it stops
+  with `LocalOnly`, and neither that account's cookies nor its device registration is touched (`CookieAuthTest`) (`SessionTest`; on the wire: stapel-notifications-e2e E-1/E-4).
 - Cookie sessions (the web). `AuthTokenRefresher.cookieStatus()` is the one place that asks whose session the browser
   holds (`GET /jwt/status/`); another endpoint replaces it there. `AuthState.Undetermined` (no verdict yet) is never
   signed out: `ensureGuest()` mints nothing in it, `recheck()` asks at once. `logout()` always calls the server, with
@@ -53,6 +54,25 @@
   `OtpSignInState.AlreadySignedIn(user)`, in any session mode; `user` is for showing only (the session's own, else
   `GET /me/`, else null) and nothing is adopted until `ContinueSignedIn`; `SignOut` logs out and returns to the form.
   A server that does not answer it behaves as above.
+- Proving a contact for the current account. A host's settings screen drives `OtpSignInPresenter` with
+  `RequestCode(channel, identifier, proveForCurrentAccount = true)`: the request, its resend and the check carry
+  `for_current_account: true`, refusals are shown as the server says them (none is read as "you are signed in"), and
+  `Done` carries `SignInKind.Modified`. Without a signed-in account (a guest is not one) the server answers
+  `error.401.sign_in_required` (`AuthErrorReason.Unauthenticated`). A sign-in form never sends the field: absent,
+  not false, so that an expired access is refreshed rather than read as signed out. Check
+  `AuthCapabilities.currentAccountProof` first: a server without it ignores the field. There is no screen for this.
+- What a sign-in removed or released. `credentials_removed` and `contact_released_from_another_account` are sent once.
+  They are on `SignInOutcome.Session` and are kept in `StapelAuth.removedCredentials` and `StapelAuth.releasedContact`
+  until `acknowledge()`. Each account's unread notices are a `local` entry of its cache partition: back after a restart
+  (with a durable cache store and `CacheSessionBinding`, which `sessionModule` apps have), never shown to another
+  account, kept when another account takes over, gone when the session ends (`PendingNoticesTest`).
+- `AuthUser.contactsToConfirm` (`user.contacts_to_confirm`): kinds only; a contact of that kind is added again.
+- Setting a password. `SetPasswordPresenter` proves it with a code to a verified contact (`password/change/otp/…`), so it
+  works without an old password. It refuses where `AuthCapabilities.passwordManagement` is false, and sends each call as
+  the account that started it or not at all (`SetPasswordTest`, `PendingNoticesTest`).
+- **Server floor: auth 0.58.** The contract requires `user.contacts_to_confirm` and the capabilities
+  `contact_change` and `contact_proof`, and a generated model does not decode an answer without a required field, so
+  neither sign-in nor the method list works against an older server (`ContactProofTest`).
 - No auth mutation is offline-queued; the profile and the sessions list live in the account's cache
   partition, which `CacheSessionBinding` wipes on every session end (e2e D-6).
 
@@ -62,14 +82,9 @@
   substrate): single active session; the user snapshot is re-read from `/me/` after a cold start
   (`AuthState.SignedIn(user = null)` until then).
 - OAuth, magic link, SSO, passkeys, QR, biometrics: seams only (ruling R14).
-- Password reset, password change, TOTP setup, MFA enrolment, contact change, account closure,
+- Password reset, password change by the old password, TOTP setup, MFA enrolment, contact change, account closure,
   security log: later slices. `ChallengeStep.MfaEnrollRequired` is a dead-end state ("finish on the web").
 - Step-up covers code factors only; there is no UI sheet yet.
-- `for_current_account` (auth 0.58) is not sent: the pinned contract has no such field and no flow here adds or
-  changes a contact. A host that drives `OtpSignInPresenter` from its own settings screen is answered
-  `error.409.already_signed_in` until the re-pin. Then `EmailAuthRequest`, `PhoneAuthRequest`, `EmailAuthVerify`
-  and `PhoneAuthVerify` carry it: true from a change of the current account's contact, absent from sign-in.
-
 ## Backend facts the contract does not state (found by the e2e suite)
 
 See `bricks/auth/e2e/README.md`.

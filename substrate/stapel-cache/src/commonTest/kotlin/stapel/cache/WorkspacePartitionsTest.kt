@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
+import stapel.wire.CacheScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -256,5 +257,138 @@ class WorkspacePartitionsTest {
         cache.write(rooms, "rooms-of-b")
         assertFailsWith<IllegalStateException> { cache.wipe(WipeTarget.Account("me")) }
         assertNull(cache.peek(rooms), "the data of a session that ended is still readable")
+    }
+
+    @Test
+    fun whatAWipeCouldNotDeleteIsDeletedBeforeAnythingOpensAndNeverOpensItself() = runTest {
+        val observer = RecordingObserver()
+        val cache = newCache(backgroundScope, clock, factory, observer, workspaces = WorkspacePartitions(setOf("workspaces")))
+        cache.setAccount("me")
+        cache.setWorkspace("me", WorkspaceScope.Of("a"))
+        cache.write(rooms, "rooms-of-a")
+        cache.write(mine, "both")
+        val own = PartitionId.account("me")
+        factory.onDestroy = { if (it == own) error("the file is busy") }
+        assertFailsWith<IllegalStateException> { cache.wipe(WipeTarget.Account("me")) }
+        assertEquals(listOf(own), factory.listPartitions(), "one partition that fails kept the others")
+        assertFailsWith<IllegalStateException> { cache.setAccount("me") }
+        assertNull(cache.peek(mine), "the data of a session that ended is readable")
+
+        cache.setAccount("other")
+        assertTrue(observer.events.any { it is CacheEvent.StorageFailed }, "it stays on disk and nobody is told")
+        cache.wipe(WipeTarget.Account("other"))
+        factory.onDestroy = {}
+        var left: List<PartitionId>? = null
+        factory.onOpen = { left = factory.listPartitions() }
+        cache.setAccount("other")
+        assertEquals(emptyList(), left, "another account opened first")
+        cache.setAccount("me")
+        assertNull(cache.peek(mine))
+    }
+
+    @Test
+    fun aWipeThatCouldNotListThePartitionsIsFinishedBeforeTheyOpen() = runTest {
+        val cache = cache()
+        cache.setAccount("me")
+        cache.setWorkspace("me", WorkspaceScope.Of("a"))
+        cache.write(rooms, "rooms-of-a")
+        cache.setWorkspace("me", WorkspaceScope.Of("b"))
+        factory.onList = { error("the directory cannot be read") }
+        assertFailsWith<IllegalStateException> { cache.wipe(WipeTarget.Account("me")) }
+        assertFailsWith<IllegalStateException> { cache.setAccount("me") }
+        factory.onList = {}
+        cache.setAccount("me")
+        cache.setWorkspace("me", WorkspaceScope.Of("a"))
+        assertNull(cache.peek(rooms), "a workspace nobody could list outlived the session")
+    }
+
+    @Test
+    fun aReadThatRunsWhileTheAccountClosesAnswersNothing() = runTest {
+        val cache = cache()
+        cache.setAccount("me")
+        cache.write(mine, "both")
+        cache.setAccount("other")
+        cache.setAccount("me")
+        val gate = CompletableDeferred<Unit>()
+        factory.onGet = { gate.await() }
+        val read = async { cache.peek(mine) }
+        runCurrent()
+        cache.setAccount("other")
+        gate.complete(Unit)
+        assertNull(read.await(), "one account's data was read in another's session")
+    }
+
+    @Test
+    fun theHooksOfAWipeRunAlsoWhenItCannotDelete() = runTest {
+        val cache = cache()
+        val hooked = mutableListOf<WipeTarget>()
+        cache.addWipeHook { hooked += it }
+        runCurrent()
+        cache.setAccount("me")
+        cache.write(mine, "both")
+        factory.onDestroy = { error("the file is busy") }
+        assertFailsWith<IllegalStateException> { cache.wipe(WipeTarget.Account("me")) }
+        assertEquals(listOf<WipeTarget>(WipeTarget.Account("me")), hooked, "what the hooks clear outlived the session")
+    }
+
+    @Test
+    fun aDeletionThatFailedIsTriedAgainWhileSignedOut() = runTest {
+        val cache = cache()
+        cache.setAccount("me")
+        cache.write(mine, "both")
+        factory.onDestroy = { error("the file is busy") }
+        assertFailsWith<IllegalStateException> { cache.wipe(WipeTarget.Account("me")) }
+        cache.setAccount(null)
+        assertEquals(1, factory.listPartitions().size, "inversion guard: it still cannot be deleted")
+        factory.onDestroy = {}
+        cache.setAccount(null)
+        assertEquals(emptyList(), factory.listPartitions(), "nothing tries again while signed out")
+    }
+
+    @Test
+    fun anAppPartitionThatDoesNotOpenIsServedFromMemory() = runTest {
+        val observer = RecordingObserver()
+        val cache = newCache(backgroundScope, clock, factory, observer)
+        val public = spec("site", "public", scope = CacheScope.App)
+        cache.write(public, "old")
+        factory.onDestroy = { error("the file is busy") }
+        assertFailsWith<IllegalStateException> { cache.wipe(WipeTarget.Everything) }
+        assertNull(cache.peek(public), "wiped data is readable")
+        assertEquals("R:new", watch(cache, public) { "new" }.last())
+        assertEquals("new", cache.peek(public)?.data)
+        assertTrue(observer.events.any { it is CacheEvent.StorageFailed && it.operation == "opening app" })
+    }
+
+    @Test
+    fun aCacheThatClosesShowsNothingWhileItsStoresClose() = runTest {
+        val cache = cache()
+        cache.setAccount("me")
+        val shown = watch(cache, mine) { "both" }
+        assertEquals("R:both", shown.last())
+        val gate = CompletableDeferred<Unit>()
+        factory.onClose = { gate.await() }
+        val closing = async { cache.close() }
+        runCurrent()
+        assertEquals("L", shown.last(), "a closing partition is still on screen")
+        gate.complete(Unit)
+        closing.await()
+    }
+
+    /** The wipe itself opens the workspace that did not open before: what it deletes is still its own to report. */
+    @Test
+    fun aWipeThatOpensTheWorkspaceKeptReportsWhatItDeleted() = runTest {
+        val cache = cache()
+        val hooked = mutableListOf<WipeTarget>()
+        cache.addWipeHook { hooked += it }
+        cache.setAccount("me")
+        cache.setWorkspace("me", WorkspaceScope.Of("a"))
+        cache.write(rooms, "rooms-of-a")
+        factory.onOpen = { error("no space left") }
+        assertFailsWith<IllegalStateException> { cache.setWorkspace("me", WorkspaceScope.Of("b")) }
+        factory.onOpen = {}
+        val target = WipeTarget.Workspaces("me", except = "b")
+        assertEquals(1, cache.wipe(target).partitions)
+        assertEquals(listOf<WipeTarget>(target), hooked)
+        assertFalse(PartitionId.workspace("me", "a") in factory.listPartitions())
     }
 }

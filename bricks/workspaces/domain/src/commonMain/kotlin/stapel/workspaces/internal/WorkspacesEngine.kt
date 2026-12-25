@@ -34,6 +34,7 @@ import stapel.runtime.StapelLogger
 import stapel.runtime.warn
 import stapel.session.LogoutHook
 import stapel.session.SessionState
+import stapel.wire.CallAccount
 import stapel.wire.KeyPattern
 import stapel.workspaces.MEMBERSHIP_SUSPENDED
 import stapel.workspaces.StapelWorkspaces
@@ -59,6 +60,7 @@ import stapel.workspaces.model.WorkspaceList
 import stapel.workspaces.model.WorkspaceRefusal
 import stapel.workspaces.model.WorkspaceStanding
 import kotlin.concurrent.Volatile
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * [StapelWorkspaces] over the app's session and cache. Every field below is read and written under [state];
@@ -386,38 +388,42 @@ internal class WorkspacesEngine(
 
     // ---------------------------------------------------------------- what a person does
 
+    /** [act], every request of it as the account that asked, also when another one is signed in by its turn. */
+    private suspend fun <T> asAsker(act: suspend () -> T): T =
+        withContext(exclusively { account }?.let { CallAccount(it.id) } ?: EmptyCoroutineContext) { operations.withLock { act() } }
+
     override suspend fun select(id: String): StapelResult<Workspace, WorkspacesError> = detached {
         val turn = exclusively { ++asked }
-        operations.withLock {
+        asAsker {
             val (asker, chosen, preferred) = exclusively { Triple(account, held?.find(id) ?: suspended[id], held?.preferredId) }
-            if (asker == null || chosen == null) return@withLock StapelResult.Err(notFound(id))
+            if (asker == null || chosen == null) return@asAsker StapelResult.Err(notFound(id))
             val listed = exclusively { held?.find(id) != null }
             val stored = cache.bind(listSpec(asker.id))
             // Sent even when the choice held here is the same: another device may have changed it since.
             val written = api.updateMePreferredWorkspace(PreferredWorkspaceRequest(id))
             if (written is StapelResult.Err) {
                 val error = WorkspacesError.of(written.error)
-                if (error.code.value != WORKSPACE_NOT_FOUND) return@withLock StapelResult.Err(error)
+                if (error.code.value != WORKSPACE_NOT_FOUND) return@asAsker StapelResult.Err(error)
                 cache.invalidate(LIST)
                 // The server answers "not found" here for a suspended membership too; the reason is known from before.
                 val known = exclusively { refused[id] as? WorkspaceRefusal.Suspended }
-                return@withLock StapelResult.Err(if (known != null) suspended(known) else error)
+                return@asAsker StapelResult.Err(if (known != null) suspended(known) else error)
             }
             remember(asker, stored) { it.copy(preferredWorkspaceId = id) }
-            if (!settleOn(asker, chosen, turn) { it.copy(items = if (listed) it.items else it.items + chosen, preferredId = id) }) return@withLock StapelResult.Err(notFound(id))
+            if (!settleOn(asker, chosen, turn) { it.copy(items = if (listed) it.items else it.items + chosen, preferredId = id) }) return@asAsker StapelResult.Err(notFound(id))
             if (preferred != id || !listed) WorkspacesInvalidation.after(WorkspacesOperations.updateMePreferredWorkspace.id).forEach { cache.invalidate(it) }
-            (active.value as? ActiveWorkspaceState.Failed)?.let { return@withLock StapelResult.Err(it.error) }
+            (active.value as? ActiveWorkspaceState.Failed)?.let { return@asAsker StapelResult.Err(it.error) }
             StapelResult.Ok(chosen)
         }
     }
 
     override suspend fun create(name: String): StapelResult<Workspace, WorkspacesError> = detached {
         val turn = exclusively { ++asked }
-        operations.withLock {
+        asAsker {
             val asker = exclusively { account }
             val stored = asker?.let { cache.bind(listSpec(it.id)) }
             val row = when (val created = api.create(WorkspaceCreateRequest(name.trim()))) {
-                is StapelResult.Err -> return@withLock StapelResult.Err(WorkspacesError.of(created.error))
+                is StapelResult.Err -> return@asAsker StapelResult.Err(WorkspacesError.of(created.error))
                 is StapelResult.Ok -> created.value
             }
             val made = row.toDomain()

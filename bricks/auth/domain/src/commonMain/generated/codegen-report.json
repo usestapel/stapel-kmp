@@ -3,16 +3,17 @@
     "contract": {
         "module": "stapel-auth",
         "profile": 2,
-        "ref": "c951a4285cc76f36f72a0718e32eb4821c922b4f",
-        "schema_sha256": "2524e5a0905f114a5758a75bb9383b4cc5b97597b271d79685db384ba672337b",
-        "version": "0.54.1"
+        "ref": "9a7036b0a70734edf0df79533d3c4cb35c072aae",
+        "schema_sha256": "6bc4bab2a6daaf3c406321ca754365d8436b7844f742f0378b063f50dbcee061",
+        "version": "0.58.0"
     },
     "counts": {
         "W-BODY-UNDECLARED": 1,
-        "W-DOC-PARAM": 37,
-        "W-DOC-PROPERTY": 171,
-        "W-DOC-TYPE": 62,
-        "W-ERR-STATUS-UNBOUND": 7,
+        "W-DOC-PARAM": 38,
+        "W-DOC-PROPERTY": 174,
+        "W-DOC-TYPE": 64,
+        "W-ERR-STATUS-UNBOUND": 10,
+        "W-PAGINATION-UNRECOGNIZED": 1,
         "W-SECURITY-ABSENT": 1
     },
     "diagnostics": [
@@ -35,6 +36,11 @@
             "code": "W-DOC-PARAM",
             "message": "parameter user_id of auth_api_v1_admin_audit_retrieve has no description",
             "pointer": "#/paths/~1auth~1api~1v1~1admin~1audit~1/get/parameters/user_id"
+        },
+        {
+            "code": "W-DOC-PARAM",
+            "message": "parameter connection_id of auth_api_v1_connections_destroy has no description",
+            "pointer": "#/paths/~1auth~1api~1v1~1connections~1{connection_id}~1/delete/parameters/connection_id"
         },
         {
             "code": "W-DOC-PARAM",
@@ -305,6 +311,21 @@
             "code": "W-DOC-PROPERTY",
             "message": "property DelayedChangeInitiate.phone has no description",
             "pointer": "#/components/schemas/DelayedChangeInitiate/properties/phone"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DelayedChangeRequestNew.device_id has no description",
+            "pointer": "#/components/schemas/DelayedChangeRequestNew/properties/device_id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DelayedChangeRequestNew.email has no description",
+            "pointer": "#/components/schemas/DelayedChangeRequestNew/properties/email"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DelayedChangeRequestNew.phone has no description",
+            "pointer": "#/components/schemas/DelayedChangeRequestNew/properties/phone"
         },
         {
             "code": "W-DOC-PROPERTY",
@@ -1363,6 +1384,16 @@
         },
         {
             "code": "W-DOC-TYPE",
+            "message": "type GetConnectionsInclude has no description",
+            "pointer": "#/paths/~1auth~1api~1v1~1connections~1/get/parameters/include"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type GetConnectionsActivityDirection has no description",
+            "pointer": "#/paths/~1auth~1api~1v1~1connections~1activity~1/get/parameters/direction"
+        },
+        {
+            "code": "W-DOC-TYPE",
             "message": "type GetGdprSchemaFormat has no description",
             "pointer": "#/paths/~1auth~1api~1v1~1gdpr~1schema~1/get/parameters/format"
         },
@@ -1373,8 +1404,23 @@
         },
         {
             "code": "W-ERR-STATUS-UNBOUND",
+            "message": "status 400 has a StapelError body and no bound code",
+            "pointer": "#/paths/~1auth~1api~1v1~1connections~1/get/responses/400"
+        },
+        {
+            "code": "W-ERR-STATUS-UNBOUND",
+            "message": "status 400 has a StapelError body and no bound code",
+            "pointer": "#/paths/~1auth~1api~1v1~1connections~1activity~1/get/responses/400"
+        },
+        {
+            "code": "W-ERR-STATUS-UNBOUND",
             "message": "status 409 has a StapelError body and no bound code",
             "pointer": "#/paths/~1auth~1api~1v1~1email~1change~1delayed~1initiate~1/post/responses/409"
+        },
+        {
+            "code": "W-ERR-STATUS-UNBOUND",
+            "message": "status 409 has a StapelError body and no bound code",
+            "pointer": "#/paths/~1auth~1api~1v1~1email~1change~1delayed~1request-new~1/post/responses/409"
         },
         {
             "code": "W-ERR-STATUS-UNBOUND",
@@ -1394,12 +1440,12 @@
         {
             "code": "W-ERR-STATUS-UNBOUND",
             "message": "status 409 has a StapelError body and no bound code",
-            "pointer": "#/paths/~1auth~1api~1v1~1phone~1change~1instant~1request-new~1/post/responses/409"
+            "pointer": "#/paths/~1auth~1api~1v1~1phone~1change~1delayed~1request-new~1/post/responses/409"
         },
         {
             "code": "W-ERR-STATUS-UNBOUND",
-            "message": "status 401 has a StapelError body and no bound code",
-            "pointer": "#/paths/~1auth~1api~1v1~1qr~1{key}~1confirm~1/post/responses/401"
+            "message": "status 409 has a StapelError body and no bound code",
+            "pointer": "#/paths/~1auth~1api~1v1~1phone~1change~1instant~1request-new~1/post/responses/409"
         },
         {
             "code": "W-ERR-STATUS-UNBOUND",
@@ -1407,11 +1453,16 @@
             "pointer": "#/paths/~1auth~1api~1v1~1verification~1preferences~1/put/responses/400"
         },
         {
+            "code": "W-PAGINATION-UNRECOGNIZED",
+            "message": "declared style anchor does not match the envelope's fields",
+            "pointer": "#/components/schemas/ConnectionActivityPage"
+        },
+        {
             "code": "W-SECURITY-ABSENT",
             "message": "no security declaration",
             "pointer": "#/paths/~1auth~1api~1v1~1jwt~1status~1/get"
         }
     ],
-    "operations": 121,
-    "types": 158
+    "operations": 126,
+    "types": 175
 }

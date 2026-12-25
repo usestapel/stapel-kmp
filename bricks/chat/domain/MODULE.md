@@ -101,6 +101,15 @@ protocol; this file says how the client half keeps it.
    workspace to come back, but only an open conversation sends, so an entry left behind by a move goes out when its
    conversation is opened again. A thread that is still open after a move keeps what it learns in memory
    only (`WorkspaceMoveTest`).
+   **Whose message it is** (`AccountChangeTest`). An entry carries its writer (`OutboxEntry.accountId`: the account the
+   thread was opened for) and is uploaded and posted as that account or not at all. When another account takes over, the
+   entries are held for their writer: not shown to the other, not sent, and sent when the writer is signed in again
+   and opens the conversation. A send that finds the session changed, or stays refused with the account mismatch, waits
+   like a transient failure and is never marked refused. A message finished on the former account's screen after the
+   change is dropped. Edits, deletions, read markers and activity of such a screen are made as its account, so not made.
+   Staged pictures (`MediaUploaderQueue`) belong to the account that picked them; they live in memory with the screen,
+   and after a change their uploads and retries fail without a request. Known limits: held entries and their recordings stay
+   on the device until the writer is back; an ordinary sign-out deletes what is unsent.
    **Waiting and retries** (`OutboxRetryTest`). A transient failure sets `OutboxEntry.retryAt` (and
    counts `attempts`) on the conversation's queued entries: `waitingToRetry` is true until the next send
    starts. One timer per outbox sends them again, same `client_msg_id`: after 5, 10, 20, 40 and then every

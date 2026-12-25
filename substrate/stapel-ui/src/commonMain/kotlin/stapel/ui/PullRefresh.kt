@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -50,6 +51,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import stapel.ui.skin.LocalStapelTopChromeInset
 import stapel.ui.skin.PullToRefreshSpec
 import stapel.ui.skin.optionalTestTag
 import stapel.ui.skin.refreshAction
@@ -356,7 +358,8 @@ public fun PullRefreshRing(
  * The whole `PullToRefresh` slot over the shared gesture, so skins differ only in what they draw:
  * [ring] is the indicator, [pointerControl] the visible refresh control under a pointer (it gets the
  * action to run). The slot's duties are met here: the refresh as an accessibility action, a named
- * progress node while a refresh runs, the visible control for pointer input.
+ * progress node while a refresh runs, the visible control for pointer input. Under a floating top bar
+ * the control sits below it and [content] sees a zero [LocalStapelTopChromeInset] while it is shown.
  */
 @Composable
 public fun PullRefreshSlot(
@@ -383,9 +386,13 @@ public fun PullRefreshSlot(
             Box(Modifier.fillMaxSize().then(progress)) { ring(state) }
         },
     ) {
+        // The control is a row above the content, so it takes the room floating top chrome covers; the
+        // content below it has none left to keep clear. The provider stays in the tree either way.
+        val control = !busy && StapelTheme.layout.input == StapelInput.Pointer
+        val covered = LocalStapelTopChromeInset.current
         Column {
-            if (!busy && StapelTheme.layout.input == StapelInput.Pointer) pointerControl(state::start)
-            content()
+            if (control) Column(Modifier.padding(top = covered)) { pointerControl(state::start) }
+            CompositionLocalProvider(LocalStapelTopChromeInset provides if (control) 0.dp else covered) { content() }
         }
     }
 }

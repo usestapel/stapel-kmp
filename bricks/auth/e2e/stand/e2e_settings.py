@@ -12,7 +12,8 @@ from config.settings import STAPEL_AUTH  # noqa: E402
 
 # Guests minted per client IP per hour: every scenario runs from 127.0.0.1, so the default (20) is
 # spent after a few runs of the suites and later guest scenarios answer 429.
-STAPEL_AUTH = {**STAPEL_AUTH, "OTP_RESEND_COOLDOWN": 2, "ANONYMOUS_RATE_LIMIT_PER_HOUR": 1000}
+# The suites walk guest sign-in, an axis stapel-auth leaves off unless a project turns it on.
+STAPEL_AUTH = {**STAPEL_AUTH, "AUTH_ANONYMOUS": True, "OTP_RESEND_COOLDOWN": 2, "ANONYMOUS_RATE_LIMIT_PER_HOUR": 1000}
 
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "e2e-main.sqlite3"}}
 

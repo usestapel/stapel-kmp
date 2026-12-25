@@ -2,6 +2,7 @@ package stapel.auth.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,6 +18,7 @@ import stapel.auth.error.AuthError
 import stapel.auth.model.AuthMethod
 import stapel.auth.model.AuthMethodId
 import stapel.auth.model.OtpChannel
+import stapel.auth.model.RemovedCredential
 import stapel.auth.model.SessionDevice
 import stapel.auth.model.TotpProof
 import stapel.auth.model.DeviceType
@@ -41,6 +43,9 @@ import stapel.auth.presentation.PasswordSignInPresenter
 import stapel.auth.presentation.PasswordSignInState
 import stapel.auth.presentation.SessionsIntent
 import stapel.auth.presentation.SessionsPresenter
+import stapel.auth.presentation.SetPasswordIntent
+import stapel.auth.presentation.SetPasswordPresenter
+import stapel.auth.presentation.SetPasswordState
 import stapel.auth.presentation.SignOutIntent
 import stapel.auth.presentation.SignOutPresenter
 import stapel.auth.presentation.SignOutState
@@ -55,6 +60,9 @@ import stapel.mvi.compose.collectState
 import stapel.mvi.compose.rememberPresenter
 import stapel.result.TransportFailure
 import stapel.result.state.map
+import stapel.result.state.Resource
+import stapel.ui.PaneMeasure
+import stapel.ui.StapelPage
 import kotlin.reflect.KClass
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -75,6 +83,7 @@ public class AuthPresenterFactory(private val auth: StapelAuth, private val next
         GuestPresenter::class -> GuestPresenter(auth, context)
         SignOutPresenter::class -> SignOutPresenter(auth, context)
         SessionsPresenter::class -> SessionsPresenter(auth, context)
+        SetPasswordPresenter::class -> SetPasswordPresenter(auth, context)
         else -> next?.create(type, context, args) ?: error("AuthPresenterFactory cannot create ${type.simpleName}")
     } as P
 }
@@ -145,7 +154,8 @@ private fun fieldOf(error: AuthError): Map<String, stapel.result.StapelError> = 
 /**
  * The sign-in screen bound to the domain presenters: method chooser over the capabilities, the OTP,
  * password and registration flows, guest entry, and the notice for how the last session ended.
- * [onSignedIn] runs once a session (or a guest session) exists.
+ * [onSignedIn] runs once a session (or a guest session) exists; when there is something the person must be told
+ * (the password was removed, a contact was taken off another account), only after they have read it.
  */
 @Composable
 public fun AuthSignIn(
@@ -173,9 +183,32 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
     var selected by rememberSaveable { mutableStateOf<SignInMethod?>(null) }
     var variant by rememberSaveable { mutableStateOf(SignInVariant.Login) }
     val scope = rememberCoroutineScope()
+    val setPassword = rememberPresenter<SetPasswordPresenter>()
     var noticeDismissed by rememberSaveable { mutableStateOf(false) }
 
-    val signedIn: suspend (AuthEffect) -> Unit = { effect -> if (effect is AuthEffect.SignedIn) onSignedIn() }
+    val removed by auth.removedCredentials.pending.collectAsState()
+    val passwordRemoved = RemovedCredential.Password in removed
+    val contactReleased by auth.releasedContact.pending.collectAsState()
+    AttachNotices(auth)
+    // The account the set-password screen was opened for; it closes when another one is signed in.
+    var passwordFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val account = authState.accountKey()
+    val settingPassword = passwordFor != null && passwordFor == account
+    LaunchedEffect(account) { if (passwordFor != account) passwordFor = null }
+    val telling = passwordRemoved || contactReleased || settingPassword
+    var signedInWaiting by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(signedInWaiting, telling) {
+        if (signedInWaiting && !telling) {
+            signedInWaiting = false
+            onSignedIn()
+        }
+    }
+    // Read at the time of the effect: the answer that removed the password posted it before the effect was emitted.
+    val signedIn: suspend (AuthEffect) -> Unit = { effect ->
+        if (effect is AuthEffect.SignedIn) {
+            if (auth.hasNotice()) signedInWaiting = true else onSignedIn()
+        }
+    }
     otp.CollectEffects(signedIn)
     password.CollectEffects(signedIn)
     register.CollectEffects(signedIn)
@@ -190,6 +223,7 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
     val zones = if (variant == SignInVariant.Register) registerMethods else loginMethods
     val base = SignInState(zones, selected = selected, variant = variant)
     val active = base.activeMethod
+    val canSetPassword = passwordManagement(auth)
     val step = when {
         active == null -> SignInStep.Form()
         active == SignInMethod.Password && variant == SignInVariant.Register -> registerState.toStep()
@@ -246,6 +280,7 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
             SignInEvent.ContinueAsGuest -> guest.dispatch(GuestIntent.ContinueAsGuest)
             SignInEvent.ContinueSignedIn -> otp.dispatch(OtpSignInIntent.ContinueSignedIn)
             SignInEvent.SignOut -> otp.dispatch(OtpSignInIntent.SignOut)
+            SignInEvent.AcknowledgePasswordRemoved -> auth.removedCredentials.acknowledge()
             SignInEvent.DismissNotice -> noticeDismissed = true
             SignInEvent.Retry -> {
                 chooser.dispatch(MethodChooserIntent.Refresh)
@@ -253,7 +288,30 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
             }
         }
     }
-    LocalAuthScreens.current.SignIn(state, onEvent, slots)
+    val screens = LocalAuthScreens.current
+    if (settingPassword) {
+        SetPasswordPage(auth) { passwordFor = null }
+        return
+    }
+    screens.SignIn(state, onEvent, slots)
+    // Over the screen, not one of its steps: a replaced sign-in screen need not know of a notice for it to be read.
+    val unread = when {
+        passwordRemoved -> AccountNotice.PasswordRemoved
+        contactReleased -> AccountNotice.ContactReleased
+        else -> return
+    }
+    screens.AccountNotice(
+        AccountNoticeState(unread),
+        { auth.acknowledge(unread) },
+        if (canSetPassword && unread == AccountNotice.PasswordRemoved && account != null) {
+            {
+                setPassword.dispatch(SetPasswordIntent.Start)
+                passwordFor = account
+            }
+        } else {
+            null
+        },
+    )
 }
 
 internal fun SessionDevice.toRow(fallbackTime: kotlin.time.Instant): SessionRowState = SessionRowState(
@@ -285,6 +343,20 @@ public fun AuthSessions(auth: StapelAuth, clock: Clock = auth.clock) {
         var confirm by rememberSaveable { mutableStateOf<String?>(null) }
         var confirmOthers by rememberSaveable { mutableStateOf(false) }
         var errorDismissed by remember(s.error) { mutableStateOf(false) }
+        var passwordFor by rememberSaveable { mutableStateOf<String?>(null) }
+        val setPassword = rememberPresenter<SetPasswordPresenter>()
+        val removed by auth.removedCredentials.pending.collectAsState()
+        val contactReleased by auth.releasedContact.pending.collectAsState()
+        val authState by auth.session.state.collectAsState()
+        AttachNotices(auth)
+        val account = authState.accountKey()
+        LaunchedEffect(account) { if (passwordFor != account) passwordFor = null }
+        // The list of contacts to add is the server's, and it changes elsewhere.
+        LaunchedEffect(auth) { auth.session.refreshUser() }
+        if (passwordFor != null && passwordFor == account) {
+            SetPasswordPage(auth) { passwordFor = null }
+            return@ProvideAuthPresenters
+        }
         val now = clock.now()
         val state = SessionsState(
             sessions = s.sessions.map { list -> list.map { it.toRow(now) } },
@@ -294,6 +366,10 @@ public fun AuthSessions(auth: StapelAuth, clock: Clock = auth.clock) {
             confirmRevokeOthers = confirmOthers,
             revokingOthers = s.revokingOthers,
             actionError = s.error?.takeUnless { errorDismissed },
+            passwordRemoved = RemovedCredential.Password in removed,
+            contactReleased = contactReleased,
+            canSetPassword = passwordManagement(auth),
+            contactsToConfirm = (authState as? AuthState.SignedIn)?.user?.contactsToConfirm.orEmpty().map { it.method() },
         )
         LocalAuthScreens.current.Sessions(state) { event ->
             when (event) {
@@ -311,6 +387,11 @@ public fun AuthSessions(auth: StapelAuth, clock: Clock = auth.clock) {
                 is SessionsEvent.ConfirmMine -> presenter.dispatch(SessionsIntent.ConfirmMine(event.id))
                 SessionsEvent.Refresh -> presenter.dispatch(SessionsIntent.Refresh)
                 SessionsEvent.DismissError -> errorDismissed = true
+                SessionsEvent.SetPassword -> {
+                    setPassword.dispatch(SetPasswordIntent.Start)
+                    passwordFor = account
+                }
+                is SessionsEvent.Acknowledge -> auth.acknowledge(event.notice)
             }
         }
     }
@@ -329,6 +410,7 @@ public fun AuthAccountMenu(auth: StapelAuth, modifier: Modifier = Modifier, onOp
             else -> return@ProvideAuthPresenters
         }
         val identity = user?.let { it.email ?: it.phone ?: it.username }.orEmpty()
+        PendingAccountNotice(auth)
         AccountMenu(
             identity = identity,
             isGuest = state is AuthState.Guest,
@@ -338,6 +420,115 @@ public fun AuthAccountMenu(auth: StapelAuth, modifier: Modifier = Modifier, onOp
             signingOut = signOut is SignOutState.SigningOut,
         )
     }
+}
+
+/** Registers a screen that tells the person about the account: sign-in stays open for it. */
+@Composable
+private fun AttachNotices(auth: StapelAuth) {
+    DisposableEffect(auth) {
+        auth.removedCredentials.attach()
+        auth.releasedContact.attach()
+        onDispose {
+            auth.removedCredentials.detach()
+            auth.releasedContact.detach()
+        }
+    }
+}
+
+/** An unread notice while no screen that tells it is up (the sign-in screen is gone, or the app was restarted). */
+@Composable
+private fun PendingAccountNotice(auth: StapelAuth) {
+    val removed by auth.removedCredentials.pending.collectAsState()
+    val released by auth.releasedContact.pending.collectAsState()
+    val removedScreens by auth.removedCredentials.screens.collectAsState()
+    val releasedScreens by auth.releasedContact.screens.collectAsState()
+    val notice = when {
+        RemovedCredential.Password in removed && removedScreens == 0 -> AccountNotice.PasswordRemoved
+        released && releasedScreens == 0 -> AccountNotice.ContactReleased
+        else -> return
+    }
+    LocalAuthScreens.current.AccountNotice(AccountNoticeState(notice), { auth.acknowledge(notice) }, null)
+}
+
+private fun StapelAuth.hasNotice(): Boolean = RemovedCredential.Password in removedCredentials.pending.value || releasedContact.pending.value
+
+private fun StapelAuth.acknowledge(notice: AccountNotice) {
+    when (notice) {
+        AccountNotice.PasswordRemoved -> removedCredentials.acknowledge()
+        AccountNotice.ContactReleased -> releasedContact.acknowledge()
+    }
+}
+
+@Composable
+private fun passwordManagement(auth: StapelAuth): Boolean {
+    val capabilities by remember(auth) { auth.capabilities.capabilities() }.collectAsState(Resource.Loading)
+    return (capabilities as? Resource.Ready)?.data?.passwordManagement == true
+}
+
+/** Who is signed in, as something a saved screen can be compared with; "" while the session names nobody. */
+private fun AuthState.accountKey(): String? = when (this) {
+    is AuthState.SignedIn -> accountId ?: user?.id ?: ""
+    is AuthState.Guest -> accountId ?: user?.id ?: ""
+    else -> null
+}
+
+/** The set-password screen in place of the one it was opened from. */
+@Composable
+private fun SetPasswordPage(auth: StapelAuth, close: () -> Unit) {
+    val presenter = rememberPresenter<SetPasswordPresenter>()
+    val screens = LocalAuthScreens.current
+    val state = setPasswordState(auth)
+    val onPassword = setPasswordEvents(close)
+    val authState by auth.session.state.collectAsState()
+    StapelPage(measure = PaneMeasure.Narrow) {
+        AuthCard {
+            screens.SetPassword(state) { event ->
+                // Leaving after the password was set ends the notice about the removed one, for that account only.
+                val done = presenter.state.value as? SetPasswordState.Done
+                if (event == SetPasswordEvent.Close && done != null && done.accountId.orEmpty().equals(authState.accountKey(), ignoreCase = true)) {
+                    auth.removedCredentials.acknowledge()
+                }
+                onPassword(event)
+            }
+        }
+    }
+}
+
+/** The set-password presenter's state as the screen's. Opening it dispatches [SetPasswordIntent.Start]. */
+@Composable
+private fun setPasswordState(auth: StapelAuth): SetPasswordScreenState {
+    val presenter = rememberPresenter<SetPasswordPresenter>()
+    // Restored open over a new presenter (process death): nothing has started it.
+    LaunchedEffect(presenter) { if (presenter.state.value == SetPasswordState.Loading) presenter.dispatch(SetPasswordIntent.Start) }
+    val state by presenter.collectState()
+    return state.toScreen()
+}
+
+@Composable
+private fun setPasswordEvents(close: () -> Unit): (SetPasswordEvent) -> Unit {
+    val presenter = rememberPresenter<SetPasswordPresenter>()
+    return { event ->
+        when (event) {
+            is SetPasswordEvent.SendCode -> presenter.dispatch(SetPasswordIntent.SendCode(event.method.channel()))
+            is SetPasswordEvent.Submit -> presenter.dispatch(SetPasswordIntent.Submit(event.code, event.password))
+            SetPasswordEvent.Back -> presenter.dispatch(SetPasswordIntent.Back)
+            SetPasswordEvent.Retry -> presenter.dispatch(SetPasswordIntent.Start)
+            SetPasswordEvent.Close -> close()
+        }
+    }
+}
+
+internal fun SetPasswordState.toScreen(): SetPasswordScreenState = when (this) {
+    SetPasswordState.Loading -> SetPasswordScreenState.Loading
+    is SetPasswordState.LoadFailed -> SetPasswordScreenState.LoadFailed(error)
+    SetPasswordState.NoContact -> SetPasswordScreenState.NoContact
+    is SetPasswordState.Choose -> SetPasswordScreenState.Choose(
+        targets.map { SetPasswordTarget(it.channel.method(), it.target.orEmpty()) },
+        busy = sending != null,
+        error = error,
+    )
+    is SetPasswordState.CodeSent -> SetPasswordScreenState.Code(maskedTarget, codeLength, submitting, error)
+    is SetPasswordState.Done -> SetPasswordScreenState.Done
 }
 
 /** The guest wall bound to the sign-in screen's two doors. */

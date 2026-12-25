@@ -1026,6 +1026,8 @@ public class NavigationItemSpec(
     public val badge: BadgeSpec? = null,
     /** Test tag of the destination's node. */
     public val testTag: String? = null,
+    /** It opens a menu rather than a place: choosing it while selected still reports it. */
+    public val opensMenu: Boolean = false,
 )
 
 /**

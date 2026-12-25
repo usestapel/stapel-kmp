@@ -64,6 +64,8 @@ abstract interface stapel.runtime/Analytics { // stapel.runtime/Analytics|null[0
 abstract interface stapel.runtime/AppLifecycle { // stapel.runtime/AppLifecycle|null[0]
     abstract val phase // stapel.runtime/AppLifecycle.phase|{}phase[0]
         abstract fun <get-phase>(): kotlinx.coroutines.flow/StateFlow<stapel.runtime/AppPhase> // stapel.runtime/AppLifecycle.phase.<get-phase>|<get-phase>(){}[0]
+    open val returns // stapel.runtime/AppLifecycle.returns|{}returns[0]
+        open fun <get-returns>(): kotlinx.coroutines.flow/Flow<kotlin/Unit> // stapel.runtime/AppLifecycle.returns.<get-returns>|<get-returns>(){}[0]
 }
 
 abstract interface stapel.runtime/Connectivity { // stapel.runtime/Connectivity|null[0]

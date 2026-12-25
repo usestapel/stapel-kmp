@@ -1,9 +1,12 @@
 package stapel.cdn.upload
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import stapel.cdn.api.CdnApi
 import stapel.cdn.api.CdnApiClient
+import stapel.wire.CallAccount
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import kotlin.test.Test
@@ -11,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import stapel.wire.FilePart
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UploadQueueTest {
@@ -63,6 +67,34 @@ class UploadQueueTest {
         runCurrent()
         assertIs<UploadPhase.Done>(queue.items.value[1].phase)
         assertEquals(2, queue.refs.size)
+    }
+
+    @Test
+    fun everyStepOfAnUploadRunsAsTheAccountThatStartedIt() = runTest {
+        answerInOrder()
+        var signedIn = "a"
+        val seen = mutableListOf<String?>()
+        val api = object : CdnApi by gated {
+            override suspend fun checkFileExistsGet(fileHash: String) = note().let { gated.checkFileExistsGet(fileHash) }
+
+            override suspend fun uploadImage(`file`: FilePart, type: String?, onProgress: ((sent: Long, total: Long?) -> Unit)?) =
+                note().let { gated.uploadImage(file, type, onProgress) }
+
+            private suspend fun note() {
+                seen += currentCoroutineContext()[CallAccount]?.id
+            }
+        }
+        val queue = UploadQueue(CdnUploader(api, CountingTranscoder(), account = { CallAccount(signedIn) }), target, backgroundScope, parallelism = 1)
+        val (id) = queue.add(listOf(UploadKit.source()))
+        runCurrent()
+        queue.cancel(id)
+        runCurrent()
+        signedIn = "b"
+        gated.release()
+        assertTrue(queue.retry(id))
+        runCurrent()
+        assertIs<UploadPhase.Done>(queue.items.value.single().phase)
+        assertTrue(seen.size >= 2 && seen.all { it == "a" }, "$seen")
     }
 
     @Test

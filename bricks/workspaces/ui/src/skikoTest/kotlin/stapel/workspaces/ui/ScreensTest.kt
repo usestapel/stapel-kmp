@@ -213,6 +213,20 @@ class ScreensTest {
     }
 
     @Test
+    fun aRefusedAdmissionIsNotToldAsHavingNoWorkspaceAndCanBeTriedAgain() = runComposeUiTest {
+        val refused = WorkspaceList(listOf(a), unavailable = mapOf("a" to WorkspaceRefusal.NotAdmitted))
+        val state = WorkspacesState(ActiveWorkspaceState.None(canCreate = false, isGuest = false), refused, loading = false)
+        show { WorkspaceBlockedScreen(state, plain) }
+        eachVariant { v ->
+            assertTrue(shows(text(WorkspacesStrings.NotAdmitted)) && shows(text(WorkspacesStrings.NotAdmittedHint)), v)
+            assertFalse(shows(text(WorkspacesStrings.NoneTitle)), v)
+            intents.clear()
+            tap(WorkspacesTestTags.RETRY)
+            assertEquals<List<Any>>(listOf(WorkspacesIntent.Refresh), intents.toList(), v)
+        }
+    }
+
+    @Test
     fun aSuspendedMembershipSaysSoInTheListAndWhenThereIsNowhereElse() = runComposeUiTest {
         fun suspended(reason: String?) = WorkspaceList(listOf(a, b), unavailable = mapOf("b" to WorkspaceRefusal.Suspended(reason)))
         var state by mutableStateOf(ready.copy(list = suspended("no_mfa")))

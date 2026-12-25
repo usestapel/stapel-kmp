@@ -5,6 +5,7 @@ package stapel.network.internal
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.encodeURLPathPart
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.io.Buffer
 import kotlinx.io.RawSink
@@ -22,7 +23,9 @@ import stapel.config.urlForMessage
 import stapel.network.CallEvent
 import stapel.network.CredentialOrigins
 import stapel.network.CredentialTarget
+import stapel.network.ExpectedAccountServices
 import stapel.network.HttpTransport
+import stapel.network.IdentityVerdict
 import stapel.network.NetworkConfig
 import stapel.network.NetworkPlugin
 import stapel.network.Recovery
@@ -53,9 +56,11 @@ import stapel.wire.ApiTransport
 import stapel.wire.AuthRequirement
 import stapel.wire.BinaryBody
 import stapel.wire.BodyEncoding
+import stapel.wire.CallAccount
 import stapel.wire.ErrorDecoder
 import stapel.wire.FormPart
 import stapel.wire.OperationCall
+import stapel.wire.sameAccount
 import stapel.wire.OperationKind
 import stapel.wire.OperationSpec
 import stapel.wire.ResponseKind
@@ -67,6 +72,7 @@ import kotlin.time.Duration.Companion.milliseconds
 internal const val VERIFICATION_TOKEN_HEADER = "X-Verification-Token"
 internal const val REQUEST_ID_HEADER = "X-Request-ID"
 internal const val AUTH_RECOVERY = "stapel.auth"
+internal const val ACCOUNT_RECOVERY = "stapel.account"
 internal const val VERIFICATION_RECOVERY = "stapel.verification"
 
 /** Everything the pipeline reads from its environment, as plain values (no config types). */
@@ -97,6 +103,7 @@ internal class Pipeline(
     private val verification: VerificationHandler?,
     plugins: List<NetworkPlugin>,
     private val json: Json,
+    private val expectedAccounts: ExpectedAccountServices? = null,
 ) : ApiTransport {
     private val plugins = plugins.sortedBy { it.order }
 
@@ -148,6 +155,9 @@ internal class Pipeline(
     }
 
     private suspend fun run(spec: OperationSpec<*, *, *>, call: OperationCall<*>): Final {
+        // Whose call this is, settled before anything is waited for.
+        val made = currentCoroutineContext()[CallAccount]
+        val caller = if (spec.auth == AuthRequirement.None) null else authenticator.caller()
         val callId = env.ids.uuid()
         val started = env.clock.now()
         val context = CallContext(spec, callId, url(spec, call), call.headers, encodeBody(spec, call), call.onProgress)
@@ -156,9 +166,14 @@ internal class Pipeline(
         val used = mutableSetOf<String>()
         var transportAttempts = 0
         var final: Final
-        // The session the call started under; every later attempt must carry the same one.
-        var boundSession: Long? = null
-        var bound = false
+        // The session the call was made in, else the one of its first credential; every attempt carries that one.
+        var boundSession: Long? = caller?.session
+        var bound = caller != null
+        if (made != null && spec.auth != AuthRequirement.None) authenticator.settleIdentity()
+
+        // Not on an operation open to a visitor: those are what signs in and refreshes.
+        val names = config.expectedAccount?.takeIf { spec.kind == OperationKind.Mutation && (made != null || spec.auth == AuthRequirement.Required) }
+        var checked: Boolean? = null
 
         attempts@ while (true) {
             context.attempt++
@@ -168,9 +183,16 @@ internal class Pipeline(
             }
             val sent = if (spec.auth == AuthRequirement.None || target == null) null else authenticator.credential()
             if (spec.auth != AuthRequirement.None) {
-                if (bound && (sent == null || sent.session != boundSession)) {
-                    // The session the call started under is over (signed out, or signed in as someone
-                    // else): the call is never re-sent under another session's credential.
+                if (caller != null && sent == null && context.attempt == 1 && spec.kind == OperationKind.Query) {
+                    // Nothing was sent and nobody is signed in any more: an optional read goes out anonymous. A write
+                    // does not: its request would still arrive as whoever the browser's cookies belong to now.
+                    bound = false
+                }
+                val foreign = bound && sent?.session != boundSession
+                val lapsed = bound && sent == null
+                if (target != null && (foreign || lapsed || made != null && (sent == null || !sameAccount(sent.accountId, made.id)))) {
+                    // The call's session is over (signed out, or signed in as someone else): it is never sent
+                    // under another session's credential.
                     final = Final.Failed(TransportFailure.Unauthenticated(null), null)
                     break
                 }
@@ -184,10 +206,20 @@ internal class Pipeline(
                 final = Final.Failed(TransportFailure.Unauthenticated(null), null)
                 break
             }
+            if (names != null && checked == null && !sent?.accountId.isNullOrBlank()) {
+                val wait = if (sent is SessionCredential.Cookies) ExpectedAccountServices.COOKIE_WAIT else Duration.ZERO
+                checked = expectedAccounts?.tells(spec.module, spec.path, wait) == true
+                // That may have taken a while: the credential is asked for again, and must still be this session's.
+                context.attempt--
+                continue@attempts
+            }
             for (plugin in plugins) plugin.decorate(context)
             transportAttempts++
             val attemptStarted = env.clock.now()
-            val outcome = transport.send(context.wireRequest(target, (sent as? SessionCredential.Bearer)?.token, config, env.defaultHeaders()))
+            val expected = names?.takeIf { checked == true }?.let {
+                sent?.accountId?.takeIf { id -> id.isNotBlank() }?.let { id -> target?.expectedAccount(it.header, id) }
+            }
+            val outcome = transport.send(context.wireRequest(target, (sent as? SessionCredential.Bearer)?.token, expected, config, env.defaultHeaders()))
             val failed = classify(outcome, callId, spec.errors)
             reportReachability(outcome)
             observe(
@@ -200,6 +232,18 @@ internal class Pipeline(
             )
             if (failed == null) {
                 final = Final.Succeeded(outcome as WireOutcome.Response)
+                break
+            }
+
+            // Authenticated as someone else: the session asks whose it is. Refused, the write was not carried out, so
+            // it may go again, once, when the answer is still this account.
+            if (sent != null && failed.envelope != null && failed.envelope.code.value == config.expectedAccount?.mismatchCode) {
+                if (ACCOUNT_RECOVERY !in used && authenticator.recheckIdentity(sent) == IdentityVerdict.Same) {
+                    used += ACCOUNT_RECOVERY
+                    transportAttempts--
+                    continue@attempts
+                }
+                final = Final.Failed(TransportFailure.Unauthenticated(failed.envelope), failed.envelope)
                 break
             }
 
@@ -452,7 +496,13 @@ internal class Pipeline(
             BodyState.None -> false
         }
 
-        fun wireRequest(target: CredentialTarget?, token: String?, config: NetworkConfig, defaults: List<Pair<String, String>>): WireRequest {
+        fun wireRequest(
+            target: CredentialTarget?,
+            token: String?,
+            expected: Pair<String, String>?,
+            config: NetworkConfig,
+            defaults: List<Pair<String, String>>,
+        ): WireRequest {
             val lines = ArrayList<Pair<String, String>>()
             val taken = mutableSetOf<String>()
             fun add(name: String, value: String) {
@@ -460,9 +510,11 @@ internal class Pipeline(
             }
             // Explicit per-call state wins over defaults; the session's own headers are the pipeline's alone, and a
             // call outside the credential origins carries no credential header at all.
-            fun own(name: String) = if (target == null) isCredentialHeader(name) else isSessionHeader(name)
+            fun own(name: String) = name.equals(config.expectedAccount?.header, ignoreCase = true) ||
+                if (target == null) isCredentialHeader(name) else isSessionHeader(name)
             for ((name, value) in headers.values) if (!own(name)) add(name, value)
             if (token != null) target?.authorization(token)?.let { (name, value) -> add(name, value) }
+            expected?.let { (name, value) -> add(name, value) }
             add("Accept", "application/json")
             add(REQUEST_ID_HEADER, callId)
             for ((name, value) in defaults) add(name, value)

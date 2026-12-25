@@ -17,7 +17,9 @@ import stapel.auth.model.LoginChallenge
 import stapel.auth.model.MethodInteraction
 import stapel.auth.model.MethodPlacement
 import stapel.auth.model.OtpParameters
+import stapel.auth.model.OtpChannel
 import stapel.auth.model.PostureStage
+import stapel.auth.model.RemovedCredential
 import stapel.auth.model.SessionDevice
 import stapel.auth.model.SignInKind
 import kotlin.time.Duration.Companion.seconds
@@ -47,6 +49,13 @@ internal fun User.toDomain(): AuthUser = AuthUser(
     avatarUrl = avatar?.takeIf { it.isNotEmpty() },
     createdAt = createdAt,
     lastLogin = lastLogin,
+    contactsToConfirm = contactsToConfirm.mapNotNull {
+        when (it.wire) {
+            "email" -> OtpChannel.Email
+            "phone" -> OtpChannel.Phone
+            else -> null
+        }
+    },
 )
 
 internal fun AuthResponse.kind(): SignInKind = when (status.wire) {
@@ -56,6 +65,14 @@ internal fun AuthResponse.kind(): SignInKind = when (status.wire) {
     "MODIFIED" -> SignInKind.Modified
     "REJECTED" -> SignInKind.Rejected
     else -> SignInKind.Other
+}
+
+internal fun removedCredential(wire: String): RemovedCredential = when (wire) {
+    "password" -> RemovedCredential.Password
+    "passkeys" -> RemovedCredential.Passkeys
+    "totp" -> RemovedCredential.Totp
+    "oauth" -> RemovedCredential.OAuth
+    else -> RemovedCredential.Unknown
 }
 
 /** The three shapes of the login union, decoded. */
@@ -132,6 +149,9 @@ internal fun AuthCapabilitiesDto.toDomain(): AuthCapabilities = AuthCapabilities
         ttl = otp.ttlSeconds.seconds,
         resendCooldown = otp.resendCooldownSeconds.seconds,
     ),
+    delayedContactChange = contactChange.delayed,
+    currentAccountProof = contactProof.currentAccount == true,
+    passwordManagement = password.management,
     stage = when (posture.stage) {
         "prototype" -> PostureStage.Prototype
         "live" -> PostureStage.Live

@@ -11,26 +11,33 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import stapel.network.IdentityVerdict
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionCaller
 import stapel.network.SessionCredential
 import stapel.network.SessionMode
 import stapel.runtime.AppPhase
@@ -40,7 +47,9 @@ import stapel.runtime.info
 import stapel.runtime.warn
 import stapel.session.vault.StoredSession
 import stapel.session.vault.VaultRead
+import stapel.wire.sameAccount
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -64,18 +73,19 @@ internal class Live(
     val renewable: Boolean = true,
 ) {
     val credential: SessionCredential
-        get() = tokens?.let { SessionCredential.Bearer(it.accessToken, generation) } ?: SessionCredential.Cookies(rotation, generation)
+        get() = tokens?.let { SessionCredential.Bearer(it.accessToken, generation, accountId) }
+            ?: SessionCredential.Cookies(rotation, generation, accountId)
 
     /** This session on its access cookie alone, until [expiry]. */
     fun accessOnly(expiry: Instant?): Live =
         Live(kind, tokens, accountId, expiry, issuedAt, rotation, generation, renewable = false)
 
     companion object {
-        /** A live session from an issued [pair]; [keepTokens] is false for a cookie session. */
-        fun of(pair: TokenPair, kind: SessionKind, keepTokens: Boolean, rotation: Long, generation: Long): Live = Live(
+        /** A live session from an issued [pair]; [keepTokens] is false for a cookie session. [known]: the account so far. */
+        fun of(pair: TokenPair, kind: SessionKind, keepTokens: Boolean, rotation: Long, generation: Long, known: String? = null): Live = Live(
             kind = kind,
             tokens = if (keepTokens) pair else null,
-            accountId = jwtAccountId(pair.accessToken),
+            accountId = jwtAccountId(pair.accessToken)?.takeUnless { sameAccount(it, known) } ?: known,
             accessExpiry = pair.accessExpiry,
             issuedAt = jwtIssuedAt(pair.accessToken),
             rotation = rotation,
@@ -146,6 +156,10 @@ internal class DefaultSessionManager(
 
     /** One question about the cookies at a time ([attempt], [recheck]). */
     private val checkLock = Mutex()
+
+    /** Rule 15: how many times the person came back, and which of those the cookies were asked about since. */
+    private val returnsSeen = MutableStateFlow(0L)
+    private val returnsAnswered = MutableStateFlow(0L)
     private val restoreLock = Mutex()
     private var restored = false
 
@@ -154,6 +168,7 @@ internal class DefaultSessionManager(
             if (restored) return
             restored = true
             if (cookies) {
+                watchReturns()
                 checkLock.withLock { attempt(force = false) }
                 if (mutableState.value == SessionState.Undetermined) deps.scope.launch { retryUntilDetermined() }
                 return
@@ -337,6 +352,35 @@ internal class DefaultSessionManager(
         }
     }
 
+    /**
+     * Rule 15. One question at a time: a return during a question or the pause after it is asked about once more,
+     * when the pause is over. A browser reports one return as several events; those are one.
+     */
+    private fun watchReturns() {
+        // The network coming back counts: what was asked offline had no answer, and queued writes are about to go.
+        val online = deps.connectivity?.status?.map { it != NetworkStatus.Offline }?.distinctUntilChanged()?.drop(1)?.filter { it }?.map { }
+        val returns = listOfNotNull(deps.lifecycle?.returns, online).ifEmpty { return }.merge()
+        var last: Instant? = null
+        deps.scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            returns.filter {
+                val now = deps.clock.now()
+                val same = last?.let { now - it in Duration.ZERO..SAME_RETURN } ?: false
+                last = now
+                !same
+            }.onEach { returnsSeen.update { it + 1 } }.conflate().collect {
+                val seen = returnsSeen.value
+                try {
+                    checkLock.withLock {
+                        lock.withLock { current }?.let { recheckLive(it) }
+                    }
+                } finally {
+                    returnsAnswered.value = seen
+                }
+                delay(config.returnProbePause)
+            }
+        }
+    }
+
     override suspend fun recheck(): SessionState {
         awaitReady()
         if (!cookies) return state.value
@@ -347,18 +391,34 @@ internal class DefaultSessionManager(
         return state.value
     }
 
-    private suspend fun recheckLive(live: Live) {
-        when (val status = askStatus()) {
-            is CookieStatus.Live -> if (live.differsFrom(status.accountId)) {
-                (identify(status) as? CookieFinding.Session)?.let { switchAccount(live, it) }
+    /**
+     * Whether the answer did not contradict [live]; false also when there was none. [usable]: an access cookie
+     * that has expired is renewed too, since a service that is not sent the refresh cookie takes it for nobody.
+     */
+    private suspend fun recheckLive(live: Live, usable: Boolean = false): Boolean {
+        return when (val status = askStatus()) {
+            is CookieStatus.Live -> if (!live.differsFrom(status.accountId)) {
+                !usable || status.accessValid || refresh(null) is RefreshVerdict.Refreshed
+            } else {
+                // Whoever the refresh finds, the cookies are not this account's: the session does not go on under them.
+                when (val found = identify(status)) {
+                    is CookieFinding.Session -> switchAccount(live, found.named(status.accountId))
+                    CookieFinding.NoVerdict -> switchAccount(live, sessionOf(status, renewable = true))
+                    CookieFinding.Nobody -> if (!lock.withLock { leaving }) teardown(SessionEnd.AccountChanged, explicit = false, expected = live)
+                }
+                false
             }
-            is CookieStatus.Unknown -> Unit
+            is CookieStatus.Unknown -> false
             // The refresh cookie may be out of the status call's reach: the refresh decides.
-            CookieStatus.SignedOut, null -> refresh(null)
+            CookieStatus.SignedOut, null -> refresh(null) is RefreshVerdict.Refreshed
         }
     }
 
-    private fun Live.differsFrom(other: String?): Boolean = accountId != null && other != null && accountId != other
+    /** This finding, of account [other] when the answer it came from named none. */
+    private fun CookieFinding.Session.named(other: String?) =
+        if (accountId != null) this else CookieFinding.Session(kind, other, accessExpiry, issuedAt, renewable)
+
+    private fun Live.differsFrom(other: String?): Boolean = accountId != null && other != null && !sameAccount(accountId, other)
 
     /** Rule 13. False when [found] is the same account, or [session] is no longer the current one. */
     private suspend fun switchAccount(session: Live, found: CookieFinding.Session): Boolean {
@@ -498,12 +558,22 @@ internal class DefaultSessionManager(
             }
             return when (outcome) {
                 is RefreshOutcome.Rotated -> {
-                    if (pair == null && session.differsFrom(jwtAccountId(outcome.tokens.accessToken))) {
-                        // The waiters' requests belong to the account whose session just ended.
-                        switchAccount(session, sessionOf(outcome.tokens))
-                        return RefreshVerdict.SessionEnded
+                    if (pair == null) {
+                        // An answer that names nobody proves nothing: the status call says whose cookies it set.
+                        val found = sessionOf(outcome.tokens).let { answered ->
+                            if (answered.accountId != null || session.accountId == null) answered
+                            else answered.named((askStatus() as? CookieStatus.Live)?.accountId)
+                        }
+                        if (session.differsFrom(found.accountId)) {
+                            // The waiters' requests belong to the account whose session just ended.
+                            switchAccount(session, found)
+                            return RefreshVerdict.SessionEnded
+                        }
                     }
-                    val next = Live.of(outcome.tokens, session.kind, keepTokens = pair != null, rotation = session.rotation + 1, generation = session.generation)
+                    val next = Live.of(
+                        outcome.tokens, session.kind, keepTokens = pair != null, rotation = session.rotation + 1,
+                        generation = session.generation, known = session.accountId,
+                    )
                     val applied = lock.withLock {
                         if (current !== session || ending) {
                             false
@@ -512,6 +582,8 @@ internal class DefaultSessionManager(
                             next.tokens?.let { persist(StoredSession(it, next.kind)) }
                             current = next
                             rotationInterrupted = false
+                            // The session learnt whose it is.
+                            if (session.accountId == null && next.accountId != null) mutableState.value = stateFor(next)
                             true
                         }
                     }
@@ -577,8 +649,19 @@ internal class DefaultSessionManager(
 
     override suspend fun logout() {
         awaitReady()
+        logout(lock.withLock { current?.generation })
+    }
+
+    override suspend fun logout(generation: Long) {
+        awaitReady()
+        logout(session = generation)
+    }
+
+    /** Signs out of [session] and of no other one that began meanwhile; null: nobody was signed in. */
+    private suspend fun logout(session: Long?) {
+        if (lock.withLock { current?.let { it.generation != session } == true }) return
         farewell()
-        if (teardown(SessionEnd.Logout, explicit = true, expected = null) || !cookies) return
+        if (teardown(SessionEnd.Logout, explicit = true, expected = null, session = session) || !cookies) return
         lock.withLock {
             if (current != null || ending) return
             // A question about the cookies asked before the sign-out must not bring the session back.
@@ -637,13 +720,14 @@ internal class DefaultSessionManager(
      * finds the account's data, and a hook that hangs delays that moment by the budget at most. The next
      * [adopt] waits for this to finish.
      */
-    private suspend fun teardown(cause: SessionEnd, explicit: Boolean, expected: Live?): Boolean {
+    private suspend fun teardown(cause: SessionEnd, explicit: Boolean, expected: Live?, session: Long? = null): Boolean {
         val finished = Job()
         val proceed = lock.withLock {
             when {
                 ending -> false
                 expected != null && current !== expected -> false
                 current == null -> false
+                session != null && current?.generation != session -> false
                 else -> {
                     ending = true
                     current = null
@@ -706,6 +790,10 @@ internal class DefaultSessionManager(
         return AutoCloseable { hooks.update { list -> list - hook } }
     }
 
+    /** The question after a refusal that is open now, and the session it is about. Guarded by [lock]. */
+    private var question: Deferred<Boolean>? = null
+    private var questionSession: Long? = null
+
     override val authenticator: RequestAuthenticator = object : RequestAuthenticator {
         override suspend fun accessToken(): String? = this@DefaultSessionManager.accessToken()
 
@@ -715,6 +803,43 @@ internal class DefaultSessionManager(
             this@DefaultSessionManager.refresh(failed.stamp, failed.session)
 
         override suspend fun credential(): SessionCredential? = this@DefaultSessionManager.credential()
+
+        override fun caller(): SessionCaller? = if (!cookies) null else when (val now = mutableState.value) {
+            is SessionState.Authenticated -> SessionCaller(now.generation, now.accountId)
+            is SessionState.Anonymous -> SessionCaller(now.generation, now.accountId)
+            else -> null
+        }
+
+        override val identityChanges: Flow<Unit>
+            get() = if (!cookies) emptyFlow() else mutableState.map { caller()?.accountId }.distinctUntilChanged().drop(1).map { }
+
+        override suspend fun settleIdentity() {
+            val seen = returnsSeen.value
+            returnsAnswered.first { it >= seen }
+        }
+
+        override suspend fun recheckIdentity(refused: SessionCredential): IdentityVerdict {
+            // A bearer token does not change hands, and there is no call that says whose a refused one is.
+            if (!cookies) return IdentityVerdict.Unknown
+            // The caller may go away; the question is the session's, and every write and socket refused while it is open
+            // takes its answer: a page that comes back to twenty refusals asks once.
+            val open = lock.withLock {
+                question?.takeIf { it.isActive && questionSession == refused.session } ?: deps.scope.async {
+                    checkLock.withLock {
+                        lock.withLock { current }?.takeIf { it.generation == refused.session }?.let { recheckLive(it, usable = true) } == true
+                    }
+                }.also {
+                    question = it
+                    questionSession = refused.session
+                }
+            }
+            val same = open.await()
+            return when {
+                lock.withLock { current }?.generation != refused.session -> IdentityVerdict.Changed
+                same -> IdentityVerdict.Same
+                else -> IdentityVerdict.Unknown
+            }
+        }
     }
 
     private suspend fun readVault(): VaultRead = try {
@@ -751,6 +876,9 @@ internal class DefaultSessionManager(
         SessionKind.Anonymous -> SessionState.Anonymous(live.generation, live.accountId)
     }
 }
+
+/** Events closer than this are one return of the person (a tab shown reports its visibility and its focus). */
+private val SAME_RETURN = 300.milliseconds
 
 /** The pauses between questions without a verdict (rule 11); the last one repeats. */
 private val RETRY_BACKOFF = listOf(2.seconds, 5.seconds, 15.seconds, 30.seconds, 60.seconds)

@@ -21,8 +21,9 @@ import kotlin.time.Duration.Companion.seconds
  *
  * @property workspace the selected workspace, null for no selection.
  * @property boardId the board, a UUID in lower case.
- * @property viewer the account, null while it is not known. The cache keeps accounts apart itself; it is part of the
- *   key so that a read still asked for by the account before cannot answer the one that took over.
+ * @property viewer the account, null while it is not known. Part of the cache key although the cache keeps accounts
+ *   apart: a sign-in over a live session names the next account before its partition opens, and a read still asked for by
+ *   the account before must not answer the next one's.
  */
 internal data class BoardRef(val workspace: String?, val boardId: String, val viewer: String? = null) {
     /** Where the board is read. */

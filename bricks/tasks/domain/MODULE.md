@@ -26,10 +26,12 @@
   It is part of every cache key. A switch empties the screen before anything of the new workspace is read, and shows no
   error; a read of the old one is not sent any more, or its answer is dropped (`WorkspaceChanged`).
 - A write is sent as the workspace it was made in (`StartedWrite`, a `DeferredWrite`), also when it waited for an earlier
-  save and another workspace is selected by then; it is never sent by another account. What it answers is written through
-  an entry bound before the request: into the data of its own workspace or nowhere.
-- Nothing is written while the account is not known (`TasksConfig.viewer` is null), nor later as whoever signs in: the
-  write is refused as `SignedOut` and can be made again. A session whose token names no account can only read.
+  save and another workspace is selected by then. What it answers is written through an entry bound before the request:
+  into the data of its own workspace or nowhere.
+- A write is its account's: `stapel-network` sends it under a session of the account it was made by, or not at all. One it
+  holds back fails as `SignedOut`, and nothing here sends it later.
+- A read still asked for by the account before never answers the next one's: the account is in the key of a board's entries.
+  The list of boards has no account in its key and relies on the cache's partitions.
 - Another account in the same workspace starts every screen over, as another workspace does (`Place`). A card opened
   before the workspace or the account is known stays open when they are.
 - An unsent write is held in memory only, so no cache entry here is `local`: a failed save is shown on its field.

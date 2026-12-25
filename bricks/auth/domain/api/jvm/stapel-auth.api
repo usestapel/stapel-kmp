@@ -25,6 +25,8 @@ public final class stapel/auth/StapelAuth {
 	public final fun getConfig ()Lstapel/auth/AuthConfig;
 	public final fun getDevices ()Lstapel/auth/repo/SessionsRepository;
 	public final fun getPlatform ()Lstapel/auth/platform/AuthPlatform;
+	public final fun getReleasedContact ()Lstapel/auth/session/ContactReleasedNotice;
+	public final fun getRemovedCredentials ()Lstapel/auth/session/RemovedCredentialsNotice;
 	public final fun getSession ()Lstapel/auth/session/AuthSession;
 	public final fun getStepUp ()Lstapel/auth/session/StepUpController;
 }
@@ -42,6 +44,7 @@ public abstract interface class stapel/auth/api/AuthApi {
 	public abstract fun createStaffRoles (Lstapel/auth/api/model/StaffRoleAssignRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun createTokenRefresh (Lstapel/auth/api/model/TokenRefreshRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun createTokenRefresh$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/TokenRefreshRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun deleteConnections (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deleteOauthLinks (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deletePasskey (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deleteServiceKeys (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -51,7 +54,8 @@ public abstract interface class stapel/auth/api/AuthApi {
 	public abstract fun deleteStaffRoles (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun emailChangeDelayedCancel (Lstapel/auth/api/model/DelayedChangeCancel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun emailChangeDelayedInitiate (Lstapel/auth/api/model/DelayedChangeInitiate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun emailChangeDelayedInitiate$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/DelayedChangeInitiate;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun emailChangeDelayedRequestNew (Lstapel/auth/api/model/DelayedChangeRequestNew;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun emailChangeDelayedRequestNew$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/DelayedChangeRequestNew;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun emailChangeInstantRequestNew (Lstapel/auth/api/model/InstantChangeRequestNew;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun emailChangeInstantRequestOld (Lstapel/auth/api/model/InstantChangeRequestOld;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun emailChangeInstantRequestOld$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/InstantChangeRequestOld;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -62,6 +66,10 @@ public abstract interface class stapel/auth/api/AuthApi {
 	public abstract fun getAdminAudit (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun getAdminAudit$default (Lstapel/auth/api/AuthApi;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun getCapabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getConnections (Lstapel/auth/api/model/GetConnectionsInclude;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getConnections$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/GetConnectionsInclude;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun getConnectionsActivity (Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/GetConnectionsActivityDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getConnectionsActivity$default (Lstapel/auth/api/AuthApi;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/GetConnectionsActivityDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun getDsar (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getEmailChangeDelayedStatus (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getErasures (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -130,7 +138,8 @@ public abstract interface class stapel/auth/api/AuthApi {
 	public static synthetic fun patchSsoOrgsConfig$default (Lstapel/auth/api/AuthApi;Ljava/lang/String;Lstapel/auth/api/model/PatchedSSOConfig;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun phoneChangeDelayedCancel (Lstapel/auth/api/model/DelayedChangeCancel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun phoneChangeDelayedInitiate (Lstapel/auth/api/model/DelayedChangeInitiate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun phoneChangeDelayedInitiate$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/DelayedChangeInitiate;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun phoneChangeDelayedRequestNew (Lstapel/auth/api/model/DelayedChangeRequestNew;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun phoneChangeDelayedRequestNew$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/DelayedChangeRequestNew;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun phoneChangeInstantRequestNew (Lstapel/auth/api/model/InstantChangeRequestNew;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun phoneChangeInstantRequestOld (Lstapel/auth/api/model/InstantChangeRequestOld;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun phoneChangeInstantRequestOld$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/InstantChangeRequestOld;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -170,9 +179,11 @@ public final class stapel/auth/api/AuthApi$DefaultImpls {
 	public static synthetic fun adminUsers$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/AdminUserCreateRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun anonymous$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/AnonymousAuth;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun createTokenRefresh$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/TokenRefreshRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static synthetic fun emailChangeDelayedInitiate$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/DelayedChangeInitiate;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun emailChangeDelayedRequestNew$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/DelayedChangeRequestNew;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun emailChangeInstantRequestOld$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/InstantChangeRequestOld;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun getAdminAudit$default (Lstapel/auth/api/AuthApi;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun getConnections$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/GetConnectionsInclude;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun getConnectionsActivity$default (Lstapel/auth/api/AuthApi;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/GetConnectionsActivityDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun getGdprSchema$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/GetGdprSchemaFormat;Lstapel/auth/api/model/GetGdprSchemaLang;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun getSecurityAudit$default (Lstapel/auth/api/AuthApi;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun getUserAccountCloseStatus$default (Lstapel/auth/api/AuthApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -183,7 +194,7 @@ public final class stapel/auth/api/AuthApi$DefaultImpls {
 	public static synthetic fun patchServiceKeys$default (Lstapel/auth/api/AuthApi;ILstapel/auth/api/model/PatchedServiceAPIKey;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun patchSsoOrgs$default (Lstapel/auth/api/AuthApi;Ljava/lang/String;Lstapel/auth/api/model/PatchedOrg;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun patchSsoOrgsConfig$default (Lstapel/auth/api/AuthApi;Ljava/lang/String;Lstapel/auth/api/model/PatchedSSOConfig;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static synthetic fun phoneChangeDelayedInitiate$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/DelayedChangeInitiate;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun phoneChangeDelayedRequestNew$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/DelayedChangeRequestNew;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun phoneChangeInstantRequestOld$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/InstantChangeRequestOld;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun totpChangeDelayedInitiate$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/TOTPDelayedInitiate;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun totpDisable$default (Lstapel/auth/api/AuthApi;Lstapel/auth/api/model/TOTPDisableRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -202,6 +213,7 @@ public final class stapel/auth/api/AuthApiClient : stapel/auth/api/AuthApi {
 	public fun createSsoOrgs (Lstapel/auth/api/model/OrgRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun createStaffRoles (Lstapel/auth/api/model/StaffRoleAssignRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun createTokenRefresh (Lstapel/auth/api/model/TokenRefreshRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun deleteConnections (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun deleteOauthLinks (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun deletePasskey (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun deleteServiceKeys (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -211,6 +223,7 @@ public final class stapel/auth/api/AuthApiClient : stapel/auth/api/AuthApi {
 	public fun deleteStaffRoles (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun emailChangeDelayedCancel (Lstapel/auth/api/model/DelayedChangeCancel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun emailChangeDelayedInitiate (Lstapel/auth/api/model/DelayedChangeInitiate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun emailChangeDelayedRequestNew (Lstapel/auth/api/model/DelayedChangeRequestNew;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun emailChangeInstantRequestNew (Lstapel/auth/api/model/InstantChangeRequestNew;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun emailChangeInstantRequestOld (Lstapel/auth/api/model/InstantChangeRequestOld;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun emailChangeInstantVerifyNew (Lstapel/auth/api/model/InstantChangeVerifyNew;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -219,6 +232,8 @@ public final class stapel/auth/api/AuthApiClient : stapel/auth/api/AuthApi {
 	public fun emailVerify (Lstapel/auth/api/model/EmailAuthVerify;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getAdminAudit (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getCapabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getConnections (Lstapel/auth/api/model/GetConnectionsInclude;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getConnectionsActivity (Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/GetConnectionsActivityDirection;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getDsar (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getEmailChangeDelayedStatus (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getErasures (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -277,6 +292,7 @@ public final class stapel/auth/api/AuthApiClient : stapel/auth/api/AuthApi {
 	public fun patchSsoOrgsConfig (Ljava/lang/String;Lstapel/auth/api/model/PatchedSSOConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun phoneChangeDelayedCancel (Lstapel/auth/api/model/DelayedChangeCancel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun phoneChangeDelayedInitiate (Lstapel/auth/api/model/DelayedChangeInitiate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun phoneChangeDelayedRequestNew (Lstapel/auth/api/model/DelayedChangeRequestNew;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun phoneChangeInstantRequestNew (Lstapel/auth/api/model/InstantChangeRequestNew;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun phoneChangeInstantRequestOld (Lstapel/auth/api/model/InstantChangeRequestOld;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun phoneChangeInstantVerifyNew (Lstapel/auth/api/model/InstantChangeVerifyNew;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -339,6 +355,10 @@ public final class stapel/auth/api/AuthKeys {
 	public static synthetic fun getAdminAudit$default (Lstapel/auth/api/AuthKeys;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Lstapel/wire/CacheKey;
 	public final fun getAll ()Lstapel/wire/KeyPattern;
 	public final fun getCapabilities ()Lstapel/wire/CacheKey;
+	public final fun getConnections (Lstapel/auth/api/model/GetConnectionsInclude;)Lstapel/wire/CacheKey;
+	public static synthetic fun getConnections$default (Lstapel/auth/api/AuthKeys;Lstapel/auth/api/model/GetConnectionsInclude;ILjava/lang/Object;)Lstapel/wire/CacheKey;
+	public final fun getConnectionsActivity (Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/GetConnectionsActivityDirection;Ljava/lang/Integer;)Lstapel/wire/CacheKey;
+	public static synthetic fun getConnectionsActivity$default (Lstapel/auth/api/AuthKeys;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/GetConnectionsActivityDirection;Ljava/lang/Integer;ILjava/lang/Object;)Lstapel/wire/CacheKey;
 	public final fun getDsar (I)Lstapel/wire/CacheKey;
 	public final fun getEmailChangeDelayedStatus ()Lstapel/wire/CacheKey;
 	public final fun getErasures (I)Lstapel/wire/CacheKey;
@@ -406,7 +426,7 @@ public abstract interface class stapel/auth/api/error/AuthApiError : stapel/resu
 	public static final field Companion Lstapel/auth/api/error/AuthApiError$Companion;
 }
 
-public final class stapel/auth/api/error/AuthApiError$AccountDisabled : stapel/auth/api/error/AnonymousError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/GetMagicVerifyError, stapel/auth/api/error/GetOauthCallbackByProviderError, stapel/auth/api/error/GetOauthCallbackError, stapel/auth/api/error/GetQrScanError, stapel/auth/api/error/GetSsoOidcCallbackError, stapel/auth/api/error/GrantExchangeError, stapel/auth/api/error/OauthLoginError, stapel/auth/api/error/PasskeyAuthenticateCompleteError, stapel/auth/api/error/PasskeyRegisterCompleteError, stapel/auth/api/error/PasswordForcedChangeError, stapel/auth/api/error/PasswordLoginError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/SsoSamlAcsError, stapel/auth/api/error/TokenError, stapel/auth/api/error/TotpChallengeVerifyError, stapel/auth/api/error/TotpSetupConfirmError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$AccountDisabled : stapel/auth/api/error/AnonymousError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/CreateTokenRefreshError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/GetMagicVerifyError, stapel/auth/api/error/GetOauthCallbackByProviderError, stapel/auth/api/error/GetOauthCallbackError, stapel/auth/api/error/GetQrScanError, stapel/auth/api/error/GetSsoOidcCallbackError, stapel/auth/api/error/GetTokenRefreshError, stapel/auth/api/error/GrantExchangeError, stapel/auth/api/error/OauthLoginError, stapel/auth/api/error/PasskeyAuthenticateCompleteError, stapel/auth/api/error/PasskeyRegisterCompleteError, stapel/auth/api/error/PasswordChangeError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordForcedChangeError, stapel/auth/api/error/PasswordLoginError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/QrConfirmError, stapel/auth/api/error/SsoSamlAcsError, stapel/auth/api/error/TokenError, stapel/auth/api/error/TotpChallengeVerifyError, stapel/auth/api/error/TotpSetupConfirmError, stapel/auth/api/error/VerifyError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$AccountDisabled;
@@ -454,6 +474,21 @@ public final class stapel/auth/api/error/AuthApiError$AdNotFound : stapel/auth/a
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/auth/api/error/AuthApiError$AlreadySignedIn : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$AlreadySignedIn;
+	public static synthetic fun copy$default (Lstapel/auth/api/error/AuthApiError$AlreadySignedIn;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/auth/api/error/AuthApiError$AlreadySignedIn;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/auth/api/error/AuthApiError$AttributionInvalid : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/GetOauthAuthorizeError, stapel/auth/api/error/GetOauthCallbackByProviderError, stapel/auth/api/error/GetOauthCallbackError, stapel/auth/api/error/OauthLoginError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
@@ -470,7 +505,7 @@ public final class stapel/auth/api/error/AuthApiError$AttributionInvalid : stape
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$BadRequest : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/CreateDsarError, stapel/auth/api/error/CreateErasuresError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PatchDsarError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$BadRequest : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/CreateDsarError, stapel/auth/api/error/CreateErasuresError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PatchDsarError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$BadRequest;
@@ -485,7 +520,7 @@ public final class stapel/auth/api/error/AuthApiError$BadRequest : stapel/auth/a
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$Blocked : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$Blocked : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$Blocked;
@@ -533,7 +568,7 @@ public final class stapel/auth/api/error/AuthApiError$CaptchaRequired : stapel/a
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$ChangeNotFound : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/TotpChangeDelayedCancelError, stapel/auth/api/error/TotpChangeDelayedInitiateError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$ChangeNotFound : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/TotpChangeDelayedCancelError, stapel/auth/api/error/TotpChangeDelayedInitiateError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$ChangeNotFound;
@@ -563,7 +598,7 @@ public final class stapel/auth/api/error/AuthApiError$ChangeRequiresCurrent : st
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$CodeExpired : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$CodeExpired : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$CodeExpired;
@@ -627,6 +662,36 @@ public final class stapel/auth/api/error/AuthApiError$CredentialsRequired : stap
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/auth/api/error/AuthApiError$DelayedChangeDisabled : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$DelayedChangeDisabled;
+	public static synthetic fun copy$default (Lstapel/auth/api/error/AuthApiError$DelayedChangeDisabled;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/auth/api/error/AuthApiError$DelayedChangeDisabled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/api/error/AuthApiError$DelegationScope : stapel/auth/api/error/AuthApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$DelegationScope;
+	public static synthetic fun copy$default (Lstapel/auth/api/error/AuthApiError$DelegationScope;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/auth/api/error/AuthApiError$DelegationScope;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/auth/api/error/AuthApiError$DeviceIdWeak : stapel/auth/api/error/AnonymousError, stapel/auth/api/error/AuthApiError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
@@ -657,7 +722,7 @@ public final class stapel/auth/api/error/AuthApiError$EmailOrPhoneNotBoth : stap
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$EmailOrPhoneRequired : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$EmailOrPhoneRequired : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$EmailOrPhoneRequired;
@@ -672,7 +737,7 @@ public final class stapel/auth/api/error/AuthApiError$EmailOrPhoneRequired : sta
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$EmailRequired : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$EmailRequired : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$EmailRequired;
@@ -702,7 +767,7 @@ public final class stapel/auth/api/error/AuthApiError$EmailReserved : stapel/aut
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$EmailTaken : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/PasswordRegisterError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$EmailTaken : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/PasswordRegisterError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$EmailTaken;
@@ -917,6 +982,21 @@ public final class stapel/auth/api/error/AuthApiError$FirstLoginChallengeInvalid
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$FirstLoginChallengeInvalid;
 	public static synthetic fun copy$default (Lstapel/auth/api/error/AuthApiError$FirstLoginChallengeInvalid;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/auth/api/error/AuthApiError$FirstLoginChallengeInvalid;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/api/error/AuthApiError$FirstPartySessionRequired : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/DeleteConnectionsError, stapel/auth/api/error/GetConnectionsActivityError, stapel/auth/api/error/GetConnectionsError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$FirstPartySessionRequired;
+	public static synthetic fun copy$default (Lstapel/auth/api/error/AuthApiError$FirstPartySessionRequired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/auth/api/error/AuthApiError$FirstPartySessionRequired;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCode-KSB7eyA ()Ljava/lang/String;
 	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
@@ -1287,7 +1367,7 @@ public final class stapel/auth/api/error/AuthApiError$InvalidAdId : stapel/auth/
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$InvalidChangeToken : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$InvalidChangeToken : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$InvalidChangeToken;
@@ -1302,7 +1382,7 @@ public final class stapel/auth/api/error/AuthApiError$InvalidChangeToken : stape
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$InvalidCode : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/TotpChallengeVerifyError, stapel/auth/api/error/TotpDisableError, stapel/auth/api/error/TotpSetupConfirmError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$InvalidCode : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/TotpChallengeVerifyError, stapel/auth/api/error/TotpDisableError, stapel/auth/api/error/TotpSetupConfirmError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$InvalidCode;
@@ -1333,7 +1413,7 @@ public final class stapel/auth/api/error/AuthApiError$InvalidCodeAttempts : stap
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$InvalidCredentials : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/PasswordLoginError, stapel/auth/api/error/TokenError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$InvalidCredentials : stapel/auth/api/error/AnonymousError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/GetMagicVerifyError, stapel/auth/api/error/GetOauthCallbackByProviderError, stapel/auth/api/error/GetOauthCallbackError, stapel/auth/api/error/GetQrScanError, stapel/auth/api/error/GetSsoOidcCallbackError, stapel/auth/api/error/GrantExchangeError, stapel/auth/api/error/OauthLoginError, stapel/auth/api/error/PasskeyAuthenticateCompleteError, stapel/auth/api/error/PasskeyRegisterCompleteError, stapel/auth/api/error/PasswordChangeError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordForcedChangeError, stapel/auth/api/error/PasswordLoginError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/SsoSamlAcsError, stapel/auth/api/error/TokenError, stapel/auth/api/error/TotpChallengeVerifyError, stapel/auth/api/error/TotpSetupConfirmError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$InvalidCredentials;
@@ -1363,7 +1443,7 @@ public final class stapel/auth/api/error/AuthApiError$InvalidMethod : stapel/aut
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$InvalidPhone : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$InvalidPhone : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$InvalidPhone;
@@ -1378,7 +1458,7 @@ public final class stapel/auth/api/error/AuthApiError$InvalidPhone : stapel/auth
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$InvalidPhoneFormat : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$InvalidPhoneFormat : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$InvalidPhoneFormat;
@@ -1498,7 +1578,7 @@ public final class stapel/auth/api/error/AuthApiError$MethodNotAllowed : stapel/
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$MfaEnrollmentRequired : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AnonymousError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/CreateOauthLinksError, stapel/auth/api/error/CreateServiceKeysError, stapel/auth/api/error/CreateSsoOrgsError, stapel/auth/api/error/CreateStaffRolesError, stapel/auth/api/error/DeleteOauthLinksError, stapel/auth/api/error/DeletePasskeyError, stapel/auth/api/error/DeleteServiceKeysError, stapel/auth/api/error/DeleteSessionsBySessionIdError, stapel/auth/api/error/DeleteSessionsError, stapel/auth/api/error/DeleteSsoOrgsError, stapel/auth/api/error/DeleteStaffRolesError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/GetAdminAuditError, stapel/auth/api/error/GetEmailChangeDelayedStatusError, stapel/auth/api/error/GetMagicVerifyError, stapel/auth/api/error/GetMeError, stapel/auth/api/error/GetOauthAuthorizeError, stapel/auth/api/error/GetOauthCallbackByProviderError, stapel/auth/api/error/GetOauthCallbackError, stapel/auth/api/error/GetOauthLinksError, stapel/auth/api/error/GetPasskeyError, stapel/auth/api/error/GetPasswordMethodsError, stapel/auth/api/error/GetPhoneChangeDelayedStatusError, stapel/auth/api/error/GetQrScanError, stapel/auth/api/error/GetSecurityAuditError, stapel/auth/api/error/GetSecurityStatusError, stapel/auth/api/error/GetServiceKeysError, stapel/auth/api/error/GetSsoOidcCallbackError, stapel/auth/api/error/GetSsoOrgsError, stapel/auth/api/error/GetTotpChangeDelayedStatusError, stapel/auth/api/error/GetVerificationError, stapel/auth/api/error/GetVerificationPreferencesError, stapel/auth/api/error/GrantExchangeError, stapel/auth/api/error/ListServiceKeysError, stapel/auth/api/error/ListSessionsError, stapel/auth/api/error/ListSsoOrgsError, stapel/auth/api/error/ListStaffRolesError, stapel/auth/api/error/LogoutError, stapel/auth/api/error/OauthLoginError, stapel/auth/api/error/PasskeyAuthenticateCompleteError, stapel/auth/api/error/PasskeyRegisterBeginError, stapel/auth/api/error/PasskeyRegisterCompleteError, stapel/auth/api/error/PasswordChangeError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordForcedChangeError, stapel/auth/api/error/PasswordLoginError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PatchPasskeyError, stapel/auth/api/error/PatchServiceKeysError, stapel/auth/api/error/PatchSsoOrgsConfigError, stapel/auth/api/error/PatchSsoOrgsError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/QrConfirmError, stapel/auth/api/error/SessionsConfirmError, stapel/auth/api/error/SsoSamlAcsError, stapel/auth/api/error/TokenError, stapel/auth/api/error/TotpChallengeVerifyError, stapel/auth/api/error/TotpChangeDelayedCancelError, stapel/auth/api/error/TotpChangeDelayedInitiateError, stapel/auth/api/error/TotpDisableError, stapel/auth/api/error/TotpDisableOtpRequestError, stapel/auth/api/error/TotpSetupConfirmError, stapel/auth/api/error/TotpSetupError, stapel/auth/api/error/UpdateServiceKeysError, stapel/auth/api/error/UpdateSsoOrgsConfigError, stapel/auth/api/error/UpdateVerificationPreferencesError, stapel/auth/api/error/VerificationCompleteError, stapel/auth/api/error/VerificationInitiateError, stapel/auth/api/error/VerifyError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$MfaEnrollmentRequired : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AnonymousError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/CreateOauthLinksError, stapel/auth/api/error/CreateServiceKeysError, stapel/auth/api/error/CreateSsoOrgsError, stapel/auth/api/error/CreateStaffRolesError, stapel/auth/api/error/DeleteConnectionsError, stapel/auth/api/error/DeleteOauthLinksError, stapel/auth/api/error/DeletePasskeyError, stapel/auth/api/error/DeleteServiceKeysError, stapel/auth/api/error/DeleteSessionsBySessionIdError, stapel/auth/api/error/DeleteSessionsError, stapel/auth/api/error/DeleteSsoOrgsError, stapel/auth/api/error/DeleteStaffRolesError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/GetAdminAuditError, stapel/auth/api/error/GetConnectionsActivityError, stapel/auth/api/error/GetConnectionsError, stapel/auth/api/error/GetEmailChangeDelayedStatusError, stapel/auth/api/error/GetMagicVerifyError, stapel/auth/api/error/GetMeError, stapel/auth/api/error/GetOauthAuthorizeError, stapel/auth/api/error/GetOauthCallbackByProviderError, stapel/auth/api/error/GetOauthCallbackError, stapel/auth/api/error/GetOauthLinksError, stapel/auth/api/error/GetPasskeyError, stapel/auth/api/error/GetPasswordMethodsError, stapel/auth/api/error/GetPhoneChangeDelayedStatusError, stapel/auth/api/error/GetQrScanError, stapel/auth/api/error/GetSecurityAuditError, stapel/auth/api/error/GetSecurityStatusError, stapel/auth/api/error/GetServiceKeysError, stapel/auth/api/error/GetSsoOidcCallbackError, stapel/auth/api/error/GetSsoOrgsError, stapel/auth/api/error/GetTotpChangeDelayedStatusError, stapel/auth/api/error/GetVerificationError, stapel/auth/api/error/GetVerificationPreferencesError, stapel/auth/api/error/GrantExchangeError, stapel/auth/api/error/ListServiceKeysError, stapel/auth/api/error/ListSessionsError, stapel/auth/api/error/ListSsoOrgsError, stapel/auth/api/error/ListStaffRolesError, stapel/auth/api/error/LogoutError, stapel/auth/api/error/OauthLoginError, stapel/auth/api/error/PasskeyAuthenticateCompleteError, stapel/auth/api/error/PasskeyRegisterBeginError, stapel/auth/api/error/PasskeyRegisterCompleteError, stapel/auth/api/error/PasswordChangeError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordForcedChangeError, stapel/auth/api/error/PasswordLoginError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PatchPasskeyError, stapel/auth/api/error/PatchServiceKeysError, stapel/auth/api/error/PatchSsoOrgsConfigError, stapel/auth/api/error/PatchSsoOrgsError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/QrConfirmError, stapel/auth/api/error/SessionsConfirmError, stapel/auth/api/error/SsoSamlAcsError, stapel/auth/api/error/TokenError, stapel/auth/api/error/TotpChallengeVerifyError, stapel/auth/api/error/TotpChangeDelayedCancelError, stapel/auth/api/error/TotpChangeDelayedInitiateError, stapel/auth/api/error/TotpDisableError, stapel/auth/api/error/TotpDisableOtpRequestError, stapel/auth/api/error/TotpSetupConfirmError, stapel/auth/api/error/TotpSetupError, stapel/auth/api/error/UpdateServiceKeysError, stapel/auth/api/error/UpdateSsoOrgsConfigError, stapel/auth/api/error/UpdateVerificationPreferencesError, stapel/auth/api/error/VerificationCompleteError, stapel/auth/api/error/VerificationInitiateError, stapel/auth/api/error/VerifyError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$MfaEnrollmentRequired;
@@ -1543,7 +1623,22 @@ public final class stapel/auth/api/error/AuthApiError$NetworkBlocked : stapel/au
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$NoCurrentValue : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$NewValueProofRequired : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$NewValueProofRequired;
+	public static synthetic fun copy$default (Lstapel/auth/api/error/AuthApiError$NewValueProofRequired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/auth/api/error/AuthApiError$NewValueProofRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/api/error/AuthApiError$NoCurrentValue : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$NoCurrentValue;
@@ -1603,7 +1698,7 @@ public final class stapel/auth/api/error/AuthApiError$NotAcceptable : stapel/aut
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$NotAvailable : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$NotAvailable : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$NotAvailable;
@@ -1618,7 +1713,7 @@ public final class stapel/auth/api/error/AuthApiError$NotAvailable : stapel/auth
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$NotFound : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/CreateStaffRolesError, stapel/auth/api/error/DeleteServiceKeysError, stapel/auth/api/error/DeleteSessionsBySessionIdError, stapel/auth/api/error/DeleteStaffRolesError, stapel/auth/api/error/GetSecurityRevokeSuspiciousError, stapel/auth/api/error/GetServiceKeysError, stapel/auth/api/error/PatchServiceKeysError, stapel/auth/api/error/SessionsConfirmError, stapel/auth/api/error/UpdateServiceKeysError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$NotFound : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/CreateStaffRolesError, stapel/auth/api/error/DeleteConnectionsError, stapel/auth/api/error/DeleteServiceKeysError, stapel/auth/api/error/DeleteSessionsBySessionIdError, stapel/auth/api/error/DeleteStaffRolesError, stapel/auth/api/error/GetConnectionsActivityError, stapel/auth/api/error/GetSecurityRevokeSuspiciousError, stapel/auth/api/error/GetServiceKeysError, stapel/auth/api/error/PatchServiceKeysError, stapel/auth/api/error/SessionsConfirmError, stapel/auth/api/error/UpdateServiceKeysError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$NotFound;
@@ -1843,7 +1938,7 @@ public final class stapel/auth/api/error/AuthApiError$PaymentRequired : stapel/a
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$PhoneRequired : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$PhoneRequired : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$PhoneRequired;
@@ -1873,7 +1968,7 @@ public final class stapel/auth/api/error/AuthApiError$PhoneReserved : stapel/aut
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$PhoneTaken : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$PhoneTaken : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$PhoneTaken;
@@ -1888,7 +1983,7 @@ public final class stapel/auth/api/error/AuthApiError$PhoneTaken : stapel/auth/a
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$PhoneTooLong : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$PhoneTooLong : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$PhoneTooLong;
@@ -2038,7 +2133,7 @@ public final class stapel/auth/api/error/AuthApiError$QrUnauthScan : stapel/auth
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$RateLimit : stapel/auth/api/error/AnonymousError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/CreateDsarError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/UserAccountCloseError, stapel/auth/api/error/UserDataExportRequestError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$RateLimit : stapel/auth/api/error/AnonymousError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/CreateDsarError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/UserAccountCloseError, stapel/auth/api/error/UserDataExportRequestError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$RateLimit;
@@ -2131,11 +2226,26 @@ public final class stapel/auth/api/error/AuthApiError$RequestTimeout : stapel/au
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$SendFailed : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneRequestError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$SendFailed : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneRequestError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$SendFailed;
 	public static synthetic fun copy$default (Lstapel/auth/api/error/AuthApiError$SendFailed;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/auth/api/error/AuthApiError$SendFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/api/error/AuthApiError$SignInRequired : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$SignInRequired;
+	public static synthetic fun copy$default (Lstapel/auth/api/error/AuthApiError$SignInRequired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/auth/api/error/AuthApiError$SignInRequired;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCode-KSB7eyA ()Ljava/lang/String;
 	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
@@ -2373,7 +2483,7 @@ public final class stapel/auth/api/error/AuthApiError$TotpProofRequired : stapel
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$Transport : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AnonymousError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/CreateDsarError, stapel/auth/api/error/CreateErasuresError, stapel/auth/api/error/CreateOauthLinksError, stapel/auth/api/error/CreateServiceKeysError, stapel/auth/api/error/CreateSsoOrgsError, stapel/auth/api/error/CreateStaffRolesError, stapel/auth/api/error/CreateTokenRefreshError, stapel/auth/api/error/DeleteOauthLinksError, stapel/auth/api/error/DeletePasskeyError, stapel/auth/api/error/DeleteServiceKeysError, stapel/auth/api/error/DeleteSessionsBySessionIdError, stapel/auth/api/error/DeleteSessionsError, stapel/auth/api/error/DeleteSsoOrgsError, stapel/auth/api/error/DeleteStaffRolesError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/GetAdminAuditError, stapel/auth/api/error/GetDsarError, stapel/auth/api/error/GetEmailChangeDelayedStatusError, stapel/auth/api/error/GetErasuresError, stapel/auth/api/error/GetMagicVerifyError, stapel/auth/api/error/GetMeError, stapel/auth/api/error/GetOauthAuthorizeError, stapel/auth/api/error/GetOauthCallbackByProviderError, stapel/auth/api/error/GetOauthCallbackError, stapel/auth/api/error/GetOauthLinksError, stapel/auth/api/error/GetPasskeyError, stapel/auth/api/error/GetPasswordMethodsError, stapel/auth/api/error/GetPhoneChangeDelayedStatusError, stapel/auth/api/error/GetQrScanError, stapel/auth/api/error/GetQrStatusError, stapel/auth/api/error/GetSecurityAuditError, stapel/auth/api/error/GetSecurityRevokeSuspiciousError, stapel/auth/api/error/GetSecurityStatusError, stapel/auth/api/error/GetServiceKeysError, stapel/auth/api/error/GetSsoLoginError, stapel/auth/api/error/GetSsoOidcCallbackError, stapel/auth/api/error/GetSsoOrgsError, stapel/auth/api/error/GetSsoSamlMetadataError, stapel/auth/api/error/GetTokenRefreshError, stapel/auth/api/error/GetTotpChangeDelayedStatusError, stapel/auth/api/error/GetUserAccountCloseStatusError, stapel/auth/api/error/GetUserDataExportStatusError, stapel/auth/api/error/GetVerificationError, stapel/auth/api/error/GetVerificationPreferencesError, stapel/auth/api/error/GrantExchangeError, stapel/auth/api/error/ListDsarError, stapel/auth/api/error/ListServiceKeysError, stapel/auth/api/error/ListSessionsError, stapel/auth/api/error/ListSsoOrgsError, stapel/auth/api/error/ListStaffRolesError, stapel/auth/api/error/LogoutError, stapel/auth/api/error/MagicRequestError, stapel/auth/api/error/MfaEnrollExchangeError, stapel/auth/api/error/Oauth2IntrospectError, stapel/auth/api/error/OauthLoginError, stapel/auth/api/error/PasskeyAuthenticateBeginError, stapel/auth/api/error/PasskeyAuthenticateCompleteError, stapel/auth/api/error/PasskeyRegisterBeginError, stapel/auth/api/error/PasskeyRegisterCompleteError, stapel/auth/api/error/PasswordChangeError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordForcedChangeError, stapel/auth/api/error/PasswordLoginError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PatchDsarError, stapel/auth/api/error/PatchPasskeyError, stapel/auth/api/error/PatchServiceKeysError, stapel/auth/api/error/PatchSsoOrgsConfigError, stapel/auth/api/error/PatchSsoOrgsError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/QrConfirmError, stapel/auth/api/error/QrGenerateError, stapel/auth/api/error/QrRejectError, stapel/auth/api/error/SessionsConfirmError, stapel/auth/api/error/SsoSamlAcsError, stapel/auth/api/error/TokenError, stapel/auth/api/error/TotpChallengeVerifyError, stapel/auth/api/error/TotpChangeDelayedCancelError, stapel/auth/api/error/TotpChangeDelayedInitiateError, stapel/auth/api/error/TotpDisableError, stapel/auth/api/error/TotpDisableOtpRequestError, stapel/auth/api/error/TotpSetupConfirmError, stapel/auth/api/error/TotpSetupError, stapel/auth/api/error/UpdateServiceKeysError, stapel/auth/api/error/UpdateSsoOrgsConfigError, stapel/auth/api/error/UpdateVerificationPreferencesError, stapel/auth/api/error/UserAccountCancelCloseError, stapel/auth/api/error/UserAccountCloseError, stapel/auth/api/error/UserDataExportDownloadError, stapel/auth/api/error/UserDataExportRequestError, stapel/auth/api/error/VerificationCompleteError, stapel/auth/api/error/VerificationInitiateError, stapel/auth/api/error/VerifyError, stapel/result/TransportCarrier {
+public final class stapel/auth/api/error/AuthApiError$Transport : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AnonymousError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/CreateDsarError, stapel/auth/api/error/CreateErasuresError, stapel/auth/api/error/CreateOauthLinksError, stapel/auth/api/error/CreateServiceKeysError, stapel/auth/api/error/CreateSsoOrgsError, stapel/auth/api/error/CreateStaffRolesError, stapel/auth/api/error/CreateTokenRefreshError, stapel/auth/api/error/DeleteConnectionsError, stapel/auth/api/error/DeleteOauthLinksError, stapel/auth/api/error/DeletePasskeyError, stapel/auth/api/error/DeleteServiceKeysError, stapel/auth/api/error/DeleteSessionsBySessionIdError, stapel/auth/api/error/DeleteSessionsError, stapel/auth/api/error/DeleteSsoOrgsError, stapel/auth/api/error/DeleteStaffRolesError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/GetAdminAuditError, stapel/auth/api/error/GetConnectionsActivityError, stapel/auth/api/error/GetConnectionsError, stapel/auth/api/error/GetDsarError, stapel/auth/api/error/GetEmailChangeDelayedStatusError, stapel/auth/api/error/GetErasuresError, stapel/auth/api/error/GetMagicVerifyError, stapel/auth/api/error/GetMeError, stapel/auth/api/error/GetOauthAuthorizeError, stapel/auth/api/error/GetOauthCallbackByProviderError, stapel/auth/api/error/GetOauthCallbackError, stapel/auth/api/error/GetOauthLinksError, stapel/auth/api/error/GetPasskeyError, stapel/auth/api/error/GetPasswordMethodsError, stapel/auth/api/error/GetPhoneChangeDelayedStatusError, stapel/auth/api/error/GetQrScanError, stapel/auth/api/error/GetQrStatusError, stapel/auth/api/error/GetSecurityAuditError, stapel/auth/api/error/GetSecurityRevokeSuspiciousError, stapel/auth/api/error/GetSecurityStatusError, stapel/auth/api/error/GetServiceKeysError, stapel/auth/api/error/GetSsoLoginError, stapel/auth/api/error/GetSsoOidcCallbackError, stapel/auth/api/error/GetSsoOrgsError, stapel/auth/api/error/GetSsoSamlMetadataError, stapel/auth/api/error/GetTokenRefreshError, stapel/auth/api/error/GetTotpChangeDelayedStatusError, stapel/auth/api/error/GetUserAccountCloseStatusError, stapel/auth/api/error/GetUserDataExportStatusError, stapel/auth/api/error/GetVerificationError, stapel/auth/api/error/GetVerificationPreferencesError, stapel/auth/api/error/GrantExchangeError, stapel/auth/api/error/ListDsarError, stapel/auth/api/error/ListServiceKeysError, stapel/auth/api/error/ListSessionsError, stapel/auth/api/error/ListSsoOrgsError, stapel/auth/api/error/ListStaffRolesError, stapel/auth/api/error/LogoutError, stapel/auth/api/error/MagicRequestError, stapel/auth/api/error/MfaEnrollExchangeError, stapel/auth/api/error/Oauth2IntrospectError, stapel/auth/api/error/OauthLoginError, stapel/auth/api/error/PasskeyAuthenticateBeginError, stapel/auth/api/error/PasskeyAuthenticateCompleteError, stapel/auth/api/error/PasskeyRegisterBeginError, stapel/auth/api/error/PasskeyRegisterCompleteError, stapel/auth/api/error/PasswordChangeError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordForcedChangeError, stapel/auth/api/error/PasswordLoginError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PatchDsarError, stapel/auth/api/error/PatchPasskeyError, stapel/auth/api/error/PatchServiceKeysError, stapel/auth/api/error/PatchSsoOrgsConfigError, stapel/auth/api/error/PatchSsoOrgsError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/QrConfirmError, stapel/auth/api/error/QrGenerateError, stapel/auth/api/error/QrRejectError, stapel/auth/api/error/SessionsConfirmError, stapel/auth/api/error/SsoSamlAcsError, stapel/auth/api/error/TokenError, stapel/auth/api/error/TotpChallengeVerifyError, stapel/auth/api/error/TotpChangeDelayedCancelError, stapel/auth/api/error/TotpChangeDelayedInitiateError, stapel/auth/api/error/TotpDisableError, stapel/auth/api/error/TotpDisableOtpRequestError, stapel/auth/api/error/TotpSetupConfirmError, stapel/auth/api/error/TotpSetupError, stapel/auth/api/error/UpdateServiceKeysError, stapel/auth/api/error/UpdateSsoOrgsConfigError, stapel/auth/api/error/UpdateVerificationPreferencesError, stapel/auth/api/error/UserAccountCancelCloseError, stapel/auth/api/error/UserAccountCloseError, stapel/auth/api/error/UserDataExportDownloadError, stapel/auth/api/error/UserDataExportRequestError, stapel/auth/api/error/VerificationCompleteError, stapel/auth/api/error/VerificationInitiateError, stapel/auth/api/error/VerifyError, stapel/result/TransportCarrier {
 	public fun <init> (Lstapel/result/TransportFailure;)V
 	public final fun component1 ()Lstapel/result/TransportFailure;
 	public final fun copy (Lstapel/result/TransportFailure;)Lstapel/auth/api/error/AuthApiError$Transport;
@@ -2389,7 +2499,7 @@ public final class stapel/auth/api/error/AuthApiError$Transport : stapel/auth/ap
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$Unauthorized : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/GetMeError, stapel/auth/api/error/GetUserAccountCloseStatusError, stapel/auth/api/error/UserAccountCancelCloseError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$Unauthorized : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/GetMeError, stapel/auth/api/error/GetUserAccountCloseStatusError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/UserAccountCancelCloseError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$Unauthorized;
@@ -2404,7 +2514,7 @@ public final class stapel/auth/api/error/AuthApiError$Unauthorized : stapel/auth
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$Unknown : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AnonymousError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/CreateDsarError, stapel/auth/api/error/CreateErasuresError, stapel/auth/api/error/CreateOauthLinksError, stapel/auth/api/error/CreateServiceKeysError, stapel/auth/api/error/CreateSsoOrgsError, stapel/auth/api/error/CreateStaffRolesError, stapel/auth/api/error/CreateTokenRefreshError, stapel/auth/api/error/DeleteOauthLinksError, stapel/auth/api/error/DeletePasskeyError, stapel/auth/api/error/DeleteServiceKeysError, stapel/auth/api/error/DeleteSessionsBySessionIdError, stapel/auth/api/error/DeleteSessionsError, stapel/auth/api/error/DeleteSsoOrgsError, stapel/auth/api/error/DeleteStaffRolesError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/GetAdminAuditError, stapel/auth/api/error/GetDsarError, stapel/auth/api/error/GetEmailChangeDelayedStatusError, stapel/auth/api/error/GetErasuresError, stapel/auth/api/error/GetMagicVerifyError, stapel/auth/api/error/GetMeError, stapel/auth/api/error/GetOauthAuthorizeError, stapel/auth/api/error/GetOauthCallbackByProviderError, stapel/auth/api/error/GetOauthCallbackError, stapel/auth/api/error/GetOauthLinksError, stapel/auth/api/error/GetPasskeyError, stapel/auth/api/error/GetPasswordMethodsError, stapel/auth/api/error/GetPhoneChangeDelayedStatusError, stapel/auth/api/error/GetQrScanError, stapel/auth/api/error/GetQrStatusError, stapel/auth/api/error/GetSecurityAuditError, stapel/auth/api/error/GetSecurityRevokeSuspiciousError, stapel/auth/api/error/GetSecurityStatusError, stapel/auth/api/error/GetServiceKeysError, stapel/auth/api/error/GetSsoLoginError, stapel/auth/api/error/GetSsoOidcCallbackError, stapel/auth/api/error/GetSsoOrgsError, stapel/auth/api/error/GetSsoSamlMetadataError, stapel/auth/api/error/GetTokenRefreshError, stapel/auth/api/error/GetTotpChangeDelayedStatusError, stapel/auth/api/error/GetUserAccountCloseStatusError, stapel/auth/api/error/GetUserDataExportStatusError, stapel/auth/api/error/GetVerificationError, stapel/auth/api/error/GetVerificationPreferencesError, stapel/auth/api/error/GrantExchangeError, stapel/auth/api/error/ListDsarError, stapel/auth/api/error/ListServiceKeysError, stapel/auth/api/error/ListSessionsError, stapel/auth/api/error/ListSsoOrgsError, stapel/auth/api/error/ListStaffRolesError, stapel/auth/api/error/LogoutError, stapel/auth/api/error/MagicRequestError, stapel/auth/api/error/MfaEnrollExchangeError, stapel/auth/api/error/Oauth2IntrospectError, stapel/auth/api/error/OauthLoginError, stapel/auth/api/error/PasskeyAuthenticateBeginError, stapel/auth/api/error/PasskeyAuthenticateCompleteError, stapel/auth/api/error/PasskeyRegisterBeginError, stapel/auth/api/error/PasskeyRegisterCompleteError, stapel/auth/api/error/PasswordChangeError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordForcedChangeError, stapel/auth/api/error/PasswordLoginError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PatchDsarError, stapel/auth/api/error/PatchPasskeyError, stapel/auth/api/error/PatchServiceKeysError, stapel/auth/api/error/PatchSsoOrgsConfigError, stapel/auth/api/error/PatchSsoOrgsError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/QrConfirmError, stapel/auth/api/error/QrGenerateError, stapel/auth/api/error/QrRejectError, stapel/auth/api/error/SessionsConfirmError, stapel/auth/api/error/SsoSamlAcsError, stapel/auth/api/error/TokenError, stapel/auth/api/error/TotpChallengeVerifyError, stapel/auth/api/error/TotpChangeDelayedCancelError, stapel/auth/api/error/TotpChangeDelayedInitiateError, stapel/auth/api/error/TotpDisableError, stapel/auth/api/error/TotpDisableOtpRequestError, stapel/auth/api/error/TotpSetupConfirmError, stapel/auth/api/error/TotpSetupError, stapel/auth/api/error/UpdateServiceKeysError, stapel/auth/api/error/UpdateSsoOrgsConfigError, stapel/auth/api/error/UpdateVerificationPreferencesError, stapel/auth/api/error/UserAccountCancelCloseError, stapel/auth/api/error/UserAccountCloseError, stapel/auth/api/error/UserDataExportDownloadError, stapel/auth/api/error/UserDataExportRequestError, stapel/auth/api/error/VerificationCompleteError, stapel/auth/api/error/VerificationInitiateError, stapel/auth/api/error/VerifyError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$Unknown : stapel/auth/api/error/AdminUsersError, stapel/auth/api/error/AnonymousError, stapel/auth/api/error/AuthApiError, stapel/auth/api/error/CreateDsarError, stapel/auth/api/error/CreateErasuresError, stapel/auth/api/error/CreateOauthLinksError, stapel/auth/api/error/CreateServiceKeysError, stapel/auth/api/error/CreateSsoOrgsError, stapel/auth/api/error/CreateStaffRolesError, stapel/auth/api/error/CreateTokenRefreshError, stapel/auth/api/error/DeleteConnectionsError, stapel/auth/api/error/DeleteOauthLinksError, stapel/auth/api/error/DeletePasskeyError, stapel/auth/api/error/DeleteServiceKeysError, stapel/auth/api/error/DeleteSessionsBySessionIdError, stapel/auth/api/error/DeleteSessionsError, stapel/auth/api/error/DeleteSsoOrgsError, stapel/auth/api/error/DeleteStaffRolesError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailRequestError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/GetAdminAuditError, stapel/auth/api/error/GetConnectionsActivityError, stapel/auth/api/error/GetConnectionsError, stapel/auth/api/error/GetDsarError, stapel/auth/api/error/GetEmailChangeDelayedStatusError, stapel/auth/api/error/GetErasuresError, stapel/auth/api/error/GetMagicVerifyError, stapel/auth/api/error/GetMeError, stapel/auth/api/error/GetOauthAuthorizeError, stapel/auth/api/error/GetOauthCallbackByProviderError, stapel/auth/api/error/GetOauthCallbackError, stapel/auth/api/error/GetOauthLinksError, stapel/auth/api/error/GetPasskeyError, stapel/auth/api/error/GetPasswordMethodsError, stapel/auth/api/error/GetPhoneChangeDelayedStatusError, stapel/auth/api/error/GetQrScanError, stapel/auth/api/error/GetQrStatusError, stapel/auth/api/error/GetSecurityAuditError, stapel/auth/api/error/GetSecurityRevokeSuspiciousError, stapel/auth/api/error/GetSecurityStatusError, stapel/auth/api/error/GetServiceKeysError, stapel/auth/api/error/GetSsoLoginError, stapel/auth/api/error/GetSsoOidcCallbackError, stapel/auth/api/error/GetSsoOrgsError, stapel/auth/api/error/GetSsoSamlMetadataError, stapel/auth/api/error/GetTokenRefreshError, stapel/auth/api/error/GetTotpChangeDelayedStatusError, stapel/auth/api/error/GetUserAccountCloseStatusError, stapel/auth/api/error/GetUserDataExportStatusError, stapel/auth/api/error/GetVerificationError, stapel/auth/api/error/GetVerificationPreferencesError, stapel/auth/api/error/GrantExchangeError, stapel/auth/api/error/ListDsarError, stapel/auth/api/error/ListServiceKeysError, stapel/auth/api/error/ListSessionsError, stapel/auth/api/error/ListSsoOrgsError, stapel/auth/api/error/ListStaffRolesError, stapel/auth/api/error/LogoutError, stapel/auth/api/error/MagicRequestError, stapel/auth/api/error/MfaEnrollExchangeError, stapel/auth/api/error/Oauth2IntrospectError, stapel/auth/api/error/OauthLoginError, stapel/auth/api/error/PasskeyAuthenticateBeginError, stapel/auth/api/error/PasskeyAuthenticateCompleteError, stapel/auth/api/error/PasskeyRegisterBeginError, stapel/auth/api/error/PasskeyRegisterCompleteError, stapel/auth/api/error/PasswordChangeError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordForcedChangeError, stapel/auth/api/error/PasswordLoginError, stapel/auth/api/error/PasswordRegisterError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PatchDsarError, stapel/auth/api/error/PatchPasskeyError, stapel/auth/api/error/PatchServiceKeysError, stapel/auth/api/error/PatchSsoOrgsConfigError, stapel/auth/api/error/PatchSsoOrgsError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneRequestError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/QrConfirmError, stapel/auth/api/error/QrGenerateError, stapel/auth/api/error/QrRejectError, stapel/auth/api/error/SessionsConfirmError, stapel/auth/api/error/SsoSamlAcsError, stapel/auth/api/error/TokenError, stapel/auth/api/error/TotpChallengeVerifyError, stapel/auth/api/error/TotpChangeDelayedCancelError, stapel/auth/api/error/TotpChangeDelayedInitiateError, stapel/auth/api/error/TotpDisableError, stapel/auth/api/error/TotpDisableOtpRequestError, stapel/auth/api/error/TotpSetupConfirmError, stapel/auth/api/error/TotpSetupError, stapel/auth/api/error/UpdateServiceKeysError, stapel/auth/api/error/UpdateSsoOrgsConfigError, stapel/auth/api/error/UpdateVerificationPreferencesError, stapel/auth/api/error/UserAccountCancelCloseError, stapel/auth/api/error/UserAccountCloseError, stapel/auth/api/error/UserDataExportDownloadError, stapel/auth/api/error/UserDataExportRequestError, stapel/auth/api/error/VerificationCompleteError, stapel/auth/api/error/VerificationInitiateError, stapel/auth/api/error/VerifyError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$Unknown;
@@ -2629,7 +2739,7 @@ public final class stapel/auth/api/error/AuthApiError$VerificationRequired : sta
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/auth/api/error/AuthApiError$VerificationUnavailable : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordLoginError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/TokenError, stapel/auth/api/error/TotpChallengeVerifyError, stapel/result/DomainError {
+public final class stapel/auth/api/error/AuthApiError$VerificationUnavailable : stapel/auth/api/error/AuthApiError, stapel/auth/api/error/EmailChangeDelayedCancelError, stapel/auth/api/error/EmailChangeDelayedInitiateError, stapel/auth/api/error/EmailChangeDelayedRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestNewError, stapel/auth/api/error/EmailChangeInstantRequestOldError, stapel/auth/api/error/EmailChangeInstantVerifyNewError, stapel/auth/api/error/EmailChangeInstantVerifyOldError, stapel/auth/api/error/EmailVerifyError, stapel/auth/api/error/PasswordChangeOtpRequestError, stapel/auth/api/error/PasswordChangeOtpVerifyError, stapel/auth/api/error/PasswordLoginError, stapel/auth/api/error/PasswordResetEmailRequestError, stapel/auth/api/error/PasswordResetEmailVerifyError, stapel/auth/api/error/PasswordResetPhoneRequestError, stapel/auth/api/error/PasswordResetPhoneVerifyError, stapel/auth/api/error/PhoneChangeDelayedCancelError, stapel/auth/api/error/PhoneChangeDelayedInitiateError, stapel/auth/api/error/PhoneChangeDelayedRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestNewError, stapel/auth/api/error/PhoneChangeInstantRequestOldError, stapel/auth/api/error/PhoneChangeInstantVerifyNewError, stapel/auth/api/error/PhoneChangeInstantVerifyOldError, stapel/auth/api/error/PhoneVerifyError, stapel/auth/api/error/TokenError, stapel/auth/api/error/TotpChallengeVerifyError, stapel/result/DomainError {
 	public fun <init> (Lstapel/result/ErrorEnvelope;)V
 	public final fun component1 ()Lstapel/result/ErrorEnvelope;
 	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/auth/api/error/AuthApiError$VerificationUnavailable;
@@ -2687,6 +2797,9 @@ public abstract interface class stapel/auth/api/error/CreateStaffRolesError : st
 public abstract interface class stapel/auth/api/error/CreateTokenRefreshError : stapel/auth/api/error/AuthApiError {
 }
 
+public abstract interface class stapel/auth/api/error/DeleteConnectionsError : stapel/auth/api/error/AuthApiError {
+}
+
 public abstract interface class stapel/auth/api/error/DeleteOauthLinksError : stapel/auth/api/error/AuthApiError {
 }
 
@@ -2714,6 +2827,9 @@ public abstract interface class stapel/auth/api/error/EmailChangeDelayedCancelEr
 public abstract interface class stapel/auth/api/error/EmailChangeDelayedInitiateError : stapel/auth/api/error/AuthApiError {
 }
 
+public abstract interface class stapel/auth/api/error/EmailChangeDelayedRequestNewError : stapel/auth/api/error/AuthApiError {
+}
+
 public abstract interface class stapel/auth/api/error/EmailChangeInstantRequestNewError : stapel/auth/api/error/AuthApiError {
 }
 
@@ -2733,6 +2849,12 @@ public abstract interface class stapel/auth/api/error/EmailVerifyError : stapel/
 }
 
 public abstract interface class stapel/auth/api/error/GetAdminAuditError : stapel/auth/api/error/AuthApiError {
+}
+
+public abstract interface class stapel/auth/api/error/GetConnectionsActivityError : stapel/auth/api/error/AuthApiError {
+}
+
+public abstract interface class stapel/auth/api/error/GetConnectionsError : stapel/auth/api/error/AuthApiError {
 }
 
 public abstract interface class stapel/auth/api/error/GetDsarError : stapel/auth/api/error/AuthApiError {
@@ -2915,6 +3037,9 @@ public abstract interface class stapel/auth/api/error/PhoneChangeDelayedCancelEr
 public abstract interface class stapel/auth/api/error/PhoneChangeDelayedInitiateError : stapel/auth/api/error/AuthApiError {
 }
 
+public abstract interface class stapel/auth/api/error/PhoneChangeDelayedRequestNewError : stapel/auth/api/error/AuthApiError {
+}
+
 public abstract interface class stapel/auth/api/error/PhoneChangeInstantRequestNewError : stapel/auth/api/error/AuthApiError {
 }
 
@@ -3000,6 +3125,35 @@ public abstract interface class stapel/auth/api/error/VerificationInitiateError 
 }
 
 public abstract interface class stapel/auth/api/error/VerifyError : stapel/auth/api/error/AuthApiError {
+}
+
+public final class stapel/auth/api/model/AdminCapabilities {
+	public static final field Companion Lstapel/auth/api/model/AdminCapabilities$Companion;
+	public fun <init> (ZZ)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Lstapel/auth/api/model/AdminCapabilities;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/AdminCapabilities;ZZILjava/lang/Object;)Lstapel/auth/api/model/AdminCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApi ()Z
+	public final fun getServiceApiKeys ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/AdminCapabilities$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/AdminCapabilities$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/AdminCapabilities;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/AdminCapabilities;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/AdminCapabilities$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class stapel/auth/api/model/AdminUserCreateRequest {
@@ -3183,22 +3337,36 @@ public final class stapel/auth/api/model/AuditLogPage$Companion {
 
 public final class stapel/auth/api/model/AuthCapabilities {
 	public static final field Companion Lstapel/auth/api/model/AuthCapabilities$Companion;
-	public fun <init> (Lstapel/auth/api/model/RegistrationCapabilities;Lstapel/auth/api/model/LoginCapabilities;Lstapel/auth/api/model/MFACapabilities;Ljava/util/List;Lstapel/auth/api/model/OtpMeta;Lstapel/auth/api/model/PostureInfo;)V
+	public fun <init> (Lstapel/auth/api/model/RegistrationCapabilities;Lstapel/auth/api/model/LoginCapabilities;Lstapel/auth/api/model/MFACapabilities;Ljava/util/List;Lstapel/auth/api/model/OtpMeta;Lstapel/auth/api/model/PostureInfo;Lstapel/auth/api/model/PasswordCapabilities;Lstapel/auth/api/model/StepUpCapabilities;Lstapel/auth/api/model/AdminCapabilities;Lstapel/auth/api/model/OpenIDCapabilities;Lstapel/auth/api/model/OAuthServerCapabilities;Lstapel/auth/api/model/ContactChangeCapabilities;Lstapel/auth/api/model/ContactProofCapabilities;)V
 	public final fun component1 ()Lstapel/auth/api/model/RegistrationCapabilities;
+	public final fun component10 ()Lstapel/auth/api/model/OpenIDCapabilities;
+	public final fun component11 ()Lstapel/auth/api/model/OAuthServerCapabilities;
+	public final fun component12 ()Lstapel/auth/api/model/ContactChangeCapabilities;
+	public final fun component13 ()Lstapel/auth/api/model/ContactProofCapabilities;
 	public final fun component2 ()Lstapel/auth/api/model/LoginCapabilities;
 	public final fun component3 ()Lstapel/auth/api/model/MFACapabilities;
 	public final fun component4 ()Ljava/util/List;
 	public final fun component5 ()Lstapel/auth/api/model/OtpMeta;
 	public final fun component6 ()Lstapel/auth/api/model/PostureInfo;
-	public final fun copy (Lstapel/auth/api/model/RegistrationCapabilities;Lstapel/auth/api/model/LoginCapabilities;Lstapel/auth/api/model/MFACapabilities;Ljava/util/List;Lstapel/auth/api/model/OtpMeta;Lstapel/auth/api/model/PostureInfo;)Lstapel/auth/api/model/AuthCapabilities;
-	public static synthetic fun copy$default (Lstapel/auth/api/model/AuthCapabilities;Lstapel/auth/api/model/RegistrationCapabilities;Lstapel/auth/api/model/LoginCapabilities;Lstapel/auth/api/model/MFACapabilities;Ljava/util/List;Lstapel/auth/api/model/OtpMeta;Lstapel/auth/api/model/PostureInfo;ILjava/lang/Object;)Lstapel/auth/api/model/AuthCapabilities;
+	public final fun component7 ()Lstapel/auth/api/model/PasswordCapabilities;
+	public final fun component8 ()Lstapel/auth/api/model/StepUpCapabilities;
+	public final fun component9 ()Lstapel/auth/api/model/AdminCapabilities;
+	public final fun copy (Lstapel/auth/api/model/RegistrationCapabilities;Lstapel/auth/api/model/LoginCapabilities;Lstapel/auth/api/model/MFACapabilities;Ljava/util/List;Lstapel/auth/api/model/OtpMeta;Lstapel/auth/api/model/PostureInfo;Lstapel/auth/api/model/PasswordCapabilities;Lstapel/auth/api/model/StepUpCapabilities;Lstapel/auth/api/model/AdminCapabilities;Lstapel/auth/api/model/OpenIDCapabilities;Lstapel/auth/api/model/OAuthServerCapabilities;Lstapel/auth/api/model/ContactChangeCapabilities;Lstapel/auth/api/model/ContactProofCapabilities;)Lstapel/auth/api/model/AuthCapabilities;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/AuthCapabilities;Lstapel/auth/api/model/RegistrationCapabilities;Lstapel/auth/api/model/LoginCapabilities;Lstapel/auth/api/model/MFACapabilities;Ljava/util/List;Lstapel/auth/api/model/OtpMeta;Lstapel/auth/api/model/PostureInfo;Lstapel/auth/api/model/PasswordCapabilities;Lstapel/auth/api/model/StepUpCapabilities;Lstapel/auth/api/model/AdminCapabilities;Lstapel/auth/api/model/OpenIDCapabilities;Lstapel/auth/api/model/OAuthServerCapabilities;Lstapel/auth/api/model/ContactChangeCapabilities;Lstapel/auth/api/model/ContactProofCapabilities;ILjava/lang/Object;)Lstapel/auth/api/model/AuthCapabilities;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdmin ()Lstapel/auth/api/model/AdminCapabilities;
+	public final fun getContactChange ()Lstapel/auth/api/model/ContactChangeCapabilities;
+	public final fun getContactProof ()Lstapel/auth/api/model/ContactProofCapabilities;
 	public final fun getLogin ()Lstapel/auth/api/model/LoginCapabilities;
 	public final fun getMethods ()Ljava/util/List;
 	public final fun getMfa ()Lstapel/auth/api/model/MFACapabilities;
+	public final fun getOauthServer ()Lstapel/auth/api/model/OAuthServerCapabilities;
+	public final fun getOpenid ()Lstapel/auth/api/model/OpenIDCapabilities;
 	public final fun getOtp ()Lstapel/auth/api/model/OtpMeta;
+	public final fun getPassword ()Lstapel/auth/api/model/PasswordCapabilities;
 	public final fun getPosture ()Lstapel/auth/api/model/PostureInfo;
 	public final fun getRegistration ()Lstapel/auth/api/model/RegistrationCapabilities;
+	public final fun getStepUp ()Lstapel/auth/api/model/StepUpCapabilities;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -3264,13 +3432,18 @@ public final class stapel/auth/api/model/AuthMethodInfo$Companion {
 
 public final class stapel/auth/api/model/AuthResponse : stapel/auth/api/model/LoginResponse, stapel/auth/api/model/PasswordOtpChangeResponse {
 	public static final field Companion Lstapel/auth/api/model/AuthResponse$Companion;
-	public fun <init> (Lstapel/auth/api/model/User;Lstapel/auth/api/model/AuthResponseStatus;Lstapel/auth/api/model/TokenPairResponse;)V
+	public fun <init> (Lstapel/auth/api/model/User;Lstapel/auth/api/model/AuthResponseStatus;Lstapel/auth/api/model/TokenPairResponse;Ljava/lang/Boolean;Ljava/util/List;)V
+	public synthetic fun <init> (Lstapel/auth/api/model/User;Lstapel/auth/api/model/AuthResponseStatus;Lstapel/auth/api/model/TokenPairResponse;Ljava/lang/Boolean;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/auth/api/model/User;
 	public final fun component2 ()Lstapel/auth/api/model/AuthResponseStatus;
 	public final fun component3 ()Lstapel/auth/api/model/TokenPairResponse;
-	public final fun copy (Lstapel/auth/api/model/User;Lstapel/auth/api/model/AuthResponseStatus;Lstapel/auth/api/model/TokenPairResponse;)Lstapel/auth/api/model/AuthResponse;
-	public static synthetic fun copy$default (Lstapel/auth/api/model/AuthResponse;Lstapel/auth/api/model/User;Lstapel/auth/api/model/AuthResponseStatus;Lstapel/auth/api/model/TokenPairResponse;ILjava/lang/Object;)Lstapel/auth/api/model/AuthResponse;
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Lstapel/auth/api/model/User;Lstapel/auth/api/model/AuthResponseStatus;Lstapel/auth/api/model/TokenPairResponse;Ljava/lang/Boolean;Ljava/util/List;)Lstapel/auth/api/model/AuthResponse;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/AuthResponse;Lstapel/auth/api/model/User;Lstapel/auth/api/model/AuthResponseStatus;Lstapel/auth/api/model/TokenPairResponse;Ljava/lang/Boolean;Ljava/util/List;ILjava/lang/Object;)Lstapel/auth/api/model/AuthResponse;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContactReleasedFromAnotherAccount ()Ljava/lang/Boolean;
+	public final fun getCredentialsRemoved ()Ljava/util/List;
 	public final fun getStatus ()Lstapel/auth/api/model/AuthResponseStatus;
 	public final fun getTokens ()Lstapel/auth/api/model/TokenPairResponse;
 	public final fun getUser ()Lstapel/auth/api/model/User;
@@ -3526,6 +3699,332 @@ public final class stapel/auth/api/model/ClosureStatusDTO$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class stapel/auth/api/model/ConnectedApplication {
+	public static final field Companion Lstapel/auth/api/model/ConnectedApplication$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/Boolean;Ljava/util/List;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/Boolean;Ljava/util/List;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ljava/lang/String;
+	public final fun component16 ()Ljava/lang/String;
+	public final fun component17 ()Ljava/lang/String;
+	public final fun component18 ()Ljava/lang/String;
+	public final fun component19 ()Ljava/lang/Boolean;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/Boolean;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/Boolean;Ljava/util/List;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lstapel/auth/api/model/ConnectedApplication;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/ConnectedApplication;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/Boolean;Ljava/util/List;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/auth/api/model/ConnectedApplication;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApprovedIp ()Ljava/lang/String;
+	public final fun getApprovedUserAgent ()Ljava/lang/String;
+	public final fun getClientHost ()Ljava/lang/String;
+	public final fun getClientName ()Ljava/lang/String;
+	public final fun getClientVerified ()Z
+	public final fun getConsentedAt ()Ljava/lang/String;
+	public final fun getEndReason ()Ljava/lang/String;
+	public final fun getEndedAt ()Ljava/lang/String;
+	public final fun getExpiresAt ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getIdleExpiresAt ()Ljava/lang/String;
+	public final fun getLastUsedAt ()Ljava/lang/String;
+	public final fun getOnThisDevice ()Ljava/lang/Boolean;
+	public final fun getReadOnly ()Ljava/lang/Boolean;
+	public final fun getRedirectHost ()Ljava/lang/String;
+	public final fun getResources ()Ljava/util/List;
+	public final fun getRevocationPending ()Ljava/lang/Boolean;
+	public final fun getScopes ()Ljava/util/List;
+	public final fun getStatus ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/ConnectedApplication$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/ConnectedApplication$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/ConnectedApplication;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/ConnectedApplication;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ConnectedApplication$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ConnectedApplicationList {
+	public static final field Companion Lstapel/auth/api/model/ConnectedApplicationList$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/util/List;Ljava/lang/Boolean;)Lstapel/auth/api/model/ConnectedApplicationList;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/ConnectedApplicationList;Ljava/util/List;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/auth/api/model/ConnectedApplicationList;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConnections ()Ljava/util/List;
+	public final fun getEndedTruncated ()Ljava/lang/Boolean;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/ConnectedApplicationList$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/ConnectedApplicationList$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/ConnectedApplicationList;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/ConnectedApplicationList;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ConnectedApplicationList$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ConnectionActivityItem {
+	public static final field Companion Lstapel/auth/api/model/ConnectionActivityItem$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;)Lstapel/auth/api/model/ConnectionActivityItem;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/ConnectionActivityItem;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/api/model/ConnectionActivityItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConnectionId ()Ljava/lang/String;
+	public final fun getCount ()Ljava/lang/Integer;
+	public final fun getFirstAt ()Ljava/lang/String;
+	public final fun getLastAt ()Ljava/lang/String;
+	public final fun getObjectId ()Ljava/lang/String;
+	public final fun getOutcome ()Ljava/lang/String;
+	public final fun getRoute ()Ljava/lang/String;
+	public final fun getService ()Ljava/lang/String;
+	public final fun getWorkspaceId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/ConnectionActivityItem$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/ConnectionActivityItem$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/ConnectionActivityItem;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/ConnectionActivityItem;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ConnectionActivityItem$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ConnectionActivityPage {
+	public static final field Companion Lstapel/auth/api/model/ConnectionActivityPage$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun component5 ()Ljava/lang/Boolean;
+	public final fun component6 ()Ljava/lang/Integer;
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/util/List;)Lstapel/auth/api/model/ConnectionActivityPage;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/ConnectionActivityPage;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/util/List;ILjava/lang/Object;)Lstapel/auth/api/model/ConnectionActivityPage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()Ljava/lang/Integer;
+	public final fun getHasNext ()Ljava/lang/Boolean;
+	public final fun getHasPrev ()Ljava/lang/Boolean;
+	public final fun getItems ()Ljava/util/List;
+	public final fun getNextAnchor ()Ljava/lang/String;
+	public final fun getPrevAnchor ()Ljava/lang/String;
+	public final fun getTrimmed ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/ConnectionActivityPage$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/ConnectionActivityPage$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/ConnectionActivityPage;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/ConnectionActivityPage;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ConnectionActivityPage$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ConnectionActivityTrimmed {
+	public static final field Companion Lstapel/auth/api/model/ConnectionActivityTrimmed$Companion;
+	public fun <init> (Ljava/lang/String;ILjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;ILjava/lang/String;)Lstapel/auth/api/model/ConnectionActivityTrimmed;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/ConnectionActivityTrimmed;Ljava/lang/String;ILjava/lang/String;ILjava/lang/Object;)Lstapel/auth/api/model/ConnectionActivityTrimmed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConnectionId ()Ljava/lang/String;
+	public final fun getLastAt ()Ljava/lang/String;
+	public final fun getRows ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/ConnectionActivityTrimmed$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/ConnectionActivityTrimmed$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/ConnectionActivityTrimmed;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/ConnectionActivityTrimmed;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ConnectionActivityTrimmed$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ConnectionResource {
+	public static final field Companion Lstapel/auth/api/model/ConnectionResource$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/auth/api/model/ConnectionResource;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/ConnectionResource;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/api/model/ConnectionResource;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getUri ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/ConnectionResource$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/ConnectionResource$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/ConnectionResource;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/ConnectionResource;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ConnectionResource$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ConnectionScope {
+	public static final field Companion Lstapel/auth/api/model/ConnectionScope$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/auth/api/model/ConnectionScope;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/ConnectionScope;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/api/model/ConnectionScope;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/ConnectionScope$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/ConnectionScope$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/ConnectionScope;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/ConnectionScope;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ConnectionScope$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ContactChangeCapabilities {
+	public static final field Companion Lstapel/auth/api/model/ContactChangeCapabilities$Companion;
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Lstapel/auth/api/model/ContactChangeCapabilities;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/ContactChangeCapabilities;ZILjava/lang/Object;)Lstapel/auth/api/model/ContactChangeCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDelayed ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/ContactChangeCapabilities$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/ContactChangeCapabilities$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/ContactChangeCapabilities;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/ContactChangeCapabilities;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ContactChangeCapabilities$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ContactProofCapabilities {
+	public static final field Companion Lstapel/auth/api/model/ContactProofCapabilities$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/lang/Boolean;)Lstapel/auth/api/model/ContactProofCapabilities;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/ContactProofCapabilities;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/auth/api/model/ContactProofCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrentAccount ()Ljava/lang/Boolean;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/ContactProofCapabilities$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/ContactProofCapabilities$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/ContactProofCapabilities;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/ContactProofCapabilities;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/ContactProofCapabilities$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class stapel/auth/api/model/DataOwnerHealthDTO {
 	public static final field Companion Lstapel/auth/api/model/DataOwnerHealthDTO$Companion;
 	public fun <init> (Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
@@ -3621,17 +4120,19 @@ public final class stapel/auth/api/model/DelayedChangeCancel$Companion {
 }
 
 public final class stapel/auth/api/model/DelayedChangeInitiate {
+	public static final field CODE_MAX_LENGTH I
 	public static final field Companion Lstapel/auth/api/model/DelayedChangeInitiate$Companion;
 	public static final field DEVICE_ID_MAX_LENGTH I
-	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/auth/api/model/DelayedChangeInitiate;
-	public static synthetic fun copy$default (Lstapel/auth/api/model/DelayedChangeInitiate;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/api/model/DelayedChangeInitiate;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/auth/api/model/DelayedChangeInitiate;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/DelayedChangeInitiate;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/api/model/DelayedChangeInitiate;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
 	public final fun getDeviceId ()Ljava/lang/String;
 	public final fun getEmail ()Ljava/lang/String;
 	public final fun getPhone ()Ljava/lang/String;
@@ -3651,6 +4152,40 @@ public final synthetic class stapel/auth/api/model/DelayedChangeInitiate$$serial
 }
 
 public final class stapel/auth/api/model/DelayedChangeInitiate$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/DelayedChangeRequestNew {
+	public static final field Companion Lstapel/auth/api/model/DelayedChangeRequestNew$Companion;
+	public static final field DEVICE_ID_MAX_LENGTH I
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/auth/api/model/DelayedChangeRequestNew;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/DelayedChangeRequestNew;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/api/model/DelayedChangeRequestNew;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDeviceId ()Ljava/lang/String;
+	public final fun getEmail ()Ljava/lang/String;
+	public final fun getPhone ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/DelayedChangeRequestNew$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/DelayedChangeRequestNew$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/DelayedChangeRequestNew;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/DelayedChangeRequestNew;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/DelayedChangeRequestNew$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -3784,17 +4319,19 @@ public final class stapel/auth/api/model/DsarStatusDTO$Companion {
 public final class stapel/auth/api/model/EmailAuthRequest {
 	public static final field Companion Lstapel/auth/api/model/EmailAuthRequest$Companion;
 	public static final field DEVICE_ID_MAX_LENGTH I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
+	public fun <init> (Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Boolean;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/auth/api/model/EmailAuthRequest;
-	public static synthetic fun copy$default (Lstapel/auth/api/model/EmailAuthRequest;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/api/model/EmailAuthRequest;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/auth/api/model/EmailAuthRequest;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/EmailAuthRequest;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/api/model/EmailAuthRequest;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCaptchaToken ()Ljava/lang/String;
 	public final fun getDeviceId ()Ljava/lang/String;
 	public final fun getEmail ()Ljava/lang/String;
+	public final fun getForCurrentAccount ()Ljava/lang/Boolean;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -3817,18 +4354,20 @@ public final class stapel/auth/api/model/EmailAuthRequest$Companion {
 public final class stapel/auth/api/model/EmailAuthVerify {
 	public static final field CODE_MAX_LENGTH I
 	public static final field Companion Lstapel/auth/api/model/EmailAuthVerify$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
+	public fun <init> (Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Boolean;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Lstapel/auth/api/model/SignupAttribution;
-	public final fun component4 ()Ljava/util/Map;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;)Lstapel/auth/api/model/EmailAuthVerify;
-	public static synthetic fun copy$default (Lstapel/auth/api/model/EmailAuthVerify;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;ILjava/lang/Object;)Lstapel/auth/api/model/EmailAuthVerify;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lstapel/auth/api/model/SignupAttribution;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;)Lstapel/auth/api/model/EmailAuthVerify;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/EmailAuthVerify;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;ILjava/lang/Object;)Lstapel/auth/api/model/EmailAuthVerify;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAttribution ()Lstapel/auth/api/model/SignupAttribution;
 	public final fun getCode ()Ljava/lang/String;
 	public final fun getEmail ()Ljava/lang/String;
+	public final fun getForCurrentAccount ()Ljava/lang/Boolean;
 	public final fun getSignupContext ()Ljava/util/Map;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -4201,6 +4740,72 @@ public final synthetic class stapel/auth/api/model/GDPRErasureRequest$$serialize
 
 public final class stapel/auth/api/model/GDPRErasureRequest$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/auth/api/model/GetConnectionsActivityDirection : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/auth/api/model/GetConnectionsActivityDirection$Companion;
+}
+
+public final class stapel/auth/api/model/GetConnectionsActivityDirection$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/auth/api/model/GetConnectionsActivityDirection;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/GetConnectionsActivityDirection$Next : stapel/auth/api/model/GetConnectionsActivityDirection {
+	public static final field INSTANCE Lstapel/auth/api/model/GetConnectionsActivityDirection$Next;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/api/model/GetConnectionsActivityDirection$Prev : stapel/auth/api/model/GetConnectionsActivityDirection {
+	public static final field INSTANCE Lstapel/auth/api/model/GetConnectionsActivityDirection$Prev;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/api/model/GetConnectionsActivityDirection$Unknown : stapel/auth/api/model/GetConnectionsActivityDirection {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/auth/api/model/GetConnectionsActivityDirection$Unknown;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/GetConnectionsActivityDirection$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/api/model/GetConnectionsActivityDirection$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/auth/api/model/GetConnectionsInclude : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/auth/api/model/GetConnectionsInclude$Companion;
+}
+
+public final class stapel/auth/api/model/GetConnectionsInclude$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/auth/api/model/GetConnectionsInclude;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/GetConnectionsInclude$Ended : stapel/auth/api/model/GetConnectionsInclude {
+	public static final field INSTANCE Lstapel/auth/api/model/GetConnectionsInclude$Ended;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/api/model/GetConnectionsInclude$Unknown : stapel/auth/api/model/GetConnectionsInclude {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/auth/api/model/GetConnectionsInclude$Unknown;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/GetConnectionsInclude$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/api/model/GetConnectionsInclude$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class stapel/auth/api/model/GetGdprSchemaFormat : stapel/wire/WireEnum {
@@ -5449,10 +6054,13 @@ public final class stapel/auth/api/model/LinkedOAuthAccountDTO$Companion {
 
 public final class stapel/auth/api/model/LoginCapabilities {
 	public static final field Companion Lstapel/auth/api/model/LoginCapabilities$Companion;
-	public fun <init> (Ljava/util/List;ZZZZZZZLjava/lang/Boolean;Ljava/lang/Boolean;)V
-	public synthetic fun <init> (Ljava/util/List;ZZZZZZZLjava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;ZZZZZZZZLjava/lang/String;ZLjava/lang/Boolean;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/util/List;ZZZZZZZZLjava/lang/String;ZLjava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
-	public final fun component10 ()Ljava/lang/Boolean;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Z
+	public final fun component12 ()Ljava/lang/Boolean;
+	public final fun component13 ()Ljava/lang/Boolean;
 	public final fun component2 ()Z
 	public final fun component3 ()Z
 	public final fun component4 ()Z
@@ -5460,12 +6068,15 @@ public final class stapel/auth/api/model/LoginCapabilities {
 	public final fun component6 ()Z
 	public final fun component7 ()Z
 	public final fun component8 ()Z
-	public final fun component9 ()Ljava/lang/Boolean;
-	public final fun copy (Ljava/util/List;ZZZZZZZLjava/lang/Boolean;Ljava/lang/Boolean;)Lstapel/auth/api/model/LoginCapabilities;
-	public static synthetic fun copy$default (Lstapel/auth/api/model/LoginCapabilities;Ljava/util/List;ZZZZZZZLjava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/auth/api/model/LoginCapabilities;
+	public final fun component9 ()Z
+	public final fun copy (Ljava/util/List;ZZZZZZZZLjava/lang/String;ZLjava/lang/Boolean;Ljava/lang/Boolean;)Lstapel/auth/api/model/LoginCapabilities;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/LoginCapabilities;Ljava/util/List;ZZZZZZZZLjava/lang/String;ZLjava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/auth/api/model/LoginCapabilities;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getEmail ()Z
 	public final fun getEmailMock ()Ljava/lang/Boolean;
+	public final fun getGrant ()Z
+	public final fun getGrantExistingAccounts ()Ljava/lang/String;
+	public final fun getLegacyToken ()Z
 	public final fun getMagicLink ()Z
 	public final fun getOauth ()Ljava/util/List;
 	public final fun getPasskey ()Z
@@ -5893,6 +6504,62 @@ public final class stapel/auth/api/model/OAuthProviderInfo$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class stapel/auth/api/model/OAuthServerCapabilities {
+	public static final field Companion Lstapel/auth/api/model/OAuthServerCapabilities$Companion;
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Lstapel/auth/api/model/OAuthServerCapabilities;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/OAuthServerCapabilities;ZILjava/lang/Object;)Lstapel/auth/api/model/OAuthServerCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConnections ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/OAuthServerCapabilities$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/OAuthServerCapabilities$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/OAuthServerCapabilities;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/OAuthServerCapabilities;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/OAuthServerCapabilities$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/OpenIDCapabilities {
+	public static final field Companion Lstapel/auth/api/model/OpenIDCapabilities$Companion;
+	public fun <init> (ZZ)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Lstapel/auth/api/model/OpenIDCapabilities;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/OpenIDCapabilities;ZZILjava/lang/Object;)Lstapel/auth/api/model/OpenIDCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDiscovery ()Z
+	public final fun getIntrospection ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/OpenIDCapabilities$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/OpenIDCapabilities$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/OpenIDCapabilities;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/OpenIDCapabilities;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/OpenIDCapabilities$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class stapel/auth/api/model/Org {
 	public static final field Companion Lstapel/auth/api/model/Org$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/time/Instant;)V
@@ -6278,6 +6945,35 @@ public final synthetic class stapel/auth/api/model/PasskeyRegisterCompleteRespon
 }
 
 public final class stapel/auth/api/model/PasskeyRegisterCompleteResponse$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/PasswordCapabilities {
+	public static final field Companion Lstapel/auth/api/model/PasswordCapabilities$Companion;
+	public fun <init> (ZZ)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Lstapel/auth/api/model/PasswordCapabilities;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/PasswordCapabilities;ZZILjava/lang/Object;)Lstapel/auth/api/model/PasswordCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getManagement ()Z
+	public final fun getReset ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/PasswordCapabilities$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/PasswordCapabilities$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/PasswordCapabilities;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/PasswordCapabilities;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/PasswordCapabilities$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -6999,16 +7695,18 @@ public final class stapel/auth/api/model/PatchedServiceAPIKey$Companion {
 public final class stapel/auth/api/model/PhoneAuthRequest {
 	public static final field Companion Lstapel/auth/api/model/PhoneAuthRequest$Companion;
 	public static final field DEVICE_ID_MAX_LENGTH I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
+	public fun <init> (Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Boolean;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/auth/api/model/PhoneAuthRequest;
-	public static synthetic fun copy$default (Lstapel/auth/api/model/PhoneAuthRequest;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/api/model/PhoneAuthRequest;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/auth/api/model/PhoneAuthRequest;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/PhoneAuthRequest;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/api/model/PhoneAuthRequest;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCaptchaToken ()Ljava/lang/String;
 	public final fun getDeviceId ()Ljava/lang/String;
+	public final fun getForCurrentAccount ()Ljava/lang/Boolean;
 	public final fun getPhone ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -7032,17 +7730,19 @@ public final class stapel/auth/api/model/PhoneAuthRequest$Companion {
 public final class stapel/auth/api/model/PhoneAuthVerify {
 	public static final field CODE_MAX_LENGTH I
 	public static final field Companion Lstapel/auth/api/model/PhoneAuthVerify$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
+	public fun <init> (Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Boolean;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Lstapel/auth/api/model/SignupAttribution;
-	public final fun component4 ()Ljava/util/Map;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;)Lstapel/auth/api/model/PhoneAuthVerify;
-	public static synthetic fun copy$default (Lstapel/auth/api/model/PhoneAuthVerify;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;ILjava/lang/Object;)Lstapel/auth/api/model/PhoneAuthVerify;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lstapel/auth/api/model/SignupAttribution;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;)Lstapel/auth/api/model/PhoneAuthVerify;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/PhoneAuthVerify;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/SignupAttribution;Ljava/util/Map;ILjava/lang/Object;)Lstapel/auth/api/model/PhoneAuthVerify;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAttribution ()Lstapel/auth/api/model/SignupAttribution;
 	public final fun getCode ()Ljava/lang/String;
+	public final fun getForCurrentAccount ()Ljava/lang/Boolean;
 	public final fun getPhone ()Ljava/lang/String;
 	public final fun getSignupContext ()Ljava/util/Map;
 	public fun hashCode ()I
@@ -7363,24 +8063,30 @@ public final class stapel/auth/api/model/QRStatusResponseStatus$Unknown : stapel
 
 public final class stapel/auth/api/model/RegistrationCapabilities {
 	public static final field Companion Lstapel/auth/api/model/RegistrationCapabilities$Companion;
-	public fun <init> (Ljava/util/List;ZZZZZLjava/lang/Boolean;Ljava/lang/Boolean;)V
-	public synthetic fun <init> (Ljava/util/List;ZZZZZLjava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;ZZZZZZLjava/lang/String;ZLjava/lang/Boolean;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/util/List;ZZZZZZLjava/lang/String;ZLjava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
+	public final fun component10 ()Ljava/lang/Boolean;
+	public final fun component11 ()Ljava/lang/Boolean;
 	public final fun component2 ()Z
 	public final fun component3 ()Z
 	public final fun component4 ()Z
 	public final fun component5 ()Z
 	public final fun component6 ()Z
-	public final fun component7 ()Ljava/lang/Boolean;
-	public final fun component8 ()Ljava/lang/Boolean;
-	public final fun copy (Ljava/util/List;ZZZZZLjava/lang/Boolean;Ljava/lang/Boolean;)Lstapel/auth/api/model/RegistrationCapabilities;
-	public static synthetic fun copy$default (Lstapel/auth/api/model/RegistrationCapabilities;Ljava/util/List;ZZZZZLjava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/auth/api/model/RegistrationCapabilities;
+	public final fun component7 ()Z
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Z
+	public final fun copy (Ljava/util/List;ZZZZZZLjava/lang/String;ZLjava/lang/Boolean;Ljava/lang/Boolean;)Lstapel/auth/api/model/RegistrationCapabilities;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/RegistrationCapabilities;Ljava/util/List;ZZZZZZLjava/lang/String;ZLjava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/auth/api/model/RegistrationCapabilities;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAnonymous ()Z
+	public final fun getAttribution ()Z
+	public final fun getClosedBehavior ()Ljava/lang/String;
 	public final fun getEmail ()Z
 	public final fun getEmailMock ()Ljava/lang/Boolean;
 	public final fun getOauth ()Ljava/util/List;
 	public final fun getPassword ()Z
+	public final fun getPasswordDeanonymizes ()Z
 	public final fun getPhone ()Z
 	public final fun getPhoneMock ()Ljava/lang/Boolean;
 	public final fun getSso ()Z
@@ -8187,6 +8893,37 @@ public final class stapel/auth/api/model/State$Unknown : stapel/auth/api/model/S
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/auth/api/model/StepUpCapabilities {
+	public static final field Companion Lstapel/auth/api/model/StepUpCapabilities$Companion;
+	public fun <init> (ZZZ)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun copy (ZZZ)Lstapel/auth/api/model/StepUpCapabilities;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/StepUpCapabilities;ZZZILjava/lang/Object;)Lstapel/auth/api/model/StepUpCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOauth ()Z
+	public final fun getOtp ()Z
+	public final fun getPassword ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/auth/api/model/StepUpCapabilities$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/auth/api/model/StepUpCapabilities$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/auth/api/model/StepUpCapabilities;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/auth/api/model/StepUpCapabilities;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/auth/api/model/StepUpCapabilities$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class stapel/auth/api/model/SubprocessorObligationDTO {
 	public static final field Companion Lstapel/auth/api/model/SubprocessorObligationDTO$Companion;
 	public fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;)V
@@ -8864,8 +9601,8 @@ public final class stapel/auth/api/model/TokenVerifyResponse$Companion {
 
 public final class stapel/auth/api/model/User {
 	public static final field Companion Lstapel/auth/api/model/User$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/AuthType;ZZZZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/AuthType;ZZZZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/AuthType;ZZZZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/AuthType;ZZZZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Z
 	public final fun component11 ()Ljava/lang/String;
@@ -8875,6 +9612,7 @@ public final class stapel/auth/api/model/User {
 	public final fun component15 ()Lkotlin/time/Instant;
 	public final fun component16 ()Ljava/lang/Boolean;
 	public final fun component17 ()Ljava/lang/Boolean;
+	public final fun component18 ()Ljava/util/List;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
@@ -8883,12 +9621,13 @@ public final class stapel/auth/api/model/User {
 	public final fun component7 ()Z
 	public final fun component8 ()Z
 	public final fun component9 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/AuthType;ZZZZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/Boolean;Ljava/lang/Boolean;)Lstapel/auth/api/model/User;
-	public static synthetic fun copy$default (Lstapel/auth/api/model/User;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/AuthType;ZZZZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/auth/api/model/User;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/AuthType;ZZZZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;)Lstapel/auth/api/model/User;
+	public static synthetic fun copy$default (Lstapel/auth/api/model/User;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/api/model/AuthType;ZZZZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/util/List;ILjava/lang/Object;)Lstapel/auth/api/model/User;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAuthType ()Lstapel/auth/api/model/AuthType;
 	public final fun getAvatar ()Ljava/lang/String;
 	public final fun getBio ()Ljava/lang/String;
+	public final fun getContactsToConfirm ()Ljava/util/List;
 	public final fun getCreatedAt ()Lkotlin/time/Instant;
 	public final fun getEmail ()Ljava/lang/String;
 	public final fun getId ()Ljava/lang/String;
@@ -9227,21 +9966,28 @@ public final class stapel/auth/error/AuthErrorReason : java/lang/Enum {
 }
 
 public final class stapel/auth/model/AuthCapabilities {
-	public fun <init> (Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;)V
+	public fun <init> (Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;ZZZ)V
+	public synthetic fun <init> (Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
+	public final fun component10 ()Z
 	public final fun component2 ()Z
 	public final fun component3 ()Z
 	public final fun component4 ()Z
 	public final fun component5 ()Z
 	public final fun component6 ()Lstapel/auth/model/OtpParameters;
 	public final fun component7 ()Lstapel/auth/model/PostureStage;
-	public final fun copy (Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;)Lstapel/auth/model/AuthCapabilities;
-	public static synthetic fun copy$default (Lstapel/auth/model/AuthCapabilities;Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;ILjava/lang/Object;)Lstapel/auth/model/AuthCapabilities;
+	public final fun component8 ()Z
+	public final fun component9 ()Z
+	public final fun copy (Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;ZZZ)Lstapel/auth/model/AuthCapabilities;
+	public static synthetic fun copy$default (Lstapel/auth/model/AuthCapabilities;Ljava/util/List;ZZZZLstapel/auth/model/OtpParameters;Lstapel/auth/model/PostureStage;ZZZILjava/lang/Object;)Lstapel/auth/model/AuthCapabilities;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrentAccountProof ()Z
+	public final fun getDelayedContactChange ()Z
 	public final fun getEmailMock ()Z
 	public final fun getGuestSessions ()Z
 	public final fun getMethods ()Ljava/util/List;
 	public final fun getOtp ()Lstapel/auth/model/OtpParameters;
+	public final fun getPasswordManagement ()Z
 	public final fun getPasswordRegistration ()Z
 	public final fun getPhoneMock ()Z
 	public final fun getStage ()Lstapel/auth/model/PostureStage;
@@ -9308,12 +10054,14 @@ public final class stapel/auth/model/AuthType : java/lang/Enum {
 }
 
 public final class stapel/auth/model/AuthUser {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()Ljava/lang/String;
 	public final fun component12 ()Lkotlin/time/Instant;
 	public final fun component13 ()Lkotlin/time/Instant;
+	public final fun component14 ()Ljava/util/List;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
@@ -9322,11 +10070,12 @@ public final class stapel/auth/model/AuthUser {
 	public final fun component7 ()Z
 	public final fun component8 ()Z
 	public final fun component9 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;)Lstapel/auth/model/AuthUser;
-	public static synthetic fun copy$default (Lstapel/auth/model/AuthUser;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;ILjava/lang/Object;)Lstapel/auth/model/AuthUser;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/util/List;)Lstapel/auth/model/AuthUser;
+	public static synthetic fun copy$default (Lstapel/auth/model/AuthUser;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/auth/model/AuthType;ZZZZLjava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/util/List;ILjava/lang/Object;)Lstapel/auth/model/AuthUser;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAuthType ()Lstapel/auth/model/AuthType;
 	public final fun getAvatarUrl ()Ljava/lang/String;
+	public final fun getContactsToConfirm ()Ljava/util/List;
 	public final fun getCreatedAt ()Lkotlin/time/Instant;
 	public final fun getEmail ()Ljava/lang/String;
 	public final fun getId ()Ljava/lang/String;
@@ -9432,6 +10181,17 @@ public final class stapel/auth/model/PostureStage : java/lang/Enum {
 	public static fun values ()[Lstapel/auth/model/PostureStage;
 }
 
+public final class stapel/auth/model/RemovedCredential : java/lang/Enum {
+	public static final field OAuth Lstapel/auth/model/RemovedCredential;
+	public static final field Passkeys Lstapel/auth/model/RemovedCredential;
+	public static final field Password Lstapel/auth/model/RemovedCredential;
+	public static final field Totp Lstapel/auth/model/RemovedCredential;
+	public static final field Unknown Lstapel/auth/model/RemovedCredential;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/auth/model/RemovedCredential;
+	public static fun values ()[Lstapel/auth/model/RemovedCredential;
+}
+
 public final class stapel/auth/model/SessionDevice {
 	public fun <init> (Ljava/lang/String;Lstapel/auth/model/DeviceType;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;ZZ)V
 	public final fun component1 ()Ljava/lang/String;
@@ -9488,13 +10248,18 @@ public final class stapel/auth/model/SignInOutcome$FirstLoginRequired : stapel/a
 }
 
 public final class stapel/auth/model/SignInOutcome$Session : stapel/auth/model/SignInOutcome {
-	public fun <init> (Lstapel/auth/model/AuthUser;Lstapel/auth/model/SignInKind;)V
+	public fun <init> (Lstapel/auth/model/AuthUser;Lstapel/auth/model/SignInKind;Ljava/util/Set;Z)V
+	public synthetic fun <init> (Lstapel/auth/model/AuthUser;Lstapel/auth/model/SignInKind;Ljava/util/Set;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/auth/model/AuthUser;
 	public final fun component2 ()Lstapel/auth/model/SignInKind;
-	public final fun copy (Lstapel/auth/model/AuthUser;Lstapel/auth/model/SignInKind;)Lstapel/auth/model/SignInOutcome$Session;
-	public static synthetic fun copy$default (Lstapel/auth/model/SignInOutcome$Session;Lstapel/auth/model/AuthUser;Lstapel/auth/model/SignInKind;ILjava/lang/Object;)Lstapel/auth/model/SignInOutcome$Session;
+	public final fun component3 ()Ljava/util/Set;
+	public final fun component4 ()Z
+	public final fun copy (Lstapel/auth/model/AuthUser;Lstapel/auth/model/SignInKind;Ljava/util/Set;Z)Lstapel/auth/model/SignInOutcome$Session;
+	public static synthetic fun copy$default (Lstapel/auth/model/SignInOutcome$Session;Lstapel/auth/model/AuthUser;Lstapel/auth/model/SignInKind;Ljava/util/Set;ZILjava/lang/Object;)Lstapel/auth/model/SignInOutcome$Session;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContactReleasedFromAnotherAccount ()Z
 	public final fun getKind ()Lstapel/auth/model/SignInKind;
+	public final fun getRemovedCredentials ()Ljava/util/Set;
 	public final fun getUser ()Lstapel/auth/model/AuthUser;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -9827,14 +10592,17 @@ public final class stapel/auth/presentation/OtpSignInIntent$EditIdentifier : sta
 }
 
 public final class stapel/auth/presentation/OtpSignInIntent$RequestCode : stapel/auth/presentation/OtpSignInIntent {
-	public fun <init> (Lstapel/auth/model/OtpChannel;Ljava/lang/String;)V
+	public fun <init> (Lstapel/auth/model/OtpChannel;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Lstapel/auth/model/OtpChannel;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/auth/model/OtpChannel;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Lstapel/auth/model/OtpChannel;Ljava/lang/String;)Lstapel/auth/presentation/OtpSignInIntent$RequestCode;
-	public static synthetic fun copy$default (Lstapel/auth/presentation/OtpSignInIntent$RequestCode;Lstapel/auth/model/OtpChannel;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/presentation/OtpSignInIntent$RequestCode;
+	public final fun component3 ()Z
+	public final fun copy (Lstapel/auth/model/OtpChannel;Ljava/lang/String;Z)Lstapel/auth/presentation/OtpSignInIntent$RequestCode;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/OtpSignInIntent$RequestCode;Lstapel/auth/model/OtpChannel;Ljava/lang/String;ZILjava/lang/Object;)Lstapel/auth/presentation/OtpSignInIntent$RequestCode;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getChannel ()Lstapel/auth/model/OtpChannel;
 	public final fun getIdentifier ()Ljava/lang/String;
+	public final fun getProveForCurrentAccount ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -10000,6 +10768,19 @@ public final class stapel/auth/presentation/OtpSignInState$Requesting : stapel/a
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getChannel ()Lstapel/auth/model/OtpChannel;
 	public final fun getIdentifier ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/PasswordCodeTarget {
+	public fun <init> (Lstapel/auth/model/OtpChannel;Ljava/lang/String;)V
+	public final fun component1 ()Lstapel/auth/model/OtpChannel;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Lstapel/auth/model/OtpChannel;Ljava/lang/String;)Lstapel/auth/presentation/PasswordCodeTarget;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/PasswordCodeTarget;Lstapel/auth/model/OtpChannel;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/presentation/PasswordCodeTarget;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannel ()Lstapel/auth/model/OtpChannel;
+	public final fun getTarget ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -10246,6 +11027,127 @@ public final class stapel/auth/presentation/SessionsState {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class stapel/auth/presentation/SetPasswordIntent {
+}
+
+public final class stapel/auth/presentation/SetPasswordIntent$Back : stapel/auth/presentation/SetPasswordIntent {
+	public static final field INSTANCE Lstapel/auth/presentation/SetPasswordIntent$Back;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordIntent$SendCode : stapel/auth/presentation/SetPasswordIntent {
+	public fun <init> (Lstapel/auth/model/OtpChannel;)V
+	public final fun component1 ()Lstapel/auth/model/OtpChannel;
+	public final fun copy (Lstapel/auth/model/OtpChannel;)Lstapel/auth/presentation/SetPasswordIntent$SendCode;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/SetPasswordIntent$SendCode;Lstapel/auth/model/OtpChannel;ILjava/lang/Object;)Lstapel/auth/presentation/SetPasswordIntent$SendCode;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannel ()Lstapel/auth/model/OtpChannel;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordIntent$Start : stapel/auth/presentation/SetPasswordIntent {
+	public static final field INSTANCE Lstapel/auth/presentation/SetPasswordIntent$Start;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordIntent$Submit : stapel/auth/presentation/SetPasswordIntent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/auth/presentation/SetPasswordIntent$Submit;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/SetPasswordIntent$Submit;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/presentation/SetPasswordIntent$Submit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getNewPassword ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordPresenter : stapel/mvi/Presenter {
+	public fun <init> (Lstapel/auth/StapelAuth;Lstapel/mvi/PresenterContext;)V
+	public synthetic fun handle (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class stapel/auth/presentation/SetPasswordState {
+}
+
+public final class stapel/auth/presentation/SetPasswordState$Choose : stapel/auth/presentation/SetPasswordState {
+	public fun <init> (Ljava/util/List;Lstapel/auth/model/OtpChannel;Lstapel/auth/error/AuthError;)V
+	public synthetic fun <init> (Ljava/util/List;Lstapel/auth/model/OtpChannel;Lstapel/auth/error/AuthError;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Lstapel/auth/model/OtpChannel;
+	public final fun component3 ()Lstapel/auth/error/AuthError;
+	public final fun copy (Ljava/util/List;Lstapel/auth/model/OtpChannel;Lstapel/auth/error/AuthError;)Lstapel/auth/presentation/SetPasswordState$Choose;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/SetPasswordState$Choose;Ljava/util/List;Lstapel/auth/model/OtpChannel;Lstapel/auth/error/AuthError;ILjava/lang/Object;)Lstapel/auth/presentation/SetPasswordState$Choose;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lstapel/auth/error/AuthError;
+	public final fun getSending ()Lstapel/auth/model/OtpChannel;
+	public final fun getTargets ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordState$CodeSent : stapel/auth/presentation/SetPasswordState {
+	public fun <init> (Lstapel/auth/model/OtpChannel;Ljava/lang/String;IZLstapel/auth/error/AuthError;)V
+	public synthetic fun <init> (Lstapel/auth/model/OtpChannel;Ljava/lang/String;IZLstapel/auth/error/AuthError;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/auth/model/OtpChannel;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()Z
+	public final fun component5 ()Lstapel/auth/error/AuthError;
+	public final fun copy (Lstapel/auth/model/OtpChannel;Ljava/lang/String;IZLstapel/auth/error/AuthError;)Lstapel/auth/presentation/SetPasswordState$CodeSent;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/SetPasswordState$CodeSent;Lstapel/auth/model/OtpChannel;Ljava/lang/String;IZLstapel/auth/error/AuthError;ILjava/lang/Object;)Lstapel/auth/presentation/SetPasswordState$CodeSent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannel ()Lstapel/auth/model/OtpChannel;
+	public final fun getCodeLength ()I
+	public final fun getError ()Lstapel/auth/error/AuthError;
+	public final fun getMaskedTarget ()Ljava/lang/String;
+	public final fun getSubmitting ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordState$Done : stapel/auth/presentation/SetPasswordState {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/auth/presentation/SetPasswordState$Done;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/SetPasswordState$Done;Ljava/lang/String;ILjava/lang/Object;)Lstapel/auth/presentation/SetPasswordState$Done;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccountId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordState$LoadFailed : stapel/auth/presentation/SetPasswordState {
+	public fun <init> (Lstapel/auth/error/AuthError;)V
+	public final fun component1 ()Lstapel/auth/error/AuthError;
+	public final fun copy (Lstapel/auth/error/AuthError;)Lstapel/auth/presentation/SetPasswordState$LoadFailed;
+	public static synthetic fun copy$default (Lstapel/auth/presentation/SetPasswordState$LoadFailed;Lstapel/auth/error/AuthError;ILjava/lang/Object;)Lstapel/auth/presentation/SetPasswordState$LoadFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lstapel/auth/error/AuthError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordState$Loading : stapel/auth/presentation/SetPasswordState {
+	public static final field INSTANCE Lstapel/auth/presentation/SetPasswordState$Loading;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/presentation/SetPasswordState$NoContact : stapel/auth/presentation/SetPasswordState {
+	public static final field INSTANCE Lstapel/auth/presentation/SetPasswordState$NoContact;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract class stapel/auth/presentation/SignInPresenter : stapel/mvi/Presenter {
 }
 
@@ -10404,12 +11306,28 @@ public final class stapel/auth/session/AuthTokenRefresher : stapel/session/Token
 	public fun refreshCookies (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class stapel/auth/session/ContactReleasedNotice {
+	public final fun acknowledge ()V
+	public final fun attach ()V
+	public final fun detach ()V
+	public final fun getPending ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getScreens ()Lkotlinx/coroutines/flow/StateFlow;
+}
+
 public final class stapel/auth/session/LogoutResult : java/lang/Enum {
 	public static final field LocalOnly Lstapel/auth/session/LogoutResult;
 	public static final field RevokedOnServer Lstapel/auth/session/LogoutResult;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstapel/auth/session/LogoutResult;
 	public static fun values ()[Lstapel/auth/session/LogoutResult;
+}
+
+public final class stapel/auth/session/RemovedCredentialsNotice {
+	public final fun acknowledge ()V
+	public final fun attach ()V
+	public final fun detach ()V
+	public final fun getPending ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getScreens ()Lkotlinx/coroutines/flow/StateFlow;
 }
 
 public abstract interface class stapel/auth/session/SessionChange {

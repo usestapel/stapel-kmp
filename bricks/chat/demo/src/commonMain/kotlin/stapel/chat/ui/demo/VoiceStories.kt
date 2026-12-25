@@ -126,7 +126,7 @@ private val voiceMessages = S.directMessages.take(3) + listOf(
 )
 
 private val pendingVoice = OutboxEntry(
-    clientMsgId = "p-voice", conversationId = "c-ana", body = "", createdAt = S.now - 1.minutes,
+    clientMsgId = "p-voice", conversationId = "c-ana", body = "", createdAt = S.now - 1.minutes, accountId = "me",
     voice = OutboxVoice("demo/voice-1.m4a", "voice-1.m4a", "audio/mp4", 48_000, 4_000, levels),
 )
 

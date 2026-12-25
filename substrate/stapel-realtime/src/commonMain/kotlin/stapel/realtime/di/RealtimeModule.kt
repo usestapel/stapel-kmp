@@ -6,6 +6,7 @@ import org.koin.dsl.module
 import stapel.config.StapelEnvironment
 import stapel.di.StapelQualifiers
 import stapel.network.CredentialOrigins
+import stapel.network.ExpectedAccountServices
 import stapel.network.RequestAuthenticator
 import stapel.network.di.apiOrigins
 import stapel.network.di.sessionAuthenticator
@@ -44,6 +45,7 @@ public fun realtimeModule(config: RealtimeConfig = RealtimeConfig(), origins: Cr
                 clock = clock,
                 random = Random(clock.now().toEpochMilliseconds()),
                 credentialExpiry = getOrNull<CredentialExpiry>() ?: CredentialExpiry.Jwt,
+                expectedAccount = getOrNull<ExpectedAccountServices>(),
             ),
             config,
         )

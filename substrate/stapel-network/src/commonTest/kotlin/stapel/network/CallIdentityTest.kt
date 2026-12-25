@@ -1,0 +1,403 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
+package stapel.network
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import stapel.result.StapelResult
+import stapel.result.TransportFailure
+import stapel.runtime.NoopLogger
+import stapel.testing.FakeTransport
+import stapel.wire.AuthRequirement
+import stapel.wire.CallAccount
+import stapel.wire.DeferredWrite
+import stapel.wire.OperationCall
+import stapel.wire.OperationSpec
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Whose request a call is: settled when it is made, named to the server, never changed on the way. */
+class CallIdentityTest {
+    private object FixedClock : kotlin.time.Clock {
+        override fun now(): kotlin.time.Instant = kotlin.time.Instant.fromEpochSeconds(1_800_000_000)
+    }
+
+    private val wire = FakeTransport()
+
+    /** A session that can become another account's at any moment; [cookies]: its credential travels by itself. */
+    private class Session(var account: String?, private val cookies: Boolean = true) : RequestAuthenticator {
+        var session = 1L
+        var gate: CompletableDeferred<Unit>? = null
+        var question: CompletableDeferred<Unit>? = null
+        val mismatches = mutableListOf<String?>()
+        var signedOut = false
+
+        fun become(other: String) {
+            account = other
+            session++
+        }
+
+        override suspend fun accessToken(): String? = null
+
+        override suspend fun credential(): SessionCredential? {
+            gate?.await()
+            return when {
+                signedOut -> null
+                cookies -> SessionCredential.Cookies(1, session, account)
+                else -> SessionCredential.Bearer("T-$account", session, account)
+            }
+        }
+
+        override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.Refreshed("x")
+
+        override fun caller(): SessionCaller? = if (cookies && !signedOut) SessionCaller(session, account) else null
+
+        override suspend fun settleIdentity() {
+            question?.await()
+        }
+
+        /** What the question after a refusal finds. */
+        var found: String? = "b"
+
+        override suspend fun recheckIdentity(refused: SessionCredential): IdentityVerdict {
+            mismatches += refused.accountId
+            found?.takeIf { it != account }?.let(::become)
+            return when (found) {
+                null -> IdentityVerdict.Unknown
+                refused.accountId -> IdentityVerdict.Same
+                else -> IdentityVerdict.Changed
+            }
+        }
+    }
+
+    private class Kept(override val accountId: String?) : DeferredWrite {
+        override val workspaceId: String? = null
+    }
+
+    private fun transport(
+        session: RequestAuthenticator,
+        config: NetworkConfig = NetworkConfig(expectedAccount = ExpectedAccount(services = mapOf("auth" to true))),
+        services: ExpectedAccountServices? = null,
+    ) = StapelTransport(deps(), config, session, null, emptyList(), wire, services)
+
+    /** The switch as the app has it, outside a browser unless [page] says otherwise. */
+    private fun TestScope.services(
+        config: ExpectedAccount?,
+        page: String? = null,
+        support: ExpectedAccountSupport = ServiceVersions(wire),
+    ) = ExpectedAccountServices(config, deps().environment, support, backgroundScope, FixedClock, NoopLogger, page)
+
+    private fun write(auth: AuthRequirement = AuthRequirement.Required): OperationSpec<Unit, Me, TestError> =
+        spec(id = "write", method = "POST", auth = auth, success = mapOf(200 to Me.serializer()))
+
+    private fun ok() = wire.enqueue(200, """{"id":"u1"}""")
+
+    private fun StapelResult<*, TestError>.failure(): TransportFailure = ((this as StapelResult.Err).error as TestError.Transport).failure
+
+    private fun lastExpected(): String? = wire.requests.last().header(ExpectedAccount.DEFAULT_HEADER)
+
+    @Test
+    fun aSwitchWhileTheCredentialIsWaitedForSendsNothing() = runTest {
+        for (auth in listOf(AuthRequirement.Required, AuthRequirement.Optional)) {
+            val session = Session("a").apply { gate = CompletableDeferred() }
+            val call = async { transport(session).execute(write(auth), OperationCall()) }
+            runCurrent()
+            session.become("b")
+            session.gate?.complete(Unit)
+            assertNull(assertIs<TransportFailure.Unauthenticated>(call.await().failure()).envelope)
+            assertTrue(wire.requests.isEmpty(), "a's write was sent under b's session")
+        }
+    }
+
+    @Test
+    fun aSignOutMeanwhileLeavesAnOptionalReadAnonymousAndSendsNoWrite() = runTest {
+        for (query in listOf(true, false)) {
+            val session = Session("a").apply { gate = CompletableDeferred() }
+            val op = if (query) spec<Unit, Me>(auth = AuthRequirement.Optional, success = mapOf(200 to Me.serializer())) else write(AuthRequirement.Optional)
+            if (query) ok()
+            val before = wire.requests.size
+            val call = async { transport(session).execute(op, OperationCall()) }
+            runCurrent()
+            session.signedOut = true
+            session.gate?.complete(Unit)
+            assertEquals(query, call.await() is StapelResult.Ok)
+            assertEquals(if (query) 1 else 0, wire.requests.size - before)
+        }
+    }
+
+    @Test
+    fun aDeferredWriteIsSentOnlyUnderItsMakersSession() = runTest {
+        for (cookies in listOf(true, false)) {
+            val session = Session("b", cookies)
+            val t = transport(session)
+            val before = wire.requests.size
+            val held = Kept("a").deliver { t.execute(write(), OperationCall()) }
+            assertIs<Delivery.Held<TestError>>(held)
+            assertEquals(before, wire.requests.size, "a's write was sent as b")
+            // An optional operation too: it is a's, not anonymous.
+            assertIs<Delivery.Held<TestError>>(Kept("a").deliver { t.execute(write(AuthRequirement.Optional), OperationCall()) })
+            session.signedOut = true
+            assertIs<Delivery.Held<TestError>>(Kept("a").deliver { t.execute(write(AuthRequirement.Optional), OperationCall()) })
+            assertEquals(before, wire.requests.size)
+            session.signedOut = false
+            session.become("a")
+            ok()
+            assertIs<Delivery.Settled<Me, TestError>>(Kept("a").deliver { t.execute(write(), OperationCall()) })
+            assertEquals("a", lastExpected())
+        }
+    }
+
+    @Test
+    fun aDeferredWriteOfAnUnnamedSessionNeedsAnUnnamedSession() = runTest {
+        val session = Session(null)
+        ok()
+        assertIs<Delivery.Settled<Me, TestError>>(Kept(null).deliver { transport(session).execute(write(), OperationCall()) })
+        assertNull(lastExpected())
+        session.account = "b"
+        assertIs<Delivery.Held<TestError>>(Kept(null).deliver { transport(session).execute(write(), OperationCall()) })
+        assertEquals(1, wire.requests.size)
+    }
+
+    @Test
+    fun aDeferredWriteWaitsForAnOpenQuestionAboutTheIdentity() = runTest {
+        val session = Session("a").apply { question = CompletableDeferred() }
+        val sending = async { Kept("a").deliver { transport(session).execute(write(), OperationCall()) } }
+        runCurrent()
+        assertTrue(wire.requests.isEmpty())
+        session.become("b")
+        session.question?.complete(Unit)
+        assertIs<Delivery.Held<TestError>>(sending.await())
+        assertTrue(wire.requests.isEmpty())
+    }
+
+    @Test
+    fun aRefusalThatIsNotAboutTheSessionIsSettled() = runTest {
+        wire.enqueueEnvelope(400, "error.400.test", error = "no", language = "en")
+        val settled = Kept("a").deliver { transport(Session("a")).execute(write(), OperationCall()) }
+        assertIs<StapelResult.Err<TestError>>(assertIs<Delivery.Settled<Me, TestError>>(settled).result)
+    }
+
+    // --- the header ------------------------------------------------------------------------------
+
+    @Test
+    fun writesNameTheAccountAndReadsDoNot() = runTest {
+        for (cookies in listOf(true, false)) {
+            val t = transport(Session("a", cookies))
+            repeat(3) { ok() }
+            t.execute(write(), OperationCall())
+            assertEquals("a", lastExpected())
+            t.execute(getMe, OperationCall())
+            assertNull(lastExpected())
+            withContext(CallAccount("a")) { t.execute(getMe, OperationCall()) }
+            assertNull(lastExpected(), "a read names nobody, whoever's it is")
+            ok()
+            t.execute(write(AuthRequirement.Optional), OperationCall())
+            assertNull(lastExpected(), "a sign-in or a refresh would name the account it is about to change")
+            ok()
+            withContext(CallAccount("a")) { t.execute(write(AuthRequirement.Optional), OperationCall()) }
+            assertEquals("a", lastExpected(), "a deferred write always names its account")
+        }
+    }
+
+    @Test
+    fun aCallCannotNameTheAccountItself() = runTest {
+        ok()
+        transport(Session("a")).execute(write(), OperationCall(headers = listOf("x-stapel-expected-account" to "b")))
+        assertEquals("a", lastExpected())
+        ok()
+        transport(Session("a")).execute(getMe, OperationCall(headers = listOf("x-stapel-expected-account" to "b")))
+        assertNull(lastExpected())
+        assertTrue(isCredentialHeader(ExpectedAccount.DEFAULT_HEADER), "it never leaves the credential origins")
+    }
+
+    @Test
+    fun aCallWithoutACredentialNamesNobody() = runTest {
+        ok()
+        transport(Session("a")).execute(write(AuthRequirement.None), OperationCall())
+        assertNull(lastExpected())
+    }
+
+    @Test
+    fun theNamesAreConfigurationAndTheHeaderCanBeLeftOut() = runTest {
+        ok()
+        transport(Session("a"), NetworkConfig(expectedAccount = ExpectedAccount("X-Who", "error.409.who", services = mapOf("auth" to true)))).execute(write(), OperationCall())
+        assertEquals("a", wire.requests.last().header("X-Who"))
+        assertNull(lastExpected())
+        ok()
+        transport(Session("a"), NetworkConfig(expectedAccount = null)).execute(write(), OperationCall())
+        assertNull(lastExpected())
+    }
+
+    @Test
+    fun aWriteRepeatedAfterA401NamesTheSameAccount() = runTest {
+        wire.enqueueEnvelope(401, "error.401.test", error = "no", language = "en")
+        ok()
+        assertIs<StapelResult.Ok<Me>>(transport(Session("AB-1", cookies = false)).execute(write(), OperationCall()))
+        assertEquals(listOf<String?>("AB-1", "AB-1"), wire.requests.map { it.header(ExpectedAccount.DEFAULT_HEADER) })
+    }
+
+    // --- which services get it ----------------------------------------------------------------------
+
+    @Test
+    fun aServiceGetsTheHeaderWhenItSaysItChecksIt() = runTest {
+        val body = mapOf("""{"capabilities":{"expected_account":true}}""" to "a", """{"capabilities":{"expected_account":false}}""" to null, "{}" to null)
+        for ((answer, named) in body) {
+            val before = wire.requests.size
+            val t = transport(Session("a"), NetworkConfig(), services(ExpectedAccount()))
+            val asked = wire.versionRequests.size
+            wire.version = { WireOutcome.Response(200, emptyList(), answer.encodeToByteArray()) }
+            repeat(3) { ok() }
+            t.execute(getMe, OperationCall())
+            repeat(2) { t.execute(write(), OperationCall()) }
+            val sent = wire.requests.drop(before)
+            val questions = wire.versionRequests.drop(asked)
+            assertEquals(1, questions.size, "asked once")
+            assertNull(questions.single().header(ExpectedAccount.DEFAULT_HEADER))
+            assertEquals(listOf(named, named), sent.filter { it.method == "POST" }.map { it.header(ExpectedAccount.DEFAULT_HEADER) }, answer)
+        }
+    }
+
+    @Test
+    fun aServiceThatDoesNotSayIsUpToTheConfiguration() = runTest {
+        for ((config, named) in listOf(
+            ExpectedAccount() to null,
+            ExpectedAccount(whenUnknown = true) to "a",
+        )) {
+            val before = wire.versionRequests.size
+            repeat(2) { ok() }
+            val t = transport(Session("a"), NetworkConfig(expectedAccount = config), services(config))
+            repeat(2) { t.execute(write(), OperationCall()) }
+            runCurrent()
+            assertEquals(1, wire.versionRequests.size - before, "not asked again at once")
+            assertEquals(named, lastExpected())
+        }
+        for ((on, named) in listOf(true to "a", false to null)) {
+            val before = wire.versionRequests.size
+            ok()
+            val config = ExpectedAccount(services = mapOf(write().module to on), whenUnknown = !on)
+            transport(Session("a"), NetworkConfig(expectedAccount = config), services(config)).execute(write(), OperationCall())
+            assertEquals(0, wire.versionRequests.size - before, "a service the host decided for is not asked")
+            assertEquals(named, lastExpected())
+        }
+    }
+
+    @Test
+    fun aSwitchWhileTheServiceIsAskedSendsNothing() = runTest {
+        val session = Session("a")
+        val asked = CompletableDeferred<Unit>()
+        val t = transport(session, NetworkConfig(), services(ExpectedAccount()) { _, _ -> asked.await(); true })
+        val call = async { t.execute(write(), OperationCall()) }
+        runCurrent()
+        session.become("b")
+        asked.complete(Unit)
+        assertIs<TransportFailure.Unauthenticated>(call.await().failure())
+        assertTrue(wire.requests.isEmpty())
+    }
+
+    /** A web page and an API on another origin, or an API that did not say: a later write is not told, and nothing waited. */
+    @Test
+    fun aWriteThatWouldNotNameItsAccountAnywayWaitsForNoAnswer() = runTest {
+        for ((page, config) in listOf(
+            "https://elsewhere.test" to ExpectedAccount(),
+            null to ExpectedAccount(services = mapOf("auth" to false)),
+            null to null,
+        )) {
+            ok()
+            var asked = 0
+            val config2 = NetworkConfig(expectedAccount = config)
+            val t = transport(Session("a"), config2, services(config, page) { _, _ -> asked++; awaitCancellation() })
+            val before = testScheduler.currentTime
+            assertIs<StapelResult.Ok<Me>>(t.execute(write(), OperationCall()))
+            assertEquals(before, testScheduler.currentTime)
+            assertEquals(0, asked)
+            assertNull(lastExpected())
+        }
+    }
+
+    @Test
+    fun aVersionAddressThatHangsCostsACookieSessionsFirstWriteASecondAndABearersNothing() = runTest {
+        for (cookies in listOf(true, false)) {
+            repeat(2) { ok() }
+            val t = transport(Session("a", cookies), NetworkConfig(), services(ExpectedAccount()) { _, _ -> awaitCancellation() })
+            val before = testScheduler.currentTime
+            t.execute(write(), OperationCall())
+            assertEquals(if (cookies) 1_000 else 0, testScheduler.currentTime - before)
+            t.execute(write(), OperationCall())
+            assertNull(lastExpected())
+        }
+    }
+
+    @Test
+    fun theVersionAddressIsTheServicesOwn() {
+        val monolith = { _: String, path: String -> "https://host.test$path" }
+        assertEquals("https://host.test/chat/api/version/", versionUrl("chat", "/chat/api/v1/conversations/{id}", monolith))
+        assertNull(versionUrl("chat", "conversations/", monolith))
+        assertNull(versionUrl("chat", "/chat/api/v1/x") { _, _ -> "https://gw.test/talk/x" }, "a base URL of its own stands in for the mount")
+    }
+
+    // --- the refusal ------------------------------------------------------------------------------
+
+    @Test
+    fun aMismatchAsksTheSessionAndIsNeverRepeated() = runTest {
+        val session = Session("a")
+        wire.enqueueEnvelope(409, ExpectedAccount.DEFAULT_MISMATCH_CODE, error = "no", language = "en")
+        val refused = Kept("a").deliver { transport(session).execute(write(), OperationCall()) }
+        val failure = assertIs<TransportFailure.Unauthenticated>((assertIs<Delivery.Held<TestError>>(refused).error as TestError.Transport).failure)
+        assertEquals(409, failure.status)
+        assertEquals(listOf<String?>("a"), session.mismatches)
+        assertEquals(1, wire.requests.size, "repeated as the other account")
+    }
+
+    @Test
+    fun aMismatchAnsweredWithTheSameAccountIsRepeatedOnce() = runTest {
+        val session = Session("a").apply { found = "a" }
+        wire.enqueueEnvelope(409, ExpectedAccount.DEFAULT_MISMATCH_CODE, error = "no", language = "en")
+        ok()
+        assertIs<StapelResult.Ok<Me>>(transport(session).execute(write(), OperationCall()))
+        assertEquals(listOf<String?>("a", "a"), wire.requests.map { it.header(ExpectedAccount.DEFAULT_HEADER) })
+        repeat(2) { wire.enqueueEnvelope(409, ExpectedAccount.DEFAULT_MISMATCH_CODE, error = "no", language = "en") }
+        assertIs<Delivery.Held<TestError>>(Kept("a").deliver { transport(session).execute(write(), OperationCall()) })
+        assertEquals(4, wire.requests.size, "once, not for ever")
+    }
+
+    @Test
+    fun aMismatchNobodyCanExplainIsNotRepeated() = runTest {
+        val session = Session("a").apply { found = null }
+        wire.enqueueEnvelope(409, ExpectedAccount.DEFAULT_MISMATCH_CODE, error = "no", language = "en")
+        assertIs<Delivery.Held<TestError>>(Kept("a").deliver { transport(session).execute(write(), OperationCall()) })
+        assertEquals(1, wire.requests.size)
+    }
+
+    @Test
+    fun aMalformedIdIsTheOperationsOwnRefusal() = runTest {
+        val session = Session("a")
+        wire.enqueueEnvelope(400, ExpectedAccount.INVALID_CODE, error = "no", language = "en")
+        assertIs<Delivery.Settled<Me, TestError>>(Kept("a").deliver { transport(session).execute(write(), OperationCall()) })
+        assertTrue(session.mismatches.isEmpty())
+    }
+
+    @Test
+    fun idsAreComparedWithoutRegardToCaseAndSentAsGiven() = runTest {
+        ok()
+        assertIs<Delivery.Settled<Me, TestError>>(Kept("AB-1").deliver { transport(Session("ab-1")).execute(write(), OperationCall()) })
+        assertEquals("ab-1", lastExpected())
+    }
+
+    @Test
+    fun anotherConflictIsTheOperationsOwn() = runTest {
+        val session = Session("a")
+        wire.enqueueEnvelope(409, "error.409.test", error = "no", language = "en")
+        val result = transport(session).execute(write(), OperationCall())
+        assertFalse((result as StapelResult.Err).error.let { it is TestError.Transport && it.failure is TransportFailure.Unauthenticated })
+        assertTrue(session.mismatches.isEmpty())
+    }
+}

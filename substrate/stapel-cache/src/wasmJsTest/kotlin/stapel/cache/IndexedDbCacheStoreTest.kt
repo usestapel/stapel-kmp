@@ -101,6 +101,18 @@ class IndexedDbCacheStoreTest {
     }
 
     @Test
+    fun aLateCallOnAClosedHandleDoesNotBringADeletedDatabaseBack() = runTest {
+        val name = uniqueName()
+        val factory = IndexedDbCacheStoreFactory(name)
+        val stores = factory.open(one)
+        stores.entries.put(entry("a\u001F", byteArrayOf(1)))
+        stores.close()
+        factory.destroy(one)
+        assertFailsWith<IllegalStateException> { stores.entries.get("a\u001F") }
+        assertFalse("$name/${one.name}" in databaseNames())
+    }
+
+    @Test
     fun anotherTabDeletingThePartitionClosesThisConnectionAndTheNextCallReopensIt() = runTest {
         val name = uniqueName()
         val here = IndexedDbCacheStoreFactory(name)

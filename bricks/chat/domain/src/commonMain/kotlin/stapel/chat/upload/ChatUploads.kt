@@ -15,9 +15,12 @@ import stapel.image.ImageSource
 import stapel.image.edit.ImageEdit
 import stapel.result.StapelError
 import stapel.result.StapelResult
+import stapel.wire.ActiveAccount
+import stapel.wire.CallAccount
 import stapel.wire.FilePart
 import stapel.wire.MediaPurpose
 import stapel.wire.MediaUploader
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * A picture the person picked for the composer.
@@ -173,12 +176,16 @@ public fun pictureAttachmentType(contentType: String?): String = if (contentType
  * A [ChatUploads] over [MediaUploader]: each picture is one [MediaUploader.upload] call for [purpose],
  * at most [parallelism] at once, progress forwarded. A retry runs the call again (the media service's
  * own dedup makes bytes it already holds cost nothing).
+ *
+ * A picture belongs to the [account] that picked it: its upload, a retry included, runs as that account's and
+ * fails without sending anything once another one is signed in. The queue lives in memory, with its screen.
  */
 public class MediaUploaderQueue(
     private val uploader: MediaUploader,
     private val scope: CoroutineScope,
     private val purpose: MediaPurpose = MediaPurpose.Image,
     parallelism: Int = 3,
+    private val account: ActiveAccount? = null,
 ) : ChatUploads {
     init {
         require(parallelism > 0) { "MediaUploaderQueue: parallelism must be positive" }
@@ -186,6 +193,7 @@ public class MediaUploaderQueue(
 
     private val slots = Semaphore(parallelism)
     private val sources = mutableMapOf<Long, PictureToSend>()
+    private val makers = mutableMapOf<Long, CallAccount?>()
     private val runners = mutableMapOf<Long, Job>()
     private val state = MutableStateFlow<List<StagedPicture>>(emptyList())
     private var nextId = 0L
@@ -196,6 +204,7 @@ public class MediaUploaderQueue(
         for (picture in pictures) {
             val id = nextId++
             sources[id] = picture
+            makers[id] = account?.current()
             state.update { it + StagedPicture(id, picture.source.fileName, picture.picture, StagePhase.Preparing, picture) }
             start(id, picture)
         }
@@ -221,6 +230,7 @@ public class MediaUploaderQueue(
 
     override fun remove(id: Long) {
         sources.remove(id)
+        makers.remove(id)
         runners.remove(id)?.cancel()
         state.update { list -> list.filterNot { it.id == id } }
     }
@@ -229,11 +239,12 @@ public class MediaUploaderQueue(
         runners.values.forEach { it.cancel() }
         runners.clear()
         sources.clear()
+        makers.clear()
         state.value = emptyList()
     }
 
     private fun start(id: Long, picture: PictureToSend) {
-        runners[id] = scope.launch {
+        runners[id] = scope.launch(makers[id] ?: EmptyCoroutineContext) {
             slots.withPermit {
                 val source = picture.source
                 val file = FilePart(source.fileName, source.contentType, source.size, source.open)

@@ -138,6 +138,19 @@ class WorkspaceHeaderTest {
             wire.enqueueJson(409, """{"result":"denied","reason_key":"tasks.reason.locked"}""")
             assertIs<MoveAnswer.Denied>(assertIs<StapelResult.Ok<MoveAnswer>>(tasks.move(tasks.board(BOARD_ID), "1", "todo", 0)).value)
             assertEquals(listOf("ws-b"), wire.requests.last { it.url.endsWith("/move") }.namedWorkspaces())
+
+            // A write is its account's: another one signed in, or a session that names none, does not send it.
+            val mine = tasks.board(BOARD_ID)
+            val session = app.koin.get<SessionManager>()
+            suspend fun moves(board: stapel.tasks.repo.BoardAddress): StapelResult<MoveAnswer, stapel.tasks.error.TasksError> = tasks.move(board, "1", "todo", 0)
+            for (next in listOf(accessTokenOf("other"), "names-nobody")) {
+                session.adopt(TokenPair(next, "refresh"), SessionKind.Authenticated)
+                val sentBefore = wire.requests.size
+                val held = assertIs<StapelResult.Err<stapel.tasks.error.TasksError>>(moves(mine))
+                assertEquals(TasksErrorReason.SignedOut, held.error.reason)
+                assertEquals(sentBefore, wire.requests.size)
+                assertIs<StapelResult.Ok<*>>(moves(tasks.board(BOARD_ID)), "the one signed in writes as itself")
+            }
         } finally {
             app.close()
         }

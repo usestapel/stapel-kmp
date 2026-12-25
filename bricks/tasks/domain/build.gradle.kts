@@ -20,7 +20,6 @@ kotlin {
             api(projects.stapelCache)
             api(projects.stapelMvi)
             implementation(projects.stapelNetwork)
-            implementation(projects.stapelSession)
             implementation(projects.stapelRuntime)
             implementation(projects.stapelDi)
             implementation(libs.kotlinx.coroutines.core)
@@ -28,6 +27,7 @@ kotlin {
         commonTest.dependencies {
             implementation(projects.stapelTesting)
             implementation(projects.stapelConfig)
+            implementation(projects.stapelSession)
             // The tests move between workspaces with the library that does it; test classpaths are not dependency edges.
             implementation(projects.stapelWorkspaces)
             implementation(projects.stapelCacheSession)

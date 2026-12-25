@@ -24,6 +24,7 @@ import stapel.tasks.presentation.TaskEffect
 import stapel.tasks.presentation.TaskField
 import stapel.tasks.presentation.TaskIntent
 import stapel.tasks.presentation.TaskPresenter
+import stapel.tasks.repo.BoardAddress
 import stapel.wire.Maybe
 import stapel.wire.getOrNull
 import kotlin.coroutines.CoroutineContext
@@ -174,21 +175,20 @@ class TaskPresenterTest {
     }
 
     @Test
-    fun nothingIsWrittenWhileTheAccountIsNotKnown() = runTest {
+    fun aWriteIsSentOnlyUnderASessionOfItsAccount() = runTest {
         val f = Fixture(this)
         val task = open(f)
-        // Made before the account is known, waiting for an earlier save when one is: it could be anybody's.
         val mine = f.tasks.boards.board(BOARD_ID)
         f.viewer = null
         val nobodys = f.tasks.boards.board(BOARD_ID)
         val change = PatchedTaskUpdateRequest(title = Maybe.Present("X"))
-        val made = assertIs<StapelResult.Err<TasksError>>(f.tasks.boards.updateTask(nobodys, "1", change))
-        assertEquals(TasksErrorReason.SignedOut, made.error.reason)
-        assertIs<StapelResult.Err<TasksError>>(f.tasks.boards.updateTask(mine, "1", change), "nor one of a known account while nobody is known")
-        assertIs<StapelResult.Err<TasksError>>(f.tasks.boards.createBoard("ws-a", "B", "simple"))
+        suspend fun refused(board: BoardAddress) =
+            assertEquals(TasksErrorReason.SignedOut, assertIs<StapelResult.Err<TasksError>>(f.tasks.boards.updateTask(board, "1", change)).error.reason)
+        refused(mine)
         f.viewer = "other"
-        assertIs<StapelResult.Err<TasksError>>(f.tasks.boards.updateTask(nobodys, "1", change))
-        assertEquals(0, f.count(Ops.PATCH_TASK) + f.count(Ops.CREATE_BOARD))
+        refused(mine)
+        refused(nobodys)
+        assertEquals(0, f.count(Ops.PATCH_TASK))
         f.viewer = "me"
         f.act(task, TaskIntent.SaveTitle("X"))
         assertEquals(1, f.count(Ops.PATCH_TASK))
