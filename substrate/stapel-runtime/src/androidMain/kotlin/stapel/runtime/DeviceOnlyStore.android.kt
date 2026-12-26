@@ -1,6 +1,7 @@
 package stapel.runtime
 
 import android.content.Context
+import stapel.result.InternalStapelApi
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -10,15 +11,26 @@ import java.io.IOException
  * Auto Backup and device-to-device transfer whatever the app's manifest says. Keep there what must not leave the
  * device; `docs/device-storage.md` has the rule and what the SDK itself keeps.
  *
- * @param name a directory name of your own (the SDK's start with `stapel`), or a few joined by `/`.
+ * @param name a directory name of your own (one starting with `stapel` is the SDK's and is rejected), or a few joined by `/`.
  */
-public fun deviceOnlyDirectory(context: Context, name: String): String =
+@OptIn(InternalStapelApi::class)
+public fun deviceOnlyDirectory(context: Context, name: String): String = sdkDeviceOnlyDirectory(context, requireAppDirectoryName(name))
+
+/** [deviceOnlyDirectory] for the SDK's own modules, whose names start with `stapel`. */
+@InternalStapelApi
+public fun sdkDeviceOnlyDirectory(context: Context, name: String): String =
     File(context.noBackupFilesDir, requireDirectoryName(name)).apply { mkdirs() }.absolutePath
 
 /** The [DeviceOnlyStore] in [deviceOnlyDirectory] `name`: one file per key. */
-public fun deviceOnlyStore(platform: PlatformContext, dispatchers: StapelDispatchers, name: String): DeviceOnlyStore {
+@OptIn(InternalStapelApi::class)
+public fun deviceOnlyStore(platform: PlatformContext, dispatchers: StapelDispatchers, name: String): DeviceOnlyStore =
+    sdkDeviceOnlyStore(platform, dispatchers, requireAppDirectoryName(name))
+
+/** [deviceOnlyStore] for the SDK's own modules, whose names start with `stapel`. */
+@InternalStapelApi
+public fun sdkDeviceOnlyStore(platform: PlatformContext, dispatchers: StapelDispatchers, name: String): DeviceOnlyStore {
     requireDirectoryName(name)
-    return FileDeviceOnlyStore({ deviceOnlyDirectory(platform.application, name) }, JavaTextFiles, dispatchers.io)
+    return FileDeviceOnlyStore({ sdkDeviceOnlyDirectory(platform.application, name) }, JavaTextFiles, dispatchers.io)
 }
 
 internal object JavaTextFiles : TextFiles {

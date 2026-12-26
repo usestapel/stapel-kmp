@@ -29,7 +29,7 @@ class IosPushStoreTest {
     @BeforeTest
     @AfterTest
     fun clean() {
-        (RECORD_KEYS + KEY_OFFERS).forEach(defaults::removeObjectForKey)
+        (RECORD_KEYS + KEY_OFFERS + KEY_TURNED_OFF).forEach(defaults::removeObjectForKey)
         NSFileManager.defaultManager.removeItemAtPath(directory, null)
     }
 
@@ -60,6 +60,16 @@ class IosPushStoreTest {
         assertEquals(mapOf("push:alice" to 5L), platformPushOfferStore(platform, defaultDispatchers()).load())
         assertTrue((RECORD_KEYS + KEY_OFFERS).all { defaults.objectForKey(it) == null }, "left where a backup takes it")
         assertEquals(expected, store().load())
+    }
+
+    @Test
+    fun onlyTheRefusalItselfStaysInThePreferences() = runTest {
+        store().rememberTurnedOff(true)
+        assertTrue(defaults.boolForKey("stapel.push.turned_off"), "a backup does not carry the refusal")
+        assertEquals(PushRecord(installationOptedOut = true), store().load())
+        store().rememberTurnedOff(false)
+        assertNull(defaults.objectForKey("stapel.push.turned_off"))
+        assertEquals(PushRecord(), store().load())
     }
 
     @Test

@@ -120,11 +120,19 @@ the server refuses is dropped there; a malformed locale (`und`) is left out too.
   `RefusedValue` is stored as printable text (`<epoch ms>|<app version>|<value>`, `%` and `|` escaped).
 - On the device (Android, iOS): the record and the offers' answers are two files of the device-only store `stapel-push`,
   in no backup ([docs/device-storage.md](../../docs/device-storage.md)). What an earlier build kept in `SharedPreferences` /
-  `NSUserDefaults` moves over on the first read: copied, then removed; every choice is kept, the registration
+  `NSUserDefaults` moves over on the first read of either store, both together: copied, then removed; every choice is kept, the registration
   fingerprint is dropped, the registered account stays (an installation-wide opt-out is handed to it, and another
   account's leftover token is deleted on it). The next report registers the token again; the registry keeps one row per
-  `device_id` and account. A store that cannot be read at start leaves push off and is read again before the next
-  decision. Tests: `DeviceOnlyPushStoreTest`, `IosPushStoreTest`, `AndroidPushStoreTest`.
+  `device_id` and account. Tests: `DeviceOnlyPushStoreTest`, `IosPushStoreTest`, `AndroidPushStoreTest`.
+- A store that cannot be read (iOS before the first unlock after a restart; a record in a newer build's format) throws.
+  Until it was read once in the process nothing is asked, offered or reported, and `enable()` / `disable()` change nothing
+  and answer `Registration.Failed`; it is read again before every decision. After one read, a later failure works on
+  what is in memory. An installation id that cannot be read fails the report (retried) or the unregistration.
+- One boolean stays in the platform's preferences and travels in a device backup (`PushStore.rememberTurnedOff`):
+  push was turned off or refused on a device of this app. No account is in it. A device with that boolean and no record
+  starts with `installationOptedOut`: no automatic offer, no provisional authorization, no report and no `PushOffers`
+  sheet until `enable()`. Without it a restored device is a new device. Tests: `PushControllerTest`
+  (`aNewDeviceWhere…`, `aNewDeviceWithout…`).
 - A 409 for the token: one new token, one retry, then `Failed` (no loop). A token the registry
   reports inactive is replaced. A registration recorded for another account is never reused.
 - Permission revoked in the system settings (seen on return to the foreground): reported denied,

@@ -9,42 +9,45 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
+/** A device-only store in memory. */
+internal class FakeDeviceOnlyStore : DeviceOnlyStore {
+    val texts = mutableMapOf<String, String>()
+    var full = false
+    var writes = 0
+
+    override suspend fun read(key: String): String? = texts[key]
+
+    override suspend fun write(key: String, value: String?) {
+        if (full) error("disk full")
+        writes++
+        if (value == null) texts.remove(key) else texts[key] = value
+    }
+}
+
+internal class Died : Exception("the process died here")
+
+/** The preferences, with what an earlier build left there. */
+internal class FakePushPreferences(var record: PushRecord? = null, var offers: String? = null) : PushPreferences {
+    var dies = false
+    override var turnedOff: Boolean = false
+
+    override fun record(): PushRecord? = record
+
+    override fun removeRecord() {
+        if (dies) throw Died()
+        record = null
+    }
+
+    override fun offers(): String? = offers
+
+    override fun removeOffers() {
+        if (dies) throw Died()
+        offers = null
+    }
+}
+
 /** The push state on the device-only store, and how what an earlier build kept in the preferences moves over. */
 class DeviceOnlyPushStoreTest {
-    private class Died : Exception("the process died here")
-
-    private class Files : DeviceOnlyStore {
-        val texts = mutableMapOf<String, String>()
-        var full = false
-        var writes = 0
-
-        override suspend fun read(key: String): String? = texts[key]
-
-        override suspend fun write(key: String, value: String?) {
-            if (full) error("disk full")
-            writes++
-            if (value == null) texts.remove(key) else texts[key] = value
-        }
-    }
-
-    private class Earlier(var record: PushRecord? = null, var offers: String? = null) : EarlierPushStore {
-        var dies = false
-
-        override fun record(): PushRecord? = record
-
-        override fun removeRecord() {
-            if (dies) throw Died()
-            record = null
-        }
-
-        override fun offers(): String? = offers
-
-        override fun removeOffers() {
-            if (dies) throw Died()
-            offers = null
-        }
-    }
-
     private val everything = PushRecord(
         enabled = true,
         optedOut = setOf("bob", "carol"),
@@ -56,8 +59,8 @@ class DeviceOnlyPushStoreTest {
         refusedLocale = RefusedValue("xx-YY", Instant.fromEpochMilliseconds(1_700_000_000_001), null),
         sessionAccount = "alice",
     )
-    private val files = Files()
-    private val earlier = Earlier()
+    private val files = FakeDeviceOnlyStore()
+    private val earlier = FakePushPreferences()
 
     private fun store() = DeviceOnlyPushStore(files, earlier, EmptyCoroutineContext)
 
@@ -128,5 +131,57 @@ class DeviceOnlyPushStoreTest {
         files.full = true
         offers.save(mapOf("push:alice" to 5L))
         assertEquals(mapOf("push:alice" to 5L), offers.load())
+    }
+
+    @Test
+    fun theFirstLoadOfEitherStoreMovesBoth() = runTest {
+        val loads = listOf<suspend () -> Unit>({ store().load() }, { offers().load() })
+        for (load in loads) {
+            earlier.record = everything
+            earlier.offers = "push:alice\t5"
+            files.texts.clear()
+            load()
+            assertNull(earlier.record, "accounts are still where a backup takes them")
+            assertNull(earlier.offers, "accounts are still where a backup takes them")
+            assertEquals(everything.copy(registeredFingerprint = null), store().load())
+            assertEquals(mapOf("push:alice" to 5L), offers().load())
+        }
+    }
+
+    @Test
+    fun aRecordInAnUnknownFormatIsNotReadAsNoneAndNotWrittenOver() = runTest {
+        for (text in listOf("stapel.push 2\noptedOut\talice\n", "")) {
+            files.texts["record"] = text
+            assertFailsWith<IllegalStateException>("'$text'") { store().load() }
+            assertFailsWith<IllegalStateException> { store().update { it.copy(enabled = true) } }
+            assertEquals(text, files.texts["record"])
+        }
+    }
+
+    @Test
+    fun anOptOutOfAnEarlierBuildGoesOnTravellingWithoutTheAccount() = runTest {
+        val table = listOf(
+            PushRecord(optedOut = setOf("alice")) to true,
+            PushRecord(installationOptedOut = true) to true,
+            PushRecord(enabled = true, offered = setOf("alice")) to false,
+        )
+        for ((record, off) in table) {
+            files.texts.clear()
+            earlier.turnedOff = false
+            earlier.record = record
+            store().load()
+            assertEquals(off, earlier.turnedOff, "$record")
+        }
+    }
+
+    @Test
+    fun theRememberedRefusalSpeaksOnlyWhereThereIsNoRecord() = runTest {
+        store().rememberTurnedOff(true)
+        assertEquals(PushRecord(installationOptedOut = true), store().load())
+        store().save(PushRecord(enabled = true, optedOut = setOf("bob")))
+        assertEquals(PushRecord(enabled = true, optedOut = setOf("bob")), store().load())
+        files.texts.clear()
+        store().rememberTurnedOff(false)
+        assertEquals(PushRecord(), store().load())
     }
 }

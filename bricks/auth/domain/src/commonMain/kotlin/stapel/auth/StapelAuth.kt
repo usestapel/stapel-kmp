@@ -1,5 +1,6 @@
 package stapel.auth
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import stapel.auth.api.AuthApi
 import stapel.auth.api.model.SignupAttribution
@@ -57,7 +58,8 @@ public class AuthConfig(
  * @param cache the app's cache; its partitions must follow the session (`CacheSessionBinding`), which
  *   is what wipes the profile and the sessions list on every sign-out.
  * @param scope application scope.
- * @param deviceId the installation id sent as `device_id` (guest dedup, per-device OTP cooldown).
+ * @param deviceId the installation id sent as `device_id` (guest dedup, per-device OTP cooldown). When it throws (iOS
+ *   before the first unlock after a restart) the request goes without one: nobody is kept from signing in.
  * @param stepUp the verification handler installed in the authenticated transport, when there is one.
  * @param clock time source for challenge expiry, resend timers and freshness stamps: the app's runtime
  *   clock (`authModule()` passes the graph's `Clock`); the default is the runtime's system clock.
@@ -87,8 +89,16 @@ public class StapelAuth(
     internal val sessionManager: SessionManager = sessions
 
     internal val notices: PendingNotices = PendingNotices(cache, sessions, scope, removedCredentials, releasedContact)
-    internal val sessionImpl: DefaultAuthSession = DefaultAuthSession(api, sessions, scope, clock, deviceId, notices)
-    internal val deviceIdSource: suspend () -> String? = deviceId
+    internal val deviceIdSource: suspend () -> String? = {
+        try {
+            deviceId()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+    internal val sessionImpl: DefaultAuthSession = DefaultAuthSession(api, sessions, scope, clock, deviceIdSource, notices)
 
     /** Identity state, sign-out, guest. */
     public val session: AuthSession get() = sessionImpl

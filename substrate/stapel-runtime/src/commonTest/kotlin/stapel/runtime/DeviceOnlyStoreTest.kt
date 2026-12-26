@@ -1,5 +1,7 @@
 package stapel.runtime
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import stapel.result.InternalStapelApi
 import kotlin.test.Test
@@ -66,6 +68,36 @@ class DeviceOnlyStoreTest {
         assertEquals("id-1", move())
         assertNull(old)
         assertEquals("id-1", store.values["k"])
+    }
+
+    @Test
+    fun aCallerThatReadTheNewPlaceBeforeAnotherFilledItGetsTheSameValue() = runTest {
+        old = "id-1"
+        val readEmpty = CompletableDeferred<Unit>()
+        val otherIsDone = CompletableDeferred<Unit>()
+        var reads = 0
+        val slow = object : DeviceOnlyStore by store {
+            override suspend fun read(key: String): String? = store.read(key).also {
+                if (reads++ == 0) {
+                    readEmpty.complete(Unit)
+                    otherIsDone.await()
+                }
+            }
+        }
+        val late = async { moveToDeviceOnly(slow, "k", { old }, { old = null }) }
+        readEmpty.await()
+        assertEquals("id-1", move())
+        otherIsDone.complete(Unit)
+        assertEquals("id-1", late.await(), "the second caller saw no value and would make another id")
+    }
+
+    @Test
+    fun aNameOfTheSdksIsRefusedToAnApp() {
+        for (taken in listOf("stapel", "stapel-push", "stapel.session", "stapel-audio/x", "Stapel-push")) {
+            assertFailsWith<IllegalArgumentException>(taken) { requireAppDirectoryName(taken) }
+        }
+        assertFailsWith<IllegalArgumentException> { requireAppDirectoryName("../stapel-push") }
+        assertEquals("orders/stapel", requireAppDirectoryName("orders/stapel"))
     }
 
     @Test

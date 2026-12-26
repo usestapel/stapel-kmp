@@ -131,7 +131,7 @@ refresh. `Unauthenticated(AccountChanged)` is what an app shows a notice from; t
 ## The installation id and backups
 Neither the vault nor the installation id is in a device backup ([docs/device-storage.md](../../docs/device-storage.md)). The id: Android a file in
 `noBackupFilesDir`, iOS the device-only store `stapel-session`; one an earlier build kept in `NSUserDefaults` moves over
-unchanged, once (`IosInstallationIdentityTest`), because a restore cannot be told from an update. The Keychain's installed
+unchanged, once, when `sessionModule()` starts (one under an app's own namespace: at its first `deviceId()`; `IosInstallationIdentityTest`), because a restore cannot be told from an update. The Keychain's installed
 marker stays in `NSUserDefaults`: restored to a new device it finds no item, and it must go when the app is deleted.
 
 ## What not to do

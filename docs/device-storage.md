@@ -16,6 +16,7 @@ device. The rule for everything the SDK stores:
 | Voice recordings not sent yet (`stapel-audio-platform`) | `noBackupFilesDir/stapel-audio` | `Application Support/stapel-audio` | no |
 | Undelivered analytics events, consent, anonymous id (`stapel-analytics`) | `noBackupFilesDir/stapel-analytics` | `Application Support/stapel-analytics` | no |
 | Push: accounts, choices, what is registered, answers to offers (`stapel-push`) | `noBackupFilesDir/stapel-push` | `Application Support/stapel-push` | no |
+| "Push was turned off or refused on a device of this app" (`stapel-push`) | `SharedPreferences` `stapel.push` | `NSUserDefaults` `stapel.push.turned_off` | **yes** |
 | Downloaded audio, pictures | the cache directory | `Library/Caches` | no |
 | Chosen language (`stapel-runtime`) | `SharedPreferences` `stapel.locale` | `NSUserDefaults` `stapel.locale.app` | **yes** |
 | Which permission prompts were shown and answered (`stapel-permissions-platform`) | `SharedPreferences` `stapel.permissions` | `NSUserDefaults` `stapel.permissions.state` | **yes** |
@@ -27,31 +28,42 @@ backup (`localStorage`, IndexedDB and the origin-private file system belong to t
 reference app writes a log to `Documents` when it is launched with `-stapelLogFile`; the argument is read in a release
 build too, but only a developer tool can pass one.
 
-### Why the three that travel may
+### Why the four that travel may
 
 - **Language**: a taste, with no account in it. On a new device it is the language the person chose.
 - **Permission prompts**: kinds, dates and counts, no account. Whether a permission is granted always comes from the
   system. A refusal "for good" is known only from this memory on Android (on iOS only for location in the background),
   so on a restored device such a permission is offered through the system settings, not by a prompt.
+- **Push turned off**: one boolean, no account. Set when a person turns push off, answers an `AskPolicy.AfterSignIn`
+  offer or the system's prompt with no, or tells the push offer not to ask again; cleared when they turn push on.
 - **The installed marker**: it says only that the Keychain item belongs to this installation. Restored to a new device
   there is no item: the person signs in. Restored to the same device after a reinstall it keeps them signed in. Absent
   (a first run, or an app new to the session module) it deletes an item a removed installation left.
 
 ## What a person sees on a new device
 
-They sign in. Unsent messages and recordings stay on the old device. Push starts as on any new device: it is off until
-turned on or offered (`AskPolicy.AfterSignIn` offers once per account and device). Turning push off is kept per device,
-so a choice made on the old one is **not** known on the new one.
+They sign in. Unsent messages and recordings stay on the old device.
+
+Push, when it was turned off or refused on the old device: off for every account, with nothing asked and nothing
+offered, until the person turns it on themselves. Otherwise it starts as on any new device. With
+`AskPolicy.AfterSignIn` that means, for a person who never said no (or whose last choice was on, though another account
+of the device was off):
+
+- iOS: provisional authorization, so notifications arrive quietly without a question;
+- Android 13 and newer: the app's explanation, then the system's prompt;
+- Android where notifications are already granted (12 and older): ordinary, audible notifications without a question.
 
 ## An update from a build that kept these in the preferences
 
-Once, on first use: the value is read, written to the device-only store, and then removed from the preferences. If the
+Once (push: at the first read of either push store; the installation id: when `sessionModule()` starts, or an id under
+a namespace of the app's own when it is first asked for): the value is read, written to the device-only store, and then removed from the preferences. If the
 process dies in between, the next start finds both, uses the new one and removes the old. If the copy cannot be written,
 the old value is used and stays for the next start.
 
 - **Push** (`NSUserDefaults` / `SharedPreferences` `stapel.push`): every choice moves (off per account, off for the
   installation, offers made and answered). The registration fingerprint is dropped, as it may be from another device's
-  backup; the device registers its token again. That adds no second row: the registry replaces the row of the same
+  backup; the device registers its token again. An opt-out in it also sets the boolean that travels; an offer refused
+  before the update does not. That adds no second row: the registry replaces the row of the same
   `device_id` and account.
 - **Installation id** (iOS): moves unchanged. **A restore cannot be told from an update**: an old backup restored to a
   second device carries the first one's id, and both then share one registry row, so the device that reported last gets
@@ -74,7 +86,7 @@ store.write("draft", text)
 
 On iOS the mark is on the directory and covers what is in it. It belongs to that directory, not to its name: one made
 again has none, so ask the seam for the path at each start instead of creating it yourself. Names starting with `stapel`
-are the SDK's. The lint rule [`StapelRawDirectory`](lint.md#stapelrawdirectory) reports a persistent directory looked up
+are the SDK's and are rejected. The lint rule [`StapelRawDirectory`](lint.md#stapelrawdirectory) reports a persistent directory looked up
 any other way.
 
 ## Android: leaving the preferences out too

@@ -20,7 +20,7 @@ public interface InstallationIdentity {
 /**
  * The platform store: Android a file under `noBackupFilesDir`, iOS a file in a directory excluded from backups
  * (`Application Support/stapel-session`), neither restored onto another device; desktop a file next to the token
- * vault. An id an earlier build kept in iOS's `NSUserDefaults` moves over unchanged, once.
+ * vault. An id an earlier build kept in iOS's `NSUserDefaults` moves over unchanged, once (`sessionModule()` does it at start).
  */
 public expect fun platformInstallationIdentity(
     platform: PlatformContext,
@@ -28,6 +28,14 @@ public expect fun platformInstallationIdentity(
     ids: IdGenerator,
     namespace: String = "stapel.session",
 ): InstallationIdentity
+
+/** The namespaces the SDK's own modules keep an id under. */
+internal val SDK_NAMESPACES: List<String> = listOf("stapel.session", "stapel.auth", "stapel.push")
+
+internal fun installationIdKey(namespace: String): String = "$namespace.installation-id"
+
+/** Takes the SDK's ids an earlier build left where a device backup carries them out of there; iOS only, nothing elsewhere. */
+internal expect suspend fun moveEarlierInstallationIds(platform: PlatformContext, dispatchers: StapelDispatchers)
 
 /** Shared logic over a two-function store. */
 internal class StoredInstallationIdentity(

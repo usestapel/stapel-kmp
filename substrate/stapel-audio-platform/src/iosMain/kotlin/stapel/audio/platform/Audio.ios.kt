@@ -40,9 +40,9 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSUserDomainMask
 import platform.darwin.NSObject
 import stapel.audio.AudioFailure
+import stapel.audio.AudioFileFormat
 import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
-import stapel.audio.AudioFileFormat
 import stapel.audio.Interruption
 import stapel.audio.engine.AudioFocus
 import stapel.audio.engine.AudioFocusLease
@@ -52,8 +52,9 @@ import stapel.audio.engine.PlayerEngineEvents
 import stapel.audio.engine.PlayerEngineFactory
 import stapel.audio.engine.PlayerEngineOpen
 import stapel.audio.engine.RecorderEngine
+import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
-import stapel.runtime.deviceOnlyDirectory
+import stapel.runtime.sdkDeviceOnlyDirectory
 import kotlin.math.pow
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -64,8 +65,9 @@ public actual fun audioStorages(platform: PlatformContext): AudioStorages = audi
     AudioStorages(AudioStorage.files(it.recordings), AudioStorage.files(it.downloads))
 }
 
+@OptIn(InternalStapelApi::class)
 internal fun audioDirectories(platform: PlatformContext): AudioDirectories = AudioDirectories(
-    recordings = deviceOnlyDirectory("stapel-audio"),
+    recordings = sdkDeviceOnlyDirectory("stapel-audio"),
     downloads = "${cachesDirectory()}/stapel-audio",
 )
 

@@ -21,3 +21,5 @@ public actual fun platformInstallationIdentity(
         save = { id -> withContext(dispatchers.io) { file.writeText(id) } },
     )
 }
+
+internal actual suspend fun moveEarlierInstallationIds(platform: PlatformContext, dispatchers: StapelDispatchers): Unit = Unit

@@ -13,9 +13,11 @@ import stapel.push.InMemoryPushOfferStore
 import stapel.push.InMemoryPushStore
 import stapel.push.PushController
 import stapel.push.PushDependencies
+import stapel.push.PushOfferStore
 import stapel.push.PushPermission
 import stapel.push.PushRationale
 import stapel.push.PushRecord
+import stapel.push.PushStore
 import stapel.push.Registration
 import stapel.push.testing.FakeDeviceRegistry
 import stapel.push.testing.FakePushProvider
@@ -66,8 +68,8 @@ class PushOffersTest {
         val scope: TestScope,
         install: PwaInstall,
         val rationale: Boolean = true,
-        val store: InMemoryPushOfferStore = InMemoryPushOfferStore(),
-        val pushStore: InMemoryPushStore = InMemoryPushStore(),
+        val store: PushOfferStore = InMemoryPushOfferStore(),
+        val pushStore: PushStore = InMemoryPushStore(),
         val clock: TestClock = TestClock(),
         signedInAs: String? = "alice",
         val installFirst: Boolean = true,
@@ -230,6 +232,52 @@ class PushOffersTest {
         f.offers.answer(PushOffer.Push, OfferChoice.Never)
         val years = Flow(this, PwaInstall.Installed, store = f.store, clock = TestClock().apply { advance(3650.days) }).start()
         assertNull(years.offers.due.value)
+    }
+
+    @Test
+    fun onlyDontAskAgainAboutPushIsRememberedAsARefusal() = runTest {
+        val table = listOf(
+            Triple(PwaInstall.Installed, PushOffer.Push, OfferChoice.Never) to true,
+            Triple(PwaInstall.Installed, PushOffer.Push, OfferChoice.Later) to false,
+            Triple(PwaInstall.Prompt, PushOffer.Install, OfferChoice.Never) to false,
+        )
+        for ((case, remembered) in table) {
+            val (install, offer, choice) = case
+            val pushStore = InMemoryPushStore()
+            val f = Flow(this, install, pushStore = pushStore).start()
+            f.offers.meaningfulAction()
+            runCurrent()
+            assertEquals(offer, f.offers.due.value)
+            f.offers.answer(offer, choice)
+            assertEquals(remembered, pushStore.turnedOff, "$case")
+        }
+    }
+
+    @Test
+    fun aStoreThatCannotBeReadMeansNoOfferAndNoCrash() = runTest {
+        var locked = true
+        val answers = InMemoryPushOfferStore()
+        val offerStore = object : PushOfferStore {
+            override suspend fun load() = if (locked) error("locked") else answers.load()
+            override suspend fun save(answers: Map<String, Long>) = error("locked")
+        }
+        val lockedPush = object : PushStore {
+            override suspend fun load(): PushRecord = if (locked) error("locked") else PushRecord()
+            override suspend fun save(record: PushRecord) = Unit
+            override suspend fun rememberTurnedOff(off: Boolean) = error("locked")
+        }
+        for (f in listOf(Flow(this, PwaInstall.Installed, store = offerStore), Flow(this, PwaInstall.Installed, pushStore = lockedPush))) {
+            locked = true
+            f.start()
+            assertNull(f.offers.due.value, "an offer over an opt-out nobody could read")
+            locked = false
+            f.offers.meaningfulAction()
+            runCurrent()
+            assertEquals(PushOffer.Push, f.offers.due.value, "the offers stopped for the process")
+            locked = true
+            f.offers.answer(PushOffer.Push, OfferChoice.Never)
+            assertNull(f.offers.due.value)
+        }
     }
 
     @Test

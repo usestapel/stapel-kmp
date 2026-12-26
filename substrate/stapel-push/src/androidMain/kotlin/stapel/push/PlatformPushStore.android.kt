@@ -2,20 +2,29 @@ package stapel.push
 
 import android.content.Context
 import android.content.SharedPreferences
+import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 import stapel.runtime.application
-import stapel.runtime.deviceOnlyStore
+import stapel.runtime.sdkDeviceOnlyStore
 
+@OptIn(InternalStapelApi::class)
 public actual fun platformPushStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushStore =
-    DeviceOnlyPushStore(deviceOnlyStore(platform, dispatchers, PUSH_DIRECTORY), PreferencesPushStore(platform.application), dispatchers.io)
+    DeviceOnlyPushStore(sdkDeviceOnlyStore(platform, dispatchers, PUSH_DIRECTORY), PreferencesPushStore(platform.application), dispatchers.io)
 
+@OptIn(InternalStapelApi::class)
 public actual fun platformPushOfferStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushOfferStore =
-    DeviceOnlyPushOfferStore(deviceOnlyStore(platform, dispatchers, PUSH_DIRECTORY), PreferencesPushStore(platform.application), dispatchers.io)
+    DeviceOnlyPushOfferStore(sdkDeviceOnlyStore(platform, dispatchers, PUSH_DIRECTORY), PreferencesPushStore(platform.application), dispatchers.io)
 
-/** What earlier builds kept in `SharedPreferences` `stapel.push`: read once, removed. */
-internal class PreferencesPushStore(context: Context) : EarlierPushStore {
+/** `SharedPreferences` `stapel.push`: what earlier builds kept there (read once, removed), and the boolean that travels. */
+internal class PreferencesPushStore(context: Context) : PushPreferences {
     private val prefs: SharedPreferences = context.getSharedPreferences("stapel.push", Context.MODE_PRIVATE)
+
+    override var turnedOff: Boolean
+        get() = prefs.getBoolean(KEY_TURNED_OFF, false)
+        set(value) {
+            prefs.edit().apply { if (value) putBoolean(KEY_TURNED_OFF, true) else remove(KEY_TURNED_OFF) }.commit()
+        }
 
     override fun record(): PushRecord? {
         if (RECORD_KEYS.none(prefs::contains)) return null

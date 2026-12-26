@@ -60,8 +60,18 @@ class AndroidPushStoreTest {
         )
         assertEquals(expected, store().load())
         assertEquals(mapOf("push:alice" to 5L), platformPushOfferStore(PlatformContext(app), defaultDispatchers()).load())
-        assertTrue(prefs.all.isEmpty(), "left where a backup takes it: ${prefs.all}")
+        assertEquals(mapOf<String, Any?>("stapel.push.turned_off" to true), prefs.all, "left where a backup takes it")
         assertEquals(expected, store().load())
+    }
+
+    @Test
+    fun onlyTheRefusalItselfStaysInThePreferences(): Unit = runBlocking {
+        store().rememberTurnedOff(true)
+        assertEquals(mapOf<String, Any?>("stapel.push.turned_off" to true), prefs.all, "a backup does not carry the refusal")
+        assertEquals(PushRecord(installationOptedOut = true), store().load())
+        store().rememberTurnedOff(false)
+        assertTrue(prefs.all.isEmpty())
+        assertEquals(PushRecord(), store().load())
     }
 
     @Test

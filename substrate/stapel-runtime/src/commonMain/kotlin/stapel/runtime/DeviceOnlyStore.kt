@@ -84,6 +84,12 @@ internal fun fileNameOf(key: String): String {
     }
 }
 
+/** [name] when an app may take it: [requireDirectoryName], and not one of the SDK's own (`stapel…`). */
+internal fun requireAppDirectoryName(name: String): String {
+    require(!name.startsWith("stapel", ignoreCase = true)) { "'$name': device-only names starting with 'stapel' are the SDK's" }
+    return requireDirectoryName(name)
+}
+
 /** [name] when it stays inside the storage root: a directory name, or a few joined by `/`. */
 internal fun requireDirectoryName(name: String): String {
     require(name.split('/').none { it.isBlank() || it == "." || it == ".." }) { "'$name' cannot name a device-only directory" }
@@ -95,12 +101,13 @@ internal fun requireDirectoryName(name: String): String {
  * then removed ([removeOld]). Returns the value to use, or null when neither place has one.
  *
  * The new place wins when both have a value: that is a move that stopped between the copy and the removal, and only the
- * removal is left to do. When the copy cannot be written the old value is used and stays where it is, for the next run.
+ * removal is left to do. Callers at the same time get the same value. When the copy cannot be written the old value is used and stays where it is, for the next run.
  */
 @InternalStapelApi
 public suspend fun moveToDeviceOnly(to: DeviceOnlyStore, key: String, old: () -> String?, removeOld: () -> Unit): String? {
     val held = to.read(key)
-    val before = old() ?: return held
+    // Gone since [to] was read: another caller moved it in between.
+    val before = old() ?: return held ?: to.read(key)
     if (held == null) {
         try {
             to.write(key, before)

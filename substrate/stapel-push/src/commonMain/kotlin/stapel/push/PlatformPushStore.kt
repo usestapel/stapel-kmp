@@ -8,7 +8,8 @@ import kotlin.time.Instant
  * The platform's [PushStore]: on Android and iOS a file of the device-only store `stapel-push` (in no device backup:
  * the record names accounts and what this device registered), desktop memory (push is unsupported there). What an
  * earlier build kept in `SharedPreferences` / `NSUserDefaults` moves over once, every choice in it kept, without the
- * registration fingerprint. Never a secret: the record holds a fingerprint, not a token.
+ * registration fingerprint. Only [PushStore.rememberTurnedOff]'s boolean stays in those preferences. Never a secret: the
+ * record holds a fingerprint, not a token.
  */
 public expect fun platformPushStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushStore
 
@@ -26,6 +27,9 @@ internal const val KEY_REFUSED_LOCALE = "stapel.push.refused_locale"
  * [PushRecord.installationOptedOut] and kept until the controller hands it to an account, then removed.
  */
 internal const val KEY_INSTALLATION_OPTED_OUT = "stapel.push.opted_out"
+
+/** [PushPreferences.turnedOff]: the one push key that stays in the preferences and travels in a device backup. */
+internal const val KEY_TURNED_OFF = "stapel.push.turned_off"
 
 /** Every key of the record in the preferences of earlier builds. */
 internal val RECORD_KEYS: List<String> = listOf(

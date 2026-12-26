@@ -116,6 +116,7 @@ internal class Fixture(
     config: AuthConfig = AuthConfig(),
     platform: AuthPlatform = AuthPlatform(),
     refresher: TokenRefresher = TokenRefresher { RefreshOutcome.Transient("not scripted") },
+    deviceId: suspend () -> String? = { "device-0123456789abcdef" },
 ) {
     val clock: Clock = scope.virtualTimeClock()
     val transport = FakeApiTransport()
@@ -123,7 +124,7 @@ internal class Fixture(
     val vault = InMemoryTokenVault()
     val sessions: SessionManager = SessionManager(SessionDependencies(vault, scope.backgroundScope, clock), refresher)
     val cache: StapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock))
-    val auth = StapelAuth(api, sessions, cache, scope.backgroundScope, config, platform, deviceId = { "device-0123456789abcdef" }, clock = clock)
+    val auth = StapelAuth(api, sessions, cache, scope.backgroundScope, config, platform, deviceId = deviceId, clock = clock)
     val context = PresenterContext(scope.backgroundScope)
 
     init {

@@ -1,5 +1,6 @@
 package stapel.push.ui
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -149,16 +150,30 @@ public class PushOffers(
         lock.withLock {
             running = null
             if (quiet != null) {
-                if (quiet != Instant.DISTANT_PAST) {
-                    // Read again, then written: another tab's answers since are kept.
-                    store.save(store.load() + (key(offer, account) to quiet.toEpochMilliseconds()))
-                }
+                // An answer that cannot be kept is settled for this process all the same.
+                if (quiet != Instant.DISTANT_PAST) orNull { remember(offer, choice, account, quiet) }
                 settled += account to group(offer)
             }
             // Settled, or not run because the permission moved meanwhile: pick again.
             if (mutableDue.value == offer) mutableDue.value = null
         }
         evaluate()
+    }
+
+    private suspend fun remember(offer: PushOffer, choice: OfferChoice, account: String, quiet: Instant) {
+        // "Don't ask again" about push is a refusal a new device knows of too.
+        if (choice == OfferChoice.Never && group(offer) == PushOffer.Push.name) orNull { pushStore.rememberTurnedOff(true) }
+        // Read again, then written: another tab's answers since are kept.
+        store.save(store.load() + (key(offer, account) to quiet.toEpochMilliseconds()))
+    }
+
+    /** [block], or null when it failed: a store may be unreadable (iOS before the first unlock after a restart). */
+    private suspend fun <T : Any> orNull(block: suspend () -> T?): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
 
     /** Runs an accepted offer: until when it stays quiet ([Instant.DISTANT_PAST] = not quieted), null = not run. */
@@ -187,7 +202,8 @@ public class PushOffers(
 
     private suspend fun evaluate() {
         val account = account()
-        val next = if (account == null) null else pick(account)
+        // A store that cannot be read may hold an opt-out or a "don't ask again": no offer.
+        val next = if (account == null) null else orNull { pick(account) }
         lock.withLock {
             if (running != null && account != null) return
             if (mutableDue.value != next) mutableDue.value = next

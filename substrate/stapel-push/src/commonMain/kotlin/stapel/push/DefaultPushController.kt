@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -15,7 +16,6 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -79,6 +79,9 @@ internal class DefaultPushController(
 
     /** The stored record as this process last read or wrote it: the base of [mergeRecord]. */
     private var base = PushRecord()
+
+    /** The store was read at least once: until then [record] knows no opt-out, so nothing is asked or reported on it. */
+    private var read = false
     private val loaded = MutableStateFlow(false)
 
     /** The provider token was deleted for the session end in progress and none was minted since. */
@@ -128,17 +131,8 @@ internal class DefaultPushController(
         deps.sessions.registerLogoutHook { onSessionEnd() }
         deps.scope.launch {
             ops.withLock {
-                // Unreadable now (iOS before the first unlock): push is off until a later read, which every decision makes.
-                record = try {
-                    deps.store.load()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    deps.logger.warn(PUSH_LOG_TAG, e) { "push store read failed" }
-                    PushRecord()
-                }
-                base = record
-                migrateInstallationOptOutLocked()
+                // Unreadable now (iOS before the first unlock): push stays off until a later read, which every decision makes.
+                syncLocked()
                 publishEnabled()
             }
             loaded.value = true
@@ -178,9 +172,14 @@ internal class DefaultPushController(
             log("unavailable ${availability.marker()}")
             return state.value
         }
-        val stale = ops.withLock {
+        val refused = ops.withLock {
             syncLocked()
-            if (endedElsewhere) return@withLock true
+            if (endedElsewhere) return@withLock "the session ended in another process"
+            if (!read) {
+                // Whose opt-outs it holds is not known: nothing changes, and the person can try again.
+                setRegistration(Registration.Failed)
+                return@withLock "the push store cannot be read"
+            }
             val account = currentAccount()
             record = record.copy(
                 enabled = true,
@@ -188,17 +187,20 @@ internal class DefaultPushController(
                 installationOptedOut = false,
             )
             save()
+            rememberTurnedOffLocked(false)
             publishEnabled()
-            false
+            null
         }
-        if (stale) {
-            log("enable ignored: the session ended in another process")
+        if (refused != null) {
+            log("enable ignored: $refused")
             return state.value
         }
+        val before = p.permission()
         // Rationale and OS prompt outside the lock: a person may take minutes.
         val permission = ask(p, provisional = false)
         ops.withLock {
             setPermission(permission)
+            if (before == PushPermission.NotDetermined && permission == PushPermission.Denied) rememberTurnedOffLocked(true)
             // Granted through the rationale: the new token is reported now, not at the next foreground.
             reportLocked(Trigger.Enable)
         }
@@ -214,11 +216,18 @@ internal class DefaultPushController(
                 log("disable ignored: the session ended in another process")
                 return@withLock
             }
+            if (!read) {
+                // The choice could not be kept, and the next start would register again: the switch stays as it is.
+                log("disable ignored: the push store cannot be read")
+                setRegistration(Registration.Failed)
+                return@withLock
+            }
             cancelRetryLocked()
             val account = currentAccount()
             if (account == null) {
                 // Signed out: nothing is registered for anyone; the installation's choice is off.
                 record = record.copy(enabled = false)
+                rememberTurnedOffLocked(true)
                 save()
                 publishEnabled()
                 setRegistration(Registration.Off)
@@ -226,18 +235,15 @@ internal class DefaultPushController(
             }
             val registry = deps.registry
             if (ready && registry != null) {
-                when (val r = withContext(CallAccount(account)) { registry.unregister(deps.identity.deviceId()) }) {
-                    is StapelResult.Ok -> log("unregistered")
-                    is StapelResult.Err -> {
-                        // The server may still send: the switch stays on, so the person can try again.
-                        log("unregister failed ${r.error.code.value}")
-                        setRegistration(Registration.Failed)
-                        return@withLock
-                    }
+                if (!withContext(CallAccount(account)) { unregisterLocked() }) {
+                    // The server may still send: the switch stays on, so the person can try again.
+                    setRegistration(Registration.Failed)
+                    return@withLock
                 }
                 deleteTokenLocked()
             }
             forgetReportsLocked()
+            rememberTurnedOffLocked(true)
             record = record.copy(optedOut = record.optedOut + account, registeredFingerprint = null, registeredAccount = null)
             save()
             publishEnabled()
@@ -317,7 +323,7 @@ internal class DefaultPushController(
         val provisional = p.platform == DevicePlatform.Ios
         val go = ops.withLock {
             syncLocked()
-            val due = !offering && !record.installationOptedOut && account !in record.offered &&
+            val due = read && !offering && !record.installationOptedOut && account !in record.offered &&
                 account !in record.optedOut && !wanted(account)
             if (due) {
                 offering = true
@@ -332,13 +338,17 @@ internal class DefaultPushController(
                 log("after sign-in: no rationale bound, not asking")
                 return
             }
+            val asked = !provisional && p.permission() == PushPermission.NotDetermined
             val permission = ask(p, provisional)
             ops.withLock {
                 setPermission(permission)
                 if (permission.allowsDelivery) {
                     record = record.copy(enabled = true)
                     save()
+                    if (asked) rememberTurnedOffLocked(false)
                     publishEnabled()
+                } else if (asked) {
+                    rememberTurnedOffLocked(true)
                 }
             }
         } finally {
@@ -384,7 +394,8 @@ internal class DefaultPushController(
      */
     private suspend fun joinLocked(account: String?) {
         syncLocked()
-        if (endedElsewhere) return
+        // Unread, the evidence there would later look like another process's: joined by the first report after a read.
+        if (endedElsewhere || !read) return
         joined = account
         if (account == null || record.sessionAccount == account) return
         val seen = base.sessionAccount
@@ -532,12 +543,22 @@ internal class DefaultPushController(
         val p = provider ?: return
         if (!ready) return
         val session = deps.sessions.state.value as? SessionState.Authenticated ?: return
-        withContext(CallAccount(session.accountId)) { reportForLocked(p, session, trigger) }
+        try {
+            withContext(CallAccount(session.accountId)) { reportForLocked(p, session, trigger) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The installation id is unreadable now, as the store may be: nothing of this may reach the app scope.
+            deps.logger.warn(PUSH_LOG_TAG, e) { "push report failed" }
+            notAcknowledged(trigger, "report")
+        }
     }
 
     private suspend fun reportForLocked(p: PushProvider, session: SessionState.Authenticated, trigger: Trigger) {
         // Every report decides on the stored record: another process (a browser tab) may have changed it.
         syncLocked()
+        if (!read) return log("no report: the push store cannot be read")
+        if (joined == null && session.accountId != null && !stopped(session)) joinLocked(session.accountId)
         if (stopped(session)) return
         val account = session.accountId
         publishEnabled()
@@ -839,12 +860,22 @@ internal class DefaultPushController(
         return (tokenLocked(p) as? StapelResult.Ok)?.value
     }
 
-    /** Removes this installation's rows of the caller by installation id: token rows and the tokenless one alike. */
-    private suspend fun unregisterLocked() {
-        val registry = deps.registry ?: return
-        when (val r = registry.unregister(deps.identity.deviceId())) {
-            is StapelResult.Ok -> log("unregistered")
-            is StapelResult.Err -> log("unregister failed ${r.error.code.value}")
+    /**
+     * Removes this installation's rows of the caller by installation id: token rows and the tokenless one alike.
+     * False when the registry did not confirm it, or the installation id cannot be read.
+     */
+    private suspend fun unregisterLocked(): Boolean {
+        val registry = deps.registry ?: return false
+        return try {
+            when (val r = registry.unregister(deps.identity.deviceId())) {
+                is StapelResult.Ok -> true.also { log("unregistered") }
+                is StapelResult.Err -> false.also { log("unregister failed ${r.error.code.value}") }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            deps.logger.warn(PUSH_LOG_TAG, e) { "push unregister failed" }
+            false
         }
     }
 
@@ -945,6 +976,17 @@ internal class DefaultPushController(
         }
     }
 
+    /** [PushStore.rememberTurnedOff]: off before the record that says so is written, on after it, so a death between errs to off. */
+    private suspend fun rememberTurnedOffLocked(off: Boolean) {
+        try {
+            deps.store.rememberTurnedOff(off)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            deps.logger.warn(PUSH_LOG_TAG, e) { "push choice not remembered" }
+        }
+    }
+
     /**
      * Takes in what another process sharing the store (a browser tab: one `localStorage` record per origin)
      * wrote since this one last read it, merged with this process's unsaved changes ([mergeRecord]).
@@ -966,6 +1008,8 @@ internal class DefaultPushController(
             deps.logger.warn(PUSH_LOG_TAG, e) { "push store read failed" }
             return
         }
+        val first = !read
+        read = true
         if (stored == base) return
         val account = joined
         // The evidence names this process's account again (a sign-out and sign-in of it elsewhere): the shared
@@ -982,6 +1026,7 @@ internal class DefaultPushController(
             drainLocked(currentGeneration(), DrainCause.EndedElsewhere)
             if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
         }
+        if (first) migrateInstallationOptOutLocked()
         publishEnabled()
     }
 

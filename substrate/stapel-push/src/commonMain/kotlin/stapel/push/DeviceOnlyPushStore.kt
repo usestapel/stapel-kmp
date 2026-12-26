@@ -9,9 +9,12 @@ import stapel.runtime.DeviceOnlyStore
 import stapel.runtime.moveToDeviceOnly
 import kotlin.coroutines.CoroutineContext
 
-/** The platform preferences earlier builds kept the push state in; a device backup carries those. */
-internal interface EarlierPushStore {
-    /** The record, or null when there is none of its keys. */
+/** The platform preferences, which a device backup carries: earlier builds kept the push state there, now only [turnedOff]. */
+internal interface PushPreferences {
+    /** The last choice on a device of this app was push off or refused. Names nobody, so it may travel. */
+    var turnedOff: Boolean
+
+    /** The record of an earlier build, or null when there is none of its keys. */
     fun record(): PushRecord?
 
     fun removeRecord()
@@ -21,6 +24,39 @@ internal interface EarlierPushStore {
 
     fun removeOffers()
 }
+
+/** Moves the record an earlier build kept; the opt-out in it goes on travelling as [PushPreferences.turnedOff]. */
+@OptIn(InternalStapelApi::class)
+private suspend fun moveRecord(files: DeviceOnlyStore, preferences: PushPreferences): String? {
+    val old = preferences.record()
+    return moveToDeviceOnly(
+        files,
+        RECORD,
+        old = { old?.let { encodeRecordText(it.copy(registeredFingerprint = null)) } },
+        removeOld = {
+            if (old != null && (old.installationOptedOut || old.optedOut.isNotEmpty())) preferences.turnedOff = true
+            preferences.removeRecord()
+        },
+    )
+}
+
+@OptIn(InternalStapelApi::class)
+private suspend fun moveOffers(files: DeviceOnlyStore, preferences: PushPreferences): String? =
+    moveToDeviceOnly(files, OFFERS, preferences::offers, preferences::removeOffers)
+
+/** The other store's part of a move: what fails there is that store's to report, when it is read. */
+private suspend fun alongside(move: suspend () -> Unit) {
+    try {
+        move()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // Left where it is for the next load.
+    }
+}
+
+private const val RECORD = "record"
+private const val OFFERS = "offers"
 
 /** The directory of the platform's push stores. */
 internal const val PUSH_DIRECTORY = "stapel-push"
@@ -33,39 +69,45 @@ private val takeOver = Mutex()
  *
  * A record of an earlier build is taken over on the first read, with every choice in it. Its registration fingerprint is
  * not: it may have been restored from another device's backup, and it would claim a token this device never had.
- * The registered account stays, for what an earlier opt-out and a sign-out cut short need it for.
+ * The registered account stays, for what an earlier opt-out and a sign-out cut short need it for. The offers' answers of
+ * that build move with it, so an app without the offers leaves no account names in the preferences either.
+ *
+ * With no record and [PushPreferences.turnedOff] set (a new device after a restore), push is off for the installation
+ * until the person turns it on.
  */
-@OptIn(InternalStapelApi::class)
 internal class DeviceOnlyPushStore(
     private val files: DeviceOnlyStore,
-    private val earlier: EarlierPushStore,
+    private val preferences: PushPreferences,
     private val io: CoroutineContext,
 ) : PushStore {
     override suspend fun load(): PushRecord = takeOver.withLock {
         withContext(io) {
-            val old = { earlier.record()?.let { encodeRecordText(it.copy(registeredFingerprint = null)) } }
-            decodeRecordText(moveToDeviceOnly(files, RECORD, old, earlier::removeRecord))
+            if (preferences.offers() != null) alongside { moveOffers(files, preferences) }
+            when (val text = moveRecord(files, preferences)) {
+                null -> PushRecord(installationOptedOut = preferences.turnedOff)
+                else -> decodeRecordText(text)
+            }
         }
     }
 
     override suspend fun save(record: PushRecord): Unit = takeOver.withLock { files.write(RECORD, encodeRecordText(record)) }
 
-    private companion object {
-        const val RECORD = "record"
-    }
+    override suspend fun rememberTurnedOff(off: Boolean): Unit = withContext(io) { preferences.turnedOff = off }
 }
 
-/** The [PushOfferStore] beside it. An answer that cannot be written holds for the process. */
-@OptIn(InternalStapelApi::class)
+/** The [PushOfferStore] beside it; its first load moves the record too. An answer that cannot be written holds for the process. */
 internal class DeviceOnlyPushOfferStore(
     private val files: DeviceOnlyStore,
-    private val earlier: EarlierPushStore,
+    private val preferences: PushPreferences,
     private val io: CoroutineContext,
 ) : PushOfferStore {
     private var unsaved: Map<String, Long>? = null
 
     override suspend fun load(): Map<String, Long> = takeOver.withLock {
-        unsaved ?: withContext(io) { decodeOffers(moveToDeviceOnly(files, OFFERS, earlier::offers, earlier::removeOffers)) }
+        unsaved ?: withContext(io) {
+            alongside { if (preferences.record() != null) moveRecord(files, preferences) }
+            decodeOffers(moveOffers(files, preferences))
+        }
     }
 
     override suspend fun save(answers: Map<String, Long>): Unit = takeOver.withLock {
@@ -77,10 +119,6 @@ internal class DeviceOnlyPushOfferStore(
         } catch (_: Exception) {
             answers
         }
-    }
-
-    private companion object {
-        const val OFFERS = "offers"
     }
 }
 
@@ -103,10 +141,10 @@ internal fun encodeRecordText(record: PushRecord): String = buildString {
     line("refusedLocale", record.refusedLocale?.encode())
 }
 
-/** The record [text] holds; none, or another format, is the default record (push off). */
-internal fun decodeRecordText(text: String?): PushRecord {
-    val lines = text.orEmpty().split('\n')
-    if (lines.first() != RECORD_FORMAT) return PushRecord()
+/** The record [text] holds. Another format (a newer build's) throws: what cannot be read is not an absent record. */
+internal fun decodeRecordText(text: String): PushRecord {
+    val lines = text.split('\n')
+    check(lines.first() == RECORD_FORMAT) { "the push record is in a format this build does not know" }
     val fields = lines.drop(1).filter { '\t' in it }
         .groupBy({ it.substringBefore('\t') }, { it.substringAfter('\t').replace("%0A", "\n").replace("%25", "%") })
     fun one(field: String): String? = fields[field]?.lastOrNull()

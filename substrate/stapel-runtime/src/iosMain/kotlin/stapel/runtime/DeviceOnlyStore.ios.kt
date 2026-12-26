@@ -22,6 +22,7 @@ import platform.posix.close
 import platform.posix.fsync
 import platform.posix.open
 import platform.posix.rename
+import stapel.result.InternalStapelApi
 
 /**
  * The absolute path of `Library/Application Support/`[name], created when absent and marked excluded from iCloud and
@@ -30,10 +31,15 @@ import platform.posix.rename
  * old one's place has no mark: call this again rather than recreating it yourself. Keep there what must not leave the
  * device; `docs/device-storage.md` has the rule and what the SDK itself keeps.
  *
- * @param name a directory name of your own (the SDK's start with `stapel`), or a few joined by `/`.
+ * @param name a directory name of your own (one starting with `stapel` is the SDK's and is rejected), or a few joined by `/`.
  */
+@OptIn(InternalStapelApi::class)
+public fun deviceOnlyDirectory(name: String): String = sdkDeviceOnlyDirectory(requireAppDirectoryName(name))
+
+/** [deviceOnlyDirectory] for the SDK's own modules, whose names start with `stapel`. */
 @OptIn(ExperimentalForeignApi::class)
-public fun deviceOnlyDirectory(name: String): String {
+@InternalStapelApi
+public fun sdkDeviceOnlyDirectory(name: String): String {
     val manager = NSFileManager.defaultManager
     val support = manager.URLsForDirectory(NSApplicationSupportDirectory, NSUserDomainMask).firstOrNull() as? NSURL
     val path = "${support?.path ?: error("Application Support has no file path")}/${requireDirectoryName(name)}"
@@ -46,9 +52,15 @@ public fun deviceOnlyDirectory(name: String): String {
 }
 
 /** The [DeviceOnlyStore] in [deviceOnlyDirectory] `name`: one file per key, readable from the first unlock after a restart. */
-public fun deviceOnlyStore(platform: PlatformContext, dispatchers: StapelDispatchers, name: String): DeviceOnlyStore {
+@OptIn(InternalStapelApi::class)
+public fun deviceOnlyStore(platform: PlatformContext, dispatchers: StapelDispatchers, name: String): DeviceOnlyStore =
+    sdkDeviceOnlyStore(platform, dispatchers, requireAppDirectoryName(name))
+
+/** [deviceOnlyStore] for the SDK's own modules, whose names start with `stapel`. */
+@InternalStapelApi
+public fun sdkDeviceOnlyStore(platform: PlatformContext, dispatchers: StapelDispatchers, name: String): DeviceOnlyStore {
     requireDirectoryName(name)
-    return FileDeviceOnlyStore({ deviceOnlyDirectory(name) }, FoundationTextFiles, dispatchers.io)
+    return FileDeviceOnlyStore({ sdkDeviceOnlyDirectory(name) }, FoundationTextFiles, dispatchers.io)
 }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)

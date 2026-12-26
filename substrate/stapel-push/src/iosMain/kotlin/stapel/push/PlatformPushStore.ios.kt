@@ -1,18 +1,25 @@
 package stapel.push
 
 import platform.Foundation.NSUserDefaults
+import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
-import stapel.runtime.deviceOnlyStore
+import stapel.runtime.sdkDeviceOnlyStore
 
+@OptIn(InternalStapelApi::class)
 public actual fun platformPushStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushStore =
-    DeviceOnlyPushStore(deviceOnlyStore(platform, dispatchers, PUSH_DIRECTORY), DefaultsPushStore(NSUserDefaults.standardUserDefaults), dispatchers.io)
+    DeviceOnlyPushStore(sdkDeviceOnlyStore(platform, dispatchers, PUSH_DIRECTORY), DefaultsPushStore(NSUserDefaults.standardUserDefaults), dispatchers.io)
 
+@OptIn(InternalStapelApi::class)
 public actual fun platformPushOfferStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushOfferStore =
-    DeviceOnlyPushOfferStore(deviceOnlyStore(platform, dispatchers, PUSH_DIRECTORY), DefaultsPushStore(NSUserDefaults.standardUserDefaults), dispatchers.io)
+    DeviceOnlyPushOfferStore(sdkDeviceOnlyStore(platform, dispatchers, PUSH_DIRECTORY), DefaultsPushStore(NSUserDefaults.standardUserDefaults), dispatchers.io)
 
-/** What earlier builds kept in `NSUserDefaults`: read once, removed. */
-internal class DefaultsPushStore(private val defaults: NSUserDefaults) : EarlierPushStore {
+/** `NSUserDefaults`: what earlier builds kept there (read once, removed), and the boolean that travels. */
+internal class DefaultsPushStore(private val defaults: NSUserDefaults) : PushPreferences {
+    override var turnedOff: Boolean
+        get() = defaults.boolForKey(KEY_TURNED_OFF)
+        set(value) = if (value) defaults.setBool(true, KEY_TURNED_OFF) else defaults.removeObjectForKey(KEY_TURNED_OFF)
+
     override fun record(): PushRecord? {
         if (RECORD_KEYS.none { defaults.objectForKey(it) != null }) return null
         return PushRecord(

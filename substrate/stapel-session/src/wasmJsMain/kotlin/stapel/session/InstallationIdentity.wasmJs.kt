@@ -25,3 +25,5 @@ public actual fun platformInstallationIdentity(
     load = { storageRead("$namespace.device") },
     save = { storageWrite("$namespace.device", it) },
 )
+
+internal actual suspend fun moveEarlierInstallationIds(platform: PlatformContext, dispatchers: StapelDispatchers): Unit = Unit

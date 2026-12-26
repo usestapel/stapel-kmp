@@ -1,11 +1,13 @@
 package stapel.analytics
 
+import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
-import stapel.runtime.deviceOnlyDirectory
+import stapel.runtime.sdkDeviceOnlyDirectory
 
+@OptIn(InternalStapelApi::class)
 public actual fun platformAnalyticsStorage(
     platform: PlatformContext,
     dispatchers: StapelDispatchers,
     namespace: String,
-): AnalyticsStorage = FileAnalyticsStorage(deviceOnlyDirectory(namespace), dispatchers.io)
+): AnalyticsStorage = FileAnalyticsStorage(sdkDeviceOnlyDirectory(namespace), dispatchers.io)

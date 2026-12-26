@@ -1,5 +1,6 @@
 package stapel.push
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -7,32 +8,31 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
+import stapel.push.testing.FakeDeviceRegistry
+import stapel.push.testing.FakePushProvider
+import stapel.push.testing.pushMessage
 import stapel.result.ErrorCode
 import stapel.result.ErrorEnvelope
 import stapel.result.ServerRefusal
 import stapel.result.StapelResult
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import stapel.push.testing.FakeDeviceRegistry
-import stapel.push.testing.FakePushProvider
-import stapel.push.testing.pushMessage
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.test.advanceTimeBy
 import stapel.result.text.LocaleTag
 import stapel.runtime.AppPhase
 import stapel.runtime.LocaleProvider
@@ -51,16 +51,19 @@ import stapel.testing.FakeAppLifecycle
 import stapel.testing.RecordingLogger
 import stapel.testing.TestClock
 import stapel.wire.CallAccount
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.io.encoding.Base64
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 
 /** The token lifecycle of [PushController] (G-P2) and tap routing (G-P3), against the fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -81,6 +84,8 @@ class PushControllerTest {
         /** What the controller sees of [sessions] (a wrapper standing in for another SessionManager implementation). */
         val seenSessions: (SessionManager) -> SessionManager = { it },
         val watch: (PushDeviceRegistry, () -> String?) -> PushDeviceRegistry = { inner, _ -> inner },
+        /** The platform's store under test in place of [store]. */
+        val platformStore: PushStore? = null,
     ) {
         val journal: MutableList<String> = provider.log
         val sessions: SessionManager = SessionManager(
@@ -98,6 +103,9 @@ class PushControllerTest {
 
         /** While true the store cannot be read (iOS before the first unlock after a restart). */
         var failLoads = false
+
+        /** While true the installation id cannot be read, for the same reason. */
+        var failIdentity = false
         val registry = FakeDeviceRegistry(
             account = { (sessions.state.value as? SessionState.Authenticated)?.accountId },
             journal = journal,
@@ -121,17 +129,19 @@ class PushControllerTest {
                     registry = watch(registry) { (sessions.state.value as? SessionState.Authenticated)?.accountId },
                     sessions = seenSessions(sessions),
                     identity = object : InstallationIdentity {
-                        override suspend fun deviceId() = INSTALLATION
+                        override suspend fun deviceId() = if (failIdentity) error("locked") else INSTALLATION
                     },
                     store = object : PushStore {
                         override suspend fun load(): PushRecord {
                             if (failLoads) error("locked")
-                            return store.load()
+                            return (platformStore ?: store).load()
                         }
+
+                        override suspend fun rememberTurnedOff(off: Boolean) = (platformStore ?: store).rememberTurnedOff(off)
 
                         override suspend fun save(record: PushRecord) {
                             if (failSaves) error("quota exceeded")
-                            store.save(record)
+                            (platformStore ?: store).save(record)
                         }
                     },
                     scope = scope.backgroundScope,
@@ -526,6 +536,172 @@ class PushControllerTest {
         h.signIn("alice")
         assertEquals(1, h.rowsOf("alice").size, "push stayed off after the store became readable: ${h.journal}")
         assertEquals(setOf("bob"), h.store.record.optedOut)
+    }
+
+    private val afterSignIn = PushOptions(ask = AskPolicy.AfterSignIn)
+
+    @Test
+    fun aRefusalInAStoreThatCannotBeReadYetIsNeitherAskedAboutNorRegisteredOver() = runTest {
+        val table = listOf(
+            DevicePlatform.Ios to PushPermission.NotDetermined,
+            DevicePlatform.Android to PushPermission.Granted,
+            // A report without a token makes a row too.
+            DevicePlatform.Android to PushPermission.Denied,
+        )
+        for ((platform, osPermission) in table) {
+            val record = PushRecord(enabled = true, optedOut = setOf("alice"), sessionAccount = "alice")
+            val h = Harness(this, record = record, platform = platform, osPermission = osPermission, options = afterSignIn)
+            h.failLoads = true
+            h.start()
+            h.returnToForeground()
+            assertFalse(h.journal.any { it.startsWith("request:") }, "asked a person who had refused: ${h.journal}")
+            assertEquals(0, h.rationaleShown)
+            assertTrue(h.registry.reports.isEmpty(), "registered a person who had refused: ${h.journal}")
+            h.failLoads = false
+            h.returnToForeground()
+            assertEquals(record, h.store.record)
+            assertTrue(h.registry.rows.isEmpty(), "${h.registry.rows}")
+            assertFalse(h.controller.state.value.enabled)
+        }
+    }
+
+    @Test
+    fun aStoreReadableOnlyAfterTheSignInKeepsPushWorking() = runTest {
+        // The session evidence of the previous session is another account's: not a sign-out in another process.
+        val h = Harness(this, record = PushRecord(enabled = true, sessionAccount = "bob"), osPermission = PushPermission.Granted)
+        h.failLoads = true
+        h.start()
+        assertTrue(h.registrations.isEmpty())
+        h.failLoads = false
+        h.returnToForeground()
+        assertEquals(1, h.rowsOf("alice").size, "push stopped until the next start: ${h.journal}")
+        assertEquals("alice", h.store.record.sessionAccount)
+        // Read once, a later failure stops nothing.
+        h.failLoads = true
+        h.returnToForeground(1.days)
+        assertEquals(2, h.registrations.size, "${h.journal}")
+    }
+
+    @Test
+    fun aTapOnAStoreThatCannotBeReadChangesNothingAndSaysSo() = runTest {
+        val record = PushRecord(enabled = true, optedOut = setOf("alice"))
+        val h = Harness(this, record = record, osPermission = PushPermission.Granted)
+        h.failLoads = true
+        h.start()
+        assertEquals(Registration.Failed, h.controller.enable().registration)
+        assertEquals(Registration.Failed, h.controller.disable().registration)
+        assertTrue(h.registry.rows.isEmpty() && "unregister:$INSTALLATION" !in h.journal, "${h.journal}")
+        h.failLoads = false
+        h.controller.enable()
+        assertEquals(1, h.rowsOf("alice").size, "the next tap did not enable push")
+    }
+
+    @Test
+    fun anUnreadableInstallationIdCrashesNothingAndTheReportIsRetried() = runTest {
+        for (permission in listOf(PushPermission.Granted, PushPermission.Denied)) {
+            val h = Harness(this, record = PushRecord(enabled = true), osPermission = permission)
+            h.failIdentity = true
+            h.start()
+            assertEquals(Registration.Failed, h.controller.state.value.registration, "$permission")
+            assertEquals(Registration.Failed, h.controller.disable().registration)
+            assertTrue(h.store.record.optedOut.isEmpty(), "off was recorded while the server may still send")
+            h.failIdentity = false
+            h.returnToForeground()
+            assertEquals(1, h.registry.reports.size, "$permission: ${h.journal}")
+            // A sign-out finishes without the id too.
+            h.failIdentity = true
+            h.sessions.logout()
+            runCurrent()
+            assertIs<SessionState.Unauthenticated>(h.sessions.state.value)
+            assertTrue("delete" in h.journal, "the token outlived the sign-out: ${h.journal}")
+        }
+    }
+
+    @Test
+    fun aReportThatFailedOnTheInstallationIdIsSentByTheRetry() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted)
+        h.failIdentity = true
+        h.start()
+        h.failIdentity = false
+        advanceTimeBy(11.seconds)
+        runCurrent()
+        assertEquals(1, h.rowsOf("alice").size, "never retried: ${h.journal}")
+    }
+
+    // --- the choice a device backup carries -------------------------------------------------------------
+
+    /** A device-only store and the preferences of one device; [restored] is another device after a restore of its backup. */
+    private class Device(val preferences: FakePushPreferences = FakePushPreferences()) {
+        val files = FakeDeviceOnlyStore()
+        val store = DeviceOnlyPushStore(files, preferences, EmptyCoroutineContext)
+
+        fun restored() = Device(FakePushPreferences(preferences.record, preferences.offers).also { it.turnedOff = preferences.turnedOff })
+    }
+
+    private fun TestScope.on(device: Device, platform: DevicePlatform, osPermission: PushPermission = PushPermission.NotDetermined, account: String = "alice") =
+        Harness(this, signedInAs = account, options = afterSignIn, platform = platform, osPermission = osPermission, platformStore = device.store)
+
+    @Test
+    fun aNewDeviceWhereTheBackupSaysPushWasTurnedOffWaitsForATap() = runTest {
+        for (platform in listOf(DevicePlatform.Ios, DevicePlatform.Android)) {
+            val old = Device()
+            on(old, platform).start().controller.disable()
+            assertNull(old.preferences.record, "an account name where a backup takes it")
+            val permission = if (platform == DevicePlatform.Ios) PushPermission.NotDetermined else PushPermission.Granted
+            val device = old.restored()
+            val h = on(device, platform, permission).start()
+            assertFalse(h.journal.any { it.startsWith("request:") }, "$platform asked: ${h.journal}")
+            assertEquals(0, h.rationaleShown)
+            assertTrue(h.registrations.isEmpty(), "$platform registered: ${h.journal}")
+            assertFalse(h.controller.state.value.enabled)
+            h.controller.enable()
+            assertEquals(1, h.rowsOf("alice").size, "a tap did not turn push on: ${h.journal}")
+            assertFalse(device.preferences.turnedOff, "the refusal outlived the tap")
+            assertFalse(device.store.load().installationOptedOut)
+        }
+    }
+
+    @Test
+    fun aNewDeviceWithoutARefusalInItsBackupIsANewDevice() = runTest {
+        val ios = on(Device().restored(), DevicePlatform.Ios).start()
+        assertTrue("request:true" in ios.journal, "${ios.journal}")
+        assertEquals(1, ios.rowsOf("alice").size, "quiet delivery on iOS")
+        val android = on(Device().restored(), DevicePlatform.Android, PushPermission.Granted).start()
+        assertEquals(0, android.rationaleShown)
+        assertEquals(1, android.rowsOf("alice").size, "delivery where Android grants notifications by itself")
+    }
+
+    @Test
+    fun aRefusedOfferIsRememberedAndTurningPushOnForgetsIt() = runTest {
+        val device = Device()
+        val h = on(device, DevicePlatform.Android)
+        h.rationaleAnswer = false
+        h.start()
+        assertEquals(1, h.rationaleShown)
+        assertTrue(device.preferences.turnedOff, "a refused offer is made again on the next device")
+        h.rationaleAnswer = true
+        h.controller.enable()
+        assertFalse(device.preferences.turnedOff)
+        // The system's prompt answered with no.
+        val denying = Device()
+        val d = on(denying, DevicePlatform.Android)
+        d.provider.osAnswer = PushPermission.Denied
+        d.start()
+        assertTrue(denying.preferences.turnedOff)
+        // The same after a tap on the switch.
+        val tapped = Device()
+        val t = Harness(this, platformStore = tapped.store)
+        t.provider.osAnswer = PushPermission.Denied
+        t.start()
+        t.controller.enable()
+        assertTrue(tapped.preferences.turnedOff)
+    }
+
+    @Test
+    fun pushTurnedOffWhileSignedOutIsRememberedToo() = runTest {
+        val device = Device()
+        Harness(this, signedInAs = null, platformStore = device.store).start().controller.disable()
+        assertTrue(device.preferences.turnedOff)
     }
 
     // --- registry refusals ------------------------------------------------------------------------

@@ -12,9 +12,9 @@ import android.media.MediaRecorder
 import android.media.PlaybackParams
 import android.os.Build
 import stapel.audio.AudioFailure
+import stapel.audio.AudioFileFormat
 import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
-import stapel.audio.AudioFileFormat
 import stapel.audio.Interruption
 import stapel.audio.engine.AudioFocus
 import stapel.audio.engine.AudioFocusLease
@@ -24,9 +24,10 @@ import stapel.audio.engine.PlayerEngineEvents
 import stapel.audio.engine.PlayerEngineFactory
 import stapel.audio.engine.PlayerEngineOpen
 import stapel.audio.engine.RecorderEngine
+import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
 import stapel.runtime.application
-import stapel.runtime.deviceOnlyDirectory
+import stapel.runtime.sdkDeviceOnlyDirectory
 import java.io.File
 import java.io.IOException
 import kotlin.time.Duration
@@ -37,10 +38,11 @@ public actual fun audioStorages(platform: PlatformContext): AudioStorages = audi
     AudioStorages(AudioStorage.files(it.recordings), AudioStorage.files(it.downloads))
 }
 
+@OptIn(InternalStapelApi::class)
 internal fun audioDirectories(platform: PlatformContext): AudioDirectories {
     val app = platform.application
     return AudioDirectories(
-        recordings = deviceOnlyDirectory(app, "stapel-audio"),
+        recordings = sdkDeviceOnlyDirectory(app, "stapel-audio"),
         downloads = File(app.cacheDir, "stapel-audio").path,
     )
 }

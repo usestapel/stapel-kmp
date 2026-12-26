@@ -12,6 +12,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -20,7 +21,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalForeignApi::class)
 class IosDeviceOnlyStoreTest {
     private val manager = NSFileManager.defaultManager
-    private val name = "stapel-runtime-test"
+    private val name = "device-only-test"
     private val root = "${NSHomeDirectory()}/Library/Application Support/$name"
 
     @BeforeTest
@@ -38,6 +39,12 @@ class IosDeviceOnlyStoreTest {
     fun aFreshDirectoryIsExcluded() {
         assertEquals(root, deviceOnlyDirectory(name))
         assertTrue(excluded(root), "a new directory is in the backup")
+    }
+
+    @Test
+    fun anAppCannotOpenTheSdksDirectories() {
+        assertFailsWith<IllegalArgumentException> { deviceOnlyDirectory("stapel-push") }
+        assertFailsWith<IllegalArgumentException> { deviceOnlyStore(PlatformContext(), defaultDispatchers(), "stapel-push") }
     }
 
     @Test
