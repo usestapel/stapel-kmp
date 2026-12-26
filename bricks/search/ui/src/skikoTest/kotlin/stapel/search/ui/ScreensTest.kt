@@ -18,9 +18,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -403,6 +405,9 @@ class ScreensTest {
             material = skin
             waitForIdle()
             onNodeWithTag(SearchTestTags.APPLY).assertIsDisplayed()
+            // The filters scroll themselves: a dialog that scrolls its content too would take the drag from them.
+            val scrolls = hasAnyDescendant(hasTestTag(SearchTestTags.option("size", "s"))) and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+            assertEquals(1, onAllNodes(scrolls, useUnmergedTree = true).fetchSemanticsNodes().size, "one scroll around the filters (material=$skin)")
             onNodeWithTag(SearchTestTags.option("size", "s")).assertIsNotDisplayed()
             onNodeWithTag(SearchTestTags.option("size", "s")).performScrollTo().assertIsDisplayed()
             onNodeWithTag(SearchTestTags.APPLY).assertIsDisplayed()
