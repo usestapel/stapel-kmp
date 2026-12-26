@@ -4,12 +4,14 @@ import org.koin.core.module.Module
 import org.koin.core.scope.Scope
 import org.koin.dsl.module
 import org.koin.dsl.onClose
+import stapel.audio.AccountAudioStorage
 import stapel.audio.AudioPlayers
 import stapel.audio.AudioRecorder
 import stapel.audio.AudioStorage
 import stapel.audio.RecorderConfig
 import stapel.audio.engine.AudioFetcher
 import stapel.audio.platform.AudioAuth
+import stapel.audio.platform.AudioStorages
 import stapel.audio.platform.HttpAudioFetcher
 import stapel.audio.platform.PlatformAudio
 import stapel.audio.platform.audioStorages
@@ -21,11 +23,14 @@ import stapel.network.di.apiOrigins
 import stapel.network.di.sessionAuthenticator
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
+import stapel.wire.ActiveAccount
 
 /**
  * The platform audio's Koin module: binds [PlatformAudio] (closed with the application), its
  * [AudioRecorder], [AudioPlayers] and recordings [AudioStorage] (the chat's outbox reads voice through it), and an [HttpAudioFetcher] as the [AudioFetcher] when an
- * `HttpTransport` is bound (`networkModule()`); without one, players take local files only.
+ * `HttpTransport` is bound (`networkModule()`); without one, players take local files only. With sessions
+ * (`sessionModule()`) the recordings are kept apart by account ([AccountAudioStorage]), and `clear()` of the bound
+ * [AudioStorage] deletes the signed-in account's only. A bound [AudioStorages] of the app's own (`overrides`) replaces both.
  *
  * Needs `runtimeModule()`. The microphone permission is the bound `SystemPermissions` (`permissionsModule()`)
  * when there is one, else the platform's own over the same store. The session's bearer goes to [authOrigins] only (`apiOrigins(environment)`: the app's
@@ -66,21 +71,26 @@ private fun Scope.environment(): StapelEnvironment =
     getOrNull<StapelEnvironment>() ?: error("environmentAudioModule(): no StapelEnvironment is bound; add networkModule(environment), or use audioModule(authOrigins, baseUrl)")
 
 private fun buildAudioModule(config: RecorderConfig, authOrigins: Scope.() -> CredentialOrigins, baseUrl: Scope.() -> String?): Module = module {
+    single<AudioStorages> {
+        val platform = audioStorages(get<PlatformContext>())
+        val account = getOrNull<ActiveAccount>() ?: return@single platform
+        AudioStorages(AccountAudioStorage(platform.recordings, account), platform.downloads)
+    }
     single<AudioFetcher> {
         val transport = getOrNull<HttpTransport>() ?: return@single AudioFetcher.None
         val origins = authOrigins()
         val auth = if (origins.isEmpty) null else AudioAuth(sessionAuthenticator("audioModule(authOrigins)"), origins)
-        HttpAudioFetcher(transport, auth, audioStorages(get<PlatformContext>()).downloads, get<StapelDispatchers>().io, baseUrl = baseUrl())
+        HttpAudioFetcher(transport, auth, get<AudioStorages>().downloads, get<StapelDispatchers>().io, baseUrl = baseUrl())
     }
     single<PlatformAudio> {
         val permissions = getOrNull<SystemPermissions>()
         if (permissions != null) {
-            PlatformAudio(get(), get(), get(), get(), get(), permissions, fetcher = get(), config = config)
+            PlatformAudio(get(), get(), get(), get(), get(), permissions, fetcher = get(), config = config, storages = get())
         } else {
-            PlatformAudio(get(), get(), get(), get(), get(), fetcher = get(), config = config)
+            PlatformAudio(get(), get(), get(), get(), get(), fetcher = get(), config = config, storages = get())
         }
     } onClose { it?.close() }
     single<AudioRecorder> { get<PlatformAudio>().recorder }
     single<AudioPlayers> { get<PlatformAudio>().players }
-    single<AudioStorage> { get<PlatformAudio>().storage }
+    single<AudioStorage> { get<AudioStorages>().recordings }
 }

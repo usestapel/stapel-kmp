@@ -6,6 +6,7 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.readByteArray
+import stapel.wire.CallAccount
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -33,5 +34,33 @@ class FileStorageTest {
         assertTrue(storage.delete(handle))
         assertEquals(-1, storage.length(handle))
         assertTrue(storage.delete(handle), "deleting what is gone is fine")
+    }
+
+    /** On files and in memory alike. */
+    @Test
+    fun anAccountsRecordingsAreItsOwnToClearAndAnyonesToReadByHandle() = runTest {
+        val dir = Path(SystemTemporaryDirectory, "stapel-audio-accounts-${Random.nextLong().toULong()}").toString()
+        for (base in listOf(AudioStorage.files(dir), AudioStorage.memory())) {
+            var signedIn: String? = "A/../b"
+            val storage = AccountAudioStorage(base) { signedIn?.let(::CallAccount) }
+            val flat = base.create("old.m4a").also { base.write(it, byteArrayOf(0)) }
+            val first = storage.create("voice.m4a").also { storage.write(it, byteArrayOf(1)) }
+            signedIn = "c"
+            val second = storage.create("voice.m4a").also { storage.write(it, byteArrayOf(2, 2)) }
+            assertEquals(1, storage.length(first), "the same name of two accounts is one file")
+            assertContentEquals(byteArrayOf(1), storage.opener(first)!!().buffered().use { it.readByteArray() })
+            storage.clear()
+            assertEquals(listOf(1L, -1L, 1L), listOf(first, second, flat).map { storage.length(it) }, "one account's clear() deletes another's recording")
+            signedIn = null
+            storage.clear()
+            assertEquals(1, storage.length(first))
+            storage.clear("a/../B")
+            assertEquals(-1, storage.length(first), "letter case does not tell accounts apart")
+            assertEquals(1, storage.length(flat))
+            signedIn = "c"
+            val last = storage.create("x.m4a").also { storage.write(it, byteArrayOf(3)) }
+            base.clear()
+            assertEquals(listOf(-1L, -1L), listOf(last, flat).map { base.length(it) }, "the whole storage, folders included")
+        }
     }
 }

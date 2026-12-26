@@ -100,7 +100,7 @@ public fun ScreenScope.ProfileSettings(
         val presenter = rememberPresenter<ProfileSettingsPresenter>()
         val state by presenter.collectState()
         val sections = remember(destination, supportedLocales) { destination.settingsSections().forLocales(supportedLocales) }
-        AvatarChange(picker, renderer, { presenter.dispatch(ProfileSettingsIntent.SetAvatar(it)) }) { onPick ->
+        AvatarChange(picker, renderer, profiles::account, { file, whose -> presenter.dispatch(ProfileSettingsIntent.SetAvatar(file, whose)) }) { onPick ->
             LocalProfilesScreens.current.Settings(state, sections, presenter::dispatch, { open(it) }, onPick)
         }
     }

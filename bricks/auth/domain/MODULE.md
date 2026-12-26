@@ -28,8 +28,8 @@
 ## Invariants (each has a test that fails when broken)
 
 - The refresher uses the BARE transport and maps `refresh_revoked`/`token_revoked` → Revoked,
-  `refresh_invalid`/`refresh_not_provided`/`user_not_found` → Expired, `account_disabled` →
-  AccountDisabled; anything that is not a 401 is Transient (never a sign-out).
+  `refresh_invalid`/`refresh_not_provided` → Expired, `account_disabled` → AccountDisabled, any other 401
+  (`user_not_found`: a deleted account does not come back) → Unknown; anything that is not a 401 is Transient (never a sign-out).
 - A method the client cannot complete (passkey, OAuth, magic link, SSO, QR in v0) is never offered,
   even when the server enables it and an adapter is present.
 - Resend is ignored while the cooldown (from capabilities) runs; one request after it.
@@ -38,7 +38,8 @@
   hooks (`SessionManager.farewell()`: push unregister, …) while the bearer is valid — the server
   logout blacklists the access token — bounded by `SessionConfig.farewellTimeout`, a failing or hanging
   hook never blocking; then sends the current refresh token, and clears locally whatever the server
-  answers. It is the sign-out of the account that was signed in when it was called: once another one has taken over it stops
+  answers. All of it runs inside `SessionManager.signingOut`, so a refresh refused on the way ends the session as a sign-out,
+  and what a session that expired while the person was asked had kept is deleted (`GivenUpWorkTest`). It is the sign-out of the account that was signed in when it was called: once another one has taken over it stops
   with `LocalOnly`, and neither that account's cookies nor its device registration is touched (`CookieAuthTest`) (`SessionTest`; on the wire: stapel-notifications-e2e E-1/E-4).
 - Cookie sessions (the web). `AuthTokenRefresher.cookieStatus()` is the one place that asks whose session the browser
   holds (`GET /jwt/status/`); another endpoint replaces it there. `AuthState.Undetermined` (no verdict yet) is never

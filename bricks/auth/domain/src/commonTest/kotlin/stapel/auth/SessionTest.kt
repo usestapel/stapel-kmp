@@ -48,6 +48,7 @@ class SessionTest {
             "error.401.refresh_invalid" to SessionEnd.Expired,
             "error.401.refresh_not_provided" to SessionEnd.Expired,
             "error.401.account_disabled" to SessionEnd.AccountDisabled,
+            "error.401.user_not_found" to SessionEnd.Unknown,
             "error.401.something_new" to SessionEnd.Unknown,
         )
         for ((code, end) in table) {

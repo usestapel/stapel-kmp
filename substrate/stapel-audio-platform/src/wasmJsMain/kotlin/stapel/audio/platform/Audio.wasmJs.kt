@@ -67,6 +67,8 @@ internal class OpfsAudioStorage(private val directory: String) : AudioStorage {
     override suspend fun clear() {
         quietly(Unit) { opfsClear(directory).await<JsAny?>() }
     }
+
+    override fun folder(name: String): AudioStorage = OpfsAudioStorage("$directory/$name")
 }
 
 /** [block], or [fallback] when the browser rejected (a quota, a locked file): a storage never throws. */

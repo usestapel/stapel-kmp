@@ -82,8 +82,16 @@ internal fun refusal(code: String, status: Int, params: Map<String, String> = em
 internal class RecordingUploader(var answer: StapelResult<AvatarRef, ProfilesError> = StapelResult.Ok(AvatarRef.cdn("avatar/abc"))) : AvatarUploader {
     val files = mutableListOf<FilePart>()
 
+    /** The account each upload was bound to; null = whoever is signed in. */
+    val uploadedAs = mutableListOf<String?>()
+
+    /** Runs while the bytes are on their way. */
+    var onUpload: suspend () -> Unit = {}
+
     override suspend fun upload(file: FilePart, onProgress: ((sent: Long, total: Long?) -> Unit)?): StapelResult<AvatarRef, ProfilesError> {
         files += file
+        uploadedAs += currentCoroutineContext()[CallAccount]?.id
+        onUpload()
         onProgress?.invoke(5, 10)
         return answer
     }

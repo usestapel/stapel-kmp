@@ -140,7 +140,10 @@ public class AnalyticsHub(
         commands.trySend(Command.Emit(EventKind.Page, name, props, clock.now()))
     }
 
-    /** [userHash] is already hashed ([sha256Hex]); null signs out and resets every sink. */
+    /**
+     * [userHash] is already hashed ([sha256Hex]); null signs out and resets every sink. Another hash than the one before is
+     * a switch of account: the sinks are reset and the user properties dropped first, as if null had come between.
+     */
     override fun identify(userHash: String?) {
         commands.trySend(Command.Identify(userHash, clock.now()))
     }
@@ -212,11 +215,13 @@ public class AnalyticsHub(
         when (command) {
             is Command.Emit -> emit(command.kind, command.name, command.props, command.at)
             is Command.Identify -> {
-                if (command.userHash == null) {
+                // One account straight after another, with no sign-out between them, parts the two as a sign-out does.
+                if (command.userHash == null || (userHash != null && userHash != command.userHash)) {
                     userHash = null
                     userProps.clear()
                     sinkList.forEach { sink -> safely(sink, "reset") { sink.reset() } }
-                } else {
+                }
+                if (command.userHash != null) {
                     userHash = command.userHash
                     emit(EventKind.Identify, "identify", emptyMap(), command.at)
                 }

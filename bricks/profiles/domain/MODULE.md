@@ -28,6 +28,8 @@
 
 - An avatar reference never travels without its source: `setAvatar` uploads, then stores
   `avatar` + `avatar_source` in ONE `PATCH`; a failed upload stores nothing.
+  Both run as the account that chose the picture (`SetAvatar(file, pickedBy)`, `StapelProfiles.account()`; else the one signed
+  in at the call), or not at all: a sign-in as another account between the pick and the `PATCH` never gives it the picture.
 - A `PATCH /me` sends only the fields it sets (notification switches as all four), and its answer is
   written to the cache: observers see it with no re-read.
 - Saves run one at a time in intent order; two notification switches flipped before the first answer

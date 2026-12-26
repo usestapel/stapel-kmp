@@ -1,10 +1,11 @@
 public final class stapel/chat/ChatConfig {
-	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/String;Lkotlin/jvm/functions/Function0;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/String;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlinx/coroutines/flow/Flow;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlinx/coroutines/flow/Flow;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getInboxPath ()Ljava/lang/String;
 	public final fun getPageSize ()I
 	public final fun getSocketBaseUrl ()Lkotlin/jvm/functions/Function0;
 	public final fun getViewer ()Lkotlin/jvm/functions/Function0;
+	public final fun getViewerChanges ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getWorkspace ()Lkotlin/jvm/functions/Function0;
 }
 
@@ -37,6 +38,27 @@ public final class stapel/chat/ChatInbox {
 	public static synthetic fun refreshQuietly$default (Lstapel/chat/ChatInbox;Lstapel/chat/ConversationFilter;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun start ()V
 	public final fun stop ()V
+}
+
+public final class stapel/chat/ChatUnsent {
+	public fun <init> (Ljava/lang/String;IIZZ)V
+	public synthetic fun <init> (Ljava/lang/String;IIZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun copy (Ljava/lang/String;IIZZ)Lstapel/chat/ChatUnsent;
+	public static synthetic fun copy$default (Lstapel/chat/ChatUnsent;Ljava/lang/String;IIZZILjava/lang/Object;)Lstapel/chat/ChatUnsent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccountId ()Ljava/lang/String;
+	public final fun getHasDraft ()Z
+	public final fun getKnown ()Z
+	public final fun getMessages ()I
+	public final fun getRefused ()I
+	public fun hashCode ()I
+	public final fun isEmpty ()Z
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class stapel/chat/ConversationFilter {
@@ -85,10 +107,13 @@ public final class stapel/chat/StapelChat {
 	public final fun getCapabilities ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getInbox ()Lstapel/chat/ChatInbox;
 	public final fun getRealtimeState ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getUnsent ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getViewer ()Ljava/lang/String;
 	public final fun openDirect (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun reconnect ()V
 	public final fun thread (Ljava/lang/String;)Lstapel/chat/thread/ChatThread;
+	public final fun unsentNow-VtjQ1oo (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun unsentNow-VtjQ1oo$default (Lstapel/chat/StapelChat;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public abstract interface class stapel/chat/api/ChatApi {
@@ -5166,7 +5191,13 @@ public final class stapel/chat/upload/ChatUploads$DefaultImpls {
 }
 
 public abstract interface class stapel/chat/upload/ChatUploadsFactory {
+	public static final field Companion Lstapel/chat/upload/ChatUploadsFactory$Companion;
 	public abstract fun create (Lkotlinx/coroutines/CoroutineScope;)Lstapel/chat/upload/ChatUploads;
+}
+
+public final class stapel/chat/upload/ChatUploadsFactory$Companion {
+	public final fun over-4R37FIQ (Lstapel/wire/MediaUploader;Lstapel/wire/ActiveAccount;Ljava/lang/String;I)Lstapel/chat/upload/ChatUploadsFactory;
+	public static synthetic fun over-4R37FIQ$default (Lstapel/chat/upload/ChatUploadsFactory$Companion;Lstapel/wire/MediaUploader;Lstapel/wire/ActiveAccount;Ljava/lang/String;IILjava/lang/Object;)Lstapel/chat/upload/ChatUploadsFactory;
 }
 
 public final class stapel/chat/upload/ChatUploadsKt {
@@ -5193,8 +5224,8 @@ public final class stapel/chat/upload/LocalPicture {
 }
 
 public final class stapel/chat/upload/MediaUploaderQueue : stapel/chat/upload/ChatUploads {
-	public synthetic fun <init> (Lstapel/wire/MediaUploader;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;ILstapel/wire/ActiveAccount;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lstapel/wire/MediaUploader;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;ILstapel/wire/ActiveAccount;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/wire/MediaUploader;Lkotlinx/coroutines/CoroutineScope;Lstapel/wire/ActiveAccount;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/wire/MediaUploader;Lkotlinx/coroutines/CoroutineScope;Lstapel/wire/ActiveAccount;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun add (Ljava/util/List;)V
 	public fun clear ()V
 	public fun getItems ()Lkotlinx/coroutines/flow/StateFlow;

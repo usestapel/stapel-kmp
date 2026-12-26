@@ -69,6 +69,11 @@ public final class stapel/session/JwtKt {
 
 public abstract interface class stapel/session/LogoutHook {
 	public abstract fun onSessionEnd (Lstapel/session/SessionEnd;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun onUnsentDiscarded (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/session/LogoutHook$DefaultImpls {
+	public static fun onUnsentDiscarded (Lstapel/session/LogoutHook;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/session/ModelKt {
@@ -257,6 +262,7 @@ public abstract interface class stapel/session/SessionManager {
 	public abstract fun getEvents ()Lkotlinx/coroutines/flow/SharedFlow;
 	public fun getMode ()Lstapel/network/SessionMode;
 	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun keepsUnsent (Lstapel/session/SessionEnd;)Z
 	public fun logout (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun logout (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun recheck (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -267,14 +273,17 @@ public abstract interface class stapel/session/SessionManager {
 	public fun registerStartHook (Lstapel/session/SessionStartHook;)Ljava/lang/AutoCloseable;
 	public abstract fun restore (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun sessionLost (Lstapel/session/SessionEnd;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun signingOut (JLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/session/SessionManager$DefaultImpls {
 	public static fun getMode (Lstapel/session/SessionManager;)Lstapel/network/SessionMode;
+	public static fun keepsUnsent (Lstapel/session/SessionManager;Lstapel/session/SessionEnd;)Z
 	public static fun logout (Lstapel/session/SessionManager;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun recheck (Lstapel/session/SessionManager;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun refresh$default (Lstapel/session/SessionManager;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun registerStartHook (Lstapel/session/SessionManager;Lstapel/session/SessionStartHook;)Ljava/lang/AutoCloseable;
+	public static fun signingOut (Lstapel/session/SessionManager;JLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/session/SessionManagerKt {

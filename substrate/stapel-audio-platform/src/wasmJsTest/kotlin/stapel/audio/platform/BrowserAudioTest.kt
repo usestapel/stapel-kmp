@@ -82,6 +82,21 @@ class BrowserAudioTest {
     }
 
     @Test
+    fun anAccountsFolderIsClearedAloneAndTheWholeStorageWithIt() = runTest {
+        val base = OpfsAudioStorage("stapel-audio-test-accounts")
+        var signedIn = "a"
+        val storage = stapel.audio.AccountAudioStorage(base) { stapel.wire.CallAccount(signedIn) }
+        val first = storage.create("v.webm").also { assertTrue(storage.write(it, byteArrayOf(1))) }
+        signedIn = "b"
+        val second = storage.create("v.webm").also { assertTrue(storage.write(it, byteArrayOf(1, 2))) }
+        storage.clear()
+        assertEquals(1, storage.length(first), "one account's clear() deletes another's recording")
+        assertEquals(-1, storage.length(second))
+        base.clear()
+        assertEquals(-1, base.length(first))
+    }
+
+    @Test
     fun recordStoreReopenAndPlayBackWithSeekAndSpeed() = runTest(timeout = 60.seconds) {
         val audio = PlatformAudio(PlatformContext(), FakeAppLifecycle(), systemClock(), SequentialIdGenerator(), real)
         try {

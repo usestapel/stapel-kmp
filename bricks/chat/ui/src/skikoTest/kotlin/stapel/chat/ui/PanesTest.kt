@@ -256,7 +256,7 @@ internal class ChatHost(
     val players = FakePlayers()
     val uploader = InstantUploader()
     val renderer = FakeRenderer()
-    private val uploads = stapel.chat.upload.ChatUploadsFactory { scope -> stapel.chat.upload.MediaUploaderQueue(uploader, scope) }
+    private val uploads = stapel.chat.upload.ChatUploadsFactory { scope -> stapel.chat.upload.MediaUploaderQueue(uploader, scope, { stapel.wire.CallAccount("u1") }) }
     private val contribution = chatNavContribution("0") { route -> ChatConversations(chat, route, if (pictures) uploads else null) }
     lateinit var navigator: StapelNavigator
     private var back: DirectNavigationEventInput? = null

@@ -173,6 +173,18 @@ class PipelineTest {
         assertEquals(1, wire.requests.size, "no replay without a new token")
     }
 
+    /** A wrong refresh address answers 404: read as the call's own, a screen says the thing it asked for does not exist. */
+    @Test
+    fun aRefusalOfTheRefreshIsNotTheCallsOwnAnswer() = runTest {
+        for (status in listOf(404, 400, 403)) {
+            val refused = TransportFailure.HttpStatus(stapel.result.ErrorEnvelope(ErrorCode("error.$status.test"), status))
+            val auth = FakeAuthenticator().apply { verdict = { RefreshVerdict.Deferred(refused) } }
+            wire.enqueueEnvelope(401, "error.401.unauthorized", error = "text", language = "en")
+            val error = (transport(auth).execute(getMe, OperationCall()) as StapelResult.Err).error.failure()
+            assertTrue("$status" in assertIs<TransportFailure.Unexpected>(error, "the call reads as a $status").detail)
+        }
+    }
+
     @Test
     fun endedSessionIsUnauthenticated() = runTest {
         val auth = FakeAuthenticator().apply { verdict = { RefreshVerdict.SessionEnded } }

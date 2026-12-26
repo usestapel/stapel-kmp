@@ -1,6 +1,7 @@
 public final class stapel/profiles/StapelProfiles {
 	public fun <init> (Lstapel/profiles/api/ProfilesApi;Lstapel/cache/StapelCache;Lstapel/profiles/avatar/AvatarUploader;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Lstapel/profiles/api/ProfilesApi;Lstapel/cache/StapelCache;Lstapel/profiles/avatar/AvatarUploader;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun account ()Lstapel/wire/CallAccount;
 	public final fun getApi ()Lstapel/profiles/api/ProfilesApi;
 	public final fun getCanUploadAvatar ()Z
 	public final fun getConnections ()Lstapel/profiles/repo/ConnectionsRepository;
@@ -2981,12 +2982,15 @@ public final class stapel/profiles/presentation/ProfileSettingsIntent$SetAutoTra
 }
 
 public final class stapel/profiles/presentation/ProfileSettingsIntent$SetAvatar : stapel/profiles/presentation/ProfileSettingsIntent {
-	public fun <init> (Lstapel/wire/FilePart;)V
+	public fun <init> (Lstapel/wire/FilePart;Lstapel/wire/CallAccount;)V
+	public synthetic fun <init> (Lstapel/wire/FilePart;Lstapel/wire/CallAccount;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/wire/FilePart;
-	public final fun copy (Lstapel/wire/FilePart;)Lstapel/profiles/presentation/ProfileSettingsIntent$SetAvatar;
-	public static synthetic fun copy$default (Lstapel/profiles/presentation/ProfileSettingsIntent$SetAvatar;Lstapel/wire/FilePart;ILjava/lang/Object;)Lstapel/profiles/presentation/ProfileSettingsIntent$SetAvatar;
+	public final fun component2 ()Lstapel/wire/CallAccount;
+	public final fun copy (Lstapel/wire/FilePart;Lstapel/wire/CallAccount;)Lstapel/profiles/presentation/ProfileSettingsIntent$SetAvatar;
+	public static synthetic fun copy$default (Lstapel/profiles/presentation/ProfileSettingsIntent$SetAvatar;Lstapel/wire/FilePart;Lstapel/wire/CallAccount;ILjava/lang/Object;)Lstapel/profiles/presentation/ProfileSettingsIntent$SetAvatar;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFile ()Lstapel/wire/FilePart;
+	public final fun getPickedBy ()Lstapel/wire/CallAccount;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -3172,7 +3176,9 @@ public final class stapel/profiles/repo/MyProfileRepository {
 	public final fun me ()Lkotlinx/coroutines/flow/Flow;
 	public final fun setAvatar (Lstapel/profiles/model/AvatarRef;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun setAvatar (Lstapel/wire/FilePart;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setAvatar (Lstapel/wire/FilePart;Lstapel/wire/CallAccount;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun setAvatar$default (Lstapel/profiles/repo/MyProfileRepository;Lstapel/wire/FilePart;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun setAvatar$default (Lstapel/profiles/repo/MyProfileRepository;Lstapel/wire/FilePart;Lstapel/wire/CallAccount;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun update (Lstapel/profiles/model/ProfileUpdate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

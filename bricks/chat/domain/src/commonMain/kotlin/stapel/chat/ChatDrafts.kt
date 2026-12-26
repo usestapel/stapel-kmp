@@ -1,5 +1,9 @@
 package stapel.chat
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+
 /** An unsent message: its text and the message it answers. */
 internal data class ChatDraft(val text: String, val replyTo: String? = null)
 
@@ -10,28 +14,43 @@ internal data class ChatDraft(val text: String, val replyTo: String? = null)
  * starts without any.
  */
 internal class ChatDrafts(private val viewer: () -> String?) {
-    private var owner: String? = null
-    private val held = HashMap<String, ChatDraft>()
+    private data class Held(val owner: String?, val drafts: Map<String, ChatDraft>)
+
+    private val held = MutableStateFlow(Held(null, emptyMap()))
+
+    /** A value on every change of a draft. */
+    val changes: Flow<*> get() = held
+
+    /** Whether [account] has a composer with text in it. */
+    fun holdText(account: String?): Boolean = held.value.let { now -> account != null && now.owner == account && now.drafts.values.any { it.text.isNotBlank() } }
 
     /** What [account] was writing in [conversationId]; null when nothing, or when it is not signed in. */
     operator fun get(account: String?, conversationId: String): ChatDraft? = of(account)?.get(conversationId)
 
     /** Keeps [draft] of [account] for [conversationId]; one with no text and no reply target removes what is kept. */
     operator fun set(account: String?, conversationId: String, draft: ChatDraft) {
-        val drafts = of(account) ?: return
-        if (draft.text.isBlank() && draft.replyTo == null) drafts.remove(conversationId) else drafts[conversationId] = draft
+        if (of(account) == null) return
+        held.update { now ->
+            when {
+                now.owner != account -> now
+                draft.text.isBlank() && draft.replyTo == null -> now.copy(drafts = now.drafts - conversationId)
+                else -> now.copy(drafts = now.drafts + (conversationId to draft))
+            }
+        }
     }
 
     fun drop(conversationId: String) {
-        held.remove(conversationId)
+        held.update { it.copy(drafts = it.drafts - conversationId) }
     }
 
-    private fun of(account: String?): HashMap<String, ChatDraft>? {
+    /** [account] signed out: what it was writing is given up. */
+    fun forget(account: String) {
+        held.update { if (it.owner == account) Held(null, emptyMap()) else it }
+    }
+
+    private fun of(account: String?): Map<String, ChatDraft>? {
         val now = viewer()
-        if (now != owner) {
-            held.clear()
-            owner = now
-        }
-        return held.takeIf { now != null && now == account }
+        held.update { if (it.owner == now) it else Held(now, emptyMap()) }
+        return held.value.takeIf { now != null && now == account && it.owner == now }?.drafts
     }
 }

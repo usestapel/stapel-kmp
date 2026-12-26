@@ -6,16 +6,21 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import stapel.result.StapelResult
+import stapel.result.TransportFailure
+import stapel.result.state.Resource
 import stapel.wire.KeyPattern
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -52,6 +57,20 @@ class HeldEntriesTest {
         assertEquals("from a", cache.peek(unsent)?.data)
         assertNull(cache.peek(rooms))
         assertFalse(PartitionId.held("a") in factory.listPartitions(), "the held copy is gone once it is back")
+    }
+
+    /** Nothing stored and nothing readable are two answers: only the first means that nothing is unsent. */
+    @Test
+    fun aStoreThatCannotBeReadIsNotAnEmptyOne() = runTest {
+        for (broken in listOf(false, true)) {
+            val factory = DurableMemoryFactory()
+            val cache = cache(factory)
+            cache.setAccount("a")
+            if (broken) factory.onGet = { error("the disk") }
+            val seen = cache.observe(unsent) { StapelResult.Err(TransportFailure.Offline("none")) }.first { it !is Resource.Loading }
+            val error = assertIs<Resource.Failed>(seen).error
+            if (broken) assertIs<TransportFailure.Unexpected>(error) else assertEquals<Any>(TransportFailure.Offline("none"), error)
+        }
     }
 
     /** Between [ManagedStapelCache.expectAccount] and the next account nothing is anybody's; nothing is deleted either. */

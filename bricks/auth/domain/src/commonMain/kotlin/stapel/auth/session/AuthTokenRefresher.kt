@@ -27,9 +27,9 @@ import kotlin.time.Instant
  * |---|---|
  * | 200 | [RefreshOutcome.Rotated] (refresh rotates on every call) |
  * | `error.401.refresh_revoked`, `error.401.token_revoked` | [RefreshOutcome.Rejected] [SessionEnd.Revoked] |
- * | `error.401.refresh_invalid`, `error.401.refresh_not_provided`, `error.401.user_not_found` | Rejected [SessionEnd.Expired] |
+ * | `error.401.refresh_invalid`, `error.401.refresh_not_provided` | Rejected [SessionEnd.Expired] |
  * | `error.401.account_disabled` | Rejected [SessionEnd.AccountDisabled] |
- * | any other 401 | Rejected [SessionEnd.Unknown] |
+ * | `error.401.user_not_found`, any other 401 | Rejected [SessionEnd.Unknown]: what the account had not sent is deleted |
  * | 5xx, 429, any other status | [RefreshOutcome.Transient] carrying the answer: the session stays, calls fail with the server's answer |
  * | no answer, timeout | [RefreshOutcome.Transient] without an answer: the session stays, calls fail as a connection problem |
  */
@@ -84,8 +84,9 @@ internal fun classifyRefreshFailure(error: StapelError): RefreshOutcome {
     if (status != 401) return RefreshOutcome.Transient(code, answer = answered(error))
     val cause = when (code) {
         "error.401.refresh_revoked", "error.401.token_revoked" -> SessionEnd.Revoked
-        "error.401.refresh_invalid", "error.401.refresh_not_provided", "error.401.user_not_found" -> SessionEnd.Expired
+        "error.401.refresh_invalid", "error.401.refresh_not_provided" -> SessionEnd.Expired
         "error.401.account_disabled" -> SessionEnd.AccountDisabled
+        // `error.401.user_not_found` too: the account is gone and cannot come back for what it had not sent.
         else -> SessionEnd.Unknown
     }
     return RefreshOutcome.Rejected(cause, code)

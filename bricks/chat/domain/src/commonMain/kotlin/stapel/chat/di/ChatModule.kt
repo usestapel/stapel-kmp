@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import stapel.audio.AccountAudioStorage
 import stapel.audio.AudioStorage
 import stapel.cache.ManagedStapelCache
 import stapel.chat.ChatConfig
@@ -17,7 +18,6 @@ import stapel.chat.presentation.DirectOpenPresenter
 import stapel.chat.presentation.PeoplePickerPresenter
 import stapel.chat.presentation.ThreadPresenter
 import stapel.chat.upload.ChatUploadsFactory
-import stapel.chat.upload.MediaUploaderQueue
 import stapel.config.StapelEnvironment
 import stapel.di.StapelQualifiers
 import stapel.mvi.PresenterContext
@@ -26,12 +26,16 @@ import stapel.realtime.RealtimeClient
 import stapel.runtime.AppLifecycle
 import stapel.runtime.Connectivity
 import stapel.runtime.IdGenerator
+import stapel.session.LogoutHook
+import stapel.session.SessionEnd
 import stapel.session.SessionManager
 import stapel.session.SessionState
 import stapel.wire.ActiveAccount
 import stapel.wire.ApiTransport
 import stapel.wire.MediaUploader
+import kotlin.concurrent.Volatile
 import kotlin.time.Clock
+import stapel.di.contribute
 import stapel.di.requiresSession
 
 /**
@@ -41,9 +45,12 @@ import stapel.di.requiresSession
  * [DirectOpenPresenter] the person's id, [PeoplePickerPresenter] the app's [ChatPeopleDirectory]).
  *
  * The composer's pictures: a bound [ChatUploadsFactory] wins; else, when a [MediaUploader] is bound
- * (stapel-cdn's `cdnModule()`), a [MediaUploaderQueue] over it; else pictures cannot be attached.
+ * (stapel-cdn's `cdnModule()`), [ChatUploadsFactory.over] it; else pictures cannot be attached.
  * Voice messages are uploaded through the bound [MediaUploader] (`MediaPurpose.Audio`); without one they
  * cannot be sent.
+ *
+ * A sign-out deletes the account's recordings and drafts as the cache deletes its unsent messages; where the messages
+ * are kept ([SessionManager.keepsUnsent]) so are the recordings. Drafts live in memory and end with the session.
  *
  * Never binds the cache to the session: the app (or the auth brick) does that once. Needs
  * `runtimeModule()`, `networkModule()`, `sessionModule()`, `realtimeModule()` and a [ManagedStapelCache].
@@ -54,7 +61,7 @@ public fun chatModule(pageSize: Int = 50): Module = module {
     single {
         val sessions: StateFlow<SessionState> = get<SessionManager>().state
         val environment = get<StapelEnvironment>()
-        StapelChat(
+        val chat = StapelChat(
             ChatDependencies(
                 api = get(),
                 cache = get<ManagedStapelCache>(),
@@ -72,17 +79,42 @@ public fun chatModule(pageSize: Int = 50): Module = module {
                 viewer = { sessions.value.accountId() },
                 pageSize = pageSize,
                 workspace = { getOrNull<ActiveWorkspace>()?.current() },
+                viewerChanges = sessions,
             ),
         )
+        chat.also { get<BuiltChat>().chat = it }
+    }
+    single { BuiltChat() }
+    contribute<LogoutHook>("chat.unsent") {
+        object : LogoutHook {
+            override suspend fun onSessionEnd(cause: SessionEnd) {
+                // Resolved when a session ends: the session manager itself asks for the hooks.
+                val session = get<SessionManager>()
+                // Still published while the hooks run.
+                val account = session.state.value.accountId()
+                if (account != null && !session.keepsUnsent(cause)) onUnsentDiscarded(account)
+            }
+
+            override suspend fun onUnsentDiscarded(accountId: String) {
+                get<BuiltChat>().chat?.forgetUnsent(accountId)
+                (getOrNull<AudioStorage>() as? AccountAudioStorage)?.clear(accountId)
+            }
+        }
     }
     factory { (ctx: PresenterContext) -> ConversationListPresenter(get(), ctx) }
     factory { (ctx: PresenterContext, conversationId: String) ->
         val uploads = getOrNull<ChatUploadsFactory>()
-            ?: getOrNull<MediaUploader>()?.let { uploader -> ChatUploadsFactory { scope -> MediaUploaderQueue(uploader, scope, account = getOrNull<ActiveAccount>()) } }
+            ?: getOrNull<MediaUploader>()?.let { ChatUploadsFactory.over(it, get<ActiveAccount>()) }
         ThreadPresenter(get(), conversationId, ctx, uploads)
     }
     factory { (ctx: PresenterContext, userId: String) -> DirectOpenPresenter(get(), userId, ctx) }
     factory { (ctx: PresenterContext, directory: ChatPeopleDirectory) -> PeoplePickerPresenter(get(), directory, ctx) }
+}
+
+/** The chat, once something asked for it: a session that ends without any builds none. */
+private class BuiltChat {
+    @Volatile
+    var chat: StapelChat? = null
 }
 
 private fun SessionState.accountId(): String? = when (this) {
