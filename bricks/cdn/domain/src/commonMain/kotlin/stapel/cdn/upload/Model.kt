@@ -4,6 +4,8 @@ import stapel.wire.MediaSourceUnreadable
 import stapel.image.PrepareOutcome
 import stapel.result.Remediation
 import stapel.result.StapelError
+import stapel.result.TransportFailure
+import stapel.result.transportFailureOrNull
 import stapel.wire.StoredMedia
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -113,14 +115,23 @@ public sealed interface UploadFailure {
         override val error: StapelError get() = MediaSourceUnreadable(detail)
     }
 
+    /** Nobody was signed in when the picture was handed over: it is nobody's, and is never sent as whoever comes next. */
+    public data object NoAccount : UploadFailure {
+        override val retryable: Boolean get() = false
+        override val error: StapelError get() = TransportFailure.Unauthenticated(null)
+    }
+
     /**
-     * stapel-cdn refused the upload, or it did not arrive.
+     * stapel-cdn refused the upload, or it did not arrive. Retryable when the cause may pass, when the account of the
+     * upload was not signed in (it may be back: another one's session never sends it), and after an error of the app's
+     * own ([TransportFailure.Unexpected]), which only the person's retry repeats.
      *
      * @property cause the typed error of the upload operation.
      */
     public data class Rejected(val cause: StapelError) : UploadFailure {
         override val retryable: Boolean
-            get() = cause.remediation == Remediation.Retry || cause.remediation == Remediation.WaitAndRetry
+            get() = cause.remediation == Remediation.Retry || cause.remediation == Remediation.WaitAndRetry ||
+                cause.transportFailureOrNull().let { it is TransportFailure.Unauthenticated || it is TransportFailure.Unexpected }
         override val error: StapelError get() = cause
     }
 }

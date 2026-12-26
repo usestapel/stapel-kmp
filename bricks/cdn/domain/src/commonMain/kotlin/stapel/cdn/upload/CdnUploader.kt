@@ -1,7 +1,6 @@
 package stapel.cdn.upload
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +15,7 @@ import stapel.cdn.api.CdnApi
 import stapel.cdn.api.model.FileExistsResponse
 import stapel.cdn.api.model.VariantsStatus
 import stapel.cdn.media.CdnMediaUploader
+import stapel.cdn.media.maker
 import stapel.cdn.media.uploadAudio
 import stapel.image.DownscalePolicy
 import stapel.image.ImageSource
@@ -24,13 +24,13 @@ import stapel.image.KeepReason
 import stapel.image.PreparedImage
 import stapel.result.StapelError
 import stapel.result.StapelResult
+import stapel.result.TransportFailure
 import stapel.wire.ActiveAccount
 import stapel.wire.CallAccount
 import stapel.wire.FilePart
 import stapel.wire.MediaPurpose
 import stapel.wire.MediaUploader
 import stapel.wire.StoredMedia
-import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * The picture upload flow over [CdnApi], written once:
@@ -48,6 +48,10 @@ import kotlin.coroutines.EmptyCoroutineContext
  * profiles brick stores avatars through): `upload` runs the same flow.
  *
  * @param api the stapel-cdn client.
+ * @param account who is signed in (`sessionModule()` binds it). An upload belongs to the account that was signed in
+ *   when it was made ([job], [upload], an item added to an [UploadQueue]): every step and every retry runs as that
+ *   account's or not at all. While another one, or nobody, is signed in it fails without a request, and may be
+ *   retried once its account is back. Made while nobody was signed in, it is nobody's and never sent.
  * @param transcoder the picture preparation (`stapel-image-codec`'s `PlatformImageTranscoder`);
  *   [ImageTranscoder.Passthrough] sends pictures as picked.
  * @param imageType the asset type [MediaPurpose.Image] uploads are stored as (null = the deployment's
@@ -56,27 +60,25 @@ import kotlin.coroutines.EmptyCoroutineContext
  * @param policy the downscale policy handed to [transcoder].
  * @param settle how long to wait for the variant ladder.
  * @param dedup whether to ask `file/exists/` before sending bytes.
- * @param account who is signed in (`sessionModule()` binds it). A job belongs to the account it was made for:
- *   every step and every retry runs as that account's, and once another one is signed in it fails without
- *   sending anything. Null = each request belongs to the session of its moment.
  */
 public class CdnUploader(
     internal val api: CdnApi,
+    internal val account: ActiveAccount,
     internal val transcoder: ImageTranscoder = ImageTranscoder.Passthrough,
     private val imageType: String? = null,
     internal val limits: IntakeLimits = IntakeLimits.Images,
     internal val policy: DownscalePolicy = DownscalePolicy.FullHd,
     internal val settle: SettlePolicy = SettlePolicy(),
     internal val dedup: Boolean = true,
-    internal val account: ActiveAccount? = null,
 ) : MediaUploader {
-    /** A job for [source] to [target]; nothing runs until [UploadJob.run]. */
-    public fun job(target: UploadTarget, source: ImageSource): UploadJob = UploadJob(this, target, source, listener = null)
+    /** A job for [source] to [target], the signed-in account's from here on; nothing runs until [UploadJob.run]. */
+    public fun job(target: UploadTarget, source: ImageSource): UploadJob = UploadJob(this, target, source, account.current(), listener = null)
 
     /**
      * [MediaUploader]: the whole flow for [file]; [onProgress] gets the bytes sent while uploading, and
      * one closing report of the whole file when the store already held it and nothing was sent.
-     * [MediaPurpose.Avatar] → avatar upload, [MediaPurpose.Image] → image upload with `imageType`;
+     * [MediaPurpose.Avatar] → avatar upload, [MediaPurpose.Image] → image upload with `imageType`,
+     * [MediaPurpose.image] → image upload with the type it names;
      * [MediaPurpose.Audio] → the audio upload as one POST (a recording is stored as sent: no
      * preparation, no pre-check); any other purpose is refused before anything happens
      * ([IllegalArgumentException]).
@@ -87,17 +89,49 @@ public class CdnUploader(
         onProgress: ((sent: Long, total: Long?) -> Unit)?,
     ): StapelResult<StoredMedia, StapelError> {
         if (purpose == MediaPurpose.Audio) {
-            return withContext(currentCoroutineContext()[CallAccount] ?: account?.current() ?: EmptyCoroutineContext) { uploadAudio(api, file, onProgress) }
+            val maker = account.maker() ?: return StapelResult.Err(UploadFailure.NoAccount.error)
+            return withContext(maker) { uploadAudio(api, file, onProgress) }
         }
         val target = when (purpose) {
             MediaPurpose.Avatar -> UploadTarget.Avatar
             MediaPurpose.Image -> UploadTarget.Image(imageType)
-            else -> throw IllegalArgumentException("stapel-cdn has no upload for purpose '${purpose.value}'")
+            else -> UploadTarget.Image(
+                purpose.assetType ?: throw IllegalArgumentException("stapel-cdn has no upload for purpose '${purpose.value}'"),
+            )
         }
+        return store(account.maker(), target, file, prepare = true, onProgress)
+    }
+
+    /**
+     * Stores a picture that is ready as it is (prepared before, perhaps in another run of the app): the bytes are
+     * checked against [limits], hashed, looked for in the store and sent as they are, never through the transcoder, and
+     * the answer does not wait for the variant ladder. Sending the same bytes again, after a restart too, answers the
+     * same reference: stapel-cdn stores by content.
+     *
+     * @param maker whose picture it is: `ActiveAccount.current()` when the person picked it, or the id stored beside the
+     *   bytes. It is sent under a session of that account or not at all ([TransportFailure.Unauthenticated]).
+     * @param target where it goes, with its asset type.
+     * @param file the prepared bytes.
+     * @param onProgress as in [upload].
+     */
+    public suspend fun uploadPrepared(
+        maker: CallAccount,
+        target: UploadTarget,
+        file: FilePart,
+        onProgress: ((sent: Long, total: Long?) -> Unit)? = null,
+    ): StapelResult<StoredMedia, StapelError> = store(maker, target, file, prepare = false, onProgress)
+
+    private suspend fun store(
+        maker: CallAccount?,
+        target: UploadTarget,
+        file: FilePart,
+        prepare: Boolean,
+        onProgress: ((sent: Long, total: Long?) -> Unit)?,
+    ): StapelResult<StoredMedia, StapelError> {
         var reported = false
         // This seam hands back a reference, which exists as soon as the bytes are stored: it does not wait for the ladder.
         val job = UploadJob(
-            this, target, ImageSource(file.fileName, file.contentType, file.size, file.open),
+            this, target, ImageSource(file.fileName, file.contentType, file.size, file.open), maker,
             listener = { phase ->
                 if (phase is UploadPhase.Uploading) {
                     reported = true
@@ -105,6 +139,7 @@ public class CdnUploader(
                 }
             },
             waitForLadder = false,
+            transcode = prepare,
         )
         return when (val end = job.run()) {
             is UploadPhase.Done -> {
@@ -121,7 +156,8 @@ public class CdnUploader(
 /**
  * One picture's upload, with its checkpoints. [run] drives it to a terminal phase; running it again
  * after [UploadPhase.Failed] or [UploadPhase.Cancelled] resumes from the last finished step. One run
- * at a time; cancel by cancelling the coroutine that runs it.
+ * at a time; cancel by cancelling the coroutine that runs it. It is the account's that was signed in when it was
+ * made, whatever account the coroutine that runs it names.
  *
  * @property target where it goes.
  * @property source the picked file.
@@ -130,14 +166,13 @@ public class UploadJob internal constructor(
     private val uploader: CdnUploader,
     public val target: UploadTarget,
     public val source: ImageSource,
+    private val maker: CallAccount?,
     private val waitForLadder: Boolean = true,
+    private val transcode: Boolean = true,
     private val listener: ((UploadPhase) -> Unit)?,
 ) {
     private val state = MutableStateFlow<UploadPhase>(UploadPhase.Queued)
     private val running = Mutex()
-
-    /** Whose upload this is, unless the coroutine that runs it says so itself. */
-    private val maker: CallAccount? = uploader.account?.current()
 
     private var prepared: PreparedImage? = null
     private var hash: String? = null
@@ -178,8 +213,9 @@ public class UploadJob internal constructor(
     public suspend fun run(): UploadPhase = running.withLock {
         val now = state.value
         if (now is UploadPhase.Done) return@withLock now
+        if (maker == null) return@withLock enter(UploadPhase.Failed(UploadFailure.NoAccount))
         try {
-            withContext(currentCoroutineContext()[CallAccount] ?: maker ?: EmptyCoroutineContext) { steps() }
+            withContext(maker) { steps() }
         } catch (e: CancellationException) {
             enter(UploadPhase.Cancelled)
             throw e
@@ -239,6 +275,7 @@ public class UploadJob internal constructor(
     }
 
     private suspend fun prepare(): Step<PreparedImage> {
+        if (!transcode) return Step.Ok(PreparedImage.kept(source, KeepReason.NoTranscoder))
         enter(UploadPhase.Preparing)
         return try {
             Step.Ok(uploader.transcoder.prepare(source, uploader.policy))

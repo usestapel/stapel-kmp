@@ -29,6 +29,7 @@ import stapel.ui.StapelOverlay
 import stapel.ui.StapelProgress
 import stapel.ui.StapelTheme
 import stapel.ui.stapelString
+import stapel.wire.CallAccount
 import stapel.wire.FilePart
 
 /**
@@ -65,21 +66,24 @@ public fun AvatarCropOverlay(picture: EditablePicture, renderer: ImageEditRender
  * picture picker ([LocalStapelImagePicker], the one the chat's attach button uses), else null (no picker:
  * no avatar change). A picked file opens [AvatarCropOverlay] when there is a [renderer] and goes to
  * [onUpload] once cropped, else (no renderer, or a file this device cannot decode) goes to [onUpload] as
- * it was picked. Cancelling the crop uploads nothing.
+ * it was picked. Cancelling the crop uploads nothing. The picture is the [account]'s that was signed in when
+ * the action was tapped, however long the picking and the crop take.
  */
 @Composable
 internal fun AvatarChange(
     picker: AvatarPicker?,
     renderer: ImageEditRenderer?,
-    onUpload: (FilePart) -> Unit,
+    account: () -> CallAccount?,
+    onUpload: (FilePart, CallAccount?) -> Unit,
     content: @Composable (onPick: (() -> Unit)?) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val upload by rememberUpdatedState(onUpload)
     var cropping by remember { mutableStateOf<FilePart?>(null) }
-    val take: (FilePart) -> Unit = { file -> if (renderer != null) cropping = file else upload(file) }
+    var whose by remember { mutableStateOf<CallAccount?>(null) }
+    val take: (FilePart) -> Unit = { file -> if (renderer != null) cropping = file else upload(file, whose) }
     val images = LocalStapelImagePicker.current
-    val pick: (() -> Unit)? = when {
+    val open: (() -> Unit)? = when {
         picker != null -> fun() {
             scope.launch { picker.pick()?.let(take) }
         }
@@ -88,11 +92,17 @@ internal fun AvatarChange(
         }
         else -> null
     }
+    val pick: (() -> Unit)? = open?.let { start ->
+        {
+            whose = account()
+            start()
+        }
+    }
     Box {
         content(pick)
         val file = cropping
         if (file != null && renderer != null) {
-            AvatarCrop(file, renderer, onConfirm = { cropping = null; upload(it) }, onCancel = { cropping = null })
+            AvatarCrop(file, renderer, onConfirm = { cropping = null; upload(it, whose) }, onCancel = { cropping = null })
         }
     }
 }

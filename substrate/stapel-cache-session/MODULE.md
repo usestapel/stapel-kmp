@@ -13,8 +13,9 @@
   - any session end (logout, expired, revoked, storage lost, …) → the partition is wiped from a
     `LogoutHook`, i.e. before the session publishes `Unauthenticated` (no opt-out, web parity). Hooks run
     concurrently under the session's `logoutHookTimeout`: an app hook that hangs neither delays nor skips the wipe;
-  - `SessionEnd.AccountChanged` is the one end that sets the account's `local` entries (what it had not sent) aside for it
-    instead of deleting them; every other end deletes them, held ones included;
+  - `SessionEnd.AccountChanged`, and `Expired` of a bearer session, set the account's `local` entries (what it had not sent)
+    aside for it instead of deleting them (`SessionManager.keepsUnsent`, stapel-session); every other end deletes them, held
+    ones included. An expired cookie session deletes: another tab's sign-out arrives as an expiry too;
   - first settled state → partitions of other accounts are wiped, their `local` entries set aside for them (the account may
     have changed while the app was closed); no session at all → every account partition is wiped, `local` entries included
     (a sign-out may have been cut off), except what had been set aside before;
@@ -26,4 +27,4 @@
 - **Account:** `SessionState.Authenticated.accountId` / `Anonymous.accountId`, published by
   `stapel-session` from the access token's `user_id` claim (no guessing here); a session without
   one gets no account partition.
-- **Later:** a retention window for the `Expired` case (fork F4, default wipe).
+- **Later:** a retention window for held entries whose account never returns.

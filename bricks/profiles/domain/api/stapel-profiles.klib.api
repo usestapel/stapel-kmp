@@ -1617,13 +1617,16 @@ sealed interface stapel.profiles.presentation/ProfileSettingsIntent { // stapel.
     }
 
     final class SetAvatar : stapel.profiles.presentation/ProfileSettingsIntent { // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar|null[0]
-        constructor <init>(stapel.wire/FilePart) // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar.<init>|<init>(stapel.wire.FilePart){}[0]
+        constructor <init>(stapel.wire/FilePart, stapel.wire/CallAccount? = ...) // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar.<init>|<init>(stapel.wire.FilePart;stapel.wire.CallAccount?){}[0]
 
         final val file // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar.file|{}file[0]
             final fun <get-file>(): stapel.wire/FilePart // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar.file.<get-file>|<get-file>(){}[0]
+        final val pickedBy // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar.pickedBy|{}pickedBy[0]
+            final fun <get-pickedBy>(): stapel.wire/CallAccount? // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar.pickedBy.<get-pickedBy>|<get-pickedBy>(){}[0]
 
         final fun component1(): stapel.wire/FilePart // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar.component1|component1(){}[0]
-        final fun copy(stapel.wire/FilePart = ...): stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar.copy|copy(stapel.wire.FilePart){}[0]
+        final fun component2(): stapel.wire/CallAccount? // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar.component2|component2(){}[0]
+        final fun copy(stapel.wire/FilePart = ..., stapel.wire/CallAccount? = ...): stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar.copy|copy(stapel.wire.FilePart;stapel.wire.CallAccount?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.profiles.presentation/ProfileSettingsIntent.SetAvatar.toString|toString(){}[0]
@@ -3386,6 +3389,7 @@ final class stapel.profiles.repo/MyProfileRepository { // stapel.profiles.repo/M
     final suspend fun get(): stapel.result/StapelResult<stapel.profiles.model/MyProfile, stapel.profiles.error/ProfilesError> // stapel.profiles.repo/MyProfileRepository.get|get(){}[0]
     final suspend fun setAvatar(stapel.profiles.model/AvatarRef): stapel.result/StapelResult<stapel.profiles.model/MyProfile, stapel.profiles.error/ProfilesError> // stapel.profiles.repo/MyProfileRepository.setAvatar|setAvatar(stapel.profiles.model.AvatarRef){}[0]
     final suspend fun setAvatar(stapel.wire/FilePart, kotlin/Function2<kotlin/Long, kotlin/Long?, kotlin/Unit>? = ...): stapel.result/StapelResult<stapel.profiles.model/MyProfile, stapel.profiles.error/ProfilesError> // stapel.profiles.repo/MyProfileRepository.setAvatar|setAvatar(stapel.wire.FilePart;kotlin.Function2<kotlin.Long,kotlin.Long?,kotlin.Unit>?){}[0]
+    final suspend fun setAvatar(stapel.wire/FilePart, stapel.wire/CallAccount, kotlin/Function2<kotlin/Long, kotlin/Long?, kotlin/Unit>? = ...): stapel.result/StapelResult<stapel.profiles.model/MyProfile, stapel.profiles.error/ProfilesError> // stapel.profiles.repo/MyProfileRepository.setAvatar|setAvatar(stapel.wire.FilePart;stapel.wire.CallAccount;kotlin.Function2<kotlin.Long,kotlin.Long?,kotlin.Unit>?){}[0]
     final suspend fun update(stapel.profiles.model/ProfileUpdate): stapel.result/StapelResult<stapel.profiles.model/MyProfile, stapel.profiles.error/ProfilesError> // stapel.profiles.repo/MyProfileRepository.update|update(stapel.profiles.model.ProfileUpdate){}[0]
 }
 
@@ -3423,6 +3427,8 @@ final class stapel.profiles/StapelProfiles { // stapel.profiles/StapelProfiles|n
         final fun <get-me>(): stapel.profiles.repo/MyProfileRepository // stapel.profiles/StapelProfiles.me.<get-me>|<get-me>(){}[0]
     final val people // stapel.profiles/StapelProfiles.people|{}people[0]
         final fun <get-people>(): stapel.profiles.repo/PeopleRepository // stapel.profiles/StapelProfiles.people.<get-people>|<get-people>(){}[0]
+
+    final fun account(): stapel.wire/CallAccount? // stapel.profiles/StapelProfiles.account|account(){}[0]
 }
 
 final object stapel.profiles.api.error/ProfilesErrorCatalog : stapel.result.text/ErrorCatalog { // stapel.profiles.api.error/ProfilesErrorCatalog|null[0]

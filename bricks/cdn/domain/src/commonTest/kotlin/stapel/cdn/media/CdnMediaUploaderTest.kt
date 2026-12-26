@@ -11,6 +11,7 @@ import stapel.result.ErrorParams
 import stapel.result.StapelResult
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
+import stapel.wire.CallAccount
 import stapel.wire.FilePart
 import stapel.wire.FormPart
 import stapel.wire.MediaPurpose
@@ -43,7 +44,7 @@ class CdnMediaUploaderTest {
         val wire = FakeApiTransport()
         wire.on("upload_avatar") { FakeAnswer.Value(uploaded("upload_avatar", "response 201 AvatarUploaded")) }
         val listener: (Long, Long?) -> Unit = { _, _ -> }
-        val r = CdnMediaUploader(CdnApiClient(wire)).upload(MediaPurpose.Avatar, file, listener)
+        val r = CdnMediaUploader(CdnApiClient(wire), { CallAccount("a") }).upload(MediaPurpose.Avatar, file, listener)
         assertEquals(StapelResult.Ok(StoredMedia("avatar/$HASH", "cdn")), r)
         val (id, call) = wire.calls.single()
         assertEquals("upload_avatar", id)
@@ -58,7 +59,7 @@ class CdnMediaUploaderTest {
         val wire = FakeApiTransport()
         wire.on("upload_image") { FakeAnswer.Value(uploaded("upload_image", "response 201 ImageUploaded")) }
         val listener: (Long, Long?) -> Unit = { _, _ -> }
-        val r = CdnMediaUploader(CdnApiClient(wire), imageType = "product").upload(MediaPurpose.Image, file, listener)
+        val r = CdnMediaUploader(CdnApiClient(wire), { CallAccount("a") }, imageType = "product").upload(MediaPurpose.Image, file, listener)
         val stored = assertIs<StapelResult.Ok<StoredMedia>>(r).value
         assertTrue(Regex("[^/]+/[0-9a-f]{64}").matches(stored.ref), stored.ref)
         assertEquals("cdn", stored.source)
@@ -74,7 +75,7 @@ class CdnMediaUploaderTest {
     fun anImageWithoutAConfiguredTypeLeavesTheChoiceToTheDeployment() = runTest {
         val wire = FakeApiTransport()
         wire.on("upload_image") { FakeAnswer.Value(uploaded("upload_image", "response 201 ImageUploaded")) }
-        CdnMediaUploader(CdnApiClient(wire)).upload(MediaPurpose.Image, file, null)
+        CdnMediaUploader(CdnApiClient(wire), { CallAccount("a") }).upload(MediaPurpose.Image, file, null)
         assertTrue(wire.calls.single().second.parts.none { it.name == "type" })
     }
 
@@ -84,7 +85,7 @@ class CdnMediaUploaderTest {
         wire.on("upload_audio") { FakeAnswer.Value(uploaded("upload_audio", "response 201 AudioUploaded")) }
         val voice = FilePart("voice.m4a", "audio/mp4", 3) { Buffer().apply { write(byteArrayOf(1, 2, 3)) } }
         val listener: (Long, Long?) -> Unit = { _, _ -> }
-        val r = CdnMediaUploader(CdnApiClient(wire), imageType = "product").upload(MediaPurpose.Audio, voice, listener)
+        val r = CdnMediaUploader(CdnApiClient(wire), { CallAccount("a") }, imageType = "product").upload(MediaPurpose.Audio, voice, listener)
         assertEquals(StapelResult.Ok(StoredMedia("audio/$HASH", "cdn")), r)
         val (id, call) = wire.calls.single()
         assertEquals("upload_audio", id)
@@ -98,7 +99,7 @@ class CdnMediaUploaderTest {
     fun aRefusedFileComesBackAsTheCdnError() = runTest {
         val wire = FakeApiTransport()
         wire.on("upload_avatar") { FakeAnswer.Refusal(ErrorEnvelope(ErrorCode("error.400.invalid_format"), 400, ErrorParams.Empty)) }
-        val r = CdnMediaUploader(CdnApiClient(wire)).upload(MediaPurpose.Avatar, file, null)
+        val r = CdnMediaUploader(CdnApiClient(wire), { CallAccount("a") }).upload(MediaPurpose.Avatar, file, null)
         val error = assertIs<CdnApiError>((r as StapelResult.Err).error)
         assertEquals(400, error.status)
     }
@@ -106,7 +107,7 @@ class CdnMediaUploaderTest {
     @Test
     fun aPurposeWithoutAnEndpointIsRefusedBeforeAnythingIsSent() = runTest {
         val wire = FakeApiTransport()
-        assertFailsWith<IllegalArgumentException> { CdnMediaUploader(CdnApiClient(wire)).upload(MediaPurpose("banner"), file, null) }
+        assertFailsWith<IllegalArgumentException> { CdnMediaUploader(CdnApiClient(wire), { CallAccount("a") }).upload(MediaPurpose("banner"), file, null) }
         assertTrue(wire.calls.isEmpty())
     }
 }

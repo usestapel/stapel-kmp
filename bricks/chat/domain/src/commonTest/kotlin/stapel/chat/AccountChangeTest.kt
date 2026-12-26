@@ -1,7 +1,10 @@
 package stapel.chat
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -16,12 +19,15 @@ import stapel.cache.StoredEntry
 import stapel.cache.WipeTarget
 import stapel.chat.api.model.SendMessageRequest
 import stapel.chat.internal.ChatSpecs
+import stapel.chat.presentation.ThreadIntent
+import stapel.chat.presentation.ThreadPresenter
 import stapel.chat.thread.ChatThread
 import stapel.chat.upload.LocalPicture
 import stapel.chat.upload.MediaUploaderQueue
 import stapel.chat.upload.PictureToSend
 import stapel.chat.upload.StagePhase
 import stapel.image.ImageSource
+import stapel.mvi.PresenterContext
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
@@ -210,6 +216,98 @@ class AccountChangeTest {
         queue.retry(picture.id)
         runCurrent()
         assertEquals(listOf<String?>(ME, ME), seen)
+    }
+
+    /** The queue of a host that builds it itself: an uploader that runs as the signed-in account must not get the next one's. */
+    @Test
+    fun aPictureWaitingInAHandBuiltQueueIsNotUploadedAsTheNextAccount() = runTest {
+        var signedIn: String? = ME
+        val uploadedAs = mutableListOf<String?>()
+        val uploader = object : MediaUploader {
+            override suspend fun upload(purpose: MediaPurpose, file: FilePart, onProgress: ((sent: Long, total: Long?) -> Unit)?): StapelResult<StoredMedia, StapelError> {
+                val maker = currentCoroutineContext()[CallAccount]
+                if (maker != null && maker.id != signedIn) return StapelResult.Err(TransportFailure.Unauthenticated(null))
+                uploadedAs += signedIn
+                return StapelResult.Err(TransportFailure.Offline())
+            }
+        }
+        val queue = MediaUploaderQueue(uploader, backgroundScope, { signedIn?.let(::CallAccount) })
+        queue.add(listOf(PictureToSend(ImageSource("a.jpg", "image/jpeg", 3) { Buffer().apply { write(byteArrayOf(1, 2, 3)) } })))
+        runCurrent()
+        signedIn = PEER
+        queue.retry(queue.items.value.single().id)
+        runCurrent()
+        assertEquals(listOf<String?>(ME), uploadedAs, "picked by $ME, uploaded as $PEER")
+        val waiting = assertIs<StagePhase.Failed>(queue.items.value.single().phase)
+        assertTrue(waiting.retryable, "its picker may come back")
+        signedIn = ME
+        queue.retry(queue.items.value.single().id)
+        runCurrent()
+        assertEquals(listOf<String?>(ME, ME), uploadedAs)
+
+        signedIn = null
+        val nobodys = MediaUploaderQueue(uploader, backgroundScope, { signedIn?.let(::CallAccount) })
+        nobodys.add(listOf(PictureToSend(ImageSource("b.jpg", "image/jpeg", 3) { Buffer().apply { write(byteArrayOf(1, 2, 3)) } })))
+        runCurrent()
+        signedIn = PEER
+        nobodys.retry(nobodys.items.value.single().id)
+        runCurrent()
+        assertEquals(2, uploadedAs.size, "picked by nobody, uploaded as $PEER")
+        assertEquals(false, assertIs<StagePhase.Failed>(nobodys.items.value.single().phase).retryable)
+    }
+
+    /** An error of the app's own ended the upload: the person's retry is a real one, as for a message. */
+    @Test
+    fun aPictureThatFailedForAnErrorOfTheAppsOwnGoesWhenAskedAgain() = runTest {
+        val answers = ArrayDeque(listOf(StapelResult.Err(TransportFailure.Unexpected("called without a session")), StapelResult.Ok(StoredMedia("image/a", "cdn"))))
+        val uploader = object : MediaUploader {
+            override suspend fun upload(purpose: MediaPurpose, file: FilePart, onProgress: ((sent: Long, total: Long?) -> Unit)?): StapelResult<StoredMedia, StapelError> =
+                answers.removeFirst()
+        }
+        val queue = stapel.chat.upload.ChatUploadsFactory.over(uploader, { CallAccount(ME) }).create(backgroundScope)
+        queue.add(listOf(PictureToSend(ImageSource("a.jpg", "image/jpeg", 3) { Buffer().apply { write(byteArrayOf(1, 2, 3)) } })))
+        runCurrent()
+        assertTrue(assertIs<StagePhase.Failed>(queue.items.value.single().phase).retryable, "the retry button does nothing")
+        queue.retry(queue.items.value.single().id)
+        runCurrent()
+        assertIs<StagePhase.Done>(queue.items.value.single().phase)
+    }
+
+    /** What the sign-out question asks: this account's messages and drafts, from this device alone. */
+    @Test
+    fun whatSigningOutWouldLoseIsKnownPerAccountAndWithoutTheNetwork() = runTest {
+        val stores = KeptStores()
+        val fx = chat(stores).apply { signIn() }
+        fx.api.on(Ops.ACTIVITY) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        assertEquals(ChatUnsent(ME, 0, 0, hasDraft = false), fx.chat.unsent.first())
+        val seen = mutableListOf<ChatUnsent>()
+        backgroundScope.launch { fx.chat.unsent.collect { seen += it } }
+        val thread = open(fx)
+        thread.send("one")
+        thread.send("two")
+        runCurrent()
+        assertEquals(2, seen.last().messages)
+        val composer = ThreadPresenter(fx.chat, CONV, PresenterContext(backgroundScope))
+        composer.dispatch(ThreadIntent.ComposerChanged("not sent"))
+        runCurrent()
+        assertEquals(ChatUnsent(ME, 2, 0, hasDraft = true), seen.last(), "text in an open composer")
+        composer.dispatch(ThreadIntent.ComposerChanged("  "))
+        runCurrent()
+        assertEquals(false, seen.last().hasDraft)
+        thread.close()
+        become(fx, PEER)
+        val calls = fx.api.calls.size
+        assertEquals(ChatUnsent(PEER, 0, 0, hasDraft = false), fx.chat.unsent.first(), "the next account is asked about the former one's")
+        assertTrue(fx.chat.unsent.first().isEmpty)
+        assertEquals(calls, fx.api.calls.size, "asked the network")
+        // A cold start, asked before the cache has opened: the first value is the stored outbox, not an empty one.
+        become(fx, ME)
+        val cold = chat(stores)
+        val asked = async { cold.chat.unsent.first() }
+        cold.cache.expectAccount()
+        runCurrent()
+        cold.signIn()
+        assertEquals(2, asked.await().messages)
     }
 
     @Test

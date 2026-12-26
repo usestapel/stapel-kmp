@@ -2,10 +2,17 @@
 
 package stapel.chat.di
 
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.koin.core.annotation.KoinInternalApi
 import org.koin.dsl.module
+import stapel.audio.AccountAudioStorage
+import stapel.audio.AudioFileFormat
+import stapel.audio.AudioStorage
+import stapel.audio.RecordedAudio
+import stapel.cache.ManagedStapelCache
 import stapel.cache.di.cacheModule
 import stapel.chat.StapelChat
 import stapel.chat.presentation.ThreadPresenter
@@ -13,9 +20,16 @@ import stapel.di.stapelKoin
 import stapel.mvi.PresenterContext
 import stapel.network.di.networkModule
 import stapel.realtime.di.realtimeModule
+import stapel.result.StapelError
+import stapel.result.StapelResult
+import stapel.result.TransportFailure
 import stapel.runtime.PlatformContext
 import stapel.runtime.di.runtimeModule
 import stapel.session.RefreshOutcome
+import stapel.session.SessionEnd
+import stapel.session.SessionKind
+import stapel.session.SessionManager
+import stapel.session.TokenPair
 import stapel.session.TokenRefresher
 import stapel.session.di.sessionModule
 import stapel.session.vault.InMemoryTokenVault
@@ -23,8 +37,17 @@ import stapel.testing.FakeTransport
 import stapel.testing.TestDispatchers
 import stapel.testing.di.testOverridesModule
 import stapel.testing.testEnvironment
+import stapel.wire.ActiveAccount
+import stapel.wire.FilePart
+import stapel.wire.MediaPurpose
+import stapel.wire.MediaUploader
+import stapel.wire.StoredMedia
+import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** `chatModule()` composed with the substrate it needs. */
 class GraphTest {
@@ -61,5 +84,72 @@ class GraphTest {
         } finally {
             app.close()
         }
+    }
+
+    private fun tokens(user: String): TokenPair {
+        val b64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
+        return TokenPair(b64.encode("{}".encodeToByteArray()) + "." + b64.encode("{\"user_id\":\"$user\",\"exp\":4102444800}".encodeToByteArray()) + ".sig", "refresh-$user")
+    }
+
+    /** The files of an account's voice messages go with its sign-out; another account's, and an expired bearer session's, stay. */
+    @Test
+    fun aSignOutDeletesTheAccountsRecordingsAndNobodyElses() = runTest {
+        for (cause in listOf(SessionEnd.Logout, SessionEnd.Revoked, SessionEnd.Expired, SessionEnd.AccountChanged)) {
+            val files = AudioStorage.memory()
+            val app = stapelKoin(
+                modules = listOf(
+                    runtimeModule(object : PlatformContext {}),
+                    networkModule(testEnvironment()),
+                    sessionModule(),
+                    cacheModule(),
+                    realtimeModule(),
+                    module {
+                        single<TokenRefresher> { TokenRefresher { RefreshOutcome.Transient("tests") } }
+                        single<AudioStorage> { AccountAudioStorage(files, get<ActiveAccount>()) }
+                        single<MediaUploader> { Offline }
+                    },
+                    chatModule(),
+                ),
+                overrides = listOf(
+                    testOverridesModule(
+                        appScope = backgroundScope,
+                        dispatchers = TestDispatchers(StandardTestDispatcher(testScheduler)),
+                        transport = FakeTransport(),
+                        vault = InMemoryTokenVault(),
+                    ),
+                ),
+                global = false,
+            )
+            try {
+                val koin = app.koin
+                val session = koin.get<SessionManager>()
+                val storage = koin.get<AudioStorage>()
+                session.restore()
+                session.adopt(tokens("a"), SessionKind.Authenticated)
+                val first = storage.create("voice-1.m4a").also { storage.write(it, byteArrayOf(1)) }
+                session.adopt(tokens("b"), SessionKind.Authenticated)
+                assertEquals(1, storage.length(first), "a's recording is lost to b's sign-in")
+                val second = storage.create("voice-2.m4a").also { storage.write(it, byteArrayOf(1)) }
+                // Recorded before recordings were kept by account, or by a storage of the app's own: known by its entry alone.
+                val flat = files.create("voice-3.m4a").also { files.write(it, byteArrayOf(1)) }
+                koin.get<ManagedStapelCache>().setAccount("b")
+                val thread = koin.get<StapelChat>().thread("c1")
+                thread.sendVoice(RecordedAudio(flat, AudioFileFormat.M4aAac, 1.seconds, 1, listOf(0.5f), 100.milliseconds, files))
+                runCurrent()
+                assertEquals(1, koin.get<StapelChat>().unsent.first().messages)
+                assertTrue(session.sessionLost(cause))
+                val kept = if (cause == SessionEnd.Expired || cause == SessionEnd.AccountChanged) 1L else -1L
+                assertEquals(kept, storage.length(second), "$cause")
+                assertEquals(kept, files.length(flat), "$cause, of an entry")
+                assertEquals(1, storage.length(first), "$cause deletes another account's recording")
+            } finally {
+                app.close()
+            }
+        }
+    }
+
+    private object Offline : MediaUploader {
+        override suspend fun upload(purpose: MediaPurpose, file: FilePart, onProgress: ((sent: Long, total: Long?) -> Unit)?): StapelResult<StoredMedia, StapelError> =
+            StapelResult.Err(TransportFailure.Offline())
     }
 }

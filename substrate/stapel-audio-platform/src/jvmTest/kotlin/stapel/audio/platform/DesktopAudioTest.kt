@@ -170,6 +170,30 @@ class DesktopAudioTest {
         }
     }
 
+    /** With sessions the recordings are kept apart, and asking for the storage opens no microphone. */
+    @Test
+    fun theModulesRecordingsAreTheSignedInAccounts() = runTest {
+        var signedIn = "one-${System.nanoTime()}"
+        val app = stapelKoin(
+            listOf(
+                runtimeModule(object : PlatformContext {}),
+                org.koin.dsl.module { single<stapel.wire.ActiveAccount> { stapel.wire.ActiveAccount { stapel.wire.CallAccount(signedIn) } } },
+                audioModule(),
+            ),
+            global = false,
+        )
+        try {
+            val storage = app.koin.get<AudioStorage>()
+            val first = storage.create("v.wav").also { storage.write(it, byteArrayOf(1)) }
+            signedIn = "two-${System.nanoTime()}"
+            storage.clear()
+            assertEquals(1, storage.length(first), "the next account's clear() deletes it")
+            assertTrue(storage.delete(first))
+        } finally {
+            app.close()
+        }
+    }
+
     @Test
     fun theKoinGraphResolves() = runTest {
         val app = stapelKoin(

@@ -5,8 +5,9 @@
   `AudioSource`), `MicPermission`, `AudioFailure`, `Interruption`, `RecordedAudio` (an `AudioHandle` in an
   `AudioStorage`; `suspend asFilePart()` is the `stapel.wire.FilePart` an uploader takes, streamed from a
   file where the storage has one, null when the recording is gone), `AudioStorage` (`create`, `write`,
-  `length`, `opener`, `delete`, `clear`; `AudioStorage.files(directory)` and `AudioStorage.memory()`; the
-  browser's is stapel-audio-platform's), `AudioHandle(id)` (the id is what a caller persists),
+  `length`, `opener`, `delete`, `clear`, `folder(name)`: a part with its own `create` and `clear`; `AudioStorage.files(directory)` and `AudioStorage.memory()`; the
+  browser's is stapel-audio-platform's), `AccountAudioStorage(base, account)` (recordings apart by account: `clear()` deletes the
+  signed-in account's only, `clear(accountId)` that account's), `AudioHandle(id)` (the id is what a caller persists),
   `waveformOf` / `waveformOfPcm16`; the `None` defaults; the reference implementations
   `EngineAudioRecorder`, `EngineAudioPlayers` and `AudioCoordinator` over the engine SPI in
   `stapel.audio.engine` (`RecorderEngine`, `MicrophoneAccess`, `PlayerEngineFactory` / `PlayerEngine`,

@@ -71,7 +71,8 @@
   is `Unauthenticated`. A refresh that reached no server (`RefreshVerdict.Unavailable`) fails the call
   as `ConnectionFailed`; one the server answered without renewing (`RefreshVerdict.Deferred`: 5xx, 429)
   fails it with that answer (`Unavailable`/`ServerFault`/`RateLimited` with its `retryAfter`), never as a
-  connection problem; neither signs out nor replays the call. Recoveries do not consume transport attempts.
+  connection problem; any other answer to the refresh (a 404 of a wrong address) is not the call's own and fails it as
+  `Unexpected`, naming the status; none of them signs out or replays the call. Recoveries do not consume transport attempts.
 - **A call is bound to the session it started under.** `SessionCredential.session` names the session (the
   session's generation) that issued a credential; the pipeline remembers it from the first attempt and sends
   no later attempt (a 401 recovery, a transport retry, a step-up or plug-in retry) under another one: a call

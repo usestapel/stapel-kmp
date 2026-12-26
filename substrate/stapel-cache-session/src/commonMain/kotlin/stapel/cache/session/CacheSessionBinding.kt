@@ -15,6 +15,7 @@ import stapel.session.LogoutHook
 import stapel.session.SessionEnd
 import stapel.session.SessionManager
 import stapel.session.SessionStartHook
+import stapel.session.keepsUnsent
 import stapel.session.SessionState
 import kotlin.time.Duration.Companion.seconds
 
@@ -29,8 +30,9 @@ import kotlin.time.Duration.Companion.seconds
  *   first thing the new account reads or writes is in its own partition;
  * - session end (logout, expiry, revocation, any cause): the account's partition is wiped from a
  *   [LogoutHook], which the session runs before it publishes "signed out" — no opt-out. Under
- *   [SessionEnd.AccountChanged] (another account took over, nobody signed out here) what the account has not
- *   sent yet, its `local` entries, is set aside and is back when that account signs in again;
+ *   [SessionEnd.AccountChanged] (another account took over, nobody signed out here) and when a bearer session
+ *   expired ([keepsUnsent]) what the account has not sent yet, its `local` entries, is set aside and is back when
+ *   that account signs in again;
  * - first settled state: partitions of other accounts are wiped. With a session of an account, what the others had not
  *   sent yet is set aside first, as under [SessionEnd.AccountChanged]: the account may have changed while the app was
  *   closed. Without one, all of it goes: a sign-out may have been cut off;
@@ -133,7 +135,7 @@ public class CacheSessionBinding(
             ending.generation()?.let { over = maxOf(over, it) }
             val ended = current ?: ending.accountId() ?: return
             current = null
-            cache.wipe(WipeTarget.Account(ended, keepLocal = cause == SessionEnd.AccountChanged))
+            cache.wipe(WipeTarget.Account(ended, keepLocal = session.keepsUnsent(cause)))
             cache.setAccount(null)
         } finally {
             if (locked) lock.unlock()

@@ -281,6 +281,7 @@ public final class stapel/session/SessionManagerKt {
 	public static final field PROACTIVE_WINDOW_SHARE D
 	public static final fun SessionManager (Lstapel/session/SessionDependencies;Lstapel/session/TokenRefresher;Lstapel/session/SessionConfig;)Lstapel/session/SessionManager;
 	public static synthetic fun SessionManager$default (Lstapel/session/SessionDependencies;Lstapel/session/TokenRefresher;Lstapel/session/SessionConfig;ILjava/lang/Object;)Lstapel/session/SessionManager;
+	public static final fun keepsUnsent (Lstapel/session/SessionManager;Lstapel/session/SessionEnd;)Z
 }
 
 public abstract interface class stapel/session/SessionStartHook {

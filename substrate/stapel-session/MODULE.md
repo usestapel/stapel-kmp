@@ -54,6 +54,9 @@ send the app to its sign-in screen), and the vault goes from pair to pair in one
   until the budget cuts it off. Cancel the work (scopes, jobs, the realtime connection) and return. A hook
   may not call `adopt` (it waits for the teardown that runs the hook), and neither may a `SessionStartHook`.
 - **Which end.** `AccountChanged` is also a sign-in made here over a live session: nobody asked to sign out.
+- **Unsent work** outlives an end when `SessionManager.keepsUnsent(cause)` says so: `AccountChanged`, and `Expired` with bearer
+  tokens. A hook of yours that deletes unsent work should ask it. Under cookies `Expired` may be a sign-out made in another tab,
+  so nothing is kept. A `SessionManager` wrapped without `by` delegation must pass `mode` on: its default is `BearerTokens`.
 - **Not here.** Work that needs the bearer (unregistering a push token on the server) is a `FarewellHook`.
 
 ## Session modes (`SessionConfig.mode`, rule 10)

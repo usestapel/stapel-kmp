@@ -22,7 +22,7 @@ class UploadQueueTest {
         on("check_file_exists_get") { FakeAnswer.Value(UploadKit.notFound) }
     }
     private val gated = GatedApi(CdnApiClient(wire))
-    private val uploader = CdnUploader(gated, CountingTranscoder(), dedup = false)
+    private val uploader = CdnUploader(gated, { CallAccount("a") }, CountingTranscoder(), dedup = false)
     private val target = UploadTarget.Image("product")
 
     private fun hashOf(i: Int) = i.toString(16).padStart(64, '0')
@@ -84,7 +84,7 @@ class UploadQueueTest {
                 seen += currentCoroutineContext()[CallAccount]?.id
             }
         }
-        val queue = UploadQueue(CdnUploader(api, CountingTranscoder(), account = { CallAccount(signedIn) }), target, backgroundScope, parallelism = 1)
+        val queue = UploadQueue(CdnUploader(api, { CallAccount(signedIn) }, CountingTranscoder()), target, backgroundScope, parallelism = 1)
         val (id) = queue.add(listOf(UploadKit.source()))
         runCurrent()
         queue.cancel(id)
@@ -117,7 +117,7 @@ class UploadQueueTest {
     fun overCapacityAndRefusedFilesAreAdmittedAsFailedItems() = runTest {
         answerInOrder()
         gated.release()
-        val queue = UploadQueue(CdnUploader(gated, CountingTranscoder(size = 30L * 1024 * 1024), dedup = false), target, backgroundScope, max = 1)
+        val queue = UploadQueue(CdnUploader(gated, { CallAccount("a") }, CountingTranscoder(size = 30L * 1024 * 1024), dedup = false), target, backgroundScope, max = 1)
         val ids = queue.add(listOf(UploadKit.source(), UploadKit.source(name = "second.jpg")))
         runCurrent()
         val items = queue.items.value

@@ -161,6 +161,19 @@ public interface SessionManager {
     public val authenticator: RequestAuthenticator
 }
 
+/**
+ * Whether what the account has not sent yet outlives a session end of this [cause] on the device, waiting for the account to
+ * sign in again. The cache, the chat's outbox and its recordings follow it; a [LogoutHook] of yours that deletes unsent work
+ * should ask it too.
+ *
+ * True when another account took over ([SessionEnd.AccountChanged]) and, with [SessionMode.BearerTokens], when the session
+ * expired: nobody signed out in either case. False for a sign-out and for every other end. Under
+ * [SessionMode.HttpOnlyCookies] an expiry is false too: a sign-out in another tab reaches this one as
+ * [SessionEnd.Expired], and what the person chose to delete there must not come back.
+ */
+public fun SessionManager.keepsUnsent(cause: SessionEnd): Boolean =
+    cause == SessionEnd.AccountChanged || (cause == SessionEnd.Expired && mode == SessionMode.BearerTokens)
+
 /** Collaborators of a [SessionManager]. */
 public class SessionDependencies(
     /** Where the record lives. */

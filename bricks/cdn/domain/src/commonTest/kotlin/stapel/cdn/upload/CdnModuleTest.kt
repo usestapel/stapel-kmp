@@ -5,7 +5,9 @@ import stapel.cdn.di.cdnModule
 import stapel.di.stapelKoin
 import stapel.image.ImageTranscoder
 import stapel.testing.FakeApiTransport
+import stapel.wire.ActiveAccount
 import stapel.wire.ApiTransport
+import stapel.wire.CallAccount
 import stapel.wire.MediaUploader
 import kotlin.test.Test
 import kotlin.test.assertSame
@@ -13,7 +15,10 @@ import kotlin.test.assertTrue
 
 /** The Koin factory: the flow is the app's MediaUploader, with the app's transcoder when one is bound. */
 class CdnModuleTest {
-    private val transport = module { single<ApiTransport> { FakeApiTransport() } }
+    private val transport = module {
+        single<ApiTransport> { FakeApiTransport() }
+        single<ActiveAccount> { ActiveAccount { CallAccount("a") } }
+    }
 
     @Test
     fun theFlowIsTheMediaUploaderAndPicksUpTheAppsTranscoder() {

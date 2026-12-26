@@ -4,6 +4,8 @@ import kotlinx.io.RawSource
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import stapel.wire.ActiveAccount
+import stapel.wire.sameAccount
 
 /**
  * A stored recording or download, opaque to its holder: only the [AudioStorage] that made it reads it.
@@ -42,8 +44,14 @@ public interface AudioStorage {
     /** Deletes [handle]; true when it is gone afterwards (also when it never existed). */
     public suspend fun delete(handle: AudioHandle): Boolean
 
-    /** Deletes every item this storage created (a download cache when the session ends). */
+    /** Deletes every item of this storage, those of its folders included (a download cache when the session ends). */
     public suspend fun clear()
+
+    /**
+     * The part of this storage named [name] (a plain file name): its [create] and [clear] keep to that part. A handle
+     * made in it is read and deleted through any part, and through this storage.
+     */
+    public fun folder(name: String): AudioStorage
 
     /** Holder of [files]. */
     public companion object {
@@ -61,9 +69,11 @@ public interface AudioStorage {
     }
 }
 
-/** [AudioStorage] in a map. */
-internal class MemoryAudioStorage(private val namespace: String) : AudioStorage {
-    private val items = mutableMapOf<String, ByteArray>()
+/** [AudioStorage] in a map, which its folders share. */
+internal class MemoryAudioStorage(
+    private val namespace: String,
+    private val items: MutableMap<String, ByteArray> = mutableMapOf(),
+) : AudioStorage {
 
     /** Stores [bytes] under [handle] without suspending (fixtures). */
     fun put(handle: AudioHandle, bytes: ByteArray) {
@@ -90,8 +100,10 @@ internal class MemoryAudioStorage(private val namespace: String) : AudioStorage 
     }
 
     override suspend fun clear() {
-        items.clear()
+        items.keys.removeAll { it.startsWith("$namespace/") }
     }
+
+    override fun folder(name: String): AudioStorage = MemoryAudioStorage("$namespace/$name", items)
 }
 
 /** [AudioStorage] over `kotlinx.io`'s system file system; blocking calls (callers run it on the I/O context). */
@@ -127,12 +139,51 @@ internal class FileAudioStorage(private val directory: String) : AudioStorage {
 
     override suspend fun delete(handle: AudioHandle): Boolean = deleteQuietly(handle.id)
 
-    override suspend fun clear() {
-        try {
-            val dir = Path(directory)
-            if (SystemFileSystem.exists(dir)) SystemFileSystem.list(dir).forEach { SystemFileSystem.delete(it, mustExist = false) }
+    override suspend fun clear() = empty(Path(directory))
+
+    /** Each entry by itself: one that cannot be deleted stays, and keeps no other. */
+    private fun empty(dir: Path) {
+        val entries = try {
+            if (SystemFileSystem.exists(dir)) SystemFileSystem.list(dir) else emptyList()
         } catch (_: kotlinx.io.IOException) {
-            // What could not be deleted stays for the platform's cleanup of the directory.
+            emptyList()
+        }
+        for (entry in entries) {
+            if (SystemFileSystem.metadataOrNull(entry)?.isDirectory == true) empty(entry)
+            deleteQuietly(entry.toString())
+        }
+    }
+
+    override fun folder(name: String): AudioStorage = FileAudioStorage(Path(directory, name).toString())
+}
+
+/**
+ * Recordings kept apart by account: a new item is the one's that is signed in when it is made, and [clear] deletes that
+ * account's only. An item is read and deleted by its handle whoever is signed in: an outbox holds the handles of its own
+ * account. What was recorded while nobody was known lies outside every account's part and is deleted by its handle alone.
+ *
+ * @param base where the parts are.
+ * @param account who is signed in (`sessionModule()` binds it).
+ */
+public class AccountAudioStorage(private val base: AudioStorage, private val account: ActiveAccount) : AudioStorage by base {
+    override suspend fun create(name: String): AudioHandle = (part(account.current()?.id) ?: base).create(name)
+
+    /** Deletes the signed-in account's items; nothing when nobody is signed in. */
+    override suspend fun clear() {
+        account.current()?.id?.let { clear(it) }
+    }
+
+    /** Deletes the items of [accountId], signed in or not. */
+    public suspend fun clear(accountId: String) {
+        part(accountId)?.clear()
+    }
+
+    private fun part(accountId: String?): AudioStorage? = accountId?.takeIf { it.isNotEmpty() }?.let { base.folder(folderOf(it)) }
+
+    private companion object {
+        /** Safe as a directory name, one per account ([sameAccount]: letter case does not tell two apart). */
+        fun folderOf(accountId: String): String = "account-" + buildString {
+            for (c in accountId.lowercase()) if (c in 'a'..'z' || c in '0'..'9' || c == '-') append(c) else append('_').append(c.code.toString(16)).append('_')
         }
     }
 }

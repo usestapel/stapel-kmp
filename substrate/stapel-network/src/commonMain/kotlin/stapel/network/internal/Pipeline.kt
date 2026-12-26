@@ -48,6 +48,7 @@ import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.result.classifyFailure
+import stapel.result.isTransient
 import stapel.runtime.Connectivity
 import stapel.runtime.HttpCallEvent
 import stapel.runtime.IdGenerator
@@ -287,8 +288,16 @@ internal class Pipeline(
                         break@attempts
                     }
                     is RefreshVerdict.Deferred -> {
-                        // The server answered the refresh but could not renew now: its answer, not "connection".
-                        final = Final.Failed(verdict.failure, verdict.failure.envelope)
+                        // The server answered the refresh but could not renew now: its answer, not "connection". A refusal
+                        // of the refresh (a 404) says nothing about what this call asked for, and must not read as if it did.
+                        val answer = verdict.failure
+                        final = if (answer.isTransient) {
+                            Final.Failed(answer, answer.envelope)
+                        } else {
+                            val detail = "session refresh answered ${answer.status} (${answer.code.value}); ${spec.id} was not carried out"
+                            logger.error(TAG) { detail }
+                            Final.Failed(TransportFailure.Unexpected(detail), null)
+                        }
                         break@attempts
                     }
                 }

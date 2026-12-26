@@ -15,6 +15,7 @@ import kotlinx.io.buffered
 import kotlinx.io.readByteArray
 import stapel.image.editor.ImageConfirmTags
 import stapel.image.editor.ImageEditorTags
+import stapel.wire.CallAccount
 import stapel.wire.FilePart
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -42,7 +43,7 @@ class AvatarCropTest {
     }
 
     private fun ComposeUiTest.change(renderer: FakeRenderer?, uploads: MutableList<FilePart>) = harness {
-        AvatarChange({ photo() }, renderer, { uploads += it }) { onPick ->
+        AvatarChange({ photo() }, renderer, { null }, { file, _ -> uploads += file }) { onPick ->
             BasicText("pick", Modifier.testTag(PICK).clickable(enabled = onPick != null) { onPick?.invoke() })
         }
     }
@@ -65,7 +66,7 @@ class AvatarCropTest {
         var picker: stapel.ui.StapelImagePicker by androidx.compose.runtime.mutableStateOf(stapel.ui.StapelImagePicker.None)
         harness {
             androidx.compose.runtime.CompositionLocalProvider(stapel.ui.LocalStapelImagePicker provides picker) {
-                AvatarChange(null, null, { uploads += it }) { onPick ->
+                AvatarChange(null, null, { null }, { file, _ -> uploads += file }) { onPick ->
                     offered = onPick != null
                     BasicText("pick", Modifier.testTag(PICK).clickable(enabled = onPick != null) { onPick?.invoke() })
                 }
@@ -80,6 +81,25 @@ class AvatarCropTest {
         waitUntil(timeoutMillis = 5_000) { uploads.isNotEmpty() }
         assertEquals(1, appPicker.max, "one picture")
         assertEquals(listOf<Byte>(1, 2, 3), uploads.single().bytes().toList())
+    }
+
+    /** Another account signs in while the picture is being cropped: it stays the picture of who picked it. */
+    @Test
+    fun aCroppedPictureIsItsPickersWhoeverIsSignedInWhenItIsConfirmed() = runComposeUiTest {
+        var signedIn = "a"
+        val whose = mutableListOf<String?>()
+        harness {
+            AvatarChange({ photo() }, FakeRenderer(), { CallAccount(signedIn) }, { _, account -> whose += account?.id }) { onPick ->
+                BasicText("pick", Modifier.testTag(PICK).clickable(enabled = onPick != null) { onPick?.invoke() })
+            }
+        }
+        click(PICK)
+        waitUntil(timeoutMillis = 5_000) { exists(ImageEditorTags.DONE) }
+        signedIn = "b"
+        click(ImageEditorTags.DONE)
+        click(ImageConfirmTags.PRIMARY)
+        waitUntil(timeoutMillis = 5_000) { whose.isNotEmpty() }
+        assertEquals(listOf<String?>("a"), whose)
     }
 
     @Test

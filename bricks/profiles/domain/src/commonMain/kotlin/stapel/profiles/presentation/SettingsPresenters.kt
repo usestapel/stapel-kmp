@@ -15,6 +15,7 @@ import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.result.StapelResult
 import stapel.result.state.Resource
+import stapel.wire.CallAccount
 import stapel.wire.FilePart
 
 /** One-shot effects of the settings presenters. */
@@ -70,6 +71,8 @@ public sealed interface ProfileSettingsIntent {
     public data class SetAvatar(
         /** The picked picture. */
         val file: FilePart,
+        /** Whose picture it is, taken when it was picked (`StapelProfiles.account()`); null = the account signed in now. */
+        val pickedBy: CallAccount? = null,
     ) : ProfileSettingsIntent
 
     /** Follows the device language ([code] null) or sets an app language from the catalogue. */
@@ -161,9 +164,10 @@ public class ProfileSettingsPresenter(private val profiles: StapelProfiles, cont
             }
             is ProfileSettingsIntent.SetAvatar -> launch(AVATAR) {
                 reduce { copy(uploading = true, uploadProgress = null, avatarError = null) }
-                val r = profiles.me.setAvatar(intent.file) { sent, total ->
+                val progress: (Long, Long?) -> Unit = { sent, total ->
                     if (total != null && total > 0) reduce { copy(uploadProgress = (sent.toFloat() / total).coerceIn(0f, 1f)) }
                 }
+                val r = intent.pickedBy?.let { profiles.me.setAvatar(intent.file, it, progress) } ?: profiles.me.setAvatar(intent.file, progress)
                 when (r) {
                     is StapelResult.Ok -> {
                         reduce { copy(profile = r.value, uploading = false, uploadProgress = null) }

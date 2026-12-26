@@ -9,7 +9,8 @@
     `CancellationException` propagate.
   - `MediaUploader` (`MediaPurpose`, `StoredMedia`) — the seam between a brick that stores a file
     reference (profiles: the avatar) and the media library that stores the file (stapel-cdn binds it).
-    A file it cannot read is `MediaSourceUnreadable`: the host asks for another one.
+    A file it cannot read is `MediaSourceUnreadable`: the host asks for another one. `MediaPurpose.image(assetType)` is a
+    second kind of picture. An upload is the `CallAccount`'s of the calling coroutine, else the signed-in account's.
   - `CacheKey` / `KeyPattern` / `CacheHint` — consumed by `stapel-cache`; produced only by generated
     `<Brick>Keys` / `<Brick>Invalidation`.
   - `CallAccount` / `CallWorkspace` — whose and about what the calls of a coroutine are; `ActiveAccount` — who is signed

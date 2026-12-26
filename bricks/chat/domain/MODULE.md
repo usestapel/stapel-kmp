@@ -24,7 +24,7 @@ protocol; this file says how the client half keeps it.
   the app scope, `Clock`, `IdGenerator` (`client_msg_id`).
 - `ChatConfig`: the HTTP base URL socket URLs are built beside, the viewer id, page size, the inbox route.
 - **Pictures** (`ChatUploads`): the chat never depends on the media brick. `chatModule()` hands the thread
-  presenter a bound `ChatUploadsFactory` if there is one, else a `MediaUploaderQueue` over a bound
+  presenter a bound `ChatUploadsFactory` if there is one, else `ChatUploadsFactory.over` (a `MediaUploaderQueue`) a bound
   `stapel.wire.MediaUploader` (stapel-cdn's `cdnModule()` binds `CdnUploader`: prepare with the app's
   codec, dedup, upload, settle), else nothing (`ThreadViewState.canAttach` false). `MediaUploaderQueue`
   runs one `upload(MediaPurpose.Image, …)` per picture, three at once, progress forwarded; a retry runs
@@ -107,9 +107,18 @@ protocol; this file says how the client half keeps it.
    and opens the conversation. A send that finds the session changed, or stays refused with the account mismatch, waits
    like a transient failure and is never marked refused. A message finished on the former account's screen after the
    change is dropped. Edits, deletions, read markers and activity of such a screen are made as its account, so not made.
-   Staged pictures (`MediaUploaderQueue`) belong to the account that picked them; they live in memory with the screen,
-   and after a change their uploads and retries fail without a request. Known limits: held entries and their recordings stay
-   on the device until the writer is back; an ordinary sign-out deletes what is unsent.
+   Staged pictures (`MediaUploaderQueue`, whose `account` is required) belong to the account signed in when they were added;
+   they live in memory with the screen, and after a change their uploads fail without a request until that account is back.
+   Added while nobody was signed in, they are never sent.
+   **An expired session** (`SessionManager.keepsUnsent`): with bearer tokens the entries and their recordings are held as after
+   a change of account, and go when the same account signs in again. Under cookies they are deleted, because another tab's
+   sign-out arrives as an expiry too.
+   **A sign-out** deletes the account's entries (its cache partition), its drafts and its recordings, files included
+   (`LogoutHook` "chat.unsent" of `chatModule()`); no other account's. Known limits: held entries and their recordings stay on
+   the device until the writer is back; a sign-out cut off by the process ending may leave recordings.
+   **Before a sign-out:** `StapelChat.unsent` is what the signed-in account would lose (`messages`, `refused` of them,
+   `hasDraft`), read from this device alone and kept current:
+   `AuthConfig(confirmSignOut = { chat.unsent.first().isEmpty || askThePerson() })` (`AccountChangeTest`).
    **Waiting and retries** (`OutboxRetryTest`). A transient failure sets `OutboxEntry.retryAt` (and
    counts `attempts`) on the conversation's queued entries: `waitingToRetry` is true until the next send
    starts. One timer per outbox sends them again, same `client_msg_id`: after 5, 10, 20, 40 and then every

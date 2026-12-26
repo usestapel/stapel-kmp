@@ -12,6 +12,10 @@ abstract fun interface stapel.chat.people/ChatPeopleDirectory { // stapel.chat.p
 
 abstract fun interface stapel.chat.upload/ChatUploadsFactory { // stapel.chat.upload/ChatUploadsFactory|null[0]
     abstract fun create(kotlinx.coroutines/CoroutineScope): stapel.chat.upload/ChatUploads // stapel.chat.upload/ChatUploadsFactory.create|create(kotlinx.coroutines.CoroutineScope){}[0]
+
+    final object Companion { // stapel.chat.upload/ChatUploadsFactory.Companion|null[0]
+        final fun over(stapel.wire/MediaUploader, stapel.wire/ActiveAccount, stapel.wire/MediaPurpose = ..., kotlin/Int = ...): stapel.chat.upload/ChatUploadsFactory // stapel.chat.upload/ChatUploadsFactory.Companion.over|over(stapel.wire.MediaUploader;stapel.wire.ActiveAccount;stapel.wire.MediaPurpose;kotlin.Int){}[0]
+    }
 }
 
 abstract interface stapel.chat.api/ChatApi { // stapel.chat.api/ChatApi|null[0]
@@ -5421,7 +5425,7 @@ final class stapel.chat.upload/LocalPicture { // stapel.chat.upload/LocalPicture
 }
 
 final class stapel.chat.upload/MediaUploaderQueue : stapel.chat.upload/ChatUploads { // stapel.chat.upload/MediaUploaderQueue|null[0]
-    constructor <init>(stapel.wire/MediaUploader, kotlinx.coroutines/CoroutineScope, stapel.wire/MediaPurpose = ..., kotlin/Int = ..., stapel.wire/ActiveAccount? = ...) // stapel.chat.upload/MediaUploaderQueue.<init>|<init>(stapel.wire.MediaUploader;kotlinx.coroutines.CoroutineScope;stapel.wire.MediaPurpose;kotlin.Int;stapel.wire.ActiveAccount?){}[0]
+    constructor <init>(stapel.wire/MediaUploader, kotlinx.coroutines/CoroutineScope, stapel.wire/ActiveAccount, stapel.wire/MediaPurpose = ..., kotlin/Int = ...) // stapel.chat.upload/MediaUploaderQueue.<init>|<init>(stapel.wire.MediaUploader;kotlinx.coroutines.CoroutineScope;stapel.wire.ActiveAccount;stapel.wire.MediaPurpose;kotlin.Int){}[0]
 
     final val items // stapel.chat.upload/MediaUploaderQueue.items|{}items[0]
         final fun <get-items>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/List<stapel.chat.upload/StagedPicture>> // stapel.chat.upload/MediaUploaderQueue.items.<get-items>|<get-items>(){}[0]
@@ -5543,6 +5547,30 @@ final class stapel.chat/ChatInbox { // stapel.chat/ChatInbox|null[0]
     final suspend fun refreshQuietly(stapel.chat/ConversationFilter = ...): stapel.result/StapelResult<kotlin/Unit, stapel.result/StapelError> // stapel.chat/ChatInbox.refreshQuietly|refreshQuietly(stapel.chat.ConversationFilter){}[0]
 }
 
+final class stapel.chat/ChatUnsent { // stapel.chat/ChatUnsent|null[0]
+    constructor <init>(kotlin/String?, kotlin/Int, kotlin/Int, kotlin/Boolean) // stapel.chat/ChatUnsent.<init>|<init>(kotlin.String?;kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+
+    final val accountId // stapel.chat/ChatUnsent.accountId|{}accountId[0]
+        final fun <get-accountId>(): kotlin/String? // stapel.chat/ChatUnsent.accountId.<get-accountId>|<get-accountId>(){}[0]
+    final val hasDraft // stapel.chat/ChatUnsent.hasDraft|{}hasDraft[0]
+        final fun <get-hasDraft>(): kotlin/Boolean // stapel.chat/ChatUnsent.hasDraft.<get-hasDraft>|<get-hasDraft>(){}[0]
+    final val isEmpty // stapel.chat/ChatUnsent.isEmpty|{}isEmpty[0]
+        final fun <get-isEmpty>(): kotlin/Boolean // stapel.chat/ChatUnsent.isEmpty.<get-isEmpty>|<get-isEmpty>(){}[0]
+    final val messages // stapel.chat/ChatUnsent.messages|{}messages[0]
+        final fun <get-messages>(): kotlin/Int // stapel.chat/ChatUnsent.messages.<get-messages>|<get-messages>(){}[0]
+    final val refused // stapel.chat/ChatUnsent.refused|{}refused[0]
+        final fun <get-refused>(): kotlin/Int // stapel.chat/ChatUnsent.refused.<get-refused>|<get-refused>(){}[0]
+
+    final fun component1(): kotlin/String? // stapel.chat/ChatUnsent.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // stapel.chat/ChatUnsent.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // stapel.chat/ChatUnsent.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // stapel.chat/ChatUnsent.component4|component4(){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ...): stapel.chat/ChatUnsent // stapel.chat/ChatUnsent.copy|copy(kotlin.String?;kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat/ChatUnsent.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.chat/ChatUnsent.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.chat/ChatUnsent.toString|toString(){}[0]
+}
+
 final class stapel.chat/ConversationFilter { // stapel.chat/ConversationFilter|null[0]
     constructor <init>(kotlin/Boolean? = ..., stapel.chat.api.model/ListConversationsMembership? = ..., kotlin/Boolean? = ..., kotlin/String? = ...) // stapel.chat/ConversationFilter.<init>|<init>(kotlin.Boolean?;stapel.chat.api.model.ListConversationsMembership?;kotlin.Boolean?;kotlin.String?){}[0]
 
@@ -5599,6 +5627,8 @@ final class stapel.chat/StapelChat { // stapel.chat/StapelChat|null[0]
         final fun <get-inbox>(): stapel.chat/ChatInbox // stapel.chat/StapelChat.inbox.<get-inbox>|<get-inbox>(){}[0]
     final val realtimeState // stapel.chat/StapelChat.realtimeState|{}realtimeState[0]
         final fun <get-realtimeState>(): kotlinx.coroutines.flow/StateFlow<stapel.realtime/RealtimeState> // stapel.chat/StapelChat.realtimeState.<get-realtimeState>|<get-realtimeState>(){}[0]
+    final val unsent // stapel.chat/StapelChat.unsent|{}unsent[0]
+        final fun <get-unsent>(): kotlinx.coroutines.flow/Flow<stapel.chat/ChatUnsent> // stapel.chat/StapelChat.unsent.<get-unsent>|<get-unsent>(){}[0]
     final val viewer // stapel.chat/StapelChat.viewer|{}viewer[0]
         final fun <get-viewer>(): kotlin/String? // stapel.chat/StapelChat.viewer.<get-viewer>|<get-viewer>(){}[0]
 

@@ -26,6 +26,9 @@
   `stapel-audio/downloads`; a handle is the path below the OPFS root, so it survives a reload), and in
   memory where the page has none (an insecure origin). `OpfsAudioStorage` never throws: a quota or a lock
   answers false / -1 / null.
+  With `sessionModule()` the bound recordings are kept apart by account (`AccountAudioStorage`, a folder per account below the
+  same directory); recordings made before that stay readable and deletable by their handle. The module binds `AudioStorages`:
+  replace that one binding to keep audio elsewhere.
 - **Browser (wasmJs):** recording is `getUserMedia({audio: {echoCancellation, noiseSuppression}})` +
   `MediaRecorder` with 250 ms chunks, assembled and written to storage on stop; the type is negotiated
   with `MediaRecorder.isTypeSupported` in the order `audio/mp4;codecs=mp4a.40.2` (AAC, `.m4a`),

@@ -18,6 +18,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
 import stapel.cache.StapelCache
 import stapel.chat.api.ChatApi
@@ -66,6 +67,7 @@ import stapel.wire.DeferredWrite
 import stapel.wire.FilePart
 import stapel.wire.MediaPurpose
 import stapel.wire.MediaUploader
+import stapel.wire.sameAccount
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -151,6 +153,25 @@ public class StapelChat(
     internal val threads: ThreadRegistry = ThreadRegistry(this)
 
     internal val drafts: ChatDrafts = ChatDrafts(config.viewer)
+
+    /**
+     * What the signed-in account has not sent, read from this device alone and kept current. The first value comes once
+     * its outbox is read, so `unsent.first()` is a safe answer to "may this account sign out?"
+     * (`AuthConfig(confirmSignOut = { … })`): a sign-out deletes all of it.
+     */
+    public val unsent: Flow<ChatUnsent>
+        get() = combine(outbox.stored, drafts.changes) { entries, _ ->
+            val account = config.viewer()
+            // Between two accounts the entries may still be the former one's.
+            val own = entries.filter { account != null && (it.accountId == null || sameAccount(it.accountId, account)) }
+            ChatUnsent(account, own.size, own.count { it.failure != null }, drafts.holdText(account))
+        }.distinctUntilChanged()
+
+    /** [accountId] signed out: its recordings and drafts go as its stored messages do. */
+    internal suspend fun forgetUnsent(accountId: String) {
+        drafts.forget(accountId)
+        outbox.deleteRecordingsOf(accountId)
+    }
 
     private val takeovers = MutableStateFlow(0)
 
@@ -318,7 +339,8 @@ internal class ThreadRegistry(private val chat: StapelChat) {
  * reference is written back into the entry (so a retry never uploads twice) and joins its attachments,
  * then the message is sent like any other. An upload with no answer, a 5xx, a 408 or a 429 stops the
  * walk and waits like a transient send failure; any other refusal marks the entry failed with the media service's
- * code. The recording's file is deleted when the entry leaves the outbox (committed or discarded).
+ * code. The recording's file is deleted when the entry leaves the outbox (committed or discarded), and when its
+ * account signs out ([deleteRecordingsOf]).
  *
  * The outbox is the account's, not a workspace's: a move between workspaces keeps it. An entry carries the
  * workspace it was written in and its upload and its post name that one ([DeferredWrite]), whichever is
@@ -328,7 +350,8 @@ internal class ThreadRegistry(private val chat: StapelChat) {
  * An entry is its writer's ([OutboxEntry.accountId]). When another account takes over, the entries of the one
  * before are held: they stay in its storage, are sent under no other account, and go out when it is signed in
  * again and the conversation is opened. A send that finds the session changed, or the server refusing it, leaves
- * the entry waiting like a transient failure, never refused. A message finished on the previous account's screen
+ * the entry waiting like a transient failure, never refused. The same holds when a bearer session expires
+ * (`SessionManager.keepsUnsent`): the entries go out when the account is back. A message finished on the previous account's screen
  * after the change is not kept: it is neither the new account's nor storable for the old one.
  *
  * A discarded entry is never sent: its running upload is stopped, an upload result that still comes is
@@ -342,6 +365,22 @@ internal class Outbox(private val deps: ChatDependencies) {
 
     private val mutex = Mutex()
     private val flushing = Mutex()
+
+    /** The entries of the account the cache is on, again on every change; the first once they are read. */
+    val stored: Flow<List<OutboxEntry>>
+        get() = deps.cache.observe(ChatSpecs.outbox) { StapelResult.Err(TransportFailure.Offline("the outbox is local")) }
+            .filter { it !is Resource.Loading }
+            .map { (it as? Resource.Ready)?.data ?: emptyList() }
+
+    /** The recordings of entries this process has seen, and whose each is: a sign-out deletes the entries first. */
+    private val spoken = MutableStateFlow<Map<AudioHandle, String>>(emptyMap())
+
+    /** Deletes the recordings of [accountId]'s entries; its entries themselves go with its cache partition. */
+    suspend fun deleteRecordingsOf(accountId: String) {
+        val gone = spoken.value.filterValues { sameAccount(it, accountId) }.keys
+        gone.forEach { recordings.delete(it) }
+        spoken.update { it - gone }
+    }
 
     /** The running voice uploads by `client_msg_id`. */
     private val uploading = MutableStateFlow<Map<String, Job>>(emptyMap())
@@ -427,6 +466,9 @@ internal class Outbox(private val deps: ChatDependencies) {
     private fun remember(entries: List<OutboxEntry>): Boolean {
         if (entries == announced) return false
         announced = entries
+        spoken.update { known ->
+            known + entries.mapNotNull { entry -> entry.voice?.let { voice -> entry.accountId?.let { voice.handle to it } } }
+        }
         return true
     }
 

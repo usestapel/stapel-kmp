@@ -120,7 +120,8 @@ public sealed interface RefreshVerdict {
     /**
      * The refresh endpoint answered without a verdict on the credential (5xx, 429, another non-401 status).
      * The session is untouched. Do not retry; the call fails with [failure], the server's own answer (a
-     * [TransportFailure.RateLimited] keeps its `retryAfter`), never as a connection problem.
+     * [TransportFailure.RateLimited] keeps its `retryAfter`), never as a connection problem. An answer that is not
+     * transient (a 404: the refresh address is wrong) is not the call's: the call fails as [TransportFailure.Unexpected].
      */
     public data class Deferred(
         /** The refresh endpoint's answer. */

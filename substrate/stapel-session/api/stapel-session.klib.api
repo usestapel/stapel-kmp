@@ -461,6 +461,7 @@ final const val stapel.session/NO_COOKIE_REFRESH // stapel.session/NO_COOKIE_REF
 final const val stapel.session/PROACTIVE_WINDOW_SHARE // stapel.session/PROACTIVE_WINDOW_SHARE|{}PROACTIVE_WINDOW_SHARE[0]
     final fun <get-PROACTIVE_WINDOW_SHARE>(): kotlin/Double // stapel.session/PROACTIVE_WINDOW_SHARE.<get-PROACTIVE_WINDOW_SHARE>|<get-PROACTIVE_WINDOW_SHARE>(){}[0]
 
+final fun (stapel.session/SessionManager).stapel.session/keepsUnsent(stapel.session/SessionEnd): kotlin/Boolean // stapel.session/keepsUnsent|keepsUnsent@stapel.session.SessionManager(stapel.session.SessionEnd){}[0]
 final fun stapel.session.di/sessionModule(stapel.session/SessionConfig = ..., stapel.session.vault/TokenVaultConfig = ...): org.koin.core.module/Module // stapel.session.di/sessionModule|sessionModule(stapel.session.SessionConfig;stapel.session.vault.TokenVaultConfig){}[0]
 final fun stapel.session.vault/platformTokenVault(stapel.runtime/PlatformContext, stapel.runtime/StapelDispatchers, stapel.session.vault/TokenVaultConfig = ...): stapel.session.vault/TokenVault // stapel.session.vault/platformTokenVault|platformTokenVault(stapel.runtime.PlatformContext;stapel.runtime.StapelDispatchers;stapel.session.vault.TokenVaultConfig){}[0]
 final fun stapel.session/SessionManager(stapel.session/SessionDependencies, stapel.session/TokenRefresher, stapel.session/SessionConfig = ...): stapel.session/SessionManager // stapel.session/SessionManager|SessionManager(stapel.session.SessionDependencies;stapel.session.TokenRefresher;stapel.session.SessionConfig){}[0]

@@ -18,6 +18,10 @@ public fun interface MediaUploader {
     /**
      * Stores [file] for [purpose] and answers the reference to keep.
      *
+     * The upload is the account's named by the calling coroutine's [CallAccount], else the one signed in at this
+     * call. A file picked earlier than the call names its picker: take [ActiveAccount.current] when the person picks
+     * and call this inside `withContext` of it.
+     *
      * @param onProgress upload progress `(sent, total)` in bytes, as the transport writes the body.
      * @return the stored reference, or the media service's error (a refused file is a 4xx
      *   [stapel.result.DomainError]; no answer is a transport failure).
@@ -35,8 +39,22 @@ public value class MediaPurpose(
     /** The purpose name. */
     public val value: String,
 ) {
+    /** The asset type an [image] purpose names; null for every other purpose. */
+    public val assetType: String? get() = if (value.startsWith(TYPED)) value.substring(TYPED.length) else null
+
     /** Known purposes. */
     public companion object {
+        private const val TYPED = "image:"
+
+        /**
+         * [Image] stored as [assetType], one of the types the deployment's media service has: a second kind of picture
+         * through the same uploader. [Image] alone is the type the uploader was set up with.
+         */
+        public fun image(assetType: String): MediaPurpose {
+            require(assetType.isNotBlank()) { "MediaPurpose.image: the asset type must not be blank" }
+            return MediaPurpose(TYPED + assetType)
+        }
+
         /** A person's avatar (square crops, the avatar variant ladder). */
         public val Avatar: MediaPurpose = MediaPurpose("avatar")
 

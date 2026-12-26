@@ -189,6 +189,7 @@ abstract interface stapel.audio/AudioRecorder { // stapel.audio/AudioRecorder|nu
 }
 
 abstract interface stapel.audio/AudioStorage { // stapel.audio/AudioStorage|null[0]
+    abstract fun folder(kotlin/String): stapel.audio/AudioStorage // stapel.audio/AudioStorage.folder|folder(kotlin.String){}[0]
     abstract suspend fun clear() // stapel.audio/AudioStorage.clear|clear(){}[0]
     abstract suspend fun create(kotlin/String): stapel.audio/AudioHandle // stapel.audio/AudioStorage.create|create(kotlin.String){}[0]
     abstract suspend fun delete(stapel.audio/AudioHandle): kotlin/Boolean // stapel.audio/AudioStorage.delete|delete(stapel.audio.AudioHandle){}[0]
@@ -603,6 +604,19 @@ sealed interface stapel.audio/StartOutcome { // stapel.audio/StartOutcome|null[0
         final fun hashCode(): kotlin/Int // stapel.audio/StartOutcome.Busy.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.audio/StartOutcome.Busy.toString|toString(){}[0]
     }
+}
+
+final class stapel.audio/AccountAudioStorage : stapel.audio/AudioStorage { // stapel.audio/AccountAudioStorage|null[0]
+    constructor <init>(stapel.audio/AudioStorage, stapel.wire/ActiveAccount) // stapel.audio/AccountAudioStorage.<init>|<init>(stapel.audio.AudioStorage;stapel.wire.ActiveAccount){}[0]
+
+    final fun folder(kotlin/String): stapel.audio/AudioStorage // stapel.audio/AccountAudioStorage.folder|folder(kotlin.String){}[0]
+    final suspend fun clear() // stapel.audio/AccountAudioStorage.clear|clear(){}[0]
+    final suspend fun clear(kotlin/String) // stapel.audio/AccountAudioStorage.clear|clear(kotlin.String){}[0]
+    final suspend fun create(kotlin/String): stapel.audio/AudioHandle // stapel.audio/AccountAudioStorage.create|create(kotlin.String){}[0]
+    final suspend fun delete(stapel.audio/AudioHandle): kotlin/Boolean // stapel.audio/AccountAudioStorage.delete|delete(stapel.audio.AudioHandle){}[0]
+    final suspend fun length(stapel.audio/AudioHandle): kotlin/Long // stapel.audio/AccountAudioStorage.length|length(stapel.audio.AudioHandle){}[0]
+    final suspend fun opener(stapel.audio/AudioHandle): kotlin/Function0<kotlinx.io/RawSource>? // stapel.audio/AccountAudioStorage.opener|opener(stapel.audio.AudioHandle){}[0]
+    final suspend fun write(stapel.audio/AudioHandle, kotlin/ByteArray): kotlin/Boolean // stapel.audio/AccountAudioStorage.write|write(stapel.audio.AudioHandle;kotlin.ByteArray){}[0]
 }
 
 final class stapel.audio/AudioCoordinator : kotlin/AutoCloseable { // stapel.audio/AudioCoordinator|null[0]
