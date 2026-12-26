@@ -30,7 +30,7 @@ public final class stapel/auth/ui/AuthBindingsKt {
 	public static final fun AuthAccountMenu (Lstapel/auth/StapelAuth;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun AuthGuestWall (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public static final fun AuthSessions (Lstapel/auth/StapelAuth;Lkotlin/time/Clock;Landroidx/compose/runtime/Composer;II)V
-	public static final fun AuthSignIn (Lstapel/auth/StapelAuth;Lkotlin/jvm/functions/Function0;Lstapel/auth/ui/AuthSlots;Lkotlin/time/Clock;Landroidx/compose/runtime/Composer;II)V
+	public static final fun AuthSignIn (Lstapel/auth/StapelAuth;Lkotlin/jvm/functions/Function0;Lstapel/auth/ui/AuthSlots;Lkotlin/time/Clock;Lstapel/app/di/DisabledAccountPanel;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ProvideAuthPresenters (Lstapel/auth/StapelAuth;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun rememberSignOut (Lstapel/auth/StapelAuth;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
 	public static final fun toNotice (Lstapel/auth/session/SignOutReason;)Lstapel/auth/ui/AuthNotice;
@@ -124,8 +124,9 @@ public abstract interface class stapel/auth/ui/AuthSkin {
 public final class stapel/auth/ui/AuthSlots {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAccount ()Lkotlin/jvm/functions/Function2;
 	public final fun getBelowForm ()Lkotlin/jvm/functions/Function2;
 	public final fun getBrand ()Lkotlin/jvm/functions/Function2;
 	public final fun getFooter ()Lkotlin/jvm/functions/Function2;

@@ -125,11 +125,14 @@ public val LocalAuthScreens: ProvidableCompositionLocal<AuthScreens> = staticCom
  * @property brand drawn above the title (a wordmark).
  * @property belowForm drawn under the selected method's form.
  * @property footer drawn at the bottom (legal links).
+ * @property account drawn under the notice at every step: what another library has to say of the account that is
+ *   refused. A replaced sign-in screen draws it too.
  */
 public class AuthSlots(
     public val brand: (@Composable () -> Unit)? = null,
     public val belowForm: (@Composable () -> Unit)? = null,
     public val footer: (@Composable () -> Unit)? = null,
+    public val account: (@Composable () -> Unit)? = null,
 )
 
 /**

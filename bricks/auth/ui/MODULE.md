@@ -18,6 +18,9 @@
 - **Already signed in:** `SignInStep.AlreadySignedIn` names the account and offers "Continue" and "Sign out". The
   navigation policy leaves sign-in when a session appears; `AuthBrick` goes back for a member who was on the screen
   already. A host that places `AuthSignIn` itself does that in `onSignedIn`.
+- **A disabled account:** `AuthSignIn(disabledAccount = )` draws another library's `DisabledAccountPanel` under the notice
+  at every step (`AuthSlots.account`) and tells it which identifier is refused; `AuthBrick` takes the bound one. When the
+  panel resolves it, the refusal is dropped and the form is back.
 - **One-time notices:** `AuthSignIn` shows what the sign-in did (password removed, contact released) through
   `AuthScreens.AccountNotice`, a dialog **over** the sign-in screen, and calls `onSignedIn` after "Continue". It is not
   a `SignInStep`, so a replaced `SignIn` screen gets it too. While a screen that tells them is composed and one is

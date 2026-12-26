@@ -225,6 +225,18 @@
       "released": false,
       "wasmJs": true
     },
+    "stapel-gdpr": {
+      "version": "0.0.1",
+      "family": "brick-domain",
+      "released": false,
+      "wasmJs": true
+    },
+    "stapel-gdpr-ui": {
+      "version": "0.0.1",
+      "family": "brick-ui",
+      "released": false,
+      "wasmJs": true
+    },
     "stapel-glass": {
       "version": "0.0.1",
       "family": "substrate",
@@ -639,6 +651,27 @@
       },
       "requires": {
         "chat.conversations": []
+      }
+    },
+    "gdpr": {
+      "brick": "gdpr",
+      "domain": "stapel-gdpr",
+      "ui": "stapel-gdpr-ui",
+      "testing": null,
+      "descriptor": {
+        "class": "stapel.gdpr.ui.di.GdprBrick",
+        "call": "stapel.gdpr.ui.di.GdprBrick()",
+        "present": true
+      },
+      "entries": [
+        "account.privacy"
+      ],
+      "embeds": [],
+      "presentation": {
+        "account.privacy": "screen"
+      },
+      "requires": {
+        "account.privacy": []
       }
     },
     "profiles": {

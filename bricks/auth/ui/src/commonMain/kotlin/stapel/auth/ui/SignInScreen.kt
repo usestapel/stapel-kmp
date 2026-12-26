@@ -68,6 +68,7 @@ public fun SignInScreen(
                     testTag = AuthTestTags.NOTICE,
                 )
             }
+            slots.account?.invoke()
             val method = state.activeMethod
             when {
                 state.loading -> StapelProgress(label = stapelString(stapel.i18n.CoreUiStrings.Loading))

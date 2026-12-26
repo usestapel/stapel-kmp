@@ -8,6 +8,8 @@
   sign-in owner (`BrickSession`) and presenter creation. The scaffold and `kmp-registry.json` name the
   descriptor; the emitter's job is a list of them. A `NavigatingBrick` is also
   handed the app's navigator (`attach`), for a brick that moves the app by itself.
+- `DisabledAccountPanel`: bound by a brick that has something to say about a disabled account (a closure that can be
+  cancelled), drawn on the sign-in screen by the brick that owns sign-in. Neither depends on the other.
 - `stapelApp { }`: `environment` (required), `logger`, `network`, `session`, `offline(storage module)`,
   `withoutSessions()`, `bricks`, `screens` (the app's own contributions), `modules` (capabilities, own clients),
   `overrides`, `capabilities`, `navigation` (`publicStart = true`: a signed-out user starts in the app,

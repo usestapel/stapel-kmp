@@ -1,0 +1,25 @@
+{
+    "files": {
+        "capabilities.json": {
+            "sha256": "30125702e4a2033cd985bc47eaa196ec81faa224fd4d99ac105486014fc7b611",
+            "source": "docs/capabilities.json"
+        },
+        "errors.json": {
+            "sha256": "6c55b3ba0ce2ae690ac2f6f49eb1f6b54092232029a1d67a7cf9afe7d0fb5142",
+            "source": "docs/errors.json"
+        },
+        "flows.json": {
+            "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "source": "docs/flows.json"
+        },
+        "schema.json": {
+            "sha256": "feeff1bbcb410bfffe54559e2a8f24bdcffce6dc2ee6386ad98f1667604dca88",
+            "source": "docs/schema.v2.json"
+        }
+    },
+    "module": "stapel-gdpr",
+    "ref": "0ffa24f5fb2ae37aba1f990bc53321f46b569c19",
+    "repo": "https://github.com/usestapel/stapel-gdpr",
+    "tag": "v0.10.3",
+    "version": "0.10.3"
+}

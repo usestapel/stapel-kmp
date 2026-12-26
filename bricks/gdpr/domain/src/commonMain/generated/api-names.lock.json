@@ -1,0 +1,34 @@
+{
+    "operations": {
+        "gdpr_api_v1_dsar_create": "createDsar",
+        "gdpr_api_v1_dsar_list": "listDsar",
+        "gdpr_api_v1_dsar_partial_update": "patchDsar",
+        "gdpr_api_v1_dsar_retrieve": "getDsar",
+        "gdpr_api_v1_erasures_create": "createErasures",
+        "gdpr_api_v1_erasures_retrieve": "getErasures",
+        "gdpr_api_v1_me_erasures_list": "listMeErasures",
+        "gdpr_api_v1_owners_health_list": "listOwnersHealth",
+        "gdpr_api_v1_user_account_cancel_close_create": "userAccountCancelClose",
+        "gdpr_api_v1_user_account_close_create": "userAccountClose",
+        "gdpr_api_v1_user_account_close_status_retrieve": "getUserAccountCloseStatus",
+        "gdpr_api_v1_user_data_export_download_create": "userDataExportDownload",
+        "gdpr_api_v1_user_data_export_request_create": "userDataExportRequest",
+        "gdpr_api_v1_user_data_export_status_retrieve": "getUserDataExportStatus"
+    },
+    "types": {
+        "ClosureStatusDTO": "ClosureStatusDTO",
+        "DataOwnerHealthDTO": "DataOwnerHealthDTO",
+        "DsarStatusDTO": "DsarStatusDTO",
+        "ErasurePartDTO": "ErasurePartDTO",
+        "ErasureStatusDTO": "ErasureStatusDTO",
+        "ExportRequestDTO": "ExportRequestDTO",
+        "ExportStatusDTO": "ExportStatusDTO",
+        "GDPRDownloadTokenRequest": "GDPRDownloadTokenRequest",
+        "GDPRDsarRequest": "GDPRDsarRequest",
+        "GDPRErasureRequest": "GDPRErasureRequest",
+        "KindEnum": "Kind",
+        "PatchedGDPRDsarPatch": "PatchedGDPRDsarPatch",
+        "StateEnum": "State",
+        "SubprocessorObligationDTO": "SubprocessorObligationDTO"
+    }
+}
