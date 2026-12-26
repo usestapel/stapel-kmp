@@ -18,6 +18,8 @@ import stapel.app.di.DisabledAccountPanel
 import stapel.app.di.StapelApp
 import stapel.app.di.stapelApp
 import stapel.gdpr.AccountClosure
+import stapel.gdpr.ClosureCancellation
+import stapel.gdpr.ClosureOptions
 import stapel.gdpr.di.GdprQualifiers
 import stapel.gdpr.ui.di.GdprBrick
 import stapel.i18n.CoreUiBundle
@@ -66,7 +68,8 @@ class GdprBrickTest {
 
     private fun app(): StapelApp = stapelApp(PlatformContext()) {
         environment(testEnvironment())
-        bricks(GdprBrick())
+        // In a browser the tests' page and the API are two origins: this API allows the token's header.
+        bricks(GdprBrick(ClosureOptions(cancellation = ClosureCancellation.DeviceToken(allowedCrossOrigin = true))))
         overrides(module {
             single<TokenVault> { InMemoryTokenVault() }
             single<TokenVault>(GdprQualifiers.ClosureVault) { InMemoryTokenVault() }

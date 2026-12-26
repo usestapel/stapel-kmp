@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runCurrent
 import org.koin.core.Koin
 import org.koin.core.KoinApplication
 import org.koin.dsl.module
+import stapel.config.Posture
 import stapel.di.stapelKoin
 import stapel.gdpr.di.GdprQualifiers
 import stapel.gdpr.di.gdprModule
@@ -162,11 +163,25 @@ internal class TestVault : TokenVault {
     suspend fun text(): String = (inner.read() as? VaultRead.Present)?.session?.tokens?.accessToken.orEmpty()
 }
 
+/** Where the library runs, as far as it asks. */
+internal enum class Place {
+    /**
+     * The same on every platform: a browser's page may send the token to the API's origin (Karma's page and `api.test` are
+     * two origins), and the closures are kept in the rig's vault, which outlives the app.
+     */
+    Pinned,
+
+    /** What `gdprModule()` finds on the platform the tests run on. */
+    Platform,
+}
+
 /** The library on the real session manager and network pipeline. [restart] is a new process on the same device. */
 internal class Rig(
     private val scope: TestScope,
     private val options: ClosureOptions = ClosureOptions(),
     private val withNames: Boolean = true,
+    private val place: Place = Place.Pinned,
+    private val api: String = "https://api.test/",
 ) {
     val server = ClosureServer()
     val vault = TestVault()
@@ -200,7 +215,7 @@ internal class Rig(
         app = stapelKoin(
             modules = listOfNotNull(
                 runtimeModule(object : PlatformContext {}),
-                networkModule(testEnvironment()),
+                networkModule(testEnvironment(api, if (api.startsWith("https:")) Posture.Live else Posture.Prototype)),
                 sessionModule(),
                 module {
                     single<TokenRefresher> {
@@ -210,21 +225,24 @@ internal class Rig(
                         }
                     }
                 },
-                gdprModule(options),
+                gdprModule(if (place == Place.Pinned) options.allowedAcrossOrigins() else options),
                 if (withNames) module { single<SignInIdentifiers> { SignInIdentifiers { names(it) } } } else null,
             ),
-            overrides = listOf(
+            overrides = listOfNotNull(
                 testOverridesModule(
                     appScope = appScope, dispatchers = TestDispatchers(StandardTestDispatcher(scope.testScheduler)),
                     transport = wire, vault = sessionVault, logger = logger,
                 ),
-                module { single<TokenVault>(GdprQualifiers.ClosureVault) { vault } },
+                module { single<TokenVault>(GdprQualifiers.ClosureVault) { vault } }.takeIf { place == Place.Pinned },
             ),
             global = false,
         )
         appScope.launch { sessions.events.collect { if (it is SessionEvent.Ended) ends += it.cause } }
         settle()
     }
+
+    private fun ClosureOptions.allowedAcrossOrigins() =
+        if (cancellation is ClosureCancellation.DeviceToken) ClosureOptions(addresses, ClosureCancellation.DeviceToken(allowedCrossOrigin = true), confirmation) else this
 
     fun settle() = scope.runCurrent()
 
@@ -280,5 +298,24 @@ internal class Rig(
     fun cancel() {
         closure.cancel()
         settle()
+    }
+}
+
+/**
+ * [block] with a rig of its own, killed after it. A test of several cases calls this in one `runTest` and returns that:
+ * in a browser `runTest` is a promise, and one that is not returned is not waited for.
+ */
+internal suspend fun TestScope.withRig(
+    options: ClosureOptions = ClosureOptions(),
+    withNames: Boolean = true,
+    place: Place = Place.Pinned,
+    api: String = "https://api.test/",
+    block: suspend TestScope.(Rig) -> Unit,
+) {
+    val rig = Rig(this, options, withNames, place, api)
+    try {
+        block(rig)
+    } finally {
+        rig.kill()
     }
 }

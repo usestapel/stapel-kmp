@@ -15,14 +15,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class PresenterTest {
-    private fun rig(block: suspend TestScope.(Rig) -> Unit) = runTest {
-        val rig = Rig(this)
-        try {
-            block(rig)
-        } finally {
-            rig.kill()
-        }
-    }
+    private fun rig(block: suspend TestScope.(Rig) -> Unit) = runTest { withRig(block = block) }
 
     @Test
     fun nothingIsSentWithoutAnAnswerToTheQuestion() = rig { r ->

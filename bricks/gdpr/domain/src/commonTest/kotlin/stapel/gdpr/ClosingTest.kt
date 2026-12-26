@@ -32,14 +32,7 @@ private const val ANNAS_TOKEN = "closure-secret-anna"
 
 /** Closing: what is sent, what is kept, and how the session ends. */
 class ClosingTest {
-    private fun rig(options: ClosureOptions = ClosureOptions(), withNames: Boolean = true, block: suspend TestScope.(Rig) -> Unit) = runTest {
-        val rig = Rig(this, options, withNames)
-        try {
-            block(rig)
-        } finally {
-            rig.kill()
-        }
-    }
+    private fun rig(options: ClosureOptions = ClosureOptions(), withNames: Boolean = true, block: suspend TestScope.(Rig) -> Unit) = runTest { withRig(options, withNames, block = block) }
 
     private suspend fun Rig.record() = ClosureRecords(vault, NoopLogger).of("anna")
 
@@ -89,14 +82,14 @@ class ClosingTest {
     }
 
     @Test
-    fun theHostsConfirmationDecides() {
+    fun theHostsConfirmationDecides() = runTest {
         val said = mutableListOf<String>()
         for ((answer, expected) in listOf(
             ConfirmationResult.Dismissed to ClosingState.Idle,
             ConfirmationResult.Failed() to ClosingState.Failed(ClosingFailure.NotConfirmed),
             null to ClosingState.Failed(ClosingFailure.NotConfirmed),
         )) {
-            rig(ClosureOptions(confirmation = { said += it; answer ?: error("broken") })) { r ->
+            withRig(ClosureOptions(confirmation = { said += it; answer ?: error("broken") })) { r ->
                 r.signIn()
                 r.close()
                 assertEquals(expected, r.closing, "$answer")
@@ -108,7 +101,7 @@ class ClosingTest {
         assertEquals(List(3) { "anna" }, said)
         val gate = CompletableDeferred<ConfirmationResult>()
         var questions = 0
-        rig(ClosureOptions(confirmation = { questions++; gate.await() })) { r ->
+        withRig(ClosureOptions(confirmation = { questions++; gate.await() })) { r ->
             r.signIn()
             r.close()
             r.close()
@@ -122,10 +115,10 @@ class ClosingTest {
     }
 
     @Test
-    fun aFreshSignInOfTheSameAccountConfirmsAndAnotherAccountDoesNot() {
+    fun aFreshSignInOfTheSameAccountConfirmsAndAnotherAccountDoesNot() = runTest {
         for (user in ClosureServer.USERS) {
             lateinit var rig: Rig
-            rig(ClosureOptions(confirmation = {
+            withRig(ClosureOptions(confirmation = {
                 rig.sessions.adopt(TokenPair(jwt(user), "fresh"), SessionKind.Authenticated)
                 ConfirmationResult.Confirmed
             })) { r ->
@@ -145,12 +138,12 @@ class ClosingTest {
     }
 
     @Test
-    fun theHostsAddressesAreUsed() {
+    fun theHostsAddressesAreUsed() = runTest {
         val own = ClosureAddresses(
             close = ClosureAddress("accounts", "/accounts/api/v1/leave"), cancel = ClosureAddress("accounts", "/accounts/api/v1/stay"),
             status = ClosureAddress("accounts", "/accounts/api/v1/leaving"),
         )
-        rig(ClosureOptions(addresses = own)) { r ->
+        withRig(ClosureOptions(addresses = own)) { r ->
             r.signIn()
             r.server.transport.enqueueJson(202, r.server.dto("grace", ANNAS_TOKEN))
             r.close()
@@ -204,8 +197,8 @@ class ClosingTest {
 
     /** The answer is lost at a gateway while the server is still at it: "no closure runs" is true only for now. */
     @Test
-    fun aServerThatIsStillAtItDoesNotLoseTheClosure() {
-        for (answer in listOf(lost(), refusal(504, "error.504.gateway_timeout"), refusal(408, "error.408.request_timeout"))) rig { r ->
+    fun aServerThatIsStillAtItDoesNotLoseTheClosure() = runTest {
+        for (answer in listOf(lost(), refusal(504, "error.504.gateway_timeout"), refusal(408, "error.408.request_timeout"))) withRig { r ->
             r.signIn()
             r.server.closeAnswer = { answer }
             r.close()
@@ -226,21 +219,21 @@ class ClosingTest {
 
     /** A wrapper in front of the service can answer 200 with something else. */
     @Test
-    fun onlyAnAnswerThatSaysSoIsAClosure() {
-        for (body in listOf("{}", """{"status":"cancelled"}""", """{"status":"cancelled","closure_token":"x"}""", "[]")) rig { r ->
+    fun onlyAnAnswerThatSaysSoIsAClosure() = runTest {
+        for (body in listOf("{}", """{"status":"cancelled"}""", """{"status":"cancelled","closure_token":"x"}""", "[]")) withRig { r ->
             r.signIn()
             r.server.closeAnswer = { json(200, body) }
             r.close()
             assertEquals("anna", r.signedIn, "signed out over $body")
             assertEquals(ClosingState.Unconfirmed, r.closing, body)
         }
-        rig { r ->
+        withRig { r ->
             r.signIn()
             r.server.closeAnswer = { r.server.start("anna"); json(200, "{}") }
             r.close()
             assertEquals(ClosingState.Requested(null), r.closing, "the state says that it runs")
         }
-        rig { r ->
+        withRig { r ->
             r.signIn()
             r.server.closeAnswer = { json(202, """{"closure_token":"$ANNAS_TOKEN"}""") }
             r.close()
@@ -272,8 +265,8 @@ class ClosingTest {
 
     /** Storage that cannot be read is not empty: writing over it would lose somebody else's way to cancel. */
     @Test
-    fun storageThatCannotBeReadIsNotWrittenOver() {
-        for (breaks in listOf<(TestVault, Boolean) -> Unit>({ v, on -> v.unreadable = on }, { v, on -> v.readThrows = on })) rig { r ->
+    fun storageThatCannotBeReadIsNotWrittenOver() = runTest {
+        for (breaks in listOf<(TestVault, Boolean) -> Unit>({ v, on -> v.unreadable = on }, { v, on -> v.readThrows = on })) withRig { r ->
             r.signIn("anna")
             r.close()
             breaks(r.vault, true)
@@ -390,13 +383,13 @@ class ClosingTest {
     }
 
     @Test
-    fun aClosureWithoutKnownNamesIsNotStartedAndSaysWhy() {
+    fun aClosureWithoutKnownNamesIsNotStartedAndSaysWhy() = runTest {
         fun broken(status: Int) = StapelResult.Err(TransportFailure.ServerFault(ErrorEnvelope(ErrorCode("error.$status.internal"), status)))
         for ((names, reason) in listOf(
             StapelResult.Err(TransportFailure.Offline("test")) to ClosingFailure.Network,
             broken(500) to ClosingFailure.Unavailable,
             StapelResult.Ok(emptySet<SignInIdentifier>()) to ClosingFailure.Other,
-        )) rig { r ->
+        )) withRig { r ->
             r.names = { names }
             r.signIn()
             r.close()
@@ -415,7 +408,7 @@ class ClosingTest {
     }
 
     @Test
-    fun aClosureThatRunsAndALegalHoldAndTheLimitHaveTheirOwnStates() {
+    fun aClosureThatRunsAndALegalHoldAndTheLimitHaveTheirOwnStates() = runTest {
         for ((answer, reason) in listOf(
             refusal(409, "error.409.gdpr.closure_already_pending") to ClosingFailure.AlreadyRunning,
             refusal(409, "error.409.gdpr.legal_hold") to ClosingFailure.LegalHold,
@@ -423,7 +416,7 @@ class ClosingTest {
             refusal(503, "error.503.gdpr.closure_unavailable") to ClosingFailure.Unavailable,
             refusal(400, "error.400.bad_request") to ClosingFailure.Other,
         )) {
-            rig { r ->
+            withRig { r ->
                 r.signIn()
                 r.server.closeAnswer = { answer }
                 if (reason == ClosingFailure.AlreadyRunning) r.server.statusAnswer = { json(200, r.server.dto("grace")) }

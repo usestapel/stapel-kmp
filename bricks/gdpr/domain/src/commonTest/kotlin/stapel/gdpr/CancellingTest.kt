@@ -24,14 +24,7 @@ import kotlin.test.assertTrue
 
 /** What the sign-in screen is told of a closure, and cancelling it there. */
 class CancellingTest {
-    private fun rig(options: ClosureOptions = ClosureOptions(), block: suspend TestScope.(Rig) -> Unit) = runTest {
-        val rig = Rig(this, options)
-        try {
-            block(rig)
-        } finally {
-            rig.kill()
-        }
-    }
+    private fun rig(options: ClosureOptions = ClosureOptions(), block: suspend TestScope.(Rig) -> Unit) = runTest { withRig(options, block = block) }
 
     private suspend fun Rig.closed() {
         signIn()
@@ -176,13 +169,13 @@ class CancellingTest {
     }
 
     @Test
-    fun aFailedCancellingKeepsTheTokenAndCanBeRepeated() {
+    fun aFailedCancellingKeepsTheTokenAndCanBeRepeated() = runTest {
         for ((answer, reason) in listOf(
             lost() to GdprErrorReason.Network,
             refusal(429, "error.429.throttled") to GdprErrorReason.RateLimited,
             refusal(500, "error.500.internal") to GdprErrorReason.Unavailable,
         )) {
-            rig { r ->
+            withRig { r ->
                 r.closed()
                 r.server.cancelAnswer = { answer }
                 r.cancel()
@@ -197,13 +190,13 @@ class CancellingTest {
     }
 
     @Test
-    fun aTokenTheServerNoLongerTakesIsNotOffered() {
+    fun aTokenTheServerNoLongerTakesIsNotOffered() = runTest {
         for ((code, status, expected) in listOf(
             Triple("error.401.gdpr.closure_token_expired", 401, SignInClosure.TooLate),
             Triple("error.403.gdpr.account_closed", 403, SignInClosure.TooLate),
             Triple("error.401.gdpr.closure_token_invalid", 401, pending.copy(canCancel = false)),
         )) {
-            rig { r ->
+            withRig { r ->
                 r.closed()
                 r.server.cancelAnswer = { refusal(status, code) }
                 r.cancel()
@@ -214,14 +207,14 @@ class CancellingTest {
     }
 
     @Test
-    fun withoutATokenTheServerIsNotAskedAndTheHostIs() {
+    fun withoutATokenTheServerIsNotAskedAndTheHostIs() = runTest {
         var asked: ClosureSubject? = null
         var answer: HostCancelResult = HostCancelResult.Dismissed
         val host = object : HostClosureCancel {
             override suspend fun offer(subject: ClosureSubject) = HostClosureOffer(GRACE_END).takeIf { subject.accountId == "anna" || subject.identifier == email("anna@example.com") }
             override suspend fun cancel(subject: ClosureSubject): HostCancelResult = answer.also { asked = subject }
         }
-        rig(ClosureOptions(cancellation = ClosureCancellation.Host(host))) { r ->
+        withRig(ClosureOptions(cancellation = ClosureCancellation.Host(host))) { r ->
             r.closed()
             assertTrue("closure-secret" !in r.vault.writes.joinToString(), "the host cancels, and the token was kept")
             assertEquals(pending, r.onSignIn)
