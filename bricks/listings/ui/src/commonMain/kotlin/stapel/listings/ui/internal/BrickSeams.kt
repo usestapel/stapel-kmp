@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import stapel.listings.ui.DefaultListingsScreens
 import stapel.listings.ui.ListingsImages
 import stapel.listings.ui.ListingsScreens
+import stapel.listings.ui.LocalFavouritesMeasure
 import stapel.listings.ui.LocalListingsImages
 import stapel.listings.ui.LocalListingsScreens
 import stapel.listings.ui.LocalListingsTimeZone
@@ -18,11 +19,13 @@ import stapel.mvi.PresenterContext
 import stapel.mvi.compose.LocalPresenterFactory
 import stapel.mvi.compose.PresenterFactory
 import stapel.runtime.TimeZoneProvider
+import stapel.ui.PaneMeasure
 
 /** What an app gave the listings brick, for everything this library draws in that app. */
 internal class BrickSeams(
     val images: ListingsImages = ListingsImages.Addresses,
     val screens: ListingsScreens = DefaultListingsScreens,
+    val favouritesMeasure: PaneMeasure = PaneMeasure.Wide,
     zones: () -> TimeZoneProvider? = { null },
 ) {
     val zones: TimeZoneProvider? by lazy(zones)
@@ -67,6 +70,10 @@ internal fun listingsImages(): ListingsImages = LocalListingsImages.current ?: b
 /** The screen table here: the subtree's, else the brick's. */
 @Composable
 internal fun listingsScreens(): ListingsScreens = LocalListingsScreens.current ?: brickSeams().screens
+
+/** How wide the favourites may grow here: as the subtree says, else as the brick was told. */
+@Composable
+internal fun favouritesMeasure(): PaneMeasure = LocalFavouritesMeasure.current ?: brickSeams().favouritesMeasure
 
 /** The time zone dates are written in here: the subtree's, else the device's, followed. */
 @Composable

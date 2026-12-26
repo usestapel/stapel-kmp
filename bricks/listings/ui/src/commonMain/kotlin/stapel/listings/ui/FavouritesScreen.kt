@@ -42,6 +42,7 @@ private val WideCell = 208.dp
  *
  * @param onOpen opens a listing.
  * @param onSignIn opens the app's sign-in for a reader without an account; null offers none.
+ * @param measure how wide the page may grow.
  */
 @Composable
 public fun FavouritesScreen(
@@ -50,8 +51,9 @@ public fun FavouritesScreen(
     onOpen: (ListingCard) -> Unit,
     onSignIn: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    measure: PaneMeasure = PaneMeasure.Wide,
 ) {
-    StapelPage(modifier.testTag(ListingsTestTags.FAVOURITES), measure = PaneMeasure.Wide, scrollable = false) {
+    StapelPage(modifier.testTag(ListingsTestTags.FAVOURITES), measure = measure, scrollable = false) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
             StapelScreenTitle(stapelString(ListingsStrings.Favourites))
             state.favouriteError?.let { error ->

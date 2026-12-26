@@ -6,12 +6,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -33,6 +40,8 @@ import stapel.mvi.compose.PresenterFactory
 import stapel.runtime.TimeZoneProvider
 import stapel.session.SessionState
 import stapel.testing.FakeApiTransport
+import stapel.ui.PaneMeasure
+import stapel.ui.STAPEL_PAGE_CONTENT_TAG
 import stapel.wire.WireJson
 import kotlin.reflect.KClass
 import kotlin.test.Test
@@ -56,7 +65,7 @@ class BrickSeamsTest {
     }
 
     /** A page of the app that is not the brick's. */
-    private fun ComposeUiTest.page(brick: ListingsBrick, content: @Composable () -> Unit): Stage = Stage(this).also { stage ->
+    private fun ComposeUiTest.page(brick: ListingsBrick, width: Dp = 360.dp, content: @Composable () -> Unit): Stage = Stage(this, width).also { stage ->
         stage.show {
             val scope = rememberCoroutineScope()
             val factory = remember {
@@ -111,6 +120,30 @@ class BrickSeamsTest {
         val stage = page(ListingsBrick(screens = mine)) { listingsScreens().Favourites(FavouritesState(), {}, {}, null) }
         waitForIdle()
         assertTrue(stage.shows("our favourites"))
+    }
+
+    /** How wide the favourites are in a window wider than any measure. */
+    private fun ComposeUiTest.favouritesWidth(brick: ListingsBrick, subtree: PaneMeasure? = null): Dp {
+        page(brick, width = 1600.dp) {
+            CompositionLocalProvider(LocalFavouritesMeasure provides subtree) { listingsScreens().Favourites(FavouritesState(), {}, {}, null) }
+        }
+        waitForIdle()
+        return onNodeWithTag(STAPEL_PAGE_CONTENT_TAG).getUnclippedBoundsInRoot().width
+    }
+
+    @Test
+    fun theFavouritesAreAsWideAsADashboard() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
+        assertEquals(1200.dp, favouritesWidth(ListingsBrick()))
+    }
+
+    @Test
+    fun anAppMayGiveTheFavouritesTheWholeWindow() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
+        assertEquals(1600.dp, favouritesWidth(ListingsBrick(favouritesMeasure = PaneMeasure.Full)))
+    }
+
+    @Test
+    fun aSubtreeMayHoldTheFavouritesNarrower() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
+        assertEquals(720.dp, favouritesWidth(ListingsBrick(favouritesMeasure = PaneMeasure.Full), subtree = PaneMeasure.Reading))
     }
 
     @Test

@@ -15,7 +15,7 @@ public final class stapel/listings/ui/FavouritesRoute : stapel/navigation/Route 
 }
 
 public final class stapel/listings/ui/FavouritesScreenKt {
-	public static final fun FavouritesScreen (Lstapel/listings/presentation/FavouritesState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FavouritesScreen (Lstapel/listings/presentation/FavouritesState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class stapel/listings/ui/ListingCardViewKt {
@@ -160,6 +160,7 @@ public abstract interface class stapel/listings/ui/ListingsScreens {
 }
 
 public final class stapel/listings/ui/ListingsScreensKt {
+	public static final fun getLocalFavouritesMeasure ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalListingsImages ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalListingsScreens ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalListingsTimeZone ()Landroidx/compose/runtime/ProvidableCompositionLocal;
@@ -261,8 +262,8 @@ public final class stapel/listings/ui/ListingsUiEvents : stapel/runtime/EventCat
 public final class stapel/listings/ui/di/ListingsBrick : stapel/app/di/StapelBrick {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lstapel/listings/ui/ListingsImages;Lstapel/listings/ui/ListingsScreens;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lstapel/listings/ui/ListingsImages;Lstapel/listings/ui/ListingsScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lstapel/listings/ui/ListingsImages;Lstapel/listings/ui/ListingsScreens;Lstapel/ui/PaneMeasure;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lstapel/listings/ui/ListingsImages;Lstapel/listings/ui/ListingsScreens;Lstapel/ui/PaneMeasure;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;
 	public fun getRequires ()Ljava/util/Set;

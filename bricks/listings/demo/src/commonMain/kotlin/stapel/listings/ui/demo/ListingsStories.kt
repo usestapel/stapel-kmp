@@ -65,6 +65,9 @@ import kotlin.time.Instant
 private val ru = StoryState("ru", "Russian", locale = "ru")
 private val wide = StoryState("wide", "Wide window", width = 1024.dp)
 
+/** Wider than any measure but `PaneMeasure.Full` lets a page grow. */
+private val desktop = StoryState("desktop", "Desktop window", width = 1440.dp)
+
 /** A story in the window of a phone; with a [height], as tall as that, for what a phone shows only when scrolled. */
 private fun story(id: String, title: String, vararg states: StoryState, screen: String = "Detail", height: Dp? = null, content: @Composable StoryScope.() -> Unit): Story = Story(
     id, title, "Listings", if (height == null) StoryKind.Screen else StoryKind.Composite,
@@ -149,8 +152,8 @@ private fun StoryScope.Cards(cards: List<ListingCard>) {
 }
 
 @Composable
-private fun StoryScope.Favourites(state: FavouritesState) {
-    FavouritesScreen(state, { event(it.toString()) }, { event("open ${it.id}") }, { event("sign in") })
+private fun StoryScope.Favourites(state: FavouritesState, measure: PaneMeasure = PaneMeasure.Wide) {
+    FavouritesScreen(state, { event(it.toString()) }, { event("open ${it.id}") }, { event("sign in") }, measure = measure)
 }
 
 /** A picture drawn from role colours: a horizon with a hill, so that a cut or a turned photo shows. */
@@ -209,6 +212,9 @@ private val stories: List<Story> = listOf(
         ListingPhotosViewer(bicycle.photos, start = 1, onPhoto = { event("photo $it") }, onClose = { event("close") })
     },
     story("favourites.ready", "Favourites", ru, wide, screen = "Favourites") { Favourites(saved()) },
+    Story("favourites.full", "Favourites over the whole window", "Listings", StoryKind.Screen, states = listOf(desktop), covers = setOf(StoryTarget.Screen("Favourites"))) {
+        SamplePictures { Favourites(saved(), PaneMeasure.Full) }
+    },
     story("favourites.empty", "Nothing saved", ru, screen = "Favourites") { Favourites(saved(emptyList())) },
     story("favourites.signed_out", "Favourites without a session", ru, screen = "Favourites") { Favourites(FavouritesState(signInRequired = true)) },
     story("favourites.offline", "Favourites that could not be read", screen = "Favourites") { Favourites(FavouritesState(PagingState(Resource.Failed(offline)))) },

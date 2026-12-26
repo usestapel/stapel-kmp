@@ -26,6 +26,7 @@ import stapel.navigation.compose.NavContribution
 import stapel.navigation.compose.ScreenScope
 import stapel.result.text.ErrorCatalog
 import stapel.runtime.TimeZoneProvider
+import stapel.ui.PaneMeasure
 
 /**
  * The listings brick, for `stapelApp { bricks(ListingsBrick(signIn = { navigator.navigate(MySignIn) })) }`: a
@@ -39,12 +40,14 @@ import stapel.runtime.TimeZoneProvider
  * @param slots what the app puts on a listing's page, in the scope of the page.
  * @param images what the deployment's photo references mean.
  * @param screens the screen table (replace single screens by delegation to [DefaultListingsScreens]).
+ * @param favouritesMeasure how wide the favourites may grow; [PaneMeasure.Full] for an app whose pages take the whole window.
  */
 public class ListingsBrick(
     private val signIn: (ScreenScope.() -> Unit)? = null,
     private val slots: @Composable ScreenScope.() -> ListingSlots = { ListingSlots() },
     private val images: ListingsImages = ListingsImages.Addresses,
     private val screens: ListingsScreens = DefaultListingsScreens,
+    private val favouritesMeasure: PaneMeasure = PaneMeasure.Wide,
 ) : StapelBrick {
     /** `listings`, the backend library key. */
     override val key: String = "listings"
@@ -70,7 +73,7 @@ public class ListingsBrick(
 
     /** [ListingsPresenterFactory] over the app's [StapelListings] with what this brick was given, chained before [next]. */
     override fun presenters(context: BrickContext, next: PresenterFactory): PresenterFactory = BrickSeamsFactory(
-        BrickSeams(images, screens) { context.koin.get<TimeZoneProvider>() },
+        BrickSeams(images, screens, favouritesMeasure) { context.koin.get<TimeZoneProvider>() },
         ListingsPresenterFactory(context.koin.get<StapelListings>(), next),
     )
 }
