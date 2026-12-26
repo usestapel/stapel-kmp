@@ -2,9 +2,12 @@ package stapel.listings
 
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
@@ -90,18 +93,34 @@ internal val offline: FakeAnswer = FakeAnswer.Failure(TransportFailure.Offline("
 internal class GatedTransport(private val fake: FakeApiTransport) : ApiTransport by fake {
     private val gates = mutableListOf<Pair<String, CompletableDeferred<Unit>>>()
 
-    /** The account each call was made for, by operation id; null where the call named none. */
+    /** The account each call was made for, by operation id: [NAMELESS] for a session that names none, null for a call bound to nobody. */
     val madeFor = mutableListOf<Pair<String, String?>>()
 
     /** Holds the next answer to [operationId] until the result is completed. */
     fun holdNext(operationId: String): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { gates += operationId to it }
 
     override suspend fun <B, T, E : StapelError> execute(spec: OperationSpec<B, T, E>, call: OperationCall<B>): StapelResult<T, E> {
-        madeFor += spec.id to currentCoroutineContext()[CallAccount]?.id
+        madeFor += spec.id to currentCoroutineContext()[CallAccount]?.let { it.id ?: NAMELESS }
         val gate = gates.firstOrNull { it.first == spec.id }?.also { gates -= it }?.second
         val answer = fake.execute(spec, call)
         gate?.let { withContext(NonCancellable) { it.await() } }
         return answer
+    }
+
+    companion object {
+        const val NAMELESS = "(nameless)"
+    }
+}
+
+/** [flow] that can move on between a reader's look at it and the next one. */
+@OptIn(ExperimentalForInheritanceCoroutinesApi::class)
+internal class TurningSessions(private val flow: MutableStateFlow<SessionState>) : StateFlow<SessionState> by flow {
+    /** The state right after the next collected one was read. */
+    var next: SessionState? = null
+
+    override suspend fun collect(collector: FlowCollector<SessionState>): Nothing = flow.collect { seen ->
+        next?.let { next = null; flow.value = it }
+        collector.emit(seen)
     }
 }
 
@@ -110,9 +129,10 @@ internal class Fixture(private val scope: TestScope, session: SessionState = mem
     val fake = FakeApiTransport()
     val transport = GatedTransport(fake)
     val sessions = MutableStateFlow(session)
+    val turning = TurningSessions(sessions)
     private val clock = scope.virtualTimeClock()
     val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock, workspaces = workspaces))
-    val listings = StapelListings(ListingsApiClient(transport), cache, sessions, clock, scope.backgroundScope)
+    val listings = StapelListings(ListingsApiClient(transport), cache, turning, clock, scope.backgroundScope)
     val context = PresenterContext(scope.backgroundScope)
 
     /** What the server holds as saved. */

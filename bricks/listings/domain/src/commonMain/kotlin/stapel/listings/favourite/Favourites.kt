@@ -3,6 +3,7 @@ package stapel.listings.favourite
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,18 +25,27 @@ import stapel.listings.api.model.ListingDetail
 import stapel.listings.error.ListingsError
 import stapel.listings.error.ListingsErrorReason
 import stapel.listings.internal.Reader
+import stapel.listings.internal.Successor
 import stapel.listings.internal.account
+import stapel.listings.internal.after
+import stapel.listings.internal.known
 import stapel.listings.internal.reader
+import stapel.result.ErrorCode
+import stapel.result.ErrorEnvelope
+import stapel.result.ErrorParams
+import stapel.result.Remediation
 import stapel.result.StapelError
 import stapel.result.StapelResult
+import stapel.session.SessionConfig
 import stapel.session.SessionState
 import stapel.wire.CallAccount
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /** How saving or unsaving a listing ended. */
 public sealed interface FavouriteOutcome {
-    /** The server holds what the reader wanted last; or the reader is another one by now, and there is nothing to tell them. */
+    /** The server answered: it holds this for the reader who asked. */
     public data class Settled(
         /** Whether the listing is saved. */
         val saved: Boolean,
@@ -44,7 +54,10 @@ public sealed interface FavouriteOutcome {
     /** Nobody is signed in: nothing was changed, the reader has to sign in first. */
     public data object SignInRequired : FavouriteOutcome
 
-    /** It could not be done, and what is shown went back to what the server last said. */
+    /**
+     * It could not be done, and what is shown went back to what the server last said. With the code [Favourites.ACCOUNT_CHANGED]
+     * another account took over before the write was sent, so it was sent for neither.
+     */
     public data class Failed(
         /** Why. */
         val error: ListingsError,
@@ -57,8 +70,9 @@ public sealed interface FavouriteOutcome {
  * A change shows at once and is undone when the server refuses it. The writes of one listing go out one after
  * another and the last wish wins: a slow answer to an earlier tap never overrules a later one, and an answer to a
  * read that started before a write is not believed. Writes run in the app's scope, so leaving a screen does not
- * lose them. A write is sent as the account that asked for it or not at all. When the session changes, everything
- * known about the previous reader is forgotten.
+ * lose them. A write is sent as the account that asked for it or not at all: when the session ends first, it goes out
+ * once the same account has signed in again, and is dropped with a word to the reader when anybody else follows. When
+ * the session changes, everything known about the previous reader is forgotten.
  */
 public class Favourites internal constructor(
     private val api: ListingsApi,
@@ -66,13 +80,19 @@ public class Favourites internal constructor(
     private val scope: CoroutineScope,
     private val row: suspend (id: Int) -> BoundEntry<ListingDetail>,
 ) {
-    /** What is known about one listing. */
-    private class Entry {
+    /** What a reader wants: [saved] or not, asked for at [at] on [ticks]. */
+    private class Wish(val saved: Boolean, val at: Long)
+
+    /** What is known about one listing for the reader of [session]. */
+    private class Entry(val session: SessionState) {
         /** What the server last said; null when it never did. */
         var held: Boolean? = null
 
         /** The reader's wish the server has not confirmed. */
-        var wish: Boolean? = null
+        var wish: Wish? = null
+
+        /** When the reader's last wish was asked for, on [ticks]; it stays when the wish is done with. */
+        var wishedAt = 0L
 
         /** A write got no answer: the server may or may not have [held]. */
         var doubtful = false
@@ -85,10 +105,9 @@ public class Favourites internal constructor(
     }
 
     private val lock = Mutex()
-    private var reader: Reader = sessions.value.reader()
 
-    /** Whose writes go out now, for [reader]. */
-    private var account: CallAccount? = sessions.value.account()
+    /** The session [entries] belong to. */
+    private var session: SessionState = sessions.value
     private var entries = HashMap<Int, Entry>()
     private var ticks = 0L
     private val mutable = MutableStateFlow<Map<Int, Boolean>>(emptyMap())
@@ -122,24 +141,46 @@ public class Favourites internal constructor(
      *
      * @param shown what the listing's own row says, for a listing [marks] does not know; it counts while [rowsTrusted].
      */
-    public suspend fun toggle(id: Int, shown: Boolean?): FavouriteOutcome = change(id) { !(it ?: shown.takeIf { rowsTrusted.value } ?: false) }
+    public suspend fun toggle(id: Int, shown: Boolean?): FavouriteOutcome {
+        // For the same person signed in again before the press is taken in: what they saw is forgotten by then.
+        val seen = marks.value[id] ?: shown.takeIf { rowsTrusted.value } ?: false
+        return change(id, again = !seen) { !(it ?: shown.takeIf { rowsTrusted.value } ?: false) }
+    }
 
     /** Saves ([saved]) or unsaves the listing [id] and returns when the server has settled it. */
-    public suspend fun set(id: Int, saved: Boolean): FavouriteOutcome = change(id) { saved }
+    public suspend fun set(id: Int, saved: Boolean): FavouriteOutcome = change(id, again = saved) { saved }
 
-    private suspend fun change(id: Int, next: (Boolean?) -> Boolean): FavouriteOutcome {
-        val now = settledReader()
-        if (now == Reader.Nobody) return FavouriteOutcome.SignInRequired
+    /** Takes a press in: what [next] makes of what is known, or [again] when the reader has signed in again since. */
+    private suspend fun change(id: Int, again: Boolean, next: (Boolean?) -> Boolean): FavouriteOutcome {
+        val asker = sessions.first { it.reader() != Reader.Unsettled }
+        if (asker.reader() == Reader.Nobody) return FavouriteOutcome.SignInRequired
         return lock.withLock {
             follow()
-            val entry = entries.getOrPut(id) { Entry() }
-            entry.wish = next(entry.wish ?: entry.held)
-            publish()
-            entry.writing ?: CompletableDeferred<FavouriteOutcome>().also { done ->
-                entry.writing = done
-                scope.launch { write(id, entry, done) }
-            }
+            if (session.reader() == asker.reader()) ask(id, ++ticks, next) else askAfter(asker, id, ++ticks, again)
         }.await()
+    }
+
+    /** Records the wish made at [at], unless a later one is there, and has it sent. Under [lock]. */
+    private fun ask(id: Int, at: Long, next: (Boolean?) -> Boolean): Deferred<FavouriteOutcome> {
+        val entry = entries.getOrPut(id) { Entry(session) }
+        if (at >= entry.wishedAt) {
+            entry.wish = Wish(next(entry.wish?.saved ?: entry.held), at)
+            entry.wishedAt = at
+            publish()
+        } else if (entry.writing == null) {
+            return CompletableDeferred(FavouriteOutcome.Settled(entry.held == true))
+        }
+        return entry.writing ?: CompletableDeferred<FavouriteOutcome>().also { done ->
+            entry.writing = done
+            scope.launch { write(id, entry, done) }
+        }
+    }
+
+    /** What becomes of a wish [asker] made and nobody sent, now that the session is another one. Under [lock]. */
+    private fun askAfter(asker: SessionState, id: Int, at: Long, saved: Boolean): Deferred<FavouriteOutcome> = when (session.after(asker)) {
+        Successor.Same -> ask(id, at) { saved }
+        Successor.Nobody -> CompletableDeferred(FavouriteOutcome.SignInRequired)
+        Successor.Another -> CompletableDeferred(FavouriteOutcome.Failed(ListingsError.of(AccountChanged)))
     }
 
     /** Sends wishes until the server holds the last one, or refuses it. */
@@ -148,26 +189,22 @@ public class Favourites internal constructor(
         // that is not known yet has no row to wait for.
         val held = scope.async(start = CoroutineStart.UNDISPATCHED) { row(id) }
         var outcome: FavouriteOutcome? = null
-        var writer: Reader = Reader.Unsettled
+        var last: Wish? = null
         while (outcome == null) {
             var by: CallAccount? = null
             val wish = lock.withLock {
                 next(id, entry).also {
-                    if (it == null) outcome = FavouriteOutcome.Settled(entry.held == true)
-                    by = account
-                    writer = reader
+                    if (it == null) outcome = if (entries[id] === entry) FavouriteOutcome.Settled(entry.held == true) else FavouriteOutcome.SignInRequired
+                    by = session.account()
                 }
             } ?: break
+            last = wish
             // Another account may sign in from here on: the call stays the writer's.
-            val answer = withContext(by ?: EmptyCoroutineContext) { if (wish) api.listingsFavorite(id) else api.listingsUnfavorite(id) }
+            val answer = withContext(by ?: EmptyCoroutineContext) { if (wish.saved) api.listingsFavorite(id) else api.listingsUnfavorite(id) }
             outcome = lock.withLock { settle(id, entry, wish, answer.saved { it.favorited }) }
         }
         var end = outcome ?: FavouriteOutcome.Settled(entry.held == true)
-        // Writes are refused from the moment a session ends, but who follows is said only after its hooks have run. When
-        // that is another account, somebody has just signed in and is not asked to again.
-        if (end == FavouriteOutcome.SignInRequired && withTimeoutOrNull(SUCCESSION) { readerOtherThan(writer) } is Reader.Someone) {
-            end = FavouriteOutcome.Settled(false)
-        }
+        if (end == FavouriteOutcome.SignInRequired) end = askWhoFollows(id, entry, last)
         done.complete(end)
         if (end is FavouriteOutcome.Settled && lock.withLock { mine(id, entry) }) {
             if (end.saved) mutableSaves.tryEmit(id)
@@ -176,40 +213,58 @@ public class Favourites internal constructor(
         held.cancel()
     }
 
+    /**
+     * What becomes of a wish that found no session of its reader. Writes are refused from the moment a session ends, but
+     * who follows is said only after its hooks have run, so that is waited for: somebody who has just signed in is not
+     * asked to again.
+     */
+    private suspend fun askWhoFollows(id: Int, entry: Entry, last: Wish?): FavouriteOutcome {
+        withTimeoutOrNull(SUCCESSION) { sessions.first { it.known && it.reader() != entry.session.reader() } } ?: return FavouriteOutcome.SignInRequired
+        return lock.withLock {
+            follow()
+            val wish = entry.wish ?: last
+            if (wish == null) null else askAfter(entry.session, id, wish.at, wish.saved)
+        }?.await() ?: FavouriteOutcome.SignInRequired
+    }
+
     /** Whether [entry] is still the present reader's. Under [lock]. */
     private fun mine(id: Int, entry: Entry): Boolean {
         follow()
         return entries[id] === entry
     }
 
-    /** The wish to send, or null when nothing is left to send; the entry is then at rest. */
-    private fun next(id: Int, entry: Entry): Boolean? {
-        val wish = entry.wish.takeIf { mine(id, entry) }
-        if (wish != null && (wish != entry.held || entry.doubtful)) return wish
+    /** The wish to send, or null when there is none for this reader; an entry with nothing left to send is then at rest. */
+    private fun next(id: Int, entry: Entry): Wish? {
+        if (!mine(id, entry)) return null
+        val wish = entry.wish
+        if (wish != null && (wish.saved != entry.held || entry.doubtful)) return wish
         rest(entry)
         return null
     }
 
-    /** Takes the server's answer to [wish] in; null when a later wish is still to be sent. */
-    private fun settle(id: Int, entry: Entry, wish: Boolean, answer: StapelResult<Boolean, ListingsError>): FavouriteOutcome? {
-        if (!mine(id, entry)) return FavouriteOutcome.Settled(wish)
+    /**
+     * Takes the server's answer to [wish] in; null when a later wish is still to be sent. The answer to a reader who is
+     * gone is told as it is and changes nothing here; a wish of theirs that was not carried out asks for a sign-in.
+     */
+    private fun settle(id: Int, entry: Entry, wish: Wish, answer: StapelResult<Boolean, ListingsError>): FavouriteOutcome? {
+        val overtaken = entry.wish?.saved != wish.saved
+        if (!mine(id, entry)) return if (overtaken) FavouriteOutcome.SignInRequired else answer.outcome()
         entry.writtenAt = ++ticks
-        val overtaken = entry.wish != wish
-        return when (answer) {
+        when (answer) {
             is StapelResult.Ok -> {
                 entry.held = answer.value
                 entry.doubtful = false
-                if (overtaken) return null
-                rest(entry)
-                FavouriteOutcome.Settled(answer.value)
             }
-            is StapelResult.Err -> {
-                entry.doubtful = answer.error.reason == ListingsErrorReason.Network
-                if (overtaken) return null
-                rest(entry)
-                if (answer.error.reason == ListingsErrorReason.SignInRequired) FavouriteOutcome.SignInRequired else FavouriteOutcome.Failed(answer.error)
-            }
+            is StapelResult.Err -> entry.doubtful = answer.error.reason == ListingsErrorReason.Network
         }
+        if (overtaken) return null
+        rest(entry)
+        return answer.outcome()
+    }
+
+    private fun StapelResult<Boolean, ListingsError>.outcome(): FavouriteOutcome = when (this) {
+        is StapelResult.Ok -> FavouriteOutcome.Settled(value)
+        is StapelResult.Err -> if (error.reason == ListingsErrorReason.SignInRequired) FavouriteOutcome.SignInRequired else FavouriteOutcome.Failed(error)
     }
 
     private fun rest(entry: Entry) {
@@ -236,7 +291,7 @@ public class Favourites internal constructor(
         if (since < forgottenAt) return@withLock
         for ((id, saved) in said) {
             if (saved == null) continue
-            val entry = entries.getOrPut(id) { Entry() }
+            val entry = entries.getOrPut(id) { Entry(session) }
             if (entry.writtenAt > since) continue
             entry.held = saved
             entry.doubtful = false
@@ -271,28 +326,43 @@ public class Favourites internal constructor(
 
     /** Forgets the previous reader when the session is another one. Under [lock]. */
     private fun follow() {
-        val session = sessions.value
-        account = session.account()
-        val now = session.reader()
-        if (now == reader) return
-        if (reader != Reader.Unsettled) mutableRowsTrusted.value = false
-        reader = now
+        val before = session.reader()
+        session = sessions.value
+        if (session.reader() == before) return
+        if (before != Reader.Unsettled) mutableRowsTrusted.value = false
         entries = HashMap()
         forgottenAt = ++ticks
         publish()
     }
 
     private fun publish() {
-        mutable.value = buildMap { for ((id, e) in this@Favourites.entries) (e.wish ?: e.held)?.let { put(id, it) } }
+        mutable.value = buildMap { for ((id, e) in this@Favourites.entries) (e.wish?.saved ?: e.held)?.let { put(id, it) } }
     }
 
-    private companion object {
+    /** Holder of [ACCOUNT_CHANGED]. */
+    public companion object {
+        /** The code of a [FavouriteOutcome.Failed] whose reader was followed by another account before the write was sent. */
+        public const val ACCOUNT_CHANGED: String = "stapel.listings.account_changed"
+
         /** The most ids the server answers for in one call. */
-        const val BATCH = 100
+        private const val BATCH = 100
 
-        /** How long a refused write waits to hear who the next reader is. */
-        val SUCCESSION = 2.seconds
+        /**
+         * How long a refused write waits to hear who the next reader is. Between two accounts the session runs the hooks
+         * of the one that ends and then those of the one that starts, each round under a budget of its own; a second is
+         * for storing the session. An app's own budget is not known here: this is the default one.
+         */
+        private val SUCCESSION: Duration = SessionConfig().logoutHookTimeout * 2 + 1.seconds
     }
+}
+
+/** Another account took over before the write was sent: nobody was asked, and the reader may press again. */
+private data object AccountChanged : StapelError {
+    override val code: ErrorCode = ErrorCode(Favourites.ACCOUNT_CHANGED)
+    override val status: Int? get() = null
+    override val params: ErrorParams = ErrorParams(emptyMap())
+    override val remediation: Remediation get() = Remediation.Retry
+    override val envelope: ErrorEnvelope? get() = null
 }
 
 /** A refusal that says the listing is saved already is the outcome that was asked for. */

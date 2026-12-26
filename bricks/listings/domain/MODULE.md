@@ -34,6 +34,12 @@
   default. The names of a vocabulary and what a seller typed are never keys.
 - A parameter that cannot be read, or holds no answer, is left out; one that is withheld says so.
 - A heart changes at once. When the server refuses, it goes back to what the server holds, with the error.
+- A heart belongs to the account that pressed it. A session that ends before it is sent: the same account signed in
+  again has it sent; with nobody or a new guest after it the reader is asked to sign in; with another account it is
+  dropped, and says so (`Failed`, code `Favourites.ACCOUNT_CHANGED`). A session without an account id is never taken for
+  the same one. An outcome says what the server holds for who asked.
+- Who follows is waited for as long as the session's hooks may take by default (two rounds of
+  `SessionConfig.logoutHookTimeout`, and a second); an app that gives its hooks longer may see a sign-in asked for early.
 - Presses on one listing are sent one after another, and the last one decides. "Already saved" is a success.
 - With nobody signed in nothing is sent. What is known about hearts is forgotten when the account changes.
 - **A row's own word** (`ListingCard.favourite`) counts only until the reader first changes (signs in, out or over):

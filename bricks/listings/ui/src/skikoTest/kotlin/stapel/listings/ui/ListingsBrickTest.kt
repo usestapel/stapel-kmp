@@ -2,6 +2,7 @@ package stapel.listings.ui
 
 import org.koin.dsl.module
 import stapel.app.di.stapelApp
+import stapel.listings.favourite.Favourites
 import stapel.listings.StapelListings
 import stapel.listings.api.error.ListingsErrorCatalog
 import stapel.listings.model.ListingPrice
@@ -73,6 +74,12 @@ class ListingsBrickTest {
         assertNotNull(ListingsImages.Addresses.image("https://example.org/a.webp"))
         assertNotNull(ListingsImages.Addresses.image("/media/a.webp"))
         assertNull(ListingsImages.Addresses.image("listing/a"), "an opaque reference is the host's to resolve")
+    }
+
+    @Test
+    fun aChangeOfAccountIsSaidInBothLanguages() {
+        val texts = listOf("en", "ru").map { locale -> listingsErrorCatalogs().firstNotNullOfOrNull { it.template(ErrorCode(Favourites.ACCOUNT_CHANGED), LocaleTag(locale)) } }
+        assertEquals(2, texts.filterNotNull().toSet().size, "$texts")
     }
 
     @Test

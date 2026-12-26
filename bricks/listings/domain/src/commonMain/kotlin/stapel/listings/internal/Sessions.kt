@@ -2,6 +2,7 @@ package stapel.listings.internal
 
 import stapel.session.SessionState
 import stapel.wire.CallAccount
+import stapel.wire.sameAccount
 
 /** Whose requests go out now. */
 internal sealed interface Reader {
@@ -24,9 +25,37 @@ internal fun SessionState.reader(): Reader = when (this) {
     is SessionState.Unauthenticated -> Reader.Nobody
 }
 
-/** Whose a write made now is; null while the session names no account. */
+/**
+ * Whose a write made now is, as `stapel.wire.ActiveAccount` says it: a session that names no account binds the write
+ * too, to sessions that name none. Null while no session is known, when there is nobody to bind it to.
+ */
 internal fun SessionState.account(): CallAccount? = when (this) {
-    is SessionState.Authenticated -> accountId
-    is SessionState.Anonymous -> accountId
+    is SessionState.Authenticated -> CallAccount(accountId)
+    is SessionState.Anonymous -> CallAccount(accountId)
     SessionState.Initializing, SessionState.Undetermined, is SessionState.Unauthenticated -> null
-}?.let(::CallAccount)
+}
+
+/** Whether it is known who reads, or that nobody does. */
+internal val SessionState.known: Boolean get() = this != SessionState.Initializing && this != SessionState.Undetermined
+
+/** Who is there after the session a write was asked for in. */
+internal enum class Successor {
+    /** The same account, signed in again. */
+    Same,
+
+    /** Nobody, or a guest who is new. */
+    Nobody,
+
+    /** Another account, or one that cannot be told to be the same. */
+    Another,
+}
+
+/** Who this session is to somebody who acted in the session [before]. */
+internal fun SessionState.after(before: SessionState): Successor {
+    val account = account()?.id
+    return when {
+        !account.isNullOrBlank() && sameAccount(account, before.account()?.id) -> Successor.Same
+        this is SessionState.Unauthenticated || this is SessionState.Anonymous -> Successor.Nobody
+        else -> Successor.Another
+    }
+}

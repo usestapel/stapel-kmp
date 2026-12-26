@@ -4520,6 +4520,11 @@ final class stapel.listings.favourite/Favourites { // stapel.listings.favourite/
     final suspend fun recall(kotlin.collections/List<kotlin/Int>): stapel.result/StapelResult<kotlin/Unit, stapel.listings.error/ListingsError> // stapel.listings.favourite/Favourites.recall|recall(kotlin.collections.List<kotlin.Int>){}[0]
     final suspend fun set(kotlin/Int, kotlin/Boolean): stapel.listings.favourite/FavouriteOutcome // stapel.listings.favourite/Favourites.set|set(kotlin.Int;kotlin.Boolean){}[0]
     final suspend fun toggle(kotlin/Int, kotlin/Boolean?): stapel.listings.favourite/FavouriteOutcome // stapel.listings.favourite/Favourites.toggle|toggle(kotlin.Int;kotlin.Boolean?){}[0]
+
+    final object Companion { // stapel.listings.favourite/Favourites.Companion|null[0]
+        final const val ACCOUNT_CHANGED // stapel.listings.favourite/Favourites.Companion.ACCOUNT_CHANGED|{}ACCOUNT_CHANGED[0]
+            final fun <get-ACCOUNT_CHANGED>(): kotlin/String // stapel.listings.favourite/Favourites.Companion.ACCOUNT_CHANGED.<get-ACCOUNT_CHANGED>|<get-ACCOUNT_CHANGED>(){}[0]
+    }
 }
 
 final class stapel.listings.model/Listing { // stapel.listings.model/Listing|null[0]

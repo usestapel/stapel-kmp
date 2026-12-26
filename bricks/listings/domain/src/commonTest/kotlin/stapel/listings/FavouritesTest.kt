@@ -6,8 +6,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Duration
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import stapel.cache.WorkspacePartitions
@@ -17,8 +20,10 @@ import stapel.listings.api.model.ListingEngagement
 import stapel.listings.api.model.ListingEngagementBatch
 import stapel.listings.error.ListingsErrorReason
 import stapel.listings.favourite.FavouriteOutcome
+import stapel.listings.favourite.Favourites
 import stapel.listings.internal.listingSpec
 import stapel.result.TransportFailure
+import stapel.session.SessionConfig
 import stapel.session.SessionState
 import stapel.testing.FakeAnswer
 
@@ -154,16 +159,17 @@ class FavouritesTest {
         f.listings.favourites.set(7, true)
         f.enter(SessionState.Authenticated(3))
         f.listings.favourites.set(7, true)
-        assertEquals(listOf(Ops.SAVE to "u1", Ops.SAVE to "guest", Ops.SAVE to null), f.transport.madeFor)
+        assertEquals(listOf<Pair<String, String?>>(Ops.SAVE to "u1", Ops.SAVE to "guest", Ops.SAVE to GatedTransport.NAMELESS), f.transport.madeFor)
     }
 
-    /** A write refused while the session is ending, before anybody is told who follows. */
-    private suspend fun kotlinx.coroutines.test.TestScope.refusedBefore(next: SessionState): FavouriteOutcome {
-        val f = Fixture(this)
-        f.fake.on(Ops.SAVE) { FakeAnswer.Failure(TransportFailure.Unauthenticated(null)) }
+    /** A write refused while the session is ending, before anybody is told who follows; [after] is how long that takes. */
+    private suspend fun TestScope.refusedBefore(next: SessionState, after: Duration = Duration.ZERO, f: Fixture = Fixture(this)): FavouriteOutcome {
+        val first = f.sessions.value
+        f.fake.on(Ops.SAVE) { if (f.sessions.value == first) FakeAnswer.Failure(TransportFailure.Unauthenticated(null)) else FakeAnswer.Value(FavoriteToggleResponse(true, 7)) }
         val outcome = async { f.listings.favourites.set(7, true) }
         runCurrent()
         assertNull(f.listings.favourites.marks.value[7], "the heart is undone at once")
+        advanceTimeBy(after)
         assertEquals(false, outcome.isCompleted)
         f.enter(next)
         runCurrent()
@@ -171,9 +177,110 @@ class FavouritesTest {
         return outcome.await()
     }
 
+    private fun assertAccountChanged(outcome: FavouriteOutcome) =
+        assertEquals(Favourites.ACCOUNT_CHANGED, assertIs<FavouriteOutcome.Failed>(outcome).error.code.value)
+
     @Test
-    fun whoHasJustSignedInOverASessionIsNotAskedToSignIn() = runTest {
-        assertEquals(FavouriteOutcome.Settled(false), refusedBefore(Fixture.member(2)))
+    fun whoHasJustSignedInOverASessionIsToldAndNotAskedToSignIn() = runTest {
+        val f = Fixture(this)
+        assertAccountChanged(refusedBefore(Fixture.member(2), f = f))
+        assertEquals(listOf<Pair<String, String?>>(Ops.SAVE to "u1"), f.transport.madeFor)
+        assertEquals(emptyMap(), f.listings.favourites.marks.value)
+    }
+
+    @Test
+    fun theSamePersonSignedInAgainHasTheirHeartSaved() = runTest {
+        val f = Fixture(this)
+        assertEquals(FavouriteOutcome.Settled(true), refusedBefore(Fixture.member(2, "U1"), f = f))
+        assertEquals(listOf<Pair<String, String?>>(Ops.SAVE to "u1", Ops.SAVE to "U1"), f.transport.madeFor)
+        assertEquals(true, f.listings.favourites.marks.value[7])
+    }
+
+    @Test
+    fun aNewGuestIsAskedToSignIn() = runTest {
+        val f = Fixture(this)
+        assertEquals(FavouriteOutcome.SignInRequired, refusedBefore(SessionState.Anonymous(2, "guest"), f = f))
+        assertEquals(1, f.count(Ops.SAVE))
+    }
+
+    @Test
+    fun twoSessionsWithoutANameAreNotTakenForOnePerson() = runTest {
+        val f = Fixture(this, SessionState.Authenticated(1))
+        assertAccountChanged(refusedBefore(SessionState.Authenticated(2), f = f))
+        assertEquals(1, f.count(Ops.SAVE))
+    }
+
+    @Test
+    fun whoFollowsIsWaitedForAsLongAsTheSessionsHooksMayTake() = runTest {
+        // The hooks of the session that ends, then those of the one that starts.
+        assertAccountChanged(refusedBefore(Fixture.member(2), after = SessionConfig().logoutHookTimeout * 2))
+    }
+
+    @Test
+    fun aRefusalWithNobodyAfterItEndsInTheSignIn() = runTest {
+        val f = Fixture(this)
+        f.fake.on(Ops.SAVE) { FakeAnswer.Failure(TransportFailure.Unauthenticated(null)) }
+        assertEquals(FavouriteOutcome.SignInRequired, f.listings.favourites.set(7, true))
+    }
+
+    @Test
+    fun aPressIsNotTakenInForAnAccountThatTookOverThatMoment() = runTest {
+        val f = Fixture(this)
+        runCurrent()
+        f.turning.next = Fixture.member(2)
+        assertAccountChanged(f.listings.favourites.set(7, true))
+        runCurrent()
+        assertEquals(emptyList(), f.sent())
+        assertEquals(emptyMap(), f.listings.favourites.marks.value)
+    }
+
+    @Test
+    fun aPressOfWhoSignedInAgainThatMomentMeansWhatTheySaw() = runTest {
+        val f = Fixture(this)
+        runCurrent()
+        f.turning.next = Fixture.member(2, "u1")
+        assertEquals(FavouriteOutcome.Settled(false), f.listings.favourites.toggle(7, shown = true))
+        assertEquals(listOf(Ops.UNSAVE), f.sent())
+    }
+
+    @Test
+    fun aRefusalThatComesToTheNextReaderIsNotCalledSaved() = runTest {
+        val f = Fixture(this)
+        f.fake.on(Ops.SAVE) { refusal("error.500.internal", 500) }
+        val gate = f.transport.holdNext(Ops.SAVE)
+        val outcome = async { f.listings.favourites.set(7, true) }
+        runCurrent()
+        f.enter(Fixture.member(2))
+        gate.complete(Unit)
+        assertEquals("error.500.internal", assertIs<FavouriteOutcome.Failed>(outcome.await()).error.code.value)
+        assertEquals(emptyMap(), f.listings.favourites.marks.value)
+    }
+
+    @Test
+    fun anAnswerThatComesToTheNextReaderIsToldAsItIs() = runTest {
+        val f = Fixture(this)
+        val gate = f.transport.holdNext(Ops.SAVE)
+        val outcome = async { f.listings.favourites.set(7, true) }
+        runCurrent()
+        f.enter(Fixture.member(2))
+        gate.complete(Unit)
+        assertEquals(FavouriteOutcome.Settled(true), outcome.await(), "it was saved for who asked")
+        assertEquals(emptyMap(), f.listings.favourites.marks.value)
+    }
+
+    @Test
+    fun aLaterPressLeftBehindBySigningInAgainIsStillSent() = runTest {
+        val f = Fixture(this)
+        val gate = f.transport.holdNext(Ops.SAVE)
+        val on = async { f.listings.favourites.set(7, true) }
+        runCurrent()
+        val off = async { f.listings.favourites.set(7, false) }
+        runCurrent()
+        f.enter(Fixture.member(2, "u1"))
+        gate.complete(Unit)
+        assertEquals(FavouriteOutcome.Settled(false), off.await())
+        assertEquals(FavouriteOutcome.Settled(false), on.await())
+        assertEquals(listOf(Ops.SAVE, Ops.UNSAVE), f.sent())
     }
 
     @Test

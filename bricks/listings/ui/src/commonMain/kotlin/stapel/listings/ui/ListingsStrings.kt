@@ -4,6 +4,7 @@ import stapel.i18n.I18nBundle
 import stapel.i18n.StringKey
 import stapel.listings.api.error.ListingsErrorCatalog
 import stapel.listings.model.ListingStatus
+import stapel.listings.ui.internal.ClientErrorTexts
 import stapel.result.text.ErrorCatalog
 
 /** Typed keys of the copy; the key names are the web pair's where it says the same. */
@@ -223,5 +224,5 @@ private val RU: Map<String, String> = mapOf(
 /** This library's copy in English and Russian. */
 public val ListingsUiBundle: I18nBundle = I18nBundle(namespace = "listings", locales = mapOf("en" to { EN }, "ru" to { RU }))
 
-/** The error catalogs of this library: the contract's English texts and the Russian ones ([ListingsErrorTextsRu]). */
-public fun listingsErrorCatalogs(): List<ErrorCatalog> = listOf(ListingsErrorCatalog, ListingsErrorTextsRu)
+/** The error catalogs of this library: the contract's English texts, the Russian ones ([ListingsErrorTextsRu]) and both for its own codes. */
+public fun listingsErrorCatalogs(): List<ErrorCatalog> = listOf(ListingsErrorCatalog, ListingsErrorTextsRu, ClientErrorTexts)
