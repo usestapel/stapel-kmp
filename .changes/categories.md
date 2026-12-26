@@ -14,3 +14,5 @@ The categories brick: the category catalogue.
   filters in the address (`CategoryRoute.params`, `/c/:slug?…`), `open` opens an item, `unselect` takes the picked
   value off. No composition local is needed for it.
 - categories-ui: a row of chips fades out at an edge with more behind it; the tiles of a row are equally tall.
+- categories-ui: `CategoriesBrick(measure)` (`LocalCategoriesMeasure`, `CatalogScreen(measure)`, `CategoryScreen(measure)`):
+  how wide both pages may grow; `PaneMeasure.Reading` as before, `PaneMeasure.Full` for the whole window.

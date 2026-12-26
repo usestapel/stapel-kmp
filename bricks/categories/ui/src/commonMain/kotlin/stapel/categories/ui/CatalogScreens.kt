@@ -55,10 +55,20 @@ internal fun categoryName(category: Category): String =
 internal fun entryName(entry: CategoryEntry): String =
     if (entry.nameIsKey) stapelString(StringKey(entry.name)) else entry.name
 
-/** The top level of the catalogue (`categories.catalog`, `/c`): a grid of its categories. */
+/**
+ * The top level of the catalogue (`categories.catalog`, `/c`): a grid of its categories.
+ *
+ * @param measure how wide the page may grow.
+ */
 @Composable
-public fun CatalogScreen(state: ShelfState, onIntent: (ShelfIntent) -> Unit, onOpen: (Category) -> Unit, modifier: Modifier = Modifier) {
-    StapelPage(modifier.testTag(CategoriesTestTags.CATALOG), measure = PaneMeasure.Reading) {
+public fun CatalogScreen(
+    state: ShelfState,
+    onIntent: (ShelfIntent) -> Unit,
+    onOpen: (Category) -> Unit,
+    modifier: Modifier = Modifier,
+    measure: PaneMeasure = PaneMeasure.Reading,
+) {
+    StapelPage(modifier.testTag(CategoriesTestTags.CATALOG), measure = measure) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
             StapelScreenTitle(stapelString(CategoriesStrings.CatalogTitle))
             val error = state.error
@@ -79,6 +89,8 @@ public fun CatalogScreen(state: ShelfState, onIntent: (ShelfIntent) -> Unit, onO
 /**
  * One category (`categories.category`, `/c/:slug`). A root with children is a second grid of tiles; every
  * other category is the host's [feed] under the path to it and a filter of its children.
+ *
+ * @param measure how wide the page may grow, the feed included.
  */
 @Composable
 public fun CategoryScreen(
@@ -88,10 +100,11 @@ public fun CategoryScreen(
     onCatalog: () -> Unit,
     feed: CategoryFeedSlot?,
     modifier: Modifier = Modifier,
+    measure: PaneMeasure = PaneMeasure.Reading,
 ) {
     val category = state.category
     val feeding = category != null && feed != null && state.stage == BrowseStage.Feed
-    StapelPage(modifier.testTag(CategoriesTestTags.CATEGORY), measure = PaneMeasure.Reading, scrollable = !feeding) {
+    StapelPage(modifier.testTag(CategoriesTestTags.CATEGORY), measure = measure, scrollable = !feeding) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
             when {
                 state.notFound -> UnknownCategory(onCatalog)

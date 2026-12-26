@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.unit.dp
 import stapel.categories.error.CategoriesError
 import stapel.categories.model.Category
 import stapel.categories.model.CategoryEntry
@@ -32,12 +33,16 @@ import stapel.showcase.StoryState
 import stapel.showcase.StoryTarget
 import stapel.ui.LocalStapelErrorText
 import stapel.ui.LocalStapelImages
+import stapel.ui.PaneMeasure
 import stapel.ui.StapelImageState
 import stapel.ui.StapelImages
 import stapel.ui.StapelListItem
 import stapel.ui.StapelTheme
 
 private val ru = listOf(StoryState.Default, StoryState("ru", "Russian", locale = "ru"))
+
+/** Wider than any measure but `PaneMeasure.Full` lets a page grow. */
+private val desktop = listOf(StoryState("desktop", "Desktop window", width = 1440.dp))
 
 private fun story(id: String, title: String, screen: String, states: List<StoryState> = emptyList(), content: @Composable StoryScope.() -> Unit): Story =
     Story(id, title, "Catalogue", StoryKind.Screen, states = states, covers = setOf(StoryTarget.Screen(screen)), content = content)
@@ -86,6 +91,9 @@ private val stories: List<Story> = listOf(
     story("catalog.ready", "Catalogue", "Catalog", ru) {
         CatalogScreen(ShelfState(CategoryShelf.Roots, roots, loading = false), { event(it.toString()) }, { event("open ${it.slug}") })
     },
+    story("catalog.full", "Catalogue over the whole window", "Catalog", desktop) {
+        CatalogScreen(ShelfState(CategoryShelf.Roots, roots, loading = false), { event(it.toString()) }, { event("open ${it.slug}") }, measure = PaneMeasure.Full)
+    },
     story("catalog.pictures", "Catalogue with pictures", "Catalog") {
         SamplePictures {
             val pictured = roots.map { it.copy(icon = "/media/${it.slug}.webp") }
@@ -111,6 +119,12 @@ private val stories: List<Story> = listOf(
         CategoryScreen(
             CategoryState("tools", tools, listOf(garden, tools), conditions, selected = conditions[1], loading = false),
             { event(it.toString()) }, { event("open ${it.slug}") }, { event("catalogue") }, feed = sampleFeed,
+        )
+    },
+    story("category.full", "Category over the whole window", "Category", desktop) {
+        CategoryScreen(
+            CategoryState("tools", tools, listOf(garden, tools), conditions, selected = conditions[1], loading = false),
+            { event(it.toString()) }, { event("open ${it.slug}") }, { event("catalogue") }, feed = sampleFeed, measure = PaneMeasure.Full,
         )
     },
     story("category.unknown", "Category, unknown address", "Category", ru) {

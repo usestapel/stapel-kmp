@@ -8,8 +8,8 @@ public final class stapel/categories/ui/CatalogRoute : stapel/navigation/Route {
 }
 
 public final class stapel/categories/ui/CatalogScreensKt {
-	public static final fun CatalogScreen (Lstapel/categories/presentation/ShelfState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
-	public static final fun CategoryScreen (Lstapel/categories/presentation/CategoryState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lstapel/categories/ui/CategoryFeedSlot;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun CatalogScreen (Lstapel/categories/presentation/ShelfState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
+	public static final fun CategoryScreen (Lstapel/categories/presentation/CategoryState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lstapel/categories/ui/CategoryFeedSlot;Landroidx/compose/ui/Modifier;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
 	public static final fun CategoryTileGrid (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
@@ -45,6 +45,7 @@ public abstract interface class stapel/categories/ui/CategoriesScreens {
 }
 
 public final class stapel/categories/ui/CategoriesScreensKt {
+	public static final fun getLocalCategoriesMeasure ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalCategoriesScreens ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalCategoryImages ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
@@ -167,8 +168,8 @@ public final class stapel/categories/ui/DefaultCategoriesScreens : stapel/catego
 public final class stapel/categories/ui/di/CategoriesBrick : stapel/app/di/StapelBrick {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (Lstapel/categories/ui/CategoryFeedSlot;Lstapel/categories/ui/CategoryImages;Lstapel/categories/ui/CategoriesScreens;)V
-	public synthetic fun <init> (Lstapel/categories/ui/CategoryFeedSlot;Lstapel/categories/ui/CategoryImages;Lstapel/categories/ui/CategoriesScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/categories/ui/CategoryFeedSlot;Lstapel/categories/ui/CategoryImages;Lstapel/categories/ui/CategoriesScreens;Lstapel/ui/PaneMeasure;)V
+	public synthetic fun <init> (Lstapel/categories/ui/CategoryFeedSlot;Lstapel/categories/ui/CategoryImages;Lstapel/categories/ui/CategoriesScreens;Lstapel/ui/PaneMeasure;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;
 	public fun getRequires ()Ljava/util/Set;

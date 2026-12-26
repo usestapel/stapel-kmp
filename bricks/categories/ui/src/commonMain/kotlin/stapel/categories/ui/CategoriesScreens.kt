@@ -12,6 +12,7 @@ import stapel.categories.presentation.ShelfIntent
 import stapel.categories.presentation.ShelfState
 import stapel.image.StapelImage
 import stapel.navigation.Route
+import stapel.ui.PaneMeasure
 
 /**
  * What a category page asks its host to list, and what the page does for the feed.
@@ -90,13 +91,13 @@ public interface CategoriesScreens {
 
 /** This library's screens. */
 public object DefaultCategoriesScreens : CategoriesScreens {
-    /** [CatalogScreen]. */
+    /** [CatalogScreen], as wide as [LocalCategoriesMeasure] lets it grow. */
     @Composable
     override fun Catalog(state: ShelfState, onIntent: (ShelfIntent) -> Unit, onOpen: (Category) -> Unit) {
-        CatalogScreen(state, onIntent, onOpen)
+        CatalogScreen(state, onIntent, onOpen, measure = LocalCategoriesMeasure.current)
     }
 
-    /** [CategoryScreen]. */
+    /** [CategoryScreen], as wide as [LocalCategoriesMeasure] lets it grow. */
     @Composable
     override fun Category(
         state: CategoryState,
@@ -105,12 +106,15 @@ public object DefaultCategoriesScreens : CategoriesScreens {
         onCatalog: () -> Unit,
         feed: CategoryFeedSlot?,
     ) {
-        CategoryScreen(state, onIntent, onOpen, onCatalog, feed)
+        CategoryScreen(state, onIntent, onOpen, onCatalog, feed, measure = LocalCategoriesMeasure.current)
     }
 }
 
 /** The screen table the bindings draw through; [DefaultCategoriesScreens] unless a project provides its own. */
 public val LocalCategoriesScreens: ProvidableCompositionLocal<CategoriesScreens> = staticCompositionLocalOf { DefaultCategoriesScreens }
+
+/** How wide the default pages of the subtree may grow ([PaneMeasure.Reading] unless a host says otherwise). */
+public val LocalCategoriesMeasure: ProvidableCompositionLocal<PaneMeasure> = staticCompositionLocalOf { PaneMeasure.Reading }
 
 /** Stable test tags of the default screens. */
 public object CategoriesTestTags {

@@ -16,6 +16,7 @@ import stapel.categories.ui.CategoryImages
 import stapel.categories.ui.CategoryPage
 import stapel.categories.ui.Catalog
 import stapel.categories.ui.DefaultCategoriesScreens
+import stapel.categories.ui.LocalCategoriesMeasure
 import stapel.categories.ui.LocalCategoriesScreens
 import stapel.categories.ui.LocalCategoryImages
 import stapel.categories.ui.categoriesErrorCatalogs
@@ -25,6 +26,7 @@ import stapel.i18n.I18nBundle
 import stapel.mvi.compose.PresenterFactory
 import stapel.navigation.compose.NavContribution
 import stapel.result.text.ErrorCatalog
+import stapel.ui.PaneMeasure
 
 /**
  * The categories brick, for `stapelApp { bricks(CategoriesBrick(feed = { MyFeed(it) })) }`: the catalogue
@@ -34,11 +36,13 @@ import stapel.result.text.ErrorCatalog
  * @param feed the items of a category, drawn by the app (its search library's feed); null lists none.
  * @param images what the deployment's icon references mean.
  * @param screens the screen table (replace single screens by delegation to [DefaultCategoriesScreens]).
+ * @param measure how wide both pages may grow; [PaneMeasure.Full] for an app whose pages take the whole window.
  */
 public class CategoriesBrick(
     private val feed: CategoryFeedSlot? = null,
     private val images: CategoryImages = CategoryImages.Addresses,
     private val screens: CategoriesScreens = DefaultCategoriesScreens,
+    private val measure: PaneMeasure = PaneMeasure.Reading,
 ) : StapelBrick {
     /** `categories`, the backend library key. */
     override val key: String = "categories"
@@ -68,6 +72,9 @@ public class CategoriesBrick(
 
     @Composable
     private fun Seams(content: @Composable () -> Unit) {
-        CompositionLocalProvider(LocalCategoriesScreens provides screens, LocalCategoryImages provides images, content = content)
+        CompositionLocalProvider(
+            LocalCategoriesScreens provides screens, LocalCategoryImages provides images, LocalCategoriesMeasure provides measure,
+            content = content,
+        )
     }
 }
