@@ -25,6 +25,9 @@ import stapel.chat.api.ChatApi
 import stapel.chat.di.chatModule
 import stapel.chat.ui.di.ChatBrick
 import stapel.di.stapelKoin
+import stapel.gdpr.api.GdprApi
+import stapel.gdpr.di.GdprQualifiers
+import stapel.gdpr.ui.di.GdprBrick
 import stapel.listings.api.ListingsApi
 import stapel.listings.ui.di.ListingsBrick
 import stapel.navigation.NavAuthState
@@ -87,6 +90,7 @@ class AssembledSessionTest {
         "categories" to BrickCase("/categories/api/v1/categories/translation-keys/", "{}") { it.get<CategoriesApi>().collectTranslationKeys() },
         "cdn" to BrickCase("/cdn/api/v1/file/exists/", """{"exists":false,"file":null,"type":null}""") { it.get<CdnApi>().checkFileExistsGet("0".repeat(64)) },
         "chat" to BrickCase("/chat/api/v1/conversations", """{"items":[],"has_next":false,"has_prev":false,"count":0}""") { it.get<ChatApi>().listConversations() },
+        "gdpr" to BrickCase("/gdpr/api/v1/me/erasures", "[]") { it.get<GdprApi>().listMeErasures() },
         "listings" to BrickCase("/listings/api/v1/listings/my/favorites/", """{"items":[],"has_next":false,"has_prev":false,"count":0}""") { it.get<ListingsApi>().listListingsMyFavorites() },
         "notifications" to BrickCase("/notifications/api/v1/devices/", "[]") { it.get<NotificationsApi>().listDeviceTokens() },
         "profiles" to BrickCase("/profiles/api/v1/me/blocked", "[]") { it.get<ProfilesApi>().getMyBlocked() },
@@ -164,11 +168,12 @@ class AssembledSessionTest {
     /** The app as the reference app and the scaffold assemble it, over [server]. */
     private fun app(server: Server, configure: StapelAppBuilder.() -> Unit = {}): StapelApp = stapelApp(PlatformContext()) {
         environment(testEnvironment())
-        bricks(AuthBrick(), ProfilesBrick(), ChatBrick(), CategoriesBrick(), SearchBrick(), WorkspacesBrick(), ListingsBrick())
+        bricks(AuthBrick(), ProfilesBrick(), ChatBrick(), CategoriesBrick(), SearchBrick(), WorkspacesBrick(), GdprBrick(), ListingsBrick())
         modules(cdnModule(), notificationsPushModule())
         overrides(module {
             single<HttpTransport> { server }
             single<TokenVault> { InMemoryTokenVault() }
+            single<TokenVault>(GdprQualifiers.ClosureVault) { InMemoryTokenVault() }
         })
         global(false)
         configure()
@@ -336,7 +341,7 @@ class AssembledSessionTest {
         assertTrue("stapel-chat" in bare.message.orEmpty() && "sessionModule()" in bare.message.orEmpty(), bare.message)
 
         val declaredNone = assertFailsWith<IllegalStateException> { app(Server()) { withoutSessions() } }
-        assertTrue(listOf("stapel-auth", "stapel-chat", "stapel-profiles", "stapel-cdn", "stapel-notifications", "stapel-workspaces").all { it in declaredNone.message.orEmpty() }, declaredNone.message)
+        assertTrue(listOf("stapel-auth", "stapel-chat", "stapel-profiles", "stapel-cdn", "stapel-notifications", "stapel-workspaces", "stapel-gdpr").all { it in declaredNone.message.orEmpty() }, declaredNone.message)
 
         val noSignIn = assertFailsWith<IllegalStateException> {
             stapelApp(PlatformContext()) {

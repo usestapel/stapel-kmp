@@ -1,0 +1,145 @@
+public final class stapel/gdpr/ui/ClosureScreensKt {
+	public static final fun ConfirmCloseDialog (Lstapel/gdpr/presentation/CloseAccountState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public static final fun PrivacyScreen (Lstapel/gdpr/presentation/CloseAccountState;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun SignInClosurePanel (Lstapel/gdpr/SignInClosure;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class stapel/gdpr/ui/DefaultGdprScreens : stapel/gdpr/ui/GdprScreens {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/gdpr/ui/DefaultGdprScreens;
+	public fun Confirm (Lstapel/gdpr/presentation/CloseAccountState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public fun OnSignIn (Lstapel/gdpr/SignInClosure;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public fun Privacy (Lstapel/gdpr/presentation/CloseAccountState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/gdpr/ui/GdprBindingsKt {
+	public static final fun ClosureOnSignIn (Lstapel/gdpr/AccountClosure;Lstapel/session/SignInIdentifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static final fun PrivacyPage (Lstapel/gdpr/AccountClosure;Landroidx/compose/runtime/Composer;I)V
+	public static final fun ProvideGdprPresenters (Lstapel/gdpr/AccountClosure;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/gdpr/ui/GdprNavIds {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/gdpr/ui/GdprNavIds;
+	public final fun getAccountRoot-x5gaQ_A ()Ljava/lang/String;
+	public final fun getPrivacy-x5gaQ_A ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ui/GdprNavKt {
+	public static final field GDPR_UI_ARTIFACT Ljava/lang/String;
+	public static final fun gdprNavContribution (Ljava/lang/String;Lkotlin/jvm/functions/Function4;)Lstapel/navigation/compose/NavContribution;
+}
+
+public final class stapel/gdpr/ui/GdprPresenterFactory : stapel/mvi/compose/PresenterFactory {
+	public static final field $stable I
+	public fun <init> (Lstapel/gdpr/AccountClosure;Lstapel/mvi/compose/PresenterFactory;)V
+	public synthetic fun <init> (Lstapel/gdpr/AccountClosure;Lstapel/mvi/compose/PresenterFactory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun create (Lkotlin/reflect/KClass;Lstapel/mvi/PresenterContext;Ljava/util/List;)Lstapel/mvi/Presenter;
+}
+
+public abstract interface class stapel/gdpr/ui/GdprScreens {
+	public abstract fun Confirm (Lstapel/gdpr/presentation/CloseAccountState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun OnSignIn (Lstapel/gdpr/SignInClosure;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Privacy (Lstapel/gdpr/presentation/CloseAccountState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/gdpr/ui/GdprScreensKt {
+	public static final fun getLocalGdprScreens ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalGdprTimeZone ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class stapel/gdpr/ui/GdprStrings {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/gdpr/ui/GdprStrings;
+	public final fun getAlreadyRunning-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCancel-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCancelFailed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCancelled-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCannotKeep-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCloseExplain-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCloseHeading-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCloseInitiate-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getClosesOn-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getClosesUndated-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getClosing-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getConfirmBody-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getConfirmCancel-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getConfirmOk-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getConfirmTitle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getConfirmUnderstood-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getConfirmUnderstoodFirst-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getConfirmWhileOpen-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getConfirming-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getCrossOrigin-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getDate-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getFailed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getLegalHold-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMonths ()Ljava/util/List;
+	public final fun getNetwork-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNotConfirmed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNotFromHere-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNothingToCancel-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPrivacy-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getRateLimited-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getRecheck-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getRequested-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTooLate-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getUnavailable-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getUnconfirmed-GpgQ0-4 ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ui/GdprStringsKt {
+	public static final fun gdprErrorCatalogs ()Ljava/util/List;
+	public static final fun getGdprUiBundle ()Lstapel/i18n/I18nBundle;
+}
+
+public final class stapel/gdpr/ui/GdprTestTags {
+	public static final field $stable I
+	public static final field CANCEL Ljava/lang/String;
+	public static final field CANCEL_ERROR Ljava/lang/String;
+	public static final field CLOSE Ljava/lang/String;
+	public static final field CONFIRM Ljava/lang/String;
+	public static final field CONFIRM_CANCEL Ljava/lang/String;
+	public static final field CONFIRM_OK Ljava/lang/String;
+	public static final field CONFIRM_UNDERSTOOD Ljava/lang/String;
+	public static final field INSTANCE Lstapel/gdpr/ui/GdprTestTags;
+	public static final field ON_SIGN_IN Ljava/lang/String;
+	public static final field PRIVACY Ljava/lang/String;
+	public static final field RECHECK Ljava/lang/String;
+	public static final field STATUS Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ui/GdprUiEvents : stapel/runtime/EventCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/gdpr/ui/GdprUiEvents;
+	public final fun getCancelRequested ()Lstapel/runtime/StapelEvent;
+	public final fun getCloseAsked ()Lstapel/runtime/StapelEvent;
+	public final fun getCloseConfirmed ()Lstapel/runtime/StapelEvent;
+	public final fun getCloseDeclined ()Lstapel/runtime/StapelEvent;
+	public final fun getRechecked ()Lstapel/runtime/StapelEvent;
+}
+
+public final class stapel/gdpr/ui/PrivacyRoute : stapel/navigation/Route {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/gdpr/ui/PrivacyRoute;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ui/di/GdprBrick : stapel/app/di/StapelBrick {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lstapel/gdpr/ClosureOptions;Lstapel/gdpr/ui/GdprScreens;)V
+	public synthetic fun <init> (Lstapel/gdpr/ClosureOptions;Lstapel/gdpr/ui/GdprScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getErrorCatalogs ()Ljava/util/List;
+	public fun getKey ()Ljava/lang/String;
+	public fun getRequires ()Ljava/util/Set;
+	public fun getStrings ()Ljava/util/List;
+	public fun modules ()Ljava/util/List;
+	public fun navigation (Lstapel/app/di/BrickContext;)Lstapel/navigation/compose/NavContribution;
+	public fun presenters (Lstapel/app/di/BrickContext;Lstapel/mvi/compose/PresenterFactory;)Lstapel/mvi/compose/PresenterFactory;
+	public fun session (Lstapel/app/di/BrickContext;)Lstapel/app/di/BrickSession;
+}
+

@@ -1,0 +1,260 @@
+{
+  "module": "stapel-gdpr",
+  "version": "0.10.3",
+  "provides": "GDPR compliance: staged async data export (Art. 15/20) with status polling and download; subject-scoped erasure (Art. 17) — account, workspace, meeting, recording, document, file — each proven by one receipt per data owner that claims the subject type, with a purge SLA, timeout sweep and a subprocessor ledger behind `fully_erased_by`; account closure keeps its cancellable 30-day grace and produces an ErasureRequest at grace end; DSAR intake (Art. 12) with automated acknowledgement and both statutory clocks; data-owner liveness probing; opt-in inactivity closure, retention cleanup, LegalHold and ReRegistrationHash; orchestrated through an in-process GDPRProvider registry (stapel_core.gdpr.gdpr_registry) plus comm confirmation (gdpr.section.erased) for remote owners.",
+  "axes": [
+    {
+      "key": "REMOTE_DELETION_SERVICES",
+      "kind": "list",
+      "default": [],
+      "group": "gdpr.deletion",
+      "gates": {
+        "operations": [],
+        "co_gates": []
+      },
+      "curated": {
+        "summary": "Legacy pre-registry list of service names that must confirm erasure via a gdpr.section.erased comm action before an erasure is marked deleted; folded into DATA_OWNERS as kind='remote' entries claiming the `account` subject, one ErasurePart per entry (conf.py, MODULE.md Extension points table).",
+        "business_label": "Remote services that must confirm account erasure"
+      }
+    },
+    {
+      "key": "SUBJECT_TYPES",
+      "kind": "list",
+      "default": [
+        "account",
+        "workspace",
+        "meeting",
+        "recording",
+        "document",
+        "file"
+      ],
+      "group": "gdpr.erasure",
+      "gates": {
+        "operations": [],
+        "co_gates": []
+      },
+      "curated": {
+        "summary": "Subjects an erasure may be opened for. POST /erasures refuses a type outside this list (error.400.gdpr.unknown_subject_type), so a typo'd subject cannot become a request no owner can answer.",
+        "business_label": "What can be put on the deletion clock"
+      }
+    },
+    {
+      "key": "SUBPROCESSORS",
+      "kind": "list",
+      "default": [],
+      "group": "gdpr.erasure",
+      "gates": {
+        "operations": [],
+        "co_gates": []
+      },
+      "curated": {
+        "summary": "Third-party processors and their contractual deletion windows. One SubprocessorObligation row per entry is written when an erasure reaches DELETED; ErasureRequest.fully_erased_by is the max of our own due_at and those (subprocessors.py).",
+        "business_label": "Processors that also hold a copy, and how long they have"
+      }
+    },
+    {
+      "key": "INACTIVITY_CLOSURE_ENABLED",
+      "kind": "bool",
+      "default": false,
+      "group": "gdpr.closure",
+      "gates": {
+        "operations": [],
+        "co_gates": []
+      },
+      "curated": {
+        "summary": "Close accounts without activity for 365 days, 14 days after a recorded warning. Needs INACTIVITY_ACTIVITY_PROVIDER, else nobody is closed.",
+        "business_label": "Automatic closure of unused accounts"
+      }
+    }
+  ],
+  "required_settings": [
+    {
+      "key": "DATA_OWNERS",
+      "kind": "map",
+      "example": {
+        "auth": [
+          "account"
+        ],
+        "recordings": [
+          "account",
+          "workspace",
+          "recording"
+        ]
+      },
+      "why": "Every store that holds personal data, and which subject types it holds it about. An erasure is only marked DELETED when every owner claiming that subject type returned a receipt, so an owner missing from this map is a store that silently keeps the data forever — and an EMPTY map is a deployment that cannot certify a single erasure. A plain list is still accepted and means [\"account\"] for every entry.",
+      "unset_check": "gdpr.E001"
+    },
+    {
+      "key": "DATA_OWNERS_VERSION",
+      "kind": "str",
+      "example": "2026-01-01.1",
+      "why": "Stamped onto every closure so an audit can tell which inventory a given erasure was judged by. Bump it whenever DATA_OWNERS changes.",
+      "unset_check": "gdpr.W003"
+    }
+  ],
+  "extension_points": [
+    {
+      "name": "GDPR_PROVIDERS",
+      "kind": "dotted_path_list",
+      "summary": "Flat Django setting: list of GDPRProvider class paths loaded via import_string and registered into stapel_core.gdpr.gdpr_registry in apps.py ready() — no compile-time dependency on any service package (MODULE.md 'Deletion parts', apps.py:18-style registration)."
+    },
+    {
+      "name": "deletion_parts",
+      "kind": "protocol",
+      "summary": "Three fork-free ways a module/app participates in account deletion: an in-process GDPRProvider (export/delete/anonymize), a comm subscriber that confirms via gdpr.section.erased (opt in via REMOTE_DELETION_SERVICES), or a remote GDPRServiceConsumerCommand in microservices mode (MODULE.md 'Deletion parts — how a module/app participates')."
+    },
+    {
+      "name": "serializer_seams",
+      "kind": "class_override",
+      "summary": "Every view subclasses GDPRAPIView (request_serializer_class/response_serializer_class + get_* getters); subclass and remount to reshape a response envelope (views.py:45-56, MODULE.md 'Serializer seams')."
+    },
+    {
+      "name": "ERASURE_AUTHORIZER",
+      "kind": "dotted_path",
+      "summary": "Dotted path to authorize(request, subject_type, subject_key) -> bool, consulted by POST /erasures. Default (empty) is staff only: only the host knows whether this user owns that recording, and an ownership check that fails open is worse than none (guards.erasure_authorized, MODULE.md 'Deletion parts')."
+    }
+  ],
+  "surface": [
+    {
+      "name": "request_erasure",
+      "kind": "factory",
+      "path": "stapel_gdpr.client.request_erasure",
+      "intent": "Open an erasure for one subject from ANY service, including one that does not run this module: it calls the gdpr.erasure.request comm Function when a FUNCTION_TRANSPORT is configured and the in-process orchestrator otherwise, and answers {request_id, due_at, state} either way. Call this — or point an owner library's erasure seam at stapel_gdpr.client.CommErasureClient — instead of importing gdpr_orchestrator.request_erasure: the import has no remote form, so an owner that reaches for it works in a monolith and 503s (or, worse, hard-deletes outside the receipts ledger) the day the two run in separate processes. Always pass idempotency_key from a retry-prone caller: at-least-once delivery makes a redelivery indistinguishable from a second decision, and an un-keyed retry mints a second erasure for one subject with receipt slots nobody will ever complete.",
+      "instead_of": [
+        "from stapel_gdpr.orchestrator import gdpr_orchestrator, in a service that may not be the one running stapel-gdpr",
+        "an owner library deleting its own rows on a retention schedule, outside the per-owner receipts ledger"
+      ]
+    },
+    {
+      "name": "compute_hash",
+      "kind": "factory",
+      "path": "stapel_gdpr.reregistration.compute_hash",
+      "intent": "The low-level purpose-bound keyed HMAC underneath store_hashes/is_reregistration — normalizes then hashes one email-or-phone value. This is the ONE re-registration hash format: every writer must go through store_hashes rather than hashing into the table itself (a plain SHA-256 of a normalized email is dictionary-recoverable). NOT exported in stapel_gdpr.__all__: call it only from a one-off data migration that needs the same digest for an existing row."
+    },
+    {
+      "name": "is_reregistration",
+      "kind": "predicate",
+      "path": "stapel_gdpr.reregistration.is_reregistration",
+      "intent": "The signup-time check: true if this email/phone belonged to a previously erased account within the 24-month retention window (part of stapel_gdpr.__all__). Call this from ANY registration/invite-acceptance flow instead of querying ReRegistrationHash directly — the salt and normalization here must match store_hashes' write side exactly, and a hand-rolled lookup silently never matches (wrong case-fold, wrong phone digit-stripping), making banned/deleted users re-registering invisible.",
+      "instead_of": [
+        "stapel_gdpr.models.ReRegistrationHash.objects.filter(...) queried directly from a signup view"
+      ]
+    },
+    {
+      "name": "purge_unverified_hashes",
+      "kind": "gate_function",
+      "path": "stapel_gdpr.reregistration.purge_unverified_hashes",
+      "intent": "Delete ReRegistrationHash rows that did not come through store_hashes (unknown, probably unsalted digest format) — the remediation half of the gdpr.E004 check, also exposed as `manage.py gdpr_purge_unverified_hashes`. Reach for it after pointing a stray writer at store_hashes; the rows it deletes are PII retained for a purpose they cannot serve, since a lookup never matches them."
+    },
+    {
+      "name": "store_hashes",
+      "kind": "factory",
+      "path": "stapel_gdpr.reregistration.store_hashes",
+      "intent": "Persist re-registration hashes for a user about to be erased, in the one keyed-HMAC scheme this library defines (part of stapel_gdpr.__all__). GDPROrchestrator.execute_deletion() already calls it before erasure runs; call it directly from any OTHER writer that wants a row in ReRegistrationHash — rows written around it are recorded as scheme='unverified', never match a lookup, and are reported by the gdpr.E004 system check.",
+      "instead_of": [
+        "hand-rolled hashing of email/phone for post-deletion re-registration memory"
+      ]
+    },
+    {
+      "name": "declared_subprocessors",
+      "kind": "factory",
+      "path": "stapel_gdpr.subprocessors.declared_subprocessors",
+      "intent": "STAPEL_GDPR[\"SUBPROCESSORS\"] resolved to (name, window_days) pairs, accepting both the bare-name and the {\"name\", \"window_days\"} forms. Read it instead of the raw setting when a host page or report needs to show which processors are declared and how long each one's window is."
+    },
+    {
+      "name": "record_subprocessor_obligations",
+      "kind": "factory",
+      "path": "stapel_gdpr.subprocessors.record_subprocessor_obligations",
+      "intent": "Write the SubprocessorObligation rows for one erasure — one per processor in STAPEL_GDPR[\"SUBPROCESSORS\"], each with the date its contractual window closes. The orchestrator calls it automatically when an erasure reaches DELETED; call it directly from a data owner whose slice went to a SUBSET of the processors, passing that subset. This is what ErasureRequest.fully_erased_by is computed from, so a product can say \"erased from our systems on X, from every processor by Y\".",
+      "instead_of": [
+        "a log line recording the DPA deletion obligation, which no audit can query"
+      ]
+    },
+    {
+      "name": "check_inactive_accounts",
+      "kind": "gate_function",
+      "path": "stapel_gdpr.tasks.check_inactive_accounts",
+      "intent": "Daily task, does nothing unless INACTIVITY_CLOSURE_ENABLED: warns inactive accounts 60 and 14 days ahead, then closes them."
+    },
+    {
+      "name": "expire_export",
+      "kind": "gate_function",
+      "path": "stapel_gdpr.tasks.expire_export",
+      "intent": "Expire one export request: revoke its token at once, then delete its archive from the export store. The key is dropped only when the store confirms the object deleted or absent; a failed or unprovable delete leaves the row cleanup_pending for purge_expired_exports to retry with backoff. Shared by the download view (a token spent after the window) and purge_expired_exports. Call it directly only to retire one specific request out of band."
+    },
+    {
+      "name": "get_gdpr_beat_schedule",
+      "kind": "factory",
+      "path": "stapel_gdpr.tasks.get_gdpr_beat_schedule",
+      "intent": "Spread `**get_gdpr_beat_schedule()` into CELERY_BEAT_SCHEDULE to wire the scheduled GDPR workers at once (the inactivity checker only when enabled). Hand-authored entries get silently dropped — most importantly process_expired_grace_periods, without which grace-period deletions never execute even though the API says a closure is scheduled.",
+      "instead_of": [
+        "hand-authored CELERY_BEAT_SCHEDULE crontab entries for GDPR sweeps"
+      ]
+    },
+    {
+      "name": "probe_data_owners",
+      "kind": "gate_function",
+      "path": "stapel_gdpr.tasks.probe_data_owners",
+      "intent": "Daily Celery task that asks every declared data owner to prove its erasure path is CONSUMED (owners answer gdpr.owner.alive from the same subscriber that handles gdpr.erasure.requested). Wire it via get_gdpr_beat_schedule: the answers fill DataOwnerHealth, which the gdpr.W006 boot check and GET /owners/health read. Unwired, an owner whose consumer process was never deployed is discoverable only by waiting for an erasure to time out.",
+      "instead_of": [
+        "a health endpoint per owner service, which proves a container is up and not that its erasure subscriber runs"
+      ]
+    },
+    {
+      "name": "process_expired_grace_periods",
+      "kind": "gate_function",
+      "path": "stapel_gdpr.tasks.process_expired_grace_periods",
+      "intent": "The Celery task that actually calls GDPROrchestrator.execute_deletion() for every account whose 30-day grace period elapsed, skipping users under an active LegalHold, and retries unfinished erasures (see manage.py gdpr_stuck_erasures); ACCOUNT_CLOSURE_PROCESSING_ENABLED stops it. The ONLY path from a scheduled closure to a real erasure: without get_gdpr_beat_schedule() the endpoints work and no account is ever deleted."
+    },
+    {
+      "name": "purge_expired_exports",
+      "kind": "gate_function",
+      "path": "stapel_gdpr.tasks.purge_expired_exports",
+      "intent": "Hourly Celery task that deletes export ZIPs whose download window closed or whose single-use token was already spent, and retries (with backoff) every deletion the store did not confirm. Wire it via get_gdpr_beat_schedule: without it every export archive — a complete personal-data dump per user — stays on the filesystem forever, which is exactly the retention gap the audit found."
+    },
+    {
+      "name": "reconcile_export_store",
+      "kind": "gate_function",
+      "path": "stapel_gdpr.tasks.reconcile_export_store",
+      "intent": "Daily Celery task that compares the export store with DataExportRequest rows: flags retired rows that still name a key for retry, and deletes a store key only when it is archive-shaped, belongs to a known retired request and no row names it (foreign files, malformed keys and live or in-progress archives are never touched). Wire it via get_gdpr_beat_schedule: it is what finds a personal-data archive whose key was forgotten, which no row-driven purge can see."
+    },
+    {
+      "name": "run_data_export",
+      "kind": "gate_function",
+      "path": "stapel_gdpr.tasks.run_data_export",
+      "intent": "The Celery task that actually runs a single export request's in-process providers and assembles the archive. Normally triggered internally via `.delay()` from DataExportRequestView — call it directly only to retry/backfill one specific request_id."
+    },
+    {
+      "name": "run_retention_cleanup",
+      "kind": "gate_function",
+      "path": "stapel_gdpr.tasks.run_retention_cleanup",
+      "intent": "Daily Celery task that purges ReRegistrationHash rows past their 24-month retention, skipping users under an active LegalHold. Wire it via get_gdpr_beat_schedule; without it expired hashes accumulate forever instead of aging out on schedule."
+    },
+    {
+      "name": "sweep_deletion_deadlines",
+      "kind": "gate_function",
+      "path": "stapel_gdpr.tasks.sweep_deletion_deadlines",
+      "intent": "Hourly Celery task that flips deletion parts whose data owner never confirmed to TIMEOUT, keeping the closure out of DELETED and putting the silent owner's name in the log. Wire it via get_gdpr_beat_schedule; unwired, an owner's silence is indistinguishable from an owner still working."
+    },
+    {
+      "name": "sweep_dsar_deadlines",
+      "kind": "gate_function",
+      "path": "stapel_gdpr.tasks.sweep_dsar_deadlines",
+      "intent": "Daily Celery task that emits gdpr.dsar.overdue for every data-subject request past its acknowledgement (3 business days) or resolution (30 days) clock, once per deadline. Wire it via get_gdpr_beat_schedule; without it a missed statutory deadline is visible only to whoever opens the admin."
+    },
+    {
+      "name": "sweep_pending_exports",
+      "kind": "gate_function",
+      "path": "stapel_gdpr.tasks.sweep_pending_exports",
+      "intent": "Hourly Celery task that force-assembles a partial archive for any export request whose 24h deadline passed (a service down mid-export, or one that never responded). Wire it via get_gdpr_beat_schedule; call directly only for an out-of-band admin sweep."
+    }
+  ],
+  "operations_total": 7,
+  "requires": [
+    {
+      "module": "stapel-core",
+      "optional": false,
+      "reason": "GDPRProvider registry (stapel_core.gdpr.gdpr_registry), comm bus (user.deletion_initiated/user.deleted emits, gdpr.section.erased consume), notifications request helper (pyproject.toml dependency; MODULE.md comm surface)"
+    }
+  ]
+}

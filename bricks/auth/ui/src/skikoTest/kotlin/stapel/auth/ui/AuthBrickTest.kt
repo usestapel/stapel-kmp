@@ -26,6 +26,7 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 import stapel.app.di.BrickContext
 import stapel.app.di.BrickSession
+import stapel.app.di.DisabledAccountPanel
 import stapel.app.di.StapelBrick
 import stapel.app.di.StapelAppContent
 import stapel.app.di.stapelApp
@@ -61,6 +62,7 @@ import stapel.network.SessionMode
 import stapel.network.di.NetworkQualifiers
 import stapel.runtime.PlatformContext
 import stapel.session.SessionConfig
+import stapel.session.SignInIdentifier
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.StoredSession
 import stapel.session.vault.TokenVaultConfig
@@ -328,6 +330,74 @@ class AuthBrickTest {
         } finally {
             app.close()
         }
+    }
+
+    /** What another library says of a disabled account: recorded, and resolved by a tap. */
+    private class Panel : DisabledAccountPanel {
+        val told = mutableListOf<SignInIdentifier?>()
+
+        @Composable
+        override fun Content(refused: SignInIdentifier?, onResolved: () -> Unit) {
+            androidx.compose.runtime.LaunchedEffect(refused) { told += refused }
+            if (refused != null) stapel.ui.StapelButton("resolve", onResolved, testTag = "resolve", event = stapel.runtime.Untracked("test"))
+        }
+    }
+
+    /** The account can be disabled before a code is sent or when it is checked: both steps tell the panel. */
+    @Test
+    fun aSignInRefusedForADisabledAccountIsToldToThePanelAndDroppedWhenResolved() = runComposeUiTest {
+        val disabled = FakeAnswer.Refusal(ErrorEnvelope(ErrorCode("error.401.account_disabled"), 401))
+        var refuseRequest = true
+        val api = passwordRemovingApi().apply {
+            on("auth_api_v1_email_request_create") { if (refuseRequest) disabled else FakeAnswer.Value(OtpSentResponse(message = "sent", target = "u***@example.com")) }
+            on("auth_api_v1_email_verify_create") { disabled }
+        }
+        val panel = Panel()
+        val other = object : StapelBrick {
+            override val key: String = "other"
+            override fun modules(): List<Module> = listOf(module { single<DisabledAccountPanel> { panel } })
+            override fun navigation(context: BrickContext): NavContribution? = null
+        }
+        val app = stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            bricks(AuthBrick(), other)
+            overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
+            global(false)
+        }
+        try {
+            setContent { StapelAppContent(app) }
+            awaitUntil(10_000) { onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(listOf<SignInIdentifier?>(null), panel.told, "told of a refusal there is none of")
+            onNode(hasTestTag(AuthTestTags.IDENTIFIER) and hasSetTextAction()).performTextInput("u1@example.com")
+            onNodeWithTag(AuthTestTags.SEND_CODE).performClick()
+            awaitUntil(5_000) { panel.told.last() == SignInIdentifier(SignInIdentifier.Kind.Email, "u1@example.com") }
+            onNodeWithTag("resolve").performScrollTo().performClick()
+            awaitUntil(5_000) { panel.told.last() == null }
+            refuseRequest = false
+            onNodeWithTag(AuthTestTags.SEND_CODE).performClick()
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.CODE_FIELD)).fetchSemanticsNodes().isNotEmpty() }
+            onNode(hasTestTag(AuthTestTags.CODE_FIELD) and hasSetTextAction()).performTextInput("0000")
+            awaitUntil(5_000) { panel.told.last() == SignInIdentifier(SignInIdentifier.Kind.Email, "u1@example.com") }
+            onNodeWithTag("resolve").performScrollTo().performClick()
+            awaitUntil(5_000) { panel.told.last() == null }
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            app.close()
+        }
+    }
+
+    @Test
+    fun onlyADisabledAccountOfTheMethodInUseIsARefusal() {
+        val disabled = stapel.auth.error.AuthError.of(refusal("error.401.account_disabled", 401))
+        val other = stapel.auth.error.AuthError.of(refusal("error.401.invalid_credentials", 401))
+        val none = stapel.auth.presentation.OtpSignInState.Idle()
+        fun password(error: stapel.auth.error.AuthError) = stapel.auth.presentation.PasswordSignInState.Failed("anna", error)
+        assertEquals(SignInIdentifier(SignInIdentifier.Kind.EmailOrUsername, "anna"), disabledIdentifier(SignInMethod.Password, none, password(disabled)))
+        val sms = stapel.auth.presentation.OtpSignInState.RequestFailed(stapel.auth.model.OtpChannel.Phone, "+15550100", disabled)
+        assertEquals(SignInIdentifier(SignInIdentifier.Kind.Phone, "+15550100"), disabledIdentifier(SignInMethod.Phone, sms, password(other)))
+        assertEquals(null, disabledIdentifier(SignInMethod.Password, none, password(other)))
+        assertEquals(null, disabledIdentifier(SignInMethod.Email, none, password(disabled)))
+        assertEquals(null, disabledIdentifier(null, none, password(disabled)))
     }
 
     /** A transport on which a code sign-in succeeds and the answer says the password was removed. */

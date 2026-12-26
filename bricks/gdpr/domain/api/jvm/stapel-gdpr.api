@@ -1,0 +1,2144 @@
+public abstract interface class stapel/gdpr/AccountClosure {
+	public abstract fun cancel ()V
+	public abstract fun close (Lstapel/gdpr/ClosureRequest;)Z
+	public abstract fun dismissFailure ()V
+	public abstract fun dismissOnSignIn ()V
+	public abstract fun getApi ()Lstapel/gdpr/api/GdprApi;
+	public abstract fun getAvailability ()Lstapel/gdpr/ClosureAvailability;
+	public abstract fun getClosing ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getOnSignIn ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun recheck ()V
+	public abstract fun request ()Lstapel/gdpr/ClosureRequest;
+	public abstract fun signInRefused (Lstapel/session/SignInIdentifier;)V
+}
+
+public final class stapel/gdpr/ClosingFailure : java/lang/Enum {
+	public static final field AlreadyRunning Lstapel/gdpr/ClosingFailure;
+	public static final field CannotKeepToken Lstapel/gdpr/ClosingFailure;
+	public static final field CrossOriginPage Lstapel/gdpr/ClosingFailure;
+	public static final field LegalHold Lstapel/gdpr/ClosingFailure;
+	public static final field Network Lstapel/gdpr/ClosingFailure;
+	public static final field NotConfirmed Lstapel/gdpr/ClosingFailure;
+	public static final field Other Lstapel/gdpr/ClosingFailure;
+	public static final field RateLimited Lstapel/gdpr/ClosingFailure;
+	public static final field Unavailable Lstapel/gdpr/ClosingFailure;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/gdpr/ClosingFailure;
+	public static fun values ()[Lstapel/gdpr/ClosingFailure;
+}
+
+public abstract interface class stapel/gdpr/ClosingState {
+}
+
+public final class stapel/gdpr/ClosingState$Closing : stapel/gdpr/ClosingState {
+	public static final field INSTANCE Lstapel/gdpr/ClosingState$Closing;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ClosingState$Confirming : stapel/gdpr/ClosingState {
+	public static final field INSTANCE Lstapel/gdpr/ClosingState$Confirming;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ClosingState$Failed : stapel/gdpr/ClosingState {
+	public fun <init> (Lstapel/gdpr/ClosingFailure;Lstapel/gdpr/error/GdprError;Lkotlin/time/Instant;)V
+	public synthetic fun <init> (Lstapel/gdpr/ClosingFailure;Lstapel/gdpr/error/GdprError;Lkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/gdpr/ClosingFailure;
+	public final fun component2 ()Lstapel/gdpr/error/GdprError;
+	public final fun component3 ()Lkotlin/time/Instant;
+	public final fun copy (Lstapel/gdpr/ClosingFailure;Lstapel/gdpr/error/GdprError;Lkotlin/time/Instant;)Lstapel/gdpr/ClosingState$Failed;
+	public static synthetic fun copy$default (Lstapel/gdpr/ClosingState$Failed;Lstapel/gdpr/ClosingFailure;Lstapel/gdpr/error/GdprError;Lkotlin/time/Instant;ILjava/lang/Object;)Lstapel/gdpr/ClosingState$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lstapel/gdpr/error/GdprError;
+	public final fun getGraceEndsAt ()Lkotlin/time/Instant;
+	public final fun getReason ()Lstapel/gdpr/ClosingFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ClosingState$Idle : stapel/gdpr/ClosingState {
+	public static final field INSTANCE Lstapel/gdpr/ClosingState$Idle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ClosingState$Requested : stapel/gdpr/ClosingState {
+	public fun <init> (Lkotlin/time/Instant;)V
+	public final fun component1 ()Lkotlin/time/Instant;
+	public final fun copy (Lkotlin/time/Instant;)Lstapel/gdpr/ClosingState$Requested;
+	public static synthetic fun copy$default (Lstapel/gdpr/ClosingState$Requested;Lkotlin/time/Instant;ILjava/lang/Object;)Lstapel/gdpr/ClosingState$Requested;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGraceEndsAt ()Lkotlin/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ClosingState$Unconfirmed : stapel/gdpr/ClosingState {
+	public static final field INSTANCE Lstapel/gdpr/ClosingState$Unconfirmed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ClosureAddress {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/gdpr/ClosureAddress;
+	public static synthetic fun copy$default (Lstapel/gdpr/ClosureAddress;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/gdpr/ClosureAddress;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModule ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ClosureAddresses {
+	public fun <init> ()V
+	public fun <init> (Lstapel/gdpr/ClosureAddress;Lstapel/gdpr/ClosureAddress;Lstapel/gdpr/ClosureAddress;)V
+	public synthetic fun <init> (Lstapel/gdpr/ClosureAddress;Lstapel/gdpr/ClosureAddress;Lstapel/gdpr/ClosureAddress;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/gdpr/ClosureAddress;
+	public final fun component2 ()Lstapel/gdpr/ClosureAddress;
+	public final fun component3 ()Lstapel/gdpr/ClosureAddress;
+	public final fun copy (Lstapel/gdpr/ClosureAddress;Lstapel/gdpr/ClosureAddress;Lstapel/gdpr/ClosureAddress;)Lstapel/gdpr/ClosureAddresses;
+	public static synthetic fun copy$default (Lstapel/gdpr/ClosureAddresses;Lstapel/gdpr/ClosureAddress;Lstapel/gdpr/ClosureAddress;Lstapel/gdpr/ClosureAddress;ILjava/lang/Object;)Lstapel/gdpr/ClosureAddresses;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCancel ()Lstapel/gdpr/ClosureAddress;
+	public final fun getClose ()Lstapel/gdpr/ClosureAddress;
+	public final fun getStatus ()Lstapel/gdpr/ClosureAddress;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/gdpr/ClosureAvailability {
+}
+
+public final class stapel/gdpr/ClosureAvailability$Available : stapel/gdpr/ClosureAvailability {
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Lstapel/gdpr/ClosureAvailability$Available;
+	public static synthetic fun copy$default (Lstapel/gdpr/ClosureAvailability$Available;ZILjava/lang/Object;)Lstapel/gdpr/ClosureAvailability$Available;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCancelOnlyWhileOpen ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ClosureAvailability$CrossOriginPage : stapel/gdpr/ClosureAvailability {
+	public static final field INSTANCE Lstapel/gdpr/ClosureAvailability$CrossOriginPage;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/gdpr/ClosureCancellation {
+}
+
+public final class stapel/gdpr/ClosureCancellation$DeviceToken : stapel/gdpr/ClosureCancellation {
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAllowedCrossOrigin ()Z
+}
+
+public final class stapel/gdpr/ClosureCancellation$Host : stapel/gdpr/ClosureCancellation {
+	public fun <init> (Lstapel/gdpr/HostClosureCancel;)V
+	public final fun getSeam ()Lstapel/gdpr/HostClosureCancel;
+}
+
+public final class stapel/gdpr/ClosureOptions {
+	public fun <init> ()V
+	public fun <init> (Lstapel/gdpr/ClosureAddresses;Lstapel/gdpr/ClosureCancellation;Lstapel/gdpr/IdentityConfirmation;)V
+	public synthetic fun <init> (Lstapel/gdpr/ClosureAddresses;Lstapel/gdpr/ClosureCancellation;Lstapel/gdpr/IdentityConfirmation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAddresses ()Lstapel/gdpr/ClosureAddresses;
+	public final fun getCancellation ()Lstapel/gdpr/ClosureCancellation;
+	public final fun getConfirmation ()Lstapel/gdpr/IdentityConfirmation;
+}
+
+public final class stapel/gdpr/ClosureRequest {
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ClosureSubject {
+	public fun <init> (Ljava/lang/String;Lstapel/session/SignInIdentifier;)V
+	public final fun getAccountId ()Ljava/lang/String;
+	public final fun getIdentifier ()Lstapel/session/SignInIdentifier;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/gdpr/ConfirmationResult {
+}
+
+public final class stapel/gdpr/ConfirmationResult$Confirmed : stapel/gdpr/ConfirmationResult {
+	public static final field INSTANCE Lstapel/gdpr/ConfirmationResult$Confirmed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ConfirmationResult$Dismissed : stapel/gdpr/ConfirmationResult {
+	public static final field INSTANCE Lstapel/gdpr/ConfirmationResult$Dismissed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/ConfirmationResult$Failed : stapel/gdpr/ConfirmationResult {
+	public fun <init> ()V
+	public fun <init> (Lstapel/result/StapelError;)V
+	public synthetic fun <init> (Lstapel/result/StapelError;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/result/StapelError;
+	public final fun copy (Lstapel/result/StapelError;)Lstapel/gdpr/ConfirmationResult$Failed;
+	public static synthetic fun copy$default (Lstapel/gdpr/ConfirmationResult$Failed;Lstapel/result/StapelError;ILjava/lang/Object;)Lstapel/gdpr/ConfirmationResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lstapel/result/StapelError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/gdpr/HostCancelResult {
+}
+
+public final class stapel/gdpr/HostCancelResult$Cancelled : stapel/gdpr/HostCancelResult {
+	public static final field INSTANCE Lstapel/gdpr/HostCancelResult$Cancelled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/HostCancelResult$Dismissed : stapel/gdpr/HostCancelResult {
+	public static final field INSTANCE Lstapel/gdpr/HostCancelResult$Dismissed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/HostCancelResult$Failed : stapel/gdpr/HostCancelResult {
+	public fun <init> ()V
+	public fun <init> (Lstapel/result/StapelError;)V
+	public synthetic fun <init> (Lstapel/result/StapelError;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/result/StapelError;
+	public final fun copy (Lstapel/result/StapelError;)Lstapel/gdpr/HostCancelResult$Failed;
+	public static synthetic fun copy$default (Lstapel/gdpr/HostCancelResult$Failed;Lstapel/result/StapelError;ILjava/lang/Object;)Lstapel/gdpr/HostCancelResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lstapel/result/StapelError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/gdpr/HostClosureCancel {
+	public abstract fun cancel (Lstapel/gdpr/ClosureSubject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun offer (Lstapel/gdpr/ClosureSubject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/gdpr/HostClosureOffer {
+	public fun <init> ()V
+	public fun <init> (Lkotlin/time/Instant;)V
+	public synthetic fun <init> (Lkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getGraceEndsAt ()Lkotlin/time/Instant;
+}
+
+public abstract interface class stapel/gdpr/IdentityConfirmation {
+	public abstract fun confirm (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class stapel/gdpr/SignInClosure {
+}
+
+public final class stapel/gdpr/SignInClosure$Cancelled : stapel/gdpr/SignInClosure {
+	public static final field INSTANCE Lstapel/gdpr/SignInClosure$Cancelled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/SignInClosure$None : stapel/gdpr/SignInClosure {
+	public static final field INSTANCE Lstapel/gdpr/SignInClosure$None;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/SignInClosure$NothingToCancel : stapel/gdpr/SignInClosure {
+	public static final field INSTANCE Lstapel/gdpr/SignInClosure$NothingToCancel;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/SignInClosure$Pending : stapel/gdpr/SignInClosure {
+	public fun <init> (Lkotlin/time/Instant;ZZLstapel/gdpr/error/GdprError;Z)V
+	public synthetic fun <init> (Lkotlin/time/Instant;ZZLstapel/gdpr/error/GdprError;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkotlin/time/Instant;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Lstapel/gdpr/error/GdprError;
+	public final fun component5 ()Z
+	public final fun copy (Lkotlin/time/Instant;ZZLstapel/gdpr/error/GdprError;Z)Lstapel/gdpr/SignInClosure$Pending;
+	public static synthetic fun copy$default (Lstapel/gdpr/SignInClosure$Pending;Lkotlin/time/Instant;ZZLstapel/gdpr/error/GdprError;ZILjava/lang/Object;)Lstapel/gdpr/SignInClosure$Pending;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCanCancel ()Z
+	public final fun getCancelling ()Z
+	public final fun getError ()Lstapel/gdpr/error/GdprError;
+	public final fun getFailed ()Z
+	public final fun getGraceEndsAt ()Lkotlin/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/SignInClosure$TooLate : stapel/gdpr/SignInClosure {
+	public static final field INSTANCE Lstapel/gdpr/SignInClosure$TooLate;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/gdpr/api/GdprApi {
+	public abstract fun createDsar (Lstapel/gdpr/api/model/GDPRDsarRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun createErasures (Lstapel/gdpr/api/model/GDPRErasureRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getDsar (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getErasures (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getUserAccountCloseStatus (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getUserAccountCloseStatus$default (Lstapel/gdpr/api/GdprApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun getUserDataExportStatus (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listDsar (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listMeErasures (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listOwnersHealth (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun patchDsar (ILstapel/gdpr/api/model/PatchedGDPRDsarPatch;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun patchDsar$default (Lstapel/gdpr/api/GdprApi;ILstapel/gdpr/api/model/PatchedGDPRDsarPatch;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun userAccountCancelClose (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun userAccountCancelClose$default (Lstapel/gdpr/api/GdprApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun userAccountClose (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun userDataExportDownload (Lstapel/gdpr/api/model/GDPRDownloadTokenRequest;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun userDataExportRequest (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/gdpr/api/GdprApi$DefaultImpls {
+	public static synthetic fun getUserAccountCloseStatus$default (Lstapel/gdpr/api/GdprApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun patchDsar$default (Lstapel/gdpr/api/GdprApi;ILstapel/gdpr/api/model/PatchedGDPRDsarPatch;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun userAccountCancelClose$default (Lstapel/gdpr/api/GdprApi;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class stapel/gdpr/api/GdprApiClient : stapel/gdpr/api/GdprApi {
+	public fun <init> (Lstapel/wire/ApiTransport;)V
+	public fun createDsar (Lstapel/gdpr/api/model/GDPRDsarRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun createErasures (Lstapel/gdpr/api/model/GDPRErasureRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getDsar (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getErasures (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getUserAccountCloseStatus (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getUserDataExportStatus (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun listDsar (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun listMeErasures (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun listOwnersHealth (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun patchDsar (ILstapel/gdpr/api/model/PatchedGDPRDsarPatch;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun userAccountCancelClose (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun userAccountClose (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun userDataExportDownload (Lstapel/gdpr/api/model/GDPRDownloadTokenRequest;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun userDataExportRequest (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/gdpr/api/GdprContract {
+	public static final field INSTANCE Lstapel/gdpr/api/GdprContract;
+	public static final field MODULE Ljava/lang/String;
+	public static final field PROFILE I
+	public static final field REF Ljava/lang/String;
+	public static final field RUNTIME_ABI I
+	public static final field SCHEMA_SHA256 Ljava/lang/String;
+	public static final field VERSION Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/GdprInvalidation {
+	public static final field INSTANCE Lstapel/gdpr/api/GdprInvalidation;
+	public final fun after (Ljava/lang/String;)Ljava/util/List;
+	public final fun getTable ()Ljava/util/Map;
+}
+
+public final class stapel/gdpr/api/GdprKeys {
+	public static final field INSTANCE Lstapel/gdpr/api/GdprKeys;
+	public final fun getAll ()Lstapel/wire/KeyPattern;
+	public final fun getDsar (I)Lstapel/wire/CacheKey;
+	public final fun getErasures (I)Lstapel/wire/CacheKey;
+	public final fun getHints ()Ljava/util/Map;
+	public final fun getUserAccountCloseStatus ()Lstapel/wire/CacheKey;
+	public final fun getUserDataExportStatus ()Lstapel/wire/CacheKey;
+	public final fun listDsar ()Lstapel/wire/CacheKey;
+	public final fun listMeErasures ()Lstapel/wire/CacheKey;
+	public final fun listOwnersHealth ()Lstapel/wire/CacheKey;
+}
+
+public abstract interface class stapel/gdpr/api/error/CreateDsarError : stapel/gdpr/api/error/GdprApiError {
+}
+
+public abstract interface class stapel/gdpr/api/error/CreateErasuresError : stapel/gdpr/api/error/GdprApiError {
+}
+
+public abstract interface class stapel/gdpr/api/error/GdprApiError : stapel/result/StapelError {
+	public static final field Companion Lstapel/gdpr/api/error/GdprApiError$Companion;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$AccountMismatch : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$AccountMismatch;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$AccountMismatch;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$AccountMismatch;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$AdNotFound : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$AdNotFound;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$AdNotFound;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$AdNotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$BadRequest : stapel/gdpr/api/error/CreateDsarError, stapel/gdpr/api/error/CreateErasuresError, stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/PatchDsarError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$BadRequest;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$BadRequest;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$BadRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$CaptchaInvalid : stapel/gdpr/api/error/CreateDsarError, stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$CaptchaInvalid;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$CaptchaInvalid;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$CaptchaInvalid;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$CaptchaRequired : stapel/gdpr/api/error/CreateDsarError, stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$CaptchaRequired;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$CaptchaRequired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$CaptchaRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$Companion {
+	public final fun decode (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$Conflict : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$Conflict;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$Conflict;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$Conflict;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$DelegationScope : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$DelegationScope;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$DelegationScope;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$DelegationScope;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$ExpectedAccountInvalid : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$ExpectedAccountInvalid;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$ExpectedAccountInvalid;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$ExpectedAccountInvalid;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$ExpectedList : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$ExpectedList;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$ExpectedList;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$ExpectedList;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$FieldBlank : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$FieldBlank;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$FieldBlank;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$FieldBlank;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$FieldDoesNotExist : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$FieldDoesNotExist;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$FieldDoesNotExist;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$FieldDoesNotExist;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$FieldInvalid : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$FieldInvalid;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$FieldInvalid;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$FieldInvalid;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$FieldInvalidChoice : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$FieldInvalidChoice;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$FieldInvalidChoice;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$FieldInvalidChoice;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$FieldMaxLength : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$FieldMaxLength;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$FieldMaxLength;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$FieldMaxLength;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public final fun getMaxLength ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$FieldMaxValue : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$FieldMaxValue;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$FieldMaxValue;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$FieldMaxValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public final fun getMaxValue ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$FieldMinLength : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$FieldMinLength;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$FieldMinLength;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$FieldMinLength;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public final fun getMinLength ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$FieldMinValue : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$FieldMinValue;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$FieldMinValue;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$FieldMinValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public final fun getMinValue ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$FieldNull : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$FieldNull;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$FieldNull;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$FieldNull;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$FieldRequired : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$FieldRequired;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$FieldRequired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$FieldRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$FieldUnique : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$FieldUnique;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$FieldUnique;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$FieldUnique;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getField ()Ljava/lang/String;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$Forbidden : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/ListDsarError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$Forbidden;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$Forbidden;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$Forbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprAccountClosed : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/GetUserAccountCloseStatusError, stapel/gdpr/api/error/UserAccountCancelCloseError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprAccountClosed;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprAccountClosed;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprAccountClosed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprClosureAlreadyPending : stapel/gdpr/api/error/CreateErasuresError, stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/UserAccountCloseError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprClosureAlreadyPending;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprClosureAlreadyPending;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprClosureAlreadyPending;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprClosureTokenExpired : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/GetUserAccountCloseStatusError, stapel/gdpr/api/error/UserAccountCancelCloseError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprClosureTokenExpired;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprClosureTokenExpired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprClosureTokenExpired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprClosureTokenInvalid : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/GetUserAccountCloseStatusError, stapel/gdpr/api/error/UserAccountCancelCloseError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprClosureTokenInvalid;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprClosureTokenInvalid;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprClosureTokenInvalid;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprClosureTokenScope : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/GetUserAccountCloseStatusError, stapel/gdpr/api/error/UserAccountCancelCloseError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprClosureTokenScope;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprClosureTokenScope;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprClosureTokenScope;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprClosureUnavailable : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/UserAccountCloseError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprClosureUnavailable;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprClosureUnavailable;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprClosureUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprDownloadConsumed : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/UserDataExportDownloadError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprDownloadConsumed;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprDownloadConsumed;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprDownloadConsumed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprDownloadExpired : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/UserDataExportDownloadError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprDownloadExpired;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprDownloadExpired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprDownloadExpired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprDsarNotFound : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/GetDsarError, stapel/gdpr/api/error/PatchDsarError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprDsarNotFound;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprDsarNotFound;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprDsarNotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprErasureForbidden : stapel/gdpr/api/error/CreateErasuresError, stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprErasureForbidden;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprErasureForbidden;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprErasureForbidden;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprErasureNotFound : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/GetErasuresError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprErasureNotFound;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprErasureNotFound;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprErasureNotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprExportCooldown : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/UserDataExportRequestError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprExportCooldown;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprExportCooldown;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprExportCooldown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprExportNotFound : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/GetUserDataExportStatusError, stapel/gdpr/api/error/UserDataExportDownloadError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprExportNotFound;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprExportNotFound;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprExportNotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprExportNotReady : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/UserDataExportDownloadError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprExportNotReady;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprExportNotReady;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprExportNotReady;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprLegalHold : stapel/gdpr/api/error/CreateErasuresError, stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/UserAccountCloseError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprLegalHold;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprLegalHold;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprLegalHold;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprNoActiveClosure : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/GetUserAccountCloseStatusError, stapel/gdpr/api/error/UserAccountCancelCloseError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprNoActiveClosure;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprNoActiveClosure;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprNoActiveClosure;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprUnknownDsarKind : stapel/gdpr/api/error/CreateDsarError, stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprUnknownDsarKind;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprUnknownDsarKind;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprUnknownDsarKind;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$GdprUnknownSubjectType : stapel/gdpr/api/error/CreateErasuresError, stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$GdprUnknownSubjectType;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$GdprUnknownSubjectType;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$GdprUnknownSubjectType;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$Gone : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$Gone;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$Gone;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$Gone;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$Internal : stapel/gdpr/api/error/CreateErasuresError, stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/UserAccountCloseError, stapel/gdpr/api/error/UserDataExportDownloadError, stapel/gdpr/api/error/UserDataExportRequestError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$Internal;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$Internal;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$Internal;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$InvalidAdId : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$InvalidAdId;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$InvalidAdId;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$InvalidAdId;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$Locked : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$Locked;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$Locked;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$Locked;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$MandateUnavailable : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$MandateUnavailable;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$MandateUnavailable;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$MandateUnavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$MethodNotAllowed : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$MethodNotAllowed;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$MethodNotAllowed;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$MethodNotAllowed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$NetworkBlocked : stapel/gdpr/api/error/CreateDsarError, stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$NetworkBlocked;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$NetworkBlocked;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$NetworkBlocked;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$NotAcceptable : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$NotAcceptable;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$NotAcceptable;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$NotAcceptable;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$NotFound : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$NotFound;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$NotFound;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$NotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$PayloadTooLarge : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$PayloadTooLarge;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$PayloadTooLarge;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$PayloadTooLarge;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$PaymentRequired : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$PaymentRequired;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$PaymentRequired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$PaymentRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$RateLimit : stapel/gdpr/api/error/CreateDsarError, stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/UserAccountCloseError, stapel/gdpr/api/error/UserDataExportRequestError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$RateLimit;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$RateLimit;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$RateLimit;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public final fun getRetryAfter ()Ljava/lang/Integer;
+	public final fun getRetryAfterDisplay ()Ljava/lang/String;
+	public final fun getRetryAfterMinutes ()Ljava/lang/Integer;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$RequestTimeout : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$RequestTimeout;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$RequestTimeout;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$RequestTimeout;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$TooManyIds : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$TooManyIds;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$TooManyIds;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$TooManyIds;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public final fun getLimit ()Ljava/lang/Integer;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public final fun getRequested ()Ljava/lang/Integer;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$TooManyRequests : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$TooManyRequests;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$TooManyRequests;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$TooManyRequests;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$Transport : stapel/gdpr/api/error/CreateDsarError, stapel/gdpr/api/error/CreateErasuresError, stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/GetDsarError, stapel/gdpr/api/error/GetErasuresError, stapel/gdpr/api/error/GetUserAccountCloseStatusError, stapel/gdpr/api/error/GetUserDataExportStatusError, stapel/gdpr/api/error/ListDsarError, stapel/gdpr/api/error/PatchDsarError, stapel/gdpr/api/error/UserAccountCancelCloseError, stapel/gdpr/api/error/UserAccountCloseError, stapel/gdpr/api/error/UserDataExportDownloadError, stapel/gdpr/api/error/UserDataExportRequestError, stapel/result/TransportCarrier {
+	public fun <init> (Lstapel/result/TransportFailure;)V
+	public final fun component1 ()Lstapel/result/TransportFailure;
+	public final fun copy (Lstapel/result/TransportFailure;)Lstapel/gdpr/api/error/GdprApiError$Transport;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$Transport;Lstapel/result/TransportFailure;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$Transport;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getFailure ()Lstapel/result/TransportFailure;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$Unauthorized : stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/GetUserAccountCloseStatusError, stapel/gdpr/api/error/UserAccountCancelCloseError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$Unauthorized;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$Unauthorized;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$Unauthorized;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$Unknown : stapel/gdpr/api/error/CreateDsarError, stapel/gdpr/api/error/CreateErasuresError, stapel/gdpr/api/error/GdprApiError, stapel/gdpr/api/error/GetDsarError, stapel/gdpr/api/error/GetErasuresError, stapel/gdpr/api/error/GetUserAccountCloseStatusError, stapel/gdpr/api/error/GetUserDataExportStatusError, stapel/gdpr/api/error/ListDsarError, stapel/gdpr/api/error/PatchDsarError, stapel/gdpr/api/error/UserAccountCancelCloseError, stapel/gdpr/api/error/UserAccountCloseError, stapel/gdpr/api/error/UserDataExportDownloadError, stapel/gdpr/api/error/UserDataExportRequestError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$Unknown;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$Unknown;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$UnprocessableEntity : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$UnprocessableEntity;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$UnprocessableEntity;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$UnprocessableEntity;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$UnsupportedMediaType : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$UnsupportedMediaType;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$UnsupportedMediaType;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$UnsupportedMediaType;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$ValidationError : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$ValidationError;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$ValidationError;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$ValidationError;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$VerificationChallengeNotFound : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$VerificationChallengeNotFound;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$VerificationChallengeNotFound;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$VerificationChallengeNotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$VerificationEnrollmentRequired : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$VerificationEnrollmentRequired;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$VerificationEnrollmentRequired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$VerificationEnrollmentRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$VerificationFailed : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$VerificationFailed;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$VerificationFailed;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$VerificationFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$VerificationInvalidFactor : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$VerificationInvalidFactor;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$VerificationInvalidFactor;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$VerificationInvalidFactor;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$VerificationLocked : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$VerificationLocked;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$VerificationLocked;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$VerificationLocked;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprApiError$VerificationRequired : stapel/gdpr/api/error/GdprApiError, stapel/result/DomainError {
+	public fun <init> (Lstapel/result/ErrorEnvelope;)V
+	public final fun component1 ()Lstapel/result/ErrorEnvelope;
+	public final fun copy (Lstapel/result/ErrorEnvelope;)Lstapel/gdpr/api/error/GdprApiError$VerificationRequired;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/error/GdprApiError$VerificationRequired;Lstapel/result/ErrorEnvelope;ILjava/lang/Object;)Lstapel/gdpr/api/error/GdprApiError$VerificationRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/error/GdprErrorCatalog : stapel/result/text/ErrorCatalog {
+	public static final field INSTANCE Lstapel/gdpr/api/error/GdprErrorCatalog;
+	public fun getOwner ()Ljava/lang/String;
+	public fun spec-6fQUc9g (Ljava/lang/String;)Lstapel/result/text/ErrorSpec;
+	public fun template-qYLAU7c (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public abstract interface class stapel/gdpr/api/error/GetDsarError : stapel/gdpr/api/error/GdprApiError {
+}
+
+public abstract interface class stapel/gdpr/api/error/GetErasuresError : stapel/gdpr/api/error/GdprApiError {
+}
+
+public abstract interface class stapel/gdpr/api/error/GetUserAccountCloseStatusError : stapel/gdpr/api/error/GdprApiError {
+}
+
+public abstract interface class stapel/gdpr/api/error/GetUserDataExportStatusError : stapel/gdpr/api/error/GdprApiError {
+}
+
+public abstract interface class stapel/gdpr/api/error/ListDsarError : stapel/gdpr/api/error/GdprApiError {
+}
+
+public abstract interface class stapel/gdpr/api/error/PatchDsarError : stapel/gdpr/api/error/GdprApiError {
+}
+
+public abstract interface class stapel/gdpr/api/error/UserAccountCancelCloseError : stapel/gdpr/api/error/GdprApiError {
+}
+
+public abstract interface class stapel/gdpr/api/error/UserAccountCloseError : stapel/gdpr/api/error/GdprApiError {
+}
+
+public abstract interface class stapel/gdpr/api/error/UserDataExportDownloadError : stapel/gdpr/api/error/GdprApiError {
+}
+
+public abstract interface class stapel/gdpr/api/error/UserDataExportRequestError : stapel/gdpr/api/error/GdprApiError {
+}
+
+public final class stapel/gdpr/api/model/ClosureStatusDTO {
+	public static final field Companion Lstapel/gdpr/api/model/ClosureStatusDTO$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)Lstapel/gdpr/api/model/ClosureStatusDTO;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/ClosureStatusDTO;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Lstapel/gdpr/api/model/ClosureStatusDTO;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCanCancel ()Z
+	public final fun getClosureToken ()Ljava/lang/String;
+	public final fun getGraceEndsAt ()Ljava/lang/String;
+	public final fun getStatus ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/gdpr/api/model/ClosureStatusDTO$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/gdpr/api/model/ClosureStatusDTO$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/gdpr/api/model/ClosureStatusDTO;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/gdpr/api/model/ClosureStatusDTO;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/ClosureStatusDTO$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/DataOwnerHealthDTO {
+	public static final field Companion Lstapel/gdpr/api/model/DataOwnerHealthDTO$Companion;
+	public fun <init> (Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Lstapel/gdpr/api/model/DataOwnerHealthDTO;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/DataOwnerHealthDTO;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstapel/gdpr/api/model/DataOwnerHealthDTO;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlive ()Z
+	public final fun getAnsweredSubjectTypes ()Ljava/util/List;
+	public final fun getDeclaredSubjectTypes ()Ljava/util/List;
+	public final fun getLastAliveAt ()Ljava/lang/String;
+	public final fun getLastProbeAt ()Ljava/lang/String;
+	public final fun getOwner ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/gdpr/api/model/DataOwnerHealthDTO$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/gdpr/api/model/DataOwnerHealthDTO$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/gdpr/api/model/DataOwnerHealthDTO;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/gdpr/api/model/DataOwnerHealthDTO;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/DataOwnerHealthDTO$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/DsarStatusDTO {
+	public static final field Companion Lstapel/gdpr/api/model/DsarStatusDTO$Companion;
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;)V
+	public synthetic fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component10 ()Ljava/lang/Integer;
+	public final fun component11 ()Ljava/lang/Integer;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;)Lstapel/gdpr/api/model/DsarStatusDTO;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/DsarStatusDTO;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Lstapel/gdpr/api/model/DsarStatusDTO;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAckDueAt ()Ljava/lang/String;
+	public final fun getAckSentAt ()Ljava/lang/String;
+	public final fun getChannel ()Ljava/lang/String;
+	public final fun getErasureRequestId ()Ljava/lang/Integer;
+	public final fun getExportRequestId ()Ljava/lang/Integer;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getNote ()Ljava/lang/String;
+	public final fun getReceivedAt ()Ljava/lang/String;
+	public final fun getRequestId ()I
+	public final fun getResolveDueAt ()Ljava/lang/String;
+	public final fun getState ()Ljava/lang/String;
+	public final fun getSubjectEmail ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/gdpr/api/model/DsarStatusDTO$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/gdpr/api/model/DsarStatusDTO$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/gdpr/api/model/DsarStatusDTO;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/gdpr/api/model/DsarStatusDTO;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/DsarStatusDTO$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/ErasurePartDTO {
+	public static final field Companion Lstapel/gdpr/api/model/ErasurePartDTO$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun component6 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/Boolean;)Lstapel/gdpr/api/model/ErasurePartDTO;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/ErasurePartDTO;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/gdpr/api/model/ErasurePartDTO;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCounts ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getOwner ()Ljava/lang/String;
+	public final fun getReceiptAt ()Ljava/lang/String;
+	public final fun getReceiptId ()Ljava/lang/String;
+	public final fun getState ()Ljava/lang/String;
+	public final fun getUnanswered ()Ljava/lang/Boolean;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/gdpr/api/model/ErasurePartDTO$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/gdpr/api/model/ErasurePartDTO$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/gdpr/api/model/ErasurePartDTO;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/gdpr/api/model/ErasurePartDTO;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/ErasurePartDTO$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/ErasureStatusDTO {
+	public static final field Companion Lstapel/gdpr/api/model/ErasureStatusDTO$Companion;
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/util/List;
+	public final fun component14 ()Ljava/util/List;
+	public final fun component15 ()Ljava/util/List;
+	public final fun component16 ()Ljava/util/List;
+	public final fun component17 ()Ljava/util/List;
+	public final fun component18 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;)Lstapel/gdpr/api/model/ErasureStatusDTO;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/ErasureStatusDTO;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lstapel/gdpr/api/model/ErasureStatusDTO;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCompletedAt ()Ljava/lang/String;
+	public final fun getDueAt ()Ljava/lang/String;
+	public final fun getFullyErasedBy ()Ljava/lang/String;
+	public final fun getGraceEndsAt ()Ljava/lang/String;
+	public final fun getIdentityProblem ()Ljava/lang/String;
+	public final fun getMirrorProblems ()Ljava/util/List;
+	public final fun getObligations ()Ljava/util/List;
+	public final fun getOrigin ()Ljava/lang/String;
+	public final fun getOutcome ()Ljava/lang/String;
+	public final fun getParts ()Ljava/util/List;
+	public final fun getRequestId ()I
+	public final fun getRequestedAt ()Ljava/lang/String;
+	public final fun getState ()Ljava/lang/String;
+	public final fun getSubjectKey ()Ljava/lang/String;
+	public final fun getSubjectType ()Ljava/lang/String;
+	public final fun getUnansweredOwners ()Ljava/util/List;
+	public final fun getUnreceiptedOwners ()Ljava/util/List;
+	public final fun getWorkspaceId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/gdpr/api/model/ErasureStatusDTO$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/gdpr/api/model/ErasureStatusDTO$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/gdpr/api/model/ErasureStatusDTO;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/gdpr/api/model/ErasureStatusDTO;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/ErasureStatusDTO$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/ExportRequestDTO {
+	public static final field Companion Lstapel/gdpr/api/model/ExportRequestDTO$Companion;
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;)Lstapel/gdpr/api/model/ExportRequestDTO;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/ExportRequestDTO;ILjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/gdpr/api/model/ExportRequestDTO;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getRequestId ()I
+	public final fun getStatus ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/gdpr/api/model/ExportRequestDTO$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/gdpr/api/model/ExportRequestDTO$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/gdpr/api/model/ExportRequestDTO;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/gdpr/api/model/ExportRequestDTO;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/ExportRequestDTO$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/ExportStatusDTO {
+	public static final field Companion Lstapel/gdpr/api/model/ExportStatusDTO$Companion;
+	public fun <init> (ILjava/lang/String;IIZLjava/lang/String;Ljava/lang/Boolean;Ljava/util/List;)V
+	public synthetic fun <init> (ILjava/lang/String;IIZLjava/lang/String;Ljava/lang/Boolean;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/Boolean;
+	public final fun component8 ()Ljava/util/List;
+	public final fun copy (ILjava/lang/String;IIZLjava/lang/String;Ljava/lang/Boolean;Ljava/util/List;)Lstapel/gdpr/api/model/ExportStatusDTO;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/ExportStatusDTO;ILjava/lang/String;IIZLjava/lang/String;Ljava/lang/Boolean;Ljava/util/List;ILjava/lang/Object;)Lstapel/gdpr/api/model/ExportStatusDTO;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDownloadAvailable ()Z
+	public final fun getExpiresAt ()Ljava/lang/String;
+	public final fun getMissingServices ()Ljava/util/List;
+	public final fun getPartsDone ()I
+	public final fun getPartsTotal ()I
+	public final fun getRequestId ()I
+	public final fun getStatus ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isPartial ()Ljava/lang/Boolean;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/gdpr/api/model/ExportStatusDTO$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/gdpr/api/model/ExportStatusDTO$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/gdpr/api/model/ExportStatusDTO;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/gdpr/api/model/ExportStatusDTO;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/ExportStatusDTO$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/GDPRDownloadTokenRequest {
+	public static final field Companion Lstapel/gdpr/api/model/GDPRDownloadTokenRequest$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/gdpr/api/model/GDPRDownloadTokenRequest;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/GDPRDownloadTokenRequest;Ljava/lang/String;ILjava/lang/Object;)Lstapel/gdpr/api/model/GDPRDownloadTokenRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getToken ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/gdpr/api/model/GDPRDownloadTokenRequest$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/gdpr/api/model/GDPRDownloadTokenRequest$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/gdpr/api/model/GDPRDownloadTokenRequest;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/gdpr/api/model/GDPRDownloadTokenRequest;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/GDPRDownloadTokenRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/GDPRDsarRequest {
+	public static final field Companion Lstapel/gdpr/api/model/GDPRDsarRequest$Companion;
+	public fun <init> (Lstapel/gdpr/api/model/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Lstapel/gdpr/api/model/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/gdpr/api/model/Kind;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Lstapel/gdpr/api/model/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/gdpr/api/model/GDPRDsarRequest;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/GDPRDsarRequest;Lstapel/gdpr/api/model/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/gdpr/api/model/GDPRDsarRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCaptchaToken ()Ljava/lang/String;
+	public final fun getEmail ()Ljava/lang/String;
+	public final fun getKind ()Lstapel/gdpr/api/model/Kind;
+	public final fun getNote ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/gdpr/api/model/GDPRDsarRequest$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/gdpr/api/model/GDPRDsarRequest$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/gdpr/api/model/GDPRDsarRequest;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/gdpr/api/model/GDPRDsarRequest;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/GDPRDsarRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/GDPRErasureRequest {
+	public static final field Companion Lstapel/gdpr/api/model/GDPRErasureRequest$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/gdpr/api/model/GDPRErasureRequest;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/GDPRErasureRequest;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/gdpr/api/model/GDPRErasureRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSubjectKey ()Ljava/lang/String;
+	public final fun getSubjectType ()Ljava/lang/String;
+	public final fun getWorkspaceId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/gdpr/api/model/GDPRErasureRequest$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/gdpr/api/model/GDPRErasureRequest$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/gdpr/api/model/GDPRErasureRequest;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/gdpr/api/model/GDPRErasureRequest;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/GDPRErasureRequest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/gdpr/api/model/Kind : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/gdpr/api/model/Kind$Companion;
+}
+
+public final class stapel/gdpr/api/model/Kind$Access : stapel/gdpr/api/model/Kind {
+	public static final field INSTANCE Lstapel/gdpr/api/model/Kind$Access;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/model/Kind$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/gdpr/api/model/Kind;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/Kind$Erasure : stapel/gdpr/api/model/Kind {
+	public static final field INSTANCE Lstapel/gdpr/api/model/Kind$Erasure;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/model/Kind$Portability : stapel/gdpr/api/model/Kind {
+	public static final field INSTANCE Lstapel/gdpr/api/model/Kind$Portability;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/model/Kind$Rectification : stapel/gdpr/api/model/Kind {
+	public static final field INSTANCE Lstapel/gdpr/api/model/Kind$Rectification;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/model/Kind$Unknown : stapel/gdpr/api/model/Kind {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/gdpr/api/model/Kind$Unknown;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/Kind$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/gdpr/api/model/Kind$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/model/PatchedGDPRDsarPatch {
+	public static final field Companion Lstapel/gdpr/api/model/PatchedGDPRDsarPatch$Companion;
+	public fun <init> ()V
+	public fun <init> (Lstapel/wire/Maybe;Lstapel/wire/Maybe;Lstapel/wire/Maybe;)V
+	public synthetic fun <init> (Lstapel/wire/Maybe;Lstapel/wire/Maybe;Lstapel/wire/Maybe;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/wire/Maybe;
+	public final fun component2 ()Lstapel/wire/Maybe;
+	public final fun component3 ()Lstapel/wire/Maybe;
+	public final fun copy (Lstapel/wire/Maybe;Lstapel/wire/Maybe;Lstapel/wire/Maybe;)Lstapel/gdpr/api/model/PatchedGDPRDsarPatch;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/PatchedGDPRDsarPatch;Lstapel/wire/Maybe;Lstapel/wire/Maybe;Lstapel/wire/Maybe;ILjava/lang/Object;)Lstapel/gdpr/api/model/PatchedGDPRDsarPatch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNote ()Lstapel/wire/Maybe;
+	public final fun getState ()Lstapel/wire/Maybe;
+	public final fun getUserId ()Lstapel/wire/Maybe;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/gdpr/api/model/PatchedGDPRDsarPatch$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/gdpr/api/model/PatchedGDPRDsarPatch$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/gdpr/api/model/PatchedGDPRDsarPatch;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/gdpr/api/model/PatchedGDPRDsarPatch;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/PatchedGDPRDsarPatch$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class stapel/gdpr/api/model/State : stapel/wire/WireEnum {
+	public static final field Companion Lstapel/gdpr/api/model/State$Companion;
+}
+
+public final class stapel/gdpr/api/model/State$Acknowledged : stapel/gdpr/api/model/State {
+	public static final field INSTANCE Lstapel/gdpr/api/model/State$Acknowledged;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/model/State$Companion {
+	public final fun getKnown ()Ljava/util/List;
+	public final fun of (Ljava/lang/String;)Lstapel/gdpr/api/model/State;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/State$InProgress : stapel/gdpr/api/model/State {
+	public static final field INSTANCE Lstapel/gdpr/api/model/State$InProgress;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/model/State$Received : stapel/gdpr/api/model/State {
+	public static final field INSTANCE Lstapel/gdpr/api/model/State$Received;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/model/State$Rejected : stapel/gdpr/api/model/State {
+	public static final field INSTANCE Lstapel/gdpr/api/model/State$Rejected;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/model/State$Resolved : stapel/gdpr/api/model/State {
+	public static final field INSTANCE Lstapel/gdpr/api/model/State$Resolved;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/model/State$Unknown : stapel/gdpr/api/model/State {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/gdpr/api/model/State$Unknown;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/State$Unknown;Ljava/lang/String;ILjava/lang/Object;)Lstapel/gdpr/api/model/State$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getWire ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/api/model/SubprocessorObligationDTO {
+	public static final field Companion Lstapel/gdpr/api/model/SubprocessorObligationDTO$Companion;
+	public fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;)Lstapel/gdpr/api/model/SubprocessorObligationDTO;
+	public static synthetic fun copy$default (Lstapel/gdpr/api/model/SubprocessorObligationDTO;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/gdpr/api/model/SubprocessorObligationDTO;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDueAt ()Ljava/lang/String;
+	public final fun getProvider ()Ljava/lang/String;
+	public final fun getState ()Ljava/lang/String;
+	public final fun getWindowDays ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/gdpr/api/model/SubprocessorObligationDTO$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstapel/gdpr/api/model/SubprocessorObligationDTO$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/gdpr/api/model/SubprocessorObligationDTO;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/gdpr/api/model/SubprocessorObligationDTO;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/api/model/SubprocessorObligationDTO$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/gdpr/di/GdprModuleKt {
+	public static final fun gdprModule (Lstapel/gdpr/ClosureOptions;Lstapel/session/vault/TokenVaultConfig;)Lorg/koin/core/module/Module;
+	public static synthetic fun gdprModule$default (Lstapel/gdpr/ClosureOptions;Lstapel/session/vault/TokenVaultConfig;ILjava/lang/Object;)Lorg/koin/core/module/Module;
+}
+
+public final class stapel/gdpr/di/GdprQualifiers {
+	public static final field INSTANCE Lstapel/gdpr/di/GdprQualifiers;
+	public final fun getClosureVault ()Lorg/koin/core/qualifier/Qualifier;
+}
+
+public final class stapel/gdpr/error/GdprError : stapel/result/StapelError {
+	public static final field Companion Lstapel/gdpr/error/GdprError$Companion;
+	public fun <init> (Lstapel/gdpr/error/GdprErrorReason;Lstapel/result/StapelError;)V
+	public final fun component1 ()Lstapel/gdpr/error/GdprErrorReason;
+	public final fun component2 ()Lstapel/result/StapelError;
+	public final fun copy (Lstapel/gdpr/error/GdprErrorReason;Lstapel/result/StapelError;)Lstapel/gdpr/error/GdprError;
+	public static synthetic fun copy$default (Lstapel/gdpr/error/GdprError;Lstapel/gdpr/error/GdprErrorReason;Lstapel/result/StapelError;ILjava/lang/Object;)Lstapel/gdpr/error/GdprError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Lstapel/result/StapelError;
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public final fun getReason ()Lstapel/gdpr/error/GdprErrorReason;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/error/GdprError$Companion {
+	public final fun of (Lstapel/result/StapelError;)Lstapel/gdpr/error/GdprError;
+}
+
+public final class stapel/gdpr/error/GdprErrorReason : java/lang/Enum {
+	public static final field ClosureAlreadyPending Lstapel/gdpr/error/GdprErrorReason;
+	public static final field ClosureOver Lstapel/gdpr/error/GdprErrorReason;
+	public static final field ClosureUnavailable Lstapel/gdpr/error/GdprErrorReason;
+	public static final field LegalHold Lstapel/gdpr/error/GdprErrorReason;
+	public static final field Network Lstapel/gdpr/error/GdprErrorReason;
+	public static final field NoActiveClosure Lstapel/gdpr/error/GdprErrorReason;
+	public static final field Offline Lstapel/gdpr/error/GdprErrorReason;
+	public static final field Other Lstapel/gdpr/error/GdprErrorReason;
+	public static final field RateLimited Lstapel/gdpr/error/GdprErrorReason;
+	public static final field TokenRefused Lstapel/gdpr/error/GdprErrorReason;
+	public static final field Unauthenticated Lstapel/gdpr/error/GdprErrorReason;
+	public static final field Unavailable Lstapel/gdpr/error/GdprErrorReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/gdpr/error/GdprErrorReason;
+	public static fun values ()[Lstapel/gdpr/error/GdprErrorReason;
+}
+
+public abstract interface class stapel/gdpr/presentation/CloseAccountIntent {
+}
+
+public final class stapel/gdpr/presentation/CloseAccountIntent$Ask : stapel/gdpr/presentation/CloseAccountIntent {
+	public static final field INSTANCE Lstapel/gdpr/presentation/CloseAccountIntent$Ask;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/presentation/CloseAccountIntent$Confirm : stapel/gdpr/presentation/CloseAccountIntent {
+	public static final field INSTANCE Lstapel/gdpr/presentation/CloseAccountIntent$Confirm;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/presentation/CloseAccountIntent$Decline : stapel/gdpr/presentation/CloseAccountIntent {
+	public static final field INSTANCE Lstapel/gdpr/presentation/CloseAccountIntent$Decline;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/presentation/CloseAccountIntent$DismissFailure : stapel/gdpr/presentation/CloseAccountIntent {
+	public static final field INSTANCE Lstapel/gdpr/presentation/CloseAccountIntent$DismissFailure;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/presentation/CloseAccountIntent$Recheck : stapel/gdpr/presentation/CloseAccountIntent {
+	public static final field INSTANCE Lstapel/gdpr/presentation/CloseAccountIntent$Recheck;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/presentation/CloseAccountPresenter : stapel/mvi/Presenter {
+	public fun <init> (Lstapel/gdpr/AccountClosure;Lstapel/mvi/PresenterContext;)V
+	public synthetic fun handle (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/gdpr/presentation/CloseAccountState {
+	public fun <init> (Lstapel/gdpr/ClosureAvailability;Lstapel/gdpr/ClosingState;Z)V
+	public synthetic fun <init> (Lstapel/gdpr/ClosureAvailability;Lstapel/gdpr/ClosingState;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/gdpr/ClosureAvailability;
+	public final fun component2 ()Lstapel/gdpr/ClosingState;
+	public final fun component3 ()Z
+	public final fun copy (Lstapel/gdpr/ClosureAvailability;Lstapel/gdpr/ClosingState;Z)Lstapel/gdpr/presentation/CloseAccountState;
+	public static synthetic fun copy$default (Lstapel/gdpr/presentation/CloseAccountState;Lstapel/gdpr/ClosureAvailability;Lstapel/gdpr/ClosingState;ZILjava/lang/Object;)Lstapel/gdpr/presentation/CloseAccountState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAsking ()Z
+	public final fun getAvailability ()Lstapel/gdpr/ClosureAvailability;
+	public final fun getBusy ()Z
+	public final fun getClosing ()Lstapel/gdpr/ClosingState;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/gdpr/presentation/SignInClosureIntent {
+}
+
+public final class stapel/gdpr/presentation/SignInClosureIntent$Cancel : stapel/gdpr/presentation/SignInClosureIntent {
+	public static final field INSTANCE Lstapel/gdpr/presentation/SignInClosureIntent$Cancel;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/presentation/SignInClosureIntent$Dismiss : stapel/gdpr/presentation/SignInClosureIntent {
+	public static final field INSTANCE Lstapel/gdpr/presentation/SignInClosureIntent$Dismiss;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/presentation/SignInClosureIntent$Refused : stapel/gdpr/presentation/SignInClosureIntent {
+	public fun <init> (Lstapel/session/SignInIdentifier;)V
+	public final fun getIdentifier ()Lstapel/session/SignInIdentifier;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/gdpr/presentation/SignInClosurePresenter : stapel/mvi/Presenter {
+	public fun <init> (Lstapel/gdpr/AccountClosure;Lstapel/mvi/PresenterContext;)V
+	public synthetic fun handle (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
