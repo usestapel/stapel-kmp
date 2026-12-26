@@ -18,8 +18,9 @@ public interface InstallationIdentity {
 }
 
 /**
- * The platform store: Android a file under `noBackupFilesDir` (not restored onto a new install), iOS
- * `NSUserDefaults` (removed with the app), desktop a file next to the token vault.
+ * The platform store: Android a file under `noBackupFilesDir`, iOS a file in a directory excluded from backups
+ * (`Application Support/stapel-session`), neither restored onto another device; desktop a file next to the token
+ * vault. An id an earlier build kept in iOS's `NSUserDefaults` moves over unchanged, once.
  */
 public expect fun platformInstallationIdentity(
     platform: PlatformContext,

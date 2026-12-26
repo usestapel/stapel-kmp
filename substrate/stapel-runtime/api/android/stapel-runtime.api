@@ -44,6 +44,16 @@ public abstract interface class stapel/runtime/Connectivity {
 	public abstract fun reportUnreachable ()V
 }
 
+public abstract interface class stapel/runtime/DeviceOnlyStore {
+	public abstract fun read (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun write (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/runtime/DeviceOnlyStore_androidKt {
+	public static final fun deviceOnlyDirectory (Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun deviceOnlyStore (Lstapel/runtime/PlatformContext;Lstapel/runtime/StapelDispatchers;Ljava/lang/String;)Lstapel/runtime/DeviceOnlyStore;
+}
+
 public abstract class stapel/runtime/EventCatalog {
 	public fun <init> (Ljava/lang/String;)V
 	protected final fun event (Ljava/lang/String;Ljava/lang/String;[Lkotlin/Pair;)Lstapel/runtime/StapelEvent;

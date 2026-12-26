@@ -27,6 +27,8 @@ stapel:
     active: true
   StapelRawStorage:
     active: true
+  StapelRawDirectory:
+    active: true
   StapelRawSocket:
     active: true
   StapelCredentialHeader:

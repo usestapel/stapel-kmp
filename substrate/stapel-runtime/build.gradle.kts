@@ -24,5 +24,10 @@ kotlin {
         wasmJsTest.dependencies {
             implementation(libs.kotlinx.datetime)
         }
+        // Android: the device-only directory over a Context, under Robolectric.
+        getByName("androidHostTest").dependencies {
+            implementation(libs.robolectric)
+            implementation(libs.androidx.test.core)
+        }
     }
 }

@@ -5,9 +5,10 @@ import stapel.runtime.StapelDispatchers
 import kotlin.time.Instant
 
 /**
- * The platform's [PushStore]: Android `SharedPreferences` (`stapel.push`), iOS `NSUserDefaults`
- * (removed with the app), desktop memory (push is unsupported there). Never a secret: the record
- * holds a fingerprint, not a token.
+ * The platform's [PushStore]: on Android and iOS a file of the device-only store `stapel-push` (in no device backup:
+ * the record names accounts and what this device registered), desktop memory (push is unsupported there). What an
+ * earlier build kept in `SharedPreferences` / `NSUserDefaults` moves over once, every choice in it kept, without the
+ * registration fingerprint. Never a secret: the record holds a fingerprint, not a token.
  */
 public expect fun platformPushStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushStore
 
@@ -25,6 +26,12 @@ internal const val KEY_REFUSED_LOCALE = "stapel.push.refused_locale"
  * [PushRecord.installationOptedOut] and kept until the controller hands it to an account, then removed.
  */
 internal const val KEY_INSTALLATION_OPTED_OUT = "stapel.push.opted_out"
+
+/** Every key of the record in the preferences of earlier builds. */
+internal val RECORD_KEYS: List<String> = listOf(
+    KEY_ENABLED, KEY_OPTED_OUT, KEY_OFFERED, KEY_FINGERPRINT, KEY_ACCOUNT, KEY_SESSION_ACCOUNT,
+    KEY_REFUSED_TIME_ZONE, KEY_REFUSED_LOCALE, KEY_INSTALLATION_OPTED_OUT,
+)
 
 /**
  * [RefusedValue] as one printable stored string: `<epoch ms>|<app version>|<value>`, with `%` and `|` inside the
@@ -69,8 +76,8 @@ private fun unescape(text: String): String? {
 }
 
 /**
- * The platform's [PushOfferStore], for `stapel-push-ui`'s `PushOffers`, next to [platformPushStore]'s record: Android `SharedPreferences`
- * (`stapel.push`), iOS `NSUserDefaults`, the browser's `localStorage`, desktop memory.
+ * The platform's [PushOfferStore], for `stapel-push-ui`'s `PushOffers`, next to [platformPushStore]'s record: Android and
+ * iOS the same device-only store, the browser's `localStorage`, desktop memory.
  */
 public expect fun platformPushOfferStore(platform: PlatformContext, dispatchers: StapelDispatchers): PushOfferStore
 

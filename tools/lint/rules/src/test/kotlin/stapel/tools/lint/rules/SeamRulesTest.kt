@@ -3,6 +3,7 @@ package stapel.tools.lint.rules
 import stapel.tools.lint.config
 import stapel.tools.lint.lintAt
 import stapel.tools.lint.subjects
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -32,6 +33,59 @@ class StapelRawStorageTest {
         """
         assertEquals(listOf("platform.Foundation.NSUserDefaults", "NSUserDefaults", "getSharedPreferences("), subjects(StapelRawStorage(config()).lintAt(code)))
         assertEquals(emptyList(), StapelRawStorage(config()).lintAt("val s = cache.store(key)"))
+    }
+}
+
+class StapelRawDirectoryTest {
+    private val ios = """
+        import platform.Foundation.NSApplicationSupportDirectory
+        val a = NSFileManager.defaultManager.URLsForDirectory(NSApplicationSupportDirectory, NSUserDomainMask)
+        val b = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true)
+        val c = NSHomeDirectory() + "/Library/x"
+    """
+    private val android = """
+        val a = File(context.filesDir, "x")
+        val b = File(app.noBackupFilesDir, "x")
+        val c = context.getDatabasePath("x.db")
+        val d = context.getExternalFilesDir(null)
+    """
+
+    @Test
+    fun `reports lookups of directories a backup may carry`() {
+        assertEquals(
+            listOf("NSApplicationSupportDirectory", "NSDocumentDirectory", "NSHomeDirectory("),
+            subjects(StapelRawDirectory(config()).lintAt(ios)),
+        )
+        assertEquals(
+            listOf("filesDir", "noBackupFilesDir", "getDatabasePath(", "getExternalFilesDir("),
+            subjects(StapelRawDirectory(config()).lintAt(android)),
+        )
+    }
+
+    @Test
+    fun `the seam, caches and temporary directories pass`() {
+        val fine = """
+            val a = deviceOnlyDirectory(context, "orders")
+            val b = NSFileManager.defaultManager.URLsForDirectory(NSCachesDirectory, NSUserDomainMask)
+            val c = File(context.cacheDir, "x")
+            val d = NSTemporaryDirectory()
+        """
+        assertEquals(emptyList(), subjects(StapelRawDirectory(config()).lintAt(fine)))
+    }
+
+    @Test
+    fun `this repository exempts the two seam files and nothing beside them`() {
+        val overlay = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "gradle/stapel-lint.yml") }.first { it.isFile }
+        val exempt = overlay.readText().substringAfter("  StapelRawDirectory:").lines().drop(1)
+            .takeWhile { it.startsWith("    ") }.filter { it.trim().startsWith("- ") }.map { it.trim().removePrefix("- ").trim('\'') }
+        val rule = StapelRawDirectory(config("extraExemptPaths" to exempt))
+        val runtime = "/repo/substrate/stapel-runtime/src"
+        assertTrue(rule.lintAt(ios, "$runtime/iosMain/kotlin/stapel/runtime/DeviceOnlyStore.ios.kt").isEmpty())
+        assertTrue(rule.lintAt(android, "$runtime/androidMain/kotlin/stapel/runtime/DeviceOnlyStore.android.kt").isEmpty())
+        assertEquals(3, rule.lintAt(ios, "$runtime/iosMain/kotlin/stapel/runtime/Platform.ios.kt").size)
+        for (module in listOf("stapel-session", "stapel-push", "stapel-cache-room", "stapel-audio-platform")) {
+            assertEquals(4, rule.lintAt(android, "/repo/substrate/$module/src/androidMain/kotlin/A.kt").size, module)
+        }
     }
 }
 

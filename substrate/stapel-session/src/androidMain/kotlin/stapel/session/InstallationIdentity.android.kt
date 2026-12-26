@@ -13,6 +13,7 @@ public actual fun platformInstallationIdentity(
     ids: IdGenerator,
     namespace: String,
 ): InstallationIdentity {
+    @Suppress("StapelRawDirectory") // device-only already: a file named by its caller, directly in the no-backup directory
     val file = File(platform.application.noBackupFilesDir, "$namespace.installation-id")
     return StoredInstallationIdentity(
         ids,

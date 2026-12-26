@@ -12,6 +12,7 @@ import stapel.tools.lint.rules.StapelMixedScriptWord
 import stapel.tools.lint.rules.StapelNonEnglishSource
 import stapel.tools.lint.rules.StapelPermissionKindLiteral
 import stapel.tools.lint.rules.StapelRawColor
+import stapel.tools.lint.rules.StapelRawDirectory
 import stapel.tools.lint.rules.StapelRawNetwork
 import stapel.tools.lint.rules.StapelRawSocket
 import stapel.tools.lint.rules.StapelRawStorage
@@ -38,6 +39,7 @@ public class StapelRuleSetProvider : RuleSetProvider {
             RuleName("StapelSessionFallback") to ::StapelSessionFallback,
             RuleName("StapelRawNetwork") to ::StapelRawNetwork,
             RuleName("StapelRawStorage") to ::StapelRawStorage,
+            RuleName("StapelRawDirectory") to ::StapelRawDirectory,
             RuleName("StapelRawSocket") to ::StapelRawSocket,
             RuleName("StapelCredentialHeader") to ::StapelCredentialHeader,
             RuleName("StapelSuppressionReason") to ::StapelSuppressionReason,

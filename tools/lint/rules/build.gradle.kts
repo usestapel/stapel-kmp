@@ -16,3 +16,6 @@ dependencies {
     testImplementation(libs.detekt.test)
     testImplementation(libs.detekt.cli)
 }
+
+// StapelRawDirectoryTest reads the repository's overlay: a change to its exemptions runs the tests again.
+tasks.test { inputs.file(rootProject.layout.projectDirectory.file("gradle/stapel-lint.yml")).withPathSensitivity(PathSensitivity.RELATIVE) }

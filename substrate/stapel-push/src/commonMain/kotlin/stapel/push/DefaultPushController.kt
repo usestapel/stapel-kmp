@@ -128,7 +128,15 @@ internal class DefaultPushController(
         deps.sessions.registerLogoutHook { onSessionEnd() }
         deps.scope.launch {
             ops.withLock {
-                record = deps.store.load()
+                // Unreadable now (iOS before the first unlock): push is off until a later read, which every decision makes.
+                record = try {
+                    deps.store.load()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    deps.logger.warn(PUSH_LOG_TAG, e) { "push store read failed" }
+                    PushRecord()
+                }
                 base = record
                 migrateInstallationOptOutLocked()
                 publishEnabled()
@@ -673,7 +681,7 @@ internal class DefaultPushController(
                     // A registry without the device report refuses a report without a token: settled. The
                     // row it still holds would keep being sent to, so it goes.
                     settleLocked(key, "rejected ${error.code.value}")
-                    if (record.registeredFingerprint != null) {
+                    if (record.registeredFingerprint != null || record.registeredAccount != null) {
                         unregisterLocked()
                         record = record.copy(registeredFingerprint = null, registeredAccount = null)
                         save()

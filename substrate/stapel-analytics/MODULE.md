@@ -20,6 +20,8 @@
   `stapel.analytics unavailable <id> <unconfigured|unsupported> <reason>`; consent and undelivered
   events survive a restart; `looksLikePii` gives the web's verdict on every case of
   `pii-vectors.json` (shared with `@stapel/analytics`).
+- **On the device:** `platformAnalyticsStorage` is in `stapel-runtime`'s device-only directory (Android, iOS), in no
+  backup: [docs/device-storage.md](../../docs/device-storage.md) (`IosBackupTest`).
 - **Markers** (tag `stapel.analytics`): `consent <state>`, `unavailable …`, `unregistered <name> …`,
   `pii redacted|kept in <name>`, `pii rejected <name>`, `buffer full …`, `dropped a batch …`.
   Property values are never logged.

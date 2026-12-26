@@ -61,6 +61,7 @@ fun MainViewController(): UIViewController = ComposeUIViewController { ShopApp(a
 /** Forwards a URL the system opened the app with (`shopmobile://…`, universal links). */
 fun openUrl(url: String): Boolean = app.openUrl(url)
 
+@Suppress("StapelRawDirectory") // a test run's log, written only under a launch argument and read from outside the app
 private fun documentsPath(name: String): String =
     (NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).first() as String) + "/" + name
 

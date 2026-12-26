@@ -51,6 +51,7 @@ scripts/doctor.sh            # checks the toolchain, prints fixes
 
 - Adding a module: [docs/adding-a-module.md](docs/adding-a-module.md)
 - Gates: [docs/gates.md](docs/gates.md)
+- What is kept on the device, and backups: [docs/device-storage.md](docs/device-storage.md)
 - Toolchain and measured versions: [docs/toolchain.md](docs/toolchain.md)
 - Releasing: [docs/release.md](docs/release.md)
 

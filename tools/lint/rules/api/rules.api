@@ -160,6 +160,10 @@ public final class stapel/tools/lint/rules/StapelRawColor : stapel/tools/lint/St
 	public fun visitStringTemplateExpression (Lorg/jetbrains/kotlin/psi/KtStringTemplateExpression;)V
 }
 
+public final class stapel/tools/lint/rules/StapelRawDirectory : stapel/tools/lint/rules/SeamRule {
+	public fun <init> (Ldev/detekt/api/Config;)V
+}
+
 public final class stapel/tools/lint/rules/StapelRawNetwork : stapel/tools/lint/rules/SeamRule {
 	public fun <init> (Ldev/detekt/api/Config;)V
 }

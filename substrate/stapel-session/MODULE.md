@@ -128,6 +128,12 @@ refresh. `Unauthenticated(AccountChanged)` is what an app shows a notice from; t
 | Web | none: the vault refuses writes; `HttpOnlyCookies` never uses it | browser test (nothing reaches web storage) | |
 | iOS | Keychain item `AfterFirstUnlockThisDeviceOnly`; `NSUserDefaults` marker wipes it after a reinstall | simulator test of the vault logic over the Keychain seam and the reinstall wipe with real `NSUserDefaults`; **the real Keychain in a host app on the simulator**: the reference app's XCUITest (`samples/shop-mobile`, `ios-smoke.sh --uitest`) signs in, relaunches into the stored session, signs out and relaunches signed out | the Keychain on a device (accessibility class, Secure Enclave-backed storage, restore from backup); a bare simulator test process has no keychain (`errSecNotAvailable`) |
 
+## The installation id and backups
+Neither the vault nor the installation id is in a device backup ([docs/device-storage.md](../../docs/device-storage.md)). The id: Android a file in
+`noBackupFilesDir`, iOS the device-only store `stapel-session`; one an earlier build kept in `NSUserDefaults` moves over
+unchanged, once (`IosInstallationIdentityTest`), because a restore cannot be told from an update. The Keychain's installed
+marker stays in `NSUserDefaults`: restored to a new device it finds no item, and it must go when the app is deleted.
+
 ## What not to do
 - Do not refresh from a second process (app extension, widget): one process owns rotation.
 - Do not call the refresh endpoint through the authenticated transport (re-entry deadlock).

@@ -26,6 +26,7 @@ import stapel.audio.engine.PlayerEngineOpen
 import stapel.audio.engine.RecorderEngine
 import stapel.runtime.PlatformContext
 import stapel.runtime.application
+import stapel.runtime.deviceOnlyDirectory
 import java.io.File
 import java.io.IOException
 import kotlin.time.Duration
@@ -39,7 +40,7 @@ public actual fun audioStorages(platform: PlatformContext): AudioStorages = audi
 internal fun audioDirectories(platform: PlatformContext): AudioDirectories {
     val app = platform.application
     return AudioDirectories(
-        recordings = File(app.noBackupFilesDir, "stapel-audio").path,
+        recordings = deviceOnlyDirectory(app, "stapel-audio"),
         downloads = File(app.cacheDir, "stapel-audio").path,
     )
 }

@@ -95,6 +95,9 @@ class PushControllerTest {
         )
         /** While true the controller's store refuses writes (a full quota); [store] keeps what it had. */
         var failSaves = false
+
+        /** While true the store cannot be read (iOS before the first unlock after a restart). */
+        var failLoads = false
         val registry = FakeDeviceRegistry(
             account = { (sessions.state.value as? SessionState.Authenticated)?.accountId },
             journal = journal,
@@ -121,7 +124,10 @@ class PushControllerTest {
                         override suspend fun deviceId() = INSTALLATION
                     },
                     store = object : PushStore {
-                        override suspend fun load() = store.load()
+                        override suspend fun load(): PushRecord {
+                            if (failLoads) error("locked")
+                            return store.load()
+                        }
 
                         override suspend fun save(record: PushRecord) {
                             if (failSaves) error("quota exceeded")
@@ -471,6 +477,55 @@ class PushControllerTest {
         val minted = h.journal.indexOf("token")
         assertTrue(first in 0 until minted, "no delete before minting for bob: ${h.journal}")
         assertEquals("bob", h.registry.rows.single().account)
+    }
+
+    // --- a record from another device's backup, and one whose fingerprint was dropped by the move ---
+
+    private suspend fun TestScope.restored(record: PushRecord, permission: PushPermission = PushPermission.Granted) =
+        Harness(this, record = record, osPermission = permission, options = PushOptions(ask = AskPolicy.AfterSignIn)).start()
+
+    @Test
+    fun aRestoredRegistrationKeepsNoDeviceFromRegisteringItsOwnToken() = runTest {
+        for (fingerprint in listOf("another device's token", null)) {
+            val h = restored(PushRecord(enabled = true, registeredFingerprint = fingerprint, registeredAccount = "alice", sessionAccount = "alice"))
+            assertEquals(1, h.registrations.size, "fingerprint $fingerprint: ${h.journal}")
+            assertEquals(h.provider.currentToken?.fingerprint, h.rowsOf("alice").single().fingerprint)
+            assertEquals(h.provider.currentToken?.fingerprint, h.store.record.registeredFingerprint)
+            h.returnToForeground(after = 1.days)
+            assertEquals(1, h.registry.rows.size, "reported again, the installation has a second row: ${h.registry.rows}")
+        }
+    }
+
+    @Test
+    fun aDroppedFingerprintBringsNoPushAndNoQuestionToWhoTurnedPushOff() = runTest {
+        val h = restored(PushRecord(enabled = true, optedOut = setOf("alice"), offered = setOf("alice"), registeredAccount = "bob"))
+        assertTrue(h.registry.rows.isEmpty() && h.registrations.isEmpty(), "${h.journal}")
+        assertEquals(0, h.rationaleShown)
+        assertFalse(h.controller.state.value.enabled)
+    }
+
+    @Test
+    fun aDroppedFingerprintStillTakesTheRowOffARegistryWithoutTheDeviceReport() = runTest {
+        val h = Harness(this, record = PushRecord(enabled = true, registeredAccount = "alice"), osPermission = PushPermission.Denied)
+        h.registry.legacy = true
+        h.start()
+        assertTrue("unregister:$INSTALLATION" in h.journal, "the row of a device that shows nothing stays: ${h.journal}")
+        assertEquals(null, h.store.record.registeredAccount)
+    }
+
+    @Test
+    fun aStoreThatCannotBeReadAtStartIsReadLaterAndNotWrittenOver() = runTest {
+        val record = PushRecord(enabled = true, registeredAccount = "alice", optedOut = setOf("bob"))
+        // Before the first unlock the tokens cannot be read either: the session comes up later.
+        val h = Harness(this, signedInAs = null, record = record, osPermission = PushPermission.Granted)
+        h.failLoads = true
+        h.start()
+        assertTrue(h.registrations.isEmpty(), "reported on a record it could not read: ${h.journal}")
+        assertEquals(record, h.store.record)
+        h.failLoads = false
+        h.signIn("alice")
+        assertEquals(1, h.rowsOf("alice").size, "push stayed off after the store became readable: ${h.journal}")
+        assertEquals(setOf("bob"), h.store.record.optedOut)
     }
 
     // --- registry refusals ------------------------------------------------------------------------

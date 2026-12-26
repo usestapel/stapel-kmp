@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -12,63 +13,65 @@ import stapel.runtime.PlatformContext
 import stapel.runtime.defaultDispatchers
 import java.io.File
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** The Android store under Robolectric: the earlier format's opt-out is read, kept until handed over, then removed. */
+/** The Android stores under Robolectric, and the takeover of what an earlier build kept in SharedPreferences. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class AndroidPushStoreTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val prefs = app.getSharedPreferences("stapel.push", Context.MODE_PRIVATE)
-    private val store = platformPushStore(PlatformContext(app), defaultDispatchers())
+    private val directory = File(app.noBackupFilesDir, "stapel-push")
 
-    @Test
-    fun anInstallationThatTurnedPushOffInTheEarlierFormatStaysOffUntilAnAccountTakesItOver() = runBlocking {
-        prefs.edit().clear().putBoolean("stapel.push.enabled", false).putBoolean("stapel.push.opted_out", true).commit()
-        val loaded = store.load()
-        assertTrue(loaded.installationOptedOut)
-        store.save(loaded)
-        assertTrue(prefs.getBoolean("stapel.push.opted_out", false), "the earlier opt-out was dropped before an account took it over")
-        store.save(loaded.copy(installationOptedOut = false, optedOut = setOf("alice")))
-        assertFalse(prefs.contains("stapel.push.opted_out"))
-        assertEquals(setOf("alice"), store.load().optedOut)
+    private fun store() = platformPushStore(PlatformContext(app), defaultDispatchers())
+
+    @Before
+    fun clean() {
+        prefs.edit().clear().commit()
+        directory.deleteRecursively()
     }
 
     @Test
-    fun refusedValuesSurviveTheXmlFileOnDisk() = runBlocking {
-        prefs.edit().clear().commit()
+    fun theRecordIsKeptInTheNoBackupDirectory(): Unit = runBlocking {
         val zone = RefusedValue("Mars/Olympus", Instant.fromEpochMilliseconds(1_700_000_000_000), "2.4|1 (100%)")
-        store.save(PushRecord(enabled = true, optedOut = setOf("bob"), refusedTimeZone = zone))
-        // What SharedPreferencesImpl does when a new process loads the file: parse the XML on disk.
-        val file = File(app.dataDir, "shared_prefs/stapel.push.xml")
-        val xml = file.readText()
-        // XML 1.0 has no control characters but tab, newline and return, raw or as a character reference.
-        val references = Regex("&#(x[0-9a-fA-F]+|[0-9]+);").findAll(xml).map { it.groupValues[1] }
-            .map { if (it.startsWith("x")) it.drop(1).toInt(16) else it.toInt() }
-        val control = xml.filter { it < ' ' }.map { it.code } + references.filter { it < 32 }
-        assertTrue(control.all { it == 9 || it == 10 || it == 13 }, "not well-formed XML 1.0: $xml")
-        val read = Class.forName("com.android.internal.util.XmlUtils")
-            .getMethod("readMapXml", java.io.InputStream::class.java)
-            .invoke(null, file.inputStream()) as Map<*, *>
-        assertEquals(true, read["stapel.push.enabled"], "the file did not parse back: $read")
-        assertEquals(zone, decodeRefusedValue(read["stapel.push.refused_time_zone"] as String?))
+        val record = PushRecord(enabled = true, optedOut = setOf("bob"), registeredFingerprint = "f", registeredAccount = "alice", refusedTimeZone = zone)
+        store().save(record)
+        assertEquals(record, store().load())
+        assertEquals(listOf("record.txt"), directory.list().orEmpty().toList())
+        assertTrue(prefs.all.isEmpty(), "accounts in the preferences, which a backup carries: ${prefs.all}")
     }
 
     @Test
-    fun refusedValuesSurviveARoundTrip() = runBlocking {
-        prefs.edit().clear().commit()
-        val zone = RefusedValue("Mars/Olympus", Instant.fromEpochMilliseconds(1_700_000_000_000), "2.4.1 (812)")
-        val locale = RefusedValue("xx-YY", Instant.fromEpochMilliseconds(1_700_000_000_001), null)
-        store.save(PushRecord(refusedTimeZone = zone, refusedLocale = locale, sessionAccount = "alice"))
-        val loaded = store.load()
-        assertEquals(zone, loaded.refusedTimeZone)
-        assertEquals(locale, loaded.refusedLocale)
-        assertEquals("alice", loaded.sessionAccount)
-        store.save(loaded.copy(sessionAccount = null))
-        assertFalse(prefs.contains("stapel.push.session_account"))
-        store.save(loaded.copy(refusedTimeZone = null))
-        assertFalse(prefs.contains("stapel.push.refused_time_zone"))
+    fun whatAnEarlierBuildKeptMovesOverOnceWithEveryChoice(): Unit = runBlocking {
+        prefs.edit()
+            .putBoolean("stapel.push.enabled", true)
+            .putStringSet("stapel.push.opted_out_accounts", setOf("bob"))
+            .putStringSet("stapel.push.offered_accounts", setOf("alice", "bob"))
+            .putString("stapel.push.registered_fingerprint", "another device's token")
+            .putString("stapel.push.registered_account", "alice")
+            .putString("stapel.push.session_account", "alice")
+            .putString("stapel.push.refused_locale", "1700000000000||xx-YY")
+            .putString("stapel.push.offers", "push:alice\t5")
+            .commit()
+        val expected = PushRecord(
+            enabled = true, optedOut = setOf("bob"), offered = setOf("alice", "bob"), registeredAccount = "alice", sessionAccount = "alice",
+            refusedLocale = RefusedValue("xx-YY", Instant.fromEpochMilliseconds(1_700_000_000_000), null),
+        )
+        assertEquals(expected, store().load())
+        assertEquals(mapOf("push:alice" to 5L), platformPushOfferStore(PlatformContext(app), defaultDispatchers()).load())
+        assertTrue(prefs.all.isEmpty(), "left where a backup takes it: ${prefs.all}")
+        assertEquals(expected, store().load())
+    }
+
+    @Test
+    fun anInstallationThatTurnedPushOffInTheEarliestFormatStaysOffUntilAnAccountTakesItOver(): Unit = runBlocking {
+        prefs.edit().putBoolean("stapel.push.enabled", false).putBoolean("stapel.push.opted_out", true).commit()
+        val loaded = store().load()
+        assertTrue(loaded.installationOptedOut)
+        store().save(loaded)
+        assertTrue(store().load().installationOptedOut, "the earlier opt-out was dropped before an account took it over")
+        store().save(loaded.copy(installationOptedOut = false, optedOut = setOf("alice")))
+        assertEquals(PushRecord(optedOut = setOf("alice")), store().load())
     }
 }

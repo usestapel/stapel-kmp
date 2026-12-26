@@ -102,7 +102,9 @@
 - **Files:** recordings — Android `noBackupFilesDir/stapel-audio`, iOS `Library/Application Support/stapel-audio`,
   desktop `<tmp>/stapel-audio/recordings`; the caller deletes a recording after upload
   (`RecordedAudio.delete()`). Downloads — Android `cacheDir/stapel-audio`, iOS `Library/Caches/stapel-audio`,
-  desktop `<tmp>/stapel-audio/downloads`.
+  desktop `<tmp>/stapel-audio/downloads`. Recordings are in `stapel-runtime`'s device-only directory (Android, iOS): the
+  root is excluded from backups at every start, and with it every account's folder, recordings made before included
+  (`IosAudioTest`; [docs/device-storage.md](../../docs/device-storage.md)).
 - **Proven where (tests in `src/{commonTest,jvmTest,androidHostTest,iosTest}`):**
   - common (jvm, Android host, iOS simulator): the fetcher's bearer-per-host, refresh-once, redirect,
     cache, size, failure and URL helpers against `FakeTransport`.

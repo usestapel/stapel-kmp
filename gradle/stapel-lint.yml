@@ -48,6 +48,11 @@ stapel:
       - '**/substrate/stapel-push/**'
       - '**/substrate/stapel-permissions-platform/**'
       - '**/substrate/stapel-cache*/**'
+  StapelRawDirectory:
+    extraExemptPaths:
+      # The seam itself, one file per platform.
+      - '**/substrate/stapel-runtime/src/androidMain/kotlin/stapel/runtime/DeviceOnlyStore.android.kt'
+      - '**/substrate/stapel-runtime/src/iosMain/kotlin/stapel/runtime/DeviceOnlyStore.ios.kt'
   StapelRawSocket:
     extraExemptPaths:
       - '**/substrate/stapel-realtime/**'
