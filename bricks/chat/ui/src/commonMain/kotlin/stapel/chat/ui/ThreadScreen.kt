@@ -1,5 +1,6 @@
 package stapel.chat.ui
 
+import stapel.ui.TrackedAction
 import stapel.chat.api.model.ConversationResponseKind
 import stapel.ui.skin.SkinChromeKey
 import stapel.ui.skin.LocalStapelTopChromeInset
@@ -128,7 +129,10 @@ private const val QUOTE_JUMP_MAX_PAGES = 30
  * message (paging older history up to 30 pages) and flashes it, and so does the message a link names
  * ([ThreadViewState.focus]) once the presenter has it in the thread, in place of the unread landing.
  * When a message holds as many pictures as it takes ([ThreadViewState.attachmentRoom]) the attach button is
- * off and a line says why.
+ * off and a line says why. Near [ThreadViewState.maxBodyLength] the composer counts the characters; over it
+ * the send button is off, a line says why and the text stays as typed.
+ *
+ * A first load that failed shows the error's words and a retry ([ThreadIntent.Reload]).
  *
  * Pictures: with the app's picker ([LocalStapelImagePicker]) and an upload queue the attach button
  * opens the picker. With an [ImageEditRenderer][stapel.image.edit.ImageEditRenderer]
@@ -166,7 +170,9 @@ public fun ThreadScreen(
     val pictures = remember(state.items, state.localPictures) { threadPictures(state.items, state.localPictures) }
     val title = conversationTitle(conversation, state.viewer)
     val navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it, event = ChatUiEvents.ThreadClosed) }
-    val avatar = conversationAvatar(conversation, state.viewer, AvatarSize.Medium, ChatTestTags.HEADER_AVATAR)
+    val avatar = LocalChatThreadSlots.current.headerAvatar?.invoke(conversation) ?: conversation?.let {
+        conversationAvatar(it, state.viewer, AvatarSize.Medium, ChatTestTags.HEADER_AVATAR, roomGlyph = it.kind != ConversationResponseKind.Direct && it.counterpart(state.viewer) == null)
+    }
     val renderer = LocalChatImageEditRenderer.current
     val confirmOpen = renderer != null && pictureConfirm.isOpen
     val viewerOpen = viewing != null || confirmOpen
@@ -198,7 +204,11 @@ public fun ThreadScreen(
                 val palette = chatSkin().palette()
                 when {
                     !thread.shown && thread.error != null -> Box(Modifier.fillMaxSize().background(palette.background).padding(top = topRoom).padding(16.dp)) {
-                        ErrorState(thread.error!!)
+                        ErrorState(
+                            thread.error!!,
+                            retry = TrackedAction({ onIntent(ThreadIntent.Reload) }, ChatUiEvents.ThreadReloadTapped),
+                            testTag = ChatTestTags.THREAD_ERROR,
+                        )
                     }
                     thread.access == ThreadAccess.Ended(ChatKickReason.AccessRevoked) -> Box(
                         Modifier.fillMaxSize().background(palette.background).padding(top = topRoom).padding(16.dp).testTag(ChatTestTags.ENDED),
@@ -480,6 +490,7 @@ private fun ThreadContent(
                 ),
                 canSend = state.canSend,
                 voice = composerVoice,
+                maxLength = state.maxBodyLength,
             )
         }.map { it.measure(constraints.copy(minHeight = 0)) }
         val composerPx = composer.maxOfOrNull { it.height } ?: 0

@@ -193,6 +193,15 @@ public object ChatUiStrings {
     /** "Live messages aren't reaching this app yet." — never connected (no polling fallback exists). */
     public val TransportNeverConnected: StringKey = StringKey("chat.ui.transport.never_connected")
 
+    /** "Conversation" — the header of a thread whose conversation is not known yet. */
+    public val ThreadUnknownTitle: StringKey = StringKey("chat.ui.thread.unknown_title")
+
+    /** "{count} / {max}" — the composer's counter near the limit. */
+    public val BodyCounter: StringKey = StringKey("chat.ui.composer.length")
+
+    /** Why a text over the limit is not sent; `{count}` characters of `{max}`. */
+    public val BodyTooLong: StringKey = StringKey("chat.ui.composer.too_long")
+
     /** "Reconnect" — the action beside a degraded line. */
     public val Reconnect: StringKey = StringKey("chat.ui.reconnect")
 
@@ -460,6 +469,9 @@ private val MOBILE_EN: Map<String, String> = mapOf(
     "chat.ui.latest" to "Go to the latest message",
     "chat.ui.transport.never_connected" to "Live messages aren't reaching this app yet.",
     "chat.ui.reconnect" to "Reconnect",
+    "chat.ui.thread.unknown_title" to "Conversation",
+    "chat.ui.composer.length" to "{count} / {max}",
+    "chat.ui.composer.too_long" to "Too long to send: {count} of {max} characters",
     "chat.ui.attach" to "Attach photos",
     "chat.ui.attach.remove" to "Remove photo",
     "chat.ui.attach.retry" to "Upload again",
@@ -548,6 +560,9 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.latest" to "К последнему сообщению",
     "chat.ui.transport.never_connected" to "Живые сообщения пока не доходят до приложения.",
     "chat.ui.reconnect" to "Переподключиться",
+    "chat.ui.thread.unknown_title" to "Переписка",
+    "chat.ui.composer.length" to "{count} / {max}",
+    "chat.ui.composer.too_long" to "Сообщение слишком длинное: {count} из {max} символов",
     "chat.ui.attach" to "Прикрепить фото",
     "chat.ui.attach.remove" to "Убрать фото",
     "chat.ui.attach.retry" to "Загрузить снова",

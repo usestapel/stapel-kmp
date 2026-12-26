@@ -190,6 +190,8 @@ public fun StapelCodeField(
  * @param icon a hero glyph above the title.
  * @param headerAlignment where the glyph and the title sit.
  * @param actions the buttons, the main action first, laid out by [actionsLayout].
+ * @param scrollContent scroll the content when it is taller than the room the title and the buttons leave;
+ *   off for content that scrolls by itself (a lazy list, a `verticalScroll`).
  */
 @Composable
 public fun StapelDialog(
@@ -204,12 +206,13 @@ public fun StapelDialog(
     headerAlignment: DialogHeaderAlignment = DialogHeaderAlignment.Start,
     actions: List<ButtonSpec> = emptyList(),
     actionsLayout: DialogActionsLayout = DialogActionsLayout.End,
+    scrollContent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     StapelTheme.skin.Dialog(
         DialogSpec(
             onDismiss, StapelTheme.layout.dialogSurface, title, accessibleName, dismissLabel, dismissible, footer, testTag,
-            icon, headerAlignment, actions, actionsLayout,
+            icon, headerAlignment, actions, actionsLayout, scrollContent,
         ),
         content,
     )

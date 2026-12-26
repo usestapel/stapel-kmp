@@ -34,6 +34,8 @@ import stapel.testing.FakeAnswer
 import stapel.wire.FilePart
 import stapel.wire.MediaPurpose
 import stapel.wire.MediaUploader
+import kotlinx.coroutines.test.advanceTimeBy
+import stapel.wire.MediaSourceUnreadable
 import stapel.wire.StoredMedia
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -180,6 +182,22 @@ class VoiceTest {
         runCurrent()
         assertTrue(presenter.state.value.thread.pending.isEmpty())
         assertFalse(exists(audio), "discard deletes the recording")
+    }
+
+    @Test
+    fun aRecordingThatCannotBeReadFailsItsMessageAndIsNotTriedForEver() = runTest {
+        val store = AudioStore()
+        val (fx, presenter) = open(store)
+        fx.signIn()
+        runCurrent()
+        presenter.dispatch(ThreadIntent.SendVoice(recording()))
+        runCurrent()
+        store.next.complete(StapelResult.Err(MediaSourceUnreadable("gone")))
+        runCurrent()
+        advanceTimeBy(600_000)
+        runCurrent()
+        assertEquals("stapel.media.source_unreadable", presenter.state.value.thread.pending.single().failure)
+        assertEquals(1, store.purposes.size)
     }
 
     @Test

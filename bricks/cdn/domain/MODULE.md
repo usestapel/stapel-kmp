@@ -40,7 +40,7 @@ is `ready`, at most `SettlePolicy.attempts` × `interval` (8 × 750 ms, stapel-r
   `contracts/cdn/schema.json`.
 - **Ladder wait** is bounded and its end (or a failed poll) is `Ladder.Pending` inside `Done`, never a failure.
 - A codec that throws never costs the upload (the picture goes as picked, `KeepReason.Undecodable`);
-  an unreadable pick is `Unreadable`, retryable.
+  an unreadable pick is `Unreadable` (its `error` is `MediaSourceUnreadable`), retryable.
 - **Whose upload:** an `UploadJob` belongs to the account signed in when it was made (`CdnUploader.account`, bound by
   `cdnModule()`; a `CallAccount` in the calling coroutine wins). Every step and retry runs as that account's; after a change
   of account it fails without a request. Uploads are not stored, so nothing is held for later

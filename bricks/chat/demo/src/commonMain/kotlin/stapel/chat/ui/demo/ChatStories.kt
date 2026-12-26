@@ -1,5 +1,6 @@
 package stapel.chat.ui.demo
 
+import stapel.result.ErrorEnvelope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import stapel.chat.api.error.ChatApiError
@@ -282,6 +283,23 @@ private val chatStories: List<Story> = listOf(
     },
     chat("thread.empty", "Thread, no messages yet", "Thread", "Thread", ru) {
         ThreadScreen(S.thread(messages = emptyList()), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.load_failed", "Thread, first load failed", "Thread", "Thread", ru) {
+        val none = S.thread(messages = emptyList(), shown = false, stream = null)
+        ThreadScreen(
+            none.copy(thread = none.thread.copy(conversation = null, error = ChatApiError.Transport(TransportFailure.ServerFault(ErrorEnvelope.synthesized(500, "req-demo"))))),
+            { event(it.toString()) }, { event("back") },
+        )
+    },
+    chat("thread.room_of_two", "Thread, a room with two people in it", "Thread", "Thread") {
+        val room = S.group.copy(title = "Garage", participants = S.direct(online = true).participants)
+        ThreadScreen(S.thread(messages = S.groupMessages, conversation = room, peerRead = 20), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.near_limit", "Thread, a text near the length limit", "Thread", "Thread") {
+        ThreadScreen(S.thread().copy(composer = "See you at nine. ".repeat(5) + "Bye bye", maxBodyLength = 100), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.too_long", "Thread, a text over the length limit", "Thread", "Thread", ru) {
+        ThreadScreen(S.thread().copy(composer = "See you at nine. ".repeat(8), maxBodyLength = 100), { event(it.toString()) }, { event("back") })
     },
     chat("thread.loading", "Thread, loading", "Thread", "Thread") {
         ThreadScreen(S.thread(messages = emptyList(), shown = false, stream = null), { event(it.toString()) }, { event("back") })

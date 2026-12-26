@@ -1,5 +1,8 @@
 package stapel.chat.upload
 
+import stapel.wire.MediaSourceUnreadable
+import stapel.result.transportFailureOrNull
+import stapel.result.TransportFailure
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -266,8 +269,12 @@ public class MediaUploaderQueue(
     }
 }
 
-/** No answer, a server failure or a rate limit may pass on a retry; any other refusal will not. */
+/**
+ * No answer, a server failure or a rate limit may pass on a retry; any other refusal, an unreadable file and an
+ * error of the app's own will not.
+ */
 internal fun retryable(error: StapelError): Boolean {
+    if (error is MediaSourceUnreadable || error.transportFailureOrNull() is TransportFailure.Unexpected) return false
     val status = error.status ?: return true
     return status >= 500 || status == 429 || status == 408
 }

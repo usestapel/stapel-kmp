@@ -153,7 +153,7 @@ internal fun DialogSpec.armed(a: Analytics): DialogSpec {
     val armedActions = actions.map { it.armed(a) }
     if (armedActions.indices.all { armedActions[it] === actions[it] }) return this
     return DialogSpec(
-        onDismiss, surface, title, accessibleName, dismissLabel, dismissible, footer, testTag, icon, headerAlignment, armedActions, actionsLayout,
+        onDismiss, surface, title, accessibleName, dismissLabel, dismissible, footer, testTag, icon, headerAlignment, armedActions, actionsLayout, scrollContent,
     )
 }
 
