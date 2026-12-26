@@ -177,6 +177,8 @@ class ScreensTest {
                 state = open.copy(closing = closing)
                 waitForIdle()
                 assertFalse(exists(GdprTestTags.CLOSE), "$v $closing")
+                if (closing == ClosingState.Confirming) assertTrue(shows(text(GdprStrings.Confirming)), v)
+                if (closing == ClosingState.Closing) assertTrue(shows(text(GdprStrings.Closing)), v)
             }
             state = open.copy(closing = ClosingState.Unconfirmed)
             waitForIdle()

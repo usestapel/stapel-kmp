@@ -19,6 +19,7 @@ import stapel.auth.api.model.PasswordOtpRequest
 import stapel.auth.api.model.PasswordOtpVerify
 import stapel.auth.model.AuthCapabilities
 import stapel.auth.model.OtpChannel
+import stapel.auth.model.SignInOutcome
 import stapel.auth.presentation.PasswordCodeTarget
 import stapel.auth.presentation.SetPasswordIntent
 import stapel.auth.presentation.SetPasswordPresenter
@@ -119,6 +120,7 @@ class SetPasswordTest {
         runCurrent()
         assertIs<SetPasswordState.CodeSent>(p.state.value)
 
+        f.transport.on(Ops.ME) { FakeAnswer.Value(user("u2")) }
         f.sessions.adopt(TokenPair(jwt("u2"), "r-u2"), SessionKind.Authenticated)
         p.dispatch(SetPasswordIntent.Submit("1111", "correct horse"))
         runCurrent()
@@ -139,6 +141,6 @@ class SetPasswordTest {
         val outcome = f.auth.sessionImpl.adopt(
             answer.copy(user = answer.user.copy(contactsToConfirm = listOf(PasswordOtpMethod.Phone, PasswordOtpMethod.of("pigeon")))),
         )
-        assertEquals(listOf(OtpChannel.Phone), outcome.user.contactsToConfirm)
+        assertEquals(listOf(OtpChannel.Phone), assertIs<StapelResult.Ok<SignInOutcome.Session>>(outcome).value.user.contactsToConfirm)
     }
 }

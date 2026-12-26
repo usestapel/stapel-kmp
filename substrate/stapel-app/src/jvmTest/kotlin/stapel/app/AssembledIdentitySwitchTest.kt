@@ -14,6 +14,7 @@ import org.koin.dsl.module
 import stapel.app.di.StapelApp
 import stapel.app.di.stapelApp
 import stapel.auth.StapelAuth
+import stapel.auth.api.AuthApiClient
 import stapel.auth.ui.di.AuthBrick
 import stapel.cache.QuerySpec
 import stapel.cache.StapelCache
@@ -31,6 +32,7 @@ import stapel.network.WireOutcome
 import stapel.network.WireRequest
 import stapel.network.cookieScopedTransport
 import stapel.network.deliver
+import stapel.network.di.NetworkQualifiers
 import stapel.network.di.apiOrigins
 import stapel.notifications.push.di.notificationsPushModule
 import stapel.profiles.api.ProfilesApi
@@ -41,6 +43,8 @@ import stapel.realtime.RealtimeTransport
 import stapel.realtime.SocketOpen
 import stapel.realtime.SocketRequest
 import stapel.result.StapelResult
+import stapel.result.TransportFailure
+import stapel.result.transportFailureOrNull
 import stapel.runtime.AppLifecycle
 import stapel.runtime.AppPhase
 import stapel.runtime.PlatformContext
@@ -51,6 +55,7 @@ import stapel.session.SessionState
 import stapel.session.TokenPair
 import stapel.testing.FakeAppLifecycle
 import stapel.testing.testEnvironment
+import stapel.wire.ApiTransport
 import stapel.wire.CacheKey
 import stapel.wire.DeferredWrite
 import stapel.wire.Maybe
@@ -58,6 +63,7 @@ import stapel.wire.WireJson
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -237,6 +243,27 @@ class AssembledIdentitySwitchTest {
 
     @Test
     fun aRecheckFindsTheSwitch() = scenario(checksHeader = false) { koin.get<SessionManager>().recheck() }
+
+    /** The app asks whose the cookies are right before a queued write, inside its delivery; nothing else noticed the switch. */
+    @Test
+    fun aQuestionInsideADeliveryFindsTheSwitch() = test {
+        val server = Server(checksHeader = false).apply { down = false }
+        app(server).use { app ->
+            app.koin.get<StapelAuth>().session.restore()
+            app.waitFor("a")
+            server.who = "b"
+            val kept = NameLater("$SECRET name", "a")
+            val delivery = kept.deliver {
+                val own = AuthApiClient(app.koin.get<ApiTransport>(NetworkQualifiers.Bare)).jwtStatus()
+                assertIs<TransportFailure.Unexpected>((own as StapelResult.Err).error.transportFailureOrNull(), "a bare call says it is misplaced")
+                app.koin.get<SessionManager>().recheck()
+                app.koin.get<ProfilesApi>().updateMyProfile(PatchedProfileUpdateRequest(displayName = Maybe.Present(kept.name)))
+            }
+            assertTrue(server.arrivedNow().none { SECRET in it.text }, "a's write arrived under b's cookies")
+            assertIs<Delivery.Held<*>>(delivery)
+            app.waitFor("b")
+        }
+    }
 
     /** Nothing was observed yet: the server is what refuses a's write under b's cookies. */
     @Test

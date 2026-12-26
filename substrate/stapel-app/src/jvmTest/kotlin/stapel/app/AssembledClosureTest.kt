@@ -9,6 +9,7 @@ import kotlinx.coroutines.withTimeout
 import org.koin.dsl.module
 import stapel.app.di.StapelApp
 import stapel.app.di.stapelApp
+import stapel.auth.AuthConfig
 import stapel.auth.StapelAuth
 import stapel.auth.api.AuthApi
 import stapel.auth.ui.di.AuthBrick
@@ -76,9 +77,12 @@ class AssembledClosureTest {
 
     private val wipes = java.util.concurrent.CopyOnWriteArrayList<CacheEvent>()
 
+    private var signOutQuestions = 0
+
     private fun app(server: Server): StapelApp = stapelApp(PlatformContext()) {
         environment(testEnvironment())
-        bricks(AuthBrick(), GdprBrick())
+        // Asked before a sign-out the person asks for; closing the account was confirmed already.
+        bricks(AuthBrick(config = AuthConfig(confirmSignOut = { signOutQuestions++; false })), GdprBrick())
         overrides(module {
             single<HttpTransport> { server }
             single<CacheObserver> { CacheObserver { if ((it as? CacheEvent.Wiped)?.target is WipeTarget.Account) wipes += it } }
@@ -116,6 +120,7 @@ class AssembledClosureTest {
                 delay(200)
                 assertEquals(listOf<SessionEnd>(SessionEnd.Logout), ends.toList())
                 assertEquals(1 to 1, farewells to hooks)
+                assertEquals(0, signOutQuestions, "asked about the sign-out after the closing was confirmed")
                 assertEquals(1, wipes.size, "$wipes")
                 assertEquals(1, server.count(CLOSE))
                 assertTrue(server.count(REFRESH) <= 1, "refreshing went on: ${server.count(REFRESH)}")

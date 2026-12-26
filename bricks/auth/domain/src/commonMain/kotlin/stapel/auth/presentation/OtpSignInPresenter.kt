@@ -148,7 +148,10 @@ public sealed interface OtpSignInIntent {
     /** From [OtpSignInState.AlreadySignedIn]: adopt the held session ([OtpSignInState.Done]). */
     public data object ContinueSignedIn : OtpSignInIntent
 
-    /** From [OtpSignInState.AlreadySignedIn]: end the held session and return to the form. */
+    /**
+     * From [OtpSignInState.AlreadySignedIn]: end the held session and return to the form. The app is asked first
+     * ([stapel.auth.AuthConfig.confirmSignOut]); when it says no, the state stays.
+     */
     public data object SignOut : OtpSignInIntent
 
     /**
@@ -207,8 +210,8 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
                 if (found != null) finish(found) else reduce { OtpSignInState.Idle(held.channel, held.identifier) }
             }
             OtpSignInIntent.SignOut -> whenSignedIn { held ->
-                auth.session.logout()
-                reduce { OtpSignInState.Idle(held.channel, held.identifier) }
+                val done = auth.signOut() != null
+                reduce { if (done) OtpSignInState.Idle(held.channel, held.identifier) else held }
             }
             is ChallengeIntent -> handleChallenge(intent)
         }

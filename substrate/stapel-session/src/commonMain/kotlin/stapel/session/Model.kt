@@ -59,8 +59,9 @@ public enum class SessionEnd {
     StorageLost,
 
     /**
-     * The browser's cookies now belong to another account (another front end signed in as someone else): this
-     * account's local state ended and the other account's session starts ([SessionEvent.AccountSwitched]).
+     * Another account took over: the browser's cookies are its (another front end signed in as someone else), or somebody
+     * signed in as it here while this one was signed in. This account's local state ended and the other account's session
+     * starts ([SessionEvent.AccountSwitched]).
      */
     AccountChanged,
 
@@ -122,14 +123,18 @@ public sealed interface SessionEvent {
     ) : SessionEvent
 
     /**
-     * The cookies changed account. The previous account's session has ended ([Ended] with
-     * [SessionEnd.AccountChanged] came first) and [accountId]'s is the current one, under a new generation.
+     * Another account acts now, under a new generation; the previous one's session has ended, its [LogoutHook]s included
+     * ([SessionEnd.AccountChanged]). When a look at the cookies found it, [Ended] came first. When [SessionManager.adopt]
+     * did, there is no [Ended] and no signed-out state between: neither for the account of its pair ([signedInHere]) nor for
+     * another one it found in the cookies.
      */
     public data class AccountSwitched(
         /** The account whose session ended. */
         val previousAccountId: String,
         /** The account now acting. */
         val accountId: String,
+        /** Whether it is the account of the pair given to [SessionManager.adopt]; false when the cookies named it. */
+        val signedInHere: Boolean = false,
     ) : SessionEvent
 }
 
@@ -265,6 +270,16 @@ public sealed interface RefreshOutcome {
 public fun interface FarewellHook {
     /** Called at most once per session. A throwing or slow hook never blocks the sign-out. */
     public suspend fun beforeLogout()
+}
+
+/**
+ * Runs before a session of another account than the last one is published by a sign-in or an account change, after the
+ * [LogoutHook]s of the one before. For what keeps data by account: from here on nothing it answers may be the former
+ * account's. All of them share [SessionConfig.logoutHookTimeout].
+ */
+public fun interface SessionStartHook {
+    /** [accountId]: the account about to be named; null when its token names none. Must not call [SessionManager.adopt]. */
+    public suspend fun beforeSession(accountId: String?)
 }
 
 /** Local erasure on session end (caches, user files). Runs after the tokens are gone, before state publishes. */

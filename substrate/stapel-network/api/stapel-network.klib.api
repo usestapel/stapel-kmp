@@ -10,6 +10,7 @@ final enum class stapel.network/ExpectedAccountState : kotlin/Enum<stapel.networ
     enum entry Active // stapel.network/ExpectedAccountState.Active|null[0]
     enum entry ForcedOff // stapel.network/ExpectedAccountState.ForcedOff|null[0]
     enum entry ForcedOn // stapel.network/ExpectedAccountState.ForcedOn|null[0]
+    enum entry HostHeaderRemoved // stapel.network/ExpectedAccountState.HostHeaderRemoved|null[0]
     enum entry InactiveCrossOrigin // stapel.network/ExpectedAccountState.InactiveCrossOrigin|null[0]
     enum entry InactiveNotReported // stapel.network/ExpectedAccountState.InactiveNotReported|null[0]
     enum entry InactiveUnknown // stapel.network/ExpectedAccountState.InactiveUnknown|null[0]

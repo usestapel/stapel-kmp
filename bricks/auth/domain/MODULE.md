@@ -52,8 +52,15 @@
   `is_anonymous`; otherwise it reads as a member without a user until that cookie expires (`CookieAuthTest`).
 - Already signed in (auth 0.58). `error.409.already_signed_in` on a one-time-code request or check ends the flow in
   `OtpSignInState.AlreadySignedIn(user)`, in any session mode; `user` is for showing only (the session's own, else
-  `GET /me/`, else null) and nothing is adopted until `ContinueSignedIn`; `SignOut` logs out and returns to the form.
+  `GET /me/`, else null) and nothing is adopted until `ContinueSignedIn`; `SignOut` asks `AuthConfig.confirmSignOut`, logs out
+  and returns to the form, or stays when the app said no.
   A server that does not answer it behaves as above.
+- **One way out.** Every sign-out a person asks the library's presenters or screens for is `StapelAuth.signOut()`:
+  `AuthConfig.confirmSignOut` first (the app's question about unsent data), then `logout()` of the account that was asked about.
+- A sign-in as another account over a live session (`SignInOverSessionTest`): `SignedOut(previous, AccountChanged)`, `SignedIn(next)`;
+  a guest's upgrade stays `Merged` / `Promoted` alone. `AuthState` never pairs one account's id with another's profile. When
+  another tab's sign-in turned out to own the cookies, the outcome is that account's session (`SignInKind.LoggedIn`), or the
+  error of reading its profile.
 - Proving a contact for the current account. A host's settings screen drives `OtpSignInPresenter` with
   `RequestCode(channel, identifier, proveForCurrentAccount = true)`: the request, its resend and the check carry
   `for_current_account: true`, refusals are shown as the server says them (none is read as "you are signed in"), and

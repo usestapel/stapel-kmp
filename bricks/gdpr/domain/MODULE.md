@@ -29,7 +29,10 @@
 - The calls that carry the token carry no session, and go only to the app's own endpoints.
 - The date is `grace_ends_at`; without it no date is shown.
 - `deleting` and `deleted` are never told as "erased": cancelling is over, that is all this library says.
-- The session ends once, through `SessionManager.logout(generation)`.
+- The session ends once, through `SessionManager.logout(generation)`: farewell hooks (push), logout hooks (the cache's wipe),
+  the state. An account that signed in over it meanwhile is left alone. `AuthConfig.confirmSignOut` is not asked: the person
+  has just confirmed closing the account, and a "no" there would leave a session the server has already ended.
+- Nothing here navigates: the sign-in screen appears because the session ended.
 
 ## What the host overrides
 

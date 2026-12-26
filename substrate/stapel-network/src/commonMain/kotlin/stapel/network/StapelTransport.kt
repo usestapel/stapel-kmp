@@ -87,7 +87,7 @@ public fun StapelTransport(
     )
     val services = expectedAccount
         ?: ExpectedAccountServices(config.expectedAccount, environment, null, null, deps.clock, deps.logger, browserPageOrigin())
-    return Pipeline(transport, pipelineEnvironment, config, authenticator, verification, plugins, WireJson, services)
+    return Pipeline(transport, pipelineEnvironment, config, authenticator, verification, plugins, WireJson, services, deps.logger)
 }
 
 /** `ru-RU` → `ru-RU,ru;q=0.9`; a bare language is sent as is. The backend reads the primary subtag. */

@@ -124,6 +124,7 @@ abstract interface stapel.cache/ManagedStapelCache : stapel.cache/StapelCache { 
     abstract suspend fun close() // stapel.cache/ManagedStapelCache.close|close(){}[0]
     abstract suspend fun setAccount(kotlin/String?) // stapel.cache/ManagedStapelCache.setAccount|setAccount(kotlin.String?){}[0]
     abstract suspend fun wipe(stapel.cache/WipeTarget): stapel.cache/WipeReport // stapel.cache/ManagedStapelCache.wipe|wipe(stapel.cache.WipeTarget){}[0]
+    open suspend fun expectAccount() // stapel.cache/ManagedStapelCache.expectAccount|expectAccount(){}[0]
     open suspend fun setAccountUnstored(kotlin/String) // stapel.cache/ManagedStapelCache.setAccountUnstored|setAccountUnstored(kotlin.String){}[0]
     open suspend fun setWorkspace(kotlin/String?, stapel.cache/WorkspaceScope?) // stapel.cache/ManagedStapelCache.setWorkspace|setWorkspace(kotlin.String?;stapel.cache.WorkspaceScope?){}[0]
 }

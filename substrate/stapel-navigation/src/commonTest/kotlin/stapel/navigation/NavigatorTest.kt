@@ -12,6 +12,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.serializer
+import stapel.runtime.LogLevel
+import stapel.runtime.StapelLogger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -78,6 +80,86 @@ class NavigatorTest {
         n.navigate(ThreadRoute("1"))
         n.navigate(ThreadRoute("1"), duplicate = true)
         assertEquals(listOf(InboxRoute, ThreadRoute("1"), ThreadRoute("1")), n.state.value.visibleRoutes())
+        scope.cancel()
+    }
+
+    @Test
+    fun aBoundNavigatorSaysWhichScreenAsks() = runTest {
+        val scope = owned()
+        val n = StapelNavigator(testNav, redirectPolicy, { MutableStateFlow(NavAuthState.Member) }, scope)
+        val list = n.boundTo(n.state.value.top!!.uid)
+        list.navigate(ThreadRoute("1"))
+        list.navigate(ThreadRoute("2"))
+        assertEquals(listOf(InboxRoute, ThreadRoute("1")), n.state.value.visibleRoutes(), "the list is no longer in front")
+        // A command dispatched as it is, and the app's navigator, push regardless.
+        list.dispatch(NavCommand.Push(ItemRoute("late")))
+        n.navigate(ThreadRoute("2"))
+        assertEquals(listOf(InboxRoute, ThreadRoute("1"), ItemRoute("late"), ThreadRoute("2")), n.state.value.visibleRoutes())
+        n.twoPane = true
+        assertTrue(list.twoPane, "one layout, one state")
+        scope.cancel()
+    }
+
+    @Test
+    fun aDroppedPushKeepsTheLastRefusalAndIsLogged() = runTest {
+        val scope = owned()
+        val lines = mutableListOf<String>()
+        val logger = object : StapelLogger {
+            override fun isEnabled(level: LogLevel, tag: String) = true
+            override fun log(level: LogLevel, tag: String, message: String, error: Throwable?, fields: Map<String, String>) {
+                lines += "$tag: $message"
+            }
+        }
+        val n = StapelNavigator(testNav, redirectPolicy, { MutableStateFlow(NavAuthState.Member) }, scope, logger = logger)
+        n.navigate(HelpRoute)
+        val refusal = GuardDecision.Deny(REASON_UNKNOWN_DESTINATION)
+        assertEquals(refusal, n.lastRefusal.value)
+        assertTrue(lines.isEmpty())
+        val reduction = n.dispatch(NavCommand.Push(ThreadRoute("secret"), from = "gone"))
+        assertEquals(NavDrop.OriginNotInFront, reduction.dropped)
+        assertEquals(refusal, n.lastRefusal.value, "a drop erased the refusal")
+        assertEquals(listOf("stapel.navigation: stapel.navigation dropped ThreadRoute: OriginNotInFront (from gone)"), lines)
+        scope.cancel()
+    }
+
+    private fun TestScope.member(scope: CoroutineScope) =
+        StapelNavigator(testNav, redirectPolicy, { MutableStateFlow(NavAuthState.Member) }, scope)
+
+    @Test
+    fun aScreenNoLongerInFrontPopsNothingAndDeliversNothing() = runTest {
+        val scope = owned()
+        val n = member(scope)
+        n.navigate(ThreadRoute("1"))
+        n.navigate(ThreadRoute("2"))
+        val top = n.boundTo(n.state.value.top!!.uid)
+        assertTrue(top.back())
+        assertFalse(top.back(), "the second back of one screen")
+        assertFalse(top.backTo(testNav.destinationOf(InboxRoute)!!.id))
+        val picked = ResultKey("picked", String.serializer())
+        top.backWithResult(picked, "late")
+        assertEquals(listOf(InboxRoute, ThreadRoute("1")), n.state.value.visibleRoutes())
+        var got: String? = null
+        val collector = scope.launch { got = n.results(picked).first() }
+        advanceUntilIdle()
+        assertNull(got, "a dropped result arrived")
+        collector.cancel()
+        // The app's navigator, and the screen asking as no screen, pop as ever.
+        assertTrue(top.unbound.back())
+        assertEquals(listOf<Route>(InboxRoute), n.state.value.visibleRoutes())
+        scope.cancel()
+    }
+
+    @Test
+    fun aScreenSaysWhetherItsPushWasTakenAndCanAskAsNoScreen() = runTest {
+        val scope = owned()
+        val n = member(scope)
+        val list: Navigator = n.boundTo(n.state.value.top!!.uid)
+        assertTrue(list.tryNavigate(ThreadRoute("1")))
+        assertFalse(list.tryNavigate(ThreadRoute("2")), "dropped")
+        assertFalse(n.tryNavigate(HelpRoute), "refused")
+        assertTrue(list.unbound.tryNavigate(ThreadRoute("2")))
+        list.unbound.navigate(ItemRoute("late"))
+        assertEquals(listOf(InboxRoute, ThreadRoute("1"), ThreadRoute("2"), ItemRoute("late")), n.state.value.visibleRoutes())
         scope.cancel()
     }
 

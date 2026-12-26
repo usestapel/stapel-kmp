@@ -150,4 +150,23 @@ class ExpectedAccountServicesTest {
         assertFalse(services.told())
         assertTrue(services.states.value.isEmpty() && asked.isEmpty())
     }
+
+    @Test
+    fun aRemovedHostHeaderIsSaidOnceAServiceAndOutlivesTheServicesAnswer() = runTest {
+        val services = services { null }
+        services.hostHeaderRemoved("chat")
+        repeat(3) {
+            assertFalse(services.told(), "the mark decides nothing")
+            services.hostHeaderRemoved("chat")
+            services.hostHeaderRemoved("auth")
+            advanceTimeBy(2.minutes)
+        }
+        assertEquals(mapOf("chat" to ExpectedAccountState.HostHeaderRemoved, "auth" to ExpectedAccountState.HostHeaderRemoved), services.states.value)
+        // Each service's own, and why chat is off, which the mark hides in the states.
+        assertEquals(listOf("chat", "chat", "auth"), warnings.map { it.substringAfter("'").substringBefore("'") }, "$warnings")
+        val forced = services(ExpectedAccount(services = mapOf("chat" to true))) { null }
+        forced.hostHeaderRemoved("chat")
+        assertEquals(ExpectedAccountState.HostHeaderRemoved, forced.states.value["chat"])
+        assertTrue(forced.told())
+    }
 }

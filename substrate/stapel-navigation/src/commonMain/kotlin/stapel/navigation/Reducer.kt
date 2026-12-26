@@ -6,10 +6,16 @@ public sealed interface NavCommand {
      * Opens [route] on the topmost layer.
      *
      * In two panes ([twoPane] true, the shown stack has a list part with nothing over it) a plain screen
-     * that is not a [PaneRole.List] destination replaces the detail pane's whole stack instead of being
-     * pushed onto it: the detail pane never grows a stack of its own and never shows a back arrow, and
-     * opening another item (from the list or from the detail itself) shows that item in place of the last.
-     * On a phone, and for covers, dialogs and sheets, it is pushed.
+     * that is not a [PaneRole.List] destination, asked for by the list pane or by nobody in particular
+     * ([from] null), replaces the detail pane's whole stack: choosing another row does not grow a stack.
+     * Asked for by the screen in the detail pane ([from] is its entry) it is pushed onto the detail's
+     * stack, and back returns to the previous detail. On a phone, and for covers, dialogs and sheets, it
+     * is pushed.
+     *
+     * A push with [from] is dropped (the state is returned as it is, no guard runs) when that entry is no
+     * longer in front: not the top entry of the stack, or in two panes not the top of its pane (under a
+     * cover, dialog or sheet, neither pane is). So two fast taps on two rows open one screen, and a
+     * request that arrives after its screen was left opens nothing.
      *
      * A push of the route already on top (equal type and arguments) changes nothing, so a second tap on
      * the row that opened a screen does not open it twice; [duplicate] pushes it again.
@@ -19,12 +25,15 @@ public sealed interface NavCommand {
      * @property twoPane the caller's layout: whether the host draws two panes (`StapelNavigator.twoPane`).
      * @property duplicate push [route] even when it is equal to the top entry's. No effect where the push
      *   replaces the detail pane, or with [singleTop].
+     * @property from [StackEntry.uid] of the screen that asks; null = no particular screen (the shell, a
+     *   drawer, a link), which is never dropped.
      */
     public data class Push(
         public val route: Route,
         public val singleTop: Boolean = false,
         public val twoPane: Boolean = false,
         public val duplicate: Boolean = false,
+        public val from: String? = null,
     ) : NavCommand
 
     /**
@@ -120,8 +129,19 @@ public sealed interface NavCommand {
  *
  * @property state the new state.
  * @property refused why a guard refused, or null.
+ * @property dropped why the command was not applied at all, or null; [state] is then the one given.
  */
-public data class NavReduction(public val state: NavState, public val refused: GuardDecision? = null)
+public data class NavReduction(
+    public val state: NavState,
+    public val refused: GuardDecision? = null,
+    public val dropped: NavDrop? = null,
+)
+
+/** Why [reduceNav] dropped a command. */
+public enum class NavDrop {
+    /** The screen that asked ([NavCommand.Push.from], [StapelNavigator.boundTo]) is no longer in front. */
+    OriginNotInFront,
+}
 
 /**
  * Start state for [auth] — the mobile image of the web flow order (`/` → `/login` → `/app`):
@@ -164,11 +184,27 @@ public fun reduceNav(
     guard: RouteGuard = DefaultRouteGuard,
 ): NavReduction = Reducer(nav, policy, guard).reduce(state, command)
 
+/**
+ * Whether the screen of entry [uid] is in front: the top entry of the stack, or in two panes the top of its
+ * pane (under a cover, dialog or sheet neither pane is). What it asks for is dropped otherwise.
+ */
+internal fun isInFront(state: NavState, nav: ResolvedNav, uid: String, twoPane: Boolean): Boolean {
+    if (twoPane) {
+        val split = state.panes(nav, twoPane = true)
+        if (split.twoPane && split.above.isEmpty()) return uid == split.list.lastOrNull()?.uid || uid == split.detail.lastOrNull()?.uid
+    }
+    return uid == state.top?.uid
+}
+
 private enum class Layer { Tab, Root, Overlay }
 
 private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: RouteGuard) {
     fun reduce(state: NavState, command: NavCommand): NavReduction = when (command) {
-        is NavCommand.Push -> guarded(state, listOf(command.route), nav.syntheticStack(command.route)) { push(state, command) }
+        is NavCommand.Push -> if (command.from != null && !isInFront(state, nav, command.from, command.twoPane)) {
+            NavReduction(state, dropped = NavDrop.OriginNotInFront)
+        } else {
+            guarded(state, listOf(command.route), nav.syntheticStack(command.route)) { push(state, command) }
+        }
         is NavCommand.Replace -> guarded(state, listOf(command.route), nav.syntheticStack(command.route)) { replace(state, command) }
         NavCommand.Back -> NavReduction(back(state))
         is NavCommand.BackTo -> NavReduction(backTo(state, command))
@@ -220,7 +256,8 @@ private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: Ro
         }
         if (command.twoPane && dest.presentation == Presentation.Screen && dest.spec?.pane != PaneRole.List) {
             val split = state.panes(nav, twoPane = true)
-            if (split.twoPane && split.above.isEmpty()) return replaceDetail(state, split, command.route)
+            val fromDetail = command.from != null && command.from == split.detail.lastOrNull()?.uid
+            if (split.twoPane && split.above.isEmpty() && !fromDetail) return replaceDetail(state, split, command.route)
         }
         // After the detail replacement: choosing in the list the screen on top of a deeper detail still selects it.
         if (!command.duplicate && state.top?.route == command.route) return state

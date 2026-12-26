@@ -19,6 +19,7 @@ import stapel.auth.api.model.User
 import stapel.auth.error.AuthErrorReason
 import stapel.auth.model.OtpChannel
 import stapel.auth.model.RemovedCredential
+import stapel.auth.model.SignInOutcome
 import stapel.auth.presentation.OtpSignInIntent
 import stapel.auth.presentation.OtpSignInPresenter
 import stapel.auth.presentation.OtpSignInState
@@ -119,7 +120,7 @@ class ContactProofTest {
     @Test
     fun anOrdinarySignInRemovesNothing() = runTest {
         val f = Fixture(this).start()
-        val outcome = f.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
+        val outcome = assertIs<StapelResult.Ok<SignInOutcome.Session>>(f.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))).value
         assertTrue(outcome.removedCredentials.isEmpty())
         assertFalse(outcome.contactReleasedFromAnotherAccount)
         assertTrue(f.auth.removedCredentials.pending.value.isEmpty())

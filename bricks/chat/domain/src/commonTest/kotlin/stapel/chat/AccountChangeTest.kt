@@ -134,6 +134,41 @@ class AccountChangeTest {
         }
     }
 
+    /** What a misplaced call inside a delivery answers: waiting would not cure it, so the person is told. */
+    @Test
+    fun anErrorOfTheAppsOwnIsShownAndDoesNotWaitForEver() = runTest {
+        val bug = TransportFailure.Unexpected("called without a session")
+        val fx = chat().apply { signIn() }
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(bug) }
+        val thread = open(fx)
+        thread.send("one")
+        val text = fx.chat.outbox.entries().single()
+        assertEquals(bug.code.value, text.failure, "it waits, and nobody is told")
+        assertNull(text.retryAt)
+        fx.accept()
+        thread.retry(text.clientMsgId)
+        assertEquals(emptyList(), fx.chat.outbox.entries(), "kept, and sent when asked again")
+
+        val files = AudioStorage.memory()
+        val handle = files.create("voice-1.m4a").also { files.write(it, byteArrayOf(7, 7, 7)) }
+        val answers = ArrayDeque(listOf(StapelResult.Err(bug), StapelResult.Ok(StoredMedia("audio/abc", "cdn"))))
+        val uploader = object : MediaUploader {
+            override suspend fun upload(purpose: MediaPurpose, file: FilePart, onProgress: ((sent: Long, total: Long?) -> Unit)?): StapelResult<StoredMedia, StapelError> =
+                answers.removeFirst()
+        }
+        val spoken = chat(media = uploader, recordings = files).apply { signIn() }
+        val screen = open(spoken)
+        screen.sendVoice(RecordedAudio(handle, AudioFileFormat.M4aAac, 4200.milliseconds, 3, listOf(0.5f), 100.milliseconds, files))
+        val voice = assertNotNull(spoken.chat.outbox.entries().singleOrNull(), "the recording is lost")
+        assertEquals(bug.code.value, voice.failure)
+        assertNotNull(files.opener(handle), "its file is kept")
+        assertTrue(spoken.sends().isEmpty())
+        spoken.accept()
+        screen.retry(voice.clientMsgId)
+        assertEquals(listOf<String?>(ME), spoken.sends())
+        assertEquals(emptyList(), spoken.chat.outbox.entries())
+    }
+
     @Test
     fun anEntryStoredWithoutItsWriterIsItsPartitions() = runTest {
         val stores = KeptStores()

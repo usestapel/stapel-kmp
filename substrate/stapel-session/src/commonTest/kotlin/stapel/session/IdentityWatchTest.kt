@@ -2,14 +2,17 @@
 
 package stapel.session
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.serializer
 import stapel.network.ExpectedAccount
 import stapel.network.IdentityVerdict
@@ -18,6 +21,7 @@ import stapel.network.NetworkDependencies
 import stapel.network.RefreshVerdict
 import stapel.network.SessionMode
 import stapel.network.StapelTransport
+import stapel.network.deliver
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.runtime.AppPhase
@@ -30,6 +34,8 @@ import stapel.testing.testEnvironment
 import stapel.testing.virtualTimeClock
 import stapel.wire.AuthRequirement
 import stapel.wire.BodyEncoding
+import stapel.wire.CallAccount
+import stapel.wire.DeferredWrite
 import stapel.wire.ErrorDecoder
 import stapel.wire.OperationCall
 import stapel.wire.OperationKind
@@ -166,6 +172,62 @@ class IdentityWatchTest {
         assertEquals("b", h.account, "the write finds the switch made")
     }
 
+    /** The question is the session's own: asked as the account of the write it is made in, it would not be sent. */
+    @Test
+    fun aRecheckInsideADeferredWriteIsNotThatAccountsCall() = runTest {
+        val h = Harness(this).signedIn()
+        val askedAs = mutableListOf<String?>()
+        val status = h.status
+        val refresh = h.refresh
+        h.status = { askedAs += currentCoroutineContext()[CallAccount]?.id; status() }
+        h.refresh = { askedAs += currentCoroutineContext()[CallAccount]?.id; refresh() }
+        h.cookies = "b"
+        withContext(CallAccount("a")) { h.manager.recheck() }
+        assertEquals("b", h.account)
+        assertEquals(listOf<String?>(null, null), askedAs)
+    }
+
+    @Test
+    fun aDeliveryCancelledDuringItsRecheckEndsAndTheQuestionIsStillAnswered() = runTest {
+        val h = Harness(this).signedIn()
+        val answer = CompletableDeferred<Unit>()
+        val status = h.status
+        h.status = { answer.await(); status() }
+        h.cookies = "b"
+        val kept = object : DeferredWrite {
+            override val accountId = "a"
+            override val workspaceId: String? = null
+        }
+        var ended: Throwable? = null
+        var sent = false
+        val delivery = launch {
+            try {
+                kept.deliver<Unit, TransportFailure> {
+                    h.manager.recheck()
+                    sent = true
+                    StapelResult.Ok(Unit)
+                }
+            } catch (e: Throwable) {
+                ended = e
+                throw e
+            }
+        }
+        runCurrent()
+        delivery.cancel()
+        runCurrent()
+        assertTrue(delivery.isCompleted && delivery.isCancelled, "the caller does not wait for the answer")
+        assertIs<CancellationException>(ended)
+        assertFalse(sent)
+        assertEquals("a", h.account)
+        answer.complete(Unit)
+        runCurrent()
+        assertEquals("b", h.account)
+        assertEquals<List<SessionEvent>>(switched, h.events, "one switch, not a half of one")
+        h.cookies = "a"
+        h.manager.recheck()
+        assertEquals("a", h.account, "the next question is not blocked")
+    }
+
     @Test
     fun aReturnWithoutAVerdictOrWithoutASessionChangesNothing() = runTest {
         val h = Harness(this).signedIn()
@@ -236,6 +298,79 @@ class IdentityWatchTest {
         h.cookies = "b"
         assertEquals<RefreshVerdict>(RefreshVerdict.SessionEnded, h.manager.refresh())
         assertEquals("b", h.account)
+    }
+
+    /**
+     * The answer to this tab's sign-in as b comes after another tab signed in as c: whose the session is, the cookies say.
+     * The person was away, so the tab knows that somebody may have.
+     */
+    @Test
+    fun aSignInAnsweredAfterAnotherTabsIsTheAccountOfTheCookies() = runTest {
+        for (signedOut in listOf(true, false)) for (last in listOf("c", "b")) {
+            val h = Harness(this).signedIn()
+            if (signedOut) {
+                h.cookies = null
+                h.manager.logout()
+            }
+            h.cookies = "c"
+            h.comeBack()
+            assertEquals(if (signedOut) null else "c", h.account)
+            h.cookies = last
+            h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
+            runCurrent()
+            assertEquals(last, h.account, "signed out before: $signedOut")
+            assertEquals(last, h.manager.authenticator.credential()?.accountId)
+        }
+    }
+
+    @Test
+    fun aSignInOnAPageNobodyLeftAsksNothing() = runTest {
+        val h = Harness(this).signedIn()
+        h.cookies = null
+        h.manager.logout()
+        h.calls.clear()
+        h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
+        h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
+        assertEquals("b", h.account)
+        assertTrue(h.calls.isEmpty(), "${h.calls}")
+    }
+
+    @Test
+    fun aSignInGoesOnWhenNobodySaysWhoseTheCookiesAre() = runTest {
+        val h = Harness(this).signedIn()
+        h.status = { kotlinx.coroutines.awaitCancellation() }
+        h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
+        assertEquals("b", h.account)
+    }
+
+    /** What the person sees on their return is asked for together with whose the cookies are: the answer to that comes first. */
+    @Test
+    fun aReadAnsweredWhileTheCookiesAreAskedAboutWaitsForTheVerdict() = runTest {
+        for (answered in listOf(true, false)) {
+            val h = Harness(this).signedIn()
+            val answer = CompletableDeferred<Unit>()
+            val plain = h.status
+            h.status = { answer.await(); plain() }
+            h.cookies = "b"
+            h.comeBack()
+            val wire = FakeTransport()
+            wire.enqueueJson(200, "\"b's\"")
+            val seenAs = async {
+                transport(h, wire).execute(READ, OperationCall())
+                h.account
+            }
+            runCurrent()
+            assertEquals(1, wire.requests.size)
+            assertFalse(seenAs.isCompleted, "b's data was handed over while the session is still a's")
+            if (answered) {
+                answer.complete(Unit)
+                runCurrent()
+                assertEquals("b", seenAs.await())
+            } else {
+                advanceTimeBy(1001.milliseconds)
+                assertTrue(seenAs.isCompleted, "a question without an answer holds a read for ever")
+            }
+        }
     }
 
     @Test
@@ -336,6 +471,7 @@ class IdentityWatchTest {
         h.manager.registerFarewellHook { farewell.await() }
         val out = async { h.manager.logout() }
         runCurrent()
+        h.cookies = "b"
         h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
         farewell.complete(Unit)
         out.await()
@@ -386,8 +522,11 @@ class IdentityWatchTest {
     )
 
     private companion object {
-        val WRITE: OperationSpec<Unit, String, TransportFailure> = OperationSpec(
-            id = "write", module = "chat", method = "POST", path = "/chat/api/v1/write", kind = OperationKind.Mutation, auth = AuthRequirement.Required,
+        val WRITE = operation("write", "POST", OperationKind.Mutation)
+        val READ = operation("read", "GET", OperationKind.Query)
+
+        fun operation(id: String, method: String, kind: OperationKind): OperationSpec<Unit, String, TransportFailure> = OperationSpec(
+            id = id, module = "chat", method = method, path = "/chat/api/v1/write", kind = kind, auth = AuthRequirement.Required,
             bodyEncoding = BodyEncoding.None, body = null, responseKind = ResponseKind.Json, success = mapOf(200 to String.serializer()),
             errors = object : ErrorDecoder<TransportFailure> {
                 override fun domain(envelope: stapel.result.ErrorEnvelope): TransportFailure = TransportFailure.HttpStatus(envelope)

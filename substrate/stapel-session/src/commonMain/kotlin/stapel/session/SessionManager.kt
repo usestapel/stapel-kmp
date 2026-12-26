@@ -68,6 +68,13 @@ import kotlin.time.Duration.Companion.seconds
  *    again) or the network is back, one status call asks whose the cookies are, at most one every [SessionConfig.returnProbePause]; an
  *    answer without a verdict changes nothing. A deferred write made meanwhile waits for the answer. Between the
  *    cookies changing and the next observation only a server that checks the expected account can tell.
+ * 16. [adopt] over a live session of another account ends that one as rule 13 does, once: [SessionEnd.AccountChanged] to
+ *    every [LogoutHook], a new generation, [SessionEvent.AccountSwitched]. No signed-out state comes between, and the new
+ *    account is published only after the hooks and the [SessionStartHook]s. The vault goes from one pair to the other in one
+ *    write, so a process that ends in between starts as the new account. The same account adopted again, or a pair that
+ *    names no account, ends nothing. With cookies, when another account is the current one or the person was away since the
+ *    last session ended, one status call (3 s at most) asks whose the cookies are first: if another tab's sign-in came
+ *    last, its account is the session, not the one of the pair. A caller reads [state] for who that is.
  */
 public interface SessionManager {
     /** Current state; starts at [SessionState.Initializing]. */
@@ -85,14 +92,18 @@ public interface SessionManager {
     /**
      * Asks the server now whose session the browser's cookies carry, adopts what it finds and returns the
      * state: a session unknown to this manager starts, another account replaces the current one (rule 13), and
-     * an answer without a verdict changes nothing. With [SessionMode.BearerTokens] nothing is asked.
+     * an answer without a verdict changes nothing. With [SessionMode.BearerTokens] nothing is asked. May be called
+     * while a deferred write is being sent (inside `deliver { }`).
      */
     public suspend fun recheck(): SessionState = awaitReady()
 
     /** Suspends until the state is no longer [SessionState.Initializing] (it may be [SessionState.Undetermined]). */
     public suspend fun awaitReady(): SessionState
 
-    /** Adopts a freshly issued pair (sign-in, guest, QR, deep link): persists, then publishes a new generation. */
+    /**
+     * Adopts a freshly issued pair (sign-in, guest, QR, deep link): persists, then publishes a new generation. A live session
+     * of another account is ended first (rule 16). Not cancellable once it began.
+     */
     public suspend fun adopt(tokens: TokenPair, kind: SessionKind)
 
     /** The access token for the next request (refreshing first when it is about to expire), or null. */
@@ -139,6 +150,12 @@ public interface SessionManager {
 
     /** Registers [hook] for every later session end; close the handle to unregister. */
     public fun registerLogoutHook(hook: LogoutHook): AutoCloseable
+
+    /**
+     * Registers [hook] to run before a session is published; close the handle to unregister. An implementation of your own
+     * that wraps another manager delegates it; by default nothing is registered.
+     */
+    public fun registerStartHook(hook: SessionStartHook): AutoCloseable = AutoCloseable {}
 
     /** The adapter `stapel-network` consumes. */
     public val authenticator: RequestAuthenticator

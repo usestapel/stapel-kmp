@@ -54,6 +54,28 @@ class HeldEntriesTest {
         assertFalse(PartitionId.held("a") in factory.listPartitions(), "the held copy is gone once it is back")
     }
 
+    /** Between [ManagedStapelCache.expectAccount] and the next account nothing is anybody's; nothing is deleted either. */
+    @Test
+    fun whileAnAccountIsExpectedWritesAndReadsWaitForIt() = runTest {
+        val cache = cache(DurableMemoryFactory())
+        cache.setAccount("a")
+        cache.write(rooms, "rooms of a")
+        cache.expectAccount()
+        assertNull(cache.peek(rooms), "a's partition still answers")
+        val writing = backgroundScope.launch { cache.write(unsent, "of the next") }
+        runCurrent()
+        assertFalse(writing.isCompleted, "written nowhere, or as a's")
+        cache.setAccount("b")
+        runCurrent()
+        assertTrue(writing.isCompleted)
+        assertEquals("of the next", cache.peek(unsent)?.data)
+        assertNull(cache.peek(rooms))
+        cache.expectAccount()
+        cache.setAccount("a")
+        assertEquals("rooms of a", cache.peek(rooms)?.data)
+        assertNull(cache.peek(unsent))
+    }
+
     @Test
     fun aRestartUnderTheOtherAccountKeepsThem() = runTest {
         val factory = DurableMemoryFactory()

@@ -13,6 +13,7 @@ import stapel.auth.session.ContactReleasedNotice
 import stapel.auth.session.DefaultAuthSession
 import stapel.auth.session.PendingNotices
 import stapel.auth.session.RemovedCredentialsNotice
+import stapel.auth.session.SignOutEverywhereResult
 import stapel.auth.session.StepUpController
 import stapel.cache.StapelCache
 import stapel.runtime.systemClock
@@ -35,11 +36,14 @@ public enum class GuestPolicy {
  * @property methods client-side fence over what the server enables (null = everything the client can
  *   complete); a backend misconfiguration cannot surface a method the app was not built for.
  * @property attribution forwarded on calls that can register an account.
+ * @property confirmSignOut asked before every sign-out a person asks this library's screens for ([StapelAuth.signOut]): the
+ *   place to ask about data that was not sent. False leaves the session as it is.
  */
 public class AuthConfig(
     public val guest: GuestPolicy = GuestPolicy.OnDemand,
     public val methods: Set<AuthMethodId>? = null,
     public val attribution: () -> SignupAttribution? = { null },
+    public val confirmSignOut: suspend () -> Boolean = { true },
 )
 
 /**
@@ -88,6 +92,14 @@ public class StapelAuth(
 
     /** Identity state, sign-out, guest. */
     public val session: AuthSession get() = sessionImpl
+
+    /**
+     * The sign-out a person asks for: [AuthConfig.confirmSignOut] first, then [AuthSession.logout] (or
+     * [AuthSession.logoutEverywhere]). Null when nothing happened: the app said no, or nobody was signed in when it was asked
+     * and somebody is by now. Every sign-out of this library's screens
+     * goes through it; a button of the app's own should too.
+     */
+    public suspend fun signOut(everywhere: Boolean = false): SignOutEverywhereResult? = sessionImpl.signOut(everywhere, config.confirmSignOut)
 
     /** `GET /capabilities/`. */
     public val capabilities: CapabilitiesRepository = CapabilitiesRepository(api, cache)

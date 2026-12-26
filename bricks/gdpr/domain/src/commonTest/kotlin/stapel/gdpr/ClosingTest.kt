@@ -102,9 +102,12 @@ class ClosingTest {
         }
         assertEquals(List(3) { "anna" }, said)
         val gate = CompletableDeferred<ConfirmationResult>()
-        rig(ClosureOptions(confirmation = { gate.await() })) { r ->
+        var questions = 0
+        rig(ClosureOptions(confirmation = { questions++; gate.await() })) { r ->
             r.signIn()
             r.close()
+            r.close()
+            assertEquals(1, questions, "a double tap asked the person twice")
             assertEquals(ClosingState.Confirming, r.closing)
             assertEquals(0, r.server.closes.size, "sent before the confirmation")
             gate.complete(ConfirmationResult.Confirmed)
@@ -359,6 +362,9 @@ class ClosingTest {
         assertNull(r.record())
         assertEquals(SignInClosure.None, r.onSignIn)
         assertEquals(ClosingState.Idle, r.closing)
+        val asked = r.server.statuses.last()
+        assertEquals(ANNAS_TOKEN, asked.header("X-Closure-Token"))
+        assertNull(asked.header("Authorization"), "the token went out with a session that may be somebody else's")
         r.close()
         assertEquals(2, r.server.closes.size)
     }

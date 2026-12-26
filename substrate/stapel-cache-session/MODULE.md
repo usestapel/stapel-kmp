@@ -4,7 +4,12 @@
 - **Rules, each with a test that fails when broken:**
   - `Initializing` → nothing opens; user-scoped reads wait in `Loading` (the session-ready gate);
   - a session → the account's partition opens; cold start paints the last known value first;
-  - another account signs in → its partition opens, the previous one is not wiped;
+  - another account signs in over a live session → that session ends as under `SessionEnd.AccountChanged` below, then the new
+    account's partition opens;
+  - before a sign-in or an account change is published (`SessionStartHook`) the cache is told to expect an account: what is open closes,
+    reads wait in `Loading` and `local` writes until the partition is open. Whoever acts on the new account's state never
+    reads or writes the former one's partition, and loses no `local` entry. Bound by `SessionConfig.logoutHookTimeout`: only a
+    storage that holds a partition's opening or closing longer than that lets the account be named first;
   - any session end (logout, expired, revoked, storage lost, …) → the partition is wiped from a
     `LogoutHook`, i.e. before the session publishes `Unauthenticated` (no opt-out, web parity). Hooks run
     concurrently under the session's `logoutHookTimeout`: an app hook that hangs neither delays nor skips the wipe;

@@ -70,12 +70,12 @@ internal class ClosureRecords(private val vault: TokenVault, private val logger:
             VaultRead.Empty -> emptyList()
             is VaultRead.Unreadable -> null.also { logger.warn(TAG) { "the kept closures cannot be read" } }
         }
-    } catch (e: CancellationException) {
-        throw e
     } catch (_: SerializationException) {
         // The parser quotes what it read: its message stays here.
         logger.warn(TAG) { "the kept closures cannot be read" }
         emptyList()
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         logger.warn(TAG) { "the kept closures cannot be read: ${e::class.simpleName}" }
         null

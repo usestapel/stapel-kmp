@@ -10,6 +10,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -47,6 +48,7 @@ import stapel.runtime.info
 import stapel.runtime.warn
 import stapel.session.vault.StoredSession
 import stapel.session.vault.VaultRead
+import stapel.wire.CallAccount
 import stapel.wire.sameAccount
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -94,6 +96,9 @@ internal class Live(
     }
 }
 
+/** What a session that ends for a sign-in is followed by; [stored] is null when nothing is kept (cookies). */
+private class Successor(val stored: StoredSession?)
+
 /** What asking about the browser's cookies found. */
 private sealed interface CookieFinding {
     class Session(
@@ -131,6 +136,11 @@ internal class DefaultSessionManager(
     private val hooks = MutableStateFlow<List<LogoutHook>>(emptyList())
     private val farewells = MutableStateFlow<List<FarewellHook>>(emptyList())
 
+    private val starts = MutableStateFlow<List<SessionStartHook>>(emptyList())
+
+    /** One sign-in or account change at a time, from ending one session to naming the next. Taken after [restoreLock], before [lock]. */
+    private val adoptLock = Mutex()
+
     /** Guards [current], [generation], [inflight], [ending], [leaving], [farewellDone]. Never held across a refresh call or a hook. */
     private val lock = Mutex()
     private var current: Live? = null
@@ -160,6 +170,9 @@ internal class DefaultSessionManager(
     /** Rule 15: how many times the person came back, and which of those the cookies were asked about since. */
     private val returnsSeen = MutableStateFlow(0L)
     private val returnsAnswered = MutableStateFlow(0L)
+
+    /** [returnsSeen] when the last session ended: one more since then, and another tab may have signed in. Guarded by [lock]. */
+    private var returnsAtEnd = 0L
     private val restoreLock = Mutex()
     private var restored = false
 
@@ -232,14 +245,10 @@ internal class DefaultSessionManager(
                 }
             }
         }
-        val found = lock.withLock {
+        val found = adoptLock.withLock { lock.withLock {
             if (epoch != asked || current != null || ending) return
             when (finding) {
-                is CookieFinding.Session -> finding.live(++generation).also {
-                    current = it
-                    epoch++
-                    mutableState.value = stateFor(it)
-                }
+                is CookieFinding.Session -> name(finding.live(++generation))
                 CookieFinding.Nobody -> {
                     if (!mutableState.value.settled) mutableState.value = SessionState.Unauthenticated(null)
                     null
@@ -249,7 +258,7 @@ internal class DefaultSessionManager(
                     null
                 }
             }
-        } ?: return
+        } } ?: return
         if (!found.renewable) watchAccessExpiry(found)
         if (late) mutableEvents.tryEmit(SessionEvent.Discovered(found.accountId))
     }
@@ -384,11 +393,14 @@ internal class DefaultSessionManager(
     override suspend fun recheck(): SessionState {
         awaitReady()
         if (!cookies) return state.value
-        checkLock.withLock {
-            val live = lock.withLock { current }
-            if (live == null) attempt(force = true, late = true) else recheckLive(live)
-        }
+        // The question is the session's, not a call of the account a deferred write is being sent as.
+        if (currentCoroutineContext()[CallAccount] == null) askNow() else deps.scope.async { askNow() }.await()
         return state.value
+    }
+
+    private suspend fun askNow() = checkLock.withLock {
+        val live = lock.withLock { current }
+        if (live == null) attempt(force = true, late = true) else recheckLive(live)
     }
 
     /**
@@ -421,23 +433,27 @@ internal class DefaultSessionManager(
     private fun Live.differsFrom(other: String?): Boolean = accountId != null && other != null && !sameAccount(accountId, other)
 
     /** Rule 13. False when [found] is the same account, or [session] is no longer the current one. */
-    private suspend fun switchAccount(session: Live, found: CookieFinding.Session): Boolean {
+    private suspend fun switchAccount(session: Live, found: CookieFinding.Session): Boolean = adoptLock.withLock {
         val from = session.accountId ?: return false
         val to = found.accountId ?: return false
         if (from == to || lock.withLock { leaving }) return false
         if (!teardown(SessionEnd.AccountChanged, explicit = false, expected = session)) return false
-        val next = lock.withLock {
-            // A sign-in that came in meanwhile owns the session.
-            if (current != null) return true
-            found.live(++generation).also {
-                current = it
-                epoch++
-                mutableState.value = stateFor(it)
-            }
+        val next = withContext(NonCancellable) {
+            announce(to)
+            lock.withLock { name(found.live(++generation)) }
         }
         if (!next.renewable) watchAccessExpiry(next)
         mutableEvents.tryEmit(SessionEvent.AccountSwitched(from, to))
         return true
+    }
+
+    /** Makes [next] the session and says so. Under [lock]. */
+    private fun name(next: Live): Live {
+        current = next
+        epoch++
+        rotationInterrupted = false
+        mutableState.value = stateFor(next)
+        return next
     }
 
     /** The pair an earlier build left, or null. An unreadable one is deleted. */
@@ -474,19 +490,64 @@ internal class DefaultSessionManager(
     override suspend fun awaitReady(): SessionState = state.first { it !is SessionState.Initializing }
 
     override suspend fun adopt(tokens: TokenPair, kind: SessionKind) {
-        // The previous session's local erasure finishes (or is cut off) before the next session starts.
-        lock.withLock { teardownJob }?.join()
-        val next = lock.withLock {
-            val live = Live.of(tokens, kind, keepTokens = !cookies, rotation = 1, generation = ++generation)
-            if (!cookies) persist(StoredSession(tokens, kind))
-            current = live
-            epoch++
-            rotationInterrupted = false
-            live
+        // A start that is still reading what was stored ends first: this sign-in is made over the session it finds.
+        restoreLock.withLock { restored = true }
+        // Once begun it is carried through: the screen that asked for it may close with the account it was opened for.
+        adoptLock.withLock { withContext(NonCancellable) { signIn(tokens, kind) } }
+    }
+
+    /** Rule 16. Under [adoptLock]. */
+    private suspend fun signIn(tokens: TokenPair, kind: SessionKind) {
+        val issued = Live.of(tokens, kind, keepTokens = !cookies, rotation = 1, generation = 0)
+        val other = otherInTheCookies(issued)
+        val account = if (other != null) other.accountId else issued.accountId
+        // The browser's session is the one this app already has: the answer is of nobody who is signed in.
+        if (other != null && lock.withLock { current }?.let { sameAccount(it.accountId, account) } == true) return
+        val stored = StoredSession(tokens, kind).takeUnless { cookies }
+        var from: String? = null
+        var persisted = false
+        while (true) {
+            // The previous session's local erasure finishes (or is cut off) before the next session starts.
+            lock.withLock { teardownJob }?.join()
+            val before = lock.withLock { current }
+            if (before?.differsFrom(account) == true) {
+                if (!teardown(SessionEnd.AccountChanged, explicit = false, expected = before, next = Successor(stored))) continue
+                from = before.accountId
+                persisted = true
+            }
+            if (before == null || from != null || !sameAccount(before.accountId, account)) announce(account)
+            val next = lock.withLock {
+                if (ending || current?.differsFrom(account) == true) return@withLock null
+                if (stored != null && !persisted) persist(stored)
+                name(
+                    other?.live(++generation)
+                        ?: Live.of(tokens, kind, keepTokens = !cookies, rotation = 1, generation = ++generation),
+                )
+            } ?: continue
+            if (!next.renewable) watchAccessExpiry(next)
+            break
         }
         if (cookies && deps.legacyVault != null) clearLegacy()
-        restoreLock.withLock { restored = true }
-        mutableState.value = stateFor(next)
+        when {
+            from != null && account != null -> mutableEvents.tryEmit(SessionEvent.AccountSwitched(from, account, signedInHere = other == null))
+            other != null -> mutableEvents.tryEmit(SessionEvent.Discovered(account))
+        }
+    }
+
+    /**
+     * The session of another account than [issued]'s that the browser's cookies carry by now, or null: a sign-in in another
+     * tab may have overtaken this one's answer. Asked only when something says so: another account is the current one, or the
+     * person was away since the last session ended. Without a verdict in time the answer stands (rule 15 looks again).
+     */
+    private suspend fun otherInTheCookies(issued: Live): CookieFinding.Session? {
+        if (!cookies || issued.accountId == null) return null
+        val seen = returnsSeen.value
+        val suspect = lock.withLock { current.let { if (it == null) returnsAtEnd != seen else it.differsFrom(issued.accountId) } }
+        if (!suspect) return null
+        val status = withTimeoutOrNull(IDENTITY_PATIENCE) { askStatus() } as? CookieStatus.Live ?: return null
+        if (!issued.differsFrom(status.accountId)) return null
+        val found = (identify(status) as? CookieFinding.Session)?.named(status.accountId) ?: sessionOf(status, renewable = true)
+        return found.takeIf { issued.differsFrom(it.accountId) }
     }
 
     override suspend fun accessToken(): String? = (credential() as? SessionCredential.Bearer)?.token
@@ -718,9 +779,16 @@ internal class DefaultSessionManager(
      * vault is cleared, every [LogoutHook] runs concurrently under one budget ([SessionConfig.logoutHookTimeout]),
      * then the state is published and [SessionEvent.Ended] emitted: an observer of "signed out" never still
      * finds the account's data, and a hook that hangs delays that moment by the budget at most. The next
-     * [adopt] waits for this to finish.
+     * [adopt] waits for this to finish. With [next], a sign-in made over this session, "signed out" is neither stored nor
+     * published: the state goes from one account to the other.
      */
-    private suspend fun teardown(cause: SessionEnd, explicit: Boolean, expected: Live?, session: Long? = null): Boolean {
+    private suspend fun teardown(
+        cause: SessionEnd,
+        explicit: Boolean,
+        expected: Live?,
+        session: Long? = null,
+        next: Successor? = null,
+    ): Boolean {
         val finished = Job()
         val proceed = lock.withLock {
             when {
@@ -732,6 +800,7 @@ internal class DefaultSessionManager(
                     ending = true
                     current = null
                     epoch++
+                    returnsAtEnd = returnsSeen.value
                     teardownJob = finished
                     true
                 }
@@ -740,10 +809,14 @@ internal class DefaultSessionManager(
         if (!proceed) return false
         try {
             withContext(NonCancellable) {
-                clearVault()
-                runLogoutHooks(cause)
-                mutableState.value = SessionState.Unauthenticated(cause)
-                mutableEvents.tryEmit(SessionEvent.Ended(cause))
+                // The successor takes the record's place in one write: a process that ends in the hooks starts again as the
+                // successor and sets aside what this account had not sent; as nobody it would delete it.
+                if (next?.stored == null || !persist(next.stored)) clearVault()
+                runHooks("logout", hooks.value) { it.onSessionEnd(cause) }
+                if (next == null) {
+                    mutableState.value = SessionState.Unauthenticated(cause)
+                    mutableEvents.tryEmit(SessionEvent.Ended(cause))
+                }
             }
         } finally {
             withContext(NonCancellable) {
@@ -758,24 +831,26 @@ internal class DefaultSessionManager(
         return true
     }
 
+    /** The account's session is named right after this: whoever keeps data by account makes room for it. */
+    private suspend fun announce(accountId: String?) = runHooks("start", starts.value) { it.beforeSession(accountId) }
+
     /** Every hook starts at once; all of them share [SessionConfig.logoutHookTimeout], after which the rest are cancelled. */
-    private suspend fun runLogoutHooks(cause: SessionEnd) {
-        val all = hooks.value
+    private suspend fun <H> runHooks(what: String, all: List<H>, call: suspend (H) -> Unit) {
         if (all.isEmpty()) return
         val running = all.map { hook ->
             deps.scope.launch {
                 try {
-                    hook.onSessionEnd(cause)
+                    call(hook)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    deps.logger.warn(TAG, e) { "logout hook failed" }
+                    deps.logger.warn(TAG, e) { "$what hook failed" }
                 }
             }
         }
         val done = withTimeoutOrNull(config.logoutHookTimeout) { running.joinAll() }
         if (done == null) {
-            deps.logger.warn(TAG) { "logout hooks cut off after ${config.logoutHookTimeout}" }
+            deps.logger.warn(TAG) { "$what hooks cut off after ${config.logoutHookTimeout}" }
             running.forEach { it.cancel() }
         }
     }
@@ -788,6 +863,11 @@ internal class DefaultSessionManager(
     override fun registerLogoutHook(hook: LogoutHook): AutoCloseable {
         hooks.update { it + hook }
         return AutoCloseable { hooks.update { list -> list - hook } }
+    }
+
+    override fun registerStartHook(hook: SessionStartHook): AutoCloseable {
+        starts.update { it + hook }
+        return AutoCloseable { starts.update { list -> list - hook } }
     }
 
     /** The question after a refusal that is open now, and the session it is about. Guarded by [lock]. */
@@ -850,15 +930,15 @@ internal class DefaultSessionManager(
         VaultRead.Unreadable(e::class.simpleName ?: "read failed")
     }
 
-    /** Writes [session]; a failing vault keeps the session in memory for this process only. */
-    private suspend fun persist(session: StoredSession) {
-        try {
-            deps.vault.write(session)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            deps.logger.warn(TAG, e) { "vault write failed; the session lives in memory until the process ends" }
-        }
+    /** Writes [session]; false when it failed: a failing vault keeps the session in memory for this process only. */
+    private suspend fun persist(session: StoredSession): Boolean = try {
+        deps.vault.write(session)
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        deps.logger.warn(TAG, e) { "vault write failed; the session lives in memory until the process ends" }
+        false
     }
 
     private suspend fun clearVault() {
@@ -879,6 +959,9 @@ internal class DefaultSessionManager(
 
 /** Events closer than this are one return of the person (a tab shown reports its visibility and its focus). */
 private val SAME_RETURN = 300.milliseconds
+
+/** How long a sign-in waits for the word whose the cookies are. */
+private val IDENTITY_PATIENCE = 3.seconds
 
 /** The pauses between questions without a verdict (rule 11); the last one repeats. */
 private val RETRY_BACKOFF = listOf(2.seconds, 5.seconds, 15.seconds, 30.seconds, 60.seconds)

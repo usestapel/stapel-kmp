@@ -64,8 +64,8 @@ public fun PrivacyScreen(state: CloseAccountState, onIntent: (CloseAccountIntent
             }
             when (val closing = state.closing) {
                 ClosingState.Idle -> Unit
-                ClosingState.Confirming -> StapelProgress(label = stapelString(GdprStrings.Confirming))
-                ClosingState.Closing -> StapelProgress(label = stapelString(GdprStrings.Closing))
+                ClosingState.Confirming -> Running(stapelString(GdprStrings.Confirming))
+                ClosingState.Closing -> Running(stapelString(GdprStrings.Closing))
                 ClosingState.Unconfirmed -> StapelBanner(StapelTone.Warning, stapelString(GdprStrings.Unconfirmed), testTag = GdprTestTags.STATUS)
                 is ClosingState.Failed -> Failure(closing, onIntent)
                 is ClosingState.Requested -> StapelBanner(
@@ -85,6 +85,12 @@ public fun PrivacyScreen(state: CloseAccountState, onIntent: (CloseAccountIntent
             }
         }
     }
+}
+
+@Composable
+private fun Running(what: String) {
+    StapelProgress()
+    StapelText(what, color = StapelTheme.colors.textMuted)
 }
 
 @Composable
