@@ -1,0 +1,16 @@
+{
+    "module": "gdpr",
+    "note": "The state of a closure is asked afresh every time and never kept: a stale answer would offer to cancel what is over. Everything else is left to the derived plan.",
+    "operations": {
+        "gdpr_api_v1_user_account_close_status_retrieve": {
+            "key": ["closure", "status"],
+            "persistence": "memory_only"
+        },
+        "gdpr_api_v1_user_account_close_create": {
+            "invalidates": [["closure"]]
+        },
+        "gdpr_api_v1_user_account_cancel_close_create": {
+            "invalidates": [["closure"]]
+        }
+    }
+}

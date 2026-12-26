@@ -14,6 +14,10 @@ abstract interface stapel.app.di/BrickSession : stapel.navigation/NavAuthSource 
     open fun attach(stapel.navigation/StapelNavigator) // stapel.app.di/BrickSession.attach|attach(stapel.navigation.StapelNavigator){}[0]
 }
 
+abstract interface stapel.app.di/DisabledAccountPanel { // stapel.app.di/DisabledAccountPanel|null[0]
+    abstract fun Content(stapel.session/SignInIdentifier?, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // stapel.app.di/DisabledAccountPanel.Content|Content(stapel.session.SignInIdentifier?;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
 abstract interface stapel.app.di/NavigatingBrick : stapel.app.di/StapelBrick { // stapel.app.di/NavigatingBrick|null[0]
     abstract fun attach(stapel.app.di/BrickContext, stapel.navigation/StapelNavigator) // stapel.app.di/NavigatingBrick.attach|attach(stapel.app.di.BrickContext;stapel.navigation.StapelNavigator){}[0]
 }

@@ -1,0 +1,65 @@
+{
+  "package": "@stapel/gdpr-react",
+  "version": "0.4.2",
+  "entries": [
+    {
+      "id": "account.privacy",
+      "labelKey": "gdpr.privacy.heading",
+      "icon": "SafetyCertificateOutlined",
+      "route": {
+        "path": "privacy"
+      },
+      "component": {
+        "export": "PrivacyPane",
+        "subpath": "default"
+      },
+      "placement": {
+        "level": "submenu",
+        "parentId": "account.root"
+      },
+      "menuVisibleDefault": true,
+      "requiresAuth": true,
+      "surface": "member",
+      "order": 90
+    },
+    {
+      "id": "public.privacy-request",
+      "labelKey": "gdpr.public.heading",
+      "icon": "SafetyCertificateOutlined",
+      "route": {
+        "path": "privacy-request"
+      },
+      "component": {
+        "export": "PrivacyRequestPane",
+        "subpath": "default"
+      },
+      "placement": {
+        "level": "top"
+      },
+      "menuVisibleDefault": false,
+      "requiresAuth": false,
+      "surface": "public",
+      "order": 900
+    },
+    {
+      "id": "admin.privacy",
+      "labelKey": "gdpr.admin.heading",
+      "icon": "AuditOutlined",
+      "route": {
+        "path": "privacy"
+      },
+      "component": {
+        "export": "PrivacyAdminPane",
+        "subpath": "default/admin"
+      },
+      "placement": {
+        "level": "submenu",
+        "parentId": "admin.root"
+      },
+      "menuVisibleDefault": true,
+      "requiresAuth": true,
+      "surface": "member",
+      "order": 40
+    }
+  ]
+}

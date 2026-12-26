@@ -4,7 +4,9 @@
 - `SessionManager` (+ `SessionDependencies`, `SessionConfig`, factory `SessionManager(...)`),
   `SessionState`, `SessionEnd`, `SessionKind`, `SessionEvent`, `TokenPair`, `jwtExpiry`.
 - Seams: `TokenRefresher` → `RefreshOutcome.Rotated | Rejected | Transient` (implemented by the
-  authenticating brick over the bare transport); `LogoutHook`; `SessionStartHook` (before a sign-in or an account change is published).
+  authenticating brick over the bare transport); `LogoutHook`; `SessionStartHook` (before a sign-in or an account change is published);
+  `SignInIdentifiers` (what an account signs in with, for a library that must know it again without a session; bound by the
+  authenticating brick).
 - Vault: `TokenVault`, `StoredSession`, `VaultRead`, `TokenVaultConfig`, `InMemoryTokenVault`,
   `platformTokenVault(platform, dispatchers, config)`.
 - `di.sessionModule(config, vault)`: `SessionManager`, `RequestAuthenticator`, `TokenVault`,
