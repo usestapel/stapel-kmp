@@ -27,3 +27,5 @@ The search brick: a search with its results, filters and suggestions.
 - search, search-ui: `SearchBox`, a search field with suggestions for a host's own page; it opens the search page and
   never moves what is under it (`SearchBoxPresenter`).
 - search-ui: a row of chips fades out at an edge with more behind it.
+- search-ui: `SearchBrick(measure)` (`LocalSearchMeasure`, `SearchScreen(measure)`): how wide the search page may grow;
+  `PaneMeasure.Wide` as before, `PaneMeasure.Full` for the whole window.

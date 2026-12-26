@@ -24,6 +24,7 @@ import stapel.search.ui.internal.BrickSeams
 import stapel.search.ui.internal.BrickSeamsFactory
 import stapel.search.ui.searchErrorCatalogs
 import stapel.search.ui.searchNavContribution
+import stapel.ui.PaneMeasure
 
 /**
  * The search brick, for `stapelApp { bricks(SearchBrick(open = { navigator.navigate(MyListing(it.id)) })) }`:
@@ -36,6 +37,7 @@ import stapel.search.ui.searchNavContribution
  * @param images what the deployment's picture references mean, for the default card.
  * @param screens the screen table (replace single screens by delegation to [DefaultSearchScreens]).
  * @param categoryNames what the app calls a category, for the chip that takes it off.
+ * @param measure how wide the search page may grow; [PaneMeasure.Full] for an app whose pages take the whole window.
  */
 public class SearchBrick(
     private val open: (ScreenScope.(SearchHit) -> Unit)? = null,
@@ -43,6 +45,7 @@ public class SearchBrick(
     private val images: SearchImages = SearchImages.Addresses,
     private val screens: SearchScreens = DefaultSearchScreens,
     private val categoryNames: SearchCategoryNames = SearchCategoryNames.None,
+    private val measure: PaneMeasure = PaneMeasure.Wide,
 ) : StapelBrick {
     /** `search`, the backend library key. */
     override val key: String = "search"
@@ -68,5 +71,5 @@ public class SearchBrick(
     override fun presenters(context: BrickContext, next: PresenterFactory): PresenterFactory =
         BrickSeamsFactory(seams(context), SearchPresenterFactory(context.koin.get<StapelSearch>(), next))
 
-    private fun seams(context: BrickContext) = BrickSeams({ context.koin.get() }, card, images, screens, categoryNames)
+    private fun seams(context: BrickContext) = BrickSeams({ context.koin.get() }, card, images, screens, categoryNames, measure)
 }

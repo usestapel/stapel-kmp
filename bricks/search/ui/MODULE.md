@@ -3,10 +3,11 @@
 - **Material-free:** only `stapel-ui` wrappers and slots; Material reaches tests only.
 - **Stateless screens:** `SearchScreen`, `SearchResults`, `FilterPanel` take the domain presenters' states and
   emit their intents; navigation leaves through callbacks. `SearchScreens` is the override table.
-- **What the host overrides:** `SearchBrick(open, card, images, screens, categoryNames)`; nothing else is a seam. What
+- **What the host overrides:** `SearchBrick(open, card, images, screens, categoryNames, measure)`; nothing else is a seam. What
   it is given holds for the whole app: `SearchFeed(query, onOpen)` on any page draws the brick's card, pictures and
   screens over the app's service (`BrickSeams`, carried by the brick's presenter factory). The overload that takes a
-  `StapelSearch` is for wiring by hand and reads `LocalSearchImages`, `LocalSearchScreens`, `LocalSearchCategoryNames`.
+  `StapelSearch` is for wiring by hand and reads `LocalSearchImages`, `LocalSearchScreens`, `LocalSearchCategoryNames`,
+  `LocalSearchMeasure`.
 - **`SearchCardSlot`:** the card of a result is the host's; it gets the stored fields as the server sent them.
   The default `SearchCard` draws the usual fields of a listing and marks a paid placement; so must the host's.
   `SearchHit` names what a card needs (`title`, `price`, `currency`, `location`, `publishedAt`, `description`,
@@ -14,6 +15,8 @@
 - **Numbers:** money is grouped and carries its currency's sign (the code when there is none here); the currency of
   the price range is the one the rows share. Any other number is grouped from five digits: four may be a year.
 - **`SearchImages`:** a picture reference is opaque. The default draws addresses and drops the rest.
+- **Width:** the search page grows to `measure` (`PaneMeasure.Wide`); `PaneMeasure.Full` fills the window. A `SearchFeed` is as
+  wide as the host's page.
 - **Category scope:** a plain parameter. This library depends on no catalogue library: a category page draws
   `SearchFeed(SearchQuery(category = path), onOpen)`.
 - **The category on screen:** the search page shows its category as a chip that comes off (`ActiveFilter.Category`):
@@ -41,7 +44,7 @@
 - **Strings:** `SearchUiBundle` (en, ru), the web pair's key names. A caption the server marks as a translation
   key is looked up in the app's strings.
 - **Navigation:** `searchNavContribution`, equal to the web manifest except `search.ranking` (`WebParityTest`).
-- **Descriptor:** `stapel.search.ui.di.SearchBrick(open, card, images, screens, categoryNames)`; its page is public.
+- **Descriptor:** `stapel.search.ui.di.SearchBrick(open, card, images, screens, categoryNames, measure)`; its page is public.
 - **Do not:** add Material or Coil; write literal user-facing text; navigate from a screen; pick a filter for
   the person.
 - **Not here (v0):** the ranking disclosure page, Russian error texts (the backend's `errors.ru.json` is not

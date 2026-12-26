@@ -10,6 +10,7 @@ import stapel.search.presentation.FilterDraftIntent
 import stapel.search.presentation.FilterDraftState
 import stapel.search.presentation.SearchIntent
 import stapel.search.presentation.SearchState
+import stapel.ui.PaneMeasure
 
 /**
  * Draws one result: the host's own card. The result carries the stored fields exactly as the server sent
@@ -113,7 +114,7 @@ public interface SearchScreens {
 
 /** This library's screens. */
 public object DefaultSearchScreens : SearchScreens {
-    /** [SearchScreen]. */
+    /** [SearchScreen], as wide as [LocalSearchMeasure] lets it grow. */
     @Composable
     override fun Results(
         state: SearchState,
@@ -123,7 +124,7 @@ public object DefaultSearchScreens : SearchScreens {
         onOpen: ((SearchHit) -> Unit)?,
         card: SearchCardSlot,
     ) {
-        SearchScreen(state, draft, onIntent, onDraft, onOpen, card)
+        SearchScreen(state, draft, onIntent, onDraft, onOpen, card, measure = LocalSearchMeasure.current)
     }
 
     /** [SearchResults]. */
@@ -142,6 +143,9 @@ public object DefaultSearchScreens : SearchScreens {
 
 /** The screen table the bindings draw through; [DefaultSearchScreens] unless a project provides its own. */
 public val LocalSearchScreens: ProvidableCompositionLocal<SearchScreens> = staticCompositionLocalOf { DefaultSearchScreens }
+
+/** How wide the default search page of the subtree may grow ([PaneMeasure.Wide] unless a host says otherwise). A [SearchFeed] is as wide as its page. */
+public val LocalSearchMeasure: ProvidableCompositionLocal<PaneMeasure> = staticCompositionLocalOf { PaneMeasure.Wide }
 
 /** Stable test tags of the default screens. */
 public object SearchTestTags {

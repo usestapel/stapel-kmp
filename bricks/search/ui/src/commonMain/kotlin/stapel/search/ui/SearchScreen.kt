@@ -65,7 +65,11 @@ import stapel.ui.tracked
 private val PhoneCell = 150.dp
 private val WideCell = 208.dp
 
-/** The search page (`search.results`, `/s`): the field with its suggestions over the results. */
+/**
+ * The search page (`search.results`, `/s`): the field with its suggestions over the results.
+ *
+ * @param measure how wide the page may grow.
+ */
 @Composable
 public fun SearchScreen(
     state: SearchState,
@@ -75,8 +79,9 @@ public fun SearchScreen(
     onOpen: ((SearchHit) -> Unit)?,
     card: SearchCardSlot,
     modifier: Modifier = Modifier,
+    measure: PaneMeasure = PaneMeasure.Wide,
 ) {
-    StapelPage(modifier.testTag(SearchTestTags.PAGE), measure = PaneMeasure.Wide, scrollable = false) {
+    StapelPage(modifier.testTag(SearchTestTags.PAGE), measure = measure, scrollable = false) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
             StapelScreenTitle(stapelString(SearchStrings.Title))
             SearchField(state, onIntent)

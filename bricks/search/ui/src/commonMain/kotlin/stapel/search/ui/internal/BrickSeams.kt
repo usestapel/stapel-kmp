@@ -8,11 +8,13 @@ import stapel.mvi.compose.PresenterFactory
 import stapel.search.StapelSearch
 import stapel.search.ui.LocalSearchCategoryNames
 import stapel.search.ui.LocalSearchImages
+import stapel.search.ui.LocalSearchMeasure
 import stapel.search.ui.LocalSearchScreens
 import stapel.search.ui.SearchCardSlot
 import stapel.search.ui.SearchCategoryNames
 import stapel.search.ui.SearchImages
 import stapel.search.ui.SearchScreens
+import stapel.ui.PaneMeasure
 import kotlin.reflect.KClass
 
 /** What an app gave the search brick, for everything this library draws in that app. */
@@ -22,6 +24,7 @@ internal class BrickSeams(
     val images: SearchImages,
     val screens: SearchScreens,
     val names: SearchCategoryNames,
+    val measure: PaneMeasure,
 ) {
     val search: StapelSearch by lazy(search)
 
@@ -29,6 +32,7 @@ internal class BrickSeams(
     fun Provide(content: @Composable () -> Unit) {
         CompositionLocalProvider(
             LocalSearchScreens provides screens, LocalSearchImages provides images, LocalSearchCategoryNames provides names,
+            LocalSearchMeasure provides measure,
             content = content,
         )
     }

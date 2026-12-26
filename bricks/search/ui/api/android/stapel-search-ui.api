@@ -105,7 +105,7 @@ public final class stapel/search/ui/SearchRoute$Companion {
 
 public final class stapel/search/ui/SearchScreenKt {
 	public static final fun SearchResults (Lstapel/search/presentation/SearchState;Lstapel/search/presentation/FilterDraftState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lstapel/search/ui/SearchCardSlot;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
-	public static final fun SearchScreen (Lstapel/search/presentation/SearchState;Lstapel/search/presentation/FilterDraftState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lstapel/search/ui/SearchCardSlot;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun SearchScreen (Lstapel/search/presentation/SearchState;Lstapel/search/presentation/FilterDraftState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lstapel/search/ui/SearchCardSlot;Landroidx/compose/ui/Modifier;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class stapel/search/ui/SearchScreens {
@@ -116,6 +116,7 @@ public abstract interface class stapel/search/ui/SearchScreens {
 public final class stapel/search/ui/SearchScreensKt {
 	public static final fun getLocalSearchCategoryNames ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalSearchImages ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalSearchMeasure ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalSearchScreens ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
@@ -228,8 +229,8 @@ public final class stapel/search/ui/SearchUiEvents : stapel/runtime/EventCatalog
 public final class stapel/search/ui/di/SearchBrick : stapel/app/di/StapelBrick {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (Lkotlin/jvm/functions/Function2;Lstapel/search/ui/SearchCardSlot;Lstapel/search/ui/SearchImages;Lstapel/search/ui/SearchScreens;Lstapel/search/ui/SearchCategoryNames;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;Lstapel/search/ui/SearchCardSlot;Lstapel/search/ui/SearchImages;Lstapel/search/ui/SearchScreens;Lstapel/search/ui/SearchCategoryNames;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function2;Lstapel/search/ui/SearchCardSlot;Lstapel/search/ui/SearchImages;Lstapel/search/ui/SearchScreens;Lstapel/search/ui/SearchCategoryNames;Lstapel/ui/PaneMeasure;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;Lstapel/search/ui/SearchCardSlot;Lstapel/search/ui/SearchImages;Lstapel/search/ui/SearchScreens;Lstapel/search/ui/SearchCategoryNames;Lstapel/ui/PaneMeasure;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;
 	public fun getRequires ()Ljava/util/Set;

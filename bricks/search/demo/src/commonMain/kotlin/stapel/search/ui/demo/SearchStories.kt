@@ -60,6 +60,9 @@ import stapel.ui.StapelTheme
 private val ru = StoryState("ru", "Russian", locale = "ru")
 private val wide = StoryState("wide", "Wide window", width = 1024.dp)
 
+/** Wider than any measure but `PaneMeasure.Full` lets a page grow. */
+private val desktop = StoryState("desktop", "Desktop window", width = 1440.dp)
+
 private fun story(id: String, title: String, vararg states: StoryState, screen: String? = "Results", height: Dp? = null, content: @Composable StoryScope.() -> Unit): Story = Story(
     id, title, "Search", StoryKind.Screen,
     states = if (states.isEmpty()) emptyList() else listOf(StoryState.Default) + states,
@@ -122,8 +125,8 @@ private val offline = SearchError.of(TransportFailure.Offline("demo"))
 private val closed = FilterDraftState()
 
 @Composable
-private fun StoryScope.Screen(state: SearchState, draft: FilterDraftState = closed) {
-    SearchScreen(state, draft, { event(it.toString()) }, { event(it.toString()) }, { event("open ${it.id}") }, SearchCardSlot.Default)
+private fun StoryScope.Screen(state: SearchState, draft: FilterDraftState = closed, measure: PaneMeasure = PaneMeasure.Wide) {
+    SearchScreen(state, draft, { event(it.toString()) }, { event(it.toString()) }, { event("open ${it.id}") }, SearchCardSlot.Default, measure = measure)
 }
 
 private val offers = SearchSuggestions(
@@ -161,6 +164,9 @@ private fun SamplePictures(content: @Composable () -> Unit) {
 
 private val stories: List<Story> = listOf(
     story("results.ready", "Results", ru, wide) { Screen(state()) },
+    Story(
+        "results.full", "Results over the whole window", "Search", StoryKind.Screen, states = listOf(desktop), covers = setOf(StoryTarget.Screen("Results")),
+    ) { Screen(state(), measure = PaneMeasure.Full) },
     story("results.pictures", "Results with pictures") { SamplePictures { Screen(state(hits = sample(picture = true))) } },
     story("results.narrowed", "Results of a narrowed search", ru, wide) {
         Screen(state(narrowed.copy(category = "3/7"), count = HitCount.AtLeast(1000)).copy(category = SearchCategory("3/7", listOf("home", "lighting"))))
