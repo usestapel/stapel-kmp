@@ -42,6 +42,9 @@ import stapel.runtime.Connectivity
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.combine
@@ -83,6 +86,8 @@ import kotlin.time.Duration.Companion.seconds
  * @property inboxPath the inbox socket route (`ws/chat/inbox` on the shipped backend).
  * @property workspace the selected workspace id, or null for none (stapel-network's `ActiveWorkspace` when the app
  *   binds one): the conversation lists are cached per workspace, so a switch never shows the previous one's rooms.
+ * @property viewerChanges emits when [viewer] may answer differently (`chatModule()` passes the session's state), so that
+ *   [StapelChat.unsent] follows a sign-out at once. Without it, it follows with the next change of the cache or a draft.
  */
 public class ChatConfig(
     public val socketBaseUrl: () -> String,
@@ -90,6 +95,7 @@ public class ChatConfig(
     public val pageSize: Int = 50,
     public val inboxPath: String = ChatWire.Sockets.INBOX_PATH,
     public val workspace: () -> String? = { null },
+    public val viewerChanges: Flow<*> = emptyFlow<Unit>(),
 )
 
 /**
@@ -155,17 +161,32 @@ public class StapelChat(
     internal val drafts: ChatDrafts = ChatDrafts(config.viewer)
 
     /**
-     * What the signed-in account has not sent, read from this device alone and kept current. The first value comes once
-     * its outbox is read, so `unsent.first()` is a safe answer to "may this account sign out?"
-     * (`AuthConfig(confirmSignOut = { … })`): a sign-out deletes all of it.
+     * What the signed-in account has not sent, read from this device alone and kept current. [ChatUnsent.known] is false
+     * while that cannot be said: nobody is signed in, the outbox is not read yet, or the device could not read it.
      */
     public val unsent: Flow<ChatUnsent>
-        get() = combine(outbox.stored, drafts.changes) { entries, _ ->
+        get() = combine(outbox.stored(config.viewer), drafts.changes, config.viewerChanges.map { }.onStart { emit(Unit) }) { stored, _, _ ->
             val account = config.viewer()
-            // Between two accounts the entries may still be the former one's.
-            val own = entries.filter { account != null && (it.accountId == null || sameAccount(it.accountId, account)) }
-            ChatUnsent(account, own.size, own.count { it.failure != null }, drafts.holdText(account))
+            // Read while someone else, or nobody, was the viewer: nothing is known of this one yet.
+            val entries = stored.entries.takeIf { account != null && sameAccount(stored.viewer, account) }
+            val own = entries.orEmpty().filter { it.accountId == null || sameAccount(it.accountId, account) }
+            ChatUnsent(account, own.size, own.count { it.failure != null }, drafts.holdText(account), known = entries != null)
         }.distinctUntilChanged()
+
+    /**
+     * [unsent] once it is known, or as unknown after [atMost]: a store that does not answer never holds up the sign-out
+     * (`AuthConfig(confirmSignOut = { chat.unsentNow().isEmpty || askThePerson() })`).
+     */
+    public suspend fun unsentNow(atMost: Duration = 1.seconds): ChatUnsent {
+        // On the app's scope: a read that cannot be cancelled is left to itself.
+        val read = deps.scope.async { unsent.first { it.known } }
+        try {
+            return withTimeoutOrNull(atMost) { read.await() }
+                ?: config.viewer().let { ChatUnsent(it, 0, 0, drafts.holdText(it), known = false) }
+        } finally {
+            read.cancel()
+        }
+    }
 
     /** [accountId] signed out: its recordings and drafts go as its stored messages do. */
     internal suspend fun forgetUnsent(accountId: String) {
@@ -366,11 +387,27 @@ internal class Outbox(private val deps: ChatDependencies) {
     private val mutex = Mutex()
     private val flushing = Mutex()
 
-    /** The entries of the account the cache is on, again on every change; the first once they are read. */
-    val stored: Flow<List<OutboxEntry>>
-        get() = deps.cache.observe(ChatSpecs.outbox) { StapelResult.Err(TransportFailure.Offline("the outbox is local")) }
-            .filter { it !is Resource.Loading }
-            .map { (it as? Resource.Ready)?.data ?: emptyList() }
+    /** [entries] is null when nobody can say what is stored; [viewer] is who was signed in when that was read. */
+    class Stored(val entries: List<OutboxEntry>?, val viewer: String?)
+
+    /** Up with every change of [announced]: an account without a stored cache is told of its entries by this alone. */
+    private val revision = MutableStateFlow(0)
+
+    /** What the outbox of the account the cache is on holds, again on every change. */
+    fun stored(viewer: () -> String?): Flow<Stored> {
+        val read = deps.cache.observe(ChatSpecs.outbox) { StapelResult.Err(NOTHING_STORED) }.map { it to viewer() }
+        return combine(read, revision) { (stored, whose), _ ->
+            Stored(
+                when (stored) {
+                    is Resource.Ready -> stored.data
+                    // Nothing is stored; what an account without a stored cache has queued is in memory.
+                    is Resource.Failed -> if (stored.error == NOTHING_STORED) load() else null
+                    Resource.Loading -> null
+                },
+                whose,
+            )
+        }
+    }
 
     /** The recordings of entries this process has seen, and whose each is: a sign-out deletes the entries first. */
     private val spoken = MutableStateFlow<Map<AudioHandle, String>>(emptyMap())
@@ -466,6 +503,7 @@ internal class Outbox(private val deps: ChatDependencies) {
     private fun remember(entries: List<OutboxEntry>): Boolean {
         if (entries == announced) return false
         announced = entries
+        revision.update { it + 1 }
         spoken.update { known ->
             known + entries.mapNotNull { entry -> entry.voice?.let { voice -> entry.accountId?.let { voice.handle to it } } }
         }
@@ -769,3 +807,6 @@ internal fun isTransient(error: ChatApiError): Boolean {
     val status = error.status
     return status == null || status >= 500 || status == 429 || status == 408
 }
+
+/** What the outbox "fetches" when the cache holds none. */
+private val NOTHING_STORED = TransportFailure.Offline("the outbox is local")

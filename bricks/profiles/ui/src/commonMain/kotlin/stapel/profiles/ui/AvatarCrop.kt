@@ -31,6 +31,7 @@ import stapel.ui.StapelTheme
 import stapel.ui.stapelString
 import stapel.wire.CallAccount
 import stapel.wire.FilePart
+import stapel.wire.sameAccount
 
 /**
  * The avatar crop over the whole window (a `StapelOverlay`): [picture] opens in the editor's crop mode
@@ -67,45 +68,63 @@ public fun AvatarCropOverlay(picture: EditablePicture, renderer: ImageEditRender
  * no avatar change). A picked file opens [AvatarCropOverlay] when there is a [renderer] and goes to
  * [onUpload] once cropped, else (no renderer, or a file this device cannot decode) goes to [onUpload] as
  * it was picked. Cancelling the crop uploads nothing. The picture is the [account]'s that was signed in when
- * the action was tapped, however long the picking and the crop take.
+ * the action was tapped, however long the picking and the crop take. When nobody can say whose that was, it is nobody's:
+ * no session sends it, and the screen shows the refusal.
  */
 @Composable
 internal fun AvatarChange(
     picker: AvatarPicker?,
     renderer: ImageEditRenderer?,
     account: () -> CallAccount?,
-    onUpload: (FilePart, CallAccount?) -> Unit,
+    onUpload: (FilePart, CallAccount) -> Unit,
     content: @Composable (onPick: (() -> Unit)?) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val upload by rememberUpdatedState(onUpload)
-    var cropping by remember { mutableStateOf<FilePart?>(null) }
-    var whose by remember { mutableStateOf<CallAccount?>(null) }
-    val take: (FilePart) -> Unit = { file -> if (renderer != null) cropping = file else upload(file, whose) }
+    var cropping by remember { mutableStateOf<Picked?>(null) }
+    // Who opened the app's picker, in order; an opening may stay unanswered.
+    val openedBy = remember { ArrayDeque<CallAccount>() }
+    val take: (Picked) -> Unit = { pick -> if (renderer != null) cropping = pick else upload(pick.file, pick.whose) }
     val images = LocalStapelImagePicker.current
     val open: (() -> Unit)? = when {
         picker != null -> fun() {
-            scope.launch { picker.pick()?.let(take) }
+            val whose = account() ?: NOBODY
+            scope.launch { picker.pick()?.let { take(Picked(it, whose)) } }
         }
-        images.available -> images.rememberLauncher(1) { picked ->
-            picked.firstOrNull()?.source?.let { s -> take(FilePart(s.fileName, s.contentType, s.size, s.open)) }
+        images.available -> {
+            val start = images.rememberLauncher(1) { picked ->
+                val whose = openedBy.answered()
+                picked.firstOrNull()?.source?.let { s -> take(Picked(FilePart(s.fileName, s.contentType, s.size, s.open), whose)) }
+            }
+            fun() {
+                openedBy.addLast(account() ?: NOBODY)
+                start()
+            }
         }
         else -> null
     }
-    val pick: (() -> Unit)? = open?.let { start ->
-        {
-            whose = account()
-            start()
-        }
-    }
     Box {
-        content(pick)
-        val file = cropping
-        if (file != null && renderer != null) {
-            AvatarCrop(file, renderer, onConfirm = { cropping = null; upload(it, whose) }, onCancel = { cropping = null })
+        content(open)
+        val pick = cropping
+        if (pick != null && renderer != null) {
+            AvatarCrop(pick.file, renderer, onConfirm = { cropping = null; upload(it, pick.whose) }, onCancel = { cropping = null })
         }
     }
 }
+
+/** A picture and who picked it. */
+private class Picked(val file: FilePart, val whose: CallAccount)
+
+/** Whose the answer of the app's picker is: nobody's once accounts are mixed, for it does not say which opening it answers. */
+private fun ArrayDeque<CallAccount>.answered(): CallAccount {
+    val first = removeFirstOrNull() ?: return NOBODY
+    if (all { sameAccount(it.id, first.id) }) return first
+    clear()
+    return NOBODY
+}
+
+/** No session is this account's, not even one that names none: what is made as it is refused. */
+private val NOBODY = CallAccount("")
 
 @Composable
 private fun AvatarCrop(file: FilePart, renderer: ImageEditRenderer, onConfirm: (FilePart) -> Unit, onCancel: () -> Unit) {

@@ -24,7 +24,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import stapel.cache.CacheStore
 import stapel.cache.CacheStoreFactory
+import stapel.cache.StoredEntry
 import stapel.cache.ManagedStapelCache
 import stapel.cache.MemoryCacheStoreFactory
 import stapel.cache.PartitionId
@@ -231,9 +233,18 @@ internal class KeptStores : CacheStoreFactory {
 
     override val durable: Boolean get() = true
 
+    /** Runs before an entry is read: throw to fail, suspend to hold. */
+    var onGet: suspend () -> Unit = {}
+
     override suspend fun open(partition: PartitionId): PartitionStores {
         val stores = open.getOrPut(partition) { inner.open(partition) }
-        return PartitionStores(stores.entries, stores.lists) {}
+        val entries = object : CacheStore by stores.entries {
+            override suspend fun get(storageKey: String): StoredEntry? {
+                onGet()
+                return stores.entries.get(storageKey)
+            }
+        }
+        return PartitionStores(entries, stores.lists) {}
     }
 
     override suspend fun destroy(partition: PartitionId) {

@@ -5491,7 +5491,7 @@ final class stapel.chat.upload/StagedPicture { // stapel.chat.upload/StagedPictu
 }
 
 final class stapel.chat/ChatConfig { // stapel.chat/ChatConfig|null[0]
-    constructor <init>(kotlin/Function0<kotlin/String>, kotlin/Function0<kotlin/String?>, kotlin/Int = ..., kotlin/String = ..., kotlin/Function0<kotlin/String?> = ...) // stapel.chat/ChatConfig.<init>|<init>(kotlin.Function0<kotlin.String>;kotlin.Function0<kotlin.String?>;kotlin.Int;kotlin.String;kotlin.Function0<kotlin.String?>){}[0]
+    constructor <init>(kotlin/Function0<kotlin/String>, kotlin/Function0<kotlin/String?>, kotlin/Int = ..., kotlin/String = ..., kotlin/Function0<kotlin/String?> = ..., kotlinx.coroutines.flow/Flow<*> = ...) // stapel.chat/ChatConfig.<init>|<init>(kotlin.Function0<kotlin.String>;kotlin.Function0<kotlin.String?>;kotlin.Int;kotlin.String;kotlin.Function0<kotlin.String?>;kotlinx.coroutines.flow.Flow<*>){}[0]
 
     final val inboxPath // stapel.chat/ChatConfig.inboxPath|{}inboxPath[0]
         final fun <get-inboxPath>(): kotlin/String // stapel.chat/ChatConfig.inboxPath.<get-inboxPath>|<get-inboxPath>(){}[0]
@@ -5501,6 +5501,8 @@ final class stapel.chat/ChatConfig { // stapel.chat/ChatConfig|null[0]
         final fun <get-socketBaseUrl>(): kotlin/Function0<kotlin/String> // stapel.chat/ChatConfig.socketBaseUrl.<get-socketBaseUrl>|<get-socketBaseUrl>(){}[0]
     final val viewer // stapel.chat/ChatConfig.viewer|{}viewer[0]
         final fun <get-viewer>(): kotlin/Function0<kotlin/String?> // stapel.chat/ChatConfig.viewer.<get-viewer>|<get-viewer>(){}[0]
+    final val viewerChanges // stapel.chat/ChatConfig.viewerChanges|{}viewerChanges[0]
+        final fun <get-viewerChanges>(): kotlinx.coroutines.flow/Flow<*> // stapel.chat/ChatConfig.viewerChanges.<get-viewerChanges>|<get-viewerChanges>(){}[0]
     final val workspace // stapel.chat/ChatConfig.workspace|{}workspace[0]
         final fun <get-workspace>(): kotlin/Function0<kotlin/String?> // stapel.chat/ChatConfig.workspace.<get-workspace>|<get-workspace>(){}[0]
 }
@@ -5548,7 +5550,7 @@ final class stapel.chat/ChatInbox { // stapel.chat/ChatInbox|null[0]
 }
 
 final class stapel.chat/ChatUnsent { // stapel.chat/ChatUnsent|null[0]
-    constructor <init>(kotlin/String?, kotlin/Int, kotlin/Int, kotlin/Boolean) // stapel.chat/ChatUnsent.<init>|<init>(kotlin.String?;kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+    constructor <init>(kotlin/String?, kotlin/Int, kotlin/Int, kotlin/Boolean, kotlin/Boolean = ...) // stapel.chat/ChatUnsent.<init>|<init>(kotlin.String?;kotlin.Int;kotlin.Int;kotlin.Boolean;kotlin.Boolean){}[0]
 
     final val accountId // stapel.chat/ChatUnsent.accountId|{}accountId[0]
         final fun <get-accountId>(): kotlin/String? // stapel.chat/ChatUnsent.accountId.<get-accountId>|<get-accountId>(){}[0]
@@ -5556,6 +5558,8 @@ final class stapel.chat/ChatUnsent { // stapel.chat/ChatUnsent|null[0]
         final fun <get-hasDraft>(): kotlin/Boolean // stapel.chat/ChatUnsent.hasDraft.<get-hasDraft>|<get-hasDraft>(){}[0]
     final val isEmpty // stapel.chat/ChatUnsent.isEmpty|{}isEmpty[0]
         final fun <get-isEmpty>(): kotlin/Boolean // stapel.chat/ChatUnsent.isEmpty.<get-isEmpty>|<get-isEmpty>(){}[0]
+    final val known // stapel.chat/ChatUnsent.known|{}known[0]
+        final fun <get-known>(): kotlin/Boolean // stapel.chat/ChatUnsent.known.<get-known>|<get-known>(){}[0]
     final val messages // stapel.chat/ChatUnsent.messages|{}messages[0]
         final fun <get-messages>(): kotlin/Int // stapel.chat/ChatUnsent.messages.<get-messages>|<get-messages>(){}[0]
     final val refused // stapel.chat/ChatUnsent.refused|{}refused[0]
@@ -5565,7 +5569,8 @@ final class stapel.chat/ChatUnsent { // stapel.chat/ChatUnsent|null[0]
     final fun component2(): kotlin/Int // stapel.chat/ChatUnsent.component2|component2(){}[0]
     final fun component3(): kotlin/Int // stapel.chat/ChatUnsent.component3|component3(){}[0]
     final fun component4(): kotlin/Boolean // stapel.chat/ChatUnsent.component4|component4(){}[0]
-    final fun copy(kotlin/String? = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ...): stapel.chat/ChatUnsent // stapel.chat/ChatUnsent.copy|copy(kotlin.String?;kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+    final fun component5(): kotlin/Boolean // stapel.chat/ChatUnsent.component5|component5(){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): stapel.chat/ChatUnsent // stapel.chat/ChatUnsent.copy|copy(kotlin.String?;kotlin.Int;kotlin.Int;kotlin.Boolean;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.chat/ChatUnsent.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.chat/ChatUnsent.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.chat/ChatUnsent.toString|toString(){}[0]
@@ -5635,6 +5640,7 @@ final class stapel.chat/StapelChat { // stapel.chat/StapelChat|null[0]
     final fun reconnect() // stapel.chat/StapelChat.reconnect|reconnect(){}[0]
     final fun thread(kotlin/String): stapel.chat.thread/ChatThread // stapel.chat/StapelChat.thread|thread(kotlin.String){}[0]
     final suspend fun openDirect(kotlin/String): stapel.result/StapelResult<stapel.chat.api.model/ConversationResponse, stapel.chat.api.error/ChatApiError> // stapel.chat/StapelChat.openDirect|openDirect(kotlin.String){}[0]
+    final suspend fun unsentNow(kotlin.time/Duration = ...): stapel.chat/ChatUnsent // stapel.chat/StapelChat.unsentNow|unsentNow(kotlin.time.Duration){}[0]
 }
 
 final object stapel.chat.api.error/ChatErrorCatalog : stapel.result.text/ErrorCatalog { // stapel.chat.api.error/ChatErrorCatalog|null[0]

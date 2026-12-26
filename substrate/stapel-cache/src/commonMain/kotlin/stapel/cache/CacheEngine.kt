@@ -65,6 +65,8 @@ internal data class SlotState(
     val refreshing: Boolean = false,
     val refreshError: StapelError? = null,
     val failure: StapelError? = null,
+    /** The store failed when it was asked for the entry: whether there is one, nobody knows. */
+    val unreadable: Boolean = false,
     /** Number of fetches that finished (either way); gates CacheFirst/NetworkFirst observers. */
     val completedFetches: Long = 0,
 )
@@ -731,6 +733,7 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
         }
         return when {
             state.refreshing -> Resource.Loading
+            state.unreadable && spec.local -> Resource.Failed(TransportFailure.Unexpected("the stored entry could not be read"))
             state.failure != null -> Resource.Failed(state.failure)
             state.refreshError != null -> Resource.Failed(state.refreshError)
             else -> Resource.Loading
@@ -762,8 +765,10 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
             if (slot.state.value.loaded) return
             val store = runtime.stores?.entries
             var held: Held? = null
+            var unreadable = false
             if (store != null && spec.persistence == Persistence.Durable) {
-                val entry = runCatchingStore { store.get(slot.storageKey) }
+                val entry = runCatchingStore { store.get(slot.storageKey) ?: ABSENT }
+                    .also { unreadable = it == null }.takeUnless { it === ABSENT }
                 when {
                     entry == null -> config.observer.onEvent(CacheEvent.Miss(spec.key, MissReason.Absent))
                     entry.schemaHash != spec.schemaHash -> {
@@ -782,7 +787,7 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
                     }
                 }
             }
-            slot.state.update { if (it.held == null) it.copy(held = held, loaded = true) else it.copy(loaded = true) }
+            slot.state.update { if (it.held == null) it.copy(held = held, loaded = true, unreadable = unreadable) else it.copy(loaded = true) }
         }
     }
 
@@ -1064,6 +1069,9 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
 }
 
 private const val INDEX_NAMESPACE = "stapel.cache"
+
+/** What a store that has no entry answered, told apart from one that failed. */
+private val ABSENT = StoredEntry("", "", byteArrayOf(), "", 0, false)
 
 /** How long a wipe that keeps `local` entries waits for a write that is running, and then for the copy. */
 private val WRITE_PATIENCE = 250.milliseconds

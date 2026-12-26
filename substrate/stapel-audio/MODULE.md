@@ -7,7 +7,8 @@
   file where the storage has one, null when the recording is gone), `AudioStorage` (`create`, `write`,
   `length`, `opener`, `delete`, `clear`, `folder(name)`: a part with its own `create` and `clear`; `AudioStorage.files(directory)` and `AudioStorage.memory()`; the
   browser's is stapel-audio-platform's), `AccountAudioStorage(base, account)` (recordings apart by account: `clear()` deletes the
-  signed-in account's only, `clear(accountId)` that account's), `AudioHandle(id)` (the id is what a caller persists),
+  signed-in account's only and does nothing once nobody is signed in, `clear(accountId)` that account's; recordings made
+  outside an account's folder are reached by handle or by `base.clear()`, which deletes everybody's), `AudioHandle(id)` (the id is what a caller persists),
   `waveformOf` / `waveformOfPcm16`; the `None` defaults; the reference implementations
   `EngineAudioRecorder`, `EngineAudioPlayers` and `AudioCoordinator` over the engine SPI in
   `stapel.audio.engine` (`RecorderEngine`, `MicrophoneAccess`, `PlayerEngineFactory` / `PlayerEngine`,

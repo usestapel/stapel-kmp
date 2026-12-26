@@ -10,6 +10,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.io.Buffer
 import kotlinx.io.buffered
 import kotlinx.io.readByteArray
@@ -43,7 +44,7 @@ class AvatarCropTest {
     }
 
     private fun ComposeUiTest.change(renderer: FakeRenderer?, uploads: MutableList<FilePart>) = harness {
-        AvatarChange({ photo() }, renderer, { null }, { file, _ -> uploads += file }) { onPick ->
+        AvatarChange({ photo() }, renderer, { CallAccount("a") }, { file, _ -> uploads += file }) { onPick ->
             BasicText("pick", Modifier.testTag(PICK).clickable(enabled = onPick != null) { onPick?.invoke() })
         }
     }
@@ -66,7 +67,7 @@ class AvatarCropTest {
         var picker: stapel.ui.StapelImagePicker by androidx.compose.runtime.mutableStateOf(stapel.ui.StapelImagePicker.None)
         harness {
             androidx.compose.runtime.CompositionLocalProvider(stapel.ui.LocalStapelImagePicker provides picker) {
-                AvatarChange(null, null, { null }, { file, _ -> uploads += file }) { onPick ->
+                AvatarChange(null, null, { CallAccount("a") }, { file, _ -> uploads += file }) { onPick ->
                     offered = onPick != null
                     BasicText("pick", Modifier.testTag(PICK).clickable(enabled = onPick != null) { onPick?.invoke() })
                 }
@@ -89,7 +90,7 @@ class AvatarCropTest {
         var signedIn = "a"
         val whose = mutableListOf<String?>()
         harness {
-            AvatarChange({ photo() }, FakeRenderer(), { CallAccount(signedIn) }, { _, account -> whose += account?.id }) { onPick ->
+            AvatarChange({ photo() }, FakeRenderer(), { CallAccount(signedIn) }, { _, account -> whose += account.id }) { onPick ->
                 BasicText("pick", Modifier.testTag(PICK).clickable(enabled = onPick != null) { onPick?.invoke() })
             }
         }
@@ -100,6 +101,68 @@ class AvatarCropTest {
         click(ImageConfirmTags.PRIMARY)
         waitUntil(timeoutMillis = 5_000) { whose.isNotEmpty() }
         assertEquals(listOf<String?>("a"), whose)
+    }
+
+    /** Two picks at once, the second made by another account: each is its picker's, whichever is ready first. */
+    @Test
+    fun picksThatOverlapAreEachTheirOwnPickers() = runComposeUiTest {
+        var signedIn = "a"
+        val pending = mutableListOf<CompletableDeferred<FilePart>>()
+        val sent = mutableListOf<Pair<String?, String>>()
+        val picker = AvatarPicker { CompletableDeferred<FilePart>().also { pending += it }.await() }
+        harness {
+            AvatarChange(picker, null, { CallAccount(signedIn) }, { file, account -> sent += account.id to file.fileName }) { onPick ->
+                BasicText("pick", Modifier.testTag(PICK).clickable(enabled = onPick != null) { onPick?.invoke() })
+            }
+        }
+        click(PICK)
+        waitUntil(timeoutMillis = 5_000) { pending.size == 1 }
+        signedIn = "b"
+        click(PICK)
+        waitUntil(timeoutMillis = 5_000) { pending.size == 2 }
+        pending[0].complete(photo().let { FilePart("first", it.contentType, it.size, it.open) })
+        pending[1].complete(photo().let { FilePart("second", it.contentType, it.size, it.open) })
+        waitUntil(timeoutMillis = 5_000) { sent.size == 2 }
+        assertEquals(setOf<Pair<String?, String>>("a" to "first", "b" to "second"), sent.toSet())
+    }
+
+    /** The app's picker does not say which opening it answers: a's opening, never answered, must not name b's picture. */
+    @Test
+    fun aPickWhosePickerIsUnknownIsNobodys() = runComposeUiTest {
+        var signedIn: String? = "a"
+        var answers = false
+        val whose = mutableListOf<String?>()
+        val images = object : stapel.ui.StapelImagePicker {
+            override val available: Boolean get() = true
+
+            @androidx.compose.runtime.Composable
+            override fun rememberLauncher(max: Int, onPicked: (List<stapel.ui.PickedImage>) -> Unit): () -> Unit = {
+                val p = photo()
+                if (answers) onPicked(listOf(stapel.ui.PickedImage(stapel.image.ImageSource(p.fileName, p.contentType, p.size, p.open))))
+            }
+        }
+        var own: AvatarPicker? by androidx.compose.runtime.mutableStateOf(null)
+        harness {
+            androidx.compose.runtime.CompositionLocalProvider(stapel.ui.LocalStapelImagePicker provides images) {
+                AvatarChange(own, null, { signedIn?.let { CallAccount(it) } }, { _, account -> whose += account.id }) { onPick ->
+                    BasicText("pick", Modifier.testTag(PICK).clickable(enabled = onPick != null) { onPick?.invoke() })
+                }
+            }
+        }
+        click(PICK)
+        signedIn = "b"
+        answers = true
+        click(PICK)
+        assertEquals(listOf<String?>(""), whose, "no account has this id, so no session sends it")
+        click(PICK)
+        assertEquals("b", whose.last(), "the next pick is b's again")
+        signedIn = null
+        click(PICK)
+        own = AvatarPicker { photo() }
+        waitForIdle()
+        click(PICK)
+        waitUntil(timeoutMillis = 5_000) { whose.size == 4 }
+        assertEquals(listOf<String?>("", ""), whose.takeLast(2), "picked while no account was known")
     }
 
     @Test

@@ -1,10 +1,13 @@
 package stapel.chat
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -279,7 +282,7 @@ class AccountChangeTest {
         val stores = KeptStores()
         val fx = chat(stores).apply { signIn() }
         fx.api.on(Ops.ACTIVITY) { FakeAnswer.Failure(TransportFailure.Offline()) }
-        assertEquals(ChatUnsent(ME, 0, 0, hasDraft = false), fx.chat.unsent.first())
+        assertEquals(ChatUnsent(ME, 0, 0, hasDraft = false), fx.chat.unsentNow())
         val seen = mutableListOf<ChatUnsent>()
         backgroundScope.launch { fx.chat.unsent.collect { seen += it } }
         val thread = open(fx)
@@ -297,17 +300,34 @@ class AccountChangeTest {
         thread.close()
         become(fx, PEER)
         val calls = fx.api.calls.size
-        assertEquals(ChatUnsent(PEER, 0, 0, hasDraft = false), fx.chat.unsent.first(), "the next account is asked about the former one's")
-        assertTrue(fx.chat.unsent.first().isEmpty)
+        assertEquals(ChatUnsent(PEER, 0, 0, hasDraft = false), fx.chat.unsentNow(), "the next account is asked about the former one's")
+        assertTrue(fx.chat.unsentNow().isEmpty)
         assertEquals(calls, fx.api.calls.size, "asked the network")
-        // A cold start, asked before the cache has opened: the first value is the stored outbox, not an empty one.
+        // A cold start, asked before the cache has opened: the answer is the stored outbox, not an empty one.
         become(fx, ME)
         val cold = chat(stores)
-        val asked = async { cold.chat.unsent.first() }
+        val asked = async { cold.chat.unsentNow() }
         cold.cache.expectAccount()
         runCurrent()
+        assertEquals(false, cold.chat.unsent.first().isEmpty, "an outbox that is not read yet is called empty")
         cold.signIn()
         assertEquals(2, asked.await().messages)
+    }
+
+    /** A store that fails or never answers: the person is asked, and the question does not hang. */
+    @Test
+    fun anOutboxNobodyCanReadIsUnknownAndNotEmpty() = runTest {
+        for (hangs in listOf(false, true)) {
+            val stores = KeptStores()
+            chat(stores).apply { signIn() }.let { open(it).send("one") }
+            stores.onGet = { if (hangs) withContext(NonCancellable) { awaitCancellation() } else error("the disk") }
+            val fx = chat(stores).apply { signIn() }
+            val asked = async { fx.chat.unsentNow() }
+            advanceTimeBy(1001.milliseconds)
+            assertTrue(asked.isCompleted, "hangs=$hangs: the sign-out waits for the store")
+            assertEquals(ChatUnsent(ME, 0, 0, hasDraft = false, known = false), asked.await())
+            assertEquals(false, asked.await().isEmpty, "hangs=$hangs")
+        }
     }
 
     @Test

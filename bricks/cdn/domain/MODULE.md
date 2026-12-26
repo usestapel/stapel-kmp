@@ -42,15 +42,15 @@ is `ready`, at most `SettlePolicy.attempts` × `interval` (8 × 750 ms, stapel-r
 - A codec that throws never costs the upload (the picture goes as picked, `KeepReason.Undecodable`);
   an unreadable pick is `Unreadable` (its `error` is `MediaSourceUnreadable`), retryable.
 - **Whose upload** (`UploadAccountTest`, over the real request pipeline). The constructors take the `ActiveAccount`
-  (`sessionModule()` binds it; `cdnModule()` passes it on), so an upload cannot be built without saying whose it is:
+  (`sessionModule()` binds it, a host that wires its session itself binds its own; `cdnModule()` passes it on), so an upload cannot be built without saying whose it is:
   - an `UploadJob`, an `UploadQueue` item: the account signed in when it was made or added, whatever account the coroutine
-    that runs it names;
+    that runs it names. Do not run A's job inside B's `deliver { }`: it is sent as A, and its outcome settles B's entry;
   - `upload(purpose, file)`: the `CallAccount` of the calling coroutine, else the account signed in at that call. A file
     picked earlier than the call names its picker: `withContext(picker) { upload(…) }`;
   - `uploadPrepared(maker, …)`: `maker`.
   Every step and retry runs as that account or fails without a request (`TransportFailure.Unauthenticated`), and is
   `retryable`: once the account is back, after an expired session too, the same item goes. With nobody signed in the
-  upload is nobody's (`UploadFailure.NoAccount`) and is never sent. Uploads are not stored: a queue ends with the process.
+  upload is nobody's (`UploadFailure.NoAccount`) and is never sent, also when the session was only not known yet: `SessionManager.awaitReady()` first. Uploads are not stored: a queue ends with the process.
 - **Raw calls are not covered by the types.** `CdnApi.upload*` takes no account: a call belongs to the session it starts
   under, so a host that keeps a file and calls it later sends it as whoever is signed in then. Under `CallAccount` the
   request pipeline holds it for that account; use the entry points above instead.

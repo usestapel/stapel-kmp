@@ -27,9 +27,9 @@ import stapel.runtime.AppLifecycle
 import stapel.runtime.Connectivity
 import stapel.runtime.IdGenerator
 import stapel.session.LogoutHook
+import stapel.session.SessionEnd
 import stapel.session.SessionManager
 import stapel.session.SessionState
-import stapel.session.keepsUnsent
 import stapel.wire.ActiveAccount
 import stapel.wire.ApiTransport
 import stapel.wire.MediaUploader
@@ -50,7 +50,7 @@ import stapel.di.requiresSession
  * cannot be sent.
  *
  * A sign-out deletes the account's recordings and drafts as the cache deletes its unsent messages; where the messages
- * are kept ([keepsUnsent]) so are the recordings. Drafts live in memory and end with the session.
+ * are kept ([SessionManager.keepsUnsent]) so are the recordings. Drafts live in memory and end with the session.
  *
  * Never binds the cache to the session: the app (or the auth brick) does that once. Needs
  * `runtimeModule()`, `networkModule()`, `sessionModule()`, `realtimeModule()` and a [ManagedStapelCache].
@@ -79,20 +79,25 @@ public fun chatModule(pageSize: Int = 50): Module = module {
                 viewer = { sessions.value.accountId() },
                 pageSize = pageSize,
                 workspace = { getOrNull<ActiveWorkspace>()?.current() },
+                viewerChanges = sessions,
             ),
         )
         chat.also { get<BuiltChat>().chat = it }
     }
     single { BuiltChat() }
     contribute<LogoutHook>("chat.unsent") {
-        LogoutHook { cause ->
-            // Resolved when a session ends: the session manager itself asks for the hooks.
-            val session = get<SessionManager>()
-            // Still published while the hooks run.
-            val account = session.state.value.accountId()
-            if (account != null && !session.keepsUnsent(cause)) {
-                get<BuiltChat>().chat?.forgetUnsent(account)
-                (getOrNull<AudioStorage>() as? AccountAudioStorage)?.clear(account)
+        object : LogoutHook {
+            override suspend fun onSessionEnd(cause: SessionEnd) {
+                // Resolved when a session ends: the session manager itself asks for the hooks.
+                val session = get<SessionManager>()
+                // Still published while the hooks run.
+                val account = session.state.value.accountId()
+                if (account != null && !session.keepsUnsent(cause)) onUnsentDiscarded(account)
+            }
+
+            override suspend fun onUnsentDiscarded(accountId: String) {
+                get<BuiltChat>().chat?.forgetUnsent(accountId)
+                (getOrNull<AudioStorage>() as? AccountAudioStorage)?.clear(accountId)
             }
         }
     }

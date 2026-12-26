@@ -209,6 +209,50 @@ class CacheSessionBindingTest {
         }
     }
 
+    /** 7's session expired and the person signed out of it: what was set aside for 7 goes, and 8, signed in since, keeps its own. */
+    @Test
+    fun whatWasSetAsideAndThenGivenUpIsDeleted() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        for (next in listOf(null, 8)) {
+            val factory = KeepingFactory()
+            val cache = cache(backgroundScope, factory)
+            val session = session(stored = tokens(7))
+            val binding = CacheSessionBinding(cache, session, backgroundScope)
+            session.restore()
+            runCurrent()
+            val expired = (session.state.value as SessionState.Authenticated).generation
+            cache.write(unsent, "from 7")
+            assertTrue(session.sessionLost(SessionEnd.Expired))
+            next?.let {
+                session.adopt(tokens(it), SessionKind.Authenticated)
+                runCurrent()
+                cache.write(unsent, "from 8")
+            }
+            session.signingOut(expired) {}
+            runCurrent()
+            assertEquals(listOfNotNull(next?.let { PartitionId.account("8") }), factory.listPartitions())
+            if (next != null) assertEquals("from 8", cache.peek(unsent)?.data)
+            binding.close()
+        }
+    }
+
+    /** A guest cannot sign in again, so nothing waits for it. */
+    @Test
+    fun anExpiredGuestLeavesNothing() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        val factory = KeepingFactory()
+        val cache = cache(backgroundScope, factory)
+        val session = session()
+        CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        session.adopt(tokens(7), SessionKind.Anonymous)
+        runCurrent()
+        cache.write(unsent, "from a guest")
+        assertTrue(session.sessionLost(SessionEnd.Expired))
+        runCurrent()
+        assertEquals(emptyList(), factory.listPartitions())
+    }
+
     /** Expired, then a restart with nobody signed in, then a sign-out of another account: the account is back and so is what it wrote. */
     @Test
     fun whatAnExpiredSessionLeftSurvivesARestartUntilItsAccountIsBack() = runTest {

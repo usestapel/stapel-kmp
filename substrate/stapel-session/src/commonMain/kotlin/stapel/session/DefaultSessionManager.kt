@@ -50,6 +50,7 @@ import stapel.session.vault.StoredSession
 import stapel.session.vault.VaultRead
 import stapel.wire.CallAccount
 import stapel.wire.sameAccount
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -153,6 +154,19 @@ internal class DefaultSessionManager(
     /** The session [inflight] rotates; a refresh for another session never joins it. */
     private var inflightSession: Live? = null
     private var ending = false
+
+    /** Sessions the person is signing out of ([signingOut]), once per caller. Guarded by [lock]. */
+    private val departing = mutableListOf<Long>()
+
+    /** Ended sessions whose account's unsent work was kept, until it signs in again. Guarded by [lock]. */
+    private val kept = mutableMapOf<Long, String>()
+
+    /** About the session that ends or ended last: the person was signing out of it; it was a guest's. */
+    @Volatile
+    private var discarding = false
+
+    @Volatile
+    private var endedGuest = false
 
     /** Completes when the running teardown's hooks finished or were cut off; [adopt] waits for it. */
     private var teardownJob: Job? = null
@@ -452,6 +466,8 @@ internal class DefaultSessionManager(
         current = next
         epoch++
         rotationInterrupted = false
+        // Its unsent work is its own again.
+        kept.entries.removeAll { sameAccount(it.value, next.accountId) }
         mutableState.value = stateFor(next)
         return next
     }
@@ -720,6 +736,7 @@ internal class DefaultSessionManager(
 
     /** Signs out of [session] and of no other one that began meanwhile; null: nobody was signed in. */
     private suspend fun logout(session: Long?) {
+        if (session != null && lock.withLock { session in kept }) giveUp(session)
         if (lock.withLock { current?.let { it.generation != session } == true }) return
         farewell()
         if (teardown(SessionEnd.Logout, explicit = true, expected = null, session = session) || !cookies) return
@@ -729,6 +746,42 @@ internal class DefaultSessionManager(
             epoch++
             mutableState.value = SessionState.Unauthenticated(SessionEnd.Logout)
         }
+    }
+
+    override suspend fun <T> signingOut(generation: Long, block: suspend () -> T): T {
+        awaitReady()
+        lock.withLock { departing += generation }
+        try {
+            // Ended by itself while the person was asked. Before the requests: the account may be back while they run.
+            settleEnded(generation)
+            return block()
+        } finally {
+            withContext(NonCancellable) {
+                settleEnded(generation)
+                lock.withLock { departing -= generation }
+            }
+        }
+    }
+
+    /** What an end of [generation] that came before the mark, or under another cause, has kept is given up. */
+    private suspend fun settleEnded(generation: Long) {
+        lock.withLock { teardownJob }?.join()
+        giveUp(generation)
+    }
+
+    private suspend fun giveUp(generation: Long) {
+        if (lock.withLock { generation !in kept }) return
+        // No sign-in in between: the account's own would bring back what is being deleted.
+        adoptLock.withLock {
+            val account = lock.withLock { kept.remove(generation) } ?: return
+            withContext(NonCancellable) { runHooks("discard", hooks.value) { it.onUnsentDiscarded(account) } }
+        }
+    }
+
+    override fun keepsUnsent(cause: SessionEnd): Boolean = !discarding && when (cause) {
+        SessionEnd.AccountChanged -> true
+        SessionEnd.Expired -> !cookies && !endedGuest
+        else -> false
     }
 
     override suspend fun farewell() {
@@ -790,32 +843,36 @@ internal class DefaultSessionManager(
         next: Successor? = null,
     ): Boolean {
         val finished = Job()
-        val proceed = lock.withLock {
+        val ended = lock.withLock {
+            val live = current
             when {
-                ending -> false
-                expected != null && current !== expected -> false
-                current == null -> false
-                session != null && current?.generation != session -> false
+                ending -> null
+                expected != null && live !== expected -> null
+                session != null && live?.generation != session -> null
+                live == null -> null
                 else -> {
                     ending = true
+                    discarding = live.generation in departing
+                    endedGuest = live.kind == SessionKind.Anonymous
                     current = null
                     epoch++
                     returnsAtEnd = returnsSeen.value
                     teardownJob = finished
-                    true
+                    live
                 }
             }
-        }
-        if (!proceed) return false
+        } ?: return false
+        val end = if (discarding && cause != SessionEnd.AccountChanged) SessionEnd.Logout else cause
         try {
             withContext(NonCancellable) {
                 // The successor takes the record's place in one write: a process that ends in the hooks starts again as the
                 // successor and sets aside what this account had not sent; as nobody it would delete it.
                 if (next?.stored == null || !persist(next.stored)) clearVault()
-                runHooks("logout", hooks.value) { it.onSessionEnd(cause) }
+                runHooks("logout", hooks.value) { it.onSessionEnd(end) }
+                if (ended.accountId != null && keepsUnsent(end)) lock.withLock { kept[ended.generation] = ended.accountId }
                 if (next == null) {
-                    mutableState.value = SessionState.Unauthenticated(cause)
-                    mutableEvents.tryEmit(SessionEvent.Ended(cause))
+                    mutableState.value = SessionState.Unauthenticated(end)
+                    mutableEvents.tryEmit(SessionEvent.Ended(end))
                 }
             }
         } finally {
@@ -827,7 +884,7 @@ internal class DefaultSessionManager(
                 finished.complete()
             }
         }
-        deps.logger.info(TAG) { "session ended: $cause (explicit=$explicit)" }
+        deps.logger.info(TAG) { "session ended: $end (explicit=$explicit)" }
         return true
     }
 

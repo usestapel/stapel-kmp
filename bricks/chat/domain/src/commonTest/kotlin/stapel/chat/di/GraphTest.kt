@@ -3,6 +3,7 @@
 package stapel.chat.di
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -14,6 +15,7 @@ import stapel.audio.AudioStorage
 import stapel.audio.RecordedAudio
 import stapel.cache.ManagedStapelCache
 import stapel.cache.di.cacheModule
+import stapel.chat.ChatUnsent
 import stapel.chat.StapelChat
 import stapel.chat.presentation.ThreadPresenter
 import stapel.di.stapelKoin
@@ -29,6 +31,7 @@ import stapel.session.RefreshOutcome
 import stapel.session.SessionEnd
 import stapel.session.SessionKind
 import stapel.session.SessionManager
+import stapel.session.SessionState
 import stapel.session.TokenPair
 import stapel.session.TokenRefresher
 import stapel.session.di.sessionModule
@@ -127,7 +130,16 @@ class GraphTest {
                 session.restore()
                 session.adopt(tokens("a"), SessionKind.Authenticated)
                 val first = storage.create("voice-1.m4a").also { storage.write(it, byteArrayOf(1)) }
+                koin.get<ManagedStapelCache>().setAccount("a")
+                val across = mutableListOf<ChatUnsent>()
+                val asking = backgroundScope.launch { koin.get<StapelChat>().unsent.collect { across += it } }
+                runCurrent()
+                assertEquals(ChatUnsent("a", 0, 0, hasDraft = false), across.last())
                 session.adopt(tokens("b"), SessionKind.Authenticated)
+                runCurrent()
+                // The cache is still on a: its empty outbox says nothing about b's.
+                assertEquals(ChatUnsent("b", 0, 0, hasDraft = false, known = false), across.last(), "a's outbox is taken for b's")
+                asking.cancel()
                 assertEquals(1, storage.length(first), "a's recording is lost to b's sign-in")
                 val second = storage.create("voice-2.m4a").also { storage.write(it, byteArrayOf(1)) }
                 // Recorded before recordings were kept by account, or by a storage of the app's own: known by its entry alone.
@@ -136,12 +148,24 @@ class GraphTest {
                 val thread = koin.get<StapelChat>().thread("c1")
                 thread.sendVoice(RecordedAudio(flat, AudioFileFormat.M4aAac, 1.seconds, 1, listOf(0.5f), 100.milliseconds, files))
                 runCurrent()
-                assertEquals(1, koin.get<StapelChat>().unsent.first().messages)
+                assertEquals(1, koin.get<StapelChat>().unsent.first { it.known }.messages)
+                val seen = mutableListOf<ChatUnsent>()
+                val watching = backgroundScope.launch { koin.get<StapelChat>().unsent.collect { seen += it } }
+                runCurrent()
+                val ended = (session.state.value as SessionState.Authenticated).generation
                 assertTrue(session.sessionLost(cause))
+                runCurrent()
+                assertEquals(ChatUnsent(null, 0, 0, hasDraft = false, known = false), seen.last(), "$cause: still the former account's")
+                watching.cancel()
                 val kept = if (cause == SessionEnd.Expired || cause == SessionEnd.AccountChanged) 1L else -1L
                 assertEquals(kept, storage.length(second), "$cause")
                 assertEquals(kept, files.length(flat), "$cause, of an entry")
                 assertEquals(1, storage.length(first), "$cause deletes another account's recording")
+                // The person had said yes to a sign-out of b while its session ended by itself.
+                session.signingOut(ended) {}
+                assertEquals(-1, storage.length(second), "$cause, then given up")
+                assertEquals(-1, files.length(flat), "$cause, then given up, of an entry")
+                assertEquals(1, storage.length(first), "$cause, then given up: another account's recording")
             } finally {
                 app.close()
             }

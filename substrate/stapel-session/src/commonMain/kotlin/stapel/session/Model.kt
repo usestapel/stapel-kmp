@@ -286,4 +286,11 @@ public fun interface SessionStartHook {
 public fun interface LogoutHook {
     /** Called once per session end. A throwing hook does not stop the others. */
     public suspend fun onSessionEnd(cause: SessionEnd)
+
+    /**
+     * What [accountId] had not sent was kept when its session ended ([SessionManager.keepsUnsent]), and the person has given
+     * it up since: they were asked about a sign-out while the session ended by itself. Delete what this hook kept. Another
+     * account may be signed in.
+     */
+    public suspend fun onUnsentDiscarded(accountId: String) {}
 }

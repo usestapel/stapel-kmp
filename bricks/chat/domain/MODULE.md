@@ -109,16 +109,20 @@ protocol; this file says how the client half keeps it.
    change is dropped. Edits, deletions, read markers and activity of such a screen are made as its account, so not made.
    Staged pictures (`MediaUploaderQueue`, whose `account` is required) belong to the account signed in when they were added;
    they live in memory with the screen, and after a change their uploads fail without a request until that account is back.
-   Added while nobody was signed in, they are never sent.
+   Added while nobody was signed in, or before the session is known (`SessionManager.awaitReady()`), they are never sent.
    **An expired session** (`SessionManager.keepsUnsent`): with bearer tokens the entries and their recordings are held as after
    a change of account, and go when the same account signs in again. Under cookies they are deleted, because another tab's
-   sign-out arrives as an expiry too.
+   sign-out arrives as an expiry too, and so are a guest's, who cannot come back.
    **A sign-out** deletes the account's entries (its cache partition), its drafts and its recordings, files included
-   (`LogoutHook` "chat.unsent" of `chatModule()`); no other account's. Known limits: held entries and their recordings stay on
-   the device until the writer is back; a sign-out cut off by the process ending may leave recordings.
+   (`LogoutHook` "chat.unsent" of `chatModule()`); no other account's. So does one the person confirmed while the session
+   expired by itself (`LogoutHook.onUnsentDiscarded`). Known limits: held entries and their recordings stay on the device
+   until the writer is back, without an age limit; a sign-out cut off by the process ending may leave recordings.
    **Before a sign-out:** `StapelChat.unsent` is what the signed-in account would lose (`messages`, `refused` of them,
    `hasDraft`), read from this device alone and kept current:
-   `AuthConfig(confirmSignOut = { chat.unsent.first().isEmpty || askThePerson() })` (`AccountChangeTest`).
+   `AuthConfig(confirmSignOut = { chat.unsentNow().isEmpty || askThePerson() })` (`AccountChangeTest`).
+   **Unknown → ask.** `known` is false when the outbox is not read yet, cannot be read, or nobody is signed in; `isEmpty` is then
+   false. `unsentNow(atMost = 1.seconds)` waits for a known answer that long and no longer, so a store that hangs does not hold
+   up the sign-out. `unsent.first()` is mostly the unknown value: do not use it here.
    **Waiting and retries** (`OutboxRetryTest`). A transient failure sets `OutboxEntry.retryAt` (and
    counts `attempts`) on the conversation's queued entries: `waitingToRetry` is true until the next send
    starts. One timer per outbox sends them again, same `client_msg_id`: after 5, 10, 20, 40 and then every
