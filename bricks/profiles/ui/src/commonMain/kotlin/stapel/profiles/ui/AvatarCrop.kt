@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,8 +70,9 @@ public fun AvatarCropOverlay(picture: EditablePicture, renderer: ImageEditRender
  * no avatar change). A picked file opens [AvatarCropOverlay] when there is a [renderer] and goes to
  * [onUpload] once cropped, else (no renderer, or a file this device cannot decode) goes to [onUpload] as
  * it was picked. Cancelling the crop uploads nothing. The picture is the [account]'s that was signed in when
- * the action was tapped, however long the picking and the crop take. When nobody can say whose that was, it is nobody's:
- * no session sends it, and the screen shows the refusal.
+ * the action was tapped, however long the picking and the crop take. Picked in a
+ * session that names no account, it is sent only under such a session. When nobody can say who picked it, no session sends it,
+ * and the screen shows the refusal.
  */
 @Composable
 internal fun AvatarChange(
@@ -82,13 +85,13 @@ internal fun AvatarChange(
     val scope = rememberCoroutineScope()
     val upload by rememberUpdatedState(onUpload)
     var cropping by remember { mutableStateOf<Picked?>(null) }
-    // Who opened the app's picker, in order; an opening may stay unanswered.
-    val openedBy = remember { ArrayDeque<CallAccount>() }
+    // Who opened the app's picker, in order; an opening may stay unanswered. Saved: Android may recreate the screen under the picker.
+    val openedBy = rememberSaveable(saver = OpenersSaver) { ArrayDeque<CallAccount>() }
     val take: (Picked) -> Unit = { pick -> if (renderer != null) cropping = pick else upload(pick.file, pick.whose) }
     val images = LocalStapelImagePicker.current
     val open: (() -> Unit)? = when {
         picker != null -> fun() {
-            val whose = account() ?: NOBODY
+            val whose = account() ?: UNNAMED
             scope.launch { picker.pick()?.let { take(Picked(it, whose)) } }
         }
         images.available -> {
@@ -97,7 +100,7 @@ internal fun AvatarChange(
                 picked.firstOrNull()?.source?.let { s -> take(Picked(FilePart(s.fileName, s.contentType, s.size, s.open), whose)) }
             }
             fun() {
-                openedBy.addLast(account() ?: NOBODY)
+                openedBy.addLast(account() ?: UNNAMED)
                 start()
             }
         }
@@ -122,6 +125,15 @@ private fun ArrayDeque<CallAccount>.answered(): CallAccount {
     clear()
     return NOBODY
 }
+
+/** The openers' ids: they outlive the screen's recreation while the system picker is open. */
+private val OpenersSaver = listSaver<ArrayDeque<CallAccount>, String?>(
+    save = { openers -> openers.map { it.id } },
+    restore = { ids -> ids.mapTo(ArrayDeque()) { CallAccount(it) } },
+)
+
+/** Whoever picks in a session that names no account: sent under such a session only. */
+private val UNNAMED = CallAccount(null)
 
 /** No session is this account's, not even one that names none: what is made as it is refused. */
 private val NOBODY = CallAccount("")
