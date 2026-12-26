@@ -37,7 +37,7 @@ public data class UploadItem(val id: UploadId, val fileName: String, val phase: 
  * through [CdnUploader]'s flow with at most [parallelism] at once. Order is the caller's display
  * order and only [reorder] changes it. A file over [max] or refused by the limits is still admitted,
  * as a failed item carrying its refusal (a file that vanishes on drop teaches nothing); [remove] is
- * how it leaves.
+ * how it leaves. An item belongs to the account that was signed in when it was added ([CdnUploader]).
  *
  * @param uploader the flow.
  * @param target where every item goes.
@@ -80,7 +80,7 @@ public class UploadQueue(
             entries[id] = Entry(null)
             state.update { it + UploadItem(id, source.fileName, UploadPhase.Failed(UploadFailure.Refused(IntakeRefusal.QueueFull(max)))) }
         } else {
-            val job = UploadJob(uploader, target, source) { phase -> publish(id, phase) }
+            val job = UploadJob(uploader, target, source, uploader.account.current()) { phase -> publish(id, phase) }
             val entry = Entry(job)
             entries[id] = entry
             state.update { it + UploadItem(id, source.fileName, UploadPhase.Queued) }

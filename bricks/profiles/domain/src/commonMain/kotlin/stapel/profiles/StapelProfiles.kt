@@ -8,6 +8,7 @@ import stapel.profiles.repo.ContactsRepository
 import stapel.profiles.repo.LanguagesRepository
 import stapel.profiles.repo.MyProfileRepository
 import stapel.profiles.repo.PeopleRepository
+import stapel.wire.CallAccount
 
 /**
  * The profiles library's façade: everything a project wires, built from plain values
@@ -26,10 +27,13 @@ public class StapelProfiles(
     public val api: ProfilesApi,
     cache: StapelCache,
     avatarUploader: AvatarUploader = AvatarUploader.None,
-    viewer: () -> String? = { null },
+    private val viewer: () -> String? = { null },
 ) {
     /** Whether this app can upload an avatar. */
     public val canUploadAvatar: Boolean = avatarUploader !== AvatarUploader.None
+
+    /** Who is signed in now: taken when the person picks an avatar, it says whose picture that is. Null for nobody. */
+    public fun account(): CallAccount? = viewer()?.let(::CallAccount)
 
     /** `GET`/`PATCH /me` and the avatar. */
     public val me: MyProfileRepository = MyProfileRepository(api, cache, avatarUploader)

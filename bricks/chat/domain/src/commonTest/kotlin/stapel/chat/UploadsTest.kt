@@ -68,7 +68,7 @@ class UploadsTest {
         fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page(rest(1))) }
         fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
         fx.api.on(Ops.ACTIVITY) { FakeAnswer.Failure(TransportFailure.Offline()) }
-        val factory = uploader?.let { u -> ChatUploadsFactory { scope -> MediaUploaderQueue(u, scope) } }
+        val factory = uploader?.let { u -> ChatUploadsFactory { scope -> MediaUploaderQueue(u, scope, { stapel.wire.CallAccount("u1") }) } }
         return fx to ThreadPresenter(fx.chat, CONV, PresenterContext(backgroundScope), factory)
     }
 

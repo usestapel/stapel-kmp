@@ -36,7 +36,8 @@ import kotlin.time.Duration.Companion.seconds
  *    hooks are done or the budget ran out, never later. The next [adopt] waits for the teardown. During an explicit [logout], [sessionLost] is a no-op.
  * 6a. An explicit [logout] first runs the farewell hooks ([farewell]) while the tokens are still
  *    current, bounded by [SessionConfig.farewellTimeout]; a refresh rejected meanwhile does not end
- *    the session under another cause — the sign-out that follows ends it as [SessionEnd.Logout].
+ *    the session under another cause — the sign-out that follows ends it as [SessionEnd.Logout]. The same holds from
+ *    the start of [signingOut], which covers the requests before and after the farewell.
  * 7. Proactive refresh on the request path when the access token expires within
  *    [SessionConfig.proactiveRefreshWindow], clamped to a quarter of the token's own lifetime
  *    (`exp − iat`) so a short-lived token is not refreshed before every request; skipped while
@@ -129,6 +130,31 @@ public interface SessionManager {
      * An implementation of your own whose account can change overrides it: by default it is [logout].
      */
     public suspend fun logout(generation: Long): Unit = logout()
+
+    /**
+     * Runs [block], a sign-out the person has decided on, for the session [generation]. From here on that session can only end
+     * as one: a refresh rejected meanwhile ends it as [SessionEnd.Logout], and whatever ends it, [keepsUnsent] is false. When
+     * it has ended already, or ends as another account's sign-in, and its unsent work was kept, that is given up too
+     * ([LogoutHook.onUnsentDiscarded]), unless its account is signed in again. Call it before the first request of the
+     * sign-out, not from a hook. When [block] ends without ending the session, the session goes on as before.
+     *
+     * An implementation of your own that wraps another manager delegates it; by default only [block] runs.
+     */
+    public suspend fun <T> signingOut(generation: Long, block: suspend () -> T): T = block()
+
+    /**
+     * Asked in a [LogoutHook]: whether what the ending account has not sent yet stays on the device for the account to sign in
+     * again. The cache, the chat's outbox and its recordings follow it; a hook of yours that deletes unsent work should ask too.
+     *
+     * The library's manager says yes when another account took over ([SessionEnd.AccountChanged]) and, with
+     * [SessionMode.BearerTokens], when a member's session expired: nobody signed out in either case. It says no for a
+     * sign-out, for one under way ([signingOut]), for a guest's expiry (a guest cannot come back) and for every other end.
+     * Under [SessionMode.HttpOnlyCookies] an expiry is a no too: a sign-out in another tab reaches this one as
+     * [SessionEnd.Expired], and what the person chose to delete there must not come back.
+     *
+     * An implementation of your own that wraps another manager delegates it; by default an expiry deletes.
+     */
+    public fun keepsUnsent(cause: SessionEnd): Boolean = cause == SessionEnd.AccountChanged
 
     /**
      * Runs every [FarewellHook] now, concurrently, while the session's tokens are still valid; all

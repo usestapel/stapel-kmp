@@ -144,7 +144,7 @@ class ConsumerDefectsTest {
             override suspend fun upload(purpose: MediaPurpose, file: FilePart, onProgress: ((sent: Long, total: Long?) -> Unit)?): StapelResult<StoredMedia, StapelError> =
                 StapelResult.Err(MediaSourceUnreadable("gone"))
         }
-        val factory = ChatUploadsFactory { scope -> MediaUploaderQueue(uploader, scope) }
+        val factory = ChatUploadsFactory { scope -> MediaUploaderQueue(uploader, scope, { stapel.wire.CallAccount("u1") }) }
         val presenter = ThreadPresenter(fx.chat, CONV, PresenterContext(backgroundScope), factory)
         runCurrent()
         val bytes = byteArrayOf(1)

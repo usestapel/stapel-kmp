@@ -150,6 +150,8 @@ class SignInOverSessionTest {
     fun aYesAboutOneAccountDoesNotSignOutTheNext() = runTest {
         lateinit var f: Fixture
         f = signedIn(AuthConfig(confirmSignOut = { true.also { f.sessions.adopt(TokenPair(jwt("u2"), "r-u2"), SessionKind.Authenticated) } }))
+        // u2's profile, asked for while what u1 left behind is deleted.
+        f.transport.on(Ops.ME) { FakeAnswer.Value(user("u2")) }
         f.auth.signOut()
         assertEquals("u2", assertIs<SessionState.Authenticated>(f.sessions.state.value).accountId)
         assertEquals(0, f.calls(Ops.LOGOUT))

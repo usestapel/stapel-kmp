@@ -18,6 +18,7 @@ import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
+import stapel.wire.CallAccount
 import stapel.wire.FormPart
 import stapel.wire.MediaPurpose
 import stapel.wire.StoredMedia
@@ -44,7 +45,7 @@ class UploadFlowTest {
         settle: SettlePolicy = SettlePolicy(),
         limits: IntakeLimits = IntakeLimits.Images,
         api: stapel.cdn.api.CdnApi = this.api,
-    ) = CdnUploader(api, transcoder, imageType = "product", limits = limits, settle = settle)
+    ) = CdnUploader(api, { CallAccount("a") }, transcoder, imageType = "product", limits = limits, settle = settle)
 
     @Test
     fun thePhasesRunInOrderAndThePreparedFileIsWhatIsHashedAndSent() = runTest {
@@ -52,7 +53,7 @@ class UploadFlowTest {
         wire.on("upload_image") { FakeAnswer.Value(UploadKit.uploaded()) }
         val transcoder = CountingTranscoder("prepared".encodeToByteArray())
         val seen = mutableListOf<UploadPhase>()
-        val job = UploadJob(uploader(transcoder), product, UploadKit.source(), listener = { seen.add(it) })
+        val job = UploadJob(uploader(transcoder), product, UploadKit.source(), CallAccount("a"), listener = { seen.add(it) })
         val end = assertIs<UploadPhase.Done>(job.run())
         assertEquals(
             listOf(UploadPhase.Preparing, UploadPhase.Hashing, UploadPhase.Checking, UploadPhase.Uploading(0, 8)),

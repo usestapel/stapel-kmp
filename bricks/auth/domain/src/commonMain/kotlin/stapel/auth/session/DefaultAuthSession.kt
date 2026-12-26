@@ -135,7 +135,13 @@ internal class DefaultAuthSession(
         }
     }
 
-    override suspend fun logout(): LogoutResult = logout(sessions.awaitReady())
+    override suspend fun logout(): LogoutResult = sessions.awaitReady().let { asked -> leaving(asked) { logout(asked) } }
+
+    /** Marks the session of [asked] as being signed out of, so that a refresh refused on the way does not end it as expired. */
+    private suspend fun <T> leaving(asked: SessionState, block: suspend () -> T): T {
+        val session = asked.generation() ?: return block()
+        return sessions.signingOut(session, block)
+    }
 
     /**
      * The sign-out of the account signed in now, once [confirmed]; null when it is not. Another account that takes over
@@ -145,7 +151,9 @@ internal class DefaultAuthSession(
         val asked = sessions.awaitReady()
         if (!confirmed()) return null
         if (!asked.isLive() && sessions.state.value.isLive()) return null
-        return if (everywhere) logoutEverywhere(asked) else SignOutEverywhereResult(othersRevoked = false, self = logout(asked))
+        return leaving(asked) {
+            if (everywhere) logoutEverywhere(asked) else SignOutEverywhereResult(othersRevoked = false, self = logout(asked))
+        }
     }
 
     /** Signs out of the session [asked] shows and of no other: under cookies another account may take over at any await. */
@@ -180,7 +188,7 @@ internal class DefaultAuthSession(
         return withContext(CallAccount(account)) { api.logout(body) } is StapelResult.Ok
     }
 
-    override suspend fun logoutEverywhere(): SignOutEverywhereResult = logoutEverywhere(sessions.awaitReady())
+    override suspend fun logoutEverywhere(): SignOutEverywhereResult = sessions.awaitReady().let { asked -> leaving(asked) { logoutEverywhere(asked) } }
 
     private suspend fun logoutEverywhere(asked: SessionState): SignOutEverywhereResult {
         val others = asked.isLive() && withContext(CallAccount(asked.accountId())) { api.deleteSessions() } is StapelResult.Ok

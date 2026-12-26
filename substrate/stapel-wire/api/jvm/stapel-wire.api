@@ -234,6 +234,7 @@ public final class stapel/wire/MediaPurpose {
 	public fun equals (Ljava/lang/Object;)Z
 	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
 	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public static final fun getAssetType-impl (Ljava/lang/String;)Ljava/lang/String;
 	public final fun getValue ()Ljava/lang/String;
 	public fun hashCode ()I
 	public static fun hashCode-impl (Ljava/lang/String;)I
@@ -246,6 +247,7 @@ public final class stapel/wire/MediaPurpose$Companion {
 	public final fun getAudio-dWhtUrE ()Ljava/lang/String;
 	public final fun getAvatar-dWhtUrE ()Ljava/lang/String;
 	public final fun getImage-dWhtUrE ()Ljava/lang/String;
+	public final fun image-nEvZXMc (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class stapel/wire/MediaSourceUnreadable : stapel/result/StapelError {

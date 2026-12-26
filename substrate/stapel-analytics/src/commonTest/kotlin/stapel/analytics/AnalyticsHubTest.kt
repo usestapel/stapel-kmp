@@ -283,6 +283,26 @@ class AnalyticsHubTest {
         assertTrue("a reset" in a.calls && "b reset" in b.calls)
     }
 
+    /** What an app that follows the session's state says when one account takes over from another: no null comes between. */
+    @Test
+    fun aDirectSwitchOfAccountResetsEverySinkBeforeTheNextIsIdentified() = runTest {
+        val sink = JournalSink("a")
+        val hub = hub(sink)
+        hub.setConsent(granted)
+        val (first, second) = listOf("1", "2").map(::sha256Hex)
+        hub.identify(first)
+        hub.setUserProperty("plan", "pro")
+        hub.identify(first)
+        hub.flush()
+        assertEquals(0, sink.calls.count { it == "a reset" }, "the same account again resets nothing")
+        hub.identify(second)
+        hub.setConsent(granted)
+        hub.flush()
+        assertEquals(1, sink.calls.count { it == "a reset" }, "the vendor joins the two accounts: ${sink.calls}")
+        assertTrue(sink.calls.indexOf("a reset") > sink.calls.lastIndexOf("a property plan=pro"), "the first account's property is set for the second: ${sink.calls}")
+        assertEquals(listOf<String?>(first, first, second), sink.batches.flatten().map { it.userHash })
+    }
+
     @Test
     fun sha256HexMatchesTheWebHash() {
         // SHA-256 of "user-1", the value WebCrypto gives the web facade.

@@ -461,6 +461,8 @@ final value class stapel.wire/Decimal { // stapel.wire/Decimal|null[0]
 final value class stapel.wire/MediaPurpose { // stapel.wire/MediaPurpose|null[0]
     constructor <init>(kotlin/String) // stapel.wire/MediaPurpose.<init>|<init>(kotlin.String){}[0]
 
+    final val assetType // stapel.wire/MediaPurpose.assetType|{}assetType[0]
+        final fun <get-assetType>(): kotlin/String? // stapel.wire/MediaPurpose.assetType.<get-assetType>|<get-assetType>(){}[0]
     final val value // stapel.wire/MediaPurpose.value|{}value[0]
         final fun <get-value>(): kotlin/String // stapel.wire/MediaPurpose.value.<get-value>|<get-value>(){}[0]
 
@@ -475,6 +477,8 @@ final value class stapel.wire/MediaPurpose { // stapel.wire/MediaPurpose|null[0]
             final fun <get-Avatar>(): stapel.wire/MediaPurpose // stapel.wire/MediaPurpose.Companion.Avatar.<get-Avatar>|<get-Avatar>(){}[0]
         final val Image // stapel.wire/MediaPurpose.Companion.Image|{}Image[0]
             final fun <get-Image>(): stapel.wire/MediaPurpose // stapel.wire/MediaPurpose.Companion.Image.<get-Image>|<get-Image>(){}[0]
+
+        final fun image(kotlin/String): stapel.wire/MediaPurpose // stapel.wire/MediaPurpose.Companion.image|image(kotlin.String){}[0]
     }
 }
 

@@ -183,9 +183,9 @@ class CacheSessionBindingTest {
         }
     }
 
-    /** Another account took over: what this one had not sent waits for it. Any other end deletes it. */
+    /** Another account took over, or the bearer session expired: what was not sent waits for its account. Any other end deletes it. */
     @Test
-    fun onlyAnAccountChangeKeepsWhatWasNotSent() = runTest {
+    fun anAccountChangeAndAnExpiryKeepWhatWasNotSent() = runTest {
         val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
         for (cause in listOf(SessionEnd.AccountChanged, SessionEnd.Logout, SessionEnd.Expired, SessionEnd.Revoked)) {
             val factory = KeepingFactory()
@@ -203,10 +203,111 @@ class CacheSessionBindingTest {
             session.logout()
             session.adopt(tokens(7), SessionKind.Authenticated)
             runCurrent()
-            assertEquals(if (cause == SessionEnd.AccountChanged) "from 7" else null, cache.peek(unsent)?.data, "$cause")
+            assertEquals(if (cause == SessionEnd.AccountChanged || cause == SessionEnd.Expired) "from 7" else null, cache.peek(unsent)?.data, "$cause")
             assertNull(cache.peek(me), "$cause")
             binding.close()
         }
+    }
+
+    /** 7's session expired and the person signed out of it: what was set aside for 7 goes, and 8, signed in since, keeps its own. */
+    @Test
+    fun whatWasSetAsideAndThenGivenUpIsDeleted() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        for (next in listOf(null, 8)) {
+            val factory = KeepingFactory()
+            val cache = cache(backgroundScope, factory)
+            val session = session(stored = tokens(7))
+            val binding = CacheSessionBinding(cache, session, backgroundScope)
+            session.restore()
+            runCurrent()
+            val expired = (session.state.value as SessionState.Authenticated).generation
+            cache.write(unsent, "from 7")
+            assertTrue(session.sessionLost(SessionEnd.Expired))
+            next?.let {
+                session.adopt(tokens(it), SessionKind.Authenticated)
+                runCurrent()
+                cache.write(unsent, "from 8")
+            }
+            session.signingOut(expired) {}
+            runCurrent()
+            assertEquals(listOfNotNull(next?.let { PartitionId.account("8") }), factory.listPartitions())
+            if (next != null) assertEquals("from 8", cache.peek(unsent)?.data)
+            binding.close()
+        }
+    }
+
+    /** A guest cannot sign in again, so nothing waits for it. */
+    @Test
+    fun anExpiredGuestLeavesNothing() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        val factory = KeepingFactory()
+        val cache = cache(backgroundScope, factory)
+        val session = session()
+        CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        session.adopt(tokens(7), SessionKind.Anonymous)
+        runCurrent()
+        cache.write(unsent, "from a guest")
+        assertTrue(session.sessionLost(SessionEnd.Expired))
+        runCurrent()
+        assertEquals(emptyList(), factory.listPartitions())
+    }
+
+    /** Expired, then a restart with nobody signed in, then a sign-out of another account: the account is back and so is what it wrote. */
+    @Test
+    fun whatAnExpiredSessionLeftSurvivesARestartUntilItsAccountIsBack() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        val factory = KeepingFactory()
+        val before = cache(backgroundScope, factory)
+        val expiring = session(stored = tokens(7))
+        val first = CacheSessionBinding(before, expiring, backgroundScope)
+        expiring.restore()
+        runCurrent()
+        before.write(unsent, "from 7")
+        assertTrue(expiring.sessionLost(SessionEnd.Expired))
+        runCurrent()
+        assertEquals(listOf(PartitionId.held("7")), factory.listPartitions())
+        first.close()
+
+        val cache = cache(backgroundScope, factory)
+        val session = session(stored = null)
+        CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        runCurrent()
+        session.adopt(tokens(8), SessionKind.Authenticated)
+        runCurrent()
+        assertNull(cache.peek(unsent), "8 reads what 7 wrote")
+        session.logout()
+        session.adopt(tokens(7), SessionKind.Authenticated)
+        runCurrent()
+        assertEquals("from 7", cache.peek(unsent)?.data, "7's message is lost with its session")
+        session.logout()
+        runCurrent()
+        assertEquals(emptyList(), factory.listPartitions(), "7 signed out, and its messages are still here")
+    }
+
+    /** Under cookies another tab's sign-out arrives as an expiry: what the person gave up there must not be sent later. */
+    @Test
+    fun anExpiredCookieSessionDeletesWhatWasNotSent() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        val factory = KeepingFactory()
+        val cache = cache(backgroundScope, factory)
+        val session = SessionManager(
+            SessionDependencies(vault = InMemoryTokenVault(), scope = backgroundScope, clock = clock),
+            { RefreshOutcome.Transient("tests") },
+            stapel.session.SessionConfig(mode = stapel.network.SessionMode.HttpOnlyCookies),
+        )
+        CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        session.adopt(tokens(7), SessionKind.Authenticated)
+        runCurrent()
+        cache.write(unsent, "from 7")
+        assertTrue(session.sessionLost(SessionEnd.Expired))
+        runCurrent()
+        assertEquals(emptyList(), factory.listPartitions())
+        session.adopt(tokens(7), SessionKind.Authenticated)
+        runCurrent()
+        assertNull(cache.peek(unsent), "discarded in another tab, sent from this one")
     }
 
     @Test

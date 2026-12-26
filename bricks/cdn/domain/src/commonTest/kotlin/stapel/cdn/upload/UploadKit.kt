@@ -58,6 +58,9 @@ object UploadKit {
 
     fun source(size: Long? = 3_000_000, name: String = "IMG_0001.HEIC", bytes: ByteArray = ByteArray(16) { it.toByte() }): ImageSource =
         ImageSource(name, "image/heic", size) { Buffer().apply { write(bytes) } }
+
+    fun file(bytes: ByteArray = ByteArray(16) { it.toByte() }): FilePart =
+        FilePart("a.jpg", "image/jpeg", bytes.size.toLong()) { Buffer().apply { write(bytes) } }
 }
 
 /** A transcoder that re-encodes to [bytes] named [name], counting prepares and opens of its output. */

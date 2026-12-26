@@ -1,7 +1,10 @@
 package stapel.profiles.repo
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.serialization.builtins.ListSerializer
 import stapel.cache.QuerySpec
 import stapel.cache.StapelCache
@@ -22,6 +25,7 @@ import stapel.profiles.api.model.ProfilePublicResponse
 import stapel.profiles.api.model.ProfileResponse
 import stapel.profiles.avatar.AvatarUploader
 import stapel.profiles.error.ProfilesError
+import stapel.profiles.error.ProfilesErrorReason
 import stapel.profiles.internal.planned
 import stapel.profiles.internal.toDomain
 import stapel.profiles.internal.toRequest
@@ -40,6 +44,7 @@ import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.result.state.Resource
 import stapel.result.state.map
+import stapel.wire.CallAccount
 import stapel.wire.FilePart
 import stapel.wire.Maybe
 
@@ -84,15 +89,32 @@ public class MyProfileRepository(
 
     /**
      * Sets a new avatar from [file] as ONE operation: the upload ([AvatarUploader]) and the `PATCH` that
-     * stores the reference together with its source. Nothing is stored when the upload fails.
+     * stores the reference together with its source. Nothing is stored when the upload fails. Both are the
+     * account's that is signed in now (or the calling coroutine's `CallAccount`): once another one took over,
+     * neither is sent. A picture that was picked earlier than this call names its picker: the other overload.
      *
      * @param onProgress upload progress `(sent, total)`.
      */
-    public suspend fun setAvatar(file: FilePart, onProgress: ((sent: Long, total: Long?) -> Unit)? = null): StapelResult<MyProfile, ProfilesError> =
-        when (val uploaded = uploader.upload(file, onProgress)) {
-            is StapelResult.Ok -> setAvatar(uploaded.value)
-            is StapelResult.Err -> uploaded
+    public suspend fun setAvatar(file: FilePart, onProgress: ((sent: Long, total: Long?) -> Unit)? = null): StapelResult<MyProfile, ProfilesError> {
+        if (uploader === AvatarUploader.None) return StapelResult.Err(ProfilesError.client(ProfilesErrorReason.Unsupported))
+        val maker = currentCoroutineContext()[CallAccount] ?: cache.bind(spec).accountId?.let(::CallAccount)
+        return withContext(maker ?: EmptyCoroutineContext) {
+            when (val uploaded = uploader.upload(file, onProgress)) {
+                is StapelResult.Ok -> setAvatar(uploaded.value)
+                is StapelResult.Err -> uploaded
+            }
         }
+    }
+
+    /**
+     * [setAvatar] for a picture [pickedBy] an account some time ago (it was cropped, or waited for a confirmation): it
+     * becomes that account's avatar or nobody's. Take the account when the person picks (`StapelProfiles.account()`).
+     */
+    public suspend fun setAvatar(
+        file: FilePart,
+        pickedBy: CallAccount,
+        onProgress: ((sent: Long, total: Long?) -> Unit)? = null,
+    ): StapelResult<MyProfile, ProfilesError> = withContext(pickedBy) { setAvatar(file, onProgress) }
 
     /** Stores [avatar] (reference and source in one `PATCH`). */
     public suspend fun setAvatar(avatar: AvatarRef): StapelResult<MyProfile, ProfilesError> = update(ProfileUpdate(avatar = avatar))

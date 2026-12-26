@@ -8,7 +8,8 @@
 - **Seams:** a provider contributes `contribute<AnalyticsSink>("analytics.<id>") { … }`; the app may
   bind `AnalyticsStorage` and `AnalyticsAnonymousId`. The hub never sees a raw account id: the app
   calls `identify(sha256Hex(accountId))` on sign-in and `identify(null)` on sign-out (which resets
-  every sink). `stapel-app` calls `Analytics.page(<destination id>)` when the top destination
+  every sink). An app that follows the session needs no null between two accounts: another hash resets every sink and clears
+  the user properties first. `stapel-app` calls `Analytics.page(<destination id>)` when the top destination
   changes, when an `Analytics` is bound.
 - **Invariants (each has a test that fails when broken):** `setCollectionEnabled(false)` reaches
   every sink before anything else; nothing reaches a sink before consent covers its purposes;

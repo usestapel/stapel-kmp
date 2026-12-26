@@ -91,6 +91,32 @@ class RepositoryTest {
         assertEquals("\"cdn\"", body["avatar_source"].toString(), "the reference never travels without its source")
     }
 
+    /** The upload is let through as u1; the PATCH that follows must not store u1's picture as u2's avatar. */
+    @Test
+    fun anAvatarIsUploadedAndStoredAsTheAccountThatSetIt() = runTest {
+        val f = Fixture(this)
+        f.signIn()
+        f.transport.on(Ops.UPDATE) { FakeAnswer.Failure(stapel.result.TransportFailure.Unauthenticated(null)) }
+        f.uploader.onUpload = { f.cache.setAccount("u2") }
+        f.profiles.me.setAvatar(picture())
+        assertEquals(listOf<String?>("u1"), f.uploader.uploadedAs)
+        assertEquals("u1", f.sentAs.last { it.first == Ops.UPDATE }.second, "u1's picture becomes u2's avatar")
+    }
+
+    /** Picked by u1, cropped, confirmed when u2 is signed in. */
+    @Test
+    fun aPictureThatNamesItsPickerIsNobodyElses() = runTest {
+        val f = Fixture(this)
+        f.signIn("u2")
+        f.transport.on("get_my_profile") { FakeAnswer.Failure(stapel.result.TransportFailure.Offline()) }
+        f.transport.on(Ops.UPDATE) { FakeAnswer.Failure(stapel.result.TransportFailure.Unauthenticated(null)) }
+        val p = stapel.profiles.presentation.ProfileSettingsPresenter(f.profiles, f.context)
+        p.dispatch(stapel.profiles.presentation.ProfileSettingsIntent.SetAvatar(picture(), stapel.wire.CallAccount("u1")))
+        testScheduler.runCurrent()
+        assertEquals(listOf<String?>("u1"), f.uploader.uploadedAs)
+        assertEquals("u1", f.sentAs.last { it.first == Ops.UPDATE }.second)
+    }
+
     @Test
     fun aFailedUploadStoresNothing() = runTest {
         val f = Fixture(this)

@@ -23,7 +23,6 @@ import stapel.wire.CallAccount
 import stapel.wire.FilePart
 import stapel.wire.MediaPurpose
 import stapel.wire.MediaUploader
-import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * A picture the person picked for the composer.
@@ -167,6 +166,20 @@ public interface ChatUploads {
 public fun interface ChatUploadsFactory {
     /** A fresh queue. */
     public fun create(scope: CoroutineScope): ChatUploads
+
+    /** Factories. */
+    public companion object {
+        /**
+         * The library's own queue, what [chatModule][stapel.chat.di.chatModule] uses when no factory is bound: a
+         * [MediaUploaderQueue] over [uploader] whose pictures belong to the [account] signed in when they are picked.
+         */
+        public fun over(
+            uploader: MediaUploader,
+            account: ActiveAccount,
+            purpose: MediaPurpose = MediaPurpose.Image,
+            parallelism: Int = 3,
+        ): ChatUploadsFactory = ChatUploadsFactory { scope -> MediaUploaderQueue(uploader, scope, account, purpose, parallelism) }
+    }
 }
 
 /** True when every staged picture is stored (the send gate): nothing preparing, uploading or failed. */
@@ -180,15 +193,20 @@ public fun pictureAttachmentType(contentType: String?): String = if (contentType
  * at most [parallelism] at once, progress forwarded. A retry runs the call again (the media service's
  * own dedup makes bytes it already holds cost nothing).
  *
- * A picture belongs to the [account] that picked it: its upload, a retry included, runs as that account's and
- * fails without sending anything once another one is signed in. The queue lives in memory, with its screen.
+ * A picture belongs to the [account] signed in when it was added: its upload, a retry or a [replace] included, runs
+ * as that account's. While another one, or nobody, is signed in it fails without sending anything and may be retried
+ * once its account is back; added while nobody was signed in, it is nobody's and is never sent. The queue lives in
+ * memory, with its screen.
+ *
+ * After an error of the app's own ([TransportFailure.Unexpected]) only the person's [retry] sends it again. Twice the
+ * same bytes are one file: the media service stores by content.
  */
 public class MediaUploaderQueue(
     private val uploader: MediaUploader,
     private val scope: CoroutineScope,
+    private val account: ActiveAccount,
     private val purpose: MediaPurpose = MediaPurpose.Image,
     parallelism: Int = 3,
-    private val account: ActiveAccount? = null,
 ) : ChatUploads {
     init {
         require(parallelism > 0) { "MediaUploaderQueue: parallelism must be positive" }
@@ -207,7 +225,7 @@ public class MediaUploaderQueue(
         for (picture in pictures) {
             val id = nextId++
             sources[id] = picture
-            makers[id] = account?.current()
+            makers[id] = account.current()
             state.update { it + StagedPicture(id, picture.source.fileName, picture.picture, StagePhase.Preparing, picture) }
             start(id, picture)
         }
@@ -247,7 +265,12 @@ public class MediaUploaderQueue(
     }
 
     private fun start(id: Long, picture: PictureToSend) {
-        runners[id] = scope.launch(makers[id] ?: EmptyCoroutineContext) {
+        val maker = makers[id]
+        if (maker == null) {
+            publish(id, StagePhase.Failed(TransportFailure.Unauthenticated(null), retryable = false))
+            return
+        }
+        runners[id] = scope.launch(maker) {
             slots.withPermit {
                 val source = picture.source
                 val file = FilePart(source.fileName, source.contentType, source.size, source.open)
@@ -270,11 +293,13 @@ public class MediaUploaderQueue(
 }
 
 /**
- * No answer, a server failure or a rate limit may pass on a retry; any other refusal, an unreadable file and an
- * error of the app's own will not.
+ * Whether the person may ask for the upload again: no answer, a server failure or a rate limit may pass, the account it
+ * belongs to may be back, and an error of the app's own is theirs to try again, as in the outbox. Any other refusal and
+ * an unreadable file stay.
  */
 internal fun retryable(error: StapelError): Boolean {
-    if (error is MediaSourceUnreadable || error.transportFailureOrNull() is TransportFailure.Unexpected) return false
+    if (error is MediaSourceUnreadable) return false
+    if (error.transportFailureOrNull() is TransportFailure.Unauthenticated) return true
     val status = error.status ?: return true
     return status >= 500 || status == 429 || status == 408
 }
