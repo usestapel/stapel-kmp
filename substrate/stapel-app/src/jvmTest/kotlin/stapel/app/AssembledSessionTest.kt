@@ -216,15 +216,15 @@ class AssembledSessionTest {
     }
 
     @Test
-    fun nineConcurrent401sShareOneRefresh() = test {
+    fun tenConcurrent401sShareOneRefresh() = test {
         val server = Server().apply { refreshDelayMs = 200 }
         app(server).use { app ->
             app.signedInWithExpiredAccess()
             val calls = PROTECTED_BRICKS.map { cases.getValue(it) }
-            assertEquals(9, calls.size)
+            assertEquals(10, calls.size)
             val results = calls.map { case -> async { case.call(app.koin) } }.awaitAll()
             results.forEach { assertIs<StapelResult.Ok<*>>(it, "$it") }
-            assertEquals(1, server.refreshes, "nine parallel 401s, one refresh")
+            assertEquals(1, server.refreshes, "ten parallel 401s, one refresh")
             for (case in calls) assertEquals(listOf("access-1", "access-2"), server.seenOn(case.path).map { it.bearer }, case.path)
         }
     }
