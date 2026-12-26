@@ -1,5 +1,6 @@
 package stapel.chat
 
+import stapel.wire.MediaSourceUnreadable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -707,8 +708,12 @@ internal fun voiceAttachment(key: String, durationMs: Long): JsonObject = JsonOb
     ),
 )
 
-/** A bug on this side, a call on a transport without a session for one: the same send would fail the same way for ever. */
-private fun isAppError(error: StapelError): Boolean = error.transportFailureOrNull() is TransportFailure.Unexpected
+/**
+ * Nothing about waiting changes these: a bug on this side or a call on a transport without a session for one, and
+ * a file this device cannot read.
+ */
+private fun isAppError(error: StapelError): Boolean =
+    error is MediaSourceUnreadable || error.transportFailureOrNull() is TransportFailure.Unexpected
 
 /** No answer, a server fault, a timeout or a rate limit: the upload is tried again. */
 private fun uploadIsTransient(error: StapelError): Boolean {

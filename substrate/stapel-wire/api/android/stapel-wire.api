@@ -248,6 +248,27 @@ public final class stapel/wire/MediaPurpose$Companion {
 	public final fun getImage-dWhtUrE ()Ljava/lang/String;
 }
 
+public final class stapel/wire/MediaSourceUnreadable : stapel/result/StapelError {
+	public static final field Companion Lstapel/wire/MediaSourceUnreadable$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/wire/MediaSourceUnreadable;
+	public static synthetic fun copy$default (Lstapel/wire/MediaSourceUnreadable;Ljava/lang/String;ILjava/lang/Object;)Lstapel/wire/MediaSourceUnreadable;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode-KSB7eyA ()Ljava/lang/String;
+	public final fun getDetail ()Ljava/lang/String;
+	public fun getEnvelope ()Lstapel/result/ErrorEnvelope;
+	public fun getParams ()Lstapel/result/ErrorParams;
+	public fun getRemediation ()Lstapel/result/Remediation;
+	public fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/wire/MediaSourceUnreadable$Companion {
+	public final fun getCode-KSB7eyA ()Ljava/lang/String;
+}
+
 public abstract interface class stapel/wire/MediaUploader {
 	public abstract fun upload-Q_qTOqE (Ljava/lang/String;Lstapel/wire/FilePart;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

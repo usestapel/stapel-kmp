@@ -88,6 +88,7 @@ public fun PermissionPromptDialog(
         onDismiss = { onChoice(PromptChoice.Dismiss) },
         title = title,
         testTag = PermissionPromptTags.PROMPT,
+        scrollContent = true,
         icon = DialogIcon(promptIcon(scenario.icon), testTag = PermissionPromptTags.ICON),
         headerAlignment = DialogHeaderAlignment.Center,
         actions = listOf(

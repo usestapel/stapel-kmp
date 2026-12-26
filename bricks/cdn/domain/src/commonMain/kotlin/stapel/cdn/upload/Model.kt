@@ -1,9 +1,9 @@
 package stapel.cdn.upload
 
+import stapel.wire.MediaSourceUnreadable
 import stapel.image.PrepareOutcome
 import stapel.result.Remediation
 import stapel.result.StapelError
-import stapel.result.TransportFailure
 import stapel.wire.StoredMedia
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -110,7 +110,7 @@ public sealed interface UploadFailure {
      */
     public data class Unreadable(val detail: String) : UploadFailure {
         override val retryable: Boolean get() = true
-        override val error: StapelError get() = TransportFailure.Unexpected("source unreadable: $detail")
+        override val error: StapelError get() = MediaSourceUnreadable(detail)
     }
 
     /**

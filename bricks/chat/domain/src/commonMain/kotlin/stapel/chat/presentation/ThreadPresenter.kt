@@ -88,6 +88,8 @@ public sealed interface ThreadItem {
  *   yet: the presenter looks for it, and clears this when there is no such message.
  * @property maxAttachments how many attachments one message takes (capability `max_attachments`), or null
  *   while that is not known.
+ * @property maxBodyLength how many characters one message's text takes (capability `max_body_length`), or
+ *   null while that is not known (nothing is limited).
  */
 public data class ThreadViewState(
     val thread: ThreadState,
@@ -108,10 +110,17 @@ public data class ThreadViewState(
     val savingEdit: Boolean = false,
     val focus: String? = null,
     val maxAttachments: Int? = null,
+    val maxBodyLength: Int? = null,
 ) {
     /** How many more pictures can be staged for this message; null when no limit is known. */
     val attachmentRoom: Int? get() = maxAttachments?.let { (it - staged.size).coerceAtLeast(0) }
 
+
+    /** The length of the text a send carries (trimmed), counted as the server counts it: in code points. */
+    val bodyLength: Int get() = composer.trim().let { text -> text.count { !it.isLowSurrogate() } }
+
+    /** The text is over [maxBodyLength]: it is kept as typed and not sent. */
+    val bodyTooLong: Boolean get() = maxBodyLength != null && bodyLength > maxBodyLength
 
     /**
      * Whether [ThreadIntent.Send] does something: never while the thread is not writable
@@ -120,7 +129,7 @@ public data class ThreadViewState(
      * Nothing while an edit is being saved.
      */
     val canSend: Boolean
-        get() = thread.access.canWrite && !savingEdit &&
+        get() = thread.access.canWrite && !savingEdit && !bodyTooLong &&
             if (editing != null) composer.isNotBlank() else (composer.isNotBlank() || staged.isNotEmpty()) && staged.isSettled
 }
 
@@ -261,6 +270,9 @@ public sealed interface ThreadIntent {
     /** The "reconnect" action beside a refused or degraded line. */
     public data object Reconnect : ThreadIntent
 
+    /** Load the thread again after its first load failed (nothing is shown yet): see [ChatThread.reload]. */
+    public data object Reload : ThreadIntent
+
     /**
      * The thread is on the person's screen, or no longer (covered, leaving, the window lost focus): see
      * [ChatThread.setViewing]. The app's own foreground is followed without it.
@@ -391,7 +403,7 @@ public class ThreadPresenter(
             chat.knownCapabilities.collect { known ->
                 limits = known
                 reduce {
-                    val limited = copy(maxAttachments = known?.maxAttachments)
+                    val limited = copy(maxAttachments = known?.maxAttachments, maxBodyLength = known?.maxBodyLength?.takeIf { it > 0 })
                     if (editing == null) limited.copy(canAttach = attachable, canRecord = recordable) else limited
                 }
             }
@@ -517,6 +529,7 @@ public class ThreadPresenter(
             is ThreadIntent.Edit -> launch { thread.edit(intent.messageId, intent.body).report() }
             is ThreadIntent.Delete -> launch { thread.delete(intent.messageId).report() }
             ThreadIntent.Reconnect -> chat.reconnect()
+            ThreadIntent.Reload -> launch("reload") { thread.reload() }
             is ThreadIntent.OnScreen -> thread.setViewing(intent.shown)
             is ThreadIntent.ShowMessage -> {
                 reduce { copy(focus = intent.messageId) }
@@ -610,6 +623,8 @@ public class ThreadPresenter(
             foreign -> reduce { copy(sendQueued = false) }
             current.staged.any { it.phase is StagePhase.Failed } -> reduce { copy(sendQueued = false) }
             current.staged.isEmpty() && current.composer.isBlank() -> reduce { copy(sendQueued = false) }
+            // A text over the limit must not go by itself the moment it is shortened while being typed.
+            current.bodyTooLong -> reduce { copy(sendQueued = false) }
             current.canSend -> {
                 send()
                 keepDraft()

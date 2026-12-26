@@ -65,6 +65,15 @@ public object ChatTestTags {
     /** The thread's terminal state after its access was revoked (nothing of it is shown any more). */
     public const val ENDED: String = "chat.thread.ended"
 
+    /** A thread whose first load failed: the error with its retry. */
+    public const val THREAD_ERROR: String = "chat.thread.error"
+
+    /** The composer's character counter, shown near the limit. */
+    public const val LENGTH_COUNTER: String = "chat.composer.length"
+
+    /** The composer's line saying that the text is over the limit and why nothing is sent. */
+    public const val TOO_LONG: String = "chat.composer.too_long"
+
     /** The degradation line with its reconnect action. */
     public const val DEGRADED: String = "chat.degraded"
 

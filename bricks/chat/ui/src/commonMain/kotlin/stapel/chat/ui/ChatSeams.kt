@@ -1,5 +1,6 @@
 package stapel.chat.ui
 
+import stapel.ui.skin.AvatarSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -116,6 +117,10 @@ public class ChatMessageAction(
  *   composition with the conversation (null until it is known), so it can read state and answer by kind.
  *   The skin draws them like any top bar action; up to three fit a phone. Under an app chrome that owns the
  *   title they stay as a row above the messages. Null, or an empty answer = no actions.
+ * @property headerAvatar the header's avatar, called in composition with the conversation (null until it is
+ *   known): a room's own picture or icon. Null, or a null answer = the default: the other person of a direct
+ *   conversation, a room glyph for any other, none while the conversation is not known. The header draws the
+ *   spec as given, its test tag included.
  */
 @Immutable
 public class ChatThreadSlots(
@@ -127,6 +132,7 @@ public class ChatThreadSlots(
     public val messageActions: List<ChatMessageAction> = emptyList(),
     public val systemLineAction: ((marker: String) -> (() -> Unit)?)? = null,
     public val headerActions: (@Composable (conversation: ConversationResponse?) -> List<IconButtonSpec>)? = null,
+    public val headerAvatar: (@Composable (conversation: ConversationResponse?) -> AvatarSpec?)? = null,
 ) {
     /** The empty slot set. */
     public companion object {

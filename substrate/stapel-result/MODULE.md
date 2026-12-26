@@ -19,6 +19,8 @@ Rank 0 substrate, no dependencies. Everything here is pure data and pure functio
 ## Invariants
 
 - Cancellation propagates as `CancellationException`; it is never an `Err`.
+- `remediation == Retry` implies `isTransient` for every transport failure, stored snapshot and wrapping error
+  (`RetryMeansTransientTest`); a server refusal (4xx) is never transient, whatever its backend declares.
 - `TransportFailure.NoResponse` has `status == null` and code `stapel.transport.failed`.
 - A response without an error envelope carries the synthesized `stapel.http.<status>` code
   (`ErrorEnvelope.synthesized`) and is never classified as domain.

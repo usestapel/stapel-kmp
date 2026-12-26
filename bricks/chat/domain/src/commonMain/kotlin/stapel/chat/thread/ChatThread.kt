@@ -157,6 +157,14 @@ public class ChatThread internal constructor(
         return core.start()
     }
 
+    /**
+     * Runs a start again that failed with nothing to show (the screen's retry): [ThreadState.error] is cleared
+     * while it runs. Does nothing for a thread that is shown, not opened or closed; calls made while one runs
+     * join it.
+     */
+    public suspend fun reload(): StapelResult<Unit, ChatApiError> =
+        if (!opened || closed) StapelResult.Ok(Unit) else core.start()
+
     /** Lets go of the thread; the socket and every job stop when no other handle holds it. Not reopenable. */
     public fun close() {
         if (closed) return
@@ -351,6 +359,7 @@ internal class ThreadCore(
 
     private suspend fun startOnce(): StapelResult<Unit, ChatApiError> {
         startFailed = false
+        _state.update { it.copy(error = null) }
         if (!listening) {
             listening = true
             chat.outbox.listeners += outboxListener

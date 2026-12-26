@@ -433,19 +433,7 @@ public object FoundationSkin : StapelSkin {
             ),
         ) {
             Box(Modifier.then(if (sheet) Modifier.fillMaxSize() else Modifier), contentAlignment = if (sheet) Alignment.BottomCenter else Alignment.Center) {
-                Column(
-                    modifier = Modifier
-                        .then(if (sheet) Modifier.fillMaxWidth() else Modifier.widthIn(min = 280.dp, max = 560.dp))
-                        .stapelShadow(StapelTheme.elevation.high, shape)
-                        .background(colors.surfaceOverlay, shape)
-                        .semantics {
-                            paneTitle = spec.title ?: spec.accessibleName ?: ""
-                            if (spec.dismissible) dismiss { spec.onDismiss(); true }
-                        }
-                        .optionalTestTag(spec.testTag)
-                        .padding(StapelTheme.spacing.s5),
-                    verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4),
-                ) {
+                val header: @Composable () -> Unit = {
                     if (spec.hasHero) {
                         DialogHeroHeader(spec, close = { IconButton(IconButtonSpec(StapelIconIds.Close, spec.dismissLabel, spec.onDismiss, event = SkinDrawn), it) }) { title, align, m ->
                             StapelText(title, style = StapelTheme.type.title, textAlign = align, modifier = m.semantics { heading() })
@@ -460,11 +448,21 @@ public object FoundationSkin : StapelSkin {
                             }
                         }
                     }
+                }
+                DialogColumn(
+                    spec, StapelTheme.spacing.s4, { action, m -> Button(action, m) }, header,
+                    modifier = Modifier
+                        .then(if (sheet) Modifier.fillMaxWidth() else Modifier.widthIn(min = 280.dp, max = 560.dp))
+                        .stapelShadow(StapelTheme.elevation.high, shape)
+                        .background(colors.surfaceOverlay, shape)
+                        .semantics {
+                            paneTitle = spec.title ?: spec.accessibleName ?: ""
+                            if (spec.dismissible) dismiss { spec.onDismiss(); true }
+                        }
+                        .optionalTestTag(spec.testTag)
+                        .padding(StapelTheme.spacing.s5),
+                ) {
                     CompositionLocalProvider(LocalStapelContentColor provides colors.text) { content() }
-                    spec.footer?.let { footer ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2, Alignment.End)) { footer() }
-                    }
-                    DialogActions(spec) { action, m -> Button(action, m) }
                 }
             }
         }
