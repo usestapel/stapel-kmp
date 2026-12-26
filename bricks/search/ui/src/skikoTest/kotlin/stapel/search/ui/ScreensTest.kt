@@ -12,11 +12,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -31,6 +34,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonObject
@@ -389,6 +393,20 @@ class ScreensTest {
         tap(SearchTestTags.APPLY)
         assertEquals(FilterDraftIntent.Confirm, drafts.last())
         assertEquals("search.filters.applied" to mapOf("count" to "1"), recorder.tracked.last())
+    }
+
+    @Test
+    fun onAShortScreenTheLastFilterIsReachedAndTheButtonsStay() = runSkikoComposeUiTest(size = Size(360f, 480f), density = Density(1f)) {
+        val query = SearchQuery()
+        show { SearchScreen(state(query), FilterDraftState(query, query, facets, HitCount.Exact(21)), {}, {}, {}, SearchCardSlot.Default) }
+        for (skin in listOf(false, true)) {
+            material = skin
+            waitForIdle()
+            onNodeWithTag(SearchTestTags.APPLY).assertIsDisplayed()
+            onNodeWithTag(SearchTestTags.option("size", "s")).assertIsNotDisplayed()
+            onNodeWithTag(SearchTestTags.option("size", "s")).performScrollTo().assertIsDisplayed()
+            onNodeWithTag(SearchTestTags.APPLY).assertIsDisplayed()
+        }
     }
 
     @Test
