@@ -28,7 +28,7 @@ public object GdprStrings {
     /** The question. */
     public val ConfirmBody: StringKey = StringKey("gdpr.closure.confirm_body")
 
-    /** In a browser: cancelling works until the page is closed. */
+    /** Cancelling works only until the app or the page is closed. */
     public val ConfirmWhileOpen: StringKey = StringKey("gdpr.ui.confirm.while_open")
 
     /** "I understand…": ticked before the closing can be confirmed. */
@@ -132,7 +132,7 @@ private val EN: Map<String, String> = mapOf(
     "gdpr.closure.scheduled" to "Your account closes on {date}.",
     "gdpr.closure.cancel" to "Cancel the closure",
     "gdpr.closure.cancelled" to "Closure cancelled. Sign in to go on using your account.",
-    "gdpr.ui.confirm.while_open" to "In a browser this works only until you close this page.",
+    "gdpr.ui.confirm.while_open" to "This works only until you close the app or, in a browser, close or reload this page.",
     "gdpr.ui.confirm.understood" to "I understand and want to close my account",
     "gdpr.ui.confirm.understood_first" to "Tick the box above first.",
     "gdpr.ui.confirming" to "Confirming that it is you…",
@@ -174,7 +174,7 @@ private val RU: Map<String, String> = mapOf(
     "gdpr.closure.scheduled" to "Ваш аккаунт закроется {date}.",
     "gdpr.closure.cancel" to "Отменить закрытие",
     "gdpr.closure.cancelled" to "Закрытие отменено. Войдите, чтобы пользоваться аккаунтом дальше.",
-    "gdpr.ui.confirm.while_open" to "В браузере это возможно, только пока открыта эта страница.",
+    "gdpr.ui.confirm.while_open" to "Это возможно, только пока вы не закроете приложение, а в браузере — не закроете и не обновите эту страницу.",
     "gdpr.ui.confirm.understood" to "Я понимаю и хочу закрыть аккаунт",
     "gdpr.ui.confirm.understood_first" to "Сначала поставьте отметку выше.",
     "gdpr.ui.confirming" to "Подтверждаем, что это вы…",

@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -23,12 +24,14 @@ import stapel.i18n.CoreUiBundle
 import stapel.i18n.StapelStrings
 import stapel.network.HttpTransport
 import stapel.network.WireOutcome
+import stapel.result.StapelResult
 import stapel.runtime.PlatformContext
 import stapel.session.RefreshOutcome
 import stapel.session.SessionEnd
 import stapel.session.SessionKind
 import stapel.session.SessionManager
 import stapel.session.SessionState
+import stapel.session.SignInIdentifier
 import stapel.session.SignInIdentifiers
 import stapel.session.TokenPair
 import stapel.session.TokenRefresher
@@ -46,6 +49,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
+
+private val ANNA = SignInIdentifier(SignInIdentifier.Kind.Email, "anna@example.com")
 
 /** `GdprBrick()` is the whole closure wiring of an app: the page closes, the panel of the sign-in screen cancels. */
 @OptIn(ExperimentalTestApi::class)
@@ -67,7 +72,7 @@ class GdprBrickTest {
             single<TokenVault>(GdprQualifiers.ClosureVault) { InMemoryTokenVault() }
             single<HttpTransport> { wire }
             single<TokenRefresher> { TokenRefresher { RefreshOutcome.Rejected(SessionEnd.AccountDisabled) } }
-            single<SignInIdentifiers> { SignInIdentifiers { setOf("anna@example.com") } }
+            single<SignInIdentifiers> { SignInIdentifiers { StapelResult.Ok(setOf(ANNA)) } }
         })
         global(false)
     }
@@ -103,7 +108,7 @@ class GdprBrickTest {
             val closure = app.koin.get<AccountClosure>()
             val panel = app.koin.get<DisabledAccountPanel>()
             var signIn by mutableStateOf(false)
-            var refused by mutableStateOf<String?>(null)
+            var refused by mutableStateOf<SignInIdentifier?>(null)
             var resolved = 0
             setContent {
                 val strings = StapelStrings { register(CoreUiBundle); register(GdprUiBundle) }
@@ -119,9 +124,9 @@ class GdprBrickTest {
             assertIs<SessionState.Unauthenticated>(sessions.state.value)
             signIn = true
             await(GdprTestTags.CANCEL)
-            closure.dismissOnSignIn()
+            onNodeWithContentDescription("Dismiss").performClick()
             await(GdprTestTags.CANCEL, there = false)
-            refused = "anna@example.com"
+            refused = ANNA
             await(GdprTestTags.CANCEL)
             onNodeWithTag(GdprTestTags.CANCEL).performClick()
             await(GdprTestTags.CANCEL, there = false)

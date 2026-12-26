@@ -11,8 +11,10 @@ import stapel.gdpr.internal.ClosureEngine
 import stapel.gdpr.internal.ClosurePlace
 import stapel.gdpr.internal.ClosureRecords
 import stapel.gdpr.internal.ClosureWire
+import stapel.result.StapelResult
 import stapel.runtime.NoopLogger
 import stapel.session.SessionEnd
+import stapel.session.SignInIdentifier
 import stapel.wire.ApiTransport
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -60,7 +62,7 @@ class CancellingTest {
     fun aPhoneNumberIsFoundHoweverItIsWritten() = rig { r ->
         r.closed()
         r.restart()
-        r.refuse("+15550100 04")
+        r.refuse(phone("+15550100 04"))
         assertEquals(pending, r.onSignIn)
     }
 
@@ -70,7 +72,7 @@ class CancellingTest {
         r.signIn("boris")
         assertEquals(SignInClosure.None, r.onSignIn)
         r.cancel()
-        r.closure.signInRefused("anna@example.com")
+        r.closure.signInRefused(email("anna@example.com"))
         r.settle()
         assertEquals(SignInClosure.None, r.onSignIn, "shown to somebody who is signed in")
         r.cancel()
@@ -81,6 +83,48 @@ class CancellingTest {
         r.cancel()
         assertEquals(0, r.server.cancels.size)
         assertEquals("closure-secret-anna", r.kept(), "the token went with somebody else's session")
+    }
+
+    /** A guest is nobody yet: the sign-in is ahead of them, and so is what it says of a closure. */
+    @Test
+    fun aGuestIsToldAndCancels() = rig { r ->
+        r.closed()
+        r.guest()
+        assertEquals(pending, r.onSignIn, "the guest session took the panel away")
+        r.closure.dismissOnSignIn()
+        r.refuse("anna@example.com")
+        assertEquals(pending, r.onSignIn, "a guest's refused sign-in is not told")
+        r.cancel()
+        assertEquals(SignInClosure.Cancelled, r.onSignIn)
+        assertNull(r.server.cancels.single().header("Authorization"), "the guest's token went along")
+    }
+
+    @Test
+    fun aDismissedPanelComesBackWithTheRefusalAndCancelsNothing() = rig { r ->
+        r.closed()
+        r.closure.dismissOnSignIn()
+        assertEquals(SignInClosure.None, r.onSignIn)
+        r.cancel()
+        assertEquals(0, r.server.cancels.size)
+        r.refuse("anna@example.com")
+        assertEquals(pending, r.onSignIn)
+    }
+
+    /** The same characters can be one account's phone and another's username. */
+    @Test
+    fun aNameIsFoundByItsKindToo() = rig { r ->
+        r.names = { StapelResult.Ok(setOf(email("Anna@Example.com"), phone("+1 555 0100"), username("Anna"))) }
+        r.closed()
+        fun login(typed: String) = SignInIdentifier(SignInIdentifier.Kind.EmailOrUsername, typed)
+        for ((typed, found) in listOf(
+            username("15550100") to false, login("15550100") to false, email("15550100") to false, phone("1-555-0100") to true,
+            username("anna") to false, login("anna") to false, login("Anna") to true, username(" Anna ") to true,
+            login("ANNA@example.com") to true, email("anna@example.com") to true, username("anna@example.com") to false,
+        )) {
+            r.closure.dismissOnSignIn()
+            r.refuse(typed)
+            assertEquals(if (found) pending else SignInClosure.None, r.onSignIn, "$typed ${typed.value}")
+        }
     }
 
     @Test
@@ -111,7 +155,7 @@ class CancellingTest {
         r.closed()
         r.restart()
         r.refuse("anna@example.com")
-        r.refuse(null)
+        r.refuse(typed = null)
         assertEquals(SignInClosure.None, r.onSignIn)
     }
 
@@ -174,7 +218,7 @@ class CancellingTest {
         var asked: ClosureSubject? = null
         var answer: HostCancelResult = HostCancelResult.Dismissed
         val host = object : HostClosureCancel {
-            override suspend fun offer(subject: ClosureSubject) = HostClosureOffer(GRACE_END).takeIf { subject.accountId == "anna" || subject.identifier == "anna@example.com" }
+            override suspend fun offer(subject: ClosureSubject) = HostClosureOffer(GRACE_END).takeIf { subject.accountId == "anna" || subject.identifier == email("anna@example.com") }
             override suspend fun cancel(subject: ClosureSubject): HostCancelResult = answer.also { asked = subject }
         }
         rig(ClosureOptions(cancellation = ClosureCancellation.Host(host))) { r ->
@@ -187,7 +231,7 @@ class CancellingTest {
             r.refuse("anna@example.com")
             assertEquals(pending, r.onSignIn)
             r.cancel()
-            assertEquals("anna@example.com", asked?.identifier)
+            assertEquals(email("anna@example.com"), asked?.identifier)
             assertEquals(pending, r.onSignIn)
             answer = HostCancelResult.Failed()
             r.cancel()

@@ -21,7 +21,7 @@ public final class stapel/app/di/BrickSession$DefaultImpls {
 }
 
 public abstract interface class stapel/app/di/DisabledAccountPanel {
-	public abstract fun Content (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Content (Lstapel/session/SignInIdentifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 }
 
 public abstract interface class stapel/app/di/NavigatingBrick : stapel/app/di/StapelBrick {

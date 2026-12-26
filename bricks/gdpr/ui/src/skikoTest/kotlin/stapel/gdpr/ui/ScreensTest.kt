@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -33,6 +34,7 @@ import stapel.gdpr.presentation.CloseAccountIntent
 import stapel.gdpr.presentation.CloseAccountState
 import stapel.gdpr.presentation.SignInClosureIntent
 import stapel.i18n.CoreUiBundle
+import stapel.i18n.CoreUiStrings
 import stapel.i18n.StapelStrings
 import stapel.i18n.StringKey
 import stapel.result.TransportFailure
@@ -126,6 +128,23 @@ class ScreensTest {
         }
     }
 
+    /** The largest text on a short screen: the box is reached by scrolling, and the buttons stay. */
+    @Test
+    fun aQuestionTallerThanTheScreenScrollsToTheBox() = runComposeUiTest {
+        show { ConfirmCloseDialog(open.copy(availability = ClosureAvailability.Available(cancelOnlyWhileOpen = true))) { intents += it } }
+        for (m in listOf(false, true)) {
+            material = m
+            locale = "ru"
+            fontScale = 2f
+            waitForIdle()
+            intents.clear()
+            assertTrue(onAllNodes(hasTestTag(GdprTestTags.CONFIRM_UNDERSTOOD) and hasAnyAncestor(hasScrollAction())).fetchSemanticsNodes().isNotEmpty(), "material=$m: the content does not scroll")
+            tap(GdprTestTags.CONFIRM_UNDERSTOOD)
+            tap(GdprTestTags.CONFIRM_OK)
+            assertEquals<List<Any>>(listOf(CloseAccountIntent.Confirm), intents, "material=$m")
+        }
+    }
+
     @Test
     fun aBrowserIsToldHowLongCancellingWorks() = runComposeUiTest {
         var state by mutableStateOf(open)
@@ -206,8 +225,13 @@ class ScreensTest {
             tap(GdprTestTags.CANCEL)
             assertEquals<List<Any>>(listOf(SignInClosureIntent.Cancel), intents, v)
             assertEquals(listOf("gdpr.closure.cancel_requested"), tracked.map { it.first }, v)
+            val dismiss = hasContentDescription(text(CoreUiStrings.Dismiss))
+            onNode(dismiss).performClick()
+            waitForIdle()
+            assertEquals<Any>(SignInClosureIntent.Dismiss, intents.removeLast(), v)
             state = SignInClosure.Pending(end, canCancel = true, cancelling = true)
             waitForIdle()
+            onNode(dismiss).assertDoesNotExist()
             tap(GdprTestTags.CANCEL)
             assertEquals(1, intents.size, "$v: cancelled twice")
             state = SignInClosure.Pending(end, canCancel = true, error = GdprError.of(TransportFailure.Offline("test")), failed = true)

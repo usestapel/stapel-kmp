@@ -23,10 +23,17 @@
   `confirmation` counts as the same person.
 - What was asked for is written before the request; the token is written before the session ends. A device that cannot
   write asks for nothing.
-- One request per closing: a double tap, a lost answer and a restart ask for the state, never for a second closure.
+- One request per closing: a double tap, a lost answer and a restart ask for the state, never for a second closure. Right
+  after a lost answer "no closure runs" proves nothing, the server may still be at it: the record stays, the state is
+  `Unconfirmed`, and only a later question (`recheck`, the next start or sign-in) drops it.
+- Only an answer that says so is a closure: `grace` and later, or a token. Anything else a wrapper answers is asked about.
+- Storage that cannot be read is not empty: nothing is written over it, and nothing is asked for.
+- A guest is nobody yet: they are told of a closure and can cancel it. A member never sees another account's.
 - The token is kept in a `TokenVault` of its own, outside the account's cache partition, with digests of the account and of
-  the names it signs in with. It is found by the refused name or by the session that ended, by nothing else.
-- The calls that carry the token carry no session, and go only to the app's own endpoints.
+  the names it signs in with, each with its kind (a username keeps its letter case: the auth contract does not say it is
+  ignored). It is found by the refused name or by the session that ended, by nothing else.
+- The calls that carry the closure token carry no bearer token, and go only to the app's own endpoints. Where the session is
+  a cookie the browser sends it along (the transport has no way to leave it out of one call); the server goes by the token.
 - The date is `grace_ends_at`; without it no date is shown.
 - `deleting` and `deleted` are never told as "erased": cancelling is over, that is all this library says.
 - The session ends once, through `SessionManager.logout(generation)`: farewell hooks (push), logout hooks (the cache's wipe),
@@ -48,4 +55,8 @@
 - In a browser the token is kept until the page is closed (`ClosureAvailability.Available.cancelOnlyWhileOpen`).
 - A phone number is found by its digits: one typed without the country code is not.
 - After a closing the sign-in screen shows it until it is dismissed or somebody signs in, on a shared device too.
+- An app that binds no `SignInIdentifiers` cancels only from the panel shown right after the closing: dismissed, or the app
+  closed, the closure is not found again (`cancelOnlyWhileOpen` says so before the person confirms).
+- The generated `ClosureStatusDTO` prints its `closureToken` in `toString()`, and the generator has no way to leave a field
+  out: an app that calls `AccountClosure.api` itself must not log that answer. The engine reads its own type, which does not.
 - The export of data, the erasure of parts and the requests of people without an account: generated, nothing hand-written.

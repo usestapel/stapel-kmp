@@ -23,6 +23,7 @@ import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.session.RefreshOutcome
 import stapel.session.SessionEnd
+import stapel.session.SignInIdentifier
 import stapel.session.TokenPair
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
@@ -126,11 +127,13 @@ class SessionTest {
         val f = Fixture(this).start()
         f.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
         f.transport.on(Ops.ME) { FakeAnswer.Value(user("u1", email = "new@example.com")) }
-        assertEquals<Set<String>?>(setOf("new@example.com", "u-u1"), f.auth.sessionImpl.identifiersOf("u1"), "a contact changed elsewhere")
-        assertEquals(null, f.auth.sessionImpl.identifiersOf("u2"))
+        suspend fun of(account: String) = f.auth.sessionImpl.identifiersOf(account)
+        fun names(email: String) = StapelResult.Ok(setOf(SignInIdentifier(SignInIdentifier.Kind.Email, email), SignInIdentifier(SignInIdentifier.Kind.Username, "u-u1")))
+        assertEquals<Any>(names("new@example.com"), of("u1"), "a contact changed elsewhere")
+        assertIs<StapelResult.Err<*>>(of("u2"))
         f.transport.on(Ops.ME) { FakeAnswer.Failure(TransportFailure.Offline("down")) }
-        assertEquals<Set<String>?>(setOf("a@example.com", "u-u1"), f.auth.sessionImpl.identifiersOf("u1"), "what is known here")
-        assertEquals(null, f.auth.sessionImpl.identifiersOf("u2"))
+        assertEquals<Any>(names("a@example.com"), of("u1"), "what is known here")
+        assertIs<StapelResult.Err<*>>(of("u2"))
     }
 
     @Test

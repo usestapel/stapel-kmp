@@ -11,6 +11,7 @@ import stapel.cache.PartitionId
 import stapel.runtime.StapelLogger
 import stapel.runtime.warn
 import stapel.session.SessionKind
+import stapel.session.SignInIdentifier
 import stapel.session.TokenPair
 import stapel.session.vault.StoredSession
 import stapel.session.vault.TokenVault
@@ -47,22 +48,25 @@ internal class ClosureRecords(private val vault: TokenVault, private val logger:
     private val lock = Mutex()
     private var known: List<ClosureRecord>? = null
 
-    suspend fun of(accountId: String): ClosureRecord? = lock.withLock { load().firstOrNull { it.account == digest(accountId) } }
+    suspend fun of(accountId: String): ClosureRecord? = lock.withLock { load()?.firstOrNull { it.account == digest(accountId) } }
 
-    suspend fun named(identifier: String): ClosureRecord? {
-        val name = nameDigest(identifier) ?: return null
-        return lock.withLock { load().filter { name in it.names }.maxByOrNull { it.askedMs } }
+    suspend fun named(identifier: SignInIdentifier): ClosureRecord? {
+        val names = nameDigests(identifier)
+        return lock.withLock { load()?.filter { record -> names.any { it in record.names } }?.maxByOrNull { it.askedMs } }
     }
 
-    /** Replaces the record of the same account. False when it is in memory only. */
-    suspend fun put(record: ClosureRecord): Boolean = lock.withLock { save(load().filter { it.account != record.account } + record) }
+    /**
+     * Replaces the record of the same account. False when it is not on the device: writing failed, or what is there could
+     * not be read, and then nothing is written, since that would drop another account's record.
+     */
+    suspend fun put(record: ClosureRecord): Boolean = lock.withLock { load()?.let { all -> save(all.filter { it.account != record.account } + record) } ?: false }
 
     suspend fun remove(account: String) {
-        lock.withLock { load().let { all -> if (all.any { it.account == account }) save(all.filter { it.account != account }) } }
+        lock.withLock { load()?.let { all -> if (all.any { it.account == account }) save(all.filter { it.account != account }) } }
     }
 
-    /** What cannot be read now is asked for again next time: a device may still be locked. */
-    private suspend fun load(): List<ClosureRecord> = known ?: read()?.also { known = it } ?: emptyList()
+    /** Null while it cannot be read; asked for again next time: a device may still be locked. */
+    private suspend fun load(): List<ClosureRecord>? = known ?: read()?.also { known = it }
 
     private suspend fun read(): List<ClosureRecord>? = try {
         when (val stored = vault.read()) {
@@ -101,14 +105,21 @@ internal class ClosureRecords(private val vault: TokenVault, private val logger:
 
         fun digest(accountId: String): String = PartitionId.account(accountId.lowercase()).name
 
-        /** Letter case and the punctuation of a phone number do not tell two accounts apart. */
-        fun nameDigest(identifier: String): String? {
-            val typed = identifier.trim().lowercase()
-            val phone = typed.isNotEmpty() && typed.all { it in '0'..'9' || it in PHONE_MARKS } && typed.any { it in '0'..'9' }
-            val name = if (phone) typed.filter { it in '0'..'9' } else typed
-            return name.takeIf { it.isNotEmpty() }?.let { PartitionId.account((if (phone) "tel:" else "id:") + it).name }
+        /**
+         * The names [identifier] can be, each with its kind. The letter case of an e-mail and the punctuation of a phone
+         * number tell no accounts apart; the case of a username may.
+         */
+        fun nameDigests(identifier: SignInIdentifier): Set<String> {
+            val value = identifier.value.trim()
+            val email = "email:" + value.lowercase()
+            val username = "username:$value"
+            val names = when (identifier.kind) {
+                SignInIdentifier.Kind.Email -> setOf(email)
+                SignInIdentifier.Kind.Phone -> setOf("phone:" + value.filter { it in '0'..'9' })
+                SignInIdentifier.Kind.Username -> setOf(username)
+                SignInIdentifier.Kind.EmailOrUsername -> setOf(email, username)
+            }
+            return names.filterNot { it.endsWith(":") }.map { PartitionId.account(it).name }.toSet()
         }
-
-        private const val PHONE_MARKS = "+-() \u00A0."
     }
 }

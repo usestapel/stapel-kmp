@@ -1,6 +1,7 @@
 package stapel.gdpr
 
 import stapel.result.StapelError
+import stapel.session.SignInIdentifier
 import kotlin.time.Instant
 
 /**
@@ -72,9 +73,9 @@ public interface HostClosureCancel {
  * names its account.
  *
  * @property accountId the account.
- * @property identifier the e-mail, phone or username typed into the refused sign-in.
+ * @property identifier the e-mail, phone or username typed into the refused sign-in, with its kind.
  */
-public class ClosureSubject(public val accountId: String?, public val identifier: String?) {
+public class ClosureSubject(public val accountId: String?, public val identifier: SignInIdentifier?) {
     /** Names neither. */
     override fun toString(): String = "ClosureSubject"
 }

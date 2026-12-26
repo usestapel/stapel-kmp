@@ -33,6 +33,7 @@ import stapel.runtime.warn
 import stapel.session.SessionEnd
 import stapel.session.SessionManager
 import stapel.session.SessionState
+import stapel.session.SignInIdentifier
 import stapel.session.SignInIdentifiers
 import stapel.wire.sameAccount
 import kotlin.time.Clock
@@ -78,7 +79,8 @@ internal class ClosureEngine(
         is ClosureCancellation.Host -> ClosureAvailability.Available()
         is ClosureCancellation.DeviceToken ->
             if (place.crossOrigin && !by.allowedCrossOrigin) ClosureAvailability.CrossOriginPage
-            else ClosureAvailability.Available(cancelOnlyWhileOpen = place.browser)
+            // Without the names it signs in with, a closure is not found again after a restart.
+            else ClosureAvailability.Available(cancelOnlyWhileOpen = place.browser || identifiers == null)
     }
 
     private val mutableClosing = MutableStateFlow<ClosingState>(ClosingState.Idle)
@@ -111,17 +113,17 @@ internal class ClosureEngine(
         scope.launch(start = CoroutineStart.UNDISPATCHED) { sessions.state.collect(::onSession) }
     }
 
-    /** Somebody is signed in: what was said about another session is not for them. */
+    /** A member is signed in: what was said about another session is not for them. A guest still has the sign-in ahead. */
     private fun onSession(state: SessionState) {
         if (state.generation() == null) return
-        if (target.value?.generation != state.generation()) {
+        if (state is SessionState.Authenticated && target.value?.generation != state.generation) {
             target.value = null
             mutableOnSignIn.value = SignInClosure.None
         }
         val closer = running.value
         if (closer == null || !sameAccount(closer.accountId, state.accountId())) mutableClosing.value = ClosingState.Idle
         val now = asker() ?: return
-        scope.launch { work.withLock { if (stands(now)) settle(now) } }
+        scope.launch { work.withLock { if (stands(now)) settle(now, justSent = closer != null) } }
     }
 
     // --- closing -------------------------------------------------------------------------------------------------
@@ -131,7 +133,13 @@ internal class ClosureEngine(
     override fun close(request: ClosureRequest): Boolean {
         // Asked about one session, answered in another: nothing is closed.
         val asked = asker()?.takeIf { it.generation == request.generation && sameAccount(it.accountId, request.accountId) } ?: return false
+        // The last request has no answer yet: this asks about it, and sends no second one.
+        val askOnly = closing.value == ClosingState.Unconfirmed
         start(asked) { who0 ->
+            if (askOnly) {
+                publish(who0, ClosingState.Closing)
+                return@start work.withLock { if (settle(who0, justSent = true) != Outcome.Done) publish(who0, ClosingState.Unconfirmed) }
+            }
             val who = confirmed(who0) ?: return@start
             publish(who, ClosingState.Closing)
             work.withLock { send(who) }
@@ -172,6 +180,9 @@ internal class ClosureEngine(
                 publish(running.value ?: who, ClosingState.Failed(ClosingFailure.Other))
             } finally {
                 running.value = null
+                // The session it ran for is over, so its outcome was not published: nothing runs any more.
+                val left = mutableClosing.value
+                if (left == ClosingState.Closing || left == ClosingState.Confirming) mutableClosing.compareAndSet(left, ClosingState.Idle)
             }
         }
     }
@@ -209,14 +220,18 @@ internal class ClosureEngine(
             Outcome.Unknown -> return publish(who, ClosingState.Unconfirmed)
             Outcome.NotStarted, null -> Unit
         }
-        val names = if (identifiers == null) emptySet() else identifiers.of(who.accountId)
+        val names = when (val known = identifiers?.of(who.accountId)) {
+            null -> emptySet()
+            is StapelResult.Ok -> known.value.flatMap(ClosureRecords::nameDigests).toSet()
+            is StapelResult.Err -> return GdprError.of(known.error).let { fail(who, unread(it.reason), it) }
+        }
         // Without a name the closure could not be found again at the sign-in, nor cancelled there.
-        if (names == null) return fail(who, ClosingFailure.Network)
+        if (identifiers != null && names.isEmpty()) return fail(who, ClosingFailure.Other)
         if (!stands(who)) return
         // Written before the request: if the app dies before the answer is kept, the next start knows what was asked.
         val asked = ClosureRecord(
             account = ClosureRecords.digest(who.accountId),
-            names = names.mapNotNull(ClosureRecords::nameDigest).toSet(),
+            names = names,
             askedMs = clock.now().toEpochMilliseconds(),
         )
         if (!records.put(asked) && host == null) {
@@ -225,26 +240,40 @@ internal class ClosureEngine(
         }
         withContext(NonCancellable) {
             when (val answer = wire.close(who.accountId)) {
-                is StapelResult.Ok -> accepted(who, asked, answer.value.token, answer.value.graceEndsAt)
+                // A token is given for a closure that runs. Any other answer is not one: a wrapper's "{}" closes nothing.
+                is StapelResult.Ok -> if (answer.value.running || answer.value.token != null && !answer.value.cancelled) {
+                    accepted(who, asked, answer.value.token, answer.value.graceEndsAt)
+                } else {
+                    unanswered(who, asked)
+                }
                 is StapelResult.Err -> refused(who, asked, answer.error)
             }
         }
     }
 
+    /** Why nothing was sent when the names could not be read. */
+    private fun unread(reason: GdprErrorReason): ClosingFailure = when (reason) {
+        GdprErrorReason.Offline, GdprErrorReason.Network -> ClosingFailure.Network
+        GdprErrorReason.Unavailable, GdprErrorReason.ClosureUnavailable -> ClosingFailure.Unavailable
+        GdprErrorReason.RateLimited -> ClosingFailure.RateLimited
+        else -> ClosingFailure.Other
+    }
+
+    /** The request was sent and nothing says what became of it: asks at once, and leaves "it does not run" to a later moment. */
+    private suspend fun unanswered(who: Asker, asked: ClosureRecord) {
+        if (ask(who, asked, justSent = true) != Outcome.Done) publish(who, ClosingState.Unconfirmed)
+    }
+
     private suspend fun refused(who: Asker, asked: ClosureRecord, error: GdprError) {
         val reason = when (error.reason) {
-            // Requested, and the answer could not be read.
-            GdprErrorReason.Other -> if (error.status in 200..299) return accepted(who, asked, null, null) else ClosingFailure.Other
+            // An answer that could not be read.
+            GdprErrorReason.Other -> if (error.status in 200..299) return unanswered(who, asked) else ClosingFailure.Other
             GdprErrorReason.ClosureAlreadyPending -> ClosingFailure.AlreadyRunning
             GdprErrorReason.LegalHold -> ClosingFailure.LegalHold
             GdprErrorReason.RateLimited -> ClosingFailure.RateLimited
             GdprErrorReason.ClosureUnavailable -> ClosingFailure.Unavailable
             GdprErrorReason.Offline -> ClosingFailure.Network
-            GdprErrorReason.Network, GdprErrorReason.Unavailable -> return when (ask(who, asked)) {
-                Outcome.Done -> Unit
-                Outcome.NotStarted -> fail(who, if (error.reason == GdprErrorReason.Network) ClosingFailure.Network else ClosingFailure.Unavailable, error)
-                Outcome.Unknown -> publish(who, ClosingState.Unconfirmed)
-            }
+            GdprErrorReason.Network, GdprErrorReason.Unavailable -> return unanswered(who, asked)
             else -> ClosingFailure.Other
         }
         records.remove(asked.account)
@@ -256,21 +285,24 @@ internal class ClosureEngine(
         }
     }
 
-    /** Asks what became of a request whose answer did not arrive. The token is lost with that answer. */
-    private suspend fun ask(who: Asker, record: ClosureRecord): Outcome = when (val answer = wire.status(who.accountId)) {
+    /**
+     * Asks what became of a request whose answer did not arrive. The token is lost with that answer. With [justSent] the
+     * server may still be carrying it out, so "no closure runs" proves nothing and the record stays.
+     */
+    private suspend fun ask(who: Asker, record: ClosureRecord, justSent: Boolean): Outcome = when (val answer = wire.status(who.accountId)) {
         is StapelResult.Ok -> when {
             answer.value.running -> {
                 accepted(who, record, null, answer.value.graceEndsAt)
                 Outcome.Done
             }
-            answer.value.cancelled -> {
+            answer.value.cancelled && !justSent -> {
                 records.remove(record.account)
                 Outcome.NotStarted
             }
             else -> Outcome.Unknown
         }
         is StapelResult.Err -> when {
-            answer.error.reason == GdprErrorReason.NoActiveClosure -> {
+            answer.error.reason == GdprErrorReason.NoActiveClosure && !justSent -> {
                 records.remove(record.account)
                 Outcome.NotStarted
             }
@@ -289,7 +321,7 @@ internal class ClosureEngine(
         withContext(NonCancellable) { if (!records.put(record)) records.put(record) }
         logger.info(TAG) { "closure requested" }
         val closed = Target(ClosureSubject(who.accountId, null), bySession = true, generation = who.generation)
-        val live = sessions.state.value.generation()
+        val live = member()
         val own = live == null || live == who.generation
         if (own) {
             publish(who, ClosingState.Requested(graceEndsAt))
@@ -304,10 +336,11 @@ internal class ClosureEngine(
     /**
      * What became of the closure asked for here of the account that is signed in: the app died in between, or it was
      * cancelled elsewhere. A kept token is asked with and never lost by asking. Null when none was asked for.
+     * [justSent]: see [ask].
      */
-    private suspend fun settle(who: Asker): Outcome? {
+    private suspend fun settle(who: Asker, justSent: Boolean = false): Outcome? {
         val record = records.of(who.accountId) ?: return null
-        val token = record.token ?: return ask(who, record)
+        val token = record.token ?: return ask(who, record, justSent)
         val answer = wire.statusBy(token)
         return when {
             answer is StapelResult.Ok && answer.value.running -> {
@@ -324,9 +357,9 @@ internal class ClosureEngine(
 
     // --- without a session -----------------------------------------------------------------------------------------
 
-    override fun signInRefused(identifier: String?) {
+    override fun signInRefused(identifier: SignInIdentifier?) {
         val shown = target.value
-        if (identifier.isNullOrBlank()) {
+        if (identifier == null || identifier.value.isBlank()) {
             if (shown != null && !shown.bySession && onSignIn.value != SignInClosure.Cancelled) dismissOnSignIn()
             return
         }
@@ -446,9 +479,9 @@ internal class ClosureEngine(
         if (!isFor(who) && target.value.let { it == null || it === who }) mutableOnSignIn.value = SignInClosure.None
     }
 
-    /** [who] is still who is asked about, and nobody else is signed in. */
+    /** [who] is still who is asked about, and no other member is signed in. */
     private fun isFor(who: Target): Boolean {
-        val live = sessions.state.value.generation()
+        val live = member()
         return target.value === who && (live == null || live == who.generation)
     }
 
@@ -463,6 +496,9 @@ internal class ClosureEngine(
 
     /** The signed-in member; a guest has no account to close, and a session that names nobody cannot be bound. */
     private fun asker(): Asker? = (sessions.state.value as? SessionState.Authenticated)?.let { now -> now.accountId?.let { Asker(now.generation, it) } }
+
+    /** The session of the member who is signed in; a guest is nobody yet. */
+    private fun member(): Long? = (sessions.state.value as? SessionState.Authenticated)?.generation
 
     private fun stands(who: Asker): Boolean = sessions.state.value.generation() == who.generation
 

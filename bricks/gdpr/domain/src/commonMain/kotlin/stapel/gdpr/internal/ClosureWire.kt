@@ -52,7 +52,8 @@ internal class ClosureWire(private val transport: ApiTransport, addresses: Closu
     private val close = GdprOperations.userAccountClose.at(addresses.close, AuthRequirement.Required)
     private val statusOfSession = GdprOperations.getUserAccountCloseStatus.at(addresses.status, AuthRequirement.Required)
 
-    // The token alone says whose closure it is. No session goes along: whoever is signed in may be somebody else.
+    // The token says whose closure it is, whoever is signed in. No bearer token goes along; where the session is a cookie,
+    // the browser sends that too, and the server goes by the closure token.
     private val statusOfToken = GdprOperations.getUserAccountCloseStatus.at(addresses.status, AuthRequirement.None)
     private val cancelByToken = GdprOperations.userAccountCancelClose.at(addresses.cancel, AuthRequirement.None)
 

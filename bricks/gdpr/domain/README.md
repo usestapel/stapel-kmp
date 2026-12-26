@@ -14,8 +14,8 @@ val closure: AccountClosure = koin.get()
 closure.request()?.let(closure::close)
 closure.closing.collect { /* Requested(graceEndsAt), Failed(reason), Unconfirmed, … */ }
 
-// Signed out: the sign-in of `identifier` was refused with error.401.account_disabled.
-closure.signInRefused(identifier)
+// Signed out: the sign-in was refused with error.401.account_disabled.
+closure.signInRefused(SignInIdentifier(SignInIdentifier.Kind.Email, typed))
 closure.onSignIn.collect { /* Pending(graceEndsAt, canCancel), Cancelled, … */ }
 closure.cancel()
 ```
@@ -28,7 +28,7 @@ closure.cancel()
    `ClosureCancellation.DeviceToken(allowedCrossOrigin = true)`, or cancel through the app's own backend
    (`ClosureCancellation.Host`).
 2. Install the feature: it is off until the app adds `GdprBrick()` (`stapel-gdpr-ui`) or `gdprModule()`.
-3. If the sign-in is not `stapel-auth`: bind `SignInIdentifiers`, or a closure is found again only until the app is closed;
+3. If the sign-in is not `stapel-auth`: bind `SignInIdentifiers`, or a closure can be cancelled only until its panel is dismissed or the app is closed;
    and call `signInRefused` from the app's own sign-in screen.
 4. Decide on `ClosureOptions.confirmation`. The server asks for no confirmation: without it, whoever holds the unlocked
    device can close the account after the two steps on the screen.

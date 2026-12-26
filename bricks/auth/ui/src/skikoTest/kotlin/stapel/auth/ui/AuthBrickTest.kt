@@ -62,6 +62,7 @@ import stapel.network.SessionMode
 import stapel.network.di.NetworkQualifiers
 import stapel.runtime.PlatformContext
 import stapel.session.SessionConfig
+import stapel.session.SignInIdentifier
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.StoredSession
 import stapel.session.vault.TokenVaultConfig
@@ -333,10 +334,10 @@ class AuthBrickTest {
 
     /** What another library says of a disabled account: recorded, and resolved by a tap. */
     private class Panel : DisabledAccountPanel {
-        val told = mutableListOf<String?>()
+        val told = mutableListOf<SignInIdentifier?>()
 
         @Composable
-        override fun Content(refused: String?, onResolved: () -> Unit) {
+        override fun Content(refused: SignInIdentifier?, onResolved: () -> Unit) {
             androidx.compose.runtime.LaunchedEffect(refused) { told += refused }
             if (refused != null) stapel.ui.StapelButton("resolve", onResolved, testTag = "resolve", event = stapel.runtime.Untracked("test"))
         }
@@ -366,17 +367,17 @@ class AuthBrickTest {
         try {
             setContent { StapelAppContent(app) }
             awaitUntil(10_000) { onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().isNotEmpty() }
-            assertEquals(listOf<String?>(null), panel.told, "told of a refusal there is none of")
+            assertEquals(listOf<SignInIdentifier?>(null), panel.told, "told of a refusal there is none of")
             onNode(hasTestTag(AuthTestTags.IDENTIFIER) and hasSetTextAction()).performTextInput("u1@example.com")
             onNodeWithTag(AuthTestTags.SEND_CODE).performClick()
-            awaitUntil(5_000) { panel.told.last() == "u1@example.com" }
+            awaitUntil(5_000) { panel.told.last() == SignInIdentifier(SignInIdentifier.Kind.Email, "u1@example.com") }
             onNodeWithTag("resolve").performScrollTo().performClick()
             awaitUntil(5_000) { panel.told.last() == null }
             refuseRequest = false
             onNodeWithTag(AuthTestTags.SEND_CODE).performClick()
             awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.CODE_FIELD)).fetchSemanticsNodes().isNotEmpty() }
             onNode(hasTestTag(AuthTestTags.CODE_FIELD) and hasSetTextAction()).performTextInput("0000")
-            awaitUntil(5_000) { panel.told.last() == "u1@example.com" }
+            awaitUntil(5_000) { panel.told.last() == SignInIdentifier(SignInIdentifier.Kind.Email, "u1@example.com") }
             onNodeWithTag("resolve").performScrollTo().performClick()
             awaitUntil(5_000) { panel.told.last() == null }
             awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().isNotEmpty() }
@@ -391,7 +392,9 @@ class AuthBrickTest {
         val other = stapel.auth.error.AuthError.of(refusal("error.401.invalid_credentials", 401))
         val none = stapel.auth.presentation.OtpSignInState.Idle()
         fun password(error: stapel.auth.error.AuthError) = stapel.auth.presentation.PasswordSignInState.Failed("anna", error)
-        assertEquals("anna", disabledIdentifier(SignInMethod.Password, none, password(disabled)))
+        assertEquals(SignInIdentifier(SignInIdentifier.Kind.EmailOrUsername, "anna"), disabledIdentifier(SignInMethod.Password, none, password(disabled)))
+        val sms = stapel.auth.presentation.OtpSignInState.RequestFailed(stapel.auth.model.OtpChannel.Phone, "+15550100", disabled)
+        assertEquals(SignInIdentifier(SignInIdentifier.Kind.Phone, "+15550100"), disabledIdentifier(SignInMethod.Phone, sms, password(other)))
         assertEquals(null, disabledIdentifier(SignInMethod.Password, none, password(other)))
         assertEquals(null, disabledIdentifier(SignInMethod.Email, none, password(disabled)))
         assertEquals(null, disabledIdentifier(null, none, password(disabled)))

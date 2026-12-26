@@ -21,6 +21,8 @@ import stapel.network.HttpTransport
 import stapel.network.WireOutcome
 import stapel.network.WireRequest
 import stapel.network.di.networkModule
+import stapel.result.StapelError
+import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.runtime.PlatformContext
 import stapel.runtime.di.runtimeModule
@@ -29,6 +31,7 @@ import stapel.session.SessionEnd
 import stapel.session.SessionEvent
 import stapel.session.SessionKind
 import stapel.session.SessionManager
+import stapel.session.SignInIdentifier
 import stapel.session.SignInIdentifiers
 import stapel.session.TokenPair
 import stapel.session.TokenRefresher
@@ -53,6 +56,10 @@ internal fun jwt(user: String): String {
     fun part(json: String) = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(json.encodeToByteArray())
     return part("""{"alg":"none"}""") + "." + part("""{"user_id":"$user"}""") + ".x"
 }
+
+internal fun email(value: String) = SignInIdentifier(SignInIdentifier.Kind.Email, value)
+internal fun phone(value: String) = SignInIdentifier(SignInIdentifier.Kind.Phone, value)
+internal fun username(value: String) = SignInIdentifier(SignInIdentifier.Kind.Username, value)
 
 /** The gdpr service and the account it disables, as the 0.10.3 contract and its source describe them. */
 internal class ClosureServer {
@@ -135,9 +142,14 @@ internal class TestVault : TokenVault {
     val inner = InMemoryTokenVault()
     var writesFail: () -> Boolean = { false }
     var unreadable = false
+    var readThrows = false
     val writes = mutableListOf<String>()
 
-    override suspend fun read(): VaultRead = if (unreadable) VaultRead.Unreadable("test") else inner.read()
+    override suspend fun read(): VaultRead = when {
+        readThrows -> error("no keychain")
+        unreadable -> VaultRead.Unreadable("test")
+        else -> inner.read()
+    }
 
     override suspend fun write(session: StoredSession) {
         if (writesFail()) error("no storage")
@@ -160,7 +172,7 @@ internal class Rig(
     val vault = TestVault()
     private val sessionVault = InMemoryTokenVault()
     val logger = RecordingLogger()
-    var names: (String) -> Set<String>? = { setOf("$it@example.com", "+1 555 010-00${it.length}") }
+    var names: suspend (String) -> StapelResult<Set<SignInIdentifier>, StapelError> = { StapelResult.Ok(setOf(email("$it@example.com"), phone("+1 555 010-00${it.length}"))) }
     var hold: CompletableDeferred<Unit>? = null
     var held: String = "/close"
     val ends = mutableListOf<SessionEnd>()
@@ -252,7 +264,15 @@ internal class Rig(
     val closing: ClosingState get() = closure.closing.value
     val onSignIn: SignInClosure get() = closure.onSignIn.value
 
-    fun refuse(identifier: String?) {
+    /** The app lets the person in as a guest. */
+    suspend fun guest() {
+        sessions.adopt(TokenPair(jwt("guest"), "refresh-guest"), SessionKind.Anonymous)
+        settle()
+    }
+
+    fun refuse(typed: String?) = refuse(typed?.let(::email))
+
+    fun refuse(identifier: SignInIdentifier?) {
         closure.signInRefused(identifier)
         settle()
     }

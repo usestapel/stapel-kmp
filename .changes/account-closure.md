@@ -13,4 +13,4 @@ Upgrade:
 
 Closing the account, new: `stapel-gdpr` and `stapel-gdpr-ui`, pinned to stapel-gdpr 0.10.3. `GdprBrick()` adds the privacy page (`account.privacy`) where the person closes the account behind a question, and a panel on the sign-in screen that says when the account closes and cancels it. The addresses, who cancels (this device's token or the app's backend) and the app's own "confirm it is you" are `ClosureOptions`.
 
-App: `DisabledAccountPanel`, what a brick shows on the sign-in screen about a disabled account. Auth: `AuthSignIn(disabledAccount = )` and `AuthSlots.account`; `authModule()` binds `SignInIdentifiers`. Session: `SignInIdentifiers`, what an account signs in with.
+App: `DisabledAccountPanel`, what a brick shows on the sign-in screen about a disabled account. Auth: `AuthSignIn(disabledAccount = )` and `AuthSlots.account`; `authModule()` binds `SignInIdentifiers`. Session: `SignInIdentifiers` and `SignInIdentifier`, what an account signs in with and of which kind it is.

@@ -4,13 +4,14 @@ import stapel.gdpr.AccountClosure
 import stapel.gdpr.SignInClosure
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
+import stapel.session.SignInIdentifier
 
 /** Intents of [SignInClosurePresenter]. */
 public sealed interface SignInClosureIntent {
     /** The server refused the sign-in of [identifier] because the account is disabled; null: none is refused any more. */
     public class Refused(
         /** What was typed. */
-        public val identifier: String?,
+        public val identifier: SignInIdentifier?,
     ) : SignInClosureIntent {
         /** Leaves out the identifier. */
         override fun toString(): String = "Refused"

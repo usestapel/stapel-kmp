@@ -9,7 +9,7 @@ public abstract interface class stapel/gdpr/AccountClosure {
 	public abstract fun getOnSignIn ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun recheck ()V
 	public abstract fun request ()Lstapel/gdpr/ClosureRequest;
-	public abstract fun signInRefused (Ljava/lang/String;)V
+	public abstract fun signInRefused (Lstapel/session/SignInIdentifier;)V
 }
 
 public final class stapel/gdpr/ClosingFailure : java/lang/Enum {
@@ -167,9 +167,9 @@ public final class stapel/gdpr/ClosureRequest {
 }
 
 public final class stapel/gdpr/ClosureSubject {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Lstapel/session/SignInIdentifier;)V
 	public final fun getAccountId ()Ljava/lang/String;
-	public final fun getIdentifier ()Ljava/lang/String;
+	public final fun getIdentifier ()Lstapel/session/SignInIdentifier;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -2132,8 +2132,8 @@ public final class stapel/gdpr/presentation/SignInClosureIntent$Dismiss : stapel
 }
 
 public final class stapel/gdpr/presentation/SignInClosureIntent$Refused : stapel/gdpr/presentation/SignInClosureIntent {
-	public fun <init> (Ljava/lang/String;)V
-	public final fun getIdentifier ()Ljava/lang/String;
+	public fun <init> (Lstapel/session/SignInIdentifier;)V
+	public final fun getIdentifier ()Lstapel/session/SignInIdentifier;
 	public fun toString ()Ljava/lang/String;
 }
 

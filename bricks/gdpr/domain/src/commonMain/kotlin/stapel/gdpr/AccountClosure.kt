@@ -3,6 +3,7 @@ package stapel.gdpr
 import kotlinx.coroutines.flow.StateFlow
 import stapel.gdpr.api.GdprApi
 import stapel.gdpr.error.GdprError
+import stapel.session.SignInIdentifier
 import kotlin.time.Instant
 
 /**
@@ -29,7 +30,8 @@ public interface AccountClosure {
 
     /**
      * Closes the account of [request]. Asking the person is the caller's job (`CloseAccountPresenter` does it).
-     * Starts nothing while a closing runs. The work belongs to the app: it goes on when the screen is left.
+     * Starts nothing while a closing runs; after [ClosingState.Unconfirmed] it asks about the last request instead of
+     * sending another. The work belongs to the app: it goes on when the screen is left.
      *
      * @return false when the session of [request] is over or another one is current: nothing is closed.
      */
@@ -45,14 +47,17 @@ public interface AccountClosure {
      * The server refused a sign-in because the account is disabled. A closure of the account [identifier] signs in to
      * appears in [onSignIn]; one of any other account does not.
      *
-     * @param identifier what was typed; null: no sign-in is refused any more.
+     * @param identifier what was typed, with the kind of name the field takes; null: no sign-in is refused any more.
      */
-    public fun signInRefused(identifier: String?)
+    public fun signInRefused(identifier: SignInIdentifier?)
 
     /** Cancels the closure in [onSignIn]. Does nothing while that runs. */
     public fun cancel()
 
-    /** Hides what [onSignIn] shows. A closure that can still be cancelled comes back with the next refused sign-in. */
+    /**
+     * Hides what [onSignIn] shows. A closure that can still be cancelled comes back with the next refused sign-in, unless
+     * the app binds no `SignInIdentifiers`: then nothing finds it again.
+     */
     public fun dismissOnSignIn()
 }
 
@@ -67,8 +72,8 @@ public sealed interface ClosureAvailability {
     /** It can. */
     public data class Available(
         /**
-         * True where the means to cancel is gone with the page: a browser keeps no secret. The person is told before
-         * they confirm.
+         * True where the way to cancel is gone with the page or the app: a browser keeps no secret, and an app that binds
+         * no `SignInIdentifiers` cannot find the closure again. The person is told before they confirm.
          */
         val cancelOnlyWhileOpen: Boolean = false,
     ) : ClosureAvailability
@@ -122,7 +127,7 @@ public enum class ClosingFailure {
     /** Too many requests (`error.429.*`). */
     RateLimited,
 
-    /** Closing is not available on the server right now (5xx with an answer). */
+    /** Closing is not available on the server right now, or the server failed before anything was sent. */
     Unavailable,
 
     /** The host could not confirm that it is them. */

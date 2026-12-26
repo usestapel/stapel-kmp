@@ -2,6 +2,7 @@ package stapel.app.di
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import stapel.session.SignInIdentifier
 
 /**
  * What a brick shows on the sign-in screen about a disabled account, e.g. a closure that can still be cancelled.
@@ -17,5 +18,5 @@ public interface DisabledAccountPanel {
      * @param onResolved the account is no longer disabled: the sign-in screen drops the refusal.
      */
     @Composable
-    public fun Content(refused: String?, onResolved: () -> Unit)
+    public fun Content(refused: SignInIdentifier?, onResolved: () -> Unit)
 }

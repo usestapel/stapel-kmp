@@ -31,6 +31,7 @@ import stapel.session.SessionEnd
 import stapel.session.SessionEvent
 import stapel.session.SessionKind
 import stapel.session.SessionManager
+import stapel.session.SignInIdentifier
 import stapel.session.TokenPair
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.TokenVault
@@ -127,7 +128,7 @@ class AssembledClosureTest {
                 assertNull(sessions.currentTokens())
 
                 closure.dismissOnSignIn()
-                closure.signInRefused("anna@example.com")
+                closure.signInRefused(SignInIdentifier(SignInIdentifier.Kind.Email, "anna@example.com"))
                 val date = Instant.parse("2027-03-08T00:00:00Z")
                 assertEquals(SignInClosure.Pending(date, canCancel = true), closure.onSignIn.first { it is SignInClosure.Pending })
                 closure.cancel()

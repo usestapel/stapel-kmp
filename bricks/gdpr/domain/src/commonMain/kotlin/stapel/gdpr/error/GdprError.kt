@@ -7,6 +7,7 @@ import stapel.result.Remediation
 import stapel.result.StapelError
 import stapel.result.TransportCarrier
 import stapel.result.TransportFailure
+import stapel.result.isTransient
 
 /**
  * What went wrong with a gdpr call, classified for the presenters and screens. [reason] is the typed part a flow
@@ -72,7 +73,7 @@ public enum class GdprErrorReason {
     /** The server says it cannot do it now (`error.503.gdpr.closure_unavailable`). */
     ClosureUnavailable,
 
-    /** The server is busy or failing (5xx). The request may have been carried out. */
+    /** The server or something before it is busy or failing (5xx, 408). The request may have been carried out. */
     Unavailable,
 
     /** Anything else; [GdprError.cause] carries the code. */
@@ -87,7 +88,7 @@ private fun classify(error: StapelError): GdprErrorReason {
         failure is TransportFailure.RateLimited || error.code.value.startsWith("error.429.") -> GdprErrorReason.RateLimited
         failure is TransportFailure.Offline -> GdprErrorReason.Offline
         failure is TransportFailure.NoResponse -> GdprErrorReason.Network
-        (error.status ?: 0) in 500..599 -> GdprErrorReason.Unavailable
+        (error.status ?: 0) in 500..599 || error.isTransient -> GdprErrorReason.Unavailable
         else -> GdprErrorReason.Other
     }
 }

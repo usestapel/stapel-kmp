@@ -10,10 +10,15 @@ import stapel.gdpr.error.GdprErrorReason
 import stapel.gdpr.internal.ClosureRecord
 import stapel.gdpr.internal.ClosureRecords
 import stapel.gdpr.internal.ClosureWire
+import stapel.result.ErrorCode
+import stapel.result.ErrorEnvelope
+import stapel.result.StapelResult
+import stapel.result.TransportFailure
 import stapel.runtime.NoopLogger
 import stapel.session.SessionEnd
 import stapel.session.SessionKind
 import stapel.session.SessionState
+import stapel.session.SignInIdentifier
 import stapel.session.TokenPair
 import stapel.wire.ApiTransport
 import kotlin.test.Test
@@ -186,12 +191,116 @@ class ClosingTest {
         r.signIn()
         r.server.closeAnswer = { lost() }
         r.close()
-        assertEquals(ClosingFailure.Network, assertIs<ClosingState.Failed>(r.closing).reason)
+        assertEquals(ClosingState.Unconfirmed, r.closing)
         assertEquals("anna", r.signedIn)
+        r.closure.recheck()
+        r.settle()
+        assertEquals(ClosingFailure.Network, assertIs<ClosingState.Failed>(r.closing).reason)
         assertNull(r.record())
         r.server.closeAnswer = null
         r.close()
         assertEquals(ClosingState.Requested(GRACE_END), r.closing)
+    }
+
+    /** The answer is lost at a gateway while the server is still at it: "no closure runs" is true only for now. */
+    @Test
+    fun aServerThatIsStillAtItDoesNotLoseTheClosure() {
+        for (answer in listOf(lost(), refusal(504, "error.504.gateway_timeout"), refusal(408, "error.408.request_timeout"))) rig { r ->
+            r.signIn()
+            r.server.closeAnswer = { answer }
+            r.close()
+            assertEquals(ClosingState.Unconfirmed, r.closing, "claimed that nothing was requested")
+            assertFalse(checkNotNull(r.record()) { "forgot what was asked for" }.accepted)
+            r.server.closeAnswer = null
+            r.close()
+            assertEquals(1, r.server.closes.size, "a repeated tap sent a second closure")
+            assertEquals(ClosingState.Unconfirmed, r.closing)
+            assertFalse(checkNotNull(r.record()) { "a repeated tap lost the first closure" }.accepted)
+            r.server.start("anna")
+            r.sessions.refresh(jwt("anna"))
+            r.settle()
+            assertEquals(SessionEnd.AccountDisabled, r.ends.last())
+            assertEquals(SignInClosure.Pending(null, canCancel = false), r.onSignIn, "the person is not told")
+        }
+    }
+
+    /** A wrapper in front of the service can answer 200 with something else. */
+    @Test
+    fun onlyAnAnswerThatSaysSoIsAClosure() {
+        for (body in listOf("{}", """{"status":"cancelled"}""", """{"status":"cancelled","closure_token":"x"}""", "[]")) rig { r ->
+            r.signIn()
+            r.server.closeAnswer = { json(200, body) }
+            r.close()
+            assertEquals("anna", r.signedIn, "signed out over $body")
+            assertEquals(ClosingState.Unconfirmed, r.closing, body)
+        }
+        rig { r ->
+            r.signIn()
+            r.server.closeAnswer = { r.server.start("anna"); json(200, "{}") }
+            r.close()
+            assertEquals(ClosingState.Requested(null), r.closing, "the state says that it runs")
+        }
+        rig { r ->
+            r.signIn()
+            r.server.closeAnswer = { json(202, """{"closure_token":"$ANNAS_TOKEN"}""") }
+            r.close()
+            assertEquals(ANNAS_TOKEN, r.record()?.token, "a token is given for a closure only")
+        }
+    }
+
+    @Test
+    fun aNewSignInOfTheSameAccountLeavesNoClosingBehind() = rig { r ->
+        r.signIn()
+        val names = r.names
+        val gate = CompletableDeferred<Unit>()
+        r.names = { gate.await(); names(it) }
+        r.close()
+        assertEquals(ClosingState.Closing, r.closing)
+        r.signIn()
+        gate.complete(Unit)
+        r.settle()
+        assertEquals(0, r.server.closes.size)
+        assertEquals(ClosingState.Idle, r.closing, "nothing runs, and the page says it does")
+        r.hold = CompletableDeferred()
+        r.server.closeAnswer = { refusal(409, "error.409.gdpr.legal_hold") }
+        r.close()
+        r.signIn()
+        r.hold?.complete(Unit)
+        r.settle()
+        assertEquals(ClosingState.Idle, r.closing, "the refusal was for the former session, and the page says it still runs")
+    }
+
+    /** Storage that cannot be read is not empty: writing over it would lose somebody else's way to cancel. */
+    @Test
+    fun storageThatCannotBeReadIsNotWrittenOver() {
+        for (breaks in listOf<(TestVault, Boolean) -> Unit>({ v, on -> v.unreadable = on }, { v, on -> v.readThrows = on })) rig { r ->
+            r.signIn("anna")
+            r.close()
+            breaks(r.vault, true)
+            r.restart()
+            r.signIn("boris")
+            r.close()
+            assertEquals(ClosingState.Failed(ClosingFailure.CannotKeepToken), r.closing)
+            assertEquals(1, r.server.closes.size)
+            breaks(r.vault, false)
+            assertEquals(ANNAS_TOKEN, r.record()?.token, "somebody else's token was written over")
+            r.close()
+            assertIs<ClosingState.Requested>(r.closing)
+            assertEquals(ANNAS_TOKEN, r.record()?.token)
+        }
+    }
+
+    @Test
+    fun recordsAreWrittenOnlyOverWhatWasRead() = rig { r ->
+        val anna = ClosureRecord(ClosureRecords.digest("anna"), emptySet(), 0, accepted = true, token = ANNAS_TOKEN)
+        ClosureRecords(r.vault, NoopLogger).put(anna)
+        val records = ClosureRecords(r.vault, NoopLogger)
+        r.vault.unreadable = true
+        assertFalse(records.put(anna.copy(account = "other", token = null)))
+        records.remove(anna.account)
+        r.vault.unreadable = false
+        assertTrue(records.put(anna.copy(account = "other", token = null)))
+        assertEquals(ANNAS_TOKEN, r.record()?.token)
     }
 
     @Test
@@ -231,7 +340,7 @@ class ClosingTest {
     @Test
     fun aDeathBetweenKeepingTheTokenAndTheSignOutLosesNothing() = rig { r ->
         val token = r.server.start("anna")
-        val name = checkNotNull(ClosureRecords.nameDigest("anna@example.com"))
+        val name = ClosureRecords.nameDigests(email("anna@example.com")).single()
         ClosureRecords(r.vault, NoopLogger).put(ClosureRecord(ClosureRecords.digest("anna"), setOf(name), 0, accepted = true, token = token))
         r.signIn()
         assertNull(r.signedIn)
@@ -281,16 +390,24 @@ class ClosingTest {
     }
 
     @Test
-    fun aClosureWithoutKnownNamesIsNotStarted() = rig { r ->
-        r.names = { null }
-        r.signIn()
-        r.close()
-        assertEquals(ClosingFailure.Network, assertIs<ClosingState.Failed>(r.closing).reason)
-        assertEquals(0, r.server.closes.size)
+    fun aClosureWithoutKnownNamesIsNotStartedAndSaysWhy() {
+        fun broken(status: Int) = StapelResult.Err(TransportFailure.ServerFault(ErrorEnvelope(ErrorCode("error.$status.internal"), status)))
+        for ((names, reason) in listOf(
+            StapelResult.Err(TransportFailure.Offline("test")) to ClosingFailure.Network,
+            broken(500) to ClosingFailure.Unavailable,
+            StapelResult.Ok(emptySet<SignInIdentifier>()) to ClosingFailure.Other,
+        )) rig { r ->
+            r.names = { names }
+            r.signIn()
+            r.close()
+            assertEquals(reason, assertIs<ClosingState.Failed>(r.closing).reason)
+            assertEquals(0, r.server.closes.size)
+        }
     }
 
     @Test
     fun anAppWithoutNamesClosesAndCancelsWhileItRuns() = rig(withNames = false) { r ->
+        assertEquals(ClosureAvailability.Available(cancelOnlyWhileOpen = true), r.closure.availability, "a later sign-in was promised")
         r.signIn()
         r.close()
         r.cancel()
@@ -304,7 +421,6 @@ class ClosingTest {
             refusal(409, "error.409.gdpr.legal_hold") to ClosingFailure.LegalHold,
             refusal(429, "error.429.throttled") to ClosingFailure.RateLimited,
             refusal(503, "error.503.gdpr.closure_unavailable") to ClosingFailure.Unavailable,
-            refusal(500, "error.500.internal") to ClosingFailure.Unavailable,
             refusal(400, "error.400.bad_request") to ClosingFailure.Other,
         )) {
             rig { r ->
@@ -327,7 +443,7 @@ class ClosingTest {
     @Test
     fun anAnswerThatCannotBeReadIsStillAClosure() = rig { r ->
         r.signIn()
-        r.server.closeAnswer = { json(202, """{"closure_token":"$ANNAS_TOKEN","status":7,""") }
+        r.server.closeAnswer = { r.server.start("anna"); json(202, """{"closure_token":"$ANNAS_TOKEN","status":7,""") }
         r.close()
         assertIs<ClosingState.Requested>(r.closing)
         assertNull(r.signedIn)

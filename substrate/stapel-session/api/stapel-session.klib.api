@@ -68,7 +68,7 @@ abstract fun interface stapel.session/SessionStartHook { // stapel.session/Sessi
 }
 
 abstract fun interface stapel.session/SignInIdentifiers { // stapel.session/SignInIdentifiers|null[0]
-    abstract suspend fun of(kotlin/String): kotlin.collections/Set<kotlin/String>? // stapel.session/SignInIdentifiers.of|of(kotlin.String){}[0]
+    abstract suspend fun of(kotlin/String): stapel.result/StapelResult<kotlin.collections/Set<stapel.session/SignInIdentifier>, stapel.result/StapelError> // stapel.session/SignInIdentifiers.of|of(kotlin.String){}[0]
 }
 
 abstract fun interface stapel.session/TokenRefresher { // stapel.session/TokenRefresher|null[0]
@@ -432,6 +432,32 @@ final class stapel.session/SessionDependencies { // stapel.session/SessionDepend
         final fun <get-telemetry>(): stapel.runtime/StapelTelemetry // stapel.session/SessionDependencies.telemetry.<get-telemetry>|<get-telemetry>(){}[0]
     final val vault // stapel.session/SessionDependencies.vault|{}vault[0]
         final fun <get-vault>(): stapel.session.vault/TokenVault // stapel.session/SessionDependencies.vault.<get-vault>|<get-vault>(){}[0]
+}
+
+final class stapel.session/SignInIdentifier { // stapel.session/SignInIdentifier|null[0]
+    constructor <init>(stapel.session/SignInIdentifier.Kind, kotlin/String) // stapel.session/SignInIdentifier.<init>|<init>(stapel.session.SignInIdentifier.Kind;kotlin.String){}[0]
+
+    final val kind // stapel.session/SignInIdentifier.kind|{}kind[0]
+        final fun <get-kind>(): stapel.session/SignInIdentifier.Kind // stapel.session/SignInIdentifier.kind.<get-kind>|<get-kind>(){}[0]
+    final val value // stapel.session/SignInIdentifier.value|{}value[0]
+        final fun <get-value>(): kotlin/String // stapel.session/SignInIdentifier.value.<get-value>|<get-value>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/SignInIdentifier.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.session/SignInIdentifier.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.session/SignInIdentifier.toString|toString(){}[0]
+
+    final enum class Kind : kotlin/Enum<stapel.session/SignInIdentifier.Kind> { // stapel.session/SignInIdentifier.Kind|null[0]
+        enum entry Email // stapel.session/SignInIdentifier.Kind.Email|null[0]
+        enum entry EmailOrUsername // stapel.session/SignInIdentifier.Kind.EmailOrUsername|null[0]
+        enum entry Phone // stapel.session/SignInIdentifier.Kind.Phone|null[0]
+        enum entry Username // stapel.session/SignInIdentifier.Kind.Username|null[0]
+
+        final val entries // stapel.session/SignInIdentifier.Kind.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.session/SignInIdentifier.Kind> // stapel.session/SignInIdentifier.Kind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): stapel.session/SignInIdentifier.Kind // stapel.session/SignInIdentifier.Kind.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<stapel.session/SignInIdentifier.Kind> // stapel.session/SignInIdentifier.Kind.values|values#static(){}[0]
+    }
 }
 
 final class stapel.session/TokenPair { // stapel.session/TokenPair|null[0]

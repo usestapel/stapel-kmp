@@ -42,6 +42,7 @@ import stapel.session.SessionEvent
 import stapel.session.SessionKind
 import stapel.session.SessionManager
 import stapel.session.SessionState
+import stapel.session.SignInIdentifier
 import stapel.session.TokenPair
 import stapel.wire.CallAccount
 import stapel.wire.sameAccount
@@ -239,13 +240,14 @@ internal class DefaultAuthSession(
 
     /**
      * What [account] signs in with, asked as that account or not at all: the server's word first, since a contact
-     * may have been changed elsewhere. Null when nobody can say.
+     * may have been changed elsewhere. An error when nobody can say.
      */
-    internal suspend fun identifiersOf(account: String): Set<String>? {
-        val me = (withContext(CallAccount(account)) { api.getMe() } as? StapelResult.Ok)?.value?.toDomain() ?: user.value
-        return me?.takeIf { sameAccount(it.id, account) }
-            ?.let { listOfNotNull(it.email, it.phone, it.username).filter(String::isNotBlank).toSet() }
-            ?.takeIf { it.isNotEmpty() }
+    internal suspend fun identifiersOf(account: String): StapelResult<Set<SignInIdentifier>, StapelError> {
+        val asked = withContext(CallAccount(account)) { api.getMe() }
+        val me = (asked as? StapelResult.Ok)?.value?.toDomain() ?: user.value
+        if (me == null || !sameAccount(me.id, account)) return StapelResult.Err((asked as? StapelResult.Err)?.error ?: TransportFailure.Unauthenticated())
+        val names = listOf(SignInIdentifier.Kind.Email to me.email, SignInIdentifier.Kind.Phone to me.phone, SignInIdentifier.Kind.Username to me.username)
+        return StapelResult.Ok(names.mapNotNull { (kind, name) -> name?.takeIf(String::isNotBlank)?.let { SignInIdentifier(kind, it) } }.toSet())
     }
 
     override suspend fun ensureGuest(): StapelResult<AuthUser, AuthError> {

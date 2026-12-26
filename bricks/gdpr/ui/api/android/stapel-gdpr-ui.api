@@ -13,7 +13,7 @@ public final class stapel/gdpr/ui/DefaultGdprScreens : stapel/gdpr/ui/GdprScreen
 }
 
 public final class stapel/gdpr/ui/GdprBindingsKt {
-	public static final fun ClosureOnSignIn (Lstapel/gdpr/AccountClosure;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static final fun ClosureOnSignIn (Lstapel/gdpr/AccountClosure;Lstapel/session/SignInIdentifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public static final fun PrivacyPage (Lstapel/gdpr/AccountClosure;Landroidx/compose/runtime/Composer;I)V
 	public static final fun ProvideGdprPresenters (Lstapel/gdpr/AccountClosure;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 }

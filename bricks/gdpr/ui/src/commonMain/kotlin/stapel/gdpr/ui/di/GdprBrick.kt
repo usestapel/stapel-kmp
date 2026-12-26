@@ -31,6 +31,7 @@ import stapel.mvi.compose.PresenterFactory
 import stapel.navigation.compose.NavContribution
 import stapel.result.text.ErrorCatalog
 import stapel.runtime.TimeZoneProvider
+import stapel.session.SignInIdentifier
 
 /**
  * The gdpr brick, for `stapelApp { bricks(AuthBrick(), GdprBrick()) }`: the privacy page in the account section, where
@@ -72,7 +73,7 @@ public class GdprBrick(
 
 private class Panel(private val closure: AccountClosure, private val zones: TimeZoneProvider, private val screens: GdprScreens) : DisabledAccountPanel {
     @Composable
-    override fun Content(refused: String?, onResolved: () -> Unit) {
+    override fun Content(refused: SignInIdentifier?, onResolved: () -> Unit) {
         Provided(zones, screens) { ClosureOnSignIn(closure, refused, onResolved) }
     }
 }

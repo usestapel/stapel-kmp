@@ -17,6 +17,7 @@ import stapel.mvi.compose.LocalPresenterFactory
 import stapel.mvi.compose.PresenterFactory
 import stapel.mvi.compose.collectState
 import stapel.mvi.compose.rememberPresenter
+import stapel.session.SignInIdentifier
 import kotlin.reflect.KClass
 
 /** Creates this library's presenters for `rememberPresenter` from one [AccountClosure]; other types go to [next]. */
@@ -57,7 +58,7 @@ public fun PrivacyPage(closure: AccountClosure) {
  * @param onCancelled the closure is cancelled: the refusal no longer holds.
  */
 @Composable
-public fun ClosureOnSignIn(closure: AccountClosure, refused: String?, onCancelled: () -> Unit) {
+public fun ClosureOnSignIn(closure: AccountClosure, refused: SignInIdentifier?, onCancelled: () -> Unit) {
     ProvideGdprPresenters(closure) {
         val presenter = rememberPresenter<SignInClosurePresenter>()
         val state by presenter.collectState()

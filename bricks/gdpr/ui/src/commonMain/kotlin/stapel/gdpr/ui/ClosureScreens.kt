@@ -130,6 +130,7 @@ public fun ConfirmCloseDialog(state: CloseAccountState, onIntent: (CloseAccountI
         title = stapelString(GdprStrings.ConfirmTitle),
         testTag = GdprTestTags.CONFIRM,
         actionsLayout = DialogActionsLayout.Stacked,
+        scrollContent = true,
         actions = listOf(
             ButtonSpec(
                 stapelString(GdprStrings.ConfirmOk), { onIntent(CloseAccountIntent.Confirm) }, variant = ButtonVariant.Danger,
@@ -171,6 +172,8 @@ public fun SignInClosurePanel(state: SignInClosure, onIntent: (SignInClosureInte
             StapelBanner(
                 StapelTone.Warning, closesOn(state.graceEndsAt), title = stapelString(GdprStrings.Requested),
                 detail = if (state.canCancel) null else stapelString(GdprStrings.NotFromHere),
+                // On a device that changed hands it is somebody else's; their next refused sign-in brings it back.
+                onDismiss = dismiss.takeUnless { state.cancelling },
                 testTag = GdprTestTags.ON_SIGN_IN,
             )
             val error = state.error

@@ -60,6 +60,7 @@ import stapel.mvi.compose.LocalPresenterFactory
 import stapel.mvi.compose.PresenterFactory
 import stapel.mvi.compose.collectState
 import stapel.mvi.compose.rememberPresenter
+import stapel.session.SignInIdentifier
 import stapel.result.TransportFailure
 import stapel.result.state.map
 import stapel.result.state.Resource
@@ -174,16 +175,24 @@ public fun AuthSignIn(
 }
 
 /** What was typed into a sign-in the server refused because the account is disabled, at the method in use. */
-internal fun disabledIdentifier(method: SignInMethod?, otp: OtpSignInState, password: PasswordSignInState): String? {
+internal fun disabledIdentifier(method: SignInMethod?, otp: OtpSignInState, password: PasswordSignInState): SignInIdentifier? {
     val (typed, error) = when {
         method == null -> return null
-        method == SignInMethod.Password -> (password as? PasswordSignInState.Failed)?.let { it.login to it.error }
-        otp is OtpSignInState.RequestFailed && otp.channel.method() == method -> otp.identifier to otp.error
-        otp is OtpSignInState.CodeSent && otp.channel.method() == method -> otp.identifier to otp.error
+        method == SignInMethod.Password -> (password as? PasswordSignInState.Failed)?.let { SignInIdentifier(SignInIdentifier.Kind.EmailOrUsername, it.login) to it.error }
+        otp is OtpSignInState.RequestFailed && otp.channel.method() == method -> otp.channel.named(otp.identifier) to otp.error
+        otp is OtpSignInState.CodeSent && otp.channel.method() == method -> otp.channel.named(otp.identifier) to otp.error
         else -> null
     } ?: return null
     return typed.takeIf { error?.reason == AuthErrorReason.AccountDisabled }
 }
+
+private fun OtpChannel.named(typed: String): SignInIdentifier = SignInIdentifier(
+    when (this) {
+        OtpChannel.Email -> SignInIdentifier.Kind.Email
+        OtpChannel.Phone -> SignInIdentifier.Kind.Phone
+    },
+    typed,
+)
 
 @Composable
 private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlots, clock: Clock, disabledAccount: DisabledAccountPanel?) {

@@ -343,6 +343,25 @@ public final class stapel/session/SessionState$Undetermined : stapel/session/Ses
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/session/SignInIdentifier {
+	public fun <init> (Lstapel/session/SignInIdentifier$Kind;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Lstapel/session/SignInIdentifier$Kind;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/session/SignInIdentifier$Kind : java/lang/Enum {
+	public static final field Email Lstapel/session/SignInIdentifier$Kind;
+	public static final field EmailOrUsername Lstapel/session/SignInIdentifier$Kind;
+	public static final field Phone Lstapel/session/SignInIdentifier$Kind;
+	public static final field Username Lstapel/session/SignInIdentifier$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/session/SignInIdentifier$Kind;
+	public static fun values ()[Lstapel/session/SignInIdentifier$Kind;
+}
+
 public abstract interface class stapel/session/SignInIdentifiers {
 	public abstract fun of (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

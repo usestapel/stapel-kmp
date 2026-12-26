@@ -82,7 +82,7 @@ abstract interface stapel.gdpr/AccountClosure { // stapel.gdpr/AccountClosure|nu
     abstract fun dismissOnSignIn() // stapel.gdpr/AccountClosure.dismissOnSignIn|dismissOnSignIn(){}[0]
     abstract fun recheck() // stapel.gdpr/AccountClosure.recheck|recheck(){}[0]
     abstract fun request(): stapel.gdpr/ClosureRequest? // stapel.gdpr/AccountClosure.request|request(){}[0]
-    abstract fun signInRefused(kotlin/String?) // stapel.gdpr/AccountClosure.signInRefused|signInRefused(kotlin.String?){}[0]
+    abstract fun signInRefused(stapel.session/SignInIdentifier?) // stapel.gdpr/AccountClosure.signInRefused|signInRefused(stapel.session.SignInIdentifier?){}[0]
 }
 
 abstract interface stapel.gdpr/HostClosureCancel { // stapel.gdpr/HostClosureCancel|null[0]
@@ -1311,10 +1311,10 @@ sealed interface stapel.gdpr.presentation/CloseAccountIntent { // stapel.gdpr.pr
 
 sealed interface stapel.gdpr.presentation/SignInClosureIntent { // stapel.gdpr.presentation/SignInClosureIntent|null[0]
     final class Refused : stapel.gdpr.presentation/SignInClosureIntent { // stapel.gdpr.presentation/SignInClosureIntent.Refused|null[0]
-        constructor <init>(kotlin/String?) // stapel.gdpr.presentation/SignInClosureIntent.Refused.<init>|<init>(kotlin.String?){}[0]
+        constructor <init>(stapel.session/SignInIdentifier?) // stapel.gdpr.presentation/SignInClosureIntent.Refused.<init>|<init>(stapel.session.SignInIdentifier?){}[0]
 
         final val identifier // stapel.gdpr.presentation/SignInClosureIntent.Refused.identifier|{}identifier[0]
-            final fun <get-identifier>(): kotlin/String? // stapel.gdpr.presentation/SignInClosureIntent.Refused.identifier.<get-identifier>|<get-identifier>(){}[0]
+            final fun <get-identifier>(): stapel.session/SignInIdentifier? // stapel.gdpr.presentation/SignInClosureIntent.Refused.identifier.<get-identifier>|<get-identifier>(){}[0]
 
         final fun toString(): kotlin/String // stapel.gdpr.presentation/SignInClosureIntent.Refused.toString|toString(){}[0]
     }
@@ -2161,12 +2161,12 @@ final class stapel.gdpr/ClosureRequest { // stapel.gdpr/ClosureRequest|null[0]
 }
 
 final class stapel.gdpr/ClosureSubject { // stapel.gdpr/ClosureSubject|null[0]
-    constructor <init>(kotlin/String?, kotlin/String?) // stapel.gdpr/ClosureSubject.<init>|<init>(kotlin.String?;kotlin.String?){}[0]
+    constructor <init>(kotlin/String?, stapel.session/SignInIdentifier?) // stapel.gdpr/ClosureSubject.<init>|<init>(kotlin.String?;stapel.session.SignInIdentifier?){}[0]
 
     final val accountId // stapel.gdpr/ClosureSubject.accountId|{}accountId[0]
         final fun <get-accountId>(): kotlin/String? // stapel.gdpr/ClosureSubject.accountId.<get-accountId>|<get-accountId>(){}[0]
     final val identifier // stapel.gdpr/ClosureSubject.identifier|{}identifier[0]
-        final fun <get-identifier>(): kotlin/String? // stapel.gdpr/ClosureSubject.identifier.<get-identifier>|<get-identifier>(){}[0]
+        final fun <get-identifier>(): stapel.session/SignInIdentifier? // stapel.gdpr/ClosureSubject.identifier.<get-identifier>|<get-identifier>(){}[0]
 
     final fun toString(): kotlin/String // stapel.gdpr/ClosureSubject.toString|toString(){}[0]
 }

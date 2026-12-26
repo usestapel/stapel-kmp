@@ -57,10 +57,10 @@ class PresenterTest {
         r.close()
         r.restart()
         val presenter = r.koin.get<SignInClosurePresenter> { parametersOf(PresenterContext(backgroundScope)) }
-        presenter.dispatch(SignInClosureIntent.Refused("anna@example.com"))
+        presenter.dispatch(SignInClosureIntent.Refused(email("anna@example.com")))
         r.settle()
         assertIs<SignInClosure.Pending>(presenter.state.value)
-        assertFalse("anna" in SignInClosureIntent.Refused("anna@example.com").toString())
+        assertFalse("anna" in SignInClosureIntent.Refused(email("anna@example.com")).toString())
         presenter.dispatch(SignInClosureIntent.Cancel)
         r.settle()
         assertEquals(SignInClosure.Cancelled, presenter.state.value)
