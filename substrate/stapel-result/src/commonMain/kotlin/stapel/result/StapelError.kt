@@ -177,7 +177,11 @@ public sealed interface TransportFailure : StapelError {
      */
     public data class HttpStatus(override val envelope: ErrorEnvelope) : Answered {
         override val remediation: Remediation
-            get() = Remediation.default(envelope.code.value, envelope.status, envelope.params.names)
+            get() {
+                val declared = Remediation.default(envelope.code.value, envelope.status, envelope.params.names)
+                // Without a verdict from the application only a timeout is worth the same request again.
+                return if (declared == Remediation.Retry && envelope.status != 408) Remediation.Bug else declared
+            }
     }
 
     /**
@@ -208,7 +212,7 @@ public sealed interface TransportFailure : StapelError {
         override val status: Int? get() = null
         override val params: ErrorParams get() = ErrorParams.Empty
         override val envelope: ErrorEnvelope? get() = null
-        override val remediation: Remediation get() = Remediation.Retry
+        override val remediation: Remediation get() = Remediation.Bug
     }
 
     /** A failure for which the server answered: [envelope] is always present. */
@@ -254,10 +258,17 @@ public fun StapelError.hasCode(code: ErrorCode): Boolean = this.code == code
  * True when the same request may succeed later without anything changing on the client:
  * no response (except a certificate-pin rejection), throttling, or a server-side fault.
  * Domain refusals, authentication and step-up are permanent until something changes.
+ *
+ * An error that neither is nor carries a [TransportFailure] (an error type of a library that answers with
+ * its cause's members, a stored [ErrorSnapshot]) is transient when its remediation asks to try again and
+ * nothing but time stands in the way: no status, a 408, a 429 or a server-side status. An unknown error
+ * (`stapel.error.unknown`, as a stored [TransportFailure.Unexpected]) is not, whatever it asks.
  */
 public val StapelError.isTransient: Boolean
     get() = when (val failure = transportFailureOrNull()) {
-        null -> false
+        null -> code != CoreErrorCodes.Unknown &&
+            (remediation == Remediation.Retry || remediation == Remediation.WaitAndRetry) &&
+            status.let { it == null || it == 408 || it == 429 || it >= 500 }
         is TransportFailure.TlsRejected -> !failure.pinMismatch
         is TransportFailure.NoResponse -> true
         is TransportFailure.RateLimited, is TransportFailure.Unavailable, is TransportFailure.ServerFault -> true

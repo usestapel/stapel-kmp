@@ -343,6 +343,7 @@ private fun TextDialog(state: ImageEditorState) {
         onDismiss = { state.cancelText() },
         dismissLabel = stapelString(CoreUiStrings.Cancel),
         title = editorString(ImageEditorStrings.TextTitle),
+        scrollContent = true,
         footer = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StapelButton(

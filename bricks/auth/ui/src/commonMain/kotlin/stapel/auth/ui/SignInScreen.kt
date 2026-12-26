@@ -87,6 +87,7 @@ public fun SignInScreen(
             onDismiss = { moreOpen = false },
             dismissLabel = stapelString(AuthUiStrings.Close),
             title = stapelString(AuthUiStrings.MoreMethods),
+            scrollContent = true,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
                 val authSkin = StapelTheme.skin.extension(AuthSkinKey)

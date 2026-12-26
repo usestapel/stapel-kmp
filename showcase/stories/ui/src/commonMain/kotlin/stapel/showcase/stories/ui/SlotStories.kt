@@ -1,5 +1,6 @@
 package stapel.showcase.stories.ui
 
+import stapel.ui.skin.ButtonSpec
 import androidx.compose.foundation.layout.Arrangement
 import stapel.runtime.Untracked
 import stapel.runtime.Tracking
@@ -195,6 +196,34 @@ private val dialog = Story(
             { open = false; event("dismiss") }, title = "Sign out everywhere?",
             footer = { StapelButton("Sign out", { open = false; event("confirm") }, variant = ButtonVariant.Danger, event = StoryEvent) },
         ) { StapelText("Every other session ends now.") }
+    }
+}
+
+private val shortScreenDialog = Story(
+    "dialog.short_screen", "Dialog taller than the screen", "Slots/Containment",
+    description = "Content taller than the window scrolls; the title and the actions stay on screen.",
+    states = listOf(StoryState("default", "375 x 667", width = 375.dp)),
+    canvas = CanvasOptions(height = 667.dp),
+    covers = slot("Dialog"),
+    skins = setOf("Glass"),
+) {
+    var open by remember { mutableStateOf(true) }
+    var picked by remember { mutableIntStateOf(1) }
+    val note = remember { TextFieldState() }
+    StapelButton("Open dialog", { open = true; event("open") }, variant = ButtonVariant.Secondary, event = StoryEvent)
+    if (open) {
+        StapelDialog(
+            { open = false; event("dismiss") }, title = "Why are you leaving?", scrollContent = true,
+            actions = listOf(
+                ButtonSpec("Cancel", { open = false; event("cancel") }, variant = ButtonVariant.Secondary, event = StoryEvent),
+                ButtonSpec("Send", { open = false; event("send") }, event = StoryEvent),
+            ),
+        ) {
+            for (n in 1..9) {
+                StapelToggle(ToggleKind.Radio, picked == n, { picked = n; event("pick") }, "Reason $n", event = StoryEvent)
+            }
+            StapelTextField(note, "Anything else")
+        }
     }
 }
 
@@ -623,7 +652,7 @@ private val listStatus = Story(
 
 /** The slot stories, one per `StapelSkin` slot, in slot-table order. */
 internal val slotStories: List<Story> = listOf(
-    button, iconButton, textField, codeField, dialog, banner, progress, surface, listItem, topBar, divider, snackbar,
+    button, iconButton, textField, codeField, dialog, shortScreenDialog, banner, progress, surface, listItem, topBar, divider, snackbar,
     toggle, tabs, chip, avatar, badge, navigationBar, navigationRail, pullToRefresh, select, pagerIndicator, menu, stepper, chipGroup,
     listStatus,
 )

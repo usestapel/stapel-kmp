@@ -204,6 +204,9 @@
   (`DialogHeroHeader`, `DialogIconDisc`, `DialogActions`, `drawnActions`); a skin passes its title text
   and buttons. Unset, a dialog draws exactly as before (unchanged baselines). Contract duties
   `Dialog.icon`, `Dialog.headerAlignment`, `Dialog.actions`, each with inversion skins in `FoundationSkinTest`.
+- **A dialog's title, footer and actions stay on screen:** the content is measured in the height they leave.
+  `scrollContent` (off by default) scrolls plain content in that room; content with its own lazy list or
+  scroll leaves it off. Skins lay a dialog out with `DialogColumn`.
 - **Menu is for actions, never values:** the `Menu` slot is an action menu at its anchor (overflow,
   row actions; `StapelOverflowMenu` is the "more" button with its own state); picking a value stays
   `Select` + `PickerSheet`. A tap runs the item and closes the menu; the pane has a dismiss action.

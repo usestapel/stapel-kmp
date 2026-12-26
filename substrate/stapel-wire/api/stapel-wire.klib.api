@@ -399,6 +399,34 @@ final class stapel.wire/KeyPattern { // stapel.wire/KeyPattern|null[0]
     }
 }
 
+final class stapel.wire/MediaSourceUnreadable : stapel.result/StapelError { // stapel.wire/MediaSourceUnreadable|null[0]
+    constructor <init>(kotlin/String) // stapel.wire/MediaSourceUnreadable.<init>|<init>(kotlin.String){}[0]
+
+    final val code // stapel.wire/MediaSourceUnreadable.code|{}code[0]
+        final fun <get-code>(): stapel.result/ErrorCode // stapel.wire/MediaSourceUnreadable.code.<get-code>|<get-code>(){}[0]
+    final val detail // stapel.wire/MediaSourceUnreadable.detail|{}detail[0]
+        final fun <get-detail>(): kotlin/String // stapel.wire/MediaSourceUnreadable.detail.<get-detail>|<get-detail>(){}[0]
+    final val envelope // stapel.wire/MediaSourceUnreadable.envelope|{}envelope[0]
+        final fun <get-envelope>(): stapel.result/ErrorEnvelope? // stapel.wire/MediaSourceUnreadable.envelope.<get-envelope>|<get-envelope>(){}[0]
+    final val params // stapel.wire/MediaSourceUnreadable.params|{}params[0]
+        final fun <get-params>(): stapel.result/ErrorParams // stapel.wire/MediaSourceUnreadable.params.<get-params>|<get-params>(){}[0]
+    final val remediation // stapel.wire/MediaSourceUnreadable.remediation|{}remediation[0]
+        final fun <get-remediation>(): stapel.result/Remediation // stapel.wire/MediaSourceUnreadable.remediation.<get-remediation>|<get-remediation>(){}[0]
+    final val status // stapel.wire/MediaSourceUnreadable.status|{}status[0]
+        final fun <get-status>(): kotlin/Int? // stapel.wire/MediaSourceUnreadable.status.<get-status>|<get-status>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.wire/MediaSourceUnreadable.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): stapel.wire/MediaSourceUnreadable // stapel.wire/MediaSourceUnreadable.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.wire/MediaSourceUnreadable.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.wire/MediaSourceUnreadable.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.wire/MediaSourceUnreadable.toString|toString(){}[0]
+
+    final object Companion { // stapel.wire/MediaSourceUnreadable.Companion|null[0]
+        final val Code // stapel.wire/MediaSourceUnreadable.Companion.Code|{}Code[0]
+            final fun <get-Code>(): stapel.result/ErrorCode // stapel.wire/MediaSourceUnreadable.Companion.Code.<get-Code>|<get-Code>(){}[0]
+    }
+}
+
 final class stapel.wire/StoredMedia { // stapel.wire/StoredMedia|null[0]
     constructor <init>(kotlin/String, kotlin/String) // stapel.wire/StoredMedia.<init>|<init>(kotlin.String;kotlin.String){}[0]
 

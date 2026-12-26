@@ -1,5 +1,9 @@
 package stapel.wire
 
+import stapel.result.Remediation
+import stapel.result.ErrorParams
+import stapel.result.ErrorEnvelope
+import stapel.result.ErrorCode
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import kotlin.jvm.JvmInline
@@ -51,3 +55,24 @@ public value class MediaPurpose(
  * @property source the media service that issued [ref] (`cdn`); stored next to it.
  */
 public data class StoredMedia(val ref: String, val source: String)
+
+/**
+ * The picked file could not be read on this device (moved, permission revoked, storage error): nothing was
+ * sent. A [MediaUploader] answers this so that a host can ask for another file. `code` =
+ * `stapel.media.source_unreadable`.
+ *
+ * @property detail what the platform said, for logs; never shown to a person.
+ */
+public data class MediaSourceUnreadable(public val detail: String) : StapelError {
+    override val code: ErrorCode get() = Code
+    override val status: Int? get() = null
+    override val params: ErrorParams get() = ErrorParams.Empty
+    override val envelope: ErrorEnvelope? get() = null
+    override val remediation: Remediation get() = Remediation.FixInput
+
+    /** The code. */
+    public companion object {
+        /** `stapel.media.source_unreadable`. */
+        public val Code: ErrorCode = ErrorCode("stapel.media.source_unreadable")
+    }
+}

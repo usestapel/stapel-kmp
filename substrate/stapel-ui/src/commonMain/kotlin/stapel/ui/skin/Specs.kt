@@ -247,6 +247,10 @@ public enum class DialogActionsLayout {
  * through the skin's `Button` after the content, laid out by [actionsLayout]: `End` — one row at the
  * end, the first action (the main one) last; `Stacked` — full-width buttons, the first action on top.
  * With none of these set the dialog is drawn exactly as before they existed.
+ *
+ * The title, [footer] and [actions] stay on screen: the content is measured in the height they leave. Plain
+ * content taller than that is cut off unless [scrollContent] is set; content with a scroll or a lazy list of
+ * its own leaves it unset. A skin draws all this with `DialogColumn`.
  */
 @Immutable
 public class DialogSpec(
@@ -274,6 +278,8 @@ public class DialogSpec(
     public val actions: List<ButtonSpec> = emptyList(),
     /** How [actions] are laid out. */
     public val actionsLayout: DialogActionsLayout = DialogActionsLayout.End,
+    /** The skin puts the content in a vertical scroll: for content that does not scroll by itself. */
+    public val scrollContent: Boolean = false,
 )
 
 /** An inline message (the `ErrorAlert` anatomy): polite live region. */

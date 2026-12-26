@@ -1,5 +1,6 @@
 package stapel.chat.ui
 
+import stapel.chat.api.model.ConversationResponseMembership
 import stapel.chat.api.model.ConversationResponseKind
 import androidx.compose.runtime.Composable
 import kotlinx.datetime.LocalDate
@@ -67,21 +68,32 @@ internal fun momentLabel(instant: Instant, clock: ChatClock): String {
 internal fun ConversationResponse.others(viewer: String?): List<ParticipantResponse> =
     participants.orEmpty().filter { it.userId != viewer && it.leftAt == null }
 
-/** The row / header title: the room's topic, else the counterpart's name, else "Name unavailable". */
+/**
+ * The row / header title: the room's topic, else the other people's names, else "Name unavailable"; a neutral
+ * word while the conversation itself is not known.
+ */
 @Composable
 internal fun conversationTitle(conversation: ConversationResponse?, viewer: String?): String {
-    conversation?.title?.takeIf { it.isNotBlank() }?.let { return it }
+    if (conversation == null) return stapelString(ChatUiStrings.ThreadUnknownTitle)
+    conversation.title?.takeIf { it.isNotBlank() }?.let { return it }
     val people = LocalChatPeople.current
     val unnamed = stapelString(ChatStrings.PersonUnnamed)
-    val names = conversation?.others(viewer).orEmpty().map { people.person(it.userId)?.name ?: unnamed }
+    val names = conversation.others(viewer).map { people.person(it.userId)?.name ?: unnamed }
     return if (names.isEmpty()) unnamed else names.joinToString(", ")
 }
 
-/** The counterpart of a direct conversation (the one other participant), or null. */
+/**
+ * The one person the viewer is talking to, or null: the other participant of a direct conversation, or of a
+ * support conversation of two (who answers). A group, a kind unknown here and a room its scope gives access
+ * to (`membership=scope`) have none, however many are in them.
+ */
 internal fun ConversationResponse.counterpart(viewer: String?): ParticipantResponse? =
-    others(viewer).singleOrNull()?.takeIf { kind == ConversationResponseKind.Direct || participants.orEmpty().size == 2 }
+    others(viewer).singleOrNull()?.takeIf {
+        membership != ConversationResponseMembership.Scope &&
+            (kind == ConversationResponseKind.Direct || (kind == ConversationResponseKind.Support && participants.orEmpty().size == 2))
+    }
 
-/** The presence line of a direct conversation: online, last seen, offline; null for a group. */
+/** The presence line of the [counterpart]: online, last seen, offline; null where there is none. */
 @Composable
 internal fun presenceLine(conversation: ConversationResponse?, viewer: String?, clock: ChatClock): String? {
     val peer = conversation?.counterpart(viewer) ?: return null

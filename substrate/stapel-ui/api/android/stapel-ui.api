@@ -76,7 +76,7 @@ public final class stapel/ui/ComponentsKt {
 	public static final fun StapelChip (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/ChipKind;ZLstapel/ui/StapelTone;Lstapel/ui/StapelIcon;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZLstapel/ui/skin/ControlSize;Ljava/lang/String;Landroidx/compose/runtime/Composer;III)V
 	public static final fun StapelChipGroup (Ljava/util/List;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/ChipGroupLayout;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelCodeField (Landroidx/compose/foundation/text/input/TextFieldState;ILjava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/runtime/Composer;II)V
-	public static final fun StapelDialog (Lkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Ljava/lang/String;Lstapel/ui/skin/DialogIcon;Lstapel/ui/skin/DialogHeaderAlignment;Ljava/util/List;Lstapel/ui/skin/DialogActionsLayout;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun StapelDialog (Lkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Ljava/lang/String;Lstapel/ui/skin/DialogIcon;Lstapel/ui/skin/DialogHeaderAlignment;Ljava/util/List;Lstapel/ui/skin/DialogActionsLayout;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 	public static final fun StapelDivider (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelIconButton (Lstapel/ui/StapelIcon;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLstapel/ui/StapelTone;Ljava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelListItem (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ZZLjava/lang/String;Lstapel/ui/skin/ListItemMedia;Lstapel/ui/skin/ListItemValue;Lstapel/ui/skin/ListItemAccessory;IILstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;III)V
@@ -1006,6 +1006,7 @@ public final class stapel/ui/skin/DialogIcon {
 
 public final class stapel/ui/skin/DialogPartsKt {
 	public static final fun DialogActions (Lstapel/ui/skin/DialogSpec;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;I)V
+	public static final fun DialogColumn-RfXq3Jk (Lstapel/ui/skin/DialogSpec;FLkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun DialogHeroHeader (Lstapel/ui/skin/DialogSpec;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;I)V
 	public static final fun DialogIconDisc (Lstapel/ui/skin/DialogIcon;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun getHasHero (Lstapel/ui/skin/DialogSpec;)Z
@@ -1013,8 +1014,8 @@ public final class stapel/ui/skin/DialogPartsKt {
 
 public final class stapel/ui/skin/DialogSpec {
 	public static final field $stable I
-	public fun <init> (Lkotlin/jvm/functions/Function0;Lstapel/ui/DialogSurface;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Ljava/lang/String;Lstapel/ui/skin/DialogIcon;Lstapel/ui/skin/DialogHeaderAlignment;Ljava/util/List;Lstapel/ui/skin/DialogActionsLayout;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lstapel/ui/DialogSurface;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Ljava/lang/String;Lstapel/ui/skin/DialogIcon;Lstapel/ui/skin/DialogHeaderAlignment;Ljava/util/List;Lstapel/ui/skin/DialogActionsLayout;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function0;Lstapel/ui/DialogSurface;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Ljava/lang/String;Lstapel/ui/skin/DialogIcon;Lstapel/ui/skin/DialogHeaderAlignment;Ljava/util/List;Lstapel/ui/skin/DialogActionsLayout;Z)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lstapel/ui/DialogSurface;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Ljava/lang/String;Lstapel/ui/skin/DialogIcon;Lstapel/ui/skin/DialogHeaderAlignment;Ljava/util/List;Lstapel/ui/skin/DialogActionsLayout;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAccessibleName ()Ljava/lang/String;
 	public final fun getActions ()Ljava/util/List;
 	public final fun getActionsLayout ()Lstapel/ui/skin/DialogActionsLayout;
@@ -1024,6 +1025,7 @@ public final class stapel/ui/skin/DialogSpec {
 	public final fun getHeaderAlignment ()Lstapel/ui/skin/DialogHeaderAlignment;
 	public final fun getIcon ()Lstapel/ui/skin/DialogIcon;
 	public final fun getOnDismiss ()Lkotlin/jvm/functions/Function0;
+	public final fun getScrollContent ()Z
 	public final fun getSurface ()Lstapel/ui/DialogSurface;
 	public final fun getTestTag ()Ljava/lang/String;
 	public final fun getTitle ()Ljava/lang/String;
