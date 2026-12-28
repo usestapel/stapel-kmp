@@ -15,6 +15,7 @@ Rank 1 substrate: `stapel-result`, `stapel-di`, coroutines.
 | `StapelLogger`, `StapelTelemetry` | `platformLogger`, apps | everything |
 | `Analytics` | `stapel-analytics` (not bound here) | flow machines |
 | `Tracking`, `EventCatalog` (`Events.kt`) | each module's catalogue object (`ShellEvents`, `AuthUiEvents`, …) | `stapel-ui` specs and `tracked`; apps' `AnalyticsOptions.registry` |
+| `deviceOnlyDirectory`, `DeviceOnlyStore` (`deviceOnlyStore`): files that no device backup carries; Android and iOS only | `DeviceOnlyStore.android.kt` / `.ios.kt` | cache, analytics, audio, installation id, push; an app's own held data ([docs/device-storage.md](../../docs/device-storage.md)) |
 
 ## Platform actuals
 
@@ -23,12 +24,19 @@ Rank 1 substrate: `stapel-result`, `stapel-di`, coroutines.
 | lifecycle | started-activity counter, starts `Background` | `UIApplication` notifications (create on main thread) | always `Foreground` |
 | connectivity | default-network callback, online only when validated | `NWPathMonitor`, expensive = metered | no observer: reports drive it; an `Offline` mark decays to `Unknown` after 5 s so a sender that refuses to send while offline can recover |
 | locale | `Configuration.locales[0]`, `ACTION_LOCALE_CHANGED` | `NSLocale.preferredLanguages`, change notification | `Locale.getDefault()` at start |
+| device-only directory | `noBackupFilesDir/<name>` | `Application Support/<name>`, `NSURLIsExcludedFromBackupKey` set on every call | none |
 | logger | Logcat | `NSLog` | standard error |
 
 The library manifest declares `ACCESS_NETWORK_STATE`.
 
 ## Invariants
 
+- Only the two `DeviceOnlyStore.<platform>.kt` files look up a persistent directory (`StapelRawDirectory`). The iOS mark
+  is on the directory, set at every open and covers its files. A store read that fails throws; it is never "absent"
+  (`IosDeviceOnlyStoreTest`, `AndroidDeviceOnlyStoreTest`).
+- `moveToDeviceOnly` (internal API) moves a value out of the preferences: copy, then remove; the new place wins
+  (`DeviceOnlyStoreTest`).
+- The chosen language stays in the preferences: it may travel in a backup.
 - Outside this module, substrate code does not read `Dispatchers.*`, `Clock.System`, `Random.Default`
   or the platform locale (G-R1 — **not yet a build gate**: needs a source-scan task in `build-logic`).
 - With an OS observer, one failed request never marks the device offline.

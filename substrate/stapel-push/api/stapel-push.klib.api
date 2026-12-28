@@ -183,6 +183,7 @@ abstract interface stapel.push/PushStore { // stapel.push/PushStore|null[0]
 
     abstract suspend fun load(): stapel.push/PushRecord // stapel.push/PushStore.load|load(){}[0]
     abstract suspend fun save(stapel.push/PushRecord) // stapel.push/PushStore.save|save(stapel.push.PushRecord){}[0]
+    open suspend fun rememberTurnedOff(kotlin/Boolean) // stapel.push/PushStore.rememberTurnedOff|rememberTurnedOff(kotlin.Boolean){}[0]
     open suspend fun update(kotlin/Function1<stapel.push/PushRecord, stapel.push/PushRecord>): stapel.push/PushRecord // stapel.push/PushStore.update|update(kotlin.Function1<stapel.push.PushRecord,stapel.push.PushRecord>){}[0]
 }
 
@@ -452,8 +453,11 @@ final class stapel.push/InMemoryPushStore : stapel.push/PushStore { // stapel.pu
 
     final var record // stapel.push/InMemoryPushStore.record|{}record[0]
         final fun <get-record>(): stapel.push/PushRecord // stapel.push/InMemoryPushStore.record.<get-record>|<get-record>(){}[0]
+    final var turnedOff // stapel.push/InMemoryPushStore.turnedOff|{}turnedOff[0]
+        final fun <get-turnedOff>(): kotlin/Boolean // stapel.push/InMemoryPushStore.turnedOff.<get-turnedOff>|<get-turnedOff>(){}[0]
 
     final suspend fun load(): stapel.push/PushRecord // stapel.push/InMemoryPushStore.load|load(){}[0]
+    final suspend fun rememberTurnedOff(kotlin/Boolean) // stapel.push/InMemoryPushStore.rememberTurnedOff|rememberTurnedOff(kotlin.Boolean){}[0]
     final suspend fun save(stapel.push/PushRecord) // stapel.push/InMemoryPushStore.save|save(stapel.push.PushRecord){}[0]
 }
 

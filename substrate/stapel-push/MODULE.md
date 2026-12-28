@@ -36,8 +36,8 @@
   registration whose request was in flight while the evidence changed is not written back: after another
   tab's sign-out its row is unregistered and the token deleted; after another account's sign-in both are
   that account's and stay. Android runs the
-  controller in the app's main process (`SharedPreferences` is not multi-process); an iOS extension has its
-  own `NSUserDefaults` (`platformPushStore` uses the app's standard suite), so neither shares a record.
+  controller in the app's main process (the store's lock is the process's); an iOS extension has its
+  own container (`platformPushStore` writes in the app's), so neither shares a record.
   Tests: `PushControllerTest` (the browser-tab cases).
 - `PushController.currentPermission()`: the live OS / browser permission (the state's refreshes only at
   start and on return to the foreground).
@@ -117,8 +117,22 @@ the server refuses is dropped there; a malformed locale (`und`) is left out too.
   and nothing is reported or offered for any account, until `enable()`. `enable()` is the person turning
   push on for this installation: it clears `installationOptedOut` whether signed in or out, so the next
   account is not silenced by an old choice. Push that was off is never turned on silently.
-  `RefusedValue` is stored as printable text (`<epoch ms>|<app version>|<value>`, `%` and `|` escaped): the
-  Android store is an XML file.
+  `RefusedValue` is stored as printable text (`<epoch ms>|<app version>|<value>`, `%` and `|` escaped).
+- On the device (Android, iOS): the record and the offers' answers are two files of the device-only store `stapel-push`,
+  in no backup ([docs/device-storage.md](../../docs/device-storage.md)). What an earlier build kept in `SharedPreferences` /
+  `NSUserDefaults` moves over on the first read of either store, both together: copied, then removed; every choice is kept, the registration
+  fingerprint is dropped, the registered account stays (an installation-wide opt-out is handed to it, and another
+  account's leftover token is deleted on it). The next report registers the token again; the registry keeps one row per
+  `device_id` and account. Tests: `DeviceOnlyPushStoreTest`, `IosPushStoreTest`, `AndroidPushStoreTest`.
+- A store that cannot be read (iOS before the first unlock after a restart; a record in a newer build's format) throws.
+  Until it was read once in the process nothing is asked, offered or reported, and `enable()` / `disable()` change nothing
+  and answer `Registration.Failed`; it is read again before every decision. After one read, a later failure works on
+  what is in memory. An installation id that cannot be read fails the report (retried) or the unregistration.
+- One boolean stays in the platform's preferences and travels in a device backup (`PushStore.rememberTurnedOff`):
+  push was turned off or refused on a device of this app. No account is in it. A device with that boolean and no record
+  starts with `installationOptedOut`: no automatic offer, no provisional authorization, no report and no `PushOffers`
+  sheet until `enable()`. Without it a restored device is a new device. Tests: `PushControllerTest`
+  (`aNewDeviceWhere…`, `aNewDeviceWithout…`).
 - A 409 for the token: one new token, one retry, then `Failed` (no loop). A token the registry
   reports inactive is replaced. A registration recorded for another account is never reused.
 - Permission revoked in the system settings (seen on return to the foreground): reported denied,

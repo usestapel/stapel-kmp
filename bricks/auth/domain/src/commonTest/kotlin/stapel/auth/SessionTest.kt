@@ -5,6 +5,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import stapel.auth.api.AuthApiClient
+import stapel.auth.api.model.AnonymousAuth
 import stapel.auth.api.model.AuthResponseStatus
 import stapel.auth.api.model.LogoutRequest
 import stapel.auth.api.model.LogoutResponse
@@ -110,6 +111,15 @@ class SessionTest {
         assertIs<SessionChange.Merged>(merged)
         assertEquals("guest-2", merged.fromGuestId)
         assertEquals("acct-9", merged.into.id)
+    }
+
+    @Test
+    fun anInstallationIdThatCannotBeReadKeepsNobodyFromSigningIn() = runTest {
+        val f = Fixture(this, deviceId = { error("locked") }).start()
+        f.transport.on(Ops.ANONYMOUS) { FakeAnswer.Value(session("guest-1", AuthResponseStatus.Registered, guest = true)) }
+        assertIs<StapelResult.Ok<*>>(f.auth.session.ensureGuest())
+        assertEquals(null, (f.bodies(Ops.ANONYMOUS).single() as AnonymousAuth).deviceId)
+        assertNull(f.auth.deviceIdSource(), "the code request reads the id through the same source")
     }
 
     @Test
