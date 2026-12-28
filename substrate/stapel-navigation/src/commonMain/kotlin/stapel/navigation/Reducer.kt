@@ -144,7 +144,7 @@ public data class NavReduction(
 public enum class NavDrop {
     /**
      * The screen that asked ([NavCommand.Push.from], [StapelNavigator.boundTo]) is no longer in front; for
-     * [Navigator.finishFlow], it has left every stack.
+     * [Navigator.finishFlow] without a flow, it has left every stack.
      */
     OriginNotInFront,
 }

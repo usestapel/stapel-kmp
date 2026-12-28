@@ -152,9 +152,10 @@ class DirectChatTest {
         h.node(ChatTestTags.LIST).assertIsDisplayed()
     }
 
-    @Test
-    fun aLinkAnsweredUnderADialogOpensItsThreadOnceTheDialogCloses() = runComposeUiTest {
+    /** A link to a person, answered while a dialog covers its opening screen. */
+    private suspend fun ComposeUiTest.answeredUnderADialog(width: WidthClass): ChatHost {
         val h = host(signIn = true)
+        h.width = width
         val gate = CompletableDeferred<Unit>()
         h.holds[CREATE] = gate
         h.start(links)
@@ -166,10 +167,63 @@ class DirectChatTest {
         awaitUntil(5_000) { h.creates() == 1 }
         waitForIdle()
         assertEquals(listOf<Any>(ChatRoute(), ChatRoute(userId = "u-new"), TestDialogRoute), h.routes(), "nothing is replaced behind the dialog")
-        h.systemBack()
+        return h
+    }
+
+    private suspend fun ComposeUiTest.opensOnceTheDialogCloses(width: WidthClass) {
+        val h = answeredUnderADialog(width)
+        runOnIdle { h.navigator.back() }
         h.awaitThread("c2")
         assertEquals(listOf<Any>(ChatRoute(), ChatRoute("c2")), h.routes())
+        runOnIdle { h.navigator.back() }
+        waitForIdle()
+        assertEquals(listOf<Any>(ChatRoute()), h.routes(), "opened once")
+        assertEquals(1, h.creates())
     }
+
+    @Test
+    fun aLinkAnsweredUnderADialogOpensItsThreadOnceTheDialogCloses() = runComposeUiTest { opensOnceTheDialogCloses(WidthClass.Phone) }
+
+    @Test
+    fun inTwoPanesALinkAnsweredUnderADialogOpensItsThreadOnceTheDialogCloses() = runComposeUiTest { opensOnceTheDialogCloses(WidthClass.Tablet) }
+
+    @Test
+    fun aLinkAnsweredUnderADialogOpensNothingOverTheScreenThePersonMovedTo() = runComposeUiTest {
+        val h = answeredUnderADialog(WidthClass.Phone)
+        runOnIdle {
+            h.navigator.back()
+            h.navigator.back()
+            h.navigator.navigate(ChatRoute("c3"))
+        }
+        h.awaitThread("c3")
+        assertEquals(listOf<Any>(ChatRoute(), ChatRoute("c3")), h.routes())
+    }
+
+    private suspend fun ComposeUiTest.pickAnsweredUnderADialog(width: WidthClass) {
+        val stranger = ChatPeopleDirectory { _, _ -> ChatPeopleAnswer.Page(listOf(ChatContact("u-new", "Nia New"))) }
+        val h = host(stranger, signIn = true)
+        h.width = width
+        val gate = CompletableDeferred<Unit>()
+        h.holds[CREATE] = gate
+        h.start()
+        h.tap(ChatTestTags.NEW_MESSAGE)
+        h.tap(ChatTestTags.person("u-new"))
+        runOnIdle { h.navigator.navigate(TestDialogRoute) }
+        gate.complete(Unit)
+        awaitUntil(5_000) { h.creates() == 1 }
+        waitForIdle()
+        assertEquals(listOf<Any>(ChatRoute(), TestDialogRoute), h.routes())
+        runOnIdle { h.navigator.back() }
+        h.awaitThread("c2")
+        assertEquals(listOf<Any>(ChatRoute(), ChatRoute("c2")), h.routes())
+        assertEquals(1, h.creates())
+    }
+
+    @Test
+    fun aPickAnsweredUnderADialogOpensOnceTheDialogCloses() = runComposeUiTest { pickAnsweredUnderADialog(WidthClass.Phone) }
+
+    @Test
+    fun inTwoPanesAPickAnsweredUnderADialogOpensOnceTheDialogCloses() = runComposeUiTest { pickAnsweredUnderADialog(WidthClass.Tablet) }
 
     @Test
     fun thePathOfAPushOpensTheThreadAtItsMessage() = runComposeUiTest {

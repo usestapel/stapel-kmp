@@ -27,7 +27,8 @@
 - **People picker** (`PeoplePickerScreen`): behind "New message" in the list's top bar, in the list's place. The
   button is there only when the server has direct conversations and the app gives a directory
   (`ChatBrick(directoryOf = …)` / `LocalChatPeopleDirectory`). A refusal shows one neutral line, never a reason
-  (`DirectChatTest`).
+  (`DirectChatTest`). A pick or a link answered while a dialog covers the screen opens its thread once the
+  dialog closes; one whose screen was left opens nothing.
 - **Links:** `/app/chat?c=<conversation id>`, `/app/chat?u=<user id>` (opens the direct conversation, whose thread
   replaces the entry) and `/chat/<conversation id>` (the alias a message push carries), each with an optional
   `message=<id>` that is scrolled to and flashed. Signed out, the same link is opened after sign-in.

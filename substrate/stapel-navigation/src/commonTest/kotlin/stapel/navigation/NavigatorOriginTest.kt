@@ -108,12 +108,49 @@ class NavigatorOriginTest {
         n.screen().replace(ThreadRoute("3"), twoPane = true)
         assertEquals(listOf<Route>(ThreadRoute("3")), detail(), "from the detail's top: the detail's stack is replaced")
 
+        n.screen().navigate(ItemRoute("deeper"))
+        list.replace(ThreadRoute("4"))
+        assertEquals(listOf<Route>(ThreadRoute("4")), detail(), "from the list without saying twoPane: the detail, never its top screen alone")
+
         n.navigate(ConfirmRoute)
         val covered = n.state.value
         list.replace(ThreadRoute("late"), twoPane = true)
         list.replaceAll(ItemRoute("late"))
         assertEquals(covered, n.state.value, "under a dialog neither pane is in front")
         assertNull(n.lastRefusal.value)
+        scope.cancel()
+    }
+
+    @Test
+    fun aLayoutReadBeforeTheWindowNarrowedDoesNotPutTheListInFront() = runTest {
+        val scope = CoroutineScope(coroutineContext + Job(coroutineContext[Job]))
+        val n = member(scope)
+        val list = n.screen()
+        n.navigate(ThreadRoute("1"))
+        val narrowed = n.state.value
+        list.replace(ThreadRoute("late"), twoPane = true)
+        assertEquals(narrowed, n.state.value)
+        scope.cancel()
+    }
+
+    // MODULE.md quotes this line.
+    private fun Navigator.backOrClose(closeApp: () -> Unit) {
+        if (!back() && isInFront) closeApp()
+    }
+
+    @Test
+    fun aFalseBackSaysWhetherThereWasNothingToPop() = runTest {
+        val scope = CoroutineScope(coroutineContext + Job(coroutineContext[Job]))
+        val n = member(scope)
+        val root = n.screen()
+        n.navigate(ThreadRoute("a"))
+        val a = n.screen()
+        var closed = 0
+        a.backOrClose { closed++ }
+        a.backOrClose { closed++ } // the second tap: the screen has left
+        assertEquals(0, closed)
+        root.backOrClose { closed++ }
+        assertEquals(1, closed, "the root in front has nothing to pop")
         scope.cancel()
     }
 

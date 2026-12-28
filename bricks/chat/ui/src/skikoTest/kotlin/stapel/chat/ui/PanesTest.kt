@@ -170,7 +170,7 @@ private object Gray : StapelImages {
 @Serializable
 internal data object TestLoginRoute : Route
 
-@kotlinx.serialization.Serializable
+@Serializable
 internal data object TestDialogRoute : Route
 
 /** What the scripted server supports: direct threads, and the `viewing` frame with a ten second lease. */

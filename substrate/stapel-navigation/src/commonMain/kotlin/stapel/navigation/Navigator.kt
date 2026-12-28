@@ -45,8 +45,9 @@ public interface Navigator {
 
     /**
      * Replaces with [route] as a new entry in one step ([NavCommand.Replace]): the top entry on a phone,
-     * the detail pane's stack when [twoPane] (pass the host's `PaneLayout.twoPane`). Dropped when the asking
-     * screen is no longer in front.
+     * the detail pane's stack when [twoPane] (pass the host's `PaneLayout.twoPane`). Asked by a list-pane screen
+     * beside an open detail it always replaces the detail. Dropped when the asking screen is no longer in front;
+     * an answer that has to land waits for [isInFront], or asks through [unbound].
      */
     public fun replace(route: Route, twoPane: Boolean = false)
 
@@ -115,8 +116,9 @@ public interface Navigator {
 
     /**
      * Finishes [flow] (null = the flow of the topmost entry) in one step; see [NavCommand.FinishFlow].
-     * False when no entry of the flow was on any stack. Asked by a screen, null is that screen's own flow, and
-     * the call is dropped once the screen has left every stack; a screen that is only covered still finishes.
+     * False when no entry of the flow was on any stack. Asked by a screen with null, [flow] is that screen's
+     * own flow, and the call is dropped once the screen has left every stack; a screen that is only covered
+     * still finishes. A named [flow] is never dropped: the name says what closes.
      */
     public fun finishFlow(flow: FlowId? = null): Boolean
 
@@ -194,8 +196,8 @@ public class StapelNavigator private constructor(
     override val isInFront: Boolean get() = origin == null || isInFront(mutableState.value, nav, origin, twoPane)
 
     /** [command] asked for by this navigator's screen, if it has one: dropped when that screen is not in front. */
-    private fun asScreen(command: NavCommand, panes: Boolean = twoPane): NavReduction = commit(command) { state ->
-        if (origin != null && !isInFront(state, nav, origin, panes)) dropped(state) else reduce(state, command)
+    private fun asScreen(command: NavCommand): NavReduction = commit(command) { state ->
+        if (origin != null && !isInFront(state, nav, origin, twoPane)) dropped(state) else reduce(state, command)
     }
 
     private fun dropped(state: NavState) = NavReduction(state, dropped = NavDrop.OriginNotInFront)
@@ -243,7 +245,15 @@ public class StapelNavigator private constructor(
         dispatch(NavCommand.Push(route, singleTop, twoPane, duplicate, origin))
 
     override fun replace(route: Route, twoPane: Boolean) {
-        asScreen(NavCommand.Replace(route, twoPane), panes = twoPane || this.twoPane)
+        val command = NavCommand.Replace(route, twoPane)
+        commit(command) { state ->
+            when {
+                origin == null || origin == state.top?.uid -> reduce(state, command)
+                !isInFront(state, nav, origin, this.twoPane) -> dropped(state)
+                // The list pane beside an open detail: the detail pane is replaced, as by its push.
+                else -> reduce(state, command.copy(twoPane = true))
+            }
+        }
     }
 
     override fun back(): Boolean = changed { asScreen(NavCommand.Back) }
@@ -275,17 +285,16 @@ public class StapelNavigator private constructor(
     }
 
     override fun finishFlow(flow: FlowId?): Boolean = changed {
-        if (origin == null) {
+        if (flow != null || origin == null) {
             dispatch(NavCommand.FinishFlow(flow))
         } else {
-            // A screen finishes its own flow, not whatever is topmost by now; gone, it finishes none.
-            commit(NavCommand.FinishFlow(flow)) { state ->
+            // A screen finishes its own flow, not whatever is topmost by now.
+            commit(NavCommand.FinishFlow()) { state ->
                 val asking = (state.tabStacks.values.flatten() + state.root + state.overlays).firstOrNull { it.uid == origin }
                 if (asking == null) {
                     dropped(state)
                 } else {
-                    val finished = flow ?: nav.destinationOf(asking.route)?.spec?.flow
-                    finished?.let { reduce(state, NavCommand.FinishFlow(it)) } ?: NavReduction(state)
+                    nav.destinationOf(asking.route)?.spec?.flow?.let { reduce(state, NavCommand.FinishFlow(it)) } ?: NavReduction(state)
                 }
             }
         }

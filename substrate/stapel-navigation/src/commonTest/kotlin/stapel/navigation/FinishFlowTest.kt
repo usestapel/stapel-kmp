@@ -193,7 +193,7 @@ class FinishFlowTest {
     }
 
     @Test
-    fun aScreenThatLeftEveryStackDoesNotFinishALaterRunOfItsFlow() = runTest {
+    fun aFlowNamedByAScreenThatLeftIsFinishedAndAnUnnamedOneIsNot() = runTest {
         val scope = CoroutineScope(coroutineContext + Job(coroutineContext[Job]))
         val n = StapelNavigator(flowNav, flowPolicy, { MutableStateFlow(Member) }, scope)
         n.navigate(FlCart)
@@ -201,10 +201,11 @@ class FinishFlowTest {
         n.back()
         n.navigate(FlCart)
         val key = ResultKey("t.order", String.serializer())
-        assertFalse(left.finishFlow(CHECKOUT), "a flow named by a screen that is gone")
-        assertFalse(left.finishFlowWithResult(key, "stale", CHECKOUT))
+        assertFalse(left.finishFlow(), "its own flow, but the screen is gone")
+        assertFalse(left.finishFlowWithResult(key, "stale"))
         assertEquals(listOf(FlInbox, FlCart), n.state.value.visibleRoutes())
-        assertTrue(left.unbound.finishFlow(CHECKOUT))
+        assertTrue(left.finishFlow(CHECKOUT), "the name says what closes")
+        assertEquals(listOf<Route>(FlInbox), n.state.value.visibleRoutes())
         scope.cancel()
     }
 
