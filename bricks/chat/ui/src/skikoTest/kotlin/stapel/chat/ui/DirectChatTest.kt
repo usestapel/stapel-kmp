@@ -153,6 +153,25 @@ class DirectChatTest {
     }
 
     @Test
+    fun aLinkAnsweredUnderADialogOpensItsThreadOnceTheDialogCloses() = runComposeUiTest {
+        val h = host(signIn = true)
+        val gate = CompletableDeferred<Unit>()
+        h.holds[CREATE] = gate
+        h.start(links)
+        ExternalUris.offer("demo://app/chat?u=u-new")
+        awaitUntil(5_000) { h.routes().size == 2 }
+        waitForIdle()
+        runOnIdle { h.navigator.navigate(TestDialogRoute) }
+        gate.complete(Unit)
+        awaitUntil(5_000) { h.creates() == 1 }
+        waitForIdle()
+        assertEquals(listOf<Any>(ChatRoute(), ChatRoute(userId = "u-new"), TestDialogRoute), h.routes(), "nothing is replaced behind the dialog")
+        h.systemBack()
+        h.awaitThread("c2")
+        assertEquals(listOf<Any>(ChatRoute(), ChatRoute("c2")), h.routes())
+    }
+
+    @Test
     fun thePathOfAPushOpensTheThreadAtItsMessage() = runComposeUiTest {
         val h = host().also { it.start(links) }
         ExternalUris.offer("/chat/c2?message=c2-m8")

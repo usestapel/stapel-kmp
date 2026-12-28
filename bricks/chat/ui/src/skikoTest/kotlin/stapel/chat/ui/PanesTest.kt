@@ -70,6 +70,7 @@ import stapel.chat.people.ChatPeopleDirectory
 import stapel.navigation.DestinationId
 import stapel.navigation.NavIcons
 import stapel.navigation.PathCodec
+import stapel.navigation.Presentation
 import stapel.navigation.Route
 import stapel.navigation.Surface
 import stapel.navigation.compose.navContribution
@@ -169,6 +170,9 @@ private object Gray : StapelImages {
 @Serializable
 internal data object TestLoginRoute : Route
 
+@kotlinx.serialization.Serializable
+internal data object TestDialogRoute : Route
+
 /** What the scripted server supports: direct threads, and the `viewing` frame with a ten second lease. */
 internal fun capabilities() = ChatCapabilitiesResponse(
     attachmentTypes = emptyList(), activityStates = emptyList(), chatKinds = ChatCapabilitiesResponseChatKindsItem.known, attachments = true,
@@ -267,6 +271,10 @@ internal class ChatHost(
             id = "test.login", path = "/login", labelKey = "login", icon = NavIcons.Login, codec = PathCodec.constant(TestLoginRoute),
             surface = Surface.Public,
         ) { BasicText("sign in", Modifier.testTag("login")) }
+        destination<TestDialogRoute>(
+            id = "test.dialog", path = "/dialog", labelKey = "dialog", icon = NavIcons.Login, codec = PathCodec.constant(TestDialogRoute),
+            surface = Surface.Public, presentation = Presentation.Dialog,
+        ) { BasicText("dialog", Modifier.testTag("dialog")) }
     }
     private val contributions = if (signIn) listOf(contribution, login) else listOf(contribution)
     private val policy = NavPolicy(signIn = if (signIn) DestinationId("test.login") else null, home = ChatNavIds.Conversations)

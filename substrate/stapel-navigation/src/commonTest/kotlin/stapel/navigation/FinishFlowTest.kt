@@ -192,6 +192,22 @@ class FinishFlowTest {
         scope.cancel()
     }
 
+    @Test
+    fun aScreenThatLeftEveryStackDoesNotFinishALaterRunOfItsFlow() = runTest {
+        val scope = CoroutineScope(coroutineContext + Job(coroutineContext[Job]))
+        val n = StapelNavigator(flowNav, flowPolicy, { MutableStateFlow(Member) }, scope)
+        n.navigate(FlCart)
+        val left = n.boundTo(n.state.value.top!!.uid)
+        n.back()
+        n.navigate(FlCart)
+        val key = ResultKey("t.order", String.serializer())
+        assertFalse(left.finishFlow(CHECKOUT), "a flow named by a screen that is gone")
+        assertFalse(left.finishFlowWithResult(key, "stale", CHECKOUT))
+        assertEquals(listOf(FlInbox, FlCart), n.state.value.visibleRoutes())
+        assertTrue(left.unbound.finishFlow(CHECKOUT))
+        scope.cancel()
+    }
+
     // ── redirect and return: a guard opened the sign-in flow ────────────────────────────────
 
     private fun refusedThenSignInFlow(): NavState {

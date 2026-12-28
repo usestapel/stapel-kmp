@@ -1,6 +1,9 @@
 package stapel.navigation
 
-/** A request to change [NavState]; applied by [reduceNav]. */
+/**
+ * A request to change [NavState]; applied by [reduceNav]. Only [Push] names who asks; for the other commands
+ * the screen's navigator ([StapelNavigator.boundTo]) checks it before the command is applied.
+ */
 public sealed interface NavCommand {
     /**
      * Opens [route] on the topmost layer.
@@ -139,7 +142,10 @@ public data class NavReduction(
 
 /** Why [reduceNav] dropped a command. */
 public enum class NavDrop {
-    /** The screen that asked ([NavCommand.Push.from], [StapelNavigator.boundTo]) is no longer in front. */
+    /**
+     * The screen that asked ([NavCommand.Push.from], [StapelNavigator.boundTo]) is no longer in front; for
+     * [Navigator.finishFlow], it has left every stack.
+     */
     OriginNotInFront,
 }
 

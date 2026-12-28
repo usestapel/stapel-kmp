@@ -25,7 +25,12 @@ private const val LOG_TAG = "stapel.navigation"
  */
 public class ResultKey<T : Any>(public val name: String, public val serializer: KSerializer<T>)
 
-/** What screens use to navigate. Implemented by [StapelNavigator]; tests may record calls instead. */
+/**
+ * What screens use to navigate. Implemented by [StapelNavigator]; tests may record calls instead.
+ *
+ * The navigator a screen is given asks as that screen, and what it asks to change in the stack is dropped
+ * once the screen is no longer in front ([isInFront]); [finishFlow] has its own rule.
+ */
 public interface Navigator {
     /** The navigation state. */
     public val state: StateFlow<NavState>
@@ -40,7 +45,8 @@ public interface Navigator {
 
     /**
      * Replaces with [route] as a new entry in one step ([NavCommand.Replace]): the top entry on a phone,
-     * the detail pane's stack when [twoPane] (pass the host's `PaneLayout.twoPane`).
+     * the detail pane's stack when [twoPane] (pass the host's `PaneLayout.twoPane`). Dropped when the asking
+     * screen is no longer in front.
      */
     public fun replace(route: Route, twoPane: Boolean = false)
 
@@ -50,6 +56,15 @@ public interface Navigator {
      * The app's navigator is already unbound.
      */
     public val unbound: Navigator get() = this
+
+    /**
+     * Whether the asking screen is in front now: the top entry, or in two panes the top of its pane (under a
+     * cover, dialog or sheet neither pane is). Always true for a navigator that asks as no screen.
+     *
+     * Tells apart the two reasons [back] and [backTo] return false, and lets a screen hold what it would ask
+     * until it can. A value of the moment: collect [state] to follow it.
+     */
+    public val isInFront: Boolean get() = true
 
     /**
      * [navigate], saying whether it was taken: false when the push was dropped because the asking screen is
@@ -67,22 +82,25 @@ public interface Navigator {
 
     /**
      * Pops one entry; false when nothing was popped: there is nothing to pop (the platform may then close
-     * the app), or the asking screen is no longer in front.
+     * the app), or the asking screen is no longer in front ([isInFront] says which).
      */
     public fun back(): Boolean
 
     /** Pops to [id]; false when [id] is not on screen, or the asking screen is no longer in front. */
     public fun backTo(id: DestinationId, inclusive: Boolean = false): Boolean
 
-    /** Replaces everything above the tab host with [route]. */
+    /** Replaces everything above the tab host with [route]. Dropped when the asking screen is no longer in front. */
     public fun replaceAll(route: Route)
 
-    /** Selects tab [id]. */
+    /** Selects tab [id]. Dropped when the asking screen is no longer in front. */
     public fun selectTab(id: DestinationId)
 
     /**
      * Opens a link; false when it is not one of the app's links. A link whose screen is already on top
      * changes nothing (true): opening the same link twice never stacks or rebuilds that screen.
+     *
+     * When the asking screen is no longer in front nothing is opened; the answer is still true for one of the
+     * app's links, so it is not handed to a browser instead.
      */
     public fun open(uri: String): Boolean
 
@@ -97,8 +115,8 @@ public interface Navigator {
 
     /**
      * Finishes [flow] (null = the flow of the topmost entry) in one step; see [NavCommand.FinishFlow].
-     * False when no entry of the flow was on any stack. Asked by a screen with null, [flow] is that screen's
-     * own flow, and the call is dropped once the screen has left every stack.
+     * False when no entry of the flow was on any stack. Asked by a screen, null is that screen's own flow, and
+     * the call is dropped once the screen has left every stack; a screen that is only covered still finishes.
      */
     public fun finishFlow(flow: FlowId? = null): Boolean
 
@@ -116,8 +134,8 @@ public interface Navigator {
  *
  * The navigator a screen is given is this one bound to the screen's entry ([boundTo]): the same state,
  * but what it is told says who asks, and is dropped once that screen is no longer in front ([navigate],
- * [back], [backTo], [backWithResult]; [finishFlow] as documented there). A command handed to [dispatch]
- * is applied as it is, and [unbound] asks as no screen.
+ * [replace], [replaceAll], [selectTab], [open], [back], [backTo], [backWithResult]; [finishFlow] as
+ * documented there). A command handed to [dispatch] is applied as it is, and [unbound] asks as no screen.
  */
 public class StapelNavigator private constructor(
     private val core: NavigatorCore,
@@ -161,8 +179,8 @@ public class StapelNavigator private constructor(
 
     /**
      * This navigator as the screen of entry [entryUid] sees it: [navigate] pushes with
-     * `NavCommand.Push.from = entryUid`, so it stacks inside the detail pane from there; a push or a pop is
-     * dropped once that screen is no longer in front. Everything else is shared. The host binds one per entry.
+     * `NavCommand.Push.from = entryUid`, so it stacks inside the detail pane from there; a change of the stack
+     * is dropped once that screen is no longer in front. Everything else is shared. The host binds one per entry.
      */
     public fun boundTo(entryUid: String): StapelNavigator = StapelNavigator(core, entryUid)
 
@@ -173,9 +191,11 @@ public class StapelNavigator private constructor(
 
     private fun reduce(state: NavState, command: NavCommand): NavReduction = reduceNav(state, command, nav, policy, core.guard)
 
-    /** A pop asked for by this navigator's screen, if it has one: dropped when that screen is not in front. */
-    private fun pop(command: NavCommand): NavReduction = commit(command) { state ->
-        if (origin != null && !isInFront(state, nav, origin, twoPane)) dropped(state) else reduce(state, command)
+    override val isInFront: Boolean get() = origin == null || isInFront(mutableState.value, nav, origin, twoPane)
+
+    /** [command] asked for by this navigator's screen, if it has one: dropped when that screen is not in front. */
+    private fun asScreen(command: NavCommand, panes: Boolean = twoPane): NavReduction = commit(command) { state ->
+        if (origin != null && !isInFront(state, nav, origin, panes)) dropped(state) else reduce(state, command)
     }
 
     private fun dropped(state: NavState) = NavReduction(state, dropped = NavDrop.OriginNotInFront)
@@ -223,19 +243,19 @@ public class StapelNavigator private constructor(
         dispatch(NavCommand.Push(route, singleTop, twoPane, duplicate, origin))
 
     override fun replace(route: Route, twoPane: Boolean) {
-        dispatch(NavCommand.Replace(route, twoPane))
+        asScreen(NavCommand.Replace(route, twoPane), panes = twoPane || this.twoPane)
     }
 
-    override fun back(): Boolean = changed { pop(NavCommand.Back) }
+    override fun back(): Boolean = changed { asScreen(NavCommand.Back) }
 
-    override fun backTo(id: DestinationId, inclusive: Boolean): Boolean = changed { pop(NavCommand.BackTo(id, inclusive)) }
+    override fun backTo(id: DestinationId, inclusive: Boolean): Boolean = changed { asScreen(NavCommand.BackTo(id, inclusive)) }
 
     override fun replaceAll(route: Route) {
-        dispatch(NavCommand.ReplaceAll(route))
+        asScreen(NavCommand.ReplaceAll(route))
     }
 
     override fun selectTab(id: DestinationId) {
-        dispatch(NavCommand.SelectTab(id))
+        asScreen(NavCommand.SelectTab(id))
     }
 
     /** The destination [open] would show for [uri], or null when it is not one of the app's links. */
@@ -245,26 +265,27 @@ public class StapelNavigator private constructor(
         val match = core.deepLinks?.resolve(uri) ?: return false
         // The link's screen is already on top (a second tap, a push link for the open screen): nothing to do.
         if (mutableState.value.top?.route == match.stack.last()) return true
-        dispatch(NavCommand.OpenStack(match.stack))
+        asScreen(NavCommand.OpenStack(match.stack))
         return true
     }
 
     override fun <T : Any> backWithResult(key: ResultKey<T>, value: T) {
         // Popped first: a collector resumed by the send must already be the screen in front.
-        if (pop(NavCommand.Back).dropped == null) channel(key.name).trySend(value)
+        if (asScreen(NavCommand.Back).dropped == null) channel(key.name).trySend(value)
     }
 
     override fun finishFlow(flow: FlowId?): Boolean = changed {
-        if (flow != null || origin == null) {
+        if (origin == null) {
             dispatch(NavCommand.FinishFlow(flow))
         } else {
-            // A screen finishes its own flow, not whatever is topmost by now.
-            commit(NavCommand.FinishFlow()) { state ->
+            // A screen finishes its own flow, not whatever is topmost by now; gone, it finishes none.
+            commit(NavCommand.FinishFlow(flow)) { state ->
                 val asking = (state.tabStacks.values.flatten() + state.root + state.overlays).firstOrNull { it.uid == origin }
                 if (asking == null) {
                     dropped(state)
                 } else {
-                    nav.destinationOf(asking.route)?.spec?.flow?.let { reduce(state, NavCommand.FinishFlow(it)) } ?: NavReduction(state)
+                    val finished = flow ?: nav.destinationOf(asking.route)?.spec?.flow
+                    finished?.let { reduce(state, NavCommand.FinishFlow(it)) } ?: NavReduction(state)
                 }
             }
         }
