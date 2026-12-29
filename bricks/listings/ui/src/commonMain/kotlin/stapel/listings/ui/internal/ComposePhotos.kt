@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -153,7 +154,8 @@ private fun PhotoTile(photo: ComposePhoto, index: Int, count: Int, editable: Boo
                 MenuItemSpec(stapelString(CoreUiStrings.Remove), { onIntent(ComposeIntent.RemovePhoto(photo.id)) }, icon = StapelIconIds.Delete, destructive = true, event = did("remove")),
             ),
             label = stapelString(SellerStrings.PhotoActions, "index" to index + 1),
-            modifier = Modifier.align(Alignment.TopEnd),
+            // Over a photo the three dots need a ground of their own.
+            modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).clip(CircleShape).background(colors.surfaceRaised.copy(alpha = 0.85f)),
             buttonTestTag = SellerTestTags.photoMenu(photo.id),
         )
     }
