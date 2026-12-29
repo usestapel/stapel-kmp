@@ -50,7 +50,8 @@ internal class ChatDrafts(private val viewer: () -> String?) {
 
     private fun of(account: String?): Map<String, ChatDraft>? {
         val now = viewer()
-        held.update { if (it.owner == now) it else Held(now, emptyMap()) }
+        // Nobody signed in is no other account: its owner may be back, and a sign-out says so itself ([forget]).
+        held.update { if (now == null || it.owner == now) it else Held(now, emptyMap()) }
         return held.value.takeIf { now != null && now == account && it.owner == now }?.drafts
     }
 }

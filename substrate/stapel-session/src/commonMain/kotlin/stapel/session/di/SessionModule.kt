@@ -20,11 +20,13 @@ import stapel.network.SessionSupport
 import stapel.runtime.AppLifecycle
 import stapel.runtime.Connectivity
 import stapel.runtime.DeviceOnlyStore
+import stapel.runtime.IdGenerator
 import stapel.runtime.NoopLogger
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 import stapel.runtime.StapelLogger
 import stapel.runtime.StapelTelemetry
+import stapel.runtime.randomIdGenerator
 import stapel.runtime.warn
 import stapel.session.LogoutHook
 import stapel.session.SessionConfig
@@ -36,6 +38,7 @@ import stapel.session.TokenRefresher
 import stapel.session.inBrowser
 import stapel.session.moveEarlierInstallationIds
 import stapel.session.platformSessionHint
+import stapel.session.platformOtherTabs
 import stapel.session.platformSignOutMarks
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.TokenVault
@@ -91,6 +94,8 @@ public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVa
                 hint = get(),
                 lifecycle = getOrNull<AppLifecycle>(),
                 legacyVault = getOrNull<TokenVault>(SessionQualifiers.LegacyVault),
+                otherTabs = platformOtherTabs(vault.namespace),
+                ids = getOrNull<IdGenerator>() ?: randomIdGenerator(),
                 signOutMarks = getOrNull<DeviceOnlyStore>(SessionQualifiers.SignOutMarks) ?: run {
                     val platform = getOrNull<PlatformContext>()
                     val dispatchers = getOrNull<StapelDispatchers>()

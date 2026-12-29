@@ -64,6 +64,9 @@ public enum class SignOutReason {
     /** Another account signed in on the same browser cookies and is acting now ([SessionChange.Switched]). */
     AccountChanged,
 
+    /** The person signed out in another tab of this browser. */
+    OtherTab,
+
     /** Any other definitive refusal. */
     Other,
 }

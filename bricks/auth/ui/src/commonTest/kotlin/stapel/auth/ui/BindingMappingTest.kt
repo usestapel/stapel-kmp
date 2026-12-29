@@ -72,6 +72,7 @@ class BindingMappingTest {
         assertEquals(AuthNotice.NotKept, SignOutReason.StorageLost.toNotice(), "nothing expired")
         assertEquals(AuthNotice.SignedOut, SignOutReason.UserRequested.toNotice())
         assertEquals(AuthNotice.AccountDisabled, SignOutReason.AccountDisabled.toNotice())
+        assertEquals(AuthNotice.SignedOutInOtherTab, SignOutReason.OtherTab.toNotice())
     }
 
     @Test

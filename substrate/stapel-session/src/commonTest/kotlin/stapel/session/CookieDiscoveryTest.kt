@@ -177,18 +177,73 @@ class CookieDiscoveryTest {
 
     /** A deploy answered 404 for a minute: the person who comes back is signed in. */
     @Test
-    fun aServerThatIsBackIsFoundWhenThePersonIs() = runTest {
+    fun aServerThatIsBackIsFoundWhenThePersonOrTheNetworkIs() = runTest {
+        for (byNetwork in listOf(false, true)) {
+            val h = Harness(this, hinted = true)
+            h.refresh = { RefreshOutcome.Transient("error.404.not_found", repeatable = false) }
+            h.manager.restore()
+            advanceTimeBy(10.minutes)
+            h.refresh = { h.rotated("u1") }
+            advanceTimeBy(10.minutes)
+            assertEquals<SessionState>(SessionState.Undetermined, h.manager.state.value)
+            if (byNetwork) {
+                h.connectivity.set(NetworkStatus.Offline)
+                runCurrent()
+                h.connectivity.set(NetworkStatus.Online(metered = false))
+            } else {
+                h.lifecycle.set(AppPhase.Background)
+                h.lifecycle.set(AppPhase.Foreground)
+            }
+            runCurrent()
+            assertEquals<SessionState>(SessionState.Authenticated(1, "u1"), h.manager.state.value, "network $byNetwork")
+        }
+    }
+
+    /** A sign-in overtakes a's refresh, a's cookies come last, and the server cannot say so at once: it is asked again. */
+    @Test
+    fun whoseTheCookiesAreIsAskedUntilTheServerSays() = runTest {
+        for (answersAgain in listOf(true, false)) {
+            val h = Harness(this, hinted = true)
+            var jar = "a"
+            h.refresh = { RefreshOutcome.Transient("503") }
+            h.manager.restore()
+            val wire = CompletableDeferred<Unit>()
+            h.refresh = { wire.await().let { jar = "a" }.let { h.rotated("a") } }
+            advanceTimeBy(3.seconds)
+            jar = "b"
+            h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
+            h.status = { CookieStatus.Unknown("503", repeatable = answersAgain) }
+            wire.complete(Unit)
+            advanceTimeBy(10.minutes)
+            assertEquals("b", (h.manager.state.value as SessionState.Authenticated).accountId)
+            val asked = h.calls.count { it == "status" }
+            // Five answers that asking again cannot change are enough.
+            if (!answersAgain) assertEquals(5, asked)
+            h.refresh = { h.rotated(jar) }
+            h.status = { h.live(jar, access = 5.minutes) }
+            advanceTimeBy(61.seconds)
+            assertEquals(if (answersAgain) "a" else "b", (h.manager.state.value as SessionState.Authenticated).accountId)
+        }
+    }
+
+    /** The question belongs to the session it was asked for: a sign-out ends it. */
+    @Test
+    fun whoseTheCookiesAreIsNotAskedForASessionThatIsOver() = runTest {
         val h = Harness(this, hinted = true)
-        h.refresh = { RefreshOutcome.Transient("error.404.not_found", repeatable = false) }
+        h.refresh = { RefreshOutcome.Transient("503") }
         h.manager.restore()
+        val wire = CompletableDeferred<Unit>()
+        h.refresh = { wire.await().let { h.rotated("a") } }
+        advanceTimeBy(3.seconds)
+        h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
+        h.status = { CookieStatus.Unknown("503") }
+        wire.complete(Unit)
+        advanceTimeBy(3.seconds)
+        h.manager.logout()
+        val asked = h.calls.size
         advanceTimeBy(10.minutes)
-        h.refresh = { h.rotated("u1") }
-        advanceTimeBy(10.minutes)
-        assertEquals<SessionState>(SessionState.Undetermined, h.manager.state.value)
-        h.lifecycle.set(AppPhase.Background)
-        h.lifecycle.set(AppPhase.Foreground)
-        runCurrent()
-        assertEquals<SessionState>(SessionState.Authenticated(1, "u1"), h.manager.state.value)
+        assertEquals(asked, h.calls.size)
+        assertIs<SessionState.Unauthenticated>(h.manager.state.value)
     }
 
     /**
@@ -446,6 +501,22 @@ class CookieDiscoveryTest {
             assertNull(vault.record)
             assertNull(h.manager.currentTokens())
             assertEquals(if (accepted) SessionState.Authenticated(1, "u1") else SessionState.Unauthenticated(null), h.manager.state.value)
+        }
+    }
+
+    /** The server refuses the cookies of this page, not a pair in the body of a request: that may still open the session. */
+    @Test
+    fun aLegacyPairIsSentAlsoWhenThePageMayNotRenew() = runTest {
+        for (accepted in listOf(true, false)) {
+            val vault = legacy()
+            val h = Harness(this, hinted = true, legacy = vault)
+            h.refresh = { RefreshOutcome.Rejected(SessionEnd.Expired, "origin", unasked = true) }
+            h.legacyRefresh = { if (accepted) h.rotated("u1") else RefreshOutcome.Rejected(SessionEnd.Expired) }
+            h.manager.restore()
+            advanceTimeBy(5.minutes)
+            assertEquals(1, h.calls.count { it.startsWith("legacy") })
+            assertNull(vault.record)
+            assertEquals(if (accepted) SessionState.Authenticated(1, "u1") else SessionState.Unauthenticated(SessionEnd.Expired), h.manager.state.value)
         }
     }
 

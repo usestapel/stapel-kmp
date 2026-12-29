@@ -220,6 +220,9 @@ public object AuthUiStrings {
     /** [AuthNotice.NotKept]. */
     public val NoticeNotKept: StringKey = StringKey("auth.ui.notice_not_kept")
 
+    /** [AuthNotice.SignedOutInOtherTab]. */
+    public val NoticeOtherTab: StringKey = StringKey("auth.ui.notice_other_tab")
+
     /** [AuthNotice.NotErased]. */
     public val NoticeNotErased: StringKey = StringKey("auth.ui.notice_not_erased")
 
@@ -341,6 +344,7 @@ public val AuthUiMobileOnlyKeys: Set<String> = setOf(
     "auth.ui.locked_title", "auth.ui.locked_minutes", "auth.ui.locked_seconds", "auth.ui.locked_later", "auth.ui.notice_signed_out",
     "auth.ui.notice_expired", "auth.ui.notice_revoked", "auth.ui.notice_account_disabled",
     "auth.ui.notice_account_closed", "auth.ui.notice_not_kept", "auth.ui.notice_not_erased", "auth.ui.notice_may_return",
+    "auth.ui.notice_other_tab",
     "auth.ui.unopened", "auth.ui.unopened_sign_in", "auth.ui.no_methods", "auth.ui.mfa_enroll_on_web", "auth.ui.guest_title",
     "auth.ui.guest_body", "auth.ui.guest_sign_in", "auth.ui.guest_register", "auth.ui.guest_not_now",
     "auth.ui.sign_out_confirm_title", "auth.ui.sign_out_confirm_body", "auth.ui.sign_out_guest_body",
@@ -435,6 +439,7 @@ private val AUTH_UI_EN: Map<String, String> = mapOf(
     "auth.ui.notice_account_disabled" to "This account is disabled.",
     "auth.ui.notice_account_closed" to "This account has been closed.",
     "auth.ui.notice_not_kept" to "Your sign-in could not be kept on this device. Please sign in again.",
+    "auth.ui.notice_other_tab" to "You signed out in another tab.",
     "auth.ui.notice_not_erased" to "You are signed out, but your sign-in is not fully removed from this device yet. Close the app and open it again with an internet connection to finish.",
     "auth.ui.notice_may_return" to "You are signed out, but your sign-in could not be removed from this device: the app may open in your account next time. Open it again and, if you are signed in, sign out once more. If others use this device, delete the app and its data.",
     "auth.ui.unopened" to "We could not open your session. Please try again.",
@@ -553,6 +558,7 @@ private val AUTH_UI_RU: Map<String, String> = mapOf(
     "auth.ui.notice_account_disabled" to "Этот аккаунт отключён.",
     "auth.ui.notice_account_closed" to "Этот аккаунт закрыт.",
     "auth.ui.notice_not_kept" to "Не удалось сохранить вход на этом устройстве. Войдите снова.",
+    "auth.ui.notice_other_tab" to "Вы вышли из аккаунта в другой вкладке.",
     "auth.ui.notice_not_erased" to "Вы вышли из аккаунта, но данные для входа ещё не полностью удалены с этого устройства. Закройте приложение и откройте его снова при подключении к интернету, чтобы завершить удаление.",
     "auth.ui.notice_may_return" to "Вы вышли из аккаунта, но данные для входа не удалось удалить с этого устройства: в следующий раз приложение может открыться в вашем аккаунте. Откройте его снова и, если вход выполнен, выйдите ещё раз. Если устройством пользуются другие, удалите приложение и его данные.",
     "auth.ui.unopened" to "Не удалось открыть вашу сессию. Попробуйте ещё раз.",

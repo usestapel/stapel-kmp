@@ -33,6 +33,7 @@ public final class stapel/auth/ui/AuthBindingsKt {
 	public static final fun AuthSignIn (Lstapel/auth/StapelAuth;Lkotlin/jvm/functions/Function0;Lstapel/auth/ui/AuthSlots;Lkotlin/time/Clock;Lstapel/app/di/DisabledAccountPanel;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ProvideAuthPresenters (Lstapel/auth/StapelAuth;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun rememberSignOut (Lstapel/auth/StapelAuth;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
+	public static final fun toNotice (Lstapel/auth/session/AuthState$SignedOut;)Lstapel/auth/ui/AuthNotice;
 	public static final fun toNotice (Lstapel/auth/session/SignOutReason;)Lstapel/auth/ui/AuthNotice;
 }
 
@@ -78,10 +79,13 @@ public final class stapel/auth/ui/AuthNavKt {
 public final class stapel/auth/ui/AuthNotice : java/lang/Enum {
 	public static final field AccountClosed Lstapel/auth/ui/AuthNotice;
 	public static final field AccountDisabled Lstapel/auth/ui/AuthNotice;
+	public static final field MayReturn Lstapel/auth/ui/AuthNotice;
+	public static final field NotErased Lstapel/auth/ui/AuthNotice;
 	public static final field NotKept Lstapel/auth/ui/AuthNotice;
 	public static final field SessionExpired Lstapel/auth/ui/AuthNotice;
 	public static final field SignedOut Lstapel/auth/ui/AuthNotice;
 	public static final field SignedOutElsewhere Lstapel/auth/ui/AuthNotice;
+	public static final field SignedOutInOtherTab Lstapel/auth/ui/AuthNotice;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstapel/auth/ui/AuthNotice;
 	public static fun values ()[Lstapel/auth/ui/AuthNotice;
@@ -273,7 +277,10 @@ public final class stapel/auth/ui/AuthUiStrings {
 	public final fun getNoticeAccountClosed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoticeAccountDisabled-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoticeExpired-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNoticeMayReturn-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNoticeNotErased-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoticeNotKept-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNoticeOtherTab-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoticeRevoked-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoticeSignedOut-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getOr-GpgQ0-4 ()Ljava/lang/String;

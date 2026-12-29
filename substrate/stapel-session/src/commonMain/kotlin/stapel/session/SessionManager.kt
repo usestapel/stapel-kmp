@@ -10,9 +10,11 @@ import stapel.network.SessionMode
 import stapel.runtime.AppLifecycle
 import stapel.runtime.Connectivity
 import stapel.runtime.DeviceOnlyStore
+import stapel.runtime.IdGenerator
 import stapel.runtime.NoopLogger
 import stapel.runtime.StapelLogger
 import stapel.runtime.StapelTelemetry
+import stapel.runtime.randomIdGenerator
 import stapel.session.vault.TokenVault
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -100,6 +102,15 @@ import kotlin.time.Duration.Companion.seconds
  *    network is back: a few times, from the memory of this run, or once a start finds the pair under its mark. The pair is no
  *    session meanwhile. The account's next sign-in cancels it. With cookies only a start or [recheck] repeats it: a page
  *    that offers a sign-in must not have the new cookies cleared by the late answer of the old sign-out.
+ * 20. In a browser a sign-out reaches every tab ([SessionDependencies.otherTabs]) without the server: a tab whose session is of
+ *    that account ends it as [SessionEnd.OtherTab], hooks included; one that slept does when it is shown again, also offline. A
+ *    session that began after the sign-out is never ended by it. With [SessionMode.BearerTokens] the vault decides: where it still
+ *    holds a pair that is not marked, the tabs do not share the sign-in (or it was made anew), and the session goes on.
+ *    A sign-in makes the other tabs look: [recheck] with cookies; with bearer tokens they take the pair of a vault they share.
+ * 21. With cookies the answer to a refresh sets them, whoever is signed in by then. So a sign-in ([signingIn]) waits up to 5 s
+ *    for a refresh on the wire, and a refresh that comes up during it is held back until it ends, 10 s at most. When either
+ *    runs out, the server is asked whose the cookies are after the late answer, until it says so, and the app follows them. One page only: a
+ *    refresh of another tab is not waited for, rule 15 finds what it set.
  */
 public interface SessionManager {
     /** Current state; starts at [SessionState.Initializing]. */
@@ -163,6 +174,14 @@ public interface SessionManager {
      * An implementation of your own delegates it; by default nothing is repeated.
      */
     public suspend fun logout(generation: Long?, revokeLater: Boolean): Unit = if (generation == null) logout() else logout(generation)
+
+    /**
+     * Runs [block], a request whose answer signs somebody in, up to and including its [adopt]. With cookies no refresh is on the
+     * wire at the same time (rule 21), so the cookies of the sign-in are the last ones; otherwise it is just [block]. Calls may
+     * be nested. When [block] fails or is cancelled, the session is what it was. An implementation of your own that wraps
+     * another delegates it; by default nothing waits.
+     */
+    public suspend fun <T> signingIn(block: suspend () -> T): T = block()
 
     /**
      * Runs [block], a sign-out the person has decided on, for the session [generation]. From here on that session can only end
@@ -254,6 +273,10 @@ public class SessionDependencies(
      * be undone by a restart, and says so ([Erasure.Failed]).
      */
     public val signOutMarks: DeviceOnlyStore? = null,
+    /** How the tabs of one browser tell each other of a sign-out (rule 20). [platformOtherTabs] is the platform's. */
+    public val otherTabs: OtherTabs? = null,
+    /** The salts of rules 18 and 20. */
+    public val ids: IdGenerator = randomIdGenerator(),
 )
 
 /** Tunables. */

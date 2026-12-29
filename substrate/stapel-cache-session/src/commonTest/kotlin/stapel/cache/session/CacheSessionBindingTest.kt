@@ -29,6 +29,7 @@ import stapel.result.StapelResult
 import stapel.result.state.Resource
 import stapel.network.SessionMode
 import stapel.runtime.DeviceOnlyStore
+import stapel.session.CookieStatus
 import stapel.session.Erasure
 import stapel.session.SessionConfig
 import stapel.session.SessionHint
@@ -784,6 +785,38 @@ class CacheSessionBindingTest {
             runCurrent()
             assertEquals(if (unasked) "from 7" else null, cache.peek(unsent)?.data)
             assertNull(cache.peek(me))
+        }
+    }
+
+    /** The same without a hint: an expired access cookie still leads to the refresh; "nobody" may be a sign-out elsewhere. */
+    @Test
+    fun aStartWithoutAHintKeepsOnlyWhatTheServerSaysNobodyChoseToEnd() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        for (known in listOf(true, false)) {
+            val factory = KeepingFactory()
+            cache(backgroundScope, factory).apply { setAccount("7") }.write(unsent, "from 7")
+            val cache = cache(backgroundScope, factory)
+            val session = SessionManager(
+                SessionDependencies(InMemoryTokenVault(), backgroundScope, clock),
+                object : TokenRefresher {
+                    override suspend fun refresh(current: TokenPair): RefreshOutcome = error("no pair")
+
+                    override suspend fun refreshCookies() = RefreshOutcome.Rejected(SessionEnd.Expired, unasked = true)
+
+                    override suspend fun cookieStatus() = if (known) {
+                        CookieStatus.Live("7", SessionKind.Authenticated, accessValid = false, accessExpiresAt = null)
+                    } else {
+                        CookieStatus.SignedOut
+                    }
+                },
+                SessionConfig(mode = SessionMode.HttpOnlyCookies),
+            )
+            CacheSessionBinding(cache, session, backgroundScope)
+            session.restore()
+            runCurrent()
+            session.adopt(tokens(7), SessionKind.Authenticated)
+            runCurrent()
+            assertEquals(if (known) "from 7" else null, cache.peek(unsent)?.data)
         }
     }
 

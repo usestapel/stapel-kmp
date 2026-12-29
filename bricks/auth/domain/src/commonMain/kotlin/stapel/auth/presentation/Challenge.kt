@@ -88,16 +88,17 @@ internal class ChallengeTail(private val auth: StapelAuth) {
             is TotpProof.Code -> TOTPChallengeVerify(challengeToken = step.challenge.token, code = proof.value)
             is TotpProof.BackupCode -> TOTPChallengeVerify(challengeToken = step.challenge.token, backupCode = proof.value)
         }
-        return when (val r = auth.api.totpChallengeVerify(body)) {
-            is StapelResult.Ok -> auth.sessionImpl.complete(r.value).toTail(step)
+        return when (val r = auth.sessionImpl.signingIn({ auth.api.totpChallengeVerify(body) }, auth.sessionImpl::complete)) {
+            is StapelResult.Ok -> r.value.toTail(step)
             is StapelResult.Err -> TailResult.Error(step, AuthError.of(r.error))
         }
     }
 
     suspend fun submitNewPassword(step: ChallengeStep.ForcedPasswordChange, newPassword: String): TailResult {
         if (expired(step)) return TailResult.Error(step, AuthError(AuthErrorReason.ChallengeExpired, null))
-        return when (val r = auth.api.passwordForcedChange(ForcedPasswordChange(step.challenge.token, newPassword))) {
-            is StapelResult.Ok -> auth.sessionImpl.complete(r.value).toTail(step)
+        val request = suspend { auth.api.passwordForcedChange(ForcedPasswordChange(step.challenge.token, newPassword)) }
+        return when (val r = auth.sessionImpl.signingIn(request, auth.sessionImpl::complete)) {
+            is StapelResult.Ok -> r.value.toTail(step)
             is StapelResult.Err -> TailResult.Error(step, AuthError.of(r.error))
         }
     }

@@ -168,8 +168,8 @@ repository) fans frames out itself. Multiplexing waits for a server that routes 
   same account" brings it back. A cookie session therefore never says `HandshakeRefused`. A bearer session asks nobody: 4409
   is `Refused(Session)`, the rest is as without accounts. A server that ignores the parameter opens the socket as whoever
   the cookies are of.
-- Sessions: a bearer session's end is not watched for. The owner of a subscription closes it on sign-out:
-  an open socket stays the former account's until it drops. It is never opened again with another account's token
+- Sessions: a bearer session that ends, or becomes another account's, closes its open sockets at once too
+  (`identityChanges`). A stream is never opened again with another account's token
   (`Refused(Session)`; the account is the bearer's `accountId`, a bearer without one is not compared).
 
 ## What the backend does not enforce mid-socket (not worked around here)

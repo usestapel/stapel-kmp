@@ -68,6 +68,9 @@ public enum class AuthNotice {
     /** The sign-in or the session could not be kept on this device (its store refused it or lost it). */
     NotKept,
 
+    /** The person signed out in another tab of this browser. */
+    SignedOutInOtherTab,
+
     /** The user signed out here, and the sign-in could not be removed from the device yet; it is not used again. */
     NotErased,
 

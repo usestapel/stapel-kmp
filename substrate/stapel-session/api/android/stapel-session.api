@@ -50,6 +50,16 @@ public final class stapel/session/CookieStatus$Unknown : stapel/session/CookieSt
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/session/Erasure : java/lang/Enum {
+	public static final field Done Lstapel/session/Erasure;
+	public static final field Failed Lstapel/session/Erasure;
+	public static final field Pending Lstapel/session/Erasure;
+	public static final field Unknown Lstapel/session/Erasure;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/session/Erasure;
+	public static fun values ()[Lstapel/session/Erasure;
+}
+
 public abstract interface class stapel/session/FarewellHook {
 	public abstract fun beforeLogout (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -81,6 +91,17 @@ public final class stapel/session/LogoutHook$DefaultImpls {
 public final class stapel/session/ModelKt {
 	public static final field AUTH_HINT_COOKIE Ljava/lang/String;
 	public static final field NO_COOKIE_REFRESH Ljava/lang/String;
+}
+
+public abstract interface class stapel/session/OtherTabs {
+	public abstract fun getChanges ()Lkotlinx/coroutines/flow/Flow;
+	public abstract fun read ()Ljava/lang/String;
+	public abstract fun write (Ljava/lang/String;)V
+}
+
+public final class stapel/session/OtherTabs_androidKt {
+	public static final fun platformOtherTabs (Ljava/lang/String;)Lstapel/session/OtherTabs;
+	public static synthetic fun platformOtherTabs$default (Ljava/lang/String;ILjava/lang/Object;)Lstapel/session/OtherTabs;
 }
 
 public abstract interface class stapel/session/RefreshOutcome {
@@ -130,6 +151,16 @@ public final class stapel/session/RefreshOutcome$Transient : stapel/session/Refr
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/session/RevokeOutcome : java/lang/Enum {
+	public static final field NoAnswer Lstapel/session/RevokeOutcome;
+	public static final field Refused Lstapel/session/RevokeOutcome;
+	public static final field Revoked Lstapel/session/RevokeOutcome;
+	public static final field Unsupported Lstapel/session/RevokeOutcome;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/session/RevokeOutcome;
+	public static fun values ()[Lstapel/session/RevokeOutcome;
+}
+
 public final class stapel/session/SessionConfig {
 	public fun <init> ()V
 	public synthetic fun <init> (JJJJLstapel/network/SessionMode;Lstapel/session/CookieProbe;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -156,15 +187,18 @@ public final class stapel/session/SessionConfig {
 }
 
 public final class stapel/session/SessionDependencies {
-	public fun <init> (Lstapel/session/vault/TokenVault;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;Lstapel/runtime/StapelLogger;Lstapel/runtime/StapelTelemetry;Lstapel/session/SessionHint;Lstapel/runtime/AppLifecycle;Lstapel/session/vault/TokenVault;)V
-	public synthetic fun <init> (Lstapel/session/vault/TokenVault;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;Lstapel/runtime/StapelLogger;Lstapel/runtime/StapelTelemetry;Lstapel/session/SessionHint;Lstapel/runtime/AppLifecycle;Lstapel/session/vault/TokenVault;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/session/vault/TokenVault;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;Lstapel/runtime/StapelLogger;Lstapel/runtime/StapelTelemetry;Lstapel/session/SessionHint;Lstapel/runtime/AppLifecycle;Lstapel/session/vault/TokenVault;Lstapel/runtime/DeviceOnlyStore;Lstapel/session/OtherTabs;Lstapel/runtime/IdGenerator;)V
+	public synthetic fun <init> (Lstapel/session/vault/TokenVault;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;Lstapel/runtime/StapelLogger;Lstapel/runtime/StapelTelemetry;Lstapel/session/SessionHint;Lstapel/runtime/AppLifecycle;Lstapel/session/vault/TokenVault;Lstapel/runtime/DeviceOnlyStore;Lstapel/session/OtherTabs;Lstapel/runtime/IdGenerator;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getClock ()Lkotlin/time/Clock;
 	public final fun getConnectivity ()Lstapel/runtime/Connectivity;
 	public final fun getHint ()Lstapel/session/SessionHint;
+	public final fun getIds ()Lstapel/runtime/IdGenerator;
 	public final fun getLegacyVault ()Lstapel/session/vault/TokenVault;
 	public final fun getLifecycle ()Lstapel/runtime/AppLifecycle;
 	public final fun getLogger ()Lstapel/runtime/StapelLogger;
+	public final fun getOtherTabs ()Lstapel/session/OtherTabs;
 	public final fun getScope ()Lkotlinx/coroutines/CoroutineScope;
+	public final fun getSignOutMarks ()Lstapel/runtime/DeviceOnlyStore;
 	public final fun getTelemetry ()Lstapel/runtime/StapelTelemetry;
 	public final fun getVault ()Lstapel/session/vault/TokenVault;
 }
@@ -174,6 +208,7 @@ public final class stapel/session/SessionEnd : java/lang/Enum {
 	public static final field AccountDisabled Lstapel/session/SessionEnd;
 	public static final field Expired Lstapel/session/SessionEnd;
 	public static final field Logout Lstapel/session/SessionEnd;
+	public static final field OtherTab Lstapel/session/SessionEnd;
 	public static final field Revoked Lstapel/session/SessionEnd;
 	public static final field StorageLost Lstapel/session/SessionEnd;
 	public static final field Unknown Lstapel/session/SessionEnd;
@@ -270,6 +305,7 @@ public abstract interface class stapel/session/SessionManager {
 	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun keepsUnsent (Lstapel/session/SessionEnd;)Z
 	public fun logout (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun logout (Ljava/lang/Long;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun logout (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun recheck (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun refresh (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -279,6 +315,7 @@ public abstract interface class stapel/session/SessionManager {
 	public fun registerStartHook (Lstapel/session/SessionStartHook;)Ljava/lang/AutoCloseable;
 	public abstract fun restore (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun sessionLost (Lstapel/session/SessionEnd;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun signingIn (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun signingOut (JLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -286,9 +323,11 @@ public final class stapel/session/SessionManager$DefaultImpls {
 	public static fun getMode (Lstapel/session/SessionManager;)Lstapel/network/SessionMode;
 	public static fun keepsUnsent (Lstapel/session/SessionManager;Lstapel/session/SessionEnd;)Z
 	public static fun logout (Lstapel/session/SessionManager;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun logout (Lstapel/session/SessionManager;Ljava/lang/Long;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun recheck (Lstapel/session/SessionManager;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun refresh$default (Lstapel/session/SessionManager;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun registerStartHook (Lstapel/session/SessionManager;Lstapel/session/SessionStartHook;)Ljava/lang/AutoCloseable;
+	public static fun signingIn (Lstapel/session/SessionManager;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun signingOut (Lstapel/session/SessionManager;JLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -341,12 +380,15 @@ public final class stapel/session/SessionState$Initializing : stapel/session/Ses
 }
 
 public final class stapel/session/SessionState$Unauthenticated : stapel/session/SessionState {
-	public fun <init> (Lstapel/session/SessionEnd;)V
+	public fun <init> (Lstapel/session/SessionEnd;Lstapel/session/Erasure;)V
+	public synthetic fun <init> (Lstapel/session/SessionEnd;Lstapel/session/Erasure;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/session/SessionEnd;
-	public final fun copy (Lstapel/session/SessionEnd;)Lstapel/session/SessionState$Unauthenticated;
-	public static synthetic fun copy$default (Lstapel/session/SessionState$Unauthenticated;Lstapel/session/SessionEnd;ILjava/lang/Object;)Lstapel/session/SessionState$Unauthenticated;
+	public final fun component2 ()Lstapel/session/Erasure;
+	public final fun copy (Lstapel/session/SessionEnd;Lstapel/session/Erasure;)Lstapel/session/SessionState$Unauthenticated;
+	public static synthetic fun copy$default (Lstapel/session/SessionState$Unauthenticated;Lstapel/session/SessionEnd;Lstapel/session/Erasure;ILjava/lang/Object;)Lstapel/session/SessionState$Unauthenticated;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCause ()Lstapel/session/SessionEnd;
+	public final fun getErasure ()Lstapel/session/Erasure;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -381,6 +423,11 @@ public abstract interface class stapel/session/SignInIdentifiers {
 	public abstract fun of (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class stapel/session/SignOutMarks_androidKt {
+	public static final fun platformSignOutMarks (Lstapel/runtime/PlatformContext;Lstapel/runtime/StapelDispatchers;Ljava/lang/String;)Lstapel/runtime/DeviceOnlyStore;
+	public static synthetic fun platformSignOutMarks$default (Lstapel/runtime/PlatformContext;Lstapel/runtime/StapelDispatchers;Ljava/lang/String;ILjava/lang/Object;)Lstapel/runtime/DeviceOnlyStore;
+}
+
 public final class stapel/session/TokenPair {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -397,11 +444,13 @@ public abstract interface class stapel/session/TokenRefresher {
 	public fun cookieStatus (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun refresh (Lstapel/session/TokenPair;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun refreshCookies (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun revoke (Lstapel/session/TokenPair;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/session/TokenRefresher$DefaultImpls {
 	public static fun cookieStatus (Lstapel/session/TokenRefresher;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun refreshCookies (Lstapel/session/TokenRefresher;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun revoke (Lstapel/session/TokenRefresher;Lstapel/session/TokenPair;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/session/di/SessionModuleKt {
@@ -412,6 +461,7 @@ public final class stapel/session/di/SessionModuleKt {
 public final class stapel/session/di/SessionQualifiers {
 	public static final field INSTANCE Lstapel/session/di/SessionQualifiers;
 	public final fun getLegacyVault ()Lorg/koin/core/qualifier/Qualifier;
+	public final fun getSignOutMarks ()Lorg/koin/core/qualifier/Qualifier;
 }
 
 public final class stapel/session/vault/InMemoryTokenVault : stapel/session/vault/TokenVault {

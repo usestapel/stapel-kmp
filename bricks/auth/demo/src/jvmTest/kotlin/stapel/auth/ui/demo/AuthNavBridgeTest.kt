@@ -61,7 +61,8 @@ class AuthNavBridgeTest {
     /** An app whose start is public: the screen says why, instead of a jump home. */
     @Test
     fun aMembersSessionThatEndedByItselfOpensSignInOverAPublicStart(): Unit = runBlocking {
-        for ((end, told) in listOf(SessionEnd.Expired to true, SessionEnd.Revoked to true, SessionEnd.Logout to false)) {
+        val ends = listOf(SessionEnd.Expired to true, SessionEnd.Revoked to true, SessionEnd.OtherTab to false, SessionEnd.Logout to false)
+        for ((end, told) in ends) {
             DemoStack("http://127.0.0.1:9/", "bridge-public-$end").use { stack ->
                 val nav = resolveNav(listOf(boundAuthContribution(stack.auth), demoContribution(stack.auth), start).map { it.manifest })
                 val policy = NavPolicy(signIn = AuthNavIds.Login, home = DestinationId("test.start"), publicStart = true)

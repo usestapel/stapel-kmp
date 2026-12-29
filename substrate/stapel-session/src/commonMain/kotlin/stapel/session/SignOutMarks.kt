@@ -5,10 +5,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import stapel.runtime.DeviceOnlyStore
+import stapel.runtime.IdGenerator
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 import kotlin.concurrent.Volatile
-import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -26,7 +26,7 @@ public expect fun platformSignOutMarks(
 internal class SignOutMark(val lines: List<String>) {
     val isEmpty: Boolean get() = lines.isEmpty()
 
-    operator fun contains(credential: String): Boolean = lines.any { it == fingerprint(it.substringBefore(':'), credential) }
+    operator fun contains(credential: String): Boolean = lines.any { it.isFingerprintOf(credential) }
 }
 
 /**
@@ -42,6 +42,7 @@ internal class SignOutMarks(
     private val store: DeviceOnlyStore?,
     private val key: String,
     private val shared: Boolean,
+    private val ids: IdGenerator,
     private val failed: (Throwable) -> Unit,
 ) {
     /** False once the store is known to hold no mark: an ordinary sign-in then touches no storage for it. */
@@ -68,7 +69,7 @@ internal class SignOutMarks(
         val missing = credentials.filter { it !in before }
         if (missing.isEmpty()) return true
         mayExist = true
-        val lines = (before.lines + missing.map { fingerprint(Random.nextLong().toULong().toString(16), it) }).takeLast(MOST)
+        val lines = (before.lines + missing.map { fingerprint(ids.salt(), it) }).takeLast(MOST)
         return attempt { to.write(key, (listOf(VERSION) + lines).joinToString("\n")) }
     }
 
@@ -105,10 +106,12 @@ internal class SignOutMarks(
 }
 
 /** `<salt>:<64-bit FNV-1a of salt and [credential]>`. */
-private fun fingerprint(salt: String, credential: String): String {
+internal fun fingerprint(salt: String, credential: String): String {
     var hash = 0xcbf29ce484222325uL
     for (byte in "$salt:$credential".encodeToByteArray()) {
         hash = (hash xor byte.toUByte().toULong()) * 0x100000001b3uL
     }
     return "$salt:${hash.toString(16)}"
 }
+
+internal fun String.isFingerprintOf(credential: String): Boolean = this == fingerprint(substringBefore(':'), credential)

@@ -31,6 +31,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.io.encoding.Base64
@@ -1101,6 +1102,36 @@ class RealtimeClientTest {
         auth.account = "a"
         client.reconnect()
         assertEquals("a3", server.nextConnection().bearer)
+    }
+
+    @Test
+    fun theOpenSocketOfABearerSessionThatEndedIsClosedAndNotOpenedAgain() = runTest {
+        for (next in listOf(null, "b")) {
+            var account: String? = "a"
+            val changes = MutableSharedFlow<Unit>()
+            val auth = object : RequestAuthenticator {
+                override val identityChanges = changes
+
+                override suspend fun accessToken(): String? = account?.let { "token-$it" }
+
+                override suspend fun credential(): SessionCredential? = account?.let { SessionCredential.Bearer("token-$it", 1, it) }
+
+                override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.NoSession
+            }
+            val server = FakeRealtimeServer()
+            val sub = client(server, auth).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+            val socket = server.nextConnection().accept().also { it.awaitHello() }
+            changes.emit(Unit)
+            runCurrent()
+            assertFalse(socket.closedByClient, "still a's session")
+            account = next
+            changes.emit(Unit)
+            runCurrent()
+            assertTrue(socket.closedByClient, "next=$next")
+            advanceTimeBy(600.seconds)
+            assertEquals(1, server.connections.size, "next=$next")
+            assertEquals(RealtimeRefusal.Session, sub.status.value.refusal, "next=$next")
+        }
     }
 
     @Test

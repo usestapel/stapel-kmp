@@ -183,28 +183,35 @@ public class SetPasswordPresenter(private val auth: StapelAuth, context: Present
         val who = asker ?: return drop()
         reduce { sent.copy(submitting = true, error = null) }
         launch(KEY) {
-            val r = asAsker(who) {
-                auth.api.passwordChangeOtpVerify(PasswordOtpVerify(sent.channel.method(), code, newPassword))
-            } ?: return@launch drop()
-            val answer = (r as? StapelResult.Ok)?.value
-            // Set on the server, whoever is signed in by now.
-            if (answer is PasswordChangedResponse || answer is AuthResponse) auth.notices.passwordSet(who.accountId)
-            if (!stands(who)) return@launch drop()
-            val refused: AuthError? = when (r) {
-                is StapelResult.Ok -> when (answer) {
-                    is PasswordChangedResponse -> null
-                    // A guest promoted by the proof comes back signed in again.
-                    is AuthResponse -> (auth.sessionImpl.sessionOrRefusal(answer) as? Completion.Refused)?.error
-                    else -> AuthError(AuthErrorReason.Unsupported, null)
-                }
-                is StapelResult.Err -> AuthError.of(r.error)
-            }
+            // The answer may sign a promoted guest in again.
+            val proved = auth.sessionManager.signingIn { prove(who, PasswordOtpVerify(sent.channel.method(), code, newPassword)) }
+            val refused = (proved ?: return@launch drop()).refused
             if (refused == null) {
                 val account = who.accountId ?: auth.sessionManager.state.value.accountId()
                 reduce { SetPasswordState.Done(account) }
             } else {
                 reduce { sent.copy(submitting = false, error = refused) }
             }
+        }
+    }
+
+    private class Proved(val refused: AuthError?)
+
+    /** Null when the session of [who] is over. */
+    private suspend fun prove(who: Asker, proof: PasswordOtpVerify): Proved? {
+        val r = asAsker(who) { auth.api.passwordChangeOtpVerify(proof) } ?: return null
+        val answer = (r as? StapelResult.Ok)?.value
+        // Set on the server, whoever is signed in by now.
+        if (answer is PasswordChangedResponse || answer is AuthResponse) auth.notices.passwordSet(who.accountId)
+        if (!stands(who)) return null
+        return when (r) {
+            is StapelResult.Ok -> when (answer) {
+                is PasswordChangedResponse -> Proved(null)
+                // A guest promoted by the proof comes back signed in again.
+                is AuthResponse -> Proved((auth.sessionImpl.sessionOrRefusal(answer) as? Completion.Refused)?.error)
+                else -> Proved(AuthError(AuthErrorReason.Unsupported, null))
+            }
+            is StapelResult.Err -> Proved(AuthError.of(r.error))
         }
     }
 

@@ -290,26 +290,29 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
         reduce { sent.copy(verifying = true, error = null) }
         launch(KEY_WORK) {
             val proof = true.takeIf { forCurrentAccount }
-            val answer = when (sent.channel) {
-                OtpChannel.Email -> auth.api.emailVerify(
-                    EmailAuthVerify(
-                        email = sent.identifier,
-                        code = code,
-                        attribution = auth.config.attribution(),
-                        forCurrentAccount = proof,
-                    ),
-                )
-                OtpChannel.Phone -> auth.api.phoneVerify(
-                    PhoneAuthVerify(
-                        phone = sent.identifier,
-                        code = code,
-                        attribution = auth.config.attribution(),
-                        forCurrentAccount = proof,
-                    ),
-                )
+            val request = suspend {
+                when (sent.channel) {
+                    OtpChannel.Email -> auth.api.emailVerify(
+                        EmailAuthVerify(
+                            email = sent.identifier,
+                            code = code,
+                            attribution = auth.config.attribution(),
+                            forCurrentAccount = proof,
+                        ),
+                    )
+                    OtpChannel.Phone -> auth.api.phoneVerify(
+                        PhoneAuthVerify(
+                            phone = sent.identifier,
+                            code = code,
+                            attribution = auth.config.attribution(),
+                            forCurrentAccount = proof,
+                        ),
+                    )
+                }
             }
+            val answer = auth.sessionImpl.signingIn(request, auth.sessionImpl::complete)
             when (answer) {
-                is StapelResult.Ok -> settle(auth.sessionImpl.complete(answer.value)) { error ->
+                is StapelResult.Ok -> settle(answer.value) { error ->
                     sent.copy(verifying = false, error = error)
                 }
                 is StapelResult.Err -> {

@@ -92,6 +92,9 @@ public enum class SessionEnd {
      */
     AccountChanged,
 
+    /** The person signed out in another tab of this browser (rule 20 of [SessionManager]). */
+    OtherTab,
+
     /** Any other definitive refusal. */
     Unknown,
 }

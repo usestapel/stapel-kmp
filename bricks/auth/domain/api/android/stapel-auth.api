@@ -11285,11 +11285,14 @@ public final class stapel/auth/session/AuthState$SignedIn : stapel/auth/session/
 }
 
 public final class stapel/auth/session/AuthState$SignedOut : stapel/auth/session/AuthState {
-	public fun <init> (Lstapel/auth/session/SignOutReason;)V
+	public fun <init> (Lstapel/auth/session/SignOutReason;Lstapel/session/Erasure;)V
+	public synthetic fun <init> (Lstapel/auth/session/SignOutReason;Lstapel/session/Erasure;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/auth/session/SignOutReason;
-	public final fun copy (Lstapel/auth/session/SignOutReason;)Lstapel/auth/session/AuthState$SignedOut;
-	public static synthetic fun copy$default (Lstapel/auth/session/AuthState$SignedOut;Lstapel/auth/session/SignOutReason;ILjava/lang/Object;)Lstapel/auth/session/AuthState$SignedOut;
+	public final fun component2 ()Lstapel/session/Erasure;
+	public final fun copy (Lstapel/auth/session/SignOutReason;Lstapel/session/Erasure;)Lstapel/auth/session/AuthState$SignedOut;
+	public static synthetic fun copy$default (Lstapel/auth/session/AuthState$SignedOut;Lstapel/auth/session/SignOutReason;Lstapel/session/Erasure;ILjava/lang/Object;)Lstapel/auth/session/AuthState$SignedOut;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getErasure ()Lstapel/session/Erasure;
 	public final fun getReason ()Lstapel/auth/session/SignOutReason;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -11307,6 +11310,7 @@ public final class stapel/auth/session/AuthTokenRefresher : stapel/session/Token
 	public fun cookieStatus (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun refresh (Lstapel/session/TokenPair;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun refreshCookies (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun revoke (Lstapel/session/TokenPair;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/auth/session/ContactReleasedNotice {
@@ -11319,6 +11323,8 @@ public final class stapel/auth/session/ContactReleasedNotice {
 
 public final class stapel/auth/session/LogoutResult : java/lang/Enum {
 	public static final field LocalOnly Lstapel/auth/session/LogoutResult;
+	public static final field MayReturn Lstapel/auth/session/LogoutResult;
+	public static final field NotErased Lstapel/auth/session/LogoutResult;
 	public static final field RevokedOnServer Lstapel/auth/session/LogoutResult;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstapel/auth/session/LogoutResult;
@@ -11417,6 +11423,7 @@ public final class stapel/auth/session/SignOutReason : java/lang/Enum {
 	public static final field AccountDisabled Lstapel/auth/session/SignOutReason;
 	public static final field Expired Lstapel/auth/session/SignOutReason;
 	public static final field Other Lstapel/auth/session/SignOutReason;
+	public static final field OtherTab Lstapel/auth/session/SignOutReason;
 	public static final field Revoked Lstapel/auth/session/SignOutReason;
 	public static final field StorageLost Lstapel/auth/session/SignOutReason;
 	public static final field UserRequested Lstapel/auth/session/SignOutReason;

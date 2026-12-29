@@ -67,8 +67,9 @@ public class PasswordSignInPresenter(auth: StapelAuth, context: PresenterContext
                 val login = intent.login.trim()
                 reduce { PasswordSignInState.Authenticating(login) }
                 launch(KEY_WORK) {
-                    when (val r = auth.api.passwordLogin(PasswordLogin(login = login, password = intent.password))) {
-                        is StapelResult.Ok -> settle(auth.sessionImpl.complete(r.value)) { PasswordSignInState.Failed(login, it) }
+                    val request = suspend { auth.api.passwordLogin(PasswordLogin(login = login, password = intent.password)) }
+                    when (val r = auth.sessionImpl.signingIn(request, auth.sessionImpl::complete)) {
+                        is StapelResult.Ok -> settle(r.value) { PasswordSignInState.Failed(login, it) }
                         is StapelResult.Err -> reduce { PasswordSignInState.Failed(login, AuthError.of(r.error)) }
                     }
                 }
@@ -162,11 +163,12 @@ public class PasswordRegisterPresenter(private val auth: StapelAuth, context: Pr
                 reduce { PasswordRegisterState.Registering }
                 val r = intent.registration
                 launch("register") {
-                    val answer = auth.api.passwordRegister(
-                        PasswordRegister(password = r.password, email = r.email, phone = r.phone, username = r.username),
-                    )
+                    val request = suspend {
+                        auth.api.passwordRegister(PasswordRegister(password = r.password, email = r.email, phone = r.phone, username = r.username))
+                    }
+                    val answer = auth.sessionImpl.signingIn(request, auth.sessionImpl::sessionOrRefusal)
                     when (answer) {
-                        is StapelResult.Ok -> when (val c = auth.sessionImpl.sessionOrRefusal(answer.value)) {
+                        is StapelResult.Ok -> when (val c = answer.value) {
                             is Completion.Refused -> reduce { PasswordRegisterState.Failed(c.error) }
                             is Completion.Done -> {
                                 val outcome = c.outcome as SignInOutcome.Session

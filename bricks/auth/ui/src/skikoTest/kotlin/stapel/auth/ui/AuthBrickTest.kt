@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertCountEquals
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import stapel.auth.api.model.PasswordOtpMethod
 import stapel.auth.api.model.PasswordChangedResponseStatus
 import stapel.auth.api.model.PasswordChangedResponse
@@ -40,6 +42,7 @@ import stapel.auth.api.model.TokenPairResponse
 import kotlin.io.encoding.Base64
 import stapel.auth.api.model.AuthType
 import kotlin.time.Instant
+import stapel.di.StapelQualifiers
 import stapel.result.ErrorCode
 import stapel.result.ErrorEnvelope
 import kotlinx.serialization.json.JsonObject
@@ -76,7 +79,6 @@ import stapel.session.TokenPair
 import stapel.session.SessionKind
 import stapel.session.di.SessionQualifiers
 import stapel.runtime.DeviceOnlyStore
-import kotlinx.coroutines.runBlocking
 import stapel.i18n.StringKey
 import kotlin.random.Random
 import stapel.shell.ShellTags
@@ -230,7 +232,7 @@ class AuthBrickTest {
             setContent { StapelAppContent(app) }
             val auth = app.koin.get<StapelAuth>()
             awaitUntil(10_000) { auth.session.state.value is AuthState.SignedIn }
-            runBlocking { auth.signOut() }
+            app.koin.get<CoroutineScope>(StapelQualifiers.AppScope).launch { auth.signOut() }
             awaitUntil(10_000) { onAllNodes(hasText(app.strings.t(notice.key))).fetchSemanticsNodes().isNotEmpty() }
         } finally {
             app.close()

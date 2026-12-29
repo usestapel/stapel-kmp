@@ -32,10 +32,10 @@ public fun AuthState.toNavAuthState(): NavAuthState = when (this) {
  * involuntary sign-out: when a session ends for any reason but the user's own (expired, revoked,
  * disabled), the screens that were open are remembered before navigation resets to sign-in, and are
  * reopened (through the guard) when the same account signs in again. Another account (or one whose identity
- * is not known) starts clean, and a voluntary sign-out forgets the screens. No step of the sign-in
+ * is not known) starts clean, and a voluntary sign-out, in another tab too, forgets the screens. No step of the sign-in
  * destination's flow is ever remembered.
  *
- * A member whose session ended any other way than by signing out is shown the sign-in screen, which says why, also in an app
+ * A member whose session ended any other way than by signing out, here or in another tab, is shown the sign-in screen, which says why, also in an app
  * with a public start: the jump to a public home screen would tell nothing. So is one whose session a start found expired.
  *
  * Navigation's reducer resets the stack on every sign-out (it cannot tell the reasons apart); this
@@ -77,9 +77,9 @@ public class AuthNavBridge(private val auth: StapelAuth, private val scope: Coro
             }.filterNotNull().distinctUntilChanged().collect { s ->
                 if (s is AuthState.SignedOut) {
                     val reason = s.reason
-                    explain = reason != null && reason != SignOutReason.UserRequested &&
+                    explain = reason != null && reason != SignOutReason.UserRequested && reason != SignOutReason.OtherTab &&
                         (nav.value == NavAuthState.Member || nav.value == NavAuthState.Unresolved && reason == SignOutReason.Expired)
-                    if (reason != null && reason != SignOutReason.UserRequested) {
+                    if (reason != null && reason != SignOutReason.UserRequested && reason != SignOutReason.OtherTab) {
                         openScreens()?.let {
                             pending.value = it
                             pendingOwner = acting

@@ -65,8 +65,17 @@ send the app to its sign-in screen), and the vault goes from pair to pair in one
 - **The person's own sign-out deletes** whatever ends the session on the way. Requests sent before `logout()` run inside
   `signingOut(generation) { }`: a refresh refused there ends the session as `Logout`. If it had expired before the person said
   yes, the hooks get `LogoutHook.onUnsentDiscarded(accountId)` and delete what they had kept. A wrapper written without `by`
-  delegates `keepsUnsent` and `signingOut`.
+  delegates `keepsUnsent`, `signingOut` and `signingIn`.
 - **Not here.** Work that needs the bearer (unregistering a push token on the server) is a `FarewellHook`.
+
+## Signing in over an older session (rule 21, `SigningInTest`)
+With cookies the answer to a refresh sets them, whoever has signed in since. A sign-in made by requests of your own, up to and
+including `adopt`, runs inside `sessions.signingIn { }`; `StapelAuth`'s sign-ins do.
+- It waits up to 5 s for a refresh on the wire. A refresh that comes up during it is held back until it ends, 10 s at most, and
+  goes once for all who wait. A failed or cancelled sign-in leaves the session as it was. With bearer tokens nothing waits.
+- When a wait runs out, a status call after the late answer says whose the cookies are, and the app follows them.
+- **Limit: one tab.** A refresh sent by another tab is not waited for. When it is answered last, its account's cookies stay, and this
+  tab finds that out when the person or the network comes back (rule 15) or by `recheck()`.
 
 ## A sign-out holds after a restart (rules 18 and 19, `SignOutMarkTest`)
 Clearing the vault can fail (an exception, its own timeout, a JavaScript error), and the process can die before it. So a
@@ -111,6 +120,17 @@ Limits:
 - A process that dies between `farewell()` and `logout()` starts signed out.
 - Killed while the vault holds an older pair than the server knows (a refresh on the wire, or refreshed pairs the vault refused):
   the next start is signed out, but has only that older pair to revoke with, and the server's session may live until it expires.
+
+## The tabs of one browser (rule 20, `OtherTabsTest`, `BrowserTabsTest`)
+`SessionDependencies.otherTabs` (`platformOtherTabs`, null outside a browser) is one `localStorage` entry with the last 16 things
+the tabs did: a sign-out with a salted fingerprint of the account id, a sign-in with nothing. The `storage` event wakes the other
+tabs; a return to the tab reads the entry too, so a tab that slept needs neither the event nor the network.
+- **Whose.** A tab ends its session (`SessionEnd.OtherTab`, hooks run, unsent work deleted as by any sign-out) when a sign-out of its
+  account came after its own session began. The order of the entry says so, no server is asked: offline there is no answer, and
+  online the question would repeat the sign-out call. Under bearer tokens the vault must also have lost the pair, or hold it marked.
+- **A sign-in** makes the others look: `recheck()` with cookies; with bearer tokens the pair in a vault the tabs share is taken.
+- Not told: sign-outs of a front end that does not write the entry (the server's 401 or 4401 ends those), and tabs with a bearer
+  vault each, which are sessions of their own.
 
 ## Session modes (`SessionConfig.mode`, rule 10)
 | Mode | Where the credential lives | Default on |

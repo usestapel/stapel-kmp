@@ -186,7 +186,18 @@ internal class DefaultRealtimeClient(
     }
 
     init {
-        serial.launch { deps.authenticator.identityChanges.collect { subs.values.toList().forEach { it.evict() } } }
+        serial.launch {
+            deps.authenticator.identityChanges.collect {
+                val (bearers, others) = subs.values.partition { it.withBearer }
+                // Before anything is waited for: an account that is back a moment later was gone all the same.
+                val caller = deps.authenticator.caller()?.accountId
+                others.forEach { it.evict(caller) }
+                if (bearers.isNotEmpty()) {
+                    val now = (deps.authenticator.credential() as? SessionCredential.Bearer)?.accountId
+                    bearers.forEach { it.evict(now) }
+                }
+            }
+        }
     }
 
     /** The question about the identity that is open now: every stream that fails meanwhile takes its answer. */
@@ -350,15 +361,18 @@ internal class DefaultRealtimeClient(
         private var callerNamed = false
         private var events: Channel<SocketEvent>? = null
 
+        /** Its last attempt went out with a bearer, and no caller was ever named: the bearer says whose the session is. */
+        val withBearer: Boolean get() = !callerNamed && attemptCredential is SessionCredential.Bearer
+
         /** The session became another account's or nobody's: an open socket of the former one ends now. */
-        fun evict() {
+        fun evict(now: String?) {
             val opened = maker
             if (opened == null) {
                 // Refused for want of an account: the first one that is named is this subscription's.
-                if (deps.authenticator.caller()?.accountId != null) wake.trySend(Unit)
+                if (now != null) wake.trySend(Unit)
                 return
             }
-            if (sameAccount(deps.authenticator.caller()?.accountId, opened)) {
+            if (sameAccount(now, opened)) {
                 // Back: what its absence refused, or is about to refuse, is tried again; [mayOpenWith] decides as whom.
                 if (evicted || statusState.value.refusal == RealtimeRefusal.Session) wake.trySend(Unit)
                 return

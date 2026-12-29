@@ -177,6 +177,8 @@ final enum class stapel.auth.model/SignInKind : kotlin/Enum<stapel.auth.model/Si
 
 final enum class stapel.auth.session/LogoutResult : kotlin/Enum<stapel.auth.session/LogoutResult> { // stapel.auth.session/LogoutResult|null[0]
     enum entry LocalOnly // stapel.auth.session/LogoutResult.LocalOnly|null[0]
+    enum entry MayReturn // stapel.auth.session/LogoutResult.MayReturn|null[0]
+    enum entry NotErased // stapel.auth.session/LogoutResult.NotErased|null[0]
     enum entry RevokedOnServer // stapel.auth.session/LogoutResult.RevokedOnServer|null[0]
 
     final val entries // stapel.auth.session/LogoutResult.entries|#static{}entries[0]
@@ -191,6 +193,7 @@ final enum class stapel.auth.session/SignOutReason : kotlin/Enum<stapel.auth.ses
     enum entry AccountDisabled // stapel.auth.session/SignOutReason.AccountDisabled|null[0]
     enum entry Expired // stapel.auth.session/SignOutReason.Expired|null[0]
     enum entry Other // stapel.auth.session/SignOutReason.Other|null[0]
+    enum entry OtherTab // stapel.auth.session/SignOutReason.OtherTab|null[0]
     enum entry Revoked // stapel.auth.session/SignOutReason.Revoked|null[0]
     enum entry StorageLost // stapel.auth.session/SignOutReason.StorageLost|null[0]
     enum entry UserRequested // stapel.auth.session/SignOutReason.UserRequested|null[0]
@@ -5920,13 +5923,16 @@ sealed interface stapel.auth.session/AuthState { // stapel.auth.session/AuthStat
     }
 
     final class SignedOut : stapel.auth.session/AuthState { // stapel.auth.session/AuthState.SignedOut|null[0]
-        constructor <init>(stapel.auth.session/SignOutReason?) // stapel.auth.session/AuthState.SignedOut.<init>|<init>(stapel.auth.session.SignOutReason?){}[0]
+        constructor <init>(stapel.auth.session/SignOutReason?, stapel.session/Erasure = ...) // stapel.auth.session/AuthState.SignedOut.<init>|<init>(stapel.auth.session.SignOutReason?;stapel.session.Erasure){}[0]
 
+        final val erasure // stapel.auth.session/AuthState.SignedOut.erasure|{}erasure[0]
+            final fun <get-erasure>(): stapel.session/Erasure // stapel.auth.session/AuthState.SignedOut.erasure.<get-erasure>|<get-erasure>(){}[0]
         final val reason // stapel.auth.session/AuthState.SignedOut.reason|{}reason[0]
             final fun <get-reason>(): stapel.auth.session/SignOutReason? // stapel.auth.session/AuthState.SignedOut.reason.<get-reason>|<get-reason>(){}[0]
 
         final fun component1(): stapel.auth.session/SignOutReason? // stapel.auth.session/AuthState.SignedOut.component1|component1(){}[0]
-        final fun copy(stapel.auth.session/SignOutReason? = ...): stapel.auth.session/AuthState.SignedOut // stapel.auth.session/AuthState.SignedOut.copy|copy(stapel.auth.session.SignOutReason?){}[0]
+        final fun component2(): stapel.session/Erasure // stapel.auth.session/AuthState.SignedOut.component2|component2(){}[0]
+        final fun copy(stapel.auth.session/SignOutReason? = ..., stapel.session/Erasure = ...): stapel.auth.session/AuthState.SignedOut // stapel.auth.session/AuthState.SignedOut.copy|copy(stapel.auth.session.SignOutReason?;stapel.session.Erasure){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.session/AuthState.SignedOut.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.auth.session/AuthState.SignedOut.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.auth.session/AuthState.SignedOut.toString|toString(){}[0]
@@ -11968,6 +11974,7 @@ final class stapel.auth.session/AuthTokenRefresher : stapel.session/TokenRefresh
     final suspend fun cookieStatus(): stapel.session/CookieStatus // stapel.auth.session/AuthTokenRefresher.cookieStatus|cookieStatus(){}[0]
     final suspend fun refresh(stapel.session/TokenPair): stapel.session/RefreshOutcome // stapel.auth.session/AuthTokenRefresher.refresh|refresh(stapel.session.TokenPair){}[0]
     final suspend fun refreshCookies(): stapel.session/RefreshOutcome // stapel.auth.session/AuthTokenRefresher.refreshCookies|refreshCookies(){}[0]
+    final suspend fun revoke(stapel.session/TokenPair?): stapel.session/RevokeOutcome // stapel.auth.session/AuthTokenRefresher.revoke|revoke(stapel.session.TokenPair?){}[0]
 }
 
 final class stapel.auth.session/ContactReleasedNotice { // stapel.auth.session/ContactReleasedNotice|null[0]

@@ -25,6 +25,9 @@
     `keepsUnsent` (the server will not renew this page's session) the `local` entries are set aside.
     `Erasure.Unknown` (the start could not read
     whether the stored account signed out) → nothing is wiped until a later state says who is signed in, or that nobody is;
+  - **unsent text that is lost all the same, with cookies:** a session that ran out while the app was closed. At the next start the
+    server says only that nobody is signed in, which is also what a sign-out in another front end or deleted cookies look like. On a
+    shared computer keeping the text then is worse than losing it, so it is deleted;
   - an account whose partition does not open (an unfinished wipe, a full disk) waits 3 s, its reads in `Loading` and its
     `local` writes suspended, and is tried once more. If that fails too it works without a stored cache until the session
     changes again or the app restarts: what it writes, `local` entries (an outbox, a draft) included, is in memory only, and the cache reports `CacheEvent.StorageFailed`;

@@ -48,8 +48,8 @@ public interface RequestAuthenticator {
     public fun caller(): SessionCaller? = null
 
     /**
-     * Emits when [caller] became another account or nobody, for what stays open as an account: a socket. Empty by
-     * default and for a session whose credential does not change hands.
+     * Emits when the session's account became another one or nobody, for what stays open as an account: a socket. Read
+     * [caller] then, or the credential where there is no caller (a bearer session). Empty by default.
      */
     public val identityChanges: Flow<Unit> get() = emptyFlow()
 

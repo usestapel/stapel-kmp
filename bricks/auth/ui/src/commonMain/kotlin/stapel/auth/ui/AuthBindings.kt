@@ -105,6 +105,7 @@ public fun SignOutReason.toNotice(): AuthNotice = when (this) {
     SignOutReason.UserRequested -> AuthNotice.SignedOut
     SignOutReason.Revoked, SignOutReason.AccountChanged -> AuthNotice.SignedOutElsewhere
     SignOutReason.AccountDisabled -> AuthNotice.AccountDisabled
+    SignOutReason.OtherTab -> AuthNotice.SignedOutInOtherTab
     SignOutReason.StorageLost -> AuthNotice.NotKept
     SignOutReason.Expired, SignOutReason.Other -> AuthNotice.SessionExpired
 }

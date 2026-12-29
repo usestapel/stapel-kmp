@@ -274,12 +274,25 @@ internal class DefaultAuthSession(
         if (current is SessionState.Authenticated || current is SessionState.Anonymous) {
             return user.value?.let { StapelResult.Ok(it) } ?: refreshUser()
         }
-        return when (val minted = api.anonymous(AnonymousAuth(deviceId = deviceId()))) {
-            is StapelResult.Ok -> when (val adopted = adopt(minted.value)) {
-                is StapelResult.Ok -> StapelResult.Ok(adopted.value.user)
-                is StapelResult.Err -> adopted
+        return sessions.signingIn {
+            when (val minted = api.anonymous(AnonymousAuth(deviceId = deviceId()))) {
+                is StapelResult.Ok -> when (val adopted = adopt(minted.value)) {
+                    is StapelResult.Ok -> StapelResult.Ok(adopted.value.user)
+                    is StapelResult.Err -> adopted
+                }
+                is StapelResult.Err -> StapelResult.Err(AuthError.of(minted.error))
             }
-            is StapelResult.Err -> StapelResult.Err(AuthError.of(minted.error))
+        }
+    }
+
+    /** [request], which signs somebody in, and what [finish] makes of its answer: no refresh of the session before it in between. */
+    internal suspend fun <A, E : StapelError> signingIn(
+        request: suspend () -> StapelResult<A, E>,
+        finish: suspend (A) -> Completion,
+    ): StapelResult<Completion, E> = sessions.signingIn {
+        when (val answer = request()) {
+            is StapelResult.Ok -> StapelResult.Ok(finish(answer.value))
+            is StapelResult.Err -> answer
         }
     }
 
@@ -417,6 +430,7 @@ internal fun SessionEnd.toReason(): SignOutReason = when (this) {
     SessionEnd.AccountDisabled -> SignOutReason.AccountDisabled
     SessionEnd.StorageLost -> SignOutReason.StorageLost
     SessionEnd.AccountChanged -> SignOutReason.AccountChanged
+    SessionEnd.OtherTab -> SignOutReason.OtherTab
     SessionEnd.Unknown -> SignOutReason.Other
 }
 

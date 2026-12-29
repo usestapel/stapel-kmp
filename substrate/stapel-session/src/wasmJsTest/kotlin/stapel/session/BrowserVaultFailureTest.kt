@@ -66,8 +66,8 @@ class BrowserVaultFailureTest {
     @AfterTest
     fun clean() = cleanStorage()
 
-    private suspend fun Page.assertRefused() {
-        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.StorageLost), manager.state.value)
+    private suspend fun Page.assertRefused(left: Erasure = Erasure.Done) {
+        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.StorageLost, left), manager.state.value)
         assertNull(manager.accessToken())
         assertNull(manager.currentTokens())
     }
@@ -114,7 +114,7 @@ class BrowserVaultFailureTest {
     fun aStoreThatCannotBeReadIsALostSession() = runTest {
         val page = Page(this, JsVault(named("a")).apply { refuseRead = true; refuseClear = true })
         page.manager.restore()
-        page.assertRefused()
+        page.assertRefused(Erasure.Unknown)
     }
 
     @Test
