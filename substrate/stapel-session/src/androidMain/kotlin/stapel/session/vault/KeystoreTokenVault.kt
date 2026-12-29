@@ -15,6 +15,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+@Suppress("StapelRawDirectory") // device-only already: the vault file sits directly in the no-backup directory; moving it would sign people out
 public actual fun platformTokenVault(
     platform: PlatformContext,
     dispatchers: StapelDispatchers,

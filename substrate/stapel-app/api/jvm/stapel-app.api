@@ -3,6 +3,15 @@ public final class stapel/app/di/AppContentKt {
 	public static final fun StapelAppContent (Lstapel/app/di/StapelApp;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class stapel/app/di/BrickAxis {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;ZZ)V
+	public synthetic fun <init> (Ljava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDefault ()Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getValue ()Z
+}
+
 public final class stapel/app/di/BrickContext {
 	public static final field $stable I
 	public fun <init> (Lorg/koin/core/Koin;Lkotlinx/coroutines/CoroutineScope;)V
@@ -29,6 +38,7 @@ public abstract interface class stapel/app/di/NavigatingBrick : stapel/app/di/St
 }
 
 public final class stapel/app/di/NavigatingBrick$DefaultImpls {
+	public static fun getAxes (Lstapel/app/di/NavigatingBrick;)Ljava/util/List;
 	public static fun getErrorCatalogs (Lstapel/app/di/NavigatingBrick;)Ljava/util/List;
 	public static fun getRequires (Lstapel/app/di/NavigatingBrick;)Ljava/util/Set;
 	public static fun getStrings (Lstapel/app/di/NavigatingBrick;)Ljava/util/List;
@@ -77,6 +87,7 @@ public final class stapel/app/di/StapelAppKt {
 }
 
 public abstract interface class stapel/app/di/StapelBrick {
+	public fun getAxes ()Ljava/util/List;
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public abstract fun getKey ()Ljava/lang/String;
 	public fun getRequires ()Ljava/util/Set;
@@ -88,6 +99,7 @@ public abstract interface class stapel/app/di/StapelBrick {
 }
 
 public final class stapel/app/di/StapelBrick$DefaultImpls {
+	public static fun getAxes (Lstapel/app/di/StapelBrick;)Ljava/util/List;
 	public static fun getErrorCatalogs (Lstapel/app/di/StapelBrick;)Ljava/util/List;
 	public static fun getRequires (Lstapel/app/di/StapelBrick;)Ljava/util/Set;
 	public static fun getStrings (Lstapel/app/di/StapelBrick;)Ljava/util/List;

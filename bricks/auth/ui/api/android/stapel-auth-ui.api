@@ -1194,6 +1194,7 @@ public final class stapel/auth/ui/di/AuthBrick : stapel/app/di/StapelBrick {
 	public fun <init> ()V
 	public fun <init> (Lstapel/auth/AuthConfig;Lstapel/auth/platform/AuthPlatform;)V
 	public synthetic fun <init> (Lstapel/auth/AuthConfig;Lstapel/auth/platform/AuthPlatform;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAxes ()Ljava/util/List;
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;
 	public fun getRequires ()Ljava/util/Set;

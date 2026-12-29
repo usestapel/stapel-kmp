@@ -15,12 +15,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import stapel.showcase.AnatomyPart
 import stapel.showcase.CanvasOptions
@@ -223,6 +226,30 @@ private val shortScreenDialog = Story(
                 StapelToggle(ToggleKind.Radio, picked == n, { picked = n; event("pick") }, "Reason $n", event = StoryEvent)
             }
             StapelTextField(note, "Anything else")
+        }
+    }
+}
+
+private val narrowDialog = Story(
+    "dialog.narrow", "Dialog on a narrow screen with large text", "Slots/Containment",
+    description = "Actions that do not fit in one row are stacked over the whole width, the main one on top.",
+    states = listOf(StoryState("default", "320 dp, text at 150 %", width = 320.dp)),
+    canvas = CanvasOptions(height = 568.dp),
+    covers = slot("Dialog"),
+    skins = setOf("Glass"),
+) {
+    var open by remember { mutableStateOf(true) }
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, 1.5f)) {
+        StapelButton("Open dialog", { open = true; event("open") }, variant = ButtonVariant.Secondary, event = StoryEvent)
+        if (open) {
+            StapelDialog(
+                { open = false; event("dismiss") }, title = "Close your account?",
+                actions = listOf(
+                    ButtonSpec("Close account", { open = false; event("close") }, variant = ButtonVariant.Danger, event = StoryEvent),
+                    ButtonSpec("Keep account", { open = false; event("keep") }, variant = ButtonVariant.Secondary, event = StoryEvent),
+                ),
+            ) { StapelText("You can change your mind for 30 days.") }
         }
     }
 }
@@ -652,7 +679,7 @@ private val listStatus = Story(
 
 /** The slot stories, one per `StapelSkin` slot, in slot-table order. */
 internal val slotStories: List<Story> = listOf(
-    button, iconButton, textField, codeField, dialog, shortScreenDialog, banner, progress, surface, listItem, topBar, divider, snackbar,
+    button, iconButton, textField, codeField, dialog, shortScreenDialog, narrowDialog, banner, progress, surface, listItem, topBar, divider, snackbar,
     toggle, tabs, chip, avatar, badge, navigationBar, navigationRail, pullToRefresh, select, pagerIndicator, menu, stepper, chipGroup,
     listStatus,
 )

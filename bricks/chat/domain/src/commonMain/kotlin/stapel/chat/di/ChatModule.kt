@@ -49,13 +49,16 @@ import stapel.di.requiresSession
  * Voice messages are uploaded through the bound [MediaUploader] (`MediaPurpose.Audio`); without one they
  * cannot be sent.
  *
+ * [sendPictures] and [sendVoice] switch the sending off whatever is bound ([ChatConfig.sendPictures],
+ * [ChatConfig.sendVoice]); what others send is still shown and played.
+ *
  * A sign-out deletes the account's recordings and drafts as the cache deletes its unsent messages; where the messages
  * are kept ([SessionManager.keepsUnsent]) so are the recordings. Drafts live in memory and end with the session.
  *
  * Never binds the cache to the session: the app (or the auth brick) does that once. Needs
  * `runtimeModule()`, `networkModule()`, `sessionModule()`, `realtimeModule()` and a [ManagedStapelCache].
  */
-public fun chatModule(pageSize: Int = 50): Module = module {
+public fun chatModule(pageSize: Int = 50, sendPictures: Boolean = true, sendVoice: Boolean = true): Module = module {
     single<ChatApi> { ChatApiClient(get<ApiTransport>()) }
     requiresSession("stapel-chat")
     single {
@@ -80,6 +83,8 @@ public fun chatModule(pageSize: Int = 50): Module = module {
                 pageSize = pageSize,
                 workspace = { getOrNull<ActiveWorkspace>()?.current() },
                 viewerChanges = sessions,
+                sendPictures = sendPictures,
+                sendVoice = sendVoice,
             ),
         )
         chat.also { get<BuiltChat>().chat = it }

@@ -96,6 +96,7 @@ held 2 `StapelHardcodedText` and 2 `StapelRawNetwork`; it now holds none (its im
 | `StapelSessionFallback` | `no-adhoc-401` (intent) | 1 / 1 → 1 / 1 (stapel-push, owner decision) |
 | `StapelRawNetwork` | `no-raw-fetch` | 0 |
 | `StapelRawStorage` | `no-raw-storage` | 0 |
+| `StapelRawDirectory` | — | 0 (added with the device-only seam) |
 | `StapelRawSocket` | `no-adhoc-socket` | 0 |
 | `StapelCredentialHeader` | none | 0 |
 | `StapelSuppressionReason` | `require-disable-description` | 0 |
@@ -218,6 +219,17 @@ be); streams are `stapel-realtime` (backoff, close codes, resume cursor, ping/po
 this repository the owners (`stapel-network`, `stapel-realtime`, `stapel-image-compose`'s image fetcher;
 `stapel-runtime`, `stapel-session`, `stapel-push`, `stapel-permissions-platform` stores; the e2e suites,
 which talk to a real backend). **Cannot see** a client reached through another library's API.
+
+### `StapelRawDirectory`
+
+**Why.** What a device backup carries is decided in one place ([device-storage.md](device-storage.md)): a file put
+straight into Application Support, Documents or `filesDir` leaves with the next backup or transfer. **Reports**
+`NSApplicationSupportDirectory`, `NSDocumentDirectory`, `NSLibraryDirectory`, `NSHomeDirectory(`; `filesDir`,
+`noBackupFilesDir` and their getters, `getDatabasePath(`, `getExternalFilesDir(s)(`, `openFileOutput(`,
+`openOrCreateDatabase(`, all data. **Fix.** `deviceOnlyDirectory(…)` or `deviceOnlyStore(…)` of `stapel-runtime`; a file
+that may leave in a backup is suppressed with the reason. **Exempt.** Tests; in this repository the seam's two files.
+**Cannot see** a constant imported under another name, `getDir(` / `dataDir` (names too common to report), a library
+that picks its own directory (Room's `databaseBuilder` with a bare name), desktop paths.
 
 ### `StapelCredentialHeader`
 

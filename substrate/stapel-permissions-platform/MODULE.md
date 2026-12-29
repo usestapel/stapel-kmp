@@ -7,7 +7,8 @@
   `PlatformPermissionKind` is answered by its own handler, created on first use and kept per platform;
   `handlers` answer an app's own kinds and override a predefined kind's handler (matched by id; two for one
   kind are refused); any other kind is `Unsupported(NoSuchPermission)`. `platformPermissionStore(context,
-  dispatchers)` (Android `SharedPreferences` `stapel.permissions`, iOS `NSUserDefaults`, desktop memory).
+  dispatchers)` (Android `SharedPreferences` `stapel.permissions`, iOS `NSUserDefaults`, desktop memory; it travels in a device backup, which is why that
+  is fine is in [docs/device-storage.md](../../docs/device-storage.md)).
 - `PermissionKind.PhotosPick` (the system picker: `NotNeeded` everywhere, no framework).
 - `di.permissionsModule(handlers = { emptyList() })`: `PermissionPromptStore`, `PermissionPlatform`
   (created at start), `SystemPermissions`, `Permissions` (needs `runtimeModule()`).

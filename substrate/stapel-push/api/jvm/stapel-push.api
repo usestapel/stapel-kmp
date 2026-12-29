@@ -56,7 +56,9 @@ public final class stapel/push/InMemoryPushStore : stapel/push/PushStore {
 	public synthetic fun <init> (Lstapel/push/PushRecord;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getChanges ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getRecord ()Lstapel/push/PushRecord;
+	public final fun getTurnedOff ()Z
 	public fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun rememberTurnedOff (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun save (Lstapel/push/PushRecord;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun update (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -428,12 +430,14 @@ public final class stapel/push/PushState {
 public abstract interface class stapel/push/PushStore {
 	public fun getChanges ()Lkotlinx/coroutines/flow/Flow;
 	public abstract fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun rememberTurnedOff (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun save (Lstapel/push/PushRecord;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun update (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/push/PushStore$DefaultImpls {
 	public static fun getChanges (Lstapel/push/PushStore;)Lkotlinx/coroutines/flow/Flow;
+	public static fun rememberTurnedOff (Lstapel/push/PushStore;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun update (Lstapel/push/PushStore;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

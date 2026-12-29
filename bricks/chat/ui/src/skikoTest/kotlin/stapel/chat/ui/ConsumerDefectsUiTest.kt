@@ -60,6 +60,25 @@ class ConsumerDefectsUiTest {
     }
 
     @Test
+    fun aFailedFirstLoadIsTitledWithTheListsRow() = runComposeUiTest {
+        val base = thread()
+        val failed = base.copy(
+            thread = base.thread.copy(
+                messages = emptyList(), shown = false,
+                error = ChatApiError.Transport(TransportFailure.ServerFault(ErrorEnvelope.synthesized(500))),
+            ),
+            items = emptyList(),
+        )
+        val h = harness { ThreadScreen(failed, {}, {}) }
+        eachSkinAndLocale(h) { skin, locale ->
+            assertTrue(says("Ana Lima"), "$skin/$locale")
+            assertTrue(exists(ChatTestTags.HEADER_AVATAR), "$skin/$locale")
+            assertTrue(exists(ChatTestTags.THREAD_ERROR), "$skin/$locale")
+            assertFalse(says(if (locale == "ru") "в сети" else "Online"), "$skin/$locale: the list's presence may be old")
+        }
+    }
+
+    @Test
     fun theComposerCountsNearTheLimitAndRefusesOverIt() = runComposeUiTest {
         val h = harness { ThreadScreen(thread().copy(composer = "a".repeat(10), maxBodyLength = 100), {}, {}) }
         waitForIdle()

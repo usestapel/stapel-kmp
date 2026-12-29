@@ -87,6 +87,22 @@
   imports classes as strong symbols); a missing `NSMicrophoneUsageDescription` is `Unsupported` instead of a prompt
   iOS would terminate the app for. Desktop: the layer's `Unsupported(Undetectable)` → `Granted` (macOS gates the
   input per hosting app and delivers silence until allowed).
+- **Playing without recording:** the players share a module with the recorder but nothing else: they ask for no
+  permission and open no microphone (`AndroidAudioTest`). An app that never records binds the same `audioModule(…)`,
+  offers no recording (the chat: `ChatBrick(sendVoice = false)`) and drops the permission this artifact's manifest
+  brings, in its own `AndroidManifest.xml`:
+
+  ```xml
+  <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+      xmlns:tools="http://schemas.android.com/tools">
+      <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+  ```
+
+  The recorder then answers `MicPermission.Unsupported` and shows no prompt. The declaration stays here, not in the
+  app's hands: moved out, every app that records would lose its microphone with an update, without a build error.
+  iOS: nothing prompts either, but the microphone kind is still linked (stapel-permissions-microphone), so
+  `NSMicrophoneUsageDescription` stays in the Info.plist: `checkIosPermissionKeys` and the App Store's static check
+  ask for it. Desktop and browser: nothing to do.
 - **iOS floor 15.0:** every symbol this module imports from AVFAudio (`AVAudioSession`, `AVAudioRecorder`,
   `AVAudioPlayer`, the category / mode / notification / key constants, `setCategory:mode:options:error:`,
   `setActive:withOptions:error:`) exists since iOS 10 or earlier; the test binary's AVFAudio imports were
@@ -102,7 +118,10 @@
 - **Files:** recordings — Android `noBackupFilesDir/stapel-audio`, iOS `Library/Application Support/stapel-audio`,
   desktop `<tmp>/stapel-audio/recordings`; the caller deletes a recording after upload
   (`RecordedAudio.delete()`). Downloads — Android `cacheDir/stapel-audio`, iOS `Library/Caches/stapel-audio`,
-  desktop `<tmp>/stapel-audio/downloads`.
+  desktop `<tmp>/stapel-audio/downloads`. Recordings are in `stapel-runtime`'s device-only directory (Android, iOS): the
+  root is excluded from backups when `audioStorages(…)` first resolves it in a process (not at app start), and with it
+  every account's folder, recordings made before included
+  (`IosAudioTest`; [docs/device-storage.md](../../docs/device-storage.md)).
 - **Proven where (tests in `src/{commonTest,jvmTest,androidHostTest,iosTest}`):**
   - common (jvm, Android host, iOS simulator): the fetcher's bearer-per-host, refresh-once, redirect,
     cache, size, failure and URL helpers against `FakeTransport`.

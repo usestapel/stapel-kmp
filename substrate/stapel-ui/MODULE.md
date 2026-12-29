@@ -152,7 +152,9 @@
   real field).
 - **Colours** only from `StapelTheme.colors`; no colour literal in a brick.
 - **Strings:** `stapelString` / `stapelPlural` recompose on a locale switch; error text goes through
-  `LocalStapelErrorText` (stapel-result's `ErrorTextResolver`).
+  `LocalStapelErrorText` (stapel-result's `ErrorTextResolver`). The technical line under an `ErrorState`
+  (`HTTP 502 · <request id>`) is on by default: `ErrorState(showDetail = false)` hides one,
+  `LocalStapelErrorDetail provides false` around the app's content hides them all.
 - **Icons** are neutral ids (`StapelIconIds`); the default glyphs are vector drawables bundled as
   Compose Multiplatform resources (`src/commonMain/composeResources/drawable/stapel_icon_<id>.xml`,
   internal `Res`), the standard carrier for drawables and fonts; strings stay on our own engine
@@ -200,7 +202,8 @@
   leaves it to its content) and `LoadList` adds it to its content padding.
 - **Dialog parts are data:** `DialogSpec.icon` (`DialogIcon`: glyph, tone, decorative), `headerAlignment`
   (`Start` / `Center`), `actions` (`ButtonSpec`s, main first) laid out by `actionsLayout` (`End` row, main
-  last / `Stacked` full width, main on top). The layout lives once in `skin/DialogParts.kt`
+  last / `Stacked` full width, main on top; an `End` row whose labels do not fit is drawn stacked,
+  `FoundationDialogHeightTest`, `Material3DialogHeightTest`). The layout lives once in `skin/DialogParts.kt`
   (`DialogHeroHeader`, `DialogIconDisc`, `DialogActions`, `drawnActions`); a skin passes its title text
   and buttons. Unset, a dialog draws exactly as before (unchanged baselines). Contract duties
   `Dialog.icon`, `Dialog.headerAlignment`, `Dialog.actions`, each with inversion skins in `FoundationSkinTest`.

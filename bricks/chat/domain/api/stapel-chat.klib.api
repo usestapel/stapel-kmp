@@ -5491,12 +5491,16 @@ final class stapel.chat.upload/StagedPicture { // stapel.chat.upload/StagedPictu
 }
 
 final class stapel.chat/ChatConfig { // stapel.chat/ChatConfig|null[0]
-    constructor <init>(kotlin/Function0<kotlin/String>, kotlin/Function0<kotlin/String?>, kotlin/Int = ..., kotlin/String = ..., kotlin/Function0<kotlin/String?> = ..., kotlinx.coroutines.flow/Flow<*> = ...) // stapel.chat/ChatConfig.<init>|<init>(kotlin.Function0<kotlin.String>;kotlin.Function0<kotlin.String?>;kotlin.Int;kotlin.String;kotlin.Function0<kotlin.String?>;kotlinx.coroutines.flow.Flow<*>){}[0]
+    constructor <init>(kotlin/Function0<kotlin/String>, kotlin/Function0<kotlin/String?>, kotlin/Int = ..., kotlin/String = ..., kotlin/Function0<kotlin/String?> = ..., kotlinx.coroutines.flow/Flow<*> = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // stapel.chat/ChatConfig.<init>|<init>(kotlin.Function0<kotlin.String>;kotlin.Function0<kotlin.String?>;kotlin.Int;kotlin.String;kotlin.Function0<kotlin.String?>;kotlinx.coroutines.flow.Flow<*>;kotlin.Boolean;kotlin.Boolean){}[0]
 
     final val inboxPath // stapel.chat/ChatConfig.inboxPath|{}inboxPath[0]
         final fun <get-inboxPath>(): kotlin/String // stapel.chat/ChatConfig.inboxPath.<get-inboxPath>|<get-inboxPath>(){}[0]
     final val pageSize // stapel.chat/ChatConfig.pageSize|{}pageSize[0]
         final fun <get-pageSize>(): kotlin/Int // stapel.chat/ChatConfig.pageSize.<get-pageSize>|<get-pageSize>(){}[0]
+    final val sendPictures // stapel.chat/ChatConfig.sendPictures|{}sendPictures[0]
+        final fun <get-sendPictures>(): kotlin/Boolean // stapel.chat/ChatConfig.sendPictures.<get-sendPictures>|<get-sendPictures>(){}[0]
+    final val sendVoice // stapel.chat/ChatConfig.sendVoice|{}sendVoice[0]
+        final fun <get-sendVoice>(): kotlin/Boolean // stapel.chat/ChatConfig.sendVoice.<get-sendVoice>|<get-sendVoice>(){}[0]
     final val socketBaseUrl // stapel.chat/ChatConfig.socketBaseUrl|{}socketBaseUrl[0]
         final fun <get-socketBaseUrl>(): kotlin/Function0<kotlin/String> // stapel.chat/ChatConfig.socketBaseUrl.<get-socketBaseUrl>|<get-socketBaseUrl>(){}[0]
     final val viewer // stapel.chat/ChatConfig.viewer|{}viewer[0]
@@ -5866,6 +5870,6 @@ final fun (stapel.chat.api.model/MessageResponse).stapel.chat.model/toChatMessag
 final fun (stapel.chat.api/ChatApi).stapel.chat.api/listConversationsMessagesPager(kotlin/String, kotlin/Int? = ...): stapel.wire/Pager<stapel.chat.api.model/MessageResponse, stapel.chat.api.error/ListConversationsMessagesError> // stapel.chat.api/listConversationsMessagesPager|listConversationsMessagesPager@stapel.chat.api.ChatApi(kotlin.String;kotlin.Int?){}[0]
 final fun (stapel.chat.api/ChatApi).stapel.chat.api/listConversationsPager(kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Int? = ..., stapel.chat.api.model/ListConversationsMembership? = ..., kotlin/Boolean? = ..., kotlin/String? = ..., stapel.chat.api.model/ListConversationsSubject? = ..., kotlin/String? = ..., kotlin/Boolean? = ...): stapel.wire/Pager<stapel.chat.api.model/ConversationResponse, stapel.chat.api.error/ChatApiError> // stapel.chat.api/listConversationsPager|listConversationsPager@stapel.chat.api.ChatApi(kotlin.Boolean?;kotlin.Boolean?;kotlin.Int?;stapel.chat.api.model.ListConversationsMembership?;kotlin.Boolean?;kotlin.String?;stapel.chat.api.model.ListConversationsSubject?;kotlin.String?;kotlin.Boolean?){}[0]
 final fun (stapel.chat.api/ChatApi).stapel.chat.api/listSupportQueuePager(kotlin/Int? = ...): stapel.wire/Pager<stapel.chat.api.model/ConversationResponse, stapel.chat.api.error/ListSupportQueueError> // stapel.chat.api/listSupportQueuePager|listSupportQueuePager@stapel.chat.api.ChatApi(kotlin.Int?){}[0]
-final fun stapel.chat.di/chatModule(kotlin/Int = ...): org.koin.core.module/Module // stapel.chat.di/chatModule|chatModule(kotlin.Int){}[0]
+final fun stapel.chat.di/chatModule(kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): org.koin.core.module/Module // stapel.chat.di/chatModule|chatModule(kotlin.Int;kotlin.Boolean;kotlin.Boolean){}[0]
 final fun stapel.chat.presentation/isDirectRefusal(stapel.chat.api.error/ChatApiError): kotlin/Boolean // stapel.chat.presentation/isDirectRefusal|isDirectRefusal(stapel.chat.api.error.ChatApiError){}[0]
 final fun stapel.chat.upload/pictureAttachmentType(kotlin/String?): kotlin/String // stapel.chat.upload/pictureAttachmentType|pictureAttachmentType(kotlin.String?){}[0]

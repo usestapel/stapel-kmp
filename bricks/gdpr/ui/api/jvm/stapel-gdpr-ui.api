@@ -133,6 +133,7 @@ public final class stapel/gdpr/ui/di/GdprBrick : stapel/app/di/StapelBrick {
 	public fun <init> ()V
 	public fun <init> (Lstapel/gdpr/ClosureOptions;Lstapel/gdpr/ui/GdprScreens;)V
 	public synthetic fun <init> (Lstapel/gdpr/ClosureOptions;Lstapel/gdpr/ui/GdprScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAxes ()Ljava/util/List;
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;
 	public fun getRequires ()Ljava/util/Set;
