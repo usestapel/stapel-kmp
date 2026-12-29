@@ -15,7 +15,8 @@ class StapelCodegenPluginTest {
         .withProjectDir(dir)
         .withTestKitDir(File(System.getProperty("stapel.testkitHome")))
         .withPluginClasspath()
-        .withArguments(*args, "--stacktrace")
+        // A test rewrites an input right after a build: file watching may miss it and call the task up to date.
+        .withArguments(*args, "--stacktrace", "--no-watch-fs")
 
     private fun project() {
         File(dir, "settings.gradle.kts").writeText("rootProject.name = \"consumer\"\n")
