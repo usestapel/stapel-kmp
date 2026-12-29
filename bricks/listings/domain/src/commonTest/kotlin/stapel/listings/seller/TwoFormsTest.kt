@@ -264,6 +264,50 @@ class TwoFormsTest {
     }
 
     @Test
+    fun anAppWithoutFormsPublishesAfterALostSaveAndSaysSo() = runTest {
+        val f = SellerFixture(this, source = false).apply { listing(features = """{"type":"string","value":"old"}""") }
+        val form = screen(f)
+        f.next(SellerOps.PATCH, Fate.Lost)
+        send(form, ComposeIntent.SetTitle("v1"))
+        pass(1401)
+        send(form, ComposeIntent.Publish)
+        assertEquals("v1" to 1, f.title() to f.published.size)
+        assertIs<ComposeEffect.Published>(form.effects.single())
+        send(form, ComposeIntent.Close)
+        assertEquals(ComposeEffect.Closed, form.effects.last())
+    }
+
+    @Test
+    fun theAnswersOfACategoryAreNotSavedAsAnothersWhoseFormIsNotKnown() = runTest {
+        val f = SellerFixture(this, form = NOTE).apply { listing(features = """{"type":"string","value":"old"}""") }
+        val form = screen(f)
+        send(form, ComposeIntent.PickCategory("13", "Chairs"))
+        pass(1401)
+        assertEquals("13" to emptyMap(), f.drafts.getValue(7).let { it.categoryId to it.featuresDraft })
+        // The answer is still in the form, and leaving it says so.
+        assertEquals(AttributeValue.Text("old"), form.presenter.state.value.content.answers["note"])
+        send(form, ComposeIntent.Close)
+        assertEquals(LeaveState.NotSaved, form.presenter.state.value.leaving)
+        // A save in the listing's own category leaves alone what it cannot read.
+        val g = SellerFixture(this).apply { listing(features = """{"type":"string","value":"old"}""") }
+        val other = screen(g)
+        send(other, ComposeIntent.SetTitle("v1"))
+        pass(1401)
+        assertEquals(Maybe.Absent, (g.bodies(SellerOps.PATCH).single() as PatchedListingDraft).featuresDraft)
+        assertEquals(setOf("note"), g.drafts.getValue(7).featuresDraft?.keys)
+    }
+
+    @Test
+    fun aStoredAnswerOfAnotherTypeThanItsFieldIsDroppedAndCounted() = runTest {
+        val f = SellerFixture(this, form = """[{"slug":"note","name":"Since","config":{"type":"date"}}]""").apply { listing(features = """{"type":"string","value":"old"}""") }
+        val form = screen(f)
+        assertEquals(1 to emptyMap(), form.presenter.state.value.let { it.dropped to it.content.answers })
+        send(form, ComposeIntent.Publish)
+        assertIs<ComposeEffect.Published>(form.effects.single())
+        assertEquals(emptyMap(), f.drafts.getValue(7).featuresDraft)
+    }
+
+    @Test
     fun aFormThatCouldNotReadItsListingMakesNoOther() = runTest {
         val f = SellerFixture(this, form = NOTE).apply { listing() }
         f.next(SellerOps.DRAFT, Fate.Lost)

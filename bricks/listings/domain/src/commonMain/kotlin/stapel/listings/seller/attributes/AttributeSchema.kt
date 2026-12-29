@@ -151,13 +151,14 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
      *
      * A field without a control keeps nothing of [values]: its answer can be neither judged nor taken back here, so
      * one that came from another form would stand in the way of publishing for good. What the listing holds under
-     * this very form is given as [stored] (the draft's answers as sent, by slug), and goes back untouched.
+     * this very form is given as [stored] (the draft's answers as sent, by slug), and goes back untouched, unless the
+     * field is of another type by now: the server would refuse it for good.
      */
     public fun retain(values: Map<String, AttributeValue>, stored: Map<String, JsonObject> = emptyMap()): AttributeRetention {
         val kept = LinkedHashMap<String, AttributeValue>()
         for (field in fields) {
             if (field.kind is AttributeKind.Unsupported) {
-                stored[field.slug]?.takeIf { attributeValueOf(it) != null }?.let { kept[field.slug] = AttributeValue.Opaque(it) }
+                stored[field.slug]?.takeIf { attributeValueOf(it) != null }?.let(AttributeValue::Opaque)?.takeIf { it.sendable(field.type) }?.let { kept[field.slug] = it }
                 continue
             }
             val given = values[field.slug]?.takeUnless { it.blank } ?: continue

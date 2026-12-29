@@ -190,16 +190,17 @@ public class SellerListings(
     public suspend fun create(content: DraftContent, schema: AttributeSchema?, token: String?): StapelResult<SellerDraft, ListingsError> =
         checkNotNull(create(content, schema, token, null)) { "no form, nothing to be behind" }
 
-    /** The same for a form; null when the draft turns out to be there and another form wrote it since. */
+    /** The same for a form; null when the draft turns out to be there and another form wrote it since. [clear] as in [save]. */
     internal suspend fun create(
         content: DraftContent,
         schema: AttributeSchema?,
         token: String?,
         copy: ListingCopy?,
+        clear: Boolean = false,
     ): StapelResult<SellerDraft, ListingsError>? {
         if (token != null) {
             found[token]?.let { id ->
-                val answer = save(id, content, schema, token, copy)
+                val answer = save(id, content, schema, token, copy, clear)
                 // A draft that is gone meanwhile holds nothing to come back to.
                 if ((answer as? StapelResult.Err)?.error?.reason == ListingsErrorReason.NotFound) found -= token
                 return answer
@@ -210,7 +211,7 @@ public class SellerListings(
                     is StapelResult.Ok -> lost.value?.let { id ->
                         // Remembered whatever becomes of the save: a form that asks again must come back to this draft.
                         found[token] = id
-                        return save(id, content, schema, token, copy)
+                        return save(id, content, schema, token, copy, clear)
                     }
                 }
             }
@@ -249,6 +250,7 @@ public class SellerListings(
 
     /**
      * The same for a form; null, and nothing is written, when another form wrote the listing since [copy] was read.
+     * [clear] takes the answers off the listing: they were given in another category, and this one's form is not known.
      */
     internal suspend fun save(
         id: Int,
@@ -256,19 +258,23 @@ public class SellerListings(
         schema: AttributeSchema?,
         token: String?,
         copy: ListingCopy?,
+        clear: Boolean = false,
     ): StapelResult<SellerDraft, ListingsError>? = inTurn(id) {
-        if (copy.behind(id)) null else write(id, content, schema, token, copy ?: currentCoroutineContext()[GatedListing]?.takeIf { it.id == id }?.copy)
+        if (copy.behind(id)) null else write(id, content, schema, token, copy ?: currentCoroutineContext()[GatedListing]?.takeIf { it.id == id }?.copy, clear)
     }
 
-    private suspend fun write(id: Int, content: DraftContent, schema: AttributeSchema?, token: String?, copy: ListingCopy?): StapelResult<SellerDraft, ListingsError> {
+    private suspend fun write(id: Int, content: DraftContent, schema: AttributeSchema?, token: String?, copy: ListingCopy?, clear: Boolean): StapelResult<SellerDraft, ListingsError> {
         val place = content.place
         // What the listing holds is asked of the server when this client has not read the listing yet.
         val has = held[id] ?: when (val read = read(id)) {
             is StapelResult.Ok -> read.value.content.photos.toSet()
             is StapelResult.Err -> return read
         }
-        val features: Maybe<Map<String, FeatureDto>?> = if (schema == null) Maybe.Absent
-        else Maybe.Present(schema.features(content))
+        val features: Maybe<Map<String, FeatureDto>?> = when {
+            schema != null -> Maybe.Present(schema.features(content))
+            clear -> Maybe.Present(emptyMap())
+            else -> Maybe.Absent
+        }
         val title = content.title.trim()
         return writing(id, copy, text = true) {
             api.patchListings(

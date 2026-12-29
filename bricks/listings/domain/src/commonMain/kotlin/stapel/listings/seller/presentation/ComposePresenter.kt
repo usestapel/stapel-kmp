@@ -35,6 +35,7 @@ import stapel.listings.seller.SellerListings
 import stapel.listings.seller.attributes.AttributeKind
 import stapel.listings.seller.attributes.AttributeProblem
 import stapel.listings.seller.attributes.AttributeSchema
+import stapel.listings.seller.attributes.AttributeValue
 import stapel.listings.seller.internal.known
 import stapel.listings.seller.internal.member
 import stapel.listings.seller.issuesOf
@@ -104,6 +105,13 @@ public class ComposePresenter(
      */
     private var saved: DraftContent? = null
     private var savedAnswers: Map<String, JsonObject>? = null
+
+    /**
+     * The answers the listing holds and the category they were given in; null when nothing says. Without the category's
+     * form a save does not write them, so one whose answer was lost changes nothing here.
+     */
+    private var heldAnswers: Map<String, AttributeValue>? = emptyMap()
+    private var heldIn: String? = null
 
     /** An opened listing whose category's form was not read yet: what that form makes of its answers is not an edit. */
     private var opening = false
@@ -242,6 +250,8 @@ public class ComposePresenter(
         token = null
         saved = null
         savedAnswers = null
+        heldAnswers = emptyMap()
+        heldIn = null
         opening = false
         reread = false
         written.clear()
@@ -286,6 +296,8 @@ public class ComposePresenter(
         // What the listing already holds is the seller's: an assistant adds only to what is empty.
         saved = draft.content
         savedAnswers = draft.stored
+        heldAnswers = draft.content.answers
+        heldIn = draft.content.categoryId
         opening = draft.content.categoryId != null
         reread = false
         stored = draft.stored
@@ -328,6 +340,8 @@ public class ComposePresenter(
         known.revision = seller.revision(id)
         saved = null
         savedAnswers = null
+        // The other form may have answered differently; a category without a form is answered nowhere.
+        if (state.value.fields != FieldsState.None) heldAnswers = null
         reduce { copy(behind = false) }
         changed()
     }
@@ -464,7 +478,7 @@ public class ComposePresenter(
 
     /** Whether the server holds everything the form does, so that leaving loses nothing. */
     private fun kept(s: ComposeState): Boolean = !dirty(s) && s.unsent.isEmpty() && s.photos.all { it.phase == PhotoPhase.Stored } &&
-        (s.schema != null || s.content.answers.isEmpty() || s.content.answers == saved?.answers)
+        (s.schema != null || s.content.answers.isEmpty() || s.content.answers == heldAnswers)
 
     /** [persist] for a caller that holds [saving]; [force] says that a listing is needed now, drafts or not. */
     private suspend fun write(force: Boolean): Written {
@@ -482,9 +496,11 @@ public class ComposePresenter(
         reduce { copy(save = SaveState.Saving) }
         if (id == null && token == null) token = seller.newToken()
         val run = epoch
+        // Answers given in another category are not this one's: until its form is known the listing holds none.
+        val clear = schema == null && heldAnswers?.isEmpty() != true && heldIn != content.categoryId
         val mine = known
         val answer: StapelResult<SellerDraft, ListingsError>? = asked(who, { StapelResult.Err(it) }) {
-            if (id == null) seller.create(content, schema, token, mine) else seller.save(id, content, schema, token, mine)
+            if (id == null) seller.create(content, schema, token, mine, clear) else seller.save(id, content, schema, token, mine, clear)
         }
         // The form was started over meanwhile: the answer is not about what it holds now.
         if (run != epoch) return SKIPPED
@@ -495,9 +511,15 @@ public class ComposePresenter(
                 BEHIND
             }
             is StapelResult.Ok -> {
-                saved = if (schema != null) content else content.copy(answers = saved?.answers.orEmpty())
-                if (schema != null) reread = false
-                savedAnswers = schema?.toWire(content.answers) ?: if (id == null) emptyMap() else savedAnswers
+                saved = content
+                if (schema != null) {
+                    reread = false
+                    heldAnswers = content.answers
+                } else if (id == null || clear) {
+                    heldAnswers = emptyMap()
+                }
+                if (schema != null || heldAnswers?.isEmpty() == true) heldIn = content.categoryId
+                savedAnswers = schema?.toWire(content.answers) ?: if (id == null || clear) emptyMap() else savedAnswers
                 reduce { copy(draftId = answer.value.id, status = answer.value.status, save = SaveState.Saved) }
                 assist()
                 Written(draft = answer.value)
@@ -507,6 +529,10 @@ public class ComposePresenter(
                 if (answer.error.unanswered) {
                     saved = null
                     savedAnswers = null
+                    if (schema != null) {
+                        heldAnswers = null
+                        if (heldIn != content.categoryId) heldIn = null
+                    }
                 }
                 reduce { copy(save = SaveState.Failed(answer.error)) }
                 Written(error = answer.error)
