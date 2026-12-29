@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.CoroutineScope
 import stapel.i18n.CoreUiStrings
 import stapel.listings.attributes.AttributeProblem
 import stapel.listings.attributes.AttributeState
@@ -75,6 +77,8 @@ public fun ComposeListingScreen(
     measure: PaneMeasure = PaneMeasure.Reading,
 ) {
     val ready = state.offer != null && !state.loading && !state.signInRequired && state.loadError == null
+    // An edited photo is exported after its editor has closed: that work belongs to the form, not to the overlay.
+    val exports = rememberCoroutineScope()
     StapelPage(
         modifier.testTag(SellerTestTags.COMPOSE),
         bottomBar = if (ready) ({ Bar(state, onIntent) }) else null,
@@ -103,7 +107,7 @@ public fun ComposeListingScreen(
                 Progress(state)
                 Notices(state, onIntent)
                 // A step's fields are its own: the text of one never shows up in another's.
-                key(state.step) { Step(state, onIntent, slots) }
+                key(state.step) { Step(state, onIntent, slots, exports) }
                 Owed(state)
             }
         }
@@ -219,10 +223,10 @@ private fun Notices(state: ComposeState, onIntent: (ComposeIntent) -> Unit) {
 }
 
 @Composable
-private fun Step(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots: ComposeSlots) {
+private fun Step(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots: ComposeSlots, exports: CoroutineScope) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
         when (val step = state.step) {
-            ComposeStep.Photos -> ComposePhotos(state, errorOf(state, ComposeField.Photos), onIntent)
+            ComposeStep.Photos -> ComposePhotos(state, errorOf(state, ComposeField.Photos), onIntent, exports)
             ComposeStep.Describe -> Describe(state, onIntent)
             ComposeStep.Category -> Category(state, onIntent, slots)
             is ComposeStep.Details, ComposeStep.More -> Fields(state, step, onIntent)

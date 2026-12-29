@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlinx.io.Buffer
@@ -22,6 +23,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import stapel.image.ImageSource
+import stapel.image.editor.ImageConfirmTags
+import stapel.image.editor.ImageEditorTags
 import stapel.listings.attributes.AttributeProblem
 import stapel.listings.attributes.AttributeSchema
 import stapel.listings.attributes.AttributeValue
@@ -216,6 +219,41 @@ class SellerScreensTest {
         show(form(ComposeStep.Photos).copy(photos = photos + ComposePhoto(3, ref = "/media/3.webp"), photosRefused = 2))
         onNodeWithTag(SellerTestTags.ADD_PHOTO).assertIsNotEnabled()
         assertTrue(shows("No more than 3 photos: the rest were not added."))
+    }
+
+    @Test
+    fun anEditedPhotoReplacesThePickAfterItsEditorHasClosed() = runComposeUiTest {
+        val renderer = FakeRenderer()
+        val picked = ListingPicture(ImageSource("p.jpg", "image/jpeg", 3) { Buffer().apply { write(byteArrayOf(1, 2, 3)) } }, "file:///p.jpg")
+        val state = form(ComposeStep.Photos).copy(photos = listOf(ComposePhoto(4, ref = "/media/4.webp", picture = picked)))
+        var shown by mutableStateOf(state)
+        Stage(this).show {
+            CompositionLocalProvider(LocalListingsImageEditRenderer provides renderer) { ComposeListingScreen(shown, { intents += it }, ComposeSlots(), onSignIn = {}) }
+        }
+        waitForIdle()
+        fun press(tag: String) {
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            // The click action: a synthetic tap lands on whatever the overlay draws on top.
+            onNode(hasTestTag(tag), useUnmergedTree = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            waitForIdle()
+        }
+        tap(SellerTestTags.photoMenu(4))
+        onNodeWithText("Edit").performClick()
+        waitForIdle()
+        assertTrue(exists(SellerTestTags.PHOTO_EDITOR))
+        press(ImageConfirmTags.CROP)
+        press("stapel.image_editor.rotate.right")
+        press(ImageEditorTags.DONE)
+        press(ImageConfirmTags.PRIMARY)
+        // The editor is gone before the edited picture is ready; the picture arrives all the same.
+        waitUntil(timeoutMillis = 5_000) { !exists(SellerTestTags.PHOTO_EDITOR) }
+        assertTrue(intents.none { it is ComposeIntent.ReplacePhoto })
+        renderer.preview.complete(Unit)
+        waitUntil(timeoutMillis = 5_000) { intents.any { it is ComposeIntent.ReplacePhoto } }
+        val replaced = intents.filterIsInstance<ComposeIntent.ReplacePhoto>().single()
+        assertEquals(4L to "edited-p.jpg", replaced.id to replaced.picture.source.fileName)
+        assertEquals(1, replaced.picture.edited?.edit?.quarterTurns)
+        assertTrue(replaced.picture.pristine === picked && replaced.picture.preview.orEmpty().startsWith("data:image/png;base64,"))
     }
 
     @Test

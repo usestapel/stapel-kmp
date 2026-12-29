@@ -18,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import stapel.i18n.CoreUiStrings
 import stapel.image.edit.ImageEditRenderer
@@ -69,11 +69,12 @@ private const val PREVIEW_EDGE = 480
 
 /**
  * The photos of the form: the tiles in the listing's order, each with its menu, and the button that opens the
- * app's picker. A photo is edited over the whole window, from the pick as it was picked.
+ * app's picker. A photo is edited over the whole window, from the pick as it was picked; the edited picture is made
+ * ready in [exports], which outlives the editor.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ComposePhotos(state: ComposeState, error: String?, onIntent: (ComposeIntent) -> Unit) {
+internal fun ComposePhotos(state: ComposeState, error: String?, onIntent: (ComposeIntent) -> Unit, exports: CoroutineScope) {
     val offer = state.offer ?: return
     val picker = LocalStapelImagePicker.current
     val renderer = LocalListingsImageEditRenderer.current.takeIf { offer.photoEdit }
@@ -110,7 +111,7 @@ internal fun ComposePhotos(state: ComposeState, error: String?, onIntent: (Compo
     val target = state.photos.firstOrNull { it.id == editing }
     val picture = target?.picture
     if (renderer != null && target != null && picture != null) {
-        PhotoEditor(target.id, picture, renderer, onIntent) { editing = null }
+        PhotoEditor(target.id, picture, renderer, exports, onIntent) { editing = null }
     }
 }
 
@@ -175,8 +176,7 @@ private fun Label(text: String) {
 
 /** The editor over the whole window, opened on the pick as it was picked with the edit it already has. */
 @Composable
-private fun PhotoEditor(id: Long, picture: ListingPicture, renderer: ImageEditRenderer, onIntent: (ComposeIntent) -> Unit, onClose: () -> Unit) {
-    val scope = rememberCoroutineScope()
+private fun PhotoEditor(id: Long, picture: ListingPicture, renderer: ImageEditRenderer, exports: CoroutineScope, onIntent: (ComposeIntent) -> Unit, onClose: () -> Unit) {
     val pristine = picture.pristine
     val stored = picture.edited?.edit
     StapelOverlay(onBack = null) {
@@ -190,7 +190,7 @@ private fun PhotoEditor(id: Long, picture: ListingPicture, renderer: ImageEditRe
                         onClose()
                         val changed = if (stored == null) !result.edit.isEmpty else result.edit != stored
                         if (changed) {
-                            scope.launch {
+                            exports.launch {
                                 val next = if (result.edit.isEmpty) pristine else ListingPicture(result.image, editedPreview(result, renderer), ListingPictureEdit(pristine, result.edit))
                                 onIntent(ComposeIntent.ReplacePhoto(id, next))
                             }
