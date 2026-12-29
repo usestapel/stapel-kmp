@@ -313,6 +313,7 @@ private fun ListingDraft.toDraft(): SellerDraft {
         ),
         status = status.toDomain(),
         moderation = moderationStatus.toDomain(),
+        stored = answers,
     )
 }
 

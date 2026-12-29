@@ -11,6 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import stapel.listings.StapelListings
+import stapel.listings.attributes.AttributeKind
 import stapel.listings.attributes.AttributeSchema
 import stapel.listings.error.ListingsError
 import stapel.listings.internal.known
@@ -71,6 +72,9 @@ public class ComposePresenter(
     private val written = HashSet<String>()
     private var assistedFor: String? = null
     private var suggested: Map<String, JsonObject> = emptyMap()
+
+    /** The answers as the opened listing holds them: a field without a control here sends its own back untouched. */
+    private var stored: Map<String, JsonObject> = emptyMap()
 
     init {
         launch {
@@ -151,6 +155,7 @@ public class ComposePresenter(
         written.clear()
         assistedFor = null
         suggested = emptyMap()
+        stored = emptyMap()
         reduce { ComposeState(address = address, edition = edition + 1) }
     }
 
@@ -169,6 +174,7 @@ public class ComposePresenter(
                     // What the listing already holds is the seller's: an assistant adds only to what is empty.
                     saved = draft.content
                     savedAnswers = true
+                    stored = draft.stored
                     reduce { copy(draftId = draft.id, status = draft.status, content = draft.content, edition = edition + 1) }
                     photos?.adopt(draft.content.photos)
                     draft.content.categoryId?.let { fields(it) }
@@ -223,7 +229,7 @@ public class ComposePresenter(
                         reduce { copy(fields = FieldsState.None) }
                     } else {
                         reduce {
-                            val kept = schema.retain(content.answers)
+                            val kept = schema.retain(schema.untouched(content.answers, stored))
                             copy(
                                 fields = FieldsState.Ready(schema), content = content.copy(answers = kept.kept), dropped = kept.dropped,
                                 edition = if (kept.dropped == 0) edition else edition + 1, assistedAnswers = assistedAnswers intersect kept.kept.keys,
@@ -428,6 +434,8 @@ public class ComposePresenter(
             val taken = HashSet<String>()
             for (field in schema.fields) {
                 val value = offered[field.slug] ?: continue
+                // A field without a control here is the listing's alone: nobody writes into it, an assistant included.
+                if (field.kind is AttributeKind.Unsupported) continue
                 val held = answers[field.slug]
                 if (ANSWER + field.slug in written || (held != null && !held.blank && field.slug !in assistedAnswers)) continue
                 val candidate = answers + (field.slug to value)

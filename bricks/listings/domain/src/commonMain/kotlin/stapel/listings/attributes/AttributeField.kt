@@ -131,7 +131,8 @@ public sealed interface AttributeKind {
     public data object Caption : AttributeKind
 
     /**
-     * A kind this library has no control for. An answer the listing already holds is kept as it is.
+     * A kind this library has no control for: one it does not know, or a field whose rules or vocabulary it cannot
+     * read. An answer the listing already holds is kept as it is, whatever it is, and sent back untouched.
      *
      * @property type the engine's name of the kind.
      */

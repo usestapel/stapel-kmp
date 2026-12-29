@@ -1,5 +1,6 @@
 package stapel.listings.seller
 
+import kotlinx.serialization.json.JsonObject
 import stapel.listings.attributes.AttributeIssue
 import stapel.listings.attributes.AttributeProblem
 import stapel.listings.attributes.AttributeSchema
@@ -76,8 +77,16 @@ public enum class ModerationState {
  * @property content what the form holds.
  * @property status where the listing stands.
  * @property moderation where it stands with the moderators.
+ * @property stored the answers exactly as the listing holds them, by slug: what a field this library cannot draw
+ *   is sent back as.
  */
-public data class SellerDraft(val id: Int, val content: DraftContent, val status: ListingStatus, val moderation: ModerationState)
+public data class SellerDraft(
+    val id: Int,
+    val content: DraftContent,
+    val status: ListingStatus,
+    val moderation: ModerationState,
+    val stored: Map<String, JsonObject> = emptyMap(),
+)
 
 /** A part of the form. */
 public enum class ComposeField {

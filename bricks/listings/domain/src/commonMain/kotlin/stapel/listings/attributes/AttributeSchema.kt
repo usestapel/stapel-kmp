@@ -137,13 +137,31 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
         return out
     }
 
-    /** The answers [values] this form takes as they are; the rest is counted. An answer that is only missing elsewhere is not a reason to drop one. */
+    /**
+     * The answers [values] this form takes as they are; the rest is counted. An answer that is only missing elsewhere
+     * is not a reason to drop one, and the answer of a field this library cannot draw is never dropped: nobody here
+     * could have written it, so it is the listing's.
+     */
     public fun retain(values: Map<String, AttributeValue>): AttributeRetention {
         val kept = values.filter { (slug, value) ->
             val field = bySlug[slug] ?: return@filter false
             !value.blank && fits(field.kind, value) && issueOf(field, AttributeState(), value) == null
         }
         return AttributeRetention(kept, values.count { !it.value.blank } - kept.size)
+    }
+
+    /**
+     * [values] with the answer of every field this library cannot draw put back exactly as the listing holds it
+     * in [stored] (the draft's answers as sent, by slug): such an answer goes back to the server untouched.
+     */
+    public fun untouched(values: Map<String, AttributeValue>, stored: Map<String, JsonObject>): Map<String, AttributeValue> {
+        val out = LinkedHashMap(values)
+        for (field in fields) {
+            if (field.kind !is AttributeKind.Unsupported) continue
+            val wire = stored[field.slug] ?: continue
+            if (attributeValueOf(wire) != null) out[field.slug] = AttributeValue.Opaque(wire)
+        }
+        return out
     }
 
     private fun stateOf(field: AttributeField, read: (String) -> List<String>): AttributeState {
@@ -185,7 +203,8 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
                 else -> issue(AttributeProblem.Missing)
             }
         }
-        if (value is AttributeValue.Opaque) return null
+        // What this library cannot draw it cannot judge either: the answer the listing holds stands.
+        if (value is AttributeValue.Opaque || kind is AttributeKind.Unsupported) return null
         if (!fits(kind, value)) return issue(AttributeProblem.Format)
         return when (kind) {
             is AttributeKind.Text -> {
@@ -250,7 +269,7 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
         is AttributeKind.Choice -> value is AttributeValue.Choice
         is AttributeKind.Measure -> value is AttributeValue.Measure
         AttributeKind.Caption -> false
-        is AttributeKind.Unsupported -> value is AttributeValue.Opaque
+        is AttributeKind.Unsupported -> true
     }
 
     /** Builders. */

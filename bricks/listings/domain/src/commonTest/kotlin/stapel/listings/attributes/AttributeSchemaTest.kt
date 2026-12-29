@@ -191,6 +191,39 @@ class AttributeSchemaTest {
     }
 
     @Test
+    fun aFieldWithoutAControlKeepsWhateverTheListingHolds() {
+        // A number checked against a vocabulary and a list whose rules cannot be read have no control here,
+        // though their answers are of kinds this library knows.
+        val schema = AttributeSchema.parse(
+            fields(
+                """[{"slug":"year","name":"Year","mandatory":true,"config":{"type":"int","optionsRef":{"vocabulary":"years"}}},
+                    {"slug":"trim","name":"Trim","config":{"type":"select","options":[{"value":"a","label":"A"}]},"rules":[{"effect":"sparkle"}]},
+                    {"slug":"note","name":"Note","config":{"type":"string","maxLength":3}}]""",
+            ),
+        )
+        assertEquals(AttributeKind.Unsupported("int"), schema.field("year")?.kind)
+        assertEquals(AttributeKind.Unsupported("select"), schema.field("trim")?.kind)
+        val wire = mapOf(
+            "year" to fields("""[{"type":"int","value":2019,"source":"import"}]""").single(),
+            "trim" to fields("""[{"type":"select","value":["zz"]}]""").single(),
+            "note" to fields("""[{"type":"string","value":"far too long"}]""").single(),
+        )
+        val typed = AttributeSchema.answers(wire)
+        assertIs<AttributeValue.Number>(typed.getValue("year"))
+        // Nothing of theirs is dropped, refused or owed; a field with a control is judged as ever.
+        val kept = schema.retain(typed)
+        assertEquals(setOf("year", "trim") to 1, kept.kept.keys to kept.dropped)
+        assertEquals(emptyList(), schema.check(kept.kept))
+        // They go back exactly as the listing holds them, a key this library does not know included.
+        val held = schema.untouched(kept.kept, wire)
+        assertEquals(AttributeValue.Opaque(wire.getValue("year")), held.getValue("year"))
+        assertEquals(wire - "note", schema.toWire(held))
+        // Without the stored form the typed answer still crosses the wire.
+        assertEquals("""{"type":"int","value":2019}""", schema.toWire(kept.kept).getValue("year").toString())
+        assertEquals(listOf(AttributeIssue("year", AttributeProblem.Unsupported)), schema.check(emptyMap()))
+    }
+
+    @Test
     fun serverVerdictsMapToProblems() {
         assertEquals(AttributeProblem.Missing, AttributeProblem.of("mandatory_missing"))
         assertEquals(AttributeProblem.Above, AttributeProblem.of("above_maximum"))

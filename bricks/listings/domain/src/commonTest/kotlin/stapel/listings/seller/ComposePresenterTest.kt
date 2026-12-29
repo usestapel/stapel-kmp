@@ -353,6 +353,36 @@ class ComposePresenterTest {
     }
 
     @Test
+    fun whatAFieldWithoutAControlHoldsSurvivesOpeningAndSaving() = runTest {
+        val form = """[{"slug":"year","name":"Year","mandatory":true,"config":{"type":"int","optionsRef":{"vocabulary":"years"}}},
+            {"slug":"trim","name":"Trim","config":{"type":"select","options":[{"value":"a","label":"A"}]},"rules":[{"effect":"sparkle"}]},
+            {"slug":"made","name":"Made","config":{"type":"date"}},
+            {"slug":"note","name":"Note","config":{"type":"string","maxLength":10}}]"""
+        val f = SellerFixture(this, form = form)
+        fun feature(json: String) = stapel.wire.WireJson.decodeFromString(stapel.listings.api.model.FeatureDto.serializer(), json)
+        val held = mapOf(
+            "year" to feature("""{"type":"int","value":2019}"""),
+            "trim" to feature("""{"type":"select","value":["zz"]}"""),
+            "made" to feature("""{"type":"date","value":1767312000}"""),
+            "note" to feature("""{"type":"string","value":"ok"}"""),
+        )
+        f.draft(7, category = "12", title = "Car", description = "Runs.", price = "900.00", images = listOf("stored/a"), features = held, status = ListingStatusEnum.Published)
+        val p = compose(f, "7")
+        var s = p.state.value
+        assertEquals(0 to setOf("year", "trim", "made", "note"), s.dropped to s.content.answers.keys)
+        // The answer a mandatory field holds is an answer, control or not.
+        assertEquals(emptyList(), s.issues)
+        send(p, ComposeIntent.SetTitle("Cars"))
+        rest()
+        assertEquals(1, f.count(SellerOps.PATCH))
+        assertEquals(held, f.drafts.getValue(7).featuresDraft)
+        send(p, ComposeIntent.Publish)
+        s = p.state.value
+        assertEquals(null to 1, s.block to f.count(SellerOps.PUBLISH))
+        assertEquals(held, f.drafts.getValue(7).featuresDraft)
+    }
+
+    @Test
     fun aListingKeepsItsOwnCurrencyThroughEverySave() = runTest {
         // The app's currency is USD; the listing was written elsewhere in another one.
         val f = SellerFixture(this, form = SIMPLE)
