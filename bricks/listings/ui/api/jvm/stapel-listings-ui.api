@@ -424,6 +424,9 @@ public final class stapel/listings/ui/seller/SellerStrings {
 	public final fun getAssistMark-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAssistOptOut-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAssistWorking-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBehindKeepMine-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBehindTakeNewer-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getBehindText-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getBlockedDetails-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getBlockedIncomplete-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getBlockedPhotosFailed-GpgQ0-4 ()Ljava/lang/String;
@@ -526,6 +529,7 @@ public final class stapel/listings/ui/seller/SellerTestTags {
 	public static final field ADD_PHOTO Ljava/lang/String;
 	public static final field ASSIST Ljava/lang/String;
 	public static final field BACK Ljava/lang/String;
+	public static final field BEHIND Ljava/lang/String;
 	public static final field BLOCK Ljava/lang/String;
 	public static final field CATEGORY Ljava/lang/String;
 	public static final field COMPOSE Ljava/lang/String;
@@ -538,6 +542,7 @@ public final class stapel/listings/ui/seller/SellerTestTags {
 	public static final field DONE Ljava/lang/String;
 	public static final field FIELDS_ERROR Ljava/lang/String;
 	public static final field INSTANCE Lstapel/listings/ui/seller/SellerTestTags;
+	public static final field KEEP_MINE Ljava/lang/String;
 	public static final field LEAVING Ljava/lang/String;
 	public static final field MINE Ljava/lang/String;
 	public static final field MINE_APPEND Ljava/lang/String;
@@ -558,6 +563,7 @@ public final class stapel/listings/ui/seller/SellerTestTags {
 	public static final field SAVE Ljava/lang/String;
 	public static final field STEP Ljava/lang/String;
 	public static final field TABS Ljava/lang/String;
+	public static final field TAKE_NEWER Ljava/lang/String;
 	public static final field TITLE Ljava/lang/String;
 	public final fun field (Ljava/lang/String;)Ljava/lang/String;
 	public final fun option (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -572,6 +578,7 @@ public final class stapel/listings/ui/seller/SellerUiEvents : stapel/runtime/Eve
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/listings/ui/seller/SellerUiEvents;
 	public final fun getComposeAssist ()Lstapel/runtime/StapelEvent;
+	public final fun getComposeBehindAnswered ()Lstapel/runtime/StapelEvent;
 	public final fun getComposeClosed ()Lstapel/runtime/StapelEvent;
 	public final fun getComposePhotoChanged ()Lstapel/runtime/StapelEvent;
 	public final fun getComposePhotosPicked ()Lstapel/runtime/StapelEvent;

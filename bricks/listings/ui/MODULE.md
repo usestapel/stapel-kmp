@@ -69,7 +69,9 @@ Built on the public API above, which names nothing of it (`OneWayDependencyTest`
 - **An edited photo** takes the pick's place as its editor closes (`ComposeIntent.ReplacePhoto`), so publishing waits for it;
   the small copy it is drawn by is made in a scope of the form and follows (`PreviewPhoto`).
 - **Leaving:** a form that was asked to close and is not saved yet says so in a banner with a way out
-  (`SellerTestTags.LEAVING`). A number is read as it is typed, with a comma or a point; anything else stays in its field with
+  (`SellerTestTags.LEAVING`). A form that is behind another one says so and offers both ways on
+  (`SellerTestTags.BEHIND`). A number is read as it is typed, with a comma or a point and with spaces between thousands;
+  anything else, "150.000" in a whole field included, stays in its field with
   the reason under it.
 - A field's name, help, options and units go through the app's strings where the server
   names them by key. A listing off the board has "Done" in place of "Publish".

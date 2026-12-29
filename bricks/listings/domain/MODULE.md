@@ -100,10 +100,16 @@ library above, which names nothing of it (`OneWayDependencyTest` in `stapel-list
   form holds: its text, its photos, its answers. A publication under way is waited for, never cancelled. When it takes
   longer than five seconds, or cannot be saved, the form stays with its text and says why (`ComposeState.leaving`); it
   still leaves by itself once a slow save is answered. `ComposeIntent.Leave` leaves all the same (a publication goes
-  on, and a form whose publication failed is found again); `DismissNotices` stays. Without drafts (`drafts = false`)
+  on, and a form whose publication failed is found again) and nothing more is written for that form unless the seller
+  comes back to it; `DismissNotices` stays. Without drafts (`drafts = false`)
   nothing can be kept, so a form that holds something always asks.
 - **A form for a new listing is done with one listing**: published or closed, it starts over, empty, so a form kept
   on screen (a tab) never writes over the listing it published. A listing opened for editing stays that listing.
+- **One listing in two forms** (opened from the list while its form still waits on a tab, or opened again while an older
+  save is on its way): one thing at a time is done to a listing (`SellerListings`: opening, saving, moving, deleting,
+  publishing), and each form knows which version it holds. A form behind another one writes nothing and publishes
+  nothing; it keeps its text and asks (`ComposeState.behind`): `ComposeIntent.TakeNewer` reads the listing anew,
+  `ComposeIntent.KeepMine` saves this form's text over it. Two forms of the same version that publish at once publish once.
 - **Publishing saves first**, and waits: for photos on their way, for a photo that failed, for a form that could not
   be read, for what is owed. What the server refuses is marked on the part it names (`DraftIssue`), read from its
   verdict on the draft (the description on the description; a word about the answers as a whole names no field
@@ -135,13 +141,15 @@ library above, which names nothing of it (`OneWayDependencyTest` in `stapel-list
 - **A number that cannot be sent is an error at its field** (`ComposeState.unsent`, `AttributeProblem.Format` or a bound):
   text that is no number, a whole number outside 32 bits (the contract's `int`), a fraction in a whole field, a number
   that is not finite. It stays in the form as typed, holds publishing, and is left out of every save; the other fields go
-  on being saved meanwhile. A comma is a decimal point; separators between thousands are not read.
+  on being saved meanwhile. A comma is a decimal point. In the fields of `stapel-listings-ui`
+  "150 000" is a hundred and fifty thousand; "150.000" and "1,000" in a whole field are an error, never 150 or 1.
 - **Another category** keeps an answer only when it is of the type the new field asks and passes its checks; the rest is
-  dropped and counted (`ComposeState.dropped`). A field without a control keeps only what the opened listing holds under
+  dropped and counted (`ComposeState.dropped`). A save made before the new category's form is known takes the old answers off
+  the listing; the form still holds them. A field without a control keeps only what the opened listing holds under
   that very category; an answer kept unread is read again by a category that can draw its field.
 - **A kind this library does not draw** (dates, colours, vocabularies, paths) keeps the answer the listing holds in its
   category through opening, saving and publishing: it is not dropped, not judged, and goes back exactly as stored
-  (`AttributeSchema.retain(values, stored)`). It blocks publishing only when the category owes it and the listing holds
+  (`AttributeSchema.retain(values, stored)`), unless the field is of another type by now: then it is dropped and counted. It blocks publishing only when the category owes it and the listing holds
   none. A rule it cannot read makes the field such a kind: nothing is offered on a guess.
 - **Names are translation keys where the server says so**: a field's name and help unless `translate` is `none`,
   option labels unless `translatable_options` is off; units and yes/no words are looked up and shown as they are
@@ -156,7 +164,8 @@ What is known of publishing a listing is one state (`Publication`), changed in o
 by `SellerListings`, so it outlives the form. Nothing else says "published".
 
 An **attempt** is one press: it stands for the listing as it was last saved and carries a key of its own, made here. The
-same attempt sent again keeps its key; a press after the listing was written again is a new attempt. The contract has no
+same attempt sent again keeps its key; a press after the listing was written again is a new attempt. An answer counts
+only for the attempt it is to: what is said of an older one changes nothing. The contract has no
 place for the key yet, so it is not sent; `SellerListings.send` is where it goes.
 
 | State | Meaning |
@@ -171,8 +180,8 @@ place for the key yet, so it is not sent; `SellerListings.send` is where it goes
 |---|---|---|---|---|---|
 | a new attempt is sent | `Sent` | `Sent` | `Sent` | `Sent` | `Sent` |
 | the server took it | – | `Published` | – | – | – |
-| the server refused it | – | `Refused` | – | – | – |
-| never sent: the session was gone | as before the press | as before the press | as before the press | as before the press | as before the press |
+| the server refused it | – | `Refused`; `Sent` when it was sent before without an answer | – | – | – |
+| never sent: the session was gone | – | as before the press | – | – | – |
 | no answer | – | – | – | – | – |
 | read, and the publication is proven | – | `Published` | – | – | – |
 | read, and it is not | – | – | – | – | – |
@@ -180,7 +189,8 @@ place for the key yet, so it is not sent; `SellerListings.send` is where it goes
 
 A press in `Sent` reads the listing first. Proven: done, nothing is sent. Unreadable: nothing is sent. Otherwise the same
 attempt goes again. A press in any other state is a new attempt. How the listing stood right before an attempt is taken
-after the app's `PublishGate`, and no save of the form runs between.
+after the app's `PublishGate`, and nothing else is done to the listing between. A press while another form's attempt is on
+its way waits for it: when that one is `Published` and nothing was written since, the press is answered with it.
 
 A read **proves** a publication when the listing went to the queue or its review started over; when it was a draft, expired
 or archived and now has any status a publication leads to, a quick verdict included; or when status and review stand as they
@@ -191,6 +201,8 @@ did, no moderator is at work on it, and the time of its last change moved.
   nothing beyond it. What is typed while a listing is being published is kept, saved, and waits for a publication of its own.
 - A draft, expired or archived listing whose publication was carried out is not sent a second time because the answer was
   lost, however quick the verdict and however often the seller presses.
+- With two forms of one listing on this device: neither writes over a text it has not shown unless its seller says so,
+  and neither says "published" of a text it does not show.
 - A press while a publication is under way does nothing, also when the session ended meanwhile and the same seller is back.
 
 **Not guaranteed** (all of it for want of keys in the contract)
@@ -200,10 +212,13 @@ did, no moderator is at work on it, and the time of its last change moved.
   read: the word hides it, so the attempt is sent again (one more review).
 - A listing on the board or waiting for a verdict that something else changed after a publication that never arrived (another
   device of the seller, a tool of the staff): the change is taken for the publication, and the seller's text waits in the draft.
+- A save the server still carries out when the client had given up on it: it may land on a newer text.
 - Two devices editing one draft: the last write wins, and either's publication takes what the draft holds then.
 - A lost creation after which five or more other drafts were made elsewhere: the token is looked for among the five newest.
 - What is remembered lives in memory. After the app was closed a lost publication is not known of, and a lost draft is found
   among the seller's own listings.
+- A listing that holds a whole number over 32 bits, stored by another client, cannot be opened here: the contract's client
+  cannot read it.
 - Text the app had no time to save when its process ended.
 - An app that wires no `IdGenerator` has no tokens: a creation that got no answer may be repeated.
 
