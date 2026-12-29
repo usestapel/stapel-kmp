@@ -1,13 +1,16 @@
 package stapel.push.ui
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import stapel.network.SessionMode
 import stapel.push.DevicePlatform
 import stapel.push.InMemoryPushOfferStore
@@ -53,10 +56,14 @@ class PushOffersTest {
     private class FakePwa(install: PwaInstall, var answer: InstallOutcome = InstallOutcome.Accepted) : StapelPwa {
         val installs = MutableStateFlow(install)
         var prompts = 0
+
+        /** The install dialog stays open until this returns. */
+        var dialog: suspend () -> Unit = {}
         override val install: StateFlow<PwaInstall> = installs
         override val update: StateFlow<PwaUpdate> = MutableStateFlow(PwaUpdate.Current)
         override suspend fun requestInstall(): InstallOutcome {
             prompts++
+            dialog()
             if (answer == InstallOutcome.Accepted) installs.value = PwaInstall.Installed
             return answer
         }
@@ -489,6 +496,118 @@ class PushOffersTest {
             assertEquals(!refused, f.registered)
             assertNull(f.offers.due.value, "asked again after an answer")
         }
+    }
+
+    @Test
+    fun theInstallSheetIsGoneWithItsTapWhileTheBrowsersDialogIsOpen() = runTest {
+        val f = Flow(this, PwaInstall.Prompt).start()
+        f.offers.meaningfulAction()
+        runCurrent()
+        val dialog = CompletableDeferred<Unit>()
+        f.pwa.dialog = { dialog.await() }
+        f.pwa.answer = InstallOutcome.Dismissed
+        launch { f.offers.answer(PushOffer.Install, OfferChoice.Accept) }
+        runCurrent()
+        assertEquals(1, f.pwa.prompts)
+        assertNull(f.offers.due.value, "the sheet waits under the browser's dialog")
+        dialog.complete(Unit)
+        runCurrent()
+        assertEquals(PushOffer.Push, f.offers.due.value)
+    }
+
+    @Test
+    fun aRationaleThatIsCancelledDoesNotStopTheOffers() = runTest {
+        val f = Flow(this, PwaInstall.Installed)
+        f.rationaleAnswer = { throw CancellationException("the screen is gone") }
+        f.start()
+        f.offers.answer(PushOffer.Push, OfferChoice.Accept)
+        runCurrent()
+        assertEquals(1, f.rationaleShown, "started again by itself")
+        assertEquals(PushOffer.Push, f.offers.due.value)
+        f.rationaleAnswer = { true }
+        f.offers.answer(PushOffer.Push, OfferChoice.Accept)
+        runCurrent()
+        assertTrue(f.registered, "no offer runs any more in this process")
+    }
+
+    @Test
+    fun aStepThatFailsCountsAsAnsweredAndDoesNotStopTheOffers() = runTest {
+        val f = Flow(this, PwaInstall.Installed)
+        f.rationaleAnswer = { throw NotImplementedError("not an Exception") }
+        f.start()
+        f.offers.answer(PushOffer.Push, OfferChoice.Accept)
+        runCurrent()
+        assertNull(f.offers.due.value, "asked again after a failure")
+        f.rationaleAnswer = { true }
+        f.sessions.adopt(tokensOf("bob"), SessionKind.Authenticated)
+        runCurrent()
+        assertEquals(PushOffer.Push, f.offers.due.value)
+        f.offers.answer(PushOffer.Push, OfferChoice.Accept)
+        runCurrent()
+        assertTrue(f.registered, "no offer runs any more in this process")
+    }
+
+    @Test
+    fun theNextAccountNeitherSeesNorAnswersTheFormerOnesRationale() = runTest {
+        val f = Flow(this, PwaInstall.Installed)
+        val former = CompletableDeferred<Boolean>()
+        var open = 0
+        f.rationaleAnswer = {
+            open++
+            try {
+                former.await()
+            } finally {
+                open--
+            }
+        }
+        f.start()
+        launch { f.offers.answer(PushOffer.Push, OfferChoice.Accept) }
+        runCurrent()
+        assertEquals(1, open)
+        f.sessions.adopt(tokensOf("bob"), SessionKind.Authenticated)
+        runCurrent()
+        assertEquals(0, open, "the former account's sheet stays on screen")
+        former.complete(false)
+        runCurrent()
+        assertTrue(!f.registered)
+        assertTrue(f.store.load().isEmpty(), "the next account's answer was kept for the former: ${f.store.load()}")
+        // Bob is asked on his own.
+        assertEquals(PushOffer.Push, f.offers.due.value)
+        f.rationaleAnswer = { false }
+        f.offers.answer(PushOffer.Push, OfferChoice.Accept)
+        runCurrent()
+        assertEquals(setOf("Push:bob"), f.store.load().keys)
+    }
+
+    @Test
+    fun anAccountThatSignsInWhileThePermissionIsReadIsNotTurnedOn() = runTest {
+        val read = CompletableDeferred<Unit>()
+        var slow = false
+        val f = Flow(
+            this, PwaInstall.Installed, pushStore = InMemoryPushStore(PushRecord(optedOut = setOf("bob"))),
+            seenController = { real ->
+                object : PushController by real {
+                    // A query to the OS that cannot be cut short.
+                    override suspend fun currentPermission(): PushPermission {
+                        if (slow) withContext(NonCancellable) { read.await() }
+                        return real.currentPermission()
+                    }
+                }
+            },
+        )
+        f.provider.osPermission = PushPermission.Granted
+        f.start()
+        assertEquals(PushOffer.TurnOn, f.offers.due.value)
+        slow = true
+        launch { f.offers.answer(PushOffer.TurnOn, OfferChoice.Accept) }
+        runCurrent()
+        f.sessions.adopt(tokensOf("bob"), SessionKind.Authenticated)
+        runCurrent()
+        read.complete(Unit)
+        runCurrent()
+        assertEquals(setOf("bob"), f.pushStore.load().optedOut, "the former account's tap undid this one's refusal")
+        assertTrue(!f.registered, "registered without a tap")
+        assertNull(f.offers.due.value)
     }
 
     @Test

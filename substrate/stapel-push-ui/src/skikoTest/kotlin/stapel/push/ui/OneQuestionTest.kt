@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import stapel.network.SessionMode
 import stapel.permissions.InMemoryPermissionPromptStore
 import stapel.permissions.PermissionKind
@@ -29,6 +30,7 @@ import stapel.permissions.Permissions
 import stapel.permissions.ScenarioPurpose
 import stapel.permissions.SystemAnswer
 import stapel.permissions.allowsUse
+import stapel.permissions.granted
 import stapel.permissions.notifications.Notifications
 import stapel.permissions.ui.PermissionPromptTags
 import stapel.permissions.ui.StapelPermissionsHost
@@ -74,6 +76,9 @@ import kotlin.test.assertTrue
 /**
  * An app's whole assembly (both hosts, the permissions layer, the controller, the offers) asks a person one
  * question: whoever has answered a sheet or the system's prompt sees no other sheet in this process.
+ *
+ * The three plain walks (allowed, refused, closed) hold with any host that stays; they guard the assembly. The
+ * step's own scope is what the host that leaves needs, its account's end what the sign-out needs.
  */
 @OptIn(ExperimentalTestApi::class)
 class OneQuestionTest {
@@ -119,6 +124,7 @@ class OneQuestionTest {
             SessionConfig(mode = SessionMode.BearerTokens),
         )
         val registry = FakeDeviceRegistry({ (sessions.state.value as? SessionState.Authenticated)?.accountId }).also { it.gate = { sent.await() } }
+        val answers = InMemoryPushOfferStore()
         lateinit var controller: PushController
         lateinit var offers: PushOffers
 
@@ -144,7 +150,7 @@ class OneQuestionTest {
                     ),
                 ),
             )
-            offers = PushOffers(controller, InstalledPwa, sessions, InMemoryPushOfferStore(), store, TestClock(), scope, rationaleBound = true)
+            offers = PushOffers(controller, InstalledPwa, sessions, answers, store, TestClock(), scope, rationaleBound = true)
             return this
         }
 
@@ -216,10 +222,53 @@ class OneQuestionTest {
         }
     }
 
+    @Test
+    fun aSignOutTakesTheRationaleDownAndLeavesTheOtherPermissionsUsable() = runComposeUiTest {
+        val app = App().start()
+        // Both hosts are the signed-in screens' own, as in an app whose sign-in page has none.
+        var signedIn by mutableStateOf(true)
+        setContent {
+            StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
+                if (signedIn) {
+                    StapelPermissionsHost(app.permissions)
+                    StapelPushOfferHost(app.offers)
+                }
+            }
+        }
+        awaitUntil { shown(PermissionPromptTags.PROMPT) }
+        signedIn = false
+        app.sessions.logout()
+        awaitUntil { app.permissions.prompt.value == null }
+        // Nothing holds the layer's queue: the next request is answered.
+        app.browser.answer(PermissionStatus.Granted())
+        val other = PermissionScenario("other.feature", PermissionKind.Notifications, ScenarioPurpose.Essential)
+        assertTrue(withContext(Dispatchers.Default) { withTimeout(5_000) { app.permissions.request(other) } }.granted)
+    }
+
+    @Test
+    fun theNextAccountIsAskedOnItsOwn() = runComposeUiTest {
+        val app = App().start()
+        setContent {
+            StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, layout = stapelLayout(StapelDefaultTokens, 390.dp, StapelInput.Touch, 44.dp), reduceMotion = true) {
+                StapelPermissionsHost(app.permissions)
+                StapelPushOfferHost(app.offers)
+            }
+        }
+        awaitUntil { shown(PermissionPromptTags.PROMPT) }
+        val former = app.permissions.prompt.value
+        app.sessions.adopt(tokens("bob"), SessionKind.Authenticated)
+        awaitUntil { app.permissions.prompt.value.let { it != null && it !== former } }
+        awaitUntil { shown(PermissionPromptTags.PROMPT) }
+        onNodeWithTag(PermissionPromptTags.SECONDARY).performClick()
+        awaitUntil { app.answers.answers.isNotEmpty() }
+        assertEquals(setOf("Push:bob"), app.answers.answers.keys)
+        assertNoSheet(app, "after the next account's answer")
+    }
+
     private companion object {
-        fun tokens(): TokenPair {
-            val payload = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode("{\"user_id\":\"alice\"}".encodeToByteArray())
-            return TokenPair("eyJhbGciOiJIUzI1NiJ9.$payload.sig-alice", "refresh-alice")
+        fun tokens(account: String = "alice"): TokenPair {
+            val payload = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode("{\"user_id\":\"$account\"}".encodeToByteArray())
+            return TokenPair("eyJhbGciOiJIUzI1NiJ9.$payload.sig-$account", "refresh-$account")
         }
     }
 }

@@ -39,19 +39,25 @@ of the app's own that answers `false` is always "not now"; `permissionsPushRatio
 
 ## Rules
 - The surface is the skin's Dialog slot (sheet on a phone, modal otherwise); no surface of its own.
-- One question to a person per process: a sheet closes on its answer, not when the install dialog or the
-  registration has ended; nothing else is offered while the step runs, nor after it. The rationale and the
-  turn-on sheet never follow each other.
-- The step runs in `PushOffers`' scope (the app's): a host that leaves neither cancels it nor asks again. A
-  registration that fails is told by `PushController.state`.
+- One question about push to a person per process: a sheet closes on its answer, not when the install dialog or
+  the registration has ended, and nothing else is offered while the step runs. An answered push offer does not
+  come back: the rationale and the turn-on sheet never follow each other. Two things may still follow: the push
+  offer after the install sheet (another question), and the push offer again after a silence of the OS, at most
+  three times per account.
+- The step runs in `PushOffers`' scope (the app's, on the main dispatcher): a host that leaves neither cancels it
+  nor asks again. It is its account's: a sign-out or another account cancels it, the rationale goes, and nothing
+  is remembered or registered for either. A registration that fails is told by `PushController.state`.
+- A rationale that throws counts as answered; one that is cancelled leaves the offer due for the next time the
+  host is composed.
 - "Not now" (also back, an outside tap, "not now" inside the rationale, iOS's "got it"): 7 days quiet;
   "Don't ask again": for good; both per account and shared by `Push` and `TurnOn`.
 
 ## Tests
 - `PushOffersTest` (every target): the state table, the latch, answers per account across processes, the
-  opt-out, the turn-on sheet, a step that goes on without its caller.
+  opt-out, the turn-on sheet, a step that goes on without its caller, fails, or loses its account.
 - `OneQuestionTest` (skiko): both hosts, the permissions layer, the controller and the offers as an app
-  assembles them: one sheet, one system prompt, then nothing, also when the push host leaves meanwhile.
+  assembles them: one sheet, one system prompt, then nothing, also when the push host leaves meanwhile; a sign-out
+  takes the rationale down and frees the permissions layer for other requests.
 - `PushOfferHostTest` (skiko: desktop, iOS simulator, browser): the push step is not cancelled while the
   rationale is open, the three buttons and their events, dismissal, iOS's "got it", nothing turned on
   before the turn-on tap, Russian at 200 % text.

@@ -227,7 +227,7 @@ internal class DefaultPushController(
                 }
                 // Silent to this call: nobody was asked, and the caller must not read a "not now". A silence that
                 // came to someone else while the sheet was open does not take the person's answer back.
-                return@withLock state.value.copy(permissionKnown = asked?.permission != null)
+                return@withLock state.value.let { it.copy(permission = asked?.permission ?: it.permission, permissionKnown = asked?.permission != null) }
             }
             if (before == PushPermission.NotDetermined && permission == PushPermission.Denied) rememberTurnedOffLocked(true)
             // Granted through the rationale: the new token is reported now, not at the next foreground. Unless the

@@ -4,8 +4,9 @@ modules: [stapel-push-ui, stapel-push]
 ---
 Upgrade:
 
-- `PushOffers.answer` no longer brings an offer back when its caller is cancelled: the step goes on in the offers' own scope. The `scope` given to `PushOffers` must be the app's (`pushOffersModule()` passes the app scope).
+- `PushOffers.answer` no longer brings an offer back when its caller is cancelled: the step goes on in the offers' own scope. The `scope` given to `PushOffers` must be the app's and on the main dispatcher (`pushOffersModule()` does both): a `PushRationale` of your own is called there.
+- The step ends with its account's session. A sign-out or another account while the rationale is open cancels `PushRationale.explain()`: take your own sheet down on cancellation.
 
-Push offers: the turn-on sheet and the install sheet close on the person's answer. They stayed until the registration, or the browser's install dialog, had ended, and took no tap meanwhile. A person is asked once in a process: the rationale and the turn-on sheet never follow each other, also when `StapelPushOfferHost` leaves the screen while the system's prompt is open. A registration that fails is told by `PushController.state`.
+Push offers: the turn-on sheet and the install sheet close on the person's answer. They stayed until the registration, or the browser's install dialog, had ended, and took no tap meanwhile. A person is asked about push once in a process (a silence of the OS may bring the offer back, three times at most): the rationale and the turn-on sheet never follow each other, also when `StapelPushOfferHost` leaves the screen while the system's prompt is open. A registration that fails is told by `PushController.state`.
 
-Push: a page that was hidden behind the system's prompt sends one device report on its return, not two.
+Push: a page that was hidden behind the system's prompt sends one device report on its return, not two. `enable()` returns the person's answer also when a later query met a silent OS.

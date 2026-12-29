@@ -714,6 +714,41 @@ class PushControllerTest {
     }
 
     @Test
+    fun anAnswerOvertakenByASilenceIsStillTheAnswerReturned() = runTest {
+        val reads = ArrayDeque<CompletableDeferred<PushPermission?>>()
+        val sheet = CompletableDeferred<Boolean>()
+        var loadGate: CompletableDeferred<Unit>? = null
+        val kept = InMemoryPushStore(PushRecord())
+        val h = Harness(
+            this,
+            platformStore = object : PushStore by kept {
+                override suspend fun load(): PushRecord {
+                    loadGate?.await()
+                    return kept.load()
+                }
+            },
+            seenProvider = { ScriptedReads(it, reads) },
+            ownRationale = PushRationale { sheet.await() },
+        ).start()
+        val result = async { h.controller.enable() }
+        runCurrent()
+        // A report holds the lock; it asks the OS only after the person has answered the prompt, and hears nothing.
+        val gate = CompletableDeferred<Unit>().also { loadGate = it }
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        reads += CompletableDeferred<PushPermission?>(null as PushPermission?)
+        sheet.complete(true)
+        runCurrent()
+        loadGate = null
+        gate.complete(Unit)
+        val state = result.await()
+        assertTrue(reads.isEmpty(), "the report has not asked")
+        assertEquals(1, h.provider.prompts)
+        assertTrue(state.permissionKnown)
+        assertEquals(PushPermission.Granted, state.permission, "a caller reads \"not now\" from a person who allowed")
+    }
+
+    @Test
     fun aSilentRequestKeepsTheOfferEvenWhenAReportWasAnsweredMeanwhile() = runTest {
         val request = CompletableDeferred<Unit>()
         var loadGate: CompletableDeferred<Unit>? = null
