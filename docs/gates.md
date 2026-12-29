@@ -96,8 +96,15 @@ lockf -k /tmp/stapel-gradle.lock ./gradlew stapelCheckFast
 The wait blocks without a timeout. Hold the lock only while the build runs, keep the
 `-k` flag, and never delete the lock file. A private lock may be taken inside this one,
 never instead of it. Do not stop other checkouts' daemons (`./gradlew --stop`, killing
-`java`). `scripts/ios-gate.sh` still refuses to start beside another Gradle client, so
-run it under the same lock.
+`java`).
+
+Run `scripts/ios-gate.sh` under the same lock: it is what keeps other simulator runs
+away. The gate itself refuses to start (exit 2, naming the processes) only when a Gradle
+wrapper client works in its own checkout (the wrapper jar, the working directory or
+`-p` / `--project-dir` lies in it, or the working directory cannot be read) or when
+another `ios-gate.sh` is running, since two gates share simulators and stand ports. A
+gate still queued for the lock does not count, and neither does a Gradle build of
+another checkout.
 
 ## Lifecycle tasks
 
