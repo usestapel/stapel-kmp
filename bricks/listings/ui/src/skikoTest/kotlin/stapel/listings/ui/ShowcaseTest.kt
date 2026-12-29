@@ -128,6 +128,23 @@ class ShowcaseTest {
     }
 
     @Test
+    fun aPhoneHasRoomForTwoWaysToReachTheSeller() = reaching(390.dp, together = true)
+
+    @Test
+    fun theNarrowSideOfAnUprightTabletHasThemUnderEachOther() = reaching(768.dp, together = false)
+
+    @Test
+    fun aTabletOnItsSideHasThemOnOneLine() = reaching(1024.dp, together = true)
+
+    private fun reaching(width: Dp, together: Boolean) = runComposeUiTest {
+        val stage = Stage(this, width = width, height = 760.dp)
+        val two = ListingSlots(contact = { listOf("write", "phone").map { ButtonSpec(it, {}, testTag = it, event = Untracked("the test's")) } })
+        stage.show { ListingShowcase(ListingState("7", listing(), loading = false), {}, two) }
+        waitForIdle()
+        assertEquals(together, top("write") == top("phone"), "$width")
+    }
+
+    @Test
     fun aLongTitleIsCutAfterAWord() {
         assertEquals("Desk lamp", shortened("Desk lamp", 28))
         assertEquals("Desk lamp, brass, with a…", shortened("Desk lamp, brass, with a green shade", 28))

@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import stapel.i18n.CoreUiStrings
 import stapel.i18n.StringKey
@@ -284,15 +285,18 @@ private fun Trail(trail: List<ListingCrumb>, onCategory: ((ListingCrumb) -> Unit
 
 /** The host's buttons, sharing the width; under each other where the text is large. */
 @Composable
-internal fun Contact(actions: List<ButtonSpec>, modifier: Modifier = Modifier) {
-    val gap = Arrangement.spacedBy(StapelTheme.spacing.s2)
-    if (actions.size > 1 && LocalDensity.current.fontScale <= STACKED_FROM) {
-        Row(modifier.fillMaxWidth().testTag(ListingsTestTags.CONTACT), horizontalArrangement = gap) {
-            for (action in actions) Action(action, Modifier.weight(1f))
-        }
-    } else {
-        Column(modifier.fillMaxWidth().testTag(ListingsTestTags.CONTACT), verticalArrangement = gap) {
-            for (action in actions) Action(action, Modifier.fillMaxWidth())
+internal fun Contact(actions: List<ButtonSpec>, modifier: Modifier = Modifier, narrowest: Dp = 0.dp) {
+    val gap = StapelTheme.spacing.s2
+    BoxWithConstraints(modifier.fillMaxWidth().testTag(ListingsTestTags.CONTACT)) {
+        val each = (maxWidth - gap * (actions.size - 1)) / actions.size.coerceAtLeast(1)
+        if (actions.size > 1 && LocalDensity.current.fontScale <= STACKED_FROM && each >= narrowest) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                for (action in actions) Action(action, Modifier.weight(1f))
+            }
+        } else {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                for (action in actions) Action(action, Modifier.fillMaxWidth())
+            }
         }
     }
 }

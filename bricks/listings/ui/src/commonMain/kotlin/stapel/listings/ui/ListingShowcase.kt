@@ -73,6 +73,9 @@ import stapel.ui.tracked
 /** From this width the photos and the facts stand side by side: a tablet held upright too. */
 private val TwoColumnsFrom = 700.dp
 
+/** A way to reach the seller narrower than this breaks its words, or a phone number, over two lines: they stand under each other. */
+private val ContactNarrowest = 168.dp
+
 /** Fewer folded parameters than this are not worth a button. */
 private const val WORTH_FOLDING = 3
 
@@ -168,7 +171,7 @@ public fun ListingShowcase(
                                     side = {
                                         Block(Modifier) {
                                             Facts(state, listing, onIntent, slots, mine, watched)
-                                            if (contact.isNotEmpty()) Contact(contact)
+                                            if (contact.isNotEmpty()) Contact(contact, narrowest = ContactNarrowest)
                                             slots.seller?.Content(listing)
                                             asked?.Content(listing)
                                         }
