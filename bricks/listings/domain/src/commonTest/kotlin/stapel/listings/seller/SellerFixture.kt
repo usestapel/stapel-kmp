@@ -86,12 +86,24 @@ internal enum class Fate {
     /** Never reached the server, and nobody says so. */
     Missed,
 
-    /** Refused: not carried out, and said so. */
+    /** Given up on by the client, and carried out only afterwards ([SellerFixture.land]). */
+    Late,
+
+    /** The server failed before it did anything. */
+    Failed,
+
+    /** Refused for what it says: not carried out, and said so. */
+    Invalid,
+
+    /** Refused for coming too often: not carried out, and said so. */
     Refused,
 }
 
 /** One publication the server carried out: the [version] of the draft it took, and the listing right [before] it. */
-internal data class Submission(val id: Int, val version: Int, val before: ListingDraft)
+internal data class Submission(val id: Int, val version: Int, val before: ListingDraft, val late: Boolean)
+
+/** One text the server took: the [title] in place of [over] as the [version] of the listing. */
+internal data class Writing(val id: Int, val version: Int, val title: String, val over: String, val late: Boolean)
 
 /** An uploader that stores what it is given under `stored/<file name>`, when the test lets it. */
 internal class FakeUploader : MediaUploader {
@@ -125,6 +137,7 @@ internal class SellerFixture(
     gate: PublishGate? = null,
     form: String? = null,
     uploads: Boolean = true,
+    source: Boolean = true,
 ) {
     val fake = FakeApiTransport()
     val transport = GatedTransport(fake)
@@ -154,7 +167,7 @@ internal class SellerFixture(
             fields = ListingFieldsSource { id ->
                 formReads++
                 forms[id]?.let { StapelResult.Ok(fields(it)) } ?: StapelResult.Err(TransportFailure.Offline("no form"))
-            },
+            }.takeIf { source },
             uploader = uploader.takeIf { uploads },
             account = ActiveAccount { (sessions.value as? SessionState.Authenticated)?.let { CallAccount(it.accountId) } }.takeIf { uploads },
             ids = stapel.runtime.IdGenerator { "token-${++tokens}" },
@@ -184,6 +197,25 @@ internal class SellerFixture(
     /** The version of each draft that was published last. */
     val board = HashMap<Int, Int>()
 
+    /** Every text the server took, in order. */
+    val writings = mutableListOf<Writing>()
+
+    /** The requests the client gave up on and the server has not carried out yet. */
+    private val late = mutableListOf<() -> Unit>()
+    private var landing = false
+
+    /** The server gets to the requests the client gave up on. */
+    fun land() {
+        landing = true
+        late.toList().forEach { it() }
+        landing = false
+        late.clear()
+    }
+
+    private fun wrote(id: Int, title: String?, over: String?) {
+        writings += Writing(id, versions.getValue(id), title.orEmpty(), over.orEmpty(), landing)
+    }
+
     /** What becomes of the next requests of an operation, in order; [Fate.Ok] when nothing is said. */
     val fates = HashMap<String, ArrayDeque<Fate>>()
 
@@ -200,7 +232,7 @@ internal class SellerFixture(
     /** Whether the server publishes only a listing with a point on the map. */
     var placeRequired = false
 
-    /** Whether a publication is approved at once, as a deployment without moderators does. */
+    /** Whether a publication is approved at once, as a deployment without moderators does; not one of a listing a moderator refused. */
     var autoApprove = false
     private var writes = 0
 
@@ -213,6 +245,9 @@ internal class SellerFixture(
             Fate.Lost -> silence.also { carryOut(call) }
             Fate.Garbled -> garbled(operationId).also { carryOut(call) }
             Fate.Missed -> silence
+            Fate.Late -> silence.also { late += { carryOut(call) } }
+            Fate.Failed -> refusal("error.500.internal", 500)
+            Fate.Invalid -> refusal("error.400.validation", 400)
             Fate.Refused -> refusal("error.429.throttled", 429)
         }
     }
@@ -252,6 +287,7 @@ internal class SellerFixture(
             ).copy(latDraft = body.latDraft, lonDraft = body.lonDraft, updatedAt = now())
             drafts[id] = made
             versions[id] = 1
+            wrote(id, body.titleDraft, null)
             createHeard.removeFirstOrNull() ?: FakeAnswer.Value(made)
         }
         restorePatch()
@@ -296,9 +332,10 @@ internal class SellerFixture(
                 return@answers refusal("error.400.listing_not_publishable", 400)
             }
             // A listing already on the board stays there; either way it goes to the moderators again.
-            val status = if (held.status == ListingStatusEnum.Published) held.status else if (autoApprove) ListingStatusEnum.Published else ListingStatusEnum.Pending
-            drafts[id] = held.copy(status = status, moderationStatus = if (autoApprove) ModerationStatus.Approved else ModerationStatus.Pending, updatedAt = now())
-            published += Submission(id, versions[id] ?: 0, held)
+            val approved = autoApprove && held.moderationStatus != ModerationStatus.Rejected
+            val status = if (held.status == ListingStatusEnum.Published) held.status else if (approved) ListingStatusEnum.Published else ListingStatusEnum.Pending
+            drafts[id] = held.copy(status = status, moderationStatus = if (approved) ModerationStatus.Approved else ModerationStatus.Pending, updatedAt = now())
+            published += Submission(id, versions[id] ?: 0, held, landing)
             board[id] = versions[id] ?: 0
             publishHeard.removeFirstOrNull() ?: FakeAnswer.Value(PublishResponse(true, id, status.wire))
         }
@@ -327,6 +364,7 @@ internal class SellerFixture(
             )
             drafts[id] = next
             versions[id] = (versions[id] ?: 0) + 1
+            wrote(id, next.titleDraft, held.titleDraft)
             FakeAnswer.Value(next)
         }
     }

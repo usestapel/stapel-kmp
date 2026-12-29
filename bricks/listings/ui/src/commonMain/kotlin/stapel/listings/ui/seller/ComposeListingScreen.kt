@@ -109,6 +109,7 @@ public fun ComposeListingScreen(
             )
             !ready -> StapelProgress(label = stapelString(CoreUiStrings.Loading))
             else -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4)) {
+                if (state.behind) Behind(onIntent)
                 Progress(state)
                 Notices(state, onIntent)
                 // A step's fields are its own: the text of one never shows up in another's.
@@ -248,6 +249,17 @@ private fun Leaving(state: ComposeState, onIntent: (ComposeIntent) -> Unit) {
         action = ButtonSpec(stapelString(SellerStrings.LeaveAnyway), { onIntent(ComposeIntent.Leave) }, ButtonVariant.Text, event = SellerUiEvents.ComposeClosed),
         onDismiss = { onIntent(ComposeIntent.DismissNotices) }, testTag = SellerTestTags.LEAVING,
     )
+}
+
+/** Another form wrote the listing since: whose text stays is the seller's choice, and nothing goes out before it. */
+@Composable
+private fun Behind(onIntent: (ComposeIntent) -> Unit) {
+    fun answered(answer: String) = SellerUiEvents.ComposeBehindAnswered.with("answer" to answer)
+    Column(Modifier.fillMaxWidth().testTag(SellerTestTags.BEHIND), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
+        StapelBanner(StapelTone.Warning, stapelString(SellerStrings.BehindText), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
+        StapelButton(stapelString(SellerStrings.BehindTakeNewer), { onIntent(ComposeIntent.TakeNewer) }, variant = ButtonVariant.Secondary, event = answered("newer"), testTag = SellerTestTags.TAKE_NEWER)
+        StapelButton(stapelString(SellerStrings.BehindKeepMine), { onIntent(ComposeIntent.KeepMine) }, variant = ButtonVariant.Secondary, event = answered("mine"), testTag = SellerTestTags.KEEP_MINE)
+    }
 }
 
 @Composable

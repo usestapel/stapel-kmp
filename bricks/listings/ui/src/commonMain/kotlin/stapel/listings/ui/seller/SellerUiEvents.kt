@@ -32,6 +32,10 @@ public object SellerUiEvents : EventCatalog("listings") {
     /** The seller answered the assistant's notice. */
     public val ComposeAssist: StapelEvent = event("listings.compose.assist.answered", "The assistant was asked again or sent away", "answer" to "again or opt_out")
 
+    /** Another form had written the listing, and the seller chose whose text stays. */
+    public val ComposeBehindAnswered: StapelEvent =
+        event("listings.compose.behind.answered", "The choice between two versions of one listing was made", "answer" to "newer or mine")
+
     /** The form was left. */
     public val ComposeClosed: StapelEvent = event("listings.compose.closed", "The form was left")
 

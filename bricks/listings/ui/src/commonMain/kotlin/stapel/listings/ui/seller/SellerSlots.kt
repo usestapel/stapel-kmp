@@ -98,6 +98,15 @@ public object SellerTestTags {
     /** Why the form is still there after it was asked to close. */
     public const val LEAVING: String = "listings.compose.leaving"
 
+    /** Another form wrote the listing: the choice whose text stays. */
+    public const val BEHIND: String = "listings.compose.behind"
+
+    /** Takes the listing as the other form left it. */
+    public const val TAKE_NEWER: String = "listings.compose.behind.newer"
+
+    /** Keeps what this form holds. */
+    public const val KEEP_MINE: String = "listings.compose.behind.mine"
+
     /** Where saving the draft stands. */
     public const val SAVE: String = "listings.compose.save"
 

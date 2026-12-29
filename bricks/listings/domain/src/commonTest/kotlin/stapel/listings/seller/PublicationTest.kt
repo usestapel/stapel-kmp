@@ -12,22 +12,26 @@ class PublicationTest {
     private fun standing(status: ListingStatus, moderation: ModerationState, changed: Int = 0) = Standing(status, moderation, day + changed.seconds)
 
     private val draft = standing(ListingStatus.Draft, ModerationState.NotSubmitted)
-    private val attempt = Attempt("k1", draft)
+    private val attempt = Attempt(1, "k1", draft)
 
     @Test
     fun everyEventTakesEveryStateWhereTheTableSays() {
         val sent = Publication.Sent(attempt)
         val edited = Publication.Edited(attempt)
-        val done = Publication.Published(ListingStatus.Pending)
+        val done = Publication.Published(attempt, ListingStatus.Pending)
         val states = listOf(Publication.Idle, sent, edited, done, Publication.Refused)
-        val another = Attempt("k2", draft)
+        val another = Attempt(2, "k2", draft)
         val out = standing(ListingStatus.Pending, ModerationState.Pending, 1)
         fun row(event: PublicationEvent) = states.map { it.next(event) }
         assertEquals(List(5) { Publication.Sent(another) }, row(PublicationEvent.Send(another)))
-        assertEquals(listOf(Publication.Idle, done, edited, done, Publication.Refused), row(PublicationEvent.Taken(ListingStatus.Pending)))
-        assertEquals(listOf(Publication.Idle, Publication.Refused, edited, done, Publication.Refused), row(PublicationEvent.Declined))
-        assertEquals(List(5) { Publication.Idle }, row(PublicationEvent.NotSent(Publication.Idle)))
-        assertEquals(states, row(PublicationEvent.Silence))
+        assertEquals(listOf(Publication.Idle, done, edited, done, Publication.Refused), row(PublicationEvent.Taken(attempt, ListingStatus.Pending)))
+        assertEquals(listOf(Publication.Idle, Publication.Refused, edited, done, Publication.Refused), row(PublicationEvent.Declined(attempt)))
+        assertEquals(listOf(Publication.Idle, Publication.Idle, edited, done, Publication.Refused), row(PublicationEvent.NotSent(attempt, Publication.Idle)))
+        assertEquals(states, row(PublicationEvent.Silence(attempt)))
+        // What is said of another attempt says nothing of this one.
+        for (event in listOf(PublicationEvent.Taken(another, ListingStatus.Pending), PublicationEvent.Declined(another), PublicationEvent.NotSent(another, Publication.Idle), PublicationEvent.Silence(another))) {
+            assertEquals(states, row(event), "$event")
+        }
         assertEquals(listOf(Publication.Idle, done, edited, done, Publication.Refused), row(PublicationEvent.Read(out)))
         assertEquals(states, row(PublicationEvent.Read(draft)))
         // A write ends what was asked of the text before it: nothing said later makes that text this one.

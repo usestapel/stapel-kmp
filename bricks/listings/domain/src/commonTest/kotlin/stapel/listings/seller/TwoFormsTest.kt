@@ -1,0 +1,268 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
+package stapel.listings.seller
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import stapel.listings.api.model.FeatureDto
+import stapel.listings.api.model.ListingStatusEnum
+import stapel.listings.api.model.ModerationStatus
+import stapel.listings.api.model.PatchedListingDraft
+import stapel.listings.model.ListingStatus
+import stapel.listings.seller.attributes.AttributeValue
+import stapel.listings.seller.presentation.ComposeEffect
+import stapel.listings.seller.presentation.ComposeIntent
+import stapel.listings.seller.presentation.ComposePresenter
+import stapel.listings.seller.presentation.LeaveState
+import stapel.mvi.PresenterContext
+import stapel.result.StapelResult
+import stapel.wire.Maybe
+import stapel.wire.WireJson
+
+internal const val NOTE = """[{"slug":"note","name":"Note","config":{"type":"string","maxLength":10}}]"""
+
+/** Two forms of one listing on one device, and a form that was left: one of them writes at a time, and none over a text it has not shown. */
+class TwoFormsTest {
+    private class Screen(val presenter: ComposePresenter, val scope: CoroutineScope, val effects: List<ComposeEffect>)
+
+    private fun TestScope.screen(f: SellerFixture, address: String? = "7"): Screen {
+        val scope = CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext[Job]))
+        val p = ComposePresenter(f.seller, PresenterContext(scope), address)
+        val effects = mutableListOf<ComposeEffect>()
+        backgroundScope.launch { p.effects.collect { effects += it } }
+        runCurrent()
+        return Screen(p, scope, effects)
+    }
+
+    private fun TestScope.send(on: Screen, vararg intents: ComposeIntent) {
+        intents.forEach(on.presenter::dispatch)
+        runCurrent()
+    }
+
+    private fun TestScope.pass(millis: Int) {
+        advanceTimeBy(millis.milliseconds)
+        runCurrent()
+    }
+
+    private fun TestScope.leave(on: Screen) {
+        send(on, ComposeIntent.Close)
+        pass(5_001)
+        send(on, ComposeIntent.Leave)
+        on.scope.cancel()
+        runCurrent()
+    }
+
+    private fun SellerFixture.listing(status: ListingStatusEnum = ListingStatusEnum.Draft, features: String? = null) {
+        draft(
+            7, category = "12", title = "v0", description = "Works.", price = "45.00", images = listOf("stored/a"), status = status,
+            features = features?.let { mapOf("note" to WireJson.decodeFromString(FeatureDto.serializer(), it)) },
+        )
+        versions[7] = 0
+    }
+
+    private fun SellerFixture.title(): String? = drafts.getValue(7).titleDraft
+
+    @Test
+    fun theAnswerToAnOlderPublicationSaysNothingOfTheTextWrittenAfterIt() = runTest {
+        val f = SellerFixture(this, form = NOTE).apply { listing(ListingStatusEnum.Published) }
+        val first = screen(f)
+        val slow = f.transport.holdNext(SellerOps.PUBLISH)
+        send(first, ComposeIntent.SetTitle("v1"), ComposeIntent.Publish)
+        leave(first)
+        // The form opened again waits for the publication under way, and holds what came of it.
+        val second = screen(f)
+        assertTrue(second.presenter.state.value.loading)
+        slow.complete(Unit)
+        runCurrent()
+        assertEquals("v1", second.presenter.state.value.content.title)
+        send(second, ComposeIntent.SetTitle("v2"))
+        pass(1401)
+        f.next(SellerOps.PUBLISH, Fate.Missed)
+        send(second, ComposeIntent.Publish)
+        assertEquals(emptyList(), second.effects)
+        assertNotNull(second.presenter.state.value.publishError)
+        send(second, ComposeIntent.Publish)
+        assertEquals("v2" to 2, f.title() to f.board[7])
+        assertIs<ComposeEffect.Published>(second.effects.single())
+    }
+
+    @Test
+    fun twoFormsThatPublishAtOncePublishOnce() = runTest {
+        val f = SellerFixture(this, form = NOTE).apply { listing(ListingStatusEnum.Published) }
+        val first = screen(f)
+        val second = screen(f)
+        val slow = f.transport.delayNext(SellerOps.PUBLISH)
+        send(first, ComposeIntent.Publish)
+        send(second, ComposeIntent.Publish)
+        assertEquals(true, second.presenter.state.value.publishing)
+        slow.complete(Unit)
+        runCurrent()
+        assertEquals(1, f.published.size)
+        assertIs<ComposeEffect.Published>(first.effects.single())
+        assertIs<ComposeEffect.Published>(second.effects.single())
+        // Asked for again once the seller was told, it is a publication of its own.
+        send(second, ComposeIntent.Publish)
+        assertEquals(2, f.published.size)
+    }
+
+    @Test
+    fun aFormThatWasLeftWritesNothingMore() = runTest {
+        val f = SellerFixture(this, form = NOTE).apply { listing() }
+        val first = screen(f)
+        val slow = f.transport.holdNext(SellerOps.PATCH)
+        send(first, ComposeIntent.SetTitle("v1"))
+        pass(1401)
+        send(first, ComposeIntent.SetTitle("v1b"))
+        leave(first)
+        slow.complete(Unit)
+        val second = screen(f)
+        send(second, ComposeIntent.SetTitle("v2"))
+        pass(1401)
+        send(second, ComposeIntent.Publish)
+        assertEquals(listOf("v1", "v2"), f.writings.map { it.title })
+        assertEquals("v2" to f.versions[7], f.title() to f.board[7])
+        assertIs<ComposeEffect.Published>(second.effects.single())
+        // Left while it rested, with the save still to come.
+        val third = screen(f)
+        send(third, ComposeIntent.SetTitle("v3"))
+        send(third, ComposeIntent.Leave)
+        pass(3_000)
+        third.scope.cancel()
+        runCurrent()
+        assertEquals("v2", f.title())
+    }
+
+    @Test
+    fun aFormThatIsBehindNeitherSavesNorPublishesUntilItsSellerChose() = runTest {
+        val f = SellerFixture(this, form = NOTE).apply { listing() }
+        val old = screen(f)
+        val new = screen(f)
+        send(new, ComposeIntent.SetTitle("v2"), ComposeIntent.Publish)
+        assertIs<ComposeEffect.Published>(new.effects.single())
+        // Not one word was typed here: what is on the board is still not what this form shows.
+        send(old, ComposeIntent.Publish)
+        assertEquals(true to emptyList(), old.presenter.state.value.behind to old.effects)
+        assertEquals("v0" to false, old.presenter.state.value.content.title to old.presenter.state.value.publishing)
+        send(old, ComposeIntent.SetTitle("mine"), ComposeIntent.Publish)
+        pass(1401)
+        send(old, ComposeIntent.Close)
+        assertEquals("mine" to LeaveState.NotSaved, old.presenter.state.value.content.title to old.presenter.state.value.leaving)
+        assertEquals("v2" to 1, f.title() to f.published.size)
+        // The newer one takes the place of what was written here only when the seller says so.
+        f.next(SellerOps.DRAFT, Fate.Lost)
+        send(old, ComposeIntent.TakeNewer)
+        assertEquals("mine" to true, old.presenter.state.value.content.title to old.presenter.state.value.behind)
+        send(old, ComposeIntent.TakeNewer)
+        assertEquals("v2" to false, old.presenter.state.value.content.title to old.presenter.state.value.behind)
+        send(old, ComposeIntent.SetTitle("v3"), ComposeIntent.Publish)
+        assertEquals("v3" to 2, f.title() to f.published.size)
+    }
+
+    @Test
+    fun aFormThatIsBehindMayKeepItsOwn() = runTest {
+        val f = SellerFixture(this, form = NOTE).apply { listing() }
+        val old = screen(f)
+        val new = screen(f)
+        val photo = new.presenter.state.value.photos.single().id
+        send(new, ComposeIntent.RemovePhoto(photo), ComposeIntent.SetTitle("v2"))
+        pass(1401)
+        assertEquals(emptyList(), f.drafts.getValue(7).imagesDraft)
+        send(old, ComposeIntent.SetTitle("mine"))
+        pass(1401)
+        assertEquals("v2" to true, f.title() to old.presenter.state.value.behind)
+        send(old, ComposeIntent.KeepMine)
+        pass(1401)
+        // The photo the other form took out is this one's too.
+        assertEquals("mine" to listOf("stored/a"), f.title() to f.drafts.getValue(7).imagesDraft)
+        send(old, ComposeIntent.Publish)
+        assertIs<ComposeEffect.Published>(old.effects.single())
+        // Now the other one is behind.
+        send(new, ComposeIntent.SetTitle("v4"))
+        pass(1401)
+        assertEquals("mine" to true, f.title() to new.presenter.state.value.behind)
+    }
+
+    @Test
+    fun aFormFindsItsLostDraftWrittenByAnotherOne() = runTest {
+        val f = SellerFixture(this, form = NOTE)
+        f.next(SellerOps.CREATE, Fate.Lost)
+        val made = screen(f, null)
+        send(made, ComposeIntent.SetTitle("v1"))
+        pass(1401)
+        val opened = screen(f, "100")
+        send(opened, ComposeIntent.SetTitle("v2"))
+        pass(1401)
+        send(made, ComposeIntent.SetTitle("v1b"))
+        pass(1401)
+        assertEquals(Triple(true, 100, "v2"), Triple(made.presenter.state.value.behind, made.presenter.state.value.draftId, f.drafts.getValue(100).titleDraft))
+        send(made, ComposeIntent.TakeNewer)
+        assertEquals("v2" to false, made.presenter.state.value.content.title to made.presenter.state.value.behind)
+        assertEquals(listOf(100), f.drafts.keys.toList())
+    }
+
+    @Test
+    fun oneThingAtATimeIsDoneToAListing() = runTest {
+        val f = SellerFixture(this, form = NOTE).apply { listing(ListingStatusEnum.Published) }
+        val form = screen(f)
+        val slow = f.transport.delayNext(SellerOps.PUBLISH)
+        send(form, ComposeIntent.Publish)
+        val moved = async { f.seller.move(7, ListingStatus.Paused) }
+        runCurrent()
+        assertEquals(0, f.count(SellerOps.MOVE))
+        slow.complete(Unit)
+        runCurrent()
+        assertEquals(StapelResult.Ok(ListingStatus.Paused), moved.await())
+        assertEquals(ListingStatusEnum.Paused, f.drafts.getValue(7).status)
+        assertIs<ComposeEffect.Published>(form.effects.single())
+    }
+
+    @Test
+    fun whatTheAppsGateSavesIsTheFormsOwn() = runTest {
+        lateinit var f: SellerFixture
+        val asked = CompletableDeferred<Unit>()
+        f = SellerFixture(this, form = NOTE, gate = PublishGate { id ->
+            asked.complete(Unit)
+            val held = (f.seller.open(id) as StapelResult.Ok).value
+            f.seller.save(id, held.content.copy(description = "Checked."), null)
+            StapelResult.Ok(Unit)
+        })
+        f.listing()
+        val form = screen(f)
+        send(form, ComposeIntent.Publish)
+        assertTrue(asked.isCompleted)
+        assertIs<ComposeEffect.Published>(form.effects.single())
+        assertEquals("Checked.", f.drafts.getValue(7).descriptionDraft)
+    }
+
+    @Test
+    fun aFormThatCouldNotReadItsListingMakesNoOther() = runTest {
+        val f = SellerFixture(this, form = NOTE).apply { listing() }
+        f.next(SellerOps.DRAFT, Fate.Lost)
+        val form = screen(f)
+        send(form, ComposeIntent.Publish)
+        assertEquals(setOf(7) to 0, f.drafts.keys.toSet() to f.published.size)
+    }
+
+    @Test
+    fun aListingAModeratorRefusedWaitsAgainWhereOthersGoOutAtOnce() = runTest {
+        val f = SellerFixture(this, form = NOTE).apply { autoApprove = true; listing(ListingStatusEnum.Rejected) }
+        f.drafts[7] = f.drafts.getValue(7).copy(moderationStatus = ModerationStatus.Rejected)
+        val form = screen(f)
+        send(form, ComposeIntent.Publish)
+        assertEquals(ComposeEffect.Published(7, ListingStatus.Pending), form.effects.single())
+    }
+}

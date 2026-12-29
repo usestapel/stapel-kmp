@@ -151,6 +151,9 @@ public sealed interface PublishResult {
      * @property error why.
      */
     public data class Failed(val error: ListingsError) : PublishResult
+
+    /** Nothing was asked: another form of this app wrote the listing since this one read it. */
+    public data object Behind : PublishResult
 }
 
 /** The seller's own listings, sorted the way the server counts them. */

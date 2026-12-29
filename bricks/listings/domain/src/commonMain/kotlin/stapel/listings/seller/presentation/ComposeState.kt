@@ -170,6 +170,8 @@ public enum class ComposeBlock {
  * @property publishing a publication is on its way.
  * @property publishError why the last one failed.
  * @property leaving why the form is still there after it was asked to close; null when it was not.
+ * @property behind another form of this app wrote the listing since this one read it. What the form holds is not saved
+ *   and not published until the seller chose: [ComposeIntent.TakeNewer] or [ComposeIntent.KeepMine].
  * @property contactsAnswered the app's contact step is settled.
  * @property assist where the assistant stands.
  * @property assistedParts the parts that hold what the assistant wrote.
@@ -201,6 +203,7 @@ public data class ComposeState(
     val publishing: Boolean = false,
     val publishError: ListingsError? = null,
     val leaving: LeaveState? = null,
+    val behind: Boolean = false,
     val contactsAnswered: Boolean = false,
     val assist: AssistState = AssistState.Off,
     val assistedParts: Set<ComposeField> = emptySet(),
@@ -383,8 +386,14 @@ public sealed interface ComposeIntent {
     /** Saves what there is and leaves the form once it is saved; [ComposeState.leaving] says why it is still there. */
     public data object Close : ComposeIntent
 
-    /** Leaves the form now, whatever is not saved. */
+    /** Leaves the form now, whatever is not saved: nothing is written after it. */
     public data object Leave : ComposeIntent
+
+    /** Of a form that is [ComposeState.behind]: reads the listing as it is now, in place of what the form holds. */
+    public data object TakeNewer : ComposeIntent
+
+    /** Of a form that is [ComposeState.behind]: what it holds is the listing, and is saved over what the other form wrote. */
+    public data object KeepMine : ComposeIntent
 }
 
 /** Effects of [ComposePresenter]. */

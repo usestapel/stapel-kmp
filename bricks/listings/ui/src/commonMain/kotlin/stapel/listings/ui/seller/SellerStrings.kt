@@ -158,6 +158,15 @@ public object SellerStrings {
     /** The form was asked to close while its listing is being published. */
     public val LeavePublishing: StringKey = StringKey("listings.compose.leave.publishing")
 
+    /** Another form of the app wrote the listing since this one read it. */
+    public val BehindText: StringKey = StringKey("listings.compose.behind.text")
+
+    /** Takes the newer version in place of what this form holds. */
+    public val BehindTakeNewer: StringKey = StringKey("listings.compose.behind.newer")
+
+    /** Keeps what this form holds in place of the newer version. */
+    public val BehindKeepMine: StringKey = StringKey("listings.compose.behind.mine")
+
     /** Leaves the form all the same. */
     public val LeaveAnyway: StringKey = StringKey("listings.compose.leave.anyway")
 
@@ -348,6 +357,9 @@ private val EN: Map<String, String> = mapOf(
     "listings.compose.leave.not_saved" to "Not everything here is saved. If you leave now, it may be lost.",
     "listings.compose.leave.publishing" to "The listing is still being published. You can leave: publishing goes on.",
     "listings.compose.leave.anyway" to "Leave",
+    "listings.compose.behind.text" to "This listing was changed in another form. Nothing from here is saved or published until you choose which text to keep.",
+    "listings.compose.behind.newer" to "Take the newer version",
+    "listings.compose.behind.mine" to "Keep what is written here",
     "listings.compose.live_note" to "This listing is published. Your changes appear after you publish them.",
     "listings.compose.blocked.photos_pending" to "Wait until the photos finish uploading.",
     "listings.compose.blocked.photos_failed" to "Some photos were not uploaded: upload them again or remove them.",
@@ -448,6 +460,9 @@ private val RU: Map<String, String> = mapOf(
     "listings.compose.leave.not_saved" to "Здесь сохранено не всё. Если выйти сейчас, несохранённое может пропасть.",
     "listings.compose.leave.publishing" to "Объявление ещё публикуется. Можно выйти: публикация продолжится.",
     "listings.compose.leave.anyway" to "Выйти",
+    "listings.compose.behind.text" to "Это объявление изменили в другой форме. Пока вы не выберете, чей текст оставить, отсюда ничего не сохранится и не опубликуется.",
+    "listings.compose.behind.newer" to "Взять новую версию",
+    "listings.compose.behind.mine" to "Оставить написанное здесь",
     "listings.compose.live_note" to "Объявление опубликовано. Изменения появятся после публикации.",
     "listings.compose.blocked.photos_pending" to "Дождитесь загрузки фотографий.",
     "listings.compose.blocked.photos_failed" to "Не все фото загрузились: загрузите их ещё раз или уберите.",

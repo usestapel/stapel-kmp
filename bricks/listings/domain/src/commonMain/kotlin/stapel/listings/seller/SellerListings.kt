@@ -1,9 +1,13 @@
 package stapel.listings.seller
 
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -77,9 +81,20 @@ public class SellerListings(
 
     /** The drafts such a creation turned out to have made, by token: every later write of that form goes there. */
     private val found = HashMap<String, Int>()
+    private val tokens = HashMap<Int, String>()
 
     /** What is known of publishing each listing: the one place that says "published". */
     private val publications = Publications()
+
+    /** One thing at a time is done to a listing, whoever asks: two forms, a form that was left, the list of listings. */
+    private val turns = HashMap<Int, Mutex>()
+
+    /** How many times this app wrote the text of each listing, a write without an answer included. */
+    private val revisions = HashMap<Int, Int>()
+
+    /** The listing as the last save of it was answered; nothing was done to it since. */
+    private val fresh = HashMap<Int, SellerDraft>()
+    private var attempts = 0
 
     /** The pictures this client stored, by the account each was stored as. */
     private val uploaded = HashMap<String, MutableSet<String>>()
@@ -113,17 +128,47 @@ public class SellerListings(
         return ListingPhotos(uploader, account, setup.config.photoPurpose, scope, stored = ::uploaded)
     }
 
-    /** The listing [id] as its seller edits it. */
-    public suspend fun open(id: Int): StapelResult<SellerDraft, ListingsError> =
-        api.getListingsDraft(id).map { it.toDraft().also(::holds) }.mapError { ListingsError.of(it) }
+    /** The listing [id] as its seller edits it, once what is being done to it here is done. */
+    public suspend fun open(id: Int): StapelResult<SellerDraft, ListingsError> = open(id, null)
+
+    /** The same for a form: [copy] is then as new as the answer. */
+    internal suspend fun open(id: Int, copy: ListingCopy?): StapelResult<SellerDraft, ListingsError> = inTurn(id) {
+        read(id).also {
+            if (it is StapelResult.Ok && copy != null) {
+                copy.revision = revision(id)
+                copy.pictures = it.value.content.photos.toSet()
+            }
+        }
+    }
+
+    /** How many times this app wrote the listing [id]. */
+    internal fun revision(id: Int): Int = revisions[id] ?: 0
+
+    /** The draft made with [token], when this app knows of one. */
+    internal fun madeWith(token: String?): Int? = found[token]
+
+    private fun ListingCopy?.behind(id: Int): Boolean = this != null && revision != revision(id)
+
+    private suspend fun <T> inTurn(id: Int, block: suspend () -> T): T = turns.getOrPut(id) { Mutex() }.withLock { block() }
+
+    private suspend fun read(id: Int): StapelResult<SellerDraft, ListingsError> =
+        api.getListingsDraft(id).map { taken(it) }.mapError { ListingsError.of(it) }
 
     /** Notes that this client stored the picture [ref] as [account]. */
     internal fun uploaded(account: CallAccount, ref: String) {
         uploaded.getOrPut(account.name) { HashSet() } += ref
     }
 
-    private fun holds(draft: SellerDraft) {
+    /** The listing as the server answered it just now, noted. */
+    private fun taken(answer: ListingDraft): SellerDraft {
+        val draft = answer.toDraft()
         held[draft.id] = draft.content.photos.toSet()
+        // Whoever writes a draft next, the form that made it finds it by its token.
+        compose(answer.draftMeta)?.text(TOKEN)?.let { token ->
+            found[token] = draft.id
+            tokens[draft.id] = token
+        }
+        return draft
     }
 
     /**
@@ -142,10 +187,19 @@ public class SellerListings(
      *
      * @param schema the form of the picked category; without it the answers are not sent.
      */
-    public suspend fun create(content: DraftContent, schema: AttributeSchema?, token: String?): StapelResult<SellerDraft, ListingsError> {
+    public suspend fun create(content: DraftContent, schema: AttributeSchema?, token: String?): StapelResult<SellerDraft, ListingsError> =
+        checkNotNull(create(content, schema, token, null)) { "no form, nothing to be behind" }
+
+    /** The same for a form; null when the draft turns out to be there and another form wrote it since. */
+    internal suspend fun create(
+        content: DraftContent,
+        schema: AttributeSchema?,
+        token: String?,
+        copy: ListingCopy?,
+    ): StapelResult<SellerDraft, ListingsError>? {
         if (token != null) {
             found[token]?.let { id ->
-                val answer = save(id, content, schema, token)
+                val answer = save(id, content, schema, token, copy)
                 // A draft that is gone meanwhile holds nothing to come back to.
                 if ((answer as? StapelResult.Err)?.error?.reason == ListingsErrorReason.NotFound) found -= token
                 return answer
@@ -156,7 +210,7 @@ public class SellerListings(
                     is StapelResult.Ok -> lost.value?.let { id ->
                         // Remembered whatever becomes of the save: a form that asks again must come back to this draft.
                         found[token] = id
-                        return save(id, content, schema, token)
+                        return save(id, content, schema, token, copy)
                     }
                 }
             }
@@ -183,24 +237,40 @@ public class SellerListings(
         if (answer is StapelResult.Ok && token != null) found[token] = answer.value.id
         // An answer, a refusal included, says whether there is a draft; silence, and an answer that cannot be read, leave it open.
         if (answer is StapelResult.Ok || !ListingsError.of((answer as StapelResult.Err).error).unanswered) token?.let { unanswered -= it }
-        return answer.map { it.toDraft().also(::holds) }.mapError { ListingsError.of(it) }
+        return answer.map { taken(it).also { draft -> fresh[draft.id] = draft } }.mapError { ListingsError.of(it) }
     }
 
     /**
      * Writes [content] into the listing [id]: every field whole, so a repeat changes nothing. The currency is the
      * listing's own and is never written here: the app's is given to a listing only when it is created.
      */
-    public suspend fun save(id: Int, content: DraftContent, schema: AttributeSchema?, token: String? = null): StapelResult<SellerDraft, ListingsError> {
+    public suspend fun save(id: Int, content: DraftContent, schema: AttributeSchema?, token: String? = null): StapelResult<SellerDraft, ListingsError> =
+        checkNotNull(save(id, content, schema, token, null)) { "no form, nothing to be behind" }
+
+    /**
+     * The same for a form; null, and nothing is written, when another form wrote the listing since [copy] was read.
+     */
+    internal suspend fun save(
+        id: Int,
+        content: DraftContent,
+        schema: AttributeSchema?,
+        token: String?,
+        copy: ListingCopy?,
+    ): StapelResult<SellerDraft, ListingsError>? = inTurn(id) {
+        if (copy.behind(id)) null else write(id, content, schema, token, copy ?: currentCoroutineContext()[GatedListing]?.takeIf { it.id == id }?.copy)
+    }
+
+    private suspend fun write(id: Int, content: DraftContent, schema: AttributeSchema?, token: String?, copy: ListingCopy?): StapelResult<SellerDraft, ListingsError> {
         val place = content.place
         // What the listing holds is asked of the server when this client has not read the listing yet.
-        val has = held[id] ?: when (val read = open(id)) {
+        val has = held[id] ?: when (val read = read(id)) {
             is StapelResult.Ok -> read.value.content.photos.toSet()
             is StapelResult.Err -> return read
         }
         val features: Maybe<Map<String, FeatureDto>?> = if (schema == null) Maybe.Absent
         else Maybe.Present(schema.features(content))
         val title = content.title.trim()
-        return writing(id) {
+        return writing(id, copy, text = true) {
             api.patchListings(
                 id,
                 PatchedListingDraft(
@@ -208,28 +278,37 @@ public class SellerListings(
                     titleDraft = if (title.fits()) Maybe.Present(title) else Maybe.Absent,
                     descriptionDraft = Maybe.Present(content.description),
                     priceDraft = if (content.priceSendable()) Maybe.Present(content.decimalPrice()) else Maybe.Absent,
-                    imagesDraft = Maybe.Present(attachable(content.photos, has)),
+                    imagesDraft = Maybe.Present(attachable(content.photos, has + copy?.pictures.orEmpty())),
                     locationIdDraft = Maybe.Present(place?.id.orEmpty()),
                     locationLabelDraft = if (place?.label.orEmpty().fits()) Maybe.Present(place?.label.orEmpty()) else Maybe.Absent,
                     latDraft = Maybe.Present(place?.latitude?.let(::decimal)),
                     lonDraft = Maybe.Present(place?.longitude?.let(::decimal)),
                     featuresDraft = features,
-                    draftMeta = Maybe.Present(meta(content, token)),
+                    draftMeta = Maybe.Present(meta(content, token ?: tokens[id])),
                 ),
             )
-        }.map { it.toDraft().also(::holds) }.mapError { ListingsError.of(it) }
+        }.map { taken(it).also { draft -> fresh[id] = draft } }.mapError { ListingsError.of(it) }
     }
 
     /**
-     * Runs [write] on the listing [id]. Whatever may have reached the server ends what was asked of the text before
+     * Runs [write] on the listing [id]: of its [text], which then is what [copy] holds and every other form is behind,
+     * or of its place on the board. Whatever may have reached the server ends what was asked of the text before
      * it, a write whose answer was lost or whose caller is gone included; only a refusal leaves things as they were.
      */
-    private suspend fun <T, E : StapelError> writing(id: Int, write: suspend () -> StapelResult<T, E>): StapelResult<T, E> {
+    private suspend fun <T, E : StapelError> writing(id: Int, copy: ListingCopy? = null, text: Boolean = false, write: suspend () -> StapelResult<T, E>): StapelResult<T, E> {
         var refused = false
+        fresh -= id
         try {
             return write().also { refused = it is StapelResult.Err && !ListingsError.of(it.error).unanswered }
         } finally {
-            if (!refused) publications.on(id, PublicationEvent.Written)
+            if (!refused) {
+                publications.on(id, PublicationEvent.Written)
+                if (text) {
+                    val current = !copy.behind(id)
+                    revisions[id] = revision(id) + 1
+                    if (current) copy?.revision = revision(id)
+                }
+            }
         }
     }
 
@@ -239,42 +318,75 @@ public class SellerListings(
      * proves to have happened is the publication, while the listing cannot be read nothing is asked again, and
      * otherwise the same attempt is sent again under its key. [Publication.next] alone decides which it is.
      *
-     * @param saved the listing as a save answered it just now, nothing written since; null reads it.
+     * A press while another form publishes the listing waits for that attempt, and shares its success when nothing was
+     * written since. A form that is behind the listing publishes nothing.
+     *
+     * @param saved the listing as a save answered it just now; null, or one something was done to since, is read.
+     * @param copy the form's copy; null when no form asks.
      */
-    internal suspend fun publish(id: Int, saved: SellerDraft? = null): PublishResult {
-        var before = saved?.takeIf { it.id == id }?.standing()
+    internal suspend fun publish(id: Int, saved: SellerDraft? = null, copy: ListingCopy? = null): PublishResult {
+        val press = Press(attempts, publications[id] is Publication.Sent, copy)
+        val gate = setup.gate ?: return inTurn(id) { look(id, press) ?: attempt(id, press, saved) }
+        // The app's gate may take its time and may use this library: the listing is not held meanwhile.
+        inTurn(id) { look(id, press) }?.let { return it }
+        press.gated = true
+        (withContext(copy?.let { GatedListing(id, it) } ?: EmptyCoroutineContext) { gate.beforePublish(id) } as? StapelResult.Err)?.let { return PublishResult.Failed(ListingsError.of(it.error)) }
+        // Whatever the gate wrote to the listing is not the publication's doing: how it stands is read after it.
+        return inTurn(id) { look(id, press) ?: attempt(id, press, null) }
+    }
+
+    /**
+     * A press on "publish".
+     *
+     * @property sent how many attempts this app had made by then.
+     * @property open whether one for this listing was open.
+     * @property copy the form's copy.
+     * @property standing how the listing stood when it was read for this press.
+     * @property gated the app's gate has run: what changed since may be its doing, so a read proves no publication.
+     */
+    private class Press(val sent: Int, val open: Boolean, val copy: ListingCopy?, var standing: Standing? = null, var gated: Boolean = false)
+
+    /** What a press comes to without sending anything; null when an attempt is to be sent. */
+    private suspend fun look(id: Int, press: Press): PublishResult? {
+        press.standing = null
+        if (press.copy.behind(id)) return PublishResult.Behind
+        when (val state = publications[id]) {
+            // It went out while this press waited, for another form that holds the same text.
+            is Publication.Published -> if (press.open || state.attempt.number > press.sent) return done(id, state)
+            is Publication.Sent -> if (!press.gated) {
+                val now = when (val read = read(id)) {
+                    is StapelResult.Ok -> read.value.standing()
+                    is StapelResult.Err -> return PublishResult.Failed(read.error)
+                }
+                (publications.on(id, PublicationEvent.Read(now)) as? Publication.Published)?.let { return done(id, it) }
+                press.standing = now
+            }
+            else -> Unit
+        }
+        return null
+    }
+
+    private suspend fun attempt(id: Int, press: Press, saved: SellerDraft?): PublishResult {
         val was = publications[id]
         val earlier = was as? Publication.Sent
-        if (earlier != null) {
-            val now = when (val read = open(id)) {
-                is StapelResult.Ok -> read.value.standing()
-                is StapelResult.Err -> return PublishResult.Failed(read.error)
-            }
-            (publications.on(id, PublicationEvent.Read(now)) as? Publication.Published)?.let { return done(id, it) }
-            before = now
-        }
-        setup.gate?.let { gate ->
-            (gate.beforePublish(id) as? StapelResult.Err)?.let { return PublishResult.Failed(ListingsError.of(it.error)) }
-            // Whatever the gate wrote to the listing is not the publication's doing.
-            before = null
-        }
-        val standing = before ?: when (val read = open(id)) {
+        val standing = press.standing ?: saved?.takeIf { fresh[id] === it }?.standing() ?: when (val read = read(id)) {
             is StapelResult.Ok -> read.value.standing()
             is StapelResult.Err -> return PublishResult.Failed(read.error)
         }
-        val attempt = Attempt(if (earlier != null) earlier.attempt.key else newToken(), standing)
+        fresh -= id
+        val attempt = Attempt(++attempts, if (earlier != null) earlier.attempt.key else newToken(), standing)
         // Open before it is sent: a caller that is gone before the answer leaves it open.
         publications.on(id, PublicationEvent.Send(attempt))
         return when (val answer = send(id, attempt)) {
-            is StapelResult.Ok -> done(id, publications.on(id, PublicationEvent.Taken(statusOf(answer.value.status))))
+            is StapelResult.Ok -> done(id, publications.on(id, PublicationEvent.Taken(attempt, statusOf(answer.value.status))))
             is StapelResult.Err -> {
                 val error = ListingsError.of(answer.error)
                 publications.on(
                     id,
                     when {
-                        error.unanswered -> PublicationEvent.Silence
-                        error.reason == ListingsErrorReason.SignInRequired -> PublicationEvent.NotSent(was)
-                        else -> PublicationEvent.Declined
+                        error.unanswered -> PublicationEvent.Silence(attempt)
+                        error.reason == ListingsErrorReason.SignInRequired -> PublicationEvent.NotSent(attempt, was)
+                        else -> PublicationEvent.Declined(attempt)
                     },
                 )
                 when {
@@ -292,7 +404,7 @@ public class SellerListings(
 
     /** Looks at the listing once, right after an attempt got no answer: often the server had taken it. */
     private suspend fun readBack(id: Int): PublishResult? {
-        val now = (open(id) as? StapelResult.Ok)?.value?.standing() ?: return null
+        val now = (read(id) as? StapelResult.Ok)?.value?.standing() ?: return null
         return (publications.on(id, PublicationEvent.Read(now)) as? Publication.Published)?.let { done(id, it) }
     }
 
@@ -309,7 +421,11 @@ public class SellerListings(
     public suspend fun move(id: Int, to: ListingStatus): StapelResult<ListingStatus, ListingsError> {
         if (to !in setup.config.moves) return StapelResult.Err(ListingsError.of(TransportFailure.Unexpected("this app does not offer the move")))
         val target = ListingStatusEnum.of(to.wire ?: return StapelResult.Err(ListingsError.of(TransportFailure.Unexpected("no such move"))))
-        return when (val answer = writing(id) { api.listingsTransition(id, ListingTransitionRequest(target)) }) {
+        return inTurn(id) { moved(id, to, target) }
+    }
+
+    private suspend fun moved(id: Int, to: ListingStatus, target: ListingStatusEnum): StapelResult<ListingStatus, ListingsError> =
+        when (val answer = writing(id) { api.listingsTransition(id, ListingTransitionRequest(target)) }) {
             is StapelResult.Ok -> StapelResult.Ok(statusOf(answer.value.status)).also { listings.listings.refresh(id) }
             is StapelResult.Err -> {
                 val error = ListingsError.of(answer.error)
@@ -317,12 +433,11 @@ public class SellerListings(
                 if (now != null && (now == to || (to.submitted && now.submitted))) StapelResult.Ok(now).also { listings.listings.refresh(id) } else StapelResult.Err(error)
             }
         }
-    }
 
     /** Deletes the listing [id]; one that is gone already is deleted. Refused where the app's [SellerConfig.delete] is off. */
     public suspend fun delete(id: Int): StapelResult<Unit, ListingsError> {
         if (!setup.config.delete) return StapelResult.Err(ListingsError.of(TransportFailure.Unexpected("this app does not offer deleting")))
-        return when (val answer = api.deleteListings(id)) {
+        return when (val answer = inTurn(id) { api.deleteListings(id) }) {
             is StapelResult.Ok -> StapelResult.Ok(Unit).also { listings.listings.refresh(id) }
             is StapelResult.Err -> {
                 val error = ListingsError.of(answer.error)

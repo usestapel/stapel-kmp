@@ -365,6 +365,17 @@ class SellerScreensTest {
     }
 
     @Test
+    fun aFormBehindAnotherOneAsksWhoseTextStays() = runComposeUiTest {
+        val stage = Stage(this, bundle = SellerUiBundle)
+        compose(form(ComposeStep.Describe).copy(behind = true), stage = stage)
+        stage.eachVariant { variant -> assertTrue(exists(SellerTestTags.BEHIND), variant) }
+        onNodeWithText("Take the newer version").performClick()
+        assertEquals(ComposeIntent.TakeNewer, intents.last())
+        onNodeWithText("Keep what is written here").performClick()
+        assertEquals(ComposeIntent.KeepMine, intents.last())
+    }
+
+    @Test
     fun theLastStepAsksThePriceAndThePlaceAndPublishes() = runComposeUiTest {
         val state = form(ComposeStep.Finish).copy(save = SaveState.Saved)
         val show = compose(state)

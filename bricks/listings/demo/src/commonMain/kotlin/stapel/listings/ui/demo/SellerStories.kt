@@ -176,6 +176,9 @@ internal val sellerStories: List<Story> = listOf(
     compose("compose.unsaved", "A form that cannot be left yet: it is not saved", ru) {
         Compose(form(ComposeStep.Describe).copy(leaving = LeaveState.NotSaved, save = SaveState.Failed(offline)))
     },
+    compose("compose.behind", "A form of a listing that another form changed meanwhile", ru) {
+        Compose(form(ComposeStep.Describe).copy(address = "7", behind = true, save = SaveState.Idle))
+    },
     compose("compose.loading", "The form before the deployment said what it offers") { Compose(ComposeState()) },
     compose("compose.signed_out", "The form without a session", ru) { Compose(ComposeState(loading = false, signInRequired = true)) },
     own("mine.active", "My listings", ru, wide) { Mine(listed(mine).copy(errors = mapOf(2 to offline), busy = setOf(3))) },
