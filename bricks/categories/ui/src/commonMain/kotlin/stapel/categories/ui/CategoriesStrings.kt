@@ -30,6 +30,9 @@ public object CategoriesStrings {
 
     /** "All": the first choice of a filter over a category's values. */
     public val All: StringKey = StringKey("categories.tiles.all")
+
+    /** Names the category a picker holds; takes `name`. */
+    public val PickerChosen: StringKey = StringKey("categories.picker.chosen")
 }
 
 private val EN: Map<String, String> = mapOf(
@@ -41,6 +44,7 @@ private val EN: Map<String, String> = mapOf(
     "categories.category.back_to_catalog" to "Back to the catalogue",
     "categories.category.no_subcategories" to "This category has no subcategories",
     "categories.tiles.all" to "All",
+    "categories.picker.chosen" to "Chosen: {name}",
 )
 
 private val RU: Map<String, String> = mapOf(
@@ -52,6 +56,7 @@ private val RU: Map<String, String> = mapOf(
     "categories.category.back_to_catalog" to "Вернуться в каталог",
     "categories.category.no_subcategories" to "У этой категории нет подкатегорий.",
     "categories.tiles.all" to "Все",
+    "categories.picker.chosen" to "Выбрано: {name}",
 )
 
 /** This library's copy in English and Russian. */

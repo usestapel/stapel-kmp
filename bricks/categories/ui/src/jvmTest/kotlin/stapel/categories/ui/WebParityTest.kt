@@ -34,7 +34,8 @@ class WebParityTest {
     fun theCopyUsesTheWebKeyNamesAndIsCompleteInBothLocales() {
         val web = Json.parseToJsonElement(fixture("i18n-keys.json")).jsonArray.map { it.jsonPrimitive.content }.toSet()
         val ours = CategoriesUiBundle.locales.getValue("en")().keys
-        assertEquals(emptySet(), ours - web)
+        // The web's listing form brings its own category field; the picker is this library's.
+        assertEquals(setOf("categories.picker.chosen"), ours - web)
         assertEquals(emptyList(), CategoriesUiBundle.audit())
     }
 }

@@ -6469,6 +6469,7 @@ final class stapel.categories.repo/CategoryRepository { // stapel.categories.rep
     final fun entries(kotlin/Int): kotlinx.coroutines.flow/Flow<stapel.result.state/Resource<kotlin.collections/List<stapel.categories.model/CategoryEntry>>> // stapel.categories.repo/CategoryRepository.entries|entries(kotlin.Int){}[0]
     final fun shelf(stapel.categories.model/CategoryShelf): kotlinx.coroutines.flow/Flow<stapel.result.state/Resource<kotlin.collections/List<stapel.categories.model/Category>>> // stapel.categories.repo/CategoryRepository.shelf|shelf(stapel.categories.model.CategoryShelf){}[0]
     final suspend fun entryCounts(kotlin.collections/List<stapel.categories.model/Category>): kotlin.collections/Map<kotlin/Int, kotlin/Int> // stapel.categories.repo/CategoryRepository.entryCounts|entryCounts(kotlin.collections.List<stapel.categories.model.Category>){}[0]
+    final suspend fun fields(kotlin/String): stapel.result/StapelResult<kotlin.collections/List<kotlinx.serialization.json/JsonObject>, stapel.categories.error/CategoriesError> // stapel.categories.repo/CategoryRepository.fields|fields(kotlin.String){}[0]
     final suspend fun path(stapel.categories.model/Category): kotlin.collections/List<stapel.categories.model/Category> // stapel.categories.repo/CategoryRepository.path|path(stapel.categories.model.Category){}[0]
     final suspend fun refresh() // stapel.categories.repo/CategoryRepository.refresh|refresh(){}[0]
 }

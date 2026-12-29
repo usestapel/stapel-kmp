@@ -5851,6 +5851,7 @@ public final class stapel/categories/repo/CategoryRepository {
 	public final fun bySlug (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
 	public final fun entries (I)Lkotlinx/coroutines/flow/Flow;
 	public final fun entryCounts (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun fields (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun path (Lstapel/categories/model/Category;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun refresh (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun shelf (Lstapel/categories/model/CategoryShelf;)Lkotlinx/coroutines/flow/Flow;

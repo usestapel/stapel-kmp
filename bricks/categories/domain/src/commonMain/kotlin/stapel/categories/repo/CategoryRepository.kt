@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.transform
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import stapel.cache.QuerySpec
 import stapel.cache.StapelCache
 import stapel.categories.api.CategoriesApi
@@ -13,6 +15,7 @@ import stapel.categories.api.CategoriesKeys
 import stapel.categories.api.CategoriesOperations
 import stapel.categories.api.error.CategoriesApiError
 import stapel.categories.api.model.CategoryChild
+import stapel.categories.api.model.FeatureEffective
 import stapel.categories.catalog.browseEntries
 import stapel.categories.catalog.skippedLevels
 import stapel.categories.error.CategoriesError
@@ -31,6 +34,7 @@ import stapel.result.StapelResult
 import stapel.result.state.Resource
 import stapel.result.state.map
 import stapel.wire.KeyPattern
+import stapel.wire.WireJson
 import stapel.categories.api.model.Category as CategoryDto
 
 /**
@@ -131,6 +135,22 @@ public class CategoryRepository(private val api: CategoriesApi, private val cach
             if (read is StapelResult.Ok) counts[parent.id] = read.value.toEntries().size
         }
         return counts
+    }
+
+    /**
+     * The fields a listing of the category [categoryId] is asked, inherited ones included, in the form's order:
+     * each as the JSON document the server describes it with, for the form engine of whichever library draws
+     * the form. Held like the catalogue, so a form opens without the network once it was read.
+     *
+     * @param categoryId the category as a listing names it: its id as text.
+     */
+    public suspend fun fields(categoryId: String): StapelResult<List<JsonObject>, CategoriesError> {
+        val id = categoryId.toIntOrNull() ?: return StapelResult.Err(CategoriesError.of(unknownAddress(categoryId)))
+        val spec = planned(CategoriesOperations.listCategoriesFeatures.id, CategoriesKeys.listCategoriesFeatures(id), ListSerializer(FeatureEffective.serializer()))
+        return when (val read = cache.get(spec) { api.listCategoriesFeatures(id) }) {
+            is StapelResult.Ok -> StapelResult.Ok(read.value.map { WireJson.encodeToJsonElement(FeatureEffective.serializer(), it).jsonObject })
+            is StapelResult.Err -> StapelResult.Err(CategoriesError.of(read.error))
+        }
     }
 
     /** Marks the whole catalogue stale: every observed level is read again. */

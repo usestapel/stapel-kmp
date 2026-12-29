@@ -123,4 +123,19 @@ public object CategoriesTestTags {
 
     /** The filter choice that shows everything. */
     public const val ALL: String = "categories.value"
+
+    /** The root of the picker. */
+    public const val PICKER: String = "categories.picker"
+
+    /** Names the category the picker holds. */
+    public const val PICKED: String = "categories.picker.picked"
+
+    /** Back to the top level of the picker. */
+    public const val PICKER_TOP: String = "categories.picker.top"
+
+    /** The step [slug] of the picker's path. */
+    public fun pickerStep(slug: String): String = "categories.picker.step.$slug"
+
+    /** The row of the category [slug] in the picker. */
+    public fun pickerRow(slug: String): String = "categories.picker.row.$slug"
 }

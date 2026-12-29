@@ -24,5 +24,11 @@ public object CategoriesUiEvents : EventCatalog("categories") {
     public val CatalogReturned: StapelEvent = event("categories.catalog.returned", "The catalogue was opened from an unknown address")
 
     /** A failed or held read was started again. */
-    public val LoadRetried: StapelEvent = event("categories.load.retried", "A catalogue read was started again", "screen" to "catalog or category")
+    public val LoadRetried: StapelEvent = event("categories.load.retried", "A catalogue read was started again", "screen" to "catalog, category or picker")
+
+    /** A level of the picker was opened. */
+    public val PickerLevelOpened: StapelEvent = event("categories.picker.level.opened", "A level of the category picker was opened", "depth" to "How deep, the top being 0")
+
+    /** A category was picked. */
+    public val CategoryPicked: StapelEvent = event("categories.picker.picked", "A category was picked in the picker")
 }

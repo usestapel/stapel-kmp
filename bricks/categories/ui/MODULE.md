@@ -9,6 +9,9 @@
   `category.path` is the form a search takes a category in.
 - **`CategoryImages`:** an icon reference is opaque. The default draws addresses and drops the rest; an app
   passes a resolver that knows its media layout.
+- **`CategoryPicker`:** picks one category level by level, for a host's form (a listing being written). It
+  reads the catalogue itself, keeps its place in memory only, and hands out the id as text with the path
+  as a label. The values a category is browsed by are not offered: they are a filter, not a category.
 - **Tiles:** a plain skin surface, no gradient or pattern behind the picture; at most two levels.
 - **Events and test tags:** `CategoriesUiEvents` and `CategoriesTestTags`, both set where the handler is.
 - **Strings:** `CategoriesUiBundle` (en, ru), the web pair's key names. A category name the server marks as
@@ -17,4 +20,4 @@
 - **Descriptor:** `stapel.categories.ui.di.CategoriesBrick(feed, images, screens)`; its pages are public.
 - **Do not:** add Material or Coil; write literal user-facing text; navigate from a screen.
 - **Not here (v0):** Russian error texts (the backend's `errors.ru.json` is not generated in yet), the
-  picker, search within categories, pull to refresh, a redirect from a skipped level's address.
+  search within categories, pull to refresh, a redirect from a skipped level's address.

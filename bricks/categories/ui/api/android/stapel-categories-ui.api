@@ -58,6 +58,7 @@ public final class stapel/categories/ui/CategoriesStrings {
 	public final fun getCatalogTitle-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getCategoryTitle-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoSubcategories-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPickerChosen-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getUnknownSlug-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getUnknownSlugHint-GpgQ0-4 ()Ljava/lang/String;
 }
@@ -76,7 +77,12 @@ public final class stapel/categories/ui/CategoriesTestTags {
 	public static final field ERROR Ljava/lang/String;
 	public static final field FILTER Ljava/lang/String;
 	public static final field INSTANCE Lstapel/categories/ui/CategoriesTestTags;
+	public static final field PICKED Ljava/lang/String;
+	public static final field PICKER Ljava/lang/String;
+	public static final field PICKER_TOP Ljava/lang/String;
 	public final fun entry (Ljava/lang/String;)Ljava/lang/String;
+	public final fun pickerRow (Ljava/lang/String;)Ljava/lang/String;
+	public final fun pickerStep (Ljava/lang/String;)Ljava/lang/String;
 	public final fun value (Ljava/lang/String;)Ljava/lang/String;
 }
 
@@ -85,7 +91,9 @@ public final class stapel/categories/ui/CategoriesUiEvents : stapel/runtime/Even
 	public static final field INSTANCE Lstapel/categories/ui/CategoriesUiEvents;
 	public final fun getCatalogReturned ()Lstapel/runtime/StapelEvent;
 	public final fun getCategoryOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getCategoryPicked ()Lstapel/runtime/StapelEvent;
 	public final fun getLoadRetried ()Lstapel/runtime/StapelEvent;
+	public final fun getPickerLevelOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getValueSelected ()Lstapel/runtime/StapelEvent;
 }
 
@@ -114,6 +122,10 @@ public abstract interface class stapel/categories/ui/CategoryImages {
 
 public final class stapel/categories/ui/CategoryImages$Companion {
 	public final fun getAddresses ()Lstapel/categories/ui/CategoryImages;
+}
+
+public final class stapel/categories/ui/CategoryPickerKt {
+	public static final fun CategoryPicker (Lstapel/categories/repo/CategoryRepository;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class stapel/categories/ui/CategoryRoute : stapel/navigation/Route {
