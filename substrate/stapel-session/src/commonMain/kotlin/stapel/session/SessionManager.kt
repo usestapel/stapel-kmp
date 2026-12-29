@@ -153,7 +153,8 @@ public interface SessionManager {
      * again. The cache, the chat's outbox and its recordings follow it; a hook of yours that deletes unsent work should ask too.
      *
      * The library's manager says yes when another account took over ([SessionEnd.AccountChanged]) and, with
-     * [SessionMode.BearerTokens], when a member's session expired: nobody signed out in either case. It says no for a
+     * [SessionMode.BearerTokens], when a member's session expired, or ended in a browser because the vault refused the pair of
+     * a new sign-in as the same account ([SessionEnd.StorageLost], rule 17): nobody signed out in any of these. It says no for a
      * sign-out, for one under way ([signingOut]), for a guest's expiry (a guest cannot come back) and for every other end.
      * Under [SessionMode.HttpOnlyCookies] an expiry is a no too: a sign-out in another tab reaches this one as
      * [SessionEnd.Expired], and what the person chose to delete there must not come back.
@@ -245,6 +246,8 @@ public data class SessionConfig(
      */
     val logoutHookTimeout: Duration = 3.seconds,
     /**
+     * In a browser the default is cookies; bearer only by explicit choice (this mode + a [TokenVault] of your own).
+     *
      * Where the credential lives; null = the platform's ([SessionMode.defaultFor], resolved by
      * `sessionModule()` from the environment's client platform; in a browser always [SessionMode.HttpOnlyCookies]). The
      * plain [SessionManager] factory reads null as [SessionMode.BearerTokens], and in a browser refuses it.

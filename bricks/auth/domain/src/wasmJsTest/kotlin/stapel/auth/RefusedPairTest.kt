@@ -22,6 +22,9 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@JsFun("() => { throw new DOMException('full', 'QuotaExceededError'); }")
+private external fun throwInJavaScript()
+
 /** A page in bearer mode whose vault does not take the pair: the sign-in is an error, and nobody is signed in. */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class RefusedPairTest {
@@ -40,11 +43,20 @@ class RefusedPairTest {
 
     /** The one that ended is the account that was signed in, not the one that never was. */
     @Test
-    fun aRefusedSignInOverAnotherAccountTellsWhoseSessionEnded() = runTest {
+    fun aRefusedSignInOverAnotherAccountTellsWhoseSessionEnded() = overAnother { error("the store is full") }
+
+    /** As a store over the browser's own fails: a JavaScript error is no [Exception]. */
+    @Test
+    fun aJavaScriptErrorOfTheVaultIsARefusalToo() = overAnother { throwInJavaScript() }
+
+    private fun overAnother(refuse: () -> Unit) = runTest {
         val kept = InMemoryTokenVault()
         var full = false
         val f = Fixture(this, vault = object : TokenVault by kept {
-            override suspend fun write(session: StoredSession) = if (full) error("the store is full") else kept.write(session)
+            override suspend fun write(session: StoredSession) {
+                if (full) refuse()
+                kept.write(session)
+            }
         }).start()
         f.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
         val changes = mutableListOf<SessionChange>()

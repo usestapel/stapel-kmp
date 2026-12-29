@@ -57,7 +57,7 @@ send the app to its sign-in screen), and the vault goes from pair to pair in one
   may not call `adopt` (it waits for the teardown that runs the hook), and neither may a `SessionStartHook`.
 - **Which end.** `AccountChanged` is also a sign-in made here over a live session: nobody asked to sign out.
 - **Unsent work** outlives an end when `SessionManager.keepsUnsent(cause)` says so (`UnsentWorkTest`): `AccountChanged`, and a
-  member's `Expired` with bearer tokens. A hook of yours that deletes unsent work should ask it. Under cookies `Expired` may be a
+  member's `Expired` with bearer tokens, and in a browser its `StorageLost`. A hook of yours that deletes unsent work should ask it. Under cookies `Expired` may be a
   sign-out made in another tab, and a guest cannot come back, so nothing is kept. What is kept has no age limit: it waits until the
   account signs in again. A `SessionManager` of your own that does not say deletes on `Expired`.
 - **The person's own sign-out deletes** whatever ends the session on the way. Requests sent before `logout()` run inside
@@ -82,9 +82,12 @@ Tokens in page memory are readable by every script of the page. What decides is 
   platform's refuses writes. `InMemoryTokenVault` is legal: the session then ends with the page.
 - A vault that refuses the pair of a sign-in fails it: state `Unauthenticated(StorageLost)`, an error in the log, nothing in
   memory, no `SessionStartHook`. `Ended(StorageLost)` comes only when a session was live; it ends too. Another
-  account's gets `AccountChanged` in its `LogoutHook`s (unsent work kept), the same account's gets `StorageLost` (deleted).
+  account's gets `AccountChanged` in its `LogoutHook`s (unsent work kept), the same account's gets `StorageLost`
+  (kept too, for a member: nobody signed out).
   `stapel-auth` answers `AuthError(Unsupported)`.
 - A refreshed pair the host's vault refuses does not end the session: it goes on in memory, as on the other platforms.
+- What a vault throws counts as a refusal whatever its type: a JavaScript error is a `Throwable`, no `Exception`. A timeout of
+  the vault's own (`withTimeout` in `write` or `clear`) is a failure of the vault on every platform, not a cancellation.
 - On Android, iOS and desktop a refused sign-in write is logged and the session lives until the process ends.
 
 One manager, one set of rules: the authenticator's `credential()` is `SessionCredential.Bearer` or

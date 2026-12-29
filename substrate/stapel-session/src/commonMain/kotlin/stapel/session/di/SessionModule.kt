@@ -52,6 +52,8 @@ public object SessionQualifiers {
 }
 
 /**
+ * In a browser the default is cookies; bearer only by explicit choice ([SessionConfig.mode] + a [TokenVault] of your own).
+ *
  * Binds the graph's [SessionMode] ([SessionConfig.mode], else the platform's: [SessionMode.HttpOnlyCookies]
  * in a browser, whatever the environment says and without one, and for a `ClientPlatform.Web` environment;
  * [SessionMode.BearerTokens] elsewhere; `networkModule()` builds the

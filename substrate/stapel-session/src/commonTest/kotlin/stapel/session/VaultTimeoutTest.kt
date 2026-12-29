@@ -1,0 +1,66 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
+package stapel.session
+
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
+import stapel.session.vault.StoredSession
+import stapel.session.vault.TokenVault
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+
+/** A vault's own timeout is a `CancellationException` too, and says nothing about its caller. */
+class VaultTimeoutTest {
+    private class SlowVault(val stored: RecordingVault = RecordingVault()) : TokenVault by stored {
+        var slowWrite = false
+        var slowClear = false
+
+        override suspend fun write(session: StoredSession) = if (slowWrite) withTimeout(1.seconds) { awaitCancellation() } else stored.write(session)
+
+        override suspend fun clear() = if (slowClear) withTimeout(1.seconds) { awaitCancellation() } else stored.clear()
+    }
+
+    private fun TestScope.manager(vault: TokenVault) =
+        SessionManager(SessionDependencies(vault, backgroundScope, FakeClock()), ScriptedRefresher { RefreshOutcome.Rotated(pair("A2")) }, Bearer)
+
+    @Test
+    fun aWriteThatTimesOutIsARefusedWrite() = runTest {
+        val manager = manager(SlowVault().apply { slowWrite = true })
+        manager.restore()
+        manager.adopt(pair("A"), SessionKind.Authenticated)
+        assertEquals(if (inBrowser) null else "access-A", manager.accessToken())
+        assertEquals(if (inBrowser) SessionState.Unauthenticated(SessionEnd.StorageLost) else SessionState.Authenticated(1), manager.state.value)
+    }
+
+    @Test
+    fun aClearThatTimesOutDoesNotStopTheSignOut() = runTest {
+        val manager = manager(SlowVault(RecordingVault(StoredSession(pair("A"), SessionKind.Authenticated))).apply { slowClear = true })
+        var ended: SessionEnd? = null
+        manager.registerLogoutHook { ended = it }
+        manager.restore()
+        manager.logout()
+        assertEquals(SessionEnd.Logout, ended)
+        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.Logout), manager.state.value)
+        assertNull(manager.accessToken())
+    }
+
+    /** The other way round: a caller that went away is still a cancellation. */
+    @Test
+    fun aCancelledCallerIsNotAFailureOfTheVault() = runTest {
+        val vault = SlowVault(RecordingVault().apply { unreadable = "key invalidated" }).apply { slowClear = true }
+        val manager = manager(vault)
+        val starting = launch { manager.restore() }
+        runCurrent()
+        starting.cancel()
+        starting.join()
+        assertTrue(starting.isCancelled)
+        assertEquals<SessionState>(SessionState.Initializing, manager.state.value, "nothing goes on after the cancellation")
+    }
+}

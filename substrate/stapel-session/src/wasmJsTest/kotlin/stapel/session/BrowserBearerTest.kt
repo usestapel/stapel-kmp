@@ -166,7 +166,7 @@ class BrowserBearerTest {
     }
 }
 
-private fun named(account: String): TokenPair =
+internal fun named(account: String): TokenPair =
     TokenPair(jwt(account, FakeClock().now(), kotlin.time.Instant.fromEpochSeconds(4_102_444_800)), "refresh-$account")
 
 private fun assertNamesBothChoices(message: String) {

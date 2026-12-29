@@ -13,7 +13,7 @@
   - any session end (logout, expired, revoked, storage lost, …) → the partition is wiped from a
     `LogoutHook`, i.e. before the session publishes `Unauthenticated` (no opt-out, web parity). Hooks run
     concurrently under the session's `logoutHookTimeout`: an app hook that hangs neither delays nor skips the wipe;
-  - `SessionEnd.AccountChanged`, and `Expired` of a member's bearer session, set the account's `local` entries (what it had not sent)
+  - `SessionEnd.AccountChanged`, and `Expired` of a member's bearer session (in a browser its `StorageLost` too), set the account's `local` entries (what it had not sent)
     aside for it instead of deleting them (`SessionManager.keepsUnsent`, stapel-session); every other end deletes them, held
     ones included. An expired cookie session deletes: another tab's sign-out arrives as an expiry too. An expired guest's
     deletes: it cannot come back;
