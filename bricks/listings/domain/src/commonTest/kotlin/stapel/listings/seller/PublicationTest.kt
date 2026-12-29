@@ -32,6 +32,9 @@ class PublicationTest {
         for (event in listOf(PublicationEvent.Taken(another, ListingStatus.Pending), PublicationEvent.Declined(another), PublicationEvent.NotSent(another, Publication.Idle), PublicationEvent.Silence(another))) {
             assertEquals(states, row(event), "$event")
         }
+        // Refused when sent again: the first request may still have been carried out, so the attempt stays open.
+        val again = attempt.copy(number = 3, again = true)
+        assertEquals(Publication.Sent(again), Publication.Sent(again).next(PublicationEvent.Declined(again)))
         assertEquals(listOf(Publication.Idle, done, edited, done, Publication.Refused), row(PublicationEvent.Read(out)))
         assertEquals(states, row(PublicationEvent.Read(draft)))
         // A write ends what was asked of the text before it: nothing said later makes that text this one.

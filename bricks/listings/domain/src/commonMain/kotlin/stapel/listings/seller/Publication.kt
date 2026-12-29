@@ -22,8 +22,9 @@ internal data class Standing(val status: ListingStatus, val moderation: Moderati
  * @property key names the attempt, for the server to tell a repeat by; null when the app gave no id generator. The
  *   same attempt sent again keeps it.
  * @property before how the listing stood right before the attempt was sent.
+ * @property again it was sent before without an answer: that request may still be carried out.
  */
-internal data class Attempt(val number: Int, val key: String?, val before: Standing)
+internal data class Attempt(val number: Int, val key: String?, val before: Standing, val again: Boolean = false)
 
 /** What is known of publishing one listing. [next] is the only place that says a listing was published. */
 internal sealed interface Publication {
@@ -71,7 +72,8 @@ internal sealed interface PublicationEvent {
 internal fun Publication.next(event: PublicationEvent): Publication = when (event) {
     is PublicationEvent.Send -> Publication.Sent(event.attempt)
     is PublicationEvent.Taken -> if (waitsFor(event.attempt)) Publication.Published(event.attempt, event.status) else this
-    is PublicationEvent.Declined -> if (waitsFor(event.attempt)) Publication.Refused else this
+    // Refused now says nothing of the request before it: the listing is still read before anything is sent.
+    is PublicationEvent.Declined -> if (waitsFor(event.attempt) && !event.attempt.again) Publication.Refused else this
     is PublicationEvent.NotSent -> if (waitsFor(event.attempt)) event.was else this
     is PublicationEvent.Silence -> this
     is PublicationEvent.Read -> if (this is Publication.Sent && attempt.before.publishedBy(event.now)) Publication.Published(attempt, event.now.status) else this

@@ -374,7 +374,7 @@ public class SellerListings(
             is StapelResult.Err -> return PublishResult.Failed(read.error)
         }
         fresh -= id
-        val attempt = Attempt(++attempts, if (earlier != null) earlier.attempt.key else newToken(), standing)
+        val attempt = Attempt(++attempts, if (earlier != null) earlier.attempt.key else newToken(), standing, again = earlier != null)
         // Open before it is sent: a caller that is gone before the answer leaves it open.
         publications.on(id, PublicationEvent.Send(attempt))
         return when (val answer = send(id, attempt)) {

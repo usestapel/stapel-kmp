@@ -249,6 +249,21 @@ class TwoFormsTest {
     }
 
     @Test
+    fun aLostPublicationRefusedForComingTooOftenStaysOpen() = runTest {
+        val f = SellerFixture(this, form = NOTE).apply { listing(ListingStatusEnum.Published) }
+        val form = screen(f)
+        f.next(SellerOps.PUBLISH, Fate.Late, Fate.Refused)
+        send(form, ComposeIntent.Publish)
+        send(form, ComposeIntent.Publish)
+        assertEquals(2, f.count(SellerOps.PUBLISH))
+        // The first request is carried out after all: the next press reads that, and sends nothing.
+        f.land()
+        send(form, ComposeIntent.Publish)
+        assertEquals(2 to 1, f.count(SellerOps.PUBLISH) to f.published.size)
+        assertIs<ComposeEffect.Published>(form.effects.single())
+    }
+
+    @Test
     fun aFormThatCouldNotReadItsListingMakesNoOther() = runTest {
         val f = SellerFixture(this, form = NOTE).apply { listing() }
         f.next(SellerOps.DRAFT, Fate.Lost)
